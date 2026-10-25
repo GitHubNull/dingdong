@@ -4,12 +4,16 @@ use tauri::{AppHandle, Manager};
 
 use crate::cert::CertManager;
 use crate::db::{Db, StorageLayout};
+use crate::intercept::InterceptState;
 use crate::proxy::ProxyManager;
+use crate::replay::ReplayService;
 
 pub struct AppState {
     pub db: Db,
     pub cert: Arc<CertManager>,
     pub proxy: ProxyManager,
+    pub intercept: Arc<InterceptState>,
+    pub replay: Arc<ReplayService>,
 }
 
 impl AppState {
@@ -23,8 +27,21 @@ impl AppState {
 
         let db = Db::new(layout.db_path.clone())?;
         let cert = Arc::new(CertManager::load_or_create(&layout.cert_dir)?);
-        let proxy = ProxyManager::new(db.clone(), Arc::clone(&cert), app.clone());
+        let intercept = Arc::new(InterceptState::new(app.clone()));
+        let proxy = ProxyManager::new(
+            db.clone(),
+            Arc::clone(&cert),
+            app.clone(),
+            Arc::clone(&intercept),
+        );
+        let replay = Arc::new(ReplayService::new(db.clone()));
 
-        Ok(Self { db, cert, proxy })
+        Ok(Self {
+            db,
+            cert,
+            proxy,
+            intercept,
+            replay,
+        })
     }
 }

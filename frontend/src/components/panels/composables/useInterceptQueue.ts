@@ -1,4 +1,4 @@
-import { computed, reactive, ref } from 'vue'
+import { computed, onUnmounted, reactive, ref } from 'vue'
 import { apiService } from '@/services/api'
 import { useLogger } from '@/utils/logger'
 
@@ -192,29 +192,46 @@ export function useInterceptQueue() {
     return timestamp.toLocaleTimeString()
   }
 
+  const mapQueueItem = (item: any): InterceptedRequest => ({
+    id: String(item.id),
+    method: item.method,
+    url: item.url,
+    timestamp: new Date(item.timestamp),
+    headers: item.headers || {},
+    body: item.requestBody ?? item.body,
+    requestBody: item.requestBody ?? item.body,
+    is_modified: item.is_modified
+  })
+
+  const handleQueueUpdated = (queue: any[]) => {
+    interceptQueue.value = Array.isArray(queue) ? queue.map(mapQueueItem) : []
+    if (selectedRequestId.value && !interceptQueue.value.some(item => item.id === selectedRequestId.value)) {
+      selectedRequestId.value = null
+    }
+  }
+
+  const handleStatusChanged = (status: any) => {
+    interceptEnabled.value = !!status?.enabled
+  }
+
   const loadInterceptState = async () => {
     try {
-      // 初始化拦截状态
+      apiService.onInterceptQueueUpdated(handleQueueUpdated)
+      apiService.onInterceptStatusChanged(handleStatusChanged)
       const status = await apiService.getInterceptStatus()
       interceptEnabled.value = status.enabled
-
-      // 加载拦截队列
       const queue = await apiService.getInterceptQueue()
-      interceptQueue.value = queue.map(item => ({
-        id: String(item.id),
-        method: item.method,
-        url: item.url,
-        timestamp: new Date(item.timestamp),
-        headers: item.headers || {},
-        body: item.requestBody,
-        requestBody: item.requestBody
-      }))
-
+      handleQueueUpdated(queue)
       logger.info('拦截面板初始化完成')
     } catch (error) {
       logger.error('Failed to initialize intercept panel', { error: error instanceof Error ? error.message : error })
     }
   }
+
+  onUnmounted(() => {
+    apiService.offEvent('interceptQueueUpdated', handleQueueUpdated)
+    apiService.offEvent('interceptStatusChanged', handleStatusChanged)
+  })
 
   return {
     interceptEnabled,

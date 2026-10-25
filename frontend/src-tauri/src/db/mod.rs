@@ -12,9 +12,9 @@ pub mod time;
 mod writer;
 
 pub use import::StorageLayout;
-pub use writer::{RequestInsert, ResponseInsert};
+pub use writer::{ReplayRecordInsert, RequestInsert, ResponseInsert};
 
-use crate::dto::{RequestDto, RequestWithResponse, Statistics};
+use crate::dto::{ReplayRecordDto, RequestDto, RequestWithResponse, Statistics};
 
 #[derive(Clone)]
 pub struct Db {
@@ -82,6 +82,23 @@ impl Db {
             reply,
         })
         .await
+    }
+
+    pub async fn insert_replay(&self, data: ReplayRecordInsert) -> Result<i64, String> {
+        self.send_job(|reply| writer::WriteJob::InsertReplay {
+            data: Box::new(data),
+            reply,
+        })
+        .await
+    }
+
+    pub async fn get_replay_history(
+        &self,
+        limit: i64,
+        offset: i64,
+    ) -> Result<Vec<ReplayRecordDto>, String> {
+        self.read(move |connection| queries::list_replay_history(connection, limit, offset))
+            .await
     }
 
     pub async fn delete_request(&self, id: i64) -> Result<(), String> {

@@ -1,9 +1,6 @@
-use std::collections::HashMap;
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
-use chrono::{SecondsFormat, Utc};
-use http::HeaderMap;
 use http_body_util::BodyExt;
 use hudsucker::hyper::header;
 use hudsucker::hyper::{Method, Request, Response, StatusCode};
@@ -15,14 +12,20 @@ use crate::cert::CertManager;
 use crate::db::{Db, RequestInsert, ResponseInsert};
 use crate::dto::{RequestDto, ResponseDto};
 use crate::events;
+use crate::intercept::{InterceptAction, InterceptState, ModifiedResponse};
 use crate::utils::http_decode::header_value;
 
+use super::meta::{
+    apply_request_modifications, apply_response_modifications, build_intercept_view,
+    error_response, file_extension, headers_to_map, non_empty, now, request_dto, request_meta,
+};
 use super::skip;
 
 pub struct CaptureState {
     pub db: Db,
     pub app: AppHandle,
     pub cert: Arc<CertManager>,
+    pub intercept: Arc<InterceptState>,
     pub proxy_port: u16,
 }
 
@@ -30,6 +33,7 @@ pub struct CaptureState {
 struct Pending {
     request_id: i64,
     start: Instant,
+    modified_response: Option<ModifiedResponse>,
 }
 
 #[derive(Clone)]
@@ -133,7 +137,7 @@ impl HttpHandler for CaptureHandler {
 
         let started = Instant::now();
         let (mut parts, body) = request.into_parts();
-        let collected = match body.collect().await {
+        let mut collected = match body.collect().await {
             Ok(collected) => collected.to_bytes().to_vec(),
             Err(error) => {
                 warn!(%error, "failed to read proxied request body");
@@ -141,50 +145,66 @@ impl HttpHandler for CaptureHandler {
             }
         };
 
-        let headers = headers_to_map(&parts.headers);
+        let mut headers = headers_to_map(&parts.headers);
+        let mut meta = request_meta(&parts, &headers);
+        let mut is_modified = false;
+        let mut modified_response = None;
+        let content_type = header_value(&headers, "content-type");
+
+        if self
+            .state
+            .intercept
+            .matches(parts.method.as_str(), &meta.url, &meta.host, &content_type)
+        {
+            let queued_at = now();
+            let view = build_intercept_view(&parts, &headers, &collected, &meta, &queued_at);
+            let (request_id, receiver) = self.state.intercept.enqueue(view);
+            let action = match tokio::time::timeout(Duration::from_secs(30), receiver).await {
+                Ok(Ok(action)) => action,
+                _ => {
+                    self.state.intercept.remove(&request_id);
+                    warn!(request_id = %request_id, "intercept wait timed out; forwarding original request");
+                    InterceptAction::forward()
+                }
+            };
+
+            if action.action == "drop" {
+                return Response::builder()
+                    .status(StatusCode::NO_CONTENT)
+                    .body(Body::empty())
+                    .expect("failed to build dropped response")
+                    .into();
+            }
+            if let Some(modifications) = action.modified_request {
+                is_modified =
+                    apply_request_modifications(&mut parts, &mut collected, &modifications);
+                headers = headers_to_map(&parts.headers);
+                meta = request_meta(&parts, &headers);
+            }
+            modified_response = action.modified_response;
+        }
+
         let content_type = non_empty(header_value(&headers, "content-type"));
         let user_agent = non_empty(header_value(&headers, "user-agent"));
         let referrer = non_empty(header_value(&headers, "referer"));
-        let scheme = parts.uri.scheme_str().unwrap_or("http");
-        let authority = parts
-            .uri
-            .authority()
-            .map(|value| value.to_string())
-            .or_else(|| non_empty(header_value(&headers, "host")))
-            .unwrap_or_default();
-        let (host, explicit_port) = skip::split_authority(&authority);
-        let default_port = if scheme.eq_ignore_ascii_case("https") {
-            443
-        } else {
-            80
-        };
-        let port = explicit_port.unwrap_or(default_port);
-        let path = parts.uri.path().to_string();
-        let query = parts.uri.query().map(str::to_string);
-        let path_and_query = match &query {
-            Some(query) => format!("{path}?{query}"),
-            None => path.clone(),
-        };
-        let url = format!("{scheme}://{authority}{path_and_query}");
         let timestamp = now();
-
         let data = RequestInsert {
             project_id: 1,
             method: parts.method.as_str().to_string(),
-            url,
-            host,
-            path: path.clone(),
-            query: query.clone(),
+            url: meta.url.clone(),
+            host: meta.host.clone(),
+            path: meta.path.clone(),
+            query: meta.query.clone(),
             headers: headers.clone(),
             body: collected.clone(),
             content_type: content_type.clone(),
             timestamp: timestamp.clone(),
-            port: i64::from(port),
+            port: i64::from(meta.port),
             ip_address: Some(context.client_addr.ip().to_string()),
-            is_tls: scheme.eq_ignore_ascii_case("https"),
-            has_params: query.is_some(),
-            is_modified: false,
-            file_extension: file_extension(&path),
+            is_tls: meta.scheme.eq_ignore_ascii_case("https"),
+            has_params: meta.query.is_some(),
+            is_modified,
+            file_extension: file_extension(&meta.path),
             user_agent: user_agent.clone(),
             referrer,
             start_time: Some(timestamp.clone()),
@@ -196,13 +216,14 @@ impl HttpHandler for CaptureHandler {
 
         match self.state.db.insert_request(data.clone()).await {
             Ok((request_id, sequence)) => {
-                let dto = request_dto(&data, request_id, sequence);
+                let dto: RequestDto = request_dto(&data, request_id, sequence);
                 if let Err(error) = self.state.app.emit(events::REQUEST_CAPTURED, dto) {
                     warn!(%error, "failed to emit request:captured");
                 }
                 self.pending = Some(Pending {
                     request_id,
                     start: started,
+                    modified_response,
                 });
             }
             Err(error) => warn!(%error, "failed to persist proxied request"),
@@ -222,13 +243,17 @@ impl HttpHandler for CaptureHandler {
         };
 
         let (mut parts, body) = response.into_parts();
-        let collected = match body.collect().await {
+        let mut collected = match body.collect().await {
             Ok(collected) => collected.to_bytes().to_vec(),
             Err(error) => {
                 warn!(%error, "failed to read proxied response body");
                 return error_response(StatusCode::BAD_GATEWAY);
             }
         };
+
+        if let Some(modifications) = pending.modified_response.as_ref() {
+            apply_response_modifications(&mut parts, &mut collected, modifications);
+        }
 
         let headers = headers_to_map(&parts.headers);
         let size = collected.len() as i64;
@@ -285,86 +310,4 @@ impl HttpHandler for CaptureHandler {
         parts.headers.remove(header::TRANSFER_ENCODING);
         Response::from_parts(parts, Body::from(collected))
     }
-}
-
-fn headers_to_map(headers: &HeaderMap) -> HashMap<String, String> {
-    let mut map = HashMap::new();
-    for (name, value) in headers {
-        let value = value.to_str().unwrap_or_default();
-        map.entry(name.as_str().to_string())
-            .and_modify(|existing: &mut String| {
-                existing.push_str(", ");
-                existing.push_str(value);
-            })
-            .or_insert_with(|| value.to_string());
-    }
-    map
-}
-
-fn request_dto(data: &RequestInsert, id: i64, sequence: i64) -> RequestDto {
-    let timestamp = data.timestamp.clone();
-    RequestDto {
-        id,
-        project_id: data.project_id,
-        sequence_number: sequence,
-        method: data.method.clone(),
-        url: data.url.clone(),
-        host: data.host.clone(),
-        path: data.path.clone(),
-        query: data.query.clone().unwrap_or_default(),
-        headers: data.headers.clone(),
-        body: String::new(),
-        content_type: data.content_type.clone().unwrap_or_default(),
-        note: data.note.clone(),
-        color: data.color.clone(),
-        data_sequence: sequence,
-        port: data.port,
-        status_code: 0,
-        date_time: timestamp.clone(),
-        response_length: 0,
-        has_params: data.has_params,
-        is_modified: data.is_modified,
-        is_tls: data.is_tls,
-        file_extension: data.file_extension.clone(),
-        user_agent: data.user_agent.clone(),
-        ip_address: data.ip_address.clone(),
-        start_time: data.start_time.clone(),
-        end_time: data.end_time.clone(),
-        page_title: data.page_title.clone(),
-        referrer: data.referrer.clone(),
-        timestamp: timestamp.clone(),
-        created_at: timestamp.clone(),
-        updated_at: timestamp,
-    }
-}
-
-fn file_extension(path: &str) -> Option<String> {
-    let name = path.rsplit('/').next()?;
-    let (_, extension) = name.rsplit_once('.')?;
-    if extension.is_empty() {
-        None
-    } else {
-        Some(extension.to_string())
-    }
-}
-
-fn non_empty(value: String) -> Option<String> {
-    if value.is_empty() {
-        None
-    } else {
-        Some(value)
-    }
-}
-
-fn error_response(status: StatusCode) -> Response<Body> {
-    Response::builder()
-        .status(status)
-        .body(Body::from(
-            status.canonical_reason().unwrap_or("Proxy error"),
-        ))
-        .expect("failed to build proxy error response")
-}
-
-fn now() -> String {
-    Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true)
 }

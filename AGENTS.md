@@ -40,11 +40,11 @@
 | 4 | MITM 代理抓包 | 已完成（HTTP/HTTPS、启停/实时事件已验证） |
 | 5 | 前端 Tauri 接入、历史正文显示、性能 | 已完成（本地缓存移除、分页/批处理/正文显示） |
 | 6 | 代码规模门禁治理（拆分超限文件） | 已完成（基线 0；视觉回归并入 Phase 8） |
-| 7 | 拦截、重放、证书、系统能力 | 待开始 |
+| 7 | 拦截、重放、证书、系统能力 | 已完成（队列/forward/drop/modify、重放、CA/文件/系统命令） |
 | 8 | `.deb` 打包验收 | 待开始 |
 | 9 | 删除 Go/Wails、文档最终同步 | 待开始 |
 
-**注意**：Phase 1 已完成并由用户确认；Phase 2 已完成脚手架、`.deb` 打包冒烟和代码规模门禁；Phase 3 已完成旧库/CA 导入、历史列表与详情正文验证；Phase 4 已完成 HTTP/HTTPS MITM 抓包、代理启停和实时事件验证；Phase 5 已完成前端历史性能改造（移除 localStorage 全量缓存、50ms 事件批处理、真正分页、表格高度自适应）。Phase 6 已完成全部超限文件拆分/死代码删除，代码规模基线为 0；视觉回归因桌面锁屏并入 Phase 8 一并验收。Phase 7 进入拦截/重放。Phase 8 验收前不得删除旧 Go/Wails 实现。
+**注意**：Phase 1 已完成并由用户确认；Phase 2 已完成脚手架、`.deb` 打包冒烟和代码规模门禁；Phase 3 已完成旧库/CA 导入、历史列表与详情正文验证；Phase 4 已完成 HTTP/HTTPS MITM 抓包、代理启停和实时事件验证；Phase 5 已完成前端历史性能改造（移除 localStorage 全量缓存、50ms 事件批处理、真正分页、表格高度自适应）。Phase 6 已完成全部超限文件拆分/死代码删除，代码规模基线为 0；视觉回归因桌面锁屏并入 Phase 8 一并验收。Phase 7 已完成拦截队列（forward/drop/modify、30s 超时/事件）、重放服务（含 replay_records 持久化）、证书/文件/系统命令，并有 26 项 Rust 测试通过。Phase 8 做打包与视觉/交互总验收；验收前不得删除旧 Go/Wails 实现。
 
 ## 3. 目标技术栈
 
@@ -138,7 +138,7 @@ Tauri 使用 `app_data_dir()`；支持 `GODITING_DATA_DIR` 覆盖：
 | `<app_data>/certs/` | 根 CA 与按域名签发缓存 |
 | `<app_data>/logs/` | Rust 日志 |
 
-首次启动可从 `GODITING_LEGACY_DIR`、`./data`、`../data`、`../../data` 导入旧 DB/certs。代理默认端口 **8888**；验收用 8899（8888 可能被旧应用占用）。自动化验收可设 `GODITING_AUTOSTART_PROXY=1` 与 `GODITING_PROXY_PORT=8899`。
+首次启动可从 `GODITING_LEGACY_DIR`、`./data`、`../data`、`../../data` 导入旧 DB/certs。代理默认端口 **8888**；验收用 8899（8888 可能被旧应用占用）。自动化验收可设 `GODITING_AUTOSTART_PROXY=1`、`GODITING_PROXY_PORT=8899`、`GODITING_AUTOSTART_INTERCEPT=1`。
 
 ### 5.3 过渡命令
 

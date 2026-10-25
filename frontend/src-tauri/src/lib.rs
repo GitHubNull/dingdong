@@ -4,7 +4,9 @@ mod db;
 mod dto;
 mod error;
 mod events;
+mod intercept;
 mod proxy;
+mod replay;
 mod state;
 mod utils;
 
@@ -22,6 +24,7 @@ pub fn run() {
             let app_state =
                 state::AppState::initialize(app.handle()).map_err(std::io::Error::other)?;
             let proxy = app_state.proxy.clone();
+            let intercept = app_state.intercept.clone();
             app.manage(app_state);
 
             if std::env::var("GODITING_AUTOSTART_PROXY").ok().as_deref() == Some("1") {
@@ -34,6 +37,13 @@ pub fn run() {
                         tracing::error!(%error, "failed to autostart proxy");
                     }
                 });
+            }
+            if std::env::var("GODITING_AUTOSTART_INTERCEPT")
+                .ok()
+                .as_deref()
+                == Some("1")
+            {
+                intercept.set_enabled(true);
             }
             Ok(())
         })
@@ -57,6 +67,17 @@ pub fn run() {
             commands::proxy::stop_proxy,
             commands::proxy::get_proxy_status,
             commands::proxy::restart_proxy,
+            commands::intercept::enable_intercept,
+            commands::intercept::disable_intercept,
+            commands::intercept::get_intercept_status,
+            commands::intercept::get_intercept_queue,
+            commands::intercept::forward_intercepted_request,
+            commands::intercept::drop_intercepted_request,
+            commands::intercept::modify_intercepted_request,
+            commands::intercept::get_intercept_rules,
+            commands::intercept::set_intercept_rules,
+            commands::replay::replay_request,
+            commands::replay::get_replay_history,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Goditing");

@@ -96,39 +96,48 @@ class TauriApiService {
   }
 
   async enableIntercept(): Promise<any> {
-    return { success: false, enabled: false, message: '拦截后端将在 Phase 7 接入' }
+    return invoke('enable_intercept')
   }
 
   async disableIntercept(): Promise<any> {
-    return { success: false, enabled: false, message: '拦截后端将在 Phase 7 接入' }
+    return invoke('disable_intercept')
   }
 
   async getInterceptStatus(): Promise<{ enabled: boolean }> {
-    return { enabled: false }
+    return invoke('get_intercept_status')
   }
 
-  async forwardInterceptedRequest(_requestId: string): Promise<any> {
-    return { success: false }
+  async forwardInterceptedRequest(requestId: string): Promise<any> {
+    return invoke('forward_intercepted_request', { requestId })
   }
 
-  async dropInterceptedRequest(_requestId: string): Promise<any> {
-    return { success: false }
+  async dropInterceptedRequest(requestId: string): Promise<any> {
+    return invoke('drop_intercepted_request', { requestId })
   }
 
-  async modifyInterceptedRequest(_requestId: string, _modifications: any): Promise<any> {
-    return { success: false }
+  async modifyInterceptedRequest(requestId: string, modifications: any): Promise<any> {
+    return invoke('modify_intercepted_request', { requestId, modifications })
   }
 
-  async getInterceptQueue(): Promise<RequestItem[]> {
-    return []
+  async getInterceptQueue(): Promise<any[]> {
+    const queue = await invoke<any[]>('get_intercept_queue')
+    return Array.isArray(queue) ? queue : []
   }
 
   async forwardAllRequests(): Promise<any> {
-    return { success: false }
+    const queue = await this.getInterceptQueue()
+    for (const item of queue) {
+      if (item?.id) await this.forwardInterceptedRequest(String(item.id))
+    }
+    return { success: true }
   }
 
   async dropAllRequests(): Promise<any> {
-    return { success: false }
+    const queue = await this.getInterceptQueue()
+    for (const item of queue) {
+      if (item?.id) await this.dropInterceptedRequest(String(item.id))
+    }
+    return { success: true }
   }
 
   async forwardAllInterceptedRequests(): Promise<any> {
@@ -139,18 +148,28 @@ class TauriApiService {
     return this.dropAllRequests()
   }
 
-  async replayRequestWithConfig(_request: any, _config: any): Promise<any> {
-    return { success: false, error: '重放后端将在 Phase 7 接入' }
+  async replayRequestWithConfig(request: any, config: any): Promise<any> {
+    const requestData = {
+      method: request.method,
+      url: request.url,
+      headers: request.headers || {},
+      body: request.requestBody || '',
+      original_request_id: Number(request.id) || 1,
+      ...config,
+    }
+    return invoke('replay_request', { requestData })
   }
 
   async getInterceptRules(): Promise<any[]> {
-    return []
+    const rules = await invoke<any[]>('get_intercept_rules')
+    return Array.isArray(rules) ? rules : []
   }
 
   async resetSequenceNumbers(): Promise<void> {}
 
-  async getReplayHistory(_limit: number = 100, _offset: number = 0): Promise<any[]> {
-    return []
+  async getReplayHistory(limit: number = 100, offset: number = 0): Promise<any[]> {
+    const history = await invoke<any[]>('get_replay_history', { limit, offset })
+    return Array.isArray(history) ? history : []
   }
 
   async openFileDialog(): Promise<string[]> {

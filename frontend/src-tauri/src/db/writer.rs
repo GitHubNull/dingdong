@@ -48,6 +48,30 @@ pub struct ResponseInsert {
     pub timestamp: String,
 }
 
+#[derive(Debug)]
+pub struct ReplayRecordInsert {
+    pub project_id: i64,
+    pub original_request_id: i64,
+    pub method: String,
+    pub url: String,
+    pub host: String,
+    pub path: String,
+    pub query: Option<String>,
+    pub headers: HashMap<String, String>,
+    pub body: Vec<u8>,
+    pub replay_count: i64,
+    pub concurrency: i64,
+    pub delay: i64,
+    pub timeout: i64,
+    pub executed_at: String,
+    pub duration: i64,
+    pub status_code: i64,
+    pub response_size: i64,
+    pub response_body: Vec<u8>,
+    pub success: bool,
+    pub error_message: Option<String>,
+}
+
 #[allow(dead_code)]
 pub enum WriteJob {
     InsertRequest {
@@ -56,6 +80,10 @@ pub enum WriteJob {
     },
     InsertResponse {
         data: Box<ResponseInsert>,
+        reply: Reply<i64>,
+    },
+    InsertReplay {
+        data: Box<ReplayRecordInsert>,
         reply: Reply<i64>,
     },
     DeleteRequest {
@@ -103,6 +131,10 @@ pub fn run(path: PathBuf, mut receiver: mpsc::Receiver<WriteJob>) {
             }
             WriteJob::InsertResponse { data, reply } => {
                 let result = insert_response(&connection, &data);
+                let _ = reply.send(result);
+            }
+            WriteJob::InsertReplay { data, reply } => {
+                let result = insert_replay(&connection, &data);
                 let _ = reply.send(result);
             }
             WriteJob::DeleteRequest { id, reply } => {
@@ -260,6 +292,46 @@ fn insert_response(connection: &Connection, data: &ResponseInsert) -> Result<i64
         )
         .map_err(|error| format!("failed to update request response metadata: {error}"))?;
     Ok(id)
+}
+
+fn insert_replay(connection: &Connection, data: &ReplayRecordInsert) -> Result<i64, String> {
+    let headers = serde_json::to_string(&data.headers).unwrap_or_else(|_| "{}".to_string());
+    connection
+        .execute(
+            "INSERT INTO replay_records (
+                project_id, original_request_id, method, url, host, path, query, headers, body,
+                replay_count, concurrency, delay, timeout, executed_at, duration, status_code,
+                response_size, response_body, success, error_message, created_at, updated_at
+             ) VALUES (
+                ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9,
+                ?10, ?11, ?12, ?13, ?14, ?15, ?16,
+                ?17, ?18, ?19, ?20, ?14, ?14
+             )",
+            params![
+                data.project_id,
+                data.original_request_id,
+                data.method.as_str(),
+                data.url.as_str(),
+                data.host.as_str(),
+                data.path.as_str(),
+                data.query.as_deref(),
+                headers.as_str(),
+                data.body.as_slice(),
+                data.replay_count,
+                data.concurrency,
+                data.delay,
+                data.timeout,
+                data.executed_at.as_str(),
+                data.duration,
+                data.status_code,
+                data.response_size,
+                data.response_body.as_slice(),
+                data.success,
+                data.error_message.as_deref(),
+            ],
+        )
+        .map_err(|error| format!("failed to insert replay record: {error}"))?;
+    Ok(connection.last_insert_rowid())
 }
 
 fn update_metadata(

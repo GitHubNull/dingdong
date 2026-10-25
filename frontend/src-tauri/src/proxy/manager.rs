@@ -13,6 +13,7 @@ use tracing::{error, info, warn};
 use crate::cert::CertManager;
 use crate::db::Db;
 use crate::events;
+use crate::intercept::InterceptState;
 
 use super::authority::CaAuthority;
 use super::handler::{CaptureHandler, CaptureState};
@@ -26,6 +27,7 @@ struct Inner {
     db: Db,
     cert: Arc<CertManager>,
     app: AppHandle,
+    intercept: Arc<InterceptState>,
     runtime: Mutex<Runtime>,
 }
 
@@ -45,12 +47,18 @@ pub struct ProxyRuntimeStatus {
 }
 
 impl ProxyManager {
-    pub fn new(db: Db, cert: Arc<CertManager>, app: AppHandle) -> Self {
+    pub fn new(
+        db: Db,
+        cert: Arc<CertManager>,
+        app: AppHandle,
+        intercept: Arc<InterceptState>,
+    ) -> Self {
         Self {
             inner: Arc::new(Inner {
                 db,
                 cert,
                 app,
+                intercept,
                 runtime: Mutex::new(Runtime {
                     running: false,
                     port: 0,
@@ -90,6 +98,7 @@ impl ProxyManager {
             db: self.inner.db.clone(),
             app: self.inner.app.clone(),
             cert: Arc::clone(&self.inner.cert),
+            intercept: Arc::clone(&self.inner.intercept),
             proxy_port: actual_port,
         }));
         let provider = hudsucker::rustls::crypto::ring::default_provider();
