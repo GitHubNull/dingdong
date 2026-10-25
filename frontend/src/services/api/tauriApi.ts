@@ -52,31 +52,47 @@ class TauriApiService {
   }
 
   async getCACertificateInfo(): Promise<any> {
-    return { exists: false, path: '', subject: '', sha256: '', not_after: '' }
+    return invoke('get_ca_certificate_info')
   }
 
   async installCACertificate(): Promise<any> {
-    return { success: false, message: '证书安装将在 Phase 3 接入', details: '' }
+    return invoke('install_ca_certificate')
   }
 
-  async getRequests(_limit: number = 100, _offset: number = 0): Promise<RequestItem[]> {
-    return []
+  async getRequests(limit: number = 100, offset: number = 0): Promise<RequestItem[]> {
+    const rows = await invoke<any[]>('get_requests', { limit, offset })
+    if (!Array.isArray(rows)) return []
+    return rows.map((row) => this.convertToRequestItem(row))
   }
 
-  async getRequest(_id: string): Promise<RequestItem | null> {
-    return null
+  async getRequest(id: string): Promise<RequestItem | null> {
+    const numericId = Number(id)
+    if (!Number.isFinite(numericId)) return null
+    const result = await invoke<any>('get_request', { id: numericId })
+    return result ? this.convertToRequestItem(result) : null
   }
 
-  async deleteRequests(_ids: string[]): Promise<any> {
-    return { success: false, deletedCount: 0 }
+  async deleteRequests(ids: string[]): Promise<any> {
+    const numericIds = ids
+      .map((id) => Number(id))
+      .filter((id): id is number => Number.isFinite(id))
+    return invoke('delete_requests', { ids: numericIds })
   }
 
   async clearAllRequests(): Promise<any> {
-    return { success: false }
+    return invoke('clear_requests')
   }
 
   async getRequestCount(): Promise<number> {
-    return 0
+    return invoke<number>('get_request_count')
+  }
+
+  async updateRequestMetadata(id: string, metadata: { note?: string; color?: string }): Promise<any> {
+    return invoke('update_request_metadata', {
+      id: Number(id),
+      note: metadata.note ?? null,
+      color: metadata.color ?? null,
+    })
   }
 
   async enableIntercept(): Promise<any> {
@@ -165,15 +181,7 @@ class TauriApiService {
   }
 
   async getStatistics(): Promise<any> {
-    return {
-      totalRequests: 0,
-      proxyRunning: false,
-      proxyPort: 0,
-      successRate: 0,
-      avgResponseTime: 0,
-      totalBytes: 0,
-      memoryUsage: 0,
-    }
+    return invoke('get_statistics')
   }
 
   onRequestCaptured(callback: EventCallback): void {

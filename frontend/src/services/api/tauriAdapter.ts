@@ -165,7 +165,7 @@ export class TauriAdapter implements CommunicationAdapter {
   }
 
   async updateRequestMetadata(requestId: string, metadata: { note?: string; color?: string }): Promise<any> {
-    return { success: false, requestId, metadata }
+    return tauriApi.updateRequestMetadata(requestId, metadata)
   }
 
   async getReplayHistory(params?: any): Promise<any[]> {
