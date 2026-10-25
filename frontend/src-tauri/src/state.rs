@@ -4,10 +4,12 @@ use tauri::{AppHandle, Manager};
 
 use crate::cert::CertManager;
 use crate::db::{Db, StorageLayout};
+use crate::proxy::ProxyManager;
 
 pub struct AppState {
     pub db: Db,
     pub cert: Arc<CertManager>,
+    pub proxy: ProxyManager,
 }
 
 impl AppState {
@@ -21,7 +23,8 @@ impl AppState {
 
         let db = Db::new(layout.db_path.clone())?;
         let cert = Arc::new(CertManager::load_or_create(&layout.cert_dir)?);
+        let proxy = ProxyManager::new(db.clone(), Arc::clone(&cert), app.clone());
 
-        Ok(Self { db, cert })
+        Ok(Self { db, cert, proxy })
     }
 }

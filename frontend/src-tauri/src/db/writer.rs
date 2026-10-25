@@ -8,7 +8,7 @@ use tracing::{error, warn};
 
 type Reply<T> = oneshot::Sender<Result<T, String>>;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct RequestInsert {
     pub project_id: i64,
     pub method: String,

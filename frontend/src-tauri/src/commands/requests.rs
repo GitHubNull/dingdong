@@ -65,5 +65,9 @@ pub async fn update_request_metadata(
 
 #[tauri::command]
 pub async fn get_statistics(state: State<'_, AppState>) -> Result<Statistics, String> {
-    state.db.statistics().await
+    let mut statistics = state.db.statistics().await?;
+    let proxy = state.proxy.status().await;
+    statistics.proxy_running = proxy.running;
+    statistics.proxy_port = proxy.port;
+    Ok(statistics)
 }

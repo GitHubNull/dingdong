@@ -4,6 +4,7 @@ mod db;
 mod dto;
 mod error;
 mod events;
+mod proxy;
 mod state;
 mod utils;
 
@@ -20,7 +21,20 @@ pub fn run() {
         .setup(|app| {
             let app_state =
                 state::AppState::initialize(app.handle()).map_err(std::io::Error::other)?;
+            let proxy = app_state.proxy.clone();
             app.manage(app_state);
+
+            if std::env::var("GODITING_AUTOSTART_PROXY").ok().as_deref() == Some("1") {
+                let port = std::env::var("GODITING_PROXY_PORT")
+                    .ok()
+                    .and_then(|value| value.parse::<u16>().ok())
+                    .unwrap_or(8888);
+                tauri::async_runtime::spawn(async move {
+                    if let Err(error) = proxy.start(port).await {
+                        tracing::error!(%error, "failed to autostart proxy");
+                    }
+                });
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -39,6 +53,10 @@ pub fn run() {
             commands::requests::get_statistics,
             commands::cert::get_ca_certificate_info,
             commands::cert::install_ca_certificate,
+            commands::proxy::start_proxy,
+            commands::proxy::stop_proxy,
+            commands::proxy::get_proxy_status,
+            commands::proxy::restart_proxy,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Goditing");

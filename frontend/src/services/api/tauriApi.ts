@@ -36,19 +36,19 @@ class TauriApiService {
   }
 
   async startProxy(port: number = 8888): Promise<any> {
-    return { success: false, port, message: '代理后端将在 Phase 4 接入' }
+    return invoke('start_proxy', { port })
   }
 
   async stopProxy(): Promise<any> {
-    return { success: false, message: '代理后端将在 Phase 4 接入' }
+    return invoke('stop_proxy')
   }
 
   async getProxyStatus(): Promise<any> {
-    return { running: false, port: 0, startTime: null, captureCount: 0 }
+    return invoke('get_proxy_status')
   }
 
   async restartProxy(port: number = 8888): Promise<any> {
-    return this.startProxy(port)
+    return invoke('restart_proxy', { port })
   }
 
   async getCACertificateInfo(): Promise<any> {

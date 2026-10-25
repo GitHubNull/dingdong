@@ -37,14 +37,14 @@
 | 1 | 文档先行与使命校准 | 已完成（用户已确认） |
 | 2 | Tauri 脚手架、打包冒烟、代码规模门禁 | 已完成（`.deb` 已产出并运行） |
 | 3 | DB schema/导入、CA | 已完成（历史列表/详情已验证） |
-| 4 | MITM 代理抓包 | 待开始 |
+| 4 | MITM 代理抓包 | 已完成（HTTP/HTTPS、启停/实时事件已验证） |
 | 5 | 前端 Tauri 接入、历史正文显示、性能 | 待开始 |
 | 6 | 代码规模门禁治理（拆分超限文件） | 待开始 |
 | 7 | 拦截、重放、证书、系统能力 | 待开始 |
 | 8 | `.deb` 打包验收 | 待开始 |
 | 9 | 删除 Go/Wails、文档最终同步 | 待开始 |
 
-**注意**：Phase 1 已完成并由用户确认；Phase 2 已完成脚手架、`.deb` 打包冒烟和代码规模门禁；Phase 3 已完成旧库/CA 导入、历史列表与详情正文验证。Phase 4 起接入 MITM 代理。Phase 8 验收前不得删除旧 Go/Wails 实现。
+**注意**：Phase 1 已完成并由用户确认；Phase 2 已完成脚手架、`.deb` 打包冒烟和代码规模门禁；Phase 3 已完成旧库/CA 导入、历史列表与详情正文验证；Phase 4 已完成 HTTP/HTTPS MITM 抓包、代理启停和实时事件验证。Phase 5 起做前端性能与历史体验收尾。Phase 8 验收前不得删除旧 Go/Wails 实现。
 
 ## 3. 目标技术栈
 
@@ -138,11 +138,11 @@ Tauri 使用 `app_data_dir()`；支持 `GODITING_DATA_DIR` 覆盖：
 | `<app_data>/certs/` | 根 CA 与按域名签发缓存 |
 | `<app_data>/logs/` | Rust 日志 |
 
-首次启动可从 `GODITING_LEGACY_DIR`、`./data`、`../data`、`../../data` 导入旧 DB/certs。代理默认端口 **8888**；验收用 8899（8888 可能被旧应用占用）。
+首次启动可从 `GODITING_LEGACY_DIR`、`./data`、`../data`、`../../data` 导入旧 DB/certs。代理默认端口 **8888**；验收用 8899（8888 可能被旧应用占用）。自动化验收可设 `GODITING_AUTOSTART_PROXY=1` 与 `GODITING_PROXY_PORT=8899`。
 
 ### 5.3 过渡命令
 
-Phase 2 前，根 Makefile 仍是旧 Wails 命令；**不要用这些命令验证新工作**。旧 `make build`/`go build` 不是迁移验收手段。
+根 Makefile 已在 Phase 2 切换为 Tauri 命令；旧 `go build` / `wails build` 不是迁移验收手段，只保留在 git 历史与 Phase 9 待删代码中。
 
 ## 6. 目标架构与数据流
 

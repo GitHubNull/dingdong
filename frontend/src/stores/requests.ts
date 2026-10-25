@@ -187,69 +187,46 @@ export const requestsStore = {
   // 初始化IPC连接
   async initializeIPC() {
     try {
-      // 设置IPC事件监听器
-      ipcApiService.onRequestCaptured((transaction) => {
-        // IPC收到新请求
-        // 转换transaction为RequestItem格式
-        const requestItem: RequestItem = {
-          id: transaction.request.id,
-          sequence_number: transaction.request.sequence_number,
-          
-          // 20-field enhanced structure
-          dataSequence: transaction.request.display_index || 0,
-          method: transaction.request.method,
-          host: transaction.request.host,
-          targetPort: transaction.request.port || 80,
-          url: transaction.request.url || transaction.request.path,
-          path: transaction.request.path,
-          statusCode: 0, // 初始状态
-          
-          dateTime: transaction.request.timestamp,
-          responseLength: 0,
-          contentType: transaction.request.content_type || 'unknown',
-          hasParams: (transaction.request.url || transaction.request.path || '').includes('?'),
-          
-          isModified: false,
-          isTLS: transaction.request.url?.startsWith('https://') || false,
-          
-          timestamp: transaction.request.timestamp,
+      ipcApiService.onRequestCaptured((payload) => {
+        const request = payload?.request ?? payload
+        if (!request?.id) return
+        const timestamp = new Date(request.timestamp || Date.now())
+        this.addRequest({
+          id: String(request.id),
+          sequence_number: request.sequence_number ?? 0,
+          dataSequence: request.data_sequence ?? request.sequence_number ?? 0,
+          method: request.method || 'GET',
+          host: request.host || '',
+          targetPort: request.port || 80,
+          url: request.url || request.path || '',
+          path: request.path || request.url || '',
+          statusCode: request.status_code ?? 0,
+          dateTime: timestamp,
+          responseLength: request.response_length ?? 0,
+          contentType: request.content_type || 'unknown',
+          hasParams: !!request.has_params,
+          isModified: !!request.is_modified,
+          isTLS: !!request.is_tls,
+          timestamp,
           duration: 0,
-          headers: transaction.request.headers,
-          requestBody: transaction.request.body,
-          responseBody: undefined
-        }
-        this.addRequest(requestItem)
+          headers: request.headers || {},
+          requestBody: '',
+          responseBody: '',
+          color: request.color || '',
+          note: request.note || ''
+        })
       })
-      
       ipcApiService.onResponseCaptured((response) => {
-        // IPC收到新响应（后端事件字段是 request_id）
         this.updateRequest(response.request_id ?? response.requestId, response)
       })
-      
-      ipcApiService.onProxyStatusChanged((status) => {
-        // 代理状态变化
-        console.log('代理状态变化:', status)
-      })
-      
-      // 先加载历史数据
       await this.loadRequests()
-      
-      // 连接状态通过ipcApiService管理
       this.ipcConnected.value = ipcApiService.isConnected
-      
-      console.log('✅ IPC初始化完成')
-      
     } catch (error) {
       console.error('❌ IPC初始化失败:', error)
       this.ipcConnected.value = false
-      
-      // 即使IPC失败，也尝试加载历史数据
-      try {
-        console.log('🔄 IPC失败，尝试仅加载历史数据')
-        await this.loadRequests()
-      } catch (loadError) {
+      await this.loadRequests().catch((loadError) => {
         console.error('❌ 加载历史数据也失败:', loadError)
-      }
+      })
     }
   },
   
