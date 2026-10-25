@@ -1,0 +1,151 @@
+.modal-overlay {
+  @apply fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50;
+}
+
+.modal-container {
+  @apply bg-white rounded-lg shadow-xl max-w-4xl max-h-screen w-full h-full m-4 flex flex-col;
+}
+
+.modal-header {
+  @apply flex items-center justify-between p-6 border-b border-gray-200;
+}
+
+.modal-title {
+  @apply text-lg font-semibold text-gray-900 flex items-center;
+}
+
+.close-btn {
+  @apply p-1 text-gray-400 hover:text-gray-600 transition-colors;
+}
+
+.modal-body {
+  @apply flex-1 overflow-y-auto p-6 space-y-6;
+}
+
+.rules-section {
+  @apply space-y-4;
+}
+
+.section-header {
+  @apply flex items-center justify-between;
+}
+
+.section-title {
+  @apply text-base font-medium text-gray-900;
+}
+
+.add-btn {
+  @apply px-3 py-2 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700 
+         flex items-center transition-colors;
+}
+
+.rules-list {
+  @apply space-y-4;
+}
+
+.empty-state {
+  @apply text-center py-8;
+}
+
+.rule-item {
+  @apply border border-gray-200 rounded-lg p-4 space-y-3;
+}
+
+.rule-item.disabled {
+  @apply bg-gray-50 opacity-60;
+}
+
+.rule-content {
+  @apply flex items-start gap-4;
+}
+
+.rule-toggle {
+  @apply flex-shrink-0 pt-1;
+}
+
+.rule-config {
+  @apply flex-1 space-y-3;
+}
+
+.config-row {
+  @apply flex items-center gap-3;
+}
+
+.config-label {
+  @apply text-sm font-medium text-gray-700 w-20 flex-shrink-0;
+}
+
+.config-input {
+  @apply flex-1 px-3 py-2 border border-gray-300 rounded-md text-sm
+         focus:ring-2 focus:ring-blue-500 focus:border-blue-500;
+}
+
+.config-select {
+  @apply px-3 py-2 border border-gray-300 rounded-md text-sm
+         focus:ring-2 focus:ring-blue-500 focus:border-blue-500;
+}
+
+.rule-actions {
+  @apply flex flex-col gap-2;
+}
+
+.action-btn {
+  @apply p-2 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors;
+}
+
+.test-btn {
+  @apply text-green-600 hover:text-green-700 hover:border-green-300;
+}
+
+.delete-btn {
+  @apply text-red-600 hover:text-red-700 hover:border-red-300;
+}
+
+.rule-description {
+  @apply text-xs text-gray-600 flex items-center justify-between;
+}
+
+.desc-text {
+  @apply flex-1;
+}
+
+.last-match {
+  @apply text-gray-400;
+}
+
+.global-settings {
+  @apply border-t border-gray-200 pt-6 space-y-4;
+}
+
+.setting-item {
+  @apply space-y-2;
+}
+
+.setting-label {
+  @apply flex items-center gap-3 text-sm font-medium text-gray-700;
+}
+
+.setting-description {
+  @apply text-xs text-gray-500;
+}
+
+.setting-input {
+  @apply w-24 px-3 py-2 border border-gray-300 rounded-md text-sm
+         focus:ring-2 focus:ring-blue-500 focus:border-blue-500;
+}
+
+.modal-footer {
+  @apply flex items-center justify-end gap-3 p-6 border-t border-gray-200;
+}
+
+.footer-btn {
+  @apply px-4 py-2 text-sm font-medium rounded-md transition-colors;
+}
+
+.cancel-btn {
+  @apply bg-gray-200 text-gray-800 hover:bg-gray-300;
+}
+
+.save-btn {
+  @apply bg-blue-600 text-white hover:bg-blue-700 flex items-center;
+}

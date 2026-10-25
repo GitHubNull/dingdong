@@ -1,0 +1,53 @@
+.base-request-table {
+  @apply flex flex-col h-full;
+}
+
+.table-toolbar {
+  @apply flex items-center justify-between p-3 border-b border-gray-200 bg-gray-50;
+}
+
+.toolbar-left {
+  @apply flex items-center gap-3;
+}
+
+.toolbar-right {
+  @apply flex items-center gap-2;
+}
+
+.selection-info {
+  @apply text-sm text-gray-600;
+}
+
+.url-cell {
+  @apply truncate max-w-xs;
+}
+
+.content-type {
+  @apply text-xs text-gray-500;
+}
+
+.size-text,
+.duration-text,
+.time-text {
+  @apply text-sm text-gray-600;
+}
+
+.action-buttons {
+  @apply flex items-center gap-1;
+}
+
+.table-pagination {
+  @apply p-3 border-t border-gray-200 bg-gray-50;
+}
+
+.dropdown-menu {
+  @apply py-1 bg-white border border-gray-200 rounded-md shadow-lg;
+}
+
+.dropdown-item {
+  @apply flex items-center px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 cursor-pointer;
+}
+
+.dropdown-divider {
+  @apply border-t border-gray-200 my-1;
+}

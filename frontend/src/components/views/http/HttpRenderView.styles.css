@@ -1,0 +1,14 @@
+body {
+      margin: 0;
+      padding: 16px;
+      font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+      font-size: 13px;
+      line-height: 1.4;
+      background: #ffffff;
+      color: #374151;
+    }
+    .http-message {
+      white-space: pre-wrap;
+      word-break: break-all;
+      margin: 0;
+    }

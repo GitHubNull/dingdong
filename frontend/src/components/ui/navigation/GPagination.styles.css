@@ -1,0 +1,149 @@
+.g-pagination {
+  @apply flex items-center gap-4 text-sm;
+}
+
+.g-pagination--disabled {
+  @apply opacity-50 pointer-events-none;
+}
+
+/* 尺寸变体 */
+.g-pagination--small {
+  @apply text-xs gap-2;
+}
+
+.g-pagination--large {
+  @apply text-base gap-6;
+}
+
+/* 总计信息 */
+.g-pagination__total {
+  @apply text-gray-600;
+}
+
+/* 分页尺寸选择器 */
+.g-pagination__size-changer {
+  @apply flex items-center gap-2;
+}
+
+/* 分页控件 */
+.g-pagination__controls {
+  @apply flex items-center gap-1;
+}
+
+/* 页码容器 */
+.g-pagination__pages {
+  @apply flex items-center gap-1;
+}
+
+/* 按钮基础样式 */
+.g-pagination__button {
+  @apply min-w-8 h-8 flex items-center justify-center rounded border border-gray-300;
+  @apply text-gray-700 bg-white hover:bg-gray-50 hover:border-blue-400;
+  @apply transition-colors cursor-pointer;
+  @apply focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1;
+}
+
+.g-pagination--small .g-pagination__button {
+  @apply min-w-6 h-6 text-xs;
+}
+
+.g-pagination--large .g-pagination__button {
+  @apply min-w-10 h-10;
+}
+
+/* 按钮状态 */
+.g-pagination__button--active {
+  @apply bg-blue-600 border-blue-600 text-white;
+  @apply hover:bg-blue-700 hover:border-blue-700;
+}
+
+.g-pagination__button--disabled {
+  @apply bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed;
+  @apply hover:bg-gray-100 hover:border-gray-200;
+}
+
+/* 前后页按钮 */
+.g-pagination__button--prev,
+.g-pagination__button--next {
+  @apply px-3;
+}
+
+.g-pagination--small .g-pagination__button--prev,
+.g-pagination--small .g-pagination__button--next {
+  @apply px-2;
+}
+
+.g-pagination--large .g-pagination__button--prev,
+.g-pagination--large .g-pagination__button--next {
+  @apply px-4;
+}
+
+/* 省略号 */
+.g-pagination__ellipsis {
+  @apply px-2 text-gray-400;
+}
+
+/* 快速跳转 */
+.g-pagination__jumper {
+  @apply flex items-center gap-2;
+}
+
+.g-pagination__jumper-text {
+  @apply text-gray-600;
+}
+
+.g-pagination__jumper-input {
+  @apply w-16;
+}
+
+/* 简单模式 */
+.g-pagination--simple .g-pagination__pages {
+  @apply hidden;
+}
+
+.g-pagination--simple .g-pagination__total {
+  @apply order-2;
+}
+
+/* 响应式 */
+@media (max-width: 640px) {
+  .g-pagination {
+    @apply flex-wrap gap-2;
+  }
+  
+  .g-pagination__total,
+  .g-pagination__size-changer,
+  .g-pagination__jumper {
+    @apply w-full justify-center;
+  }
+  
+  .g-pagination__controls {
+    @apply w-full justify-center;
+  }
+}
+
+/* 暗色模式 */
+@media (prefers-color-scheme: dark) {
+  .g-pagination__total,
+  .g-pagination__jumper-text {
+    @apply text-gray-300;
+  }
+  
+  .g-pagination__button {
+    @apply bg-gray-800 border-gray-600 text-gray-300;
+    @apply hover:bg-gray-700 hover:border-blue-500;
+  }
+  
+  .g-pagination__button--active {
+    @apply bg-blue-600 border-blue-600 text-white;
+  }
+  
+  .g-pagination__button--disabled {
+    @apply bg-gray-900 border-gray-700 text-gray-500;
+    @apply hover:bg-gray-900 hover:border-gray-700;
+  }
+  
+  .g-pagination__ellipsis {
+    @apply text-gray-500;
+  }
+}

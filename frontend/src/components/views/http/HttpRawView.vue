@@ -403,13 +403,4 @@ defineExpose({
 })
 </script>
 
-<style scoped>
-/* 搜索高亮样式 */
-:deep(.search-highlight) {
-  @apply bg-yellow-100 border border-yellow-400;
-}
-
-:deep(.search-highlight-current) {
-  @apply bg-yellow-300 border border-yellow-600;
-}
-</style>
+<style scoped src="./HttpRawView.styles.css"></style>

@@ -4,154 +4,93 @@
     "limit": 400
   },
   "frontend/src/components/intercept/InterceptEditor.vue": {
-    "lines": 781,
+    "lines": 607,
     "limit": 400,
-    "script": 354,
-    "style": 173
-  },
-  "frontend/src/components/intercept/InterceptRulesModal.vue": {
-    "lines": 458,
-    "limit": 400,
-    "script": 127,
-    "style": 151
+    "script": 354
   },
   "frontend/src/components/intercept/RequestMessageViewer.vue": {
-    "lines": 500,
-    "limit": 400,
-    "script": 244,
-    "style": 107
-  },
-  "frontend/src/components/modules/RepeaterModule.vue": {
-    "lines": 550,
-    "limit": 400,
-    "script": 382,
-    "style": 56
-  },
-  "frontend/src/components/modules/SettingsModule.vue": {
     "lines": 392,
     "limit": 400,
-    "script": 255,
-    "style": 59
+    "script": 244
   },
-  "frontend/src/components/panels/CommonToolbar.vue": {
-    "lines": 437,
+  "frontend/src/components/modules/RepeaterModule.vue": {
+    "lines": 493,
     "limit": 400,
-    "script": 190,
-    "style": 58
+    "script": 382
+  },
+  "frontend/src/components/modules/SettingsModule.vue": {
+    "lines": 332,
+    "limit": 400,
+    "script": 255
   },
   "frontend/src/components/panels/InterceptPanel.vue": {
-    "lines": 728,
+    "lines": 533,
     "limit": 400,
-    "script": 306,
-    "style": 194
+    "script": 306
   },
   "frontend/src/components/repeater/config/RepeaterColumnConfigModal.vue": {
-    "lines": 626,
+    "lines": 345,
     "limit": 400,
-    "script": 235,
-    "style": 280
-  },
-  "frontend/src/components/repeater/HttpMessageSection.vue": {
-    "lines": 572,
-    "limit": 400,
-    "script": 193,
-    "style": 303
-  },
-  "frontend/src/components/repeater/HttpMessageViewer.vue": {
-    "lines": 579,
-    "limit": 400,
-    "script": 176,
-    "style": 218
+    "script": 235
   },
   "frontend/src/components/repeater/OriginalRequestList.vue": {
-    "lines": 927,
+    "lines": 635,
     "limit": 400,
-    "script": 485,
-    "style": 291
-  },
-  "frontend/src/components/repeater/RepeaterToolbar.vue": {
-    "lines": 393,
-    "limit": 400,
-    "script": 19,
-    "style": 256
+    "script": 485
   },
   "frontend/src/components/request-list/BaseRequestTable.vue": {
-    "lines": 477,
+    "lines": 423,
     "limit": 400,
-    "script": 234,
-    "style": 53
+    "script": 234
   },
   "frontend/src/components/request-list/config/ColumnConfigModal.vue": {
-    "lines": 716,
+    "lines": 384,
     "limit": 400,
-    "script": 260,
-    "style": 331
-  },
-  "frontend/src/components/request-list/config/columnDefinitions.ts": {
-    "lines": 446,
-    "limit": 350
+    "script": 260
   },
   "frontend/src/components/request-list/RequestListContainer.vue": {
-    "lines": 1315,
+    "lines": 1274,
     "limit": 400,
-    "script": 992,
-    "style": 40
+    "script": 992
   },
   "frontend/src/components/ui/basic/GNumberInput.vue": {
-    "lines": 422,
+    "lines": 324,
     "limit": 400,
-    "script": 262,
-    "style": 97
+    "script": 262
   },
   "frontend/src/components/ui/display/GTable.vue": {
-    "lines": 848,
+    "lines": 675,
     "limit": 400,
-    "script": 521,
-    "style": 172
+    "script": 521
   },
   "frontend/src/components/ui/layout/GSplitter.vue": {
-    "lines": 294,
+    "lines": 236,
     "limit": 400,
-    "script": 203,
-    "style": 57
-  },
-  "frontend/src/components/ui/navigation/GPagination.vue": {
-    "lines": 447,
-    "limit": 400,
-    "script": 180,
-    "style": 149
+    "script": 203
   },
   "frontend/src/components/ui/types.ts": {
     "lines": 367,
     "limit": 350
   },
   "frontend/src/components/views/http/HttpHexView.vue": {
-    "lines": 700,
+    "lines": 395,
     "limit": 400,
-    "script": 242,
-    "style": 304
+    "script": 242
   },
   "frontend/src/components/views/http/HttpPrettyView.vue": {
-    "lines": 761,
+    "lines": 455,
     "limit": 400,
-    "script": 299,
-    "style": 305
+    "script": 299
   },
   "frontend/src/components/views/http/HttpRawView.vue": {
-    "lines": 415,
+    "lines": 406,
     "limit": 400,
-    "script": 244,
-    "style": 8
+    "script": 244
   },
   "frontend/src/components/views/http/HttpRenderView.vue": {
-    "lines": 1060,
+    "lines": 699,
     "limit": 400,
-    "script": 496,
-    "style": 14
-  },
-  "frontend/src/composables/useRequestFiltering.ts": {
-    "lines": 509,
-    "limit": 350
+    "script": 481
   },
   "frontend/src/stores/requests.ts": {
     "lines": 416,
@@ -159,10 +98,6 @@
   },
   "frontend/src/stores/useUIStore.ts": {
     "lines": 406,
-    "limit": 350
-  },
-  "frontend/src/utils/httpRawFormatter.ts": {
-    "lines": 620,
     "limit": 350
   },
   "frontend/src/utils/logger/UnifiedLogger.ts": {

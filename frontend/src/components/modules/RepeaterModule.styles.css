@@ -1,0 +1,56 @@
+.repeater-module {
+  @apply h-full w-full bg-gray-50;
+}
+
+.repeater-content-panel {
+  @apply h-full bg-white border border-gray-200 rounded-lg overflow-hidden;
+}
+
+.panel-header {
+  @apply flex items-center justify-between px-4 py-3 bg-gray-50 border-b border-gray-200;
+}
+
+.panel-title {
+  @apply text-sm font-semibold text-gray-700 flex items-center;
+}
+
+.panel-actions {
+  @apply flex items-center gap-2;
+}
+
+.action-btn {
+  @apply px-3 py-1 text-xs text-gray-600 bg-white border border-gray-200 rounded
+         hover:text-gray-900 hover:border-gray-300 transition-colors;
+}
+
+.action-btn.primary {
+  @apply bg-blue-600 text-white border-blue-600 hover:bg-blue-700 hover:border-blue-700;
+}
+
+.manager-section {
+  @apply h-full flex flex-col overflow-hidden bg-white border border-gray-200 rounded-lg;
+}
+
+.section-header {
+  @apply flex items-center justify-between px-3 py-2 bg-gray-50 border-b border-gray-200;
+}
+
+.section-title {
+  @apply text-xs font-semibold text-gray-700;
+}
+
+.section-actions {
+  @apply flex items-center gap-1;
+}
+
+.section-content {
+  @apply flex-1 overflow-hidden;
+}
+
+.panel-content {
+  @apply flex-1 overflow-hidden;
+}
+
+.empty-state {
+  @apply h-full flex flex-col items-center justify-center text-center;
+}

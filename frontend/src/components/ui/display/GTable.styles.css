@@ -1,0 +1,172 @@
+.g-table-wrapper {
+  @apply bg-white rounded-lg border border-gray-200 overflow-hidden;
+}
+
+.g-table__header {
+  @apply flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-gray-50;
+}
+
+.g-table__title h3 {
+  @apply text-lg font-semibold text-gray-900;
+}
+
+.g-table__actions {
+  @apply flex items-center gap-2;
+}
+
+.g-table__container {
+  @apply relative;
+  overflow-y: auto;
+  overflow-x: auto;
+  border: 1px solid #e5e7eb;
+}
+
+.g-table__container::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.g-table__container::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 4px;
+}
+
+.g-table__container::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+
+.g-table__container::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+.g-table {
+  @apply text-sm;
+}
+
+.g-table__head {
+  @apply bg-gray-50 sticky top-0 z-20;
+}
+
+.g-table__cell {
+  @apply px-4 py-3 border-b border-gray-200;
+}
+
+.g-table__cell--header {
+  @apply font-semibold text-gray-700 relative;
+}
+
+.g-table__header-content {
+  @apply flex items-center justify-between;
+}
+
+.g-table__resize-handle {
+  @apply absolute right-0 top-0 h-full w-4 cursor-col-resize flex items-center justify-center;
+  @apply hover:bg-blue-200 transition-all duration-200;
+  opacity: 0.7;
+  border-right: 2px solid transparent;
+  z-index: 30;
+  background: transparent;
+  user-select: none;
+  pointer-events: auto;
+}
+
+.g-table__resize-handle:hover {
+  opacity: 1;
+  border-right: 2px solid #3b82f6;
+  background: rgba(59, 130, 246, 0.15);
+}
+
+.g-table__cell--header:hover .g-table__resize-handle {
+  opacity: 1;
+  background: rgba(59, 130, 246, 0.1);
+  border-right: 1px solid #3b82f6;
+}
+
+.g-table__resize-handle i {
+  @apply text-gray-500 text-xs;
+  transition: color 0.2s;
+}
+
+.g-table__resize-handle:hover i {
+  @apply text-blue-600;
+}
+
+/* 拖拽时的样式 */
+.g-table__cell--header.resizing {
+  @apply bg-blue-50 border-blue-300;
+}
+
+.g-table__cell--header.resizing .g-table__resize-handle {
+  opacity: 1;
+  border-right: 2px solid #3b82f6;
+}
+
+/* 列拖拽样式 */
+.g-table__cell--header[draggable="true"] {
+  cursor: grab;
+}
+
+.g-table__cell--header[draggable="true"]:active {
+  cursor: grabbing;
+}
+
+.g-table__cell--header.dragging {
+  @apply opacity-50 bg-blue-100 border-blue-300;
+  cursor: grabbing;
+  transform: rotate(2deg);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+}
+
+.g-table__cell--header.drag-over {
+  @apply bg-green-100 border-green-400;
+  border-left: 3px solid #10b981;
+  position: relative;
+}
+
+.g-table__cell--header.drag-over::before {
+  content: '';
+  position: absolute;
+  left: -2px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background-color: #10b981;
+  animation: pulse 1s infinite;
+}
+
+.g-table__cell--selection {
+  @apply w-10 text-center;
+}
+
+.g-table__cell--row-number {
+  @apply w-16 text-center bg-gray-50 text-gray-600 font-mono text-sm;
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+
+.g-table__row--striped {
+  @apply bg-gray-50;
+}
+
+.g-table__row--hoverable:hover {
+  @apply bg-blue-50;
+}
+
+.g-table__empty {
+  @apply min-h-[200px] flex items-center justify-center;
+}
+
+.g-table__footer {
+  @apply flex items-center justify-between px-6 py-4 border-t border-gray-200 bg-gray-50;
+}
+
+/* Size variations */
+.g-table--small .g-table__cell {
+  @apply px-2 py-1 text-xs;
+}
+
+.g-table--large .g-table__cell {
+  @apply px-6 py-4 text-base;
+}

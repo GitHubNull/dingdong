@@ -1,0 +1,173 @@
+.intercept-editor {
+  @apply h-full flex flex-col bg-white;
+}
+
+.editor-header {
+  @apply flex items-center justify-between p-4 border-b border-gray-200 bg-gray-50;
+}
+
+.request-info {
+  @apply flex items-center space-x-3;
+}
+
+.method {
+  @apply px-2 py-1 text-xs font-bold rounded uppercase;
+}
+
+.method-get { @apply bg-green-100 text-green-800; }
+.method-post { @apply bg-blue-100 text-blue-800; }
+.method-put { @apply bg-orange-100 text-orange-800; }
+.method-delete { @apply bg-red-100 text-red-800; }
+.method-patch { @apply bg-purple-100 text-purple-800; }
+.method-head { @apply bg-gray-100 text-gray-800; }
+.method-options { @apply bg-yellow-100 text-yellow-800; }
+.method-default { @apply bg-gray-100 text-gray-800; }
+
+.url {
+  @apply text-sm font-mono text-gray-700 max-w-md truncate;
+}
+
+.timestamp {
+  @apply text-xs text-gray-500;
+}
+
+.editor-actions {
+  @apply flex space-x-2;
+}
+
+.action-btn {
+  @apply px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50 disabled:opacity-50 
+         flex items-center transition-colors;
+}
+
+.action-btn.active {
+  @apply bg-blue-50 border-blue-300 text-blue-600;
+}
+
+.content-tabs {
+  @apply flex border-b border-gray-200;
+}
+
+.tab-btn {
+  @apply px-4 py-2 text-sm font-medium border-b-2 border-transparent hover:border-gray-300;
+}
+
+.tab-btn.active {
+  @apply border-blue-500 text-blue-600;
+}
+
+.modified-indicator {
+  @apply ml-1 text-orange-500;
+}
+
+.tab-content {
+  @apply flex-1 overflow-auto;
+}
+
+.request-editor, .response-editor {
+  @apply p-4 space-y-4;
+}
+
+.editor-section {
+  @apply space-y-2;
+}
+
+.section-label {
+  @apply block text-sm font-medium text-gray-700;
+}
+
+.method-url-editor {
+  @apply flex space-x-2;
+}
+
+.method-select {
+  @apply px-3 py-2 border border-gray-300 rounded-md text-sm w-24;
+}
+
+.url-input {
+  @apply flex-1 px-3 py-2 border border-gray-300 rounded-md text-sm;
+}
+
+.status-editor {
+  @apply flex space-x-2;
+}
+
+.status-input {
+  @apply px-3 py-2 border border-gray-300 rounded-md text-sm w-20;
+}
+
+.status-text-input {
+  @apply px-3 py-2 border border-gray-300 rounded-md text-sm w-32;
+}
+
+.headers-editor {
+  @apply space-y-2;
+}
+
+.header-row {
+  @apply flex items-center space-x-2;
+}
+
+.header-key, .header-value {
+  @apply px-3 py-2 border border-gray-300 rounded-md text-sm;
+}
+
+.header-key {
+  @apply w-40;
+}
+
+.header-value {
+  @apply flex-1;
+}
+
+.delete-header-btn {
+  @apply p-2 text-red-500 hover:text-red-700;
+}
+
+.add-header-btn {
+  @apply px-3 py-2 text-sm border border-dashed border-gray-300 rounded-md hover:border-gray-400;
+}
+
+.body-editor {
+  @apply border border-gray-300 rounded-md overflow-hidden;
+}
+
+.search-editor {
+  @apply p-4 bg-gray-50 max-h-80 overflow-auto;
+}
+
+.diff-view {
+  @apply p-4;
+}
+
+.diff-section h4 {
+  @apply text-lg font-medium mb-4;
+}
+
+.diff-container {
+  @apply border border-gray-300 rounded-md;
+}
+
+.diff-content {
+  @apply p-4 text-sm font-mono bg-gray-50 whitespace-pre-wrap;
+}
+
+.action-buttons {
+  @apply flex items-center justify-end space-x-2 p-4 border-t border-gray-200 bg-gray-50;
+}
+
+.save-btn {
+  @apply px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50;
+}
+
+.forward-btn {
+  @apply px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700;
+}
+
+.forward-modified-btn {
+  @apply px-4 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700 disabled:opacity-50;
+}
+
+.drop-btn {
+  @apply px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700;
+}

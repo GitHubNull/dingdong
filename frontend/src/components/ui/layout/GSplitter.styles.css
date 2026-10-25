@@ -1,0 +1,57 @@
+.g-splitter {
+  @apply flex w-full h-full overflow-hidden;
+}
+
+.g-splitter--vertical {
+  @apply flex-col;
+}
+
+.g-splitter--horizontal {
+  @apply flex-row;
+}
+
+.g-splitter__panel {
+  @apply overflow-hidden;
+}
+
+.g-splitter__resizer {
+  @apply flex-shrink-0 bg-gray-200 hover:bg-gray-300 transition-colors cursor-col-resize select-none;
+}
+
+.g-splitter__resizer--vertical {
+  @apply cursor-row-resize;
+  width: 100%;
+  height: v-bind('props.resizerWidth + "px"');
+}
+
+.g-splitter__resizer--horizontal {
+  @apply cursor-col-resize;
+  width: v-bind('props.resizerWidth + "px"');
+  height: 100%;
+}
+
+.g-splitter__resizer--disabled {
+  @apply cursor-default hover:bg-gray-200;
+}
+
+.g-splitter__resizer-line {
+  @apply w-full h-full flex items-center justify-center;
+}
+
+.g-splitter__resizer--horizontal .g-splitter__resizer-line::before {
+  content: '';
+  @apply w-0.5 h-8 bg-gray-400 rounded;
+}
+
+.g-splitter__resizer--vertical .g-splitter__resizer-line::before {
+  content: '';
+  @apply h-0.5 w-8 bg-gray-400 rounded;
+}
+
+.g-splitter--resizing {
+  @apply select-none;
+}
+
+.g-splitter--resizing * {
+  @apply pointer-events-none;
+}

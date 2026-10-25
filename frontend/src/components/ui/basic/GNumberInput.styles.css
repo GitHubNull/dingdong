@@ -1,0 +1,97 @@
+.g-number-input {
+  @apply relative inline-flex items-center;
+}
+
+.g-number-input__input {
+  @apply w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm 
+         placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 
+         focus:border-blue-500 transition-colors;
+}
+
+.g-number-input__input:disabled {
+  @apply bg-gray-50 text-gray-500 cursor-not-allowed;
+}
+
+.g-number-input__input:readonly {
+  @apply bg-gray-50 cursor-default;
+}
+
+/* 尺寸变体 */
+.g-number-input--small .g-number-input__input {
+  @apply px-2 py-1 text-sm;
+}
+
+.g-number-input--large .g-number-input__input {
+  @apply px-4 py-3 text-lg;
+}
+
+/* 样式变体 */
+.g-number-input--bordered .g-number-input__input {
+  @apply border-2 border-gray-300;
+}
+
+.g-number-input--filled .g-number-input__input {
+  @apply bg-gray-50 border-transparent;
+}
+
+/* 焦点状态 */
+.g-number-input--focused .g-number-input__input {
+  @apply ring-2 ring-blue-500 border-blue-500;
+}
+
+/* 禁用状态 */
+.g-number-input--disabled {
+  @apply opacity-60 cursor-not-allowed;
+}
+
+/* 控制按钮 */
+.g-number-input--with-controls .g-number-input__input {
+  @apply pr-8;
+}
+
+.g-number-input__controls {
+  @apply absolute right-1 top-1/2 transform -translate-y-1/2 flex flex-col;
+}
+
+.g-number-input__control {
+  @apply w-6 h-4 flex items-center justify-center bg-gray-100 hover:bg-gray-200 
+         border border-gray-300 text-gray-600 hover:text-gray-800 
+         transition-colors text-xs;
+}
+
+.g-number-input__control:disabled {
+  @apply bg-gray-50 text-gray-400 cursor-not-allowed hover:bg-gray-50 hover:text-gray-400;
+}
+
+.g-number-input__control--up {
+  @apply rounded-t border-b-0;
+}
+
+.g-number-input__control--down {
+  @apply rounded-b;
+}
+
+/* 前缀后缀 */
+.g-number-input__prefix,
+.g-number-input__suffix {
+  @apply absolute top-1/2 transform -translate-y-1/2 text-gray-500 pointer-events-none;
+}
+
+.g-number-input__prefix {
+  @apply left-3;
+}
+
+.g-number-input__suffix {
+  @apply right-3;
+}
+
+/* 隐藏默认的number input spinner */
+.g-number-input__input::-webkit-outer-spin-button,
+.g-number-input__input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.g-number-input__input[type=number] {
+  -moz-appearance: textfield;
+}
