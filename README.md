@@ -4,6 +4,35 @@
   <strong>跨平台 HTTP(S) 代理流量捕获、拦截与重放安全测试工具</strong>
 </p>
 
+> **迁移公告（2026-10-26）**
+>
+> 本仓库正在从 **Wails v2 + Go** 完整迁移到 **Tauri v2 + Rust**。
+> 当前可运行的 Wails 版本是**过渡基线**，Rust 代码尚未开始；这不代表技术方向。
+>
+> - 迁移唯一事实源：[`docs/rust-tauri-migration.md`](docs/rust-tauri-migration.md)
+> - 事实优先级：用户当前指令 > 迁移文档 + `AGENTS.md` > 新 Rust 代码 > 旧 Go/Wails 代码 > 其他历史文档
+> - 旧 Wails 内容仅作历史/过渡参考，**禁止继续开发 Go 后端**
+> - 代码规模门禁：全局单文件 ≤500 行，分语言限制更严（Rust ≤400、TS ≤350、Vue ≤400 等），超限拆分不豁免
+
+## 迁移目标（当前使命）
+
+- 后端：**Tauri v2 + Rust**，替代 Wails v2 + Go；
+- 保留 Vue 3 前端与现有产品能力（代理、历史、证书、拦截、重放）；
+- 验收：能编译打包、代理抓 HTTP/HTTPS、历史列表正确显示请求/响应正文、性能明显改善。
+
+目标构建命令（Phase 2 起启用）：
+
+```bash
+cd frontend && pnpm install
+cd frontend && pnpm tauri dev
+cd frontend && pnpm tauri build --bundles deb
+```
+
+## 历史：Wails 过渡版本说明
+
+> 以下内容描述当前仍可运行的 Wails 基线，仅用于过渡期安装/排障，**不是迁移后的目标实现**。
+> 新开发请以 `docs/rust-tauri-migration.md` 和 `AGENTS.md` 为准，不要继续修改 Go/Wails 后端。
+
 ## 项目简介
 
 叮咚是一款面向网络安全研究人员、渗透测试工程师和Web开发者的HTTP代理抓包工具。基于 **Wails v2** 框架构建，Go后端提供高性能代理服务，Vue3前端提供现代化交互界面，支持Windows、macOS、Linux跨平台运行。
@@ -87,7 +116,9 @@
 - 性能设置
 - 安全设置
 
-## 快速开始
+## 快速开始（旧 Wails 过渡版，新工作请看顶部目标命令）
+
+> 以下 Go/Wails 命令只用于运行当前过渡版本；迁移后的新工作请使用顶部「迁移目标」中的 Tauri 命令。
 
 ### 环境要求
 

@@ -1,292 +1,317 @@
 # AGENTS.md
 
-本文件是本仓库面向所有 AI 编码代理（Claude Code、Qoder、Codex、Cursor 等）的唯一权威说明。
-事实优先级：**代码 > 本文件 > README.md > docs/**。发现本文件与代码不一致时，以代码为准，并顺手修正本文件。
+> **迁移期最高优先级（2026-10-26 起）**
+>
+> 本仓库正在从 **Wails v2 + Go** 完整迁移到 **Tauri v2 + Rust**。
+>
+> 1. 事实优先级：**用户当前明确指令 > `docs/rust-tauri-migration.md` + 本文件 > 新 Rust 代码 > 旧 Go/Wails 代码 > 其他历史文档**。
+> 2. **Rust/Tauri 是唯一目标实现**；旧 Go/Wails 代码只作行为参考，**禁止新增或修复功能**，Phase 8 验收前不得删除。
+> 3. 当前仓库仍保留可运行的 Wails 基线代码，Rust 代码尚未开始；这是过渡状态，不代表技术方向。
+> 4. 旧文档中关于 Wails/Go 的“权威实现/完成度/构建方式”全部是历史背景，不得作为当前实现依据。
+> 5. 动手前先读 `docs/rust-tauri-migration.md`；每个 Phase 完成时更新其中的状态表。
 
-## 1. 项目定位与愿景
+本文件是面向所有 AI 编码代理的唯一权威说明。发现本文件与代码不一致时：迁移期以 `docs/rust-tauri-migration.md` 的目标契约为准；已完成的 Rust 代码事实优先于旧文档，并同步修正文档。
+
+## 1. 项目定位与使命
 
 **叮咚 (Goditing)** 是一款跨平台 HTTP(S) 代理流量捕获、拦截与重放的安全测试桌面工具。
 
 - 用户：安全研究人员、渗透测试工程师、Web 开发者
-- 形态：Wails v2 单进程桌面应用，Go 后端 + Vue 3 前端 + WebView2，支持 Windows / macOS / Linux
-- 定位：覆盖 Burp Suite 中 Proxy 与 Repeater 的核心工作流，保持轻量、开箱即用，不追求企业级功能堆叠
+- 形态：Tauri v2 单进程桌面应用，Rust 后端 + Vue 3 前端 + 系统 WebView，支持 Windows / macOS / Linux
+- 定位：覆盖 Burp Suite 中 Proxy 与 Repeater 的核心工作流，轻量、开箱即用
 - 边界：仅面向**已获授权**的测试目标
 
-演进取向（是设计方向，不是进度承诺）：
+**当前使命**：完成 Wails/Go → Tauri/Rust 全量迁移，验收标准：
 
-| 阶段 | 主题 |
-|---|---|
-| Phase 1 | 代理与 UI 基础：MITM 代理、五区域布局、SQLite 持久化、前后端联通 |
-| Phase 2 | 增强功能：请求拦截、重放器、请求列表增强、设置面板 |
-| Phase 3 | 高级安全能力：插件生态（TypeScript / Python3 / Kotlin）、漏洞扫描 |
-| Phase 4 | 便民能力：移动端代理自动配置、主题定制 |
+1. 能正常编译、打包（本次 Linux 至少 `.deb`）；
+2. 代理能抓 HTTP/HTTPS，MITM CA 可复用/安装；
+3. 历史列表能显示请求与响应正文、headers、状态码、时长、大小；
+4. 性能明显改善；
+5. 现有 26 个后端能力全部移植（代理、历史、证书、拦截、重放、文件/系统）。
 
-本文件不写完成度百分比。进度以代码与 `git log` 为准，`docs/development-roadmap.md` 中"全部 100% 完成"一类的标注已过期，不要作为事实引用。
+## 2. 当前迁移状态
 
-## 2. 技术栈
+| Phase | 内容 | 状态 |
+|---|---|---|
+| 0 | Git 基线 | 已完成 |
+| 1 | 文档先行与使命校准 | 进行中 |
+| 2 | Tauri 脚手架、打包冒烟、代码规模门禁 | 待开始（需用户确认 Phase 1） |
+| 3 | DB schema/导入、CA | 待开始 |
+| 4 | MITM 代理抓包 | 待开始 |
+| 5 | 前端 Tauri 接入、历史正文显示、性能 | 待开始 |
+| 6 | 代码规模门禁治理（拆分超限文件） | 待开始 |
+| 7 | 拦截、重放、证书、系统能力 | 待开始 |
+| 8 | `.deb` 打包验收 | 待开始 |
+| 9 | 删除 Go/Wails、文档最终同步 | 待开始 |
+
+**注意**：Phase 2 之前不得创建 Rust 代码；Phase 8 验收前不得删除旧 Go/Wails 实现。
+
+## 3. 目标技术栈
 
 | 层 | 选型 |
 |---|---|
-| 桌面框架 | Wails v2 (v2.11.0) |
-| 后端 | Go 1.23，module `goditing-wails` |
-| 前端 | Vue 3.3 + TypeScript 5.1，Vite 4 |
-| UI | Tailwind CSS 3.4（原子化，不依赖组件库） |
-| 状态 | Pinia 2.1 |
+| 桌面框架 | Tauri v2（Rust 2.11.x 系列，Linux webkit2gtk-4.1） |
+| 后端 | Rust（新代码在 `frontend/src-tauri/`） |
+| 前端 | Vue 3.3 + TypeScript 5.1 + Vite 4 |
+| UI | Tailwind CSS 3.4（原子类，不依赖组件库） |
+| 状态 | Pinia 2.1 + `stores/requests.ts`（现有模块单例，Phase 6 视情况收敛） |
 | 图标 | `@remixicon/vue`（唯一允许的图标库） |
-| 存储 | SQLite，`modernc.org/sqlite`（纯 Go，无 CGO） |
-| 代理核心 | `github.com/homuler/mitm-go` |
-| 日志 | 后端 `internal/utils/logger`（封装 logrus）；前端 `frontend/src/utils/logger` |
-| 压缩 / 拖拽 | pako / split.js + vuedraggable |
+| 存储 | SQLite，`rusqlite`（bundled） |
+| 代理核心 | `hudsucker` 0.25（MITM，HTTP/2 客户端接入） |
+| 日志 | Rust `tracing` + `tracing-subscriber`；前端现有 logger |
+| 压缩 | flate2 / brotli / zstd（响应详情解码） |
 
-## 3. 仓库地图：权威实现与遗留代码
+### 旧技术栈（冻结）
 
-本节优先级最高。仓库里同时存在两套后端代码，改错位置的代价最大。
+Wails v2、Go 1.23、`go.mod`、`internal/`、`frontend/wailsjs/`、根目录 `main.go`/`app.go`/`cert_*.go` 等。它们仍是 Phase 8 前的可运行基线，但**不是目标实现**；只在确认历史行为时阅读。
 
-### 3.1 权威实现（改动只发生在这里）
+## 4. 仓库地图
+
+### 4.1 目标实现（Phase 2 起只改这里）
 
 | 路径 | 职责 |
 |---|---|
-| `main.go` | Wails 入口：`//go:embed all:frontend/dist` 嵌入前端产物，注册 `App` 绑定 |
-| `app.go` | `App` 结构体：服务装配（存储/证书/拦截/代理/重放）、主要 Wails 绑定方法、事件发射 |
-| `cert_service.go` + `cert_install_{linux,windows,darwin}.go` | 证书绑定（`GetCACertificateInfo`/`InstallCACertificate`）与按平台安装到系统信任存储 |
-| `internal/` | Go 业务实现，见 3.3 |
-| `frontend/src/` | Vue 业务实现，见 3.4 |
-| `frontend/wailsjs/` | Wails 自动生成的 JS 绑定，禁止手改 |
-| `migrations/` | 数据库迁移脚本，001 到 007 全量在此，见第 7 节 |
-| `wails.json`、`Makefile` | 构建配置入口 |
+| `frontend/src-tauri/` | Rust 后端唯一入口（Phase 2 创建）：Tauri 配置、commands、events、state |
+| `frontend/src-tauri/src/proxy/` | hudsucker 代理、证书 authority、抓包 handler、启停 |
+| `frontend/src-tauri/src/db/` | schema、写线程、导入、查询、时间归一化 |
+| `frontend/src-tauri/src/cert/` | CA 加载/生成/信息/平台安装 |
+| `frontend/src-tauri/src/intercept/` | 拦截队列、规则 |
+| `frontend/src-tauri/src/replay/` | 重放执行与历史 |
+| `frontend/src/services/api/tauriApi.ts` | Tauri invoke/listen 封装（Phase 2 新增） |
+| `frontend/src/services/api/tauriAdapter.ts` | CommunicationAdapter 的 Tauri 实现（Phase 2 新增） |
+| `frontend/src/` | Vue 业务实现（保留；Phase 5/6 改造） |
+| `scripts/check-file-length.mjs` 等 | 代码规模门禁（Phase 2 新增） |
+| `docs/rust-tauri-migration.md` | 迁移唯一事实源 |
 
-### 3.2 遗留代码（禁止作为实现参考）
-
-Electron/IPC 时代的重复实现已清理：`backend/`（独立 module `goditing`）、`internal/{api,ipc,websocket}`、`frontend/src/main/`（Electron main/preload）、`*.backup`、`HelloWorld.vue` 均已删除，需要时从 git 历史取回。
-
-仍留在仓库、但属于待清理债务的部分：
+### 4.2 旧实现（冻结，Phase 9 删除）
 
 | 路径 | 说明 |
 |---|---|
-| `frontend/src/services/api/{vue3IPCAdapter,electronIPCAdapter,unixSocketClient,directIPCClient,ipcManager,ipcStatusMonitor,socketPaths,ipcApiService}.ts` | 指向已删除的本地 IPC 服务端，Wails 环境下由 `wailsAdapter` 接管。新功能不得走这些路径 |
+| `main.go`、`app.go`、`cert_service.go`、`cert_install_*.go`、`signal_linux.go` | 旧 Wails 入口/绑定/证书安装 |
+| `internal/` | 旧 Go 业务实现（proxy/storage/interceptor/replay/cert） |
+| `go.mod`、`go.sum`、`wails.json` | 旧构建配置 |
+| `frontend/wailsjs/` | Wails 生成绑定，禁止手改 |
+| `frontend/src/services/wailsApi.ts`、`frontend/src/services/api/wailsAdapter.ts` | 旧通信层 |
+| `frontend/src/services/api/{electronIPCAdapter,vue3IPCAdapter,unixSocketClient,directIPCClient,ipcManager,ipcStatusMonitor,socketPaths}.ts` | 旧本地 IPC 债务 |
+| `migrations/`、`tests/proxy_tests/` | 旧 schema/测试资料；Phase 9 归档或删除 |
 
-当前生产链路只有一条：`components` → `stores` → `services/api/wailsAdapter.ts` → `app.go`。
+规则：
 
-### 3.3 后端分层（`internal/`）
+1. 不在旧 Go/Wails 路径新增或修复功能；只在必要时阅读历史行为。
+2. 不把 `frontend/wailsjs/` 当新 API；Phase 9 删除。
+3. 删除旧代码必须等 Phase 8 打包验收通过，并保留 git 基线。
 
-- `proxy/` — 代理实现：`mitm_proxy.go` 是当前唯一主实现，`manager.go` 管理启停与状态
-- `interceptor/` — 拦截队列、规则匹配、Forward / Drop / Modify
-- `replay/` — 重放：`service.go`（编排）、`executor.go`（执行）、`session.go`（sequential / parallel / burst）
-- `cert/` — 自签名根 CA 与按域名动态签发
-- `storage/` — `sqlite.go`：请求/响应/重放记录持久化与迁移执行
-- `models/` — Request / Response / InterceptRule / ReplayRecord 等
-- `utils/` — `logger`、`response`、`serialization`、`validation`
+## 5. 命令
 
-### 3.4 前端分层（`frontend/src/`）
-
-| 目录 | 职责 |
-|---|---|
-| `components/layout/` | 五区域可拖拽布局、折叠侧边栏、分割器、重放器专用布局 |
-| `components/panels/` | 工具栏、拦截面板、内容面板、状态栏、HTTP/WebSocket 历史面板 |
-| `components/intercept/` | 拦截编辑器、规则弹窗、报文搜索、请求修改弹窗 |
-| `components/repeater/` | 原始请求列表、重放历史、重放控制、HTTP 报文查看 |
-| `components/request-list/` | 请求表格、右键菜单、列配置、过滤器容器 |
-| `components/common/` | JsonViewer、DiffViewer、MessagePane、ConfirmDialog 等通用件 |
-| `components/modules/` | 代理 / 重放 / 设置三个功能模块 |
-| `components/settings/` | 代理、证书、UI、性能、安全设置页 |
-| `components/dynamic/` | 组件注册表与动态渲染 |
-| `components/ui/` | 基础 UI 组件库（basic / display / feedback / form / navigation） |
-| `components/status/`、`components/views/` | 状态组件与详情视图 |
-| `composables/` | `useHttpViewer`、`useRequestFiltering`、`useRequestSelection`、`useDynamicComponents`、`useScaleControl`、`useToast`、`useConfirmDialog` |
-| `services/api/` | 通信适配器层：接口、工厂、环境探测、各适配器实现 |
-| `services/api.ts`、`services/wailsApi.ts` | API 汇总入口与 Wails 绑定封装 |
-| `stores/` | `useRequestsStore`（主）、`useUIStore`（主）、`requests.ts`（历史兼容） |
-| `types/` | `api.ts`、`ui.ts`、`common.ts`、`index.ts` |
-| `utils/` | 图标、HTTP 报文格式化、编码、cURL 生成、过滤配置、日志 |
-
-## 4. 命令
-
-统一入口是 Makefile：
+### 5.1 目标命令（Phase 2 起逐步启用）
 
 ```bash
-make install      # go mod download + frontend pnpm install
-make dev          # wails dev：前后端热重载，并重新生成 wailsjs 绑定
-make dev-frontend # 仅前端 Vite dev server，无 Go 后端
-make build        # wails build，产物在 build/bin/
-make test         # go test ./... + frontend vitest
-make lint         # go fmt + go vet + eslint
+make install      # pnpm install + cargo fetch
+make dev          # cd frontend && pnpm tauri dev
+make dev-frontend # 仅 Vite
+make build        # cd frontend && pnpm tauri build --bundles deb
+make test         # cargo test + frontend test
+make lint         # cargo fmt --check + clippy + eslint
 make type-check   # vue-tsc --noEmit
-make clean        # 清理 build/bin 与 frontend/dist
+make check-size   # 代码规模门禁
+make verify       # fmt + clippy + type-check + lint + check-size + test
+make clean        # 清理 target/dist
 ```
 
-底层等价命令：
+底层等价：
 
 ```bash
-wails dev
-wails build
-cd frontend && pnpm install    # 依赖安装
-cd frontend && pnpm run dev    # 仅前端
+cd frontend && pnpm install
+cd frontend && pnpm tauri dev
+cd frontend && pnpm tauri build --bundles deb
+cd frontend/src-tauri && cargo test
 cd frontend && pnpm run type-check
-cd frontend && pnpm run lint
-go fmt ./... && go vet ./... && go test ./...
 ```
 
-运行时产物路径都相对**进程工作目录**（见 `app.go` 的 `startup`，均已 gitignore）：
+### 5.2 运行时路径（目标）
+
+Tauri 使用 `app_data_dir()`；支持 `GODITING_DATA_DIR` 覆盖：
 
 | 路径 | 内容 |
 |---|---|
-| `./data/goditing.db` | SQLite 数据库 |
-| `./certs/` | 根 CA 与按域名签发的证书 |
-| `./logs/` | 后端日志 |
+| `<app_data>/data/goditing.db` | SQLite 数据库 |
+| `<app_data>/certs/` | 根 CA 与按域名签发缓存 |
+| `<app_data>/logs/` | Rust 日志 |
 
-从仓库根启动与从 `build/bin` 启动会落到不同目录。排查"历史记录为空 / 证书缺失"时先确认当前工作目录。代理端口固定 **8888**。
+首次启动可从 `GODITING_LEGACY_DIR`、`./data`、`../data`、`../../data` 导入旧 DB/certs。代理默认端口 **8888**；验收用 8899（8888 可能被旧应用占用）。
 
-## 5. 架构与数据流
+### 5.3 过渡命令
+
+Phase 2 前，根 Makefile 仍是旧 Wails 命令；**不要用这些命令验证新工作**。旧 `make build`/`go build` 不是迁移验收手段。
+
+## 6. 目标架构与数据流
 
 ```
-Client ──▶ MITM Proxy (:8888) ──▶ Target
+Client ──▶ Tauri Rust MITM Proxy (:8888)
               │
-              ├─ RequestInterceptor ──▶ SQLite (data/goditing.db)
+              ├─ CaptureHandler ──▶ SQLite (app_data/data/goditing.db)
               │        │
-              │        └─ 命中拦截规则 ──▶ interceptQueue ──▶ 前端等待 Forward / Drop / Modify
+              │        └─ 命中拦截规则 ──▶ 拦截队列 ──▶ 前端 Forward / Drop / Modify
               │
-              └─ runtime.EventsEmit ──▶ 前端 EventsOn ──▶ Pinia Store ──▶ UI
+              └─ app.emit ──▶ 前端 listen ──▶ tauriApi ──▶ Pinia/store ──▶ UI
 ```
 
-通信采用适配器模式，`frontend/src/services/api/communicationFactory.ts` 按运行环境选择实现：
+- 前端 → 后端：`components → stores → services/api (tauriApi/tauriAdapter) → invoke → Tauri commands → Rust modules`。
+- 后端 → 前端：`app.emit(event, payload)` → `tauriApi` 解包 `event.payload` → adapter → store。
+- 禁止组件直连 `invoke` 或创建第二套通信层。
+- 响应与请求在 handler 实例内用 `pending` 关联；不要用全局 URL FIFO。
 
-| 适配器 | 状态 | 说明 |
-|---|---|---|
-| `wailsAdapter.ts` | 生产 | Wails 运行时直调 Go 方法 + 事件订阅 |
-| `vue3IPCAdapter.ts` | 遗留 | Unix Domain Socket 直连旧后端 |
-| `electronIPCAdapter.ts` | 遗留 | Electron preload IPC |
+### 6.1 事件与 body 契约
 
-事件通道（以后端实际发射 + 前端订阅为准）：
+事件：`request:captured`、`response:captured`、`proxy:statusChanged`、`intercept:statusChanged`、`intercept:queueUpdated`。
 
-| 事件 | 后端发射 | 前端订阅 |
-|---|---|---|
-| `request:captured` | 是 | 是 |
-| `response:captured` | 是 | 是 |
-| `proxy:statusChanged` | 是 | 是 |
-| `intercept:statusChanged` | 是 | 是 |
-| `intercept:queueUpdated` | 否（已知缺口） | 是 |
+- 列表和事件**不带 body**；详情才查 body。
+- 跨 IPC 的 body 一律 base64；响应详情先按 `Content-Encoding` 解压（gzip/deflate/br/zstd）。
+- 列表 SQL 不读取 `requests.body` / `responses.body`。
+- 前端 `decodeResponseBody` 统一处理请求体/响应体；二进制保持 base64。
 
-Wails 绑定方法（`app.go` + `cert_service.go`，共 26 个）：
+### 6.2 数据库
 
-- 代理：`StartProxy`、`StopProxy`、`GetProxyStatus`、`RestartProxy`
-- 请求：`GetRequests`、`GetRequest`、`DeleteRequest`、`ClearRequests`、`GetRequestCount`
-- 拦截：`EnableIntercept`、`DisableIntercept`、`GetInterceptStatus`、`ForwardInterceptedRequest`、`DropInterceptedRequest`、`ModifyInterceptedRequest`、`GetInterceptQueue`
-- 重放：`ReplayRequest`、`GetReplayHistory`
-- 文件：`OpenFileDialog`、`SaveFileDialog`
-- 证书：`GetCACertificateInfo`、`InstallCACertificate`（在 `cert_service.go`）
-- 系统：`GetSystemInfo`、`GetAppVersion`、`GetStatistics`、`OpenDevTools`
+- 最终 schema 在 `frontend/src-tauri/src/db/schema.rs`，不再执行旧 003–007 `ALTER`。
+- 启动：`CREATE TABLE IF NOT EXISTS` + `PRAGMA table_info` 补缺列 + 建索引 + 回填。
+- 导入：目标库不存在时用 `rusqlite::backup` 从旧库复制；源库只读；复制 `certs/ca.crt`/`ca.key`。
+- 旧时间戳（Go `time.Time.String()`，含 `m=+...`）必须归一化为 RFC3339。
+- 写线程单连接 + 有界队列；`last_insert_rowid()`；`next_sequence = MAX(sequence_number)` 初始化。
 
-CA 证书下载走代理魔法域名：浏览器走代理访问 `http://goditing/` 直接返回根 CA PEM（在 `internal/proxy/mitm_proxy.go` 拦截，不入库、不转发）。
+## 7. 前端分层（目标）
 
-依赖方向（单向，禁止跨层或反向调用）：
+| 目录 | 职责 |
+|---|---|
+| `components/layout/` | 五区域布局、折叠侧栏、分割器、重放专用布局 |
+| `components/panels/` | 工具栏、拦截、内容、状态栏、HTTP/WS 历史 |
+| `components/request-list/` | 请求表格、右键菜单、列配置、过滤器 |
+| `components/repeater/` | 原始请求列表、重放历史/控制、HTTP 报文查看 |
+| `components/intercept/` | 拦截编辑器、规则、搜索、修改弹窗 |
+| `components/settings/` | 代理、证书、UI、性能、安全设置 |
+| `components/common/`、`components/ui/` | 通用件与基础 UI 库 |
+| `composables/` | 过滤、选择、动态组件、Toast、Confirm、缩放 |
+| `services/api/` | 通信适配器与 `tauriApi`（新） |
+| `stores/` | `requests.ts`、`useUIStore.ts`（Pinia/模块单例） |
+| `types/` | 公共类型；`RequestItem` 等只从 `@/types` 导入 |
+| `utils/` | 图标、HTTP 格式化、编码、cURL、日志 |
 
-```
-components ──▶ stores ──▶ services/api ──▶ Wails 绑定 ──▶ app.go ──▶ internal/*
-components ──▶ composables ──▶ services / stores
-```
+数据路径：列表加载元数据（无 body）→ 点击详情 `get_request` → `convertToRequestItem` 解码请求/响应正文 → 视图。
 
-## 6. 硬约束
+## 8. 硬约束
 
-1. 修改 Go 逻辑只动根 `internal/`、`app.go`、`main.go`
-2. 构建只用 `wails build`（或 `make build`）；`go build` 会产出缺少前端资源的空壳
-3. 前端包管理只用 `pnpm`，不生成 `package-lock.json`、`yarn.lock`
-4. 图标只用 `@remixicon/vue`，并经 `frontend/src/utils/iconUtils.ts` 统一管理
-5. `RequestItem` 等公共类型只从 `@/types` 导入
-6. 路径别名 `@` 指向 `src/`、`@wails` 指向 `wailsjs/`，改动必须同步 `frontend/vite.config.ts` 与 `frontend/tsconfig.json`
-7. Vite `base` 必须保持 `'./'`
-8. 前端状态只经 Pinia store（`useRequestsStore` / `useUIStore`），组件不自行持有跨组件状态
-9. 前端与后端交互必须经 `CommunicationAdapter` 接口，不在组件里直连运行时
-10. TypeScript `catch` 中 `error` 是 `unknown`，访问属性前必须先做类型收窄
-11. Go 侧日志统一走 `internal/utils/logger`，不直接使用 `fmt.Println` 或裸 `logrus`
-12. `frontend/wailsjs/` 由 Wails 生成，禁止手改；Go 接口变更后跑 `wails dev` 或 `wails build` 重新生成
+1. 新 Go 逻辑不再开发；迁移期 Rust 代码只放 `frontend/src-tauri/`。
+2. 构建只用 Tauri（`pnpm tauri build` / `make build`）；不用 `go build`。
+3. 前端包管理只用 `pnpm`，不生成 npm/yarn lock。
+4. 图标只用 `@remixicon/vue`，经 `iconUtils.ts` 管理；禁止图标字体/`<i class="fa">`。
+5. `RequestItem` 等公共类型只从 `@/types` 导入。
+6. 路径别名 `@` 指向 `src/`；`@wails` 只存在于旧兼容层，Phase 9 删除；改动同步 `vite.config.ts` 与 `tsconfig.json`。
+7. Vite `base` 必须保持 `'./'`。
+8. 状态经 stores/Pinia；组件不持有跨组件状态。
+9. 前端与后端交互必须经 `tauriApi`/`CommunicationAdapter`；组件不直连 `invoke`。
+10. TypeScript `catch` 中 `error` 是 `unknown`，访问属性前先收窄。
+11. Rust 日志统一 `tracing`；禁止裸 `println!`/`fmt.Println`。
+12. **代码规模门禁（不豁免）**：
+    - 全局手写源码 ≤500 行/文件；
+    - Rust ≤400 行/文件（`mod.rs` ≤150，函数建议 ≤100）；
+    - TS/JS ≤350 行/文件；Vue SFC ≤400 行（`<script setup>` ≤200、`<style>` ≤150）；
+    - CSS/SQL/手写配置 ≤300 行/文件；
+    - `make check-size` 必须通过；`file-length-baseline.json` 只减不增，最终为空；
+    - 超限优先拆子组件/composable/模块，先删死代码，不做机械切割。
+13. 数据库结构以 Rust `db/schema.rs` 为准；不恢复旧迁移执行器。
+14. CA 复用现有 `certs/`；仅缺失时生成；不要把 CA 私钥写进 git。
+15. 事件/body 遵守第 6.1 节；列表和事件不得带全量正文。
+16. 不在 Phase 8 验收前删除旧 Go/Wails 基线。
+17. 不宣称旧版本也不存在的能力（上游 HTTP/2、WebSocket 抓包等）。
 
-## 7. 数据库与迁移
-
-- 全部迁移脚本位于根 `migrations/`：`001_initial.sql` 到 `007_migrate_display_index_data.sql`
-- `internal/storage/sqlite.go` 的 `migrate()` 中**硬编码**了这 7 个文件名，并按 `migrations`、`../migrations`、`../../migrations` 的顺序查找（兼容从仓库根或 `build/bin` 启动）
-- 没有迁移版本表，幂等性依靠 `IF NOT EXISTS` 与 `duplicate column name` 容错
-
-新增迁移必须同时改两处：
-
-1. SQL 文件放进 `migrations/`，编号递增
-2. 文件名登记进 `sqlite.go` 的 `migrations` 切片，保持顺序
-
-## 8. 常见陷阱
+## 9. 常见陷阱
 
 | # | 陷阱 | 正确做法 |
 |---|---|---|
-| 1 | 在 `services/api/` 里续接本地 IPC 或新建第二套通信层 | 新功能一律走 `wailsAdapter` |
-| 2 | 用 `go build` 验证构建 | `wails build`（需先装 Wails CLI） |
-| 3 | 用 npm / yarn 装依赖 | `pnpm` |
-| 4 | 引入 FontAwesome / Material Icons | `@remixicon/vue` |
-| 5 | 从 `services/api/types` 等处导入 `RequestItem` | 从 `@/types` 导入 |
-| 6 | 手改 `frontend/wailsjs/` | 改 Go 方法后重新生成 |
-| 7 | 把 `base` 改成 `'/'` | 保持 `'./'` |
+| 1 | 继续在 `services/api/` 旧 IPC 或新开第二套通信层 | 新功能一律 `tauriApi`/`tauriAdapter` |
+| 2 | 用 `go build` 验证构建 | `pnpm tauri build --bundles deb` |
+| 3 | 用 npm/yarn 装依赖 | `pnpm` |
+| 4 | 引入 FontAwesome/类名字符串图标 | `@remixicon/vue` 具名组件 |
+| 5 | 从 `services/api/types` 导入 `RequestItem` | 从 `@/types` 导入 |
+| 6 | 手改 `frontend/wailsjs/` 或生成文件 | Phase 9 删除；新 API 走 Tauri |
+| 7 | 把 Vite `base` 改成 `'/'` | 保持 `'./'` |
 | 8 | `catch (e) { e.message }` | 先 `instanceof Error` 收窄 |
-| 9 | 新增迁移只放文件、不登记到 `sqlite.go` | 两处同时改 |
-| 10 | 把 `docs/development-roadmap.md` 的完成度当事实 | 以代码与 `git log` 为准 |
-| 11 | 在 `wails.json` 里写嵌套 `frontend` 对象 | 必须用扁平 key（`frontend:build`、`wailsjsdir`），嵌套字段会被静默忽略 |
-| 12 | 假设事件通道都正常 | `intercept:queueUpdated` 前端有订阅、后端未发射 |
-| 13 | 写 `<i class="icon">` 或 `'fas fa-*'` 字符串类名当图标 | 工程不引入任何图标字体，类名渲染必为空白；图标一律用 `@remixicon/vue` 具名组件（名字先 grep `node_modules/@remixicon/vue/index.d.ts` 核实） |
-| 14 | 升级 typescript 大版本 | `typescript` 锁定 `~5.1.6`（与 vue-tsc 1.8.27 兼容）；`^` 范围会装到 5.9.x 导致 `pnpm run type-check` 启动即崩 |
-| 15 | v-model 双向 watch 回声循环：子组件 `watch(props.modelValue)` 里整体替换本地 ref，`watch(本地)` 里 `emit('update:modelValue', {...新对象})` | 每次同步都产生新对象引用 → 两端互相触发永不终止，web 进程 CPU 100%+内存秒涨直至整机卡死（生产 WebKit 实际发生）。对象类 v-model 同步前必须做内容相等比较，相同则跳过 |
-| 16 | 用 Chrome dev 验证 Wails 界面就算完成 | 生产是 WebKitGTK：`<Transition mode="out-in">` 的 `transitionend` 可能永不触发（卡片永久空白），且回声类死循环只在有 localStorage 数据等特定触发条件下出现。涉及卡片切换/弹窗的改动必须在 `wails build` 产物里实测（可用 `systemd-run --user --scope -p MemoryMax=2G` 限额防卡死） |
-| 17 | 认为「CA 装进系统信任存储」Chrome 就会信任 | Linux 上 Chrome/Edge 用 NSS 用户库（`~/.pki/nssdb`，certutil 导入），系统 CA 目录只影响 curl/OpenSSL——curl 通≠Chrome 通，HSTS 站点（如 zhihu）无法「继续前往」绕过。安装器必须在缺 certutil（libnss3-tools）时自动补齐并校验导入结果，且提示重启浏览器 |
+| 9 | 认为旧 Wails 文档仍权威 | 读 `docs/rust-tauri-migration.md` + 本文件 |
+| 10 | 在 Go 侧顺手修 bug | 记录行为，Phase 4/7 在 Rust 实现 |
+| 11 | 列表/事件携带全量 body | 元数据列表 + 详情按需 |
+| 12 | 用全局 URL FIFO 关联响应 | handler 实例内 `pending` |
+| 13 | 直接把 Rust `Vec<u8>` 当 body 返回 | 先 base64 编码；前端再解码 |
+| 14 | Tauri 下按 `window.go` 检测环境 | 先检测 `window.__TAURI_INTERNALS__` |
+| 15 | 监听 Tauri 事件后不解包 payload | `event.payload` |
+| 16 | 沿用旧库 Go 时间戳直接 `new Date()` | 导入时归一化 RFC3339 |
+| 17 | 假设 8888 可用 | 检查占用，验收用 8899 |
+| 18 | 为过门禁机械切碎代码 | 语义拆分；死代码直接删 |
+| 19 | 把抓包 DB/CA 私钥/日志提交 git | 已在 `.gitignore`；提交前检查 |
+| 20 | 在 Phase 2 前创建 Rust 代码 | 先完成 Phase 1 文档并获用户确认 |
 
-## 9. 变更工作流
+## 10. 变更工作流
 
-### 新增或修改 Go 绑定方法
-1. 在 `app.go` 实现 `func (a *App) Xxx(...)`
-2. 跑 `wails dev` 或 `wails build` 重新生成 `frontend/wailsjs/go/main/App.js`
-3. 在 `frontend/src/services/wailsApi.ts` 增加封装
-4. 在 `frontend/src/services/api/wailsAdapter.ts` 实现
-5. 若属于新能力，同步 `frontend/src/services/api/communicationAdapter.ts` 接口（其余适配器至少保证编译通过）
+### 新增/修改 Tauri 命令
 
-### 新增事件通道
-1. 后端 `runtime.EventsEmit(a.ctx, "domain:eventName", payload)`
-2. `wailsApi.ts` 增加订阅方法
-3. `wailsAdapter.ts` 转发
-4. 在对应 Pinia store 中消费并驱动 UI
+1. Rust `frontend/src-tauri/src/commands/` 实现，注册 `invoke_handler`；
+2. `tauriApi.ts` 增加封装；
+3. `tauriAdapter.ts`/store 消费；
+4. 确保单文件 ≤ 语言上限，补测试；
+5. 更新 `docs/rust-tauri-migration.md` 契约（若接口变化）。
+
+### 新增事件
+
+1. Rust `app.emit("domain:event", payload)`；
+2. `tauriApi` 注册 `listen` 并解包 payload；
+3. adapter/store 消费；
+4. 更新契约文档。
 
 ### 新增前端组件
-1. 按 3.4 的表选对 `components/` 子目录
-2. 图标走 `@remixicon/vue` 与 `iconUtils.ts`
-3. 类型从 `@/types` 取
-4. 状态放 Pinia，逻辑抽到 composable，样式用 Tailwind 原子类
 
-### 新增数据库字段或表
-1. 新迁移文件写进根 `migrations/`
-2. 登记到 `sqlite.go` 的 `migrations` 切片
-3. 同步 `internal/models/*`
+1. 按第 7 节选目录；
+2. 图标走 remixicon + `iconUtils.ts`；
+3. 类型从 `@/types`；
+4. 状态放 store，逻辑抽 composable，样式用 Tailwind；
+5. Vue SFC ≤400 行；超限拆子组件/composable/样式。
+
+### 新增数据库字段/表
+
+1. 改 Rust `db/schema.rs`；
+2. 用 `PRAGMA table_info` 做幂等补列；
+3. 同步 `dto.rs`/前端类型；
+4. 补 DB 测试。
 
 ### 提交前自检
+
 ```bash
-go fmt ./... && go vet ./...
-cd frontend && pnpm run type-check && pnpm run lint
-wails build        # 或 make build
+cd frontend/src-tauri && cargo fmt --check && cargo clippy -- -D warnings && cargo test
+cd frontend && pnpm run type-check && pnpm run lint && pnpm run build
+make check-size
+cd frontend && pnpm tauri build --bundles deb
 ```
 
-## 10. 现状与已知缺口
+## 11. 现状与已知缺口
 
-- 测试：Go 侧目前仅 `internal/interceptor` 有回归测试（并发请求-响应匹配、拦截队列释放、映射清理）；其余包没有 `*_test.go`。前端装了 vitest 但没有 `.spec.ts`，vitest 默认在无测试文件时退出码为 1，所以 `make test` 仍会失败，不代表代码有问题。新增核心逻辑时优先补测试。
-- 文档漂移：`docs/requirements/*` 仍按旧的 `backend/...` 目录描述；`docs/development-roadmap.md` 顶部有状态校准段，历史章节保留原文。
-- 功能缺口：
-  - WebSocket：前端已有历史面板与消息组件，后端 `internal/proxy` 没有 WS 抓包实现
-  - 项目管理：`ProjectManagementToolbar.vue` 存在，`app.go` 未暴露项目 CRUD 绑定（请求固定写 `project_id=1`）
-  - 拦截队列事件：`intercept:queueUpdated` 前端订阅、后端未发射；拦截状态变化仅靠 `intercept:statusChanged`
-  - 导入/导出：只有 `OpenFileDialog` / `SaveFileDialog`，没有 HAR 或 `.pproj` 项目文件实现
-- 前端遗留：本地 IPC 适配器链路仍在，对端已删除，属待清理债务（不建议在功能开发中顺手删，需单独验证）。
-- 路线图位置与剩余工作：见 `docs/development-roadmap.md` 顶部的「状态校准」段落。
+- **迁移尚未完成**：当前仍以 Wails 基线为主，Rust 代码未开始；以 `docs/rust-tauri-migration.md` 的状态表为准。
+- WebSocket 抓包：旧后端也没有；前端面板保留，属已知缺口。
+- 项目管理：`ProjectManagementToolbar.vue` 存在，但旧后端未暴露 CRUD；迁移后仍为缺口。
+- 导入/导出：只有文件对话框，没有 HAR/`.pproj` 实现。
+- 批量重放/session 模式：旧后端未绑定 UI。
+- 上游 HTTP/2、流式转发：与旧实现一致，全量缓冲。
+- Windows/macOS：代码按 cfg 实现，本次仅 Linux 实测安装包。
+- 旧前端超限文件：Phase 6 拆分；当前基线只减不增。
 
-## 11. 文档索引
+## 12. 文档索引
 
 | 文件 | 定位 |
 |---|---|
+| `docs/rust-tauri-migration.md` | 迁移唯一事实源（先读） |
 | `AGENTS.md` | 本文件，agent 权威说明 |
-| `CLAUDE.md`、`.qoder/AGENTS.md` | 指向本文件的指针 |
-| `README.md` | 面向使用者：功能、安装、证书信任、FAQ |
-| `docs/QUICK_START.md` | 快速上手 |
-| `docs/ARCHITECTURE_SUMMARY.md` | 架构综述 |
-| `docs/plugin-system-design.md`、`docs/project-management-design.md` | Phase 3 及后续的设计草案 |
-| `docs/development-roadmap.md` | 路线图 + 顶部状态校准段（历史章节保留原文） |
-| `tests/proxy_tests/` | Python 编写的代理行为测试脚本 |
+| `CLAUDE.md` | 指向本文件与迁移事实源的指针 |
+| `README.md` | 用户文档；顶部迁移公告 |
+| `docs/ARCHITECTURE_SUMMARY.md` | 目标架构 + 历史 Wails 架构 |
+| `docs/QUICK_START.md` | 目标命令 + 历史快速开始 |
+| `docs/development-roadmap.md` | 迁移阶段 + 历史路线图 |
+| `docs/requirements/*` | 历史需求资料，仅行为参考 |
+| `tests/proxy_tests/` | 旧 REST/代理测试脚本，历史资料 |
+
+> 每完成一个 Phase，更新第 2 节状态表与 `docs/rust-tauri-migration.md`；Phase 9 完成后移除迁移期横幅，改为最终 Rust/Tauri 版说明。

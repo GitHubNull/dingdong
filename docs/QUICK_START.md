@@ -1,4 +1,31 @@
-# 快速开始指南 - 叮咚 (Goditing) Wails 开发
+# 快速开始指南 - 叮咚 (Goditing)
+
+> **迁移公告（2026-10-26）**：本仓库正在从 Wails v2 + Go 迁移到 Tauri v2 + Rust。
+> 当前可运行的 Wails 版本是过渡基线，Rust 代码尚未开始。目标实现、命令、契约和验收以
+> [`docs/rust-tauri-migration.md`](rust-tauri-migration.md) 与 [`AGENTS.md`](../AGENTS.md) 为准。
+> 下方 Wails 步骤仅用于过渡版本排障，禁止据此继续开发 Go 后端。
+
+## 目标快速开始（Phase 2 起启用）
+
+```bash
+# 前置：Rust 1.8x+、Node 18+、pnpm、webkit2gtk-4.1 开发库
+cd frontend
+pnpm install
+
+# 开发（Tauri 窗口 + Vite 热更新 + Rust 后端）
+pnpm tauri dev
+
+# 代码规模门禁
+cd .. && make check-size
+
+# 打包 Linux .deb
+cd frontend && pnpm tauri build --bundles deb
+```
+
+首次启动会尝试从旧 `data/goditing.db` 与 `certs/` 导入历史/CA（受 `GODITING_LEGACY_DIR` 控制）；
+代理默认 8888，验收脚本使用 8899，避免与旧应用冲突。
+
+## 历史：Wails 过渡版本（禁止新开发）
 
 ## 🚀 5分钟快速设置
 
@@ -28,7 +55,10 @@ pnpm install
 cd ..
 ```
 
-### 3. 启动开发模式
+### 3. 启动开发模式（旧 Wails 过渡版）
+
+> 新工作请使用顶部「目标快速开始」中的 `pnpm tauri dev`；以下命令只用于旧版本排障。
+
 ```bash
 # Wails开发模式 - 前后端热重载
 wails dev

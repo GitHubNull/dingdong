@@ -1,5 +1,9 @@
 # 代理功能测试套件
 
+> **历史资料（2026-10-26 归档）**：本目录的 Python 脚本针对迁移前的 Go REST/代理服务，不能直接用于 Rust/Tauri 版本。
+> 当前目标实现是 **Tauri v2 + Rust**；执行以仓库根 `AGENTS.md` 与 `docs/rust-tauri-migration.md` 为准。
+> 旧 Go/Wails 代码已冻结，禁止依据本文继续开发。
+
 这个测试套件用于全面验证Goditing代理服务器的各项功能，包括HTTP代理、WebSocket实时推送等。
 
 ## 测试文件结构

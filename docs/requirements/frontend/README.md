@@ -1,5 +1,11 @@
 # 前端需求说明 - Electron + Vue3 + 自定义UI组件
 
+> **历史资料（2026-10-26 归档）**：本文件描述迁移前的 Wails/Go/Electron 方案，仅用于行为与需求参考。
+> 当前目标实现是 **Tauri v2 + Rust**；执行以仓库根 `AGENTS.md` 与 `docs/rust-tauri-migration.md` 为准。
+> 旧 Go/Wails 代码已冻结，禁止依据本文继续开发或新增功能。
+
+
+
 ## 技术栈概述
 
 - **桌面应用框架**: Electron

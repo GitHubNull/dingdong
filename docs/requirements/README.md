@@ -1,5 +1,11 @@
 # 需求说明书总览
 
+> **历史资料（2026-10-26 归档）**：本文件描述迁移前的 Wails/Go/Electron 方案，仅用于行为与需求参考。
+> 当前目标实现是 **Tauri v2 + Rust**；执行以仓库根 `AGENTS.md` 与 `docs/rust-tauri-migration.md` 为准。
+> 旧 Go/Wails 代码已冻结，禁止依据本文继续开发或新增功能。
+
+
+
 本目录包含HTTP(S)+WebSocket代理抓包重放安全测试工具的完整需求说明文档。
 
 ## 📋 文档结构

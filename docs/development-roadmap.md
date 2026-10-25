@@ -1,8 +1,34 @@
 # 开发路线图和任务清单
 
-> **状态校准（2026-10-25，以代码为准）**
+> **迁移期状态（2026-10-26，最新）**
 >
-> 本文件下方章节保留历史记录，其中的目录路径（多为 `backend/...`）与完成度数字已不再准确。当前实际状态以本节为准。
+> 本仓库正在从 **Wails v2 + Go** 完整迁移到 **Tauri v2 + Rust**。
+> 迁移唯一事实源：[`docs/rust-tauri-migration.md`](rust-tauri-migration.md)；agent 权威说明：[`AGENTS.md`](../AGENTS.md)。
+>
+> - 事实优先级：用户当前指令 > 迁移文档 + AGENTS.md > 新 Rust 代码 > 旧 Go/Wails 代码 > 其他历史文档。
+> - 当前阶段：**Phase 1（文档先行）**；Phase 2 起才开始写 Rust 代码。
+> - 旧路线图的完成度、目录路径（`backend/...`、`internal/...`）与 Wails 构建方式均为历史背景，**不再代表当前方向**。
+> - 代码规模硬门禁：全局 ≤500 行/文件，Rust ≤400、TS ≤350、Vue ≤400 等；超限拆分不豁免，`make check-size` 最终基线为空。
+> - 旧 Go/Wails 代码冻结，Phase 8 验收通过后删除。
+>
+> 迁移阶段总览：
+>
+> | Phase | 内容 | 状态 |
+> |---|---|---|
+> | 0 | Git 基线 | 已完成 |
+> | 1 | 文档先行与使命校准 | 进行中 |
+> | 2 | Tauri 脚手架、打包冒烟、代码规模门禁 | 待开始（需用户确认） |
+> | 3 | DB schema/导入、CA | 待开始 |
+> | 4 | MITM 代理抓包 | 待开始 |
+> | 5 | 前端 Tauri 接入、历史正文显示、性能 | 待开始 |
+> | 6 | 代码规模门禁治理（拆分超限文件） | 待开始 |
+> | 7 | 拦截、重放、证书、系统能力 | 待开始 |
+> | 8 | `.deb` 打包验收 | 待开始 |
+> | 9 | 删除 Go/Wails、文档最终同步 | 待开始 |
+
+> **历史状态校准（2026-10-25，Wails 基线）**
+>
+> 以下为迁移前的历史记录，仅作背景；当时的完成度与目录描述不再准确。
 >
 > | 阶段 | 主题 | 状态 | 判断依据 |
 > |---|---|---|---|
@@ -11,15 +37,19 @@
 > | Phase 3 | 插件生态（TS/Python3/Kotlin）、漏洞扫描 | 未启动 | 仅 `docs/plugin-system-design.md` 设计稿，无对应代码 |
 > | Phase 4 | 移动端代理自动配置、主题定制 | 未启动 | 主题只有 `useUIStore` 的 themes/setTheme 骨架，无 UI 入口；无移动端配置代码 |
 >
-> **Phase 2 剩余工作（按代码缺口）**
+> **当时 Phase 2 剩余工作（历史记录）**
 > 1. WebSocket 抓包后端：前端面板与消息组件已就绪（`components/panels/WebSocketHistoryPanel.vue`、`components/common/WebSocketMessage*.vue`），`internal/proxy/` 无 WS 捕获实现
 > 2. 项目 CRUD：`ProjectManagementToolbar.vue` 已有 UI，`app.go` 未暴露项目绑定，请求固定写入 `project_id=1`
 > 3. 拦截队列实时同步：`intercept:queueUpdated` 前端有订阅，后端未发射
 > 4. 导入/导出：HAR 与 `.pproj` 项目文件格式均未实现
-> 5. 测试：无 Go 单元测试（无 `*_test.go`），无前端 `*.spec.ts`（`make test` 会因无测试文件而失败）
+> 5. 测试：无 Go 单元测试（无 `*_test.go`），无前端 `*.spec.ts`
 > 6. 前端通信层收敛：本地 IPC 适配器链路（vue3IPC/electronIPC）仍存在但无对端
 >
-> 已完成的基础设施修复（2026-10-25）：`wails.json` 改为 Wails v2 扁平 key 并指向 `frontend/wailsjs`；`vite.config.ts` 移除未在 `package.json` 声明的 `vite-plugin-singlefile`；迁移脚本 001-007 统一到根 `migrations/`；删除 `backend/`、`internal/{api,ipc,websocket}`、`frontend/src/main/` 等 Electron/IPC 时代遗留代码。
+> 已完成的基础设施修复（2026-10-25，历史）：`wails.json` 改为 Wails v2 扁平 key 并指向 `frontend/wailsjs`；`vite.config.ts` 移除未在 `package.json` 声明的 `vite-plugin-singlefile`；迁移脚本 001-007 统一到根 `migrations/`；删除 `backend/`、`internal/{api,ipc,websocket}`、`frontend/src/main/` 等 Electron/IPC 时代遗留代码。
+
+## 历史路线图（归档，禁止作为当前依据）
+
+> 以下 Phase 1/2 章节、完成度、目录与命令均属 Wails/Go 时代历史记录。当前迁移路线以本文顶部“迁移期状态”与 `docs/rust-tauri-migration.md` 为准。
 
 ## 📋 Phase 1 - 核心基础功能 (P1 - 高优先级)
 

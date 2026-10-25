@@ -1,4 +1,37 @@
-# Goditing 模块化架构总览
+# Goditing 架构总览
+
+> **迁移公告（2026-10-26）**：本仓库正在从 **Wails v2 + Go** 迁移到 **Tauri v2 + Rust**。
+> 当前可运行的 Wails 架构是过渡基线；Rust 代码尚未开始。目标架构、契约、阶段和门禁以
+> [`docs/rust-tauri-migration.md`](rust-tauri-migration.md) 与 [`AGENTS.md`](../AGENTS.md) 为准。
+> 下方历史章节仅用于理解旧实现，**不得作为新实现依据**。
+
+## 目标架构（迁移中）
+
+```
+Vue 3 (Vite)
+  │ invoke / listen (@tauri-apps/api)
+  ▼
+Tauri v2 Rust (frontend/src-tauri)
+  ├─ commands：代理/请求/拦截/重放/证书/系统
+  ├─ hudsucker MITM Proxy (:8888)
+  │    ├─ 自定义 CA（复用现有 RSA 根证书）
+  │    ├─ CaptureHandler（body 捕获、拦截、证书魔法域名）
+  │    └─ 上游连接池
+  ├─ SQLite（rusqlite bundled，单写线程 + 只读查询）
+  └─ events → tauriApi → stores → UI
+```
+
+关键原则：
+
+- 列表/事件不带 body，详情按需查询、解压、base64 解码；
+- 请求先入库再转发；响应异步入库后发事件；
+- 响应与请求用 handler 实例内 `pending` 关联；
+- 代码规模硬门禁：全局 ≤500 行/文件，Rust ≤400、TS ≤350、Vue ≤400 等，超限拆分不豁免；
+- 旧 Go/Wails 代码冻结，Phase 8 验收通过后删除。
+
+## 历史：Wails 时代架构总结（禁止新开发）
+
+> 以下内容描述迁移前的 Wails/Go 实现与历史重构记录，仅作行为参考。
 
 ## 🚀 重构成果总结
 

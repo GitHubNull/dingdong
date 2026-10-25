@@ -1,5 +1,8 @@
 # 🎯 Goditing代理功能开发最终状态报告
 
+> **历史资料（2026-10-26 归档）**：本报告描述迁移前 Wails/Go 代理的测试结果，不适用于 Rust/Tauri 目标实现。
+> 当前执行依据是仓库根 `AGENTS.md` 与 `docs/rust-tauri-migration.md`。
+
 ## 📅 测试完成时间
 **2025年7月4日 20:15** - 使用内网httpbin服务进行全面测试
 
