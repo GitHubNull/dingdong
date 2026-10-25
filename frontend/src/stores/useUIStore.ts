@@ -13,6 +13,9 @@ import type {
   Notification,
   TabItem
 } from '../types/ui'
+import { createDefaultLayout, createDefaultSettings, createDefaultTabs } from './uiDefaults'
+import { applyThemeToDocument, createDefaultThemes } from './uiTheme'
+import { persistSettings, readStoredSettings } from './uiPersistence'
 
 export const useUIStore = defineStore('ui', () => {
   // 状态
@@ -22,99 +25,21 @@ export const useUIStore = defineStore('ui', () => {
   const fullscreen = ref(false)
   
   // 布局状态
-  const layout = ref<LayoutConfig>({
-    regions: {
-      top: [],
-      bottom: [],
-      left: [],
-      right: [],
-      center: []
-    },
-    dragLocked: false,
-    defaultSizes: {
-      topHeight: 60,
-      bottomHeight: 200,
-      leftWidth: 300,
-      rightWidth: 300
-    }
-  })
+  const layout = ref<LayoutConfig>(createDefaultLayout())
   
   // 主题状态
   const currentTheme = ref<string>('light')
-  const themes = ref<Record<string, Theme>>({
-    light: {
-      name: 'Light',
-      primary: '#2563eb',
-      secondary: '#64748b',
-      background: '#ffffff',
-      surface: '#f8fafc',
-      text: '#1e293b',
-      border: '#e2e8f0',
-      success: '#059669',
-      warning: '#d97706',
-      error: '#dc2626',
-      info: '#2563eb'
-    },
-    dark: {
-      name: 'Dark',
-      primary: '#3b82f6',
-      secondary: '#94a3b8',
-      background: '#0f172a',
-      surface: '#1e293b',
-      text: '#f1f5f9',
-      border: '#334155',
-      success: '#10b981',
-      warning: '#f59e0b',
-      error: '#ef4444',
-      info: '#3b82f6'
-    }
-  })
+  const themes = ref<Record<string, Theme>>(createDefaultThemes())
   
   // 通知状态
   const notifications = ref<Notification[]>([])
   
   // 标签页状态
-  const tabs = ref<TabItem[]>([
-    {
-      id: 'proxy-capture',
-      title: '代理抓包',
-      icon: 'fas fa-network-wired',
-      closable: false,
-      component: 'ProxyCaptureView'
-    }
-  ])
+  const tabs = ref<TabItem[]>(createDefaultTabs())
   const activeTabId = ref('proxy-capture')
   
   // 设置状态
-  const settings = ref<Settings>({
-    theme: 'light',
-    fontSize: 14,
-    fontFamily: 'JetBrains Mono, Consolas, monospace',
-    layout: layout.value,
-    keyBindings: [],
-    proxy: {
-      port: 8888,
-      enableHTTPS: true,
-      enableIntercept: false,
-      autoScroll: true
-    },
-    ui: {
-      showLineNumbers: true,
-      wordWrap: false,
-      autoFormat: true,
-      highlightSyntax: true
-    },
-    filters: {
-      defaultFilters: {
-        search: '',
-        method: '',
-        host: '',
-        statusCode: '',
-        contentType: ''
-      },
-      saveFilters: true
-    }
-  })
+  const settings = ref<Settings>(createDefaultSettings(layout.value))
   
   // 计算属性
   const activeTheme = computed(() => themes.value[currentTheme.value])
@@ -186,22 +111,7 @@ export const useUIStore = defineStore('ui', () => {
   }
   
   const resetLayout = () => {
-    layout.value = {
-      regions: {
-        top: [],
-        bottom: [],
-        left: [],
-        right: [],
-        center: []
-      },
-      dragLocked: false,
-      defaultSizes: {
-        topHeight: 60,
-        bottomHeight: 200,
-        leftWidth: 300,
-        rightWidth: 300
-      }
-    }
+    layout.value = createDefaultLayout()
   }
   
   // 主题管理
@@ -218,12 +128,7 @@ export const useUIStore = defineStore('ui', () => {
   }
   
   const applyTheme = (theme: Theme) => {
-    const root = document.documentElement
-    Object.entries(theme).forEach(([key, value]) => {
-      if (key !== 'name') {
-        root.style.setProperty(`--color-${key}`, value)
-      }
-    })
+    applyThemeToDocument(theme)
   }
   
   // 通知管理
@@ -324,7 +229,7 @@ export const useUIStore = defineStore('ui', () => {
   
   const saveSettings = () => {
     try {
-      localStorage.setItem('goditing-settings', JSON.stringify(settings.value))
+      persistSettings(settings.value)
     } catch (error) {
       console.warn('保存设置失败:', error)
     }
@@ -332,11 +237,10 @@ export const useUIStore = defineStore('ui', () => {
   
   const loadSettings = () => {
     try {
-      const saved = localStorage.getItem('goditing-settings')
-      if (saved) {
-        const parsedSettings = JSON.parse(saved)
-        Object.assign(settings.value, parsedSettings)
-        
+      const stored = readStoredSettings()
+      if (stored !== undefined) {
+        Object.assign(settings.value, stored)
+
         // 应用主题
         setTheme(settings.value.theme)
       }

@@ -1,0 +1,228 @@
+/* 实用的按钮组件类 - 基于项目中实际使用的样式 */
+@layer components {
+
+  /* 主要按钮样式 */
+  .btn-primary {
+    @apply inline-flex items-center justify-center px-4 py-2 border border-transparent rounded-lg text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors duration-200;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors duration-200;
+  }
+
+  .btn-success {
+    @apply inline-flex items-center justify-center px-4 py-2 border border-transparent rounded-lg text-sm font-medium text-white bg-success-600 hover:bg-success-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-success-500 transition-colors duration-200;
+  }
+
+  .btn-warning {
+    @apply inline-flex items-center justify-center px-4 py-2 border border-transparent rounded-lg text-sm font-medium text-white bg-warning-600 hover:bg-warning-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-warning-500 transition-colors duration-200;
+  }
+
+  .btn-danger {
+    @apply inline-flex items-center justify-center px-4 py-2 border border-transparent rounded-lg text-sm font-medium text-white bg-danger-600 hover:bg-danger-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-danger-500 transition-colors duration-200;
+  }
+
+  /* 小尺寸按钮 */
+  .btn-sm {
+    @apply px-3 py-1.5 text-xs;
+  }
+
+  /* 大尺寸按钮 */
+  .btn-lg {
+    @apply px-6 py-3 text-base;
+  }
+
+  /* 图标按钮 */
+  .btn-icon {
+    @apply p-2 rounded-lg;
+  }
+
+  /* 禁用状态 */
+  .btn-disabled {
+    @apply opacity-50 cursor-not-allowed;
+  }
+
+  /* 工具栏按钮 - 项目中常用的样式 */
+  .toolbar-btn {
+    @apply inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary-500 transition-colors duration-200;
+  }
+
+  .toolbar-btn.active {
+    @apply bg-primary-50 text-primary-700 border-primary-200;
+  }
+
+  /* 操作按钮 - 用于请求列表等地方 */
+  .action-btn {
+    @apply inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-gray-600 bg-gray-100 rounded hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-500 transition-colors duration-200;
+  }
+
+  .action-btn.delete-btn {
+    @apply text-danger-600 bg-danger-50 hover:bg-danger-100 focus:ring-danger-500;
+  }
+
+  .action-btn.repeater-btn {
+    @apply text-primary-600 bg-primary-50 hover:bg-primary-100 focus:ring-primary-500;
+  }
+
+  /* 输入框样式 */
+  .input-base {
+    @apply block w-full px-3 py-2 border border-gray-300 rounded-lg text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors duration-200;
+  }
+
+  .search-input {
+    @apply input-base pl-9;
+  }
+
+  /* 状态标签 */
+  .status-badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+  }
+
+  .status-success {
+    @apply status-badge bg-success-100 text-success-800;
+  }
+
+  .status-error {
+    @apply status-badge bg-danger-100 text-danger-800;
+  }
+
+  .status-warning {
+    @apply status-badge bg-warning-100 text-warning-800;
+  }
+
+  /* HTTP方法标签 */
+  .method-badge {
+    @apply inline-flex items-center px-2 py-1 rounded text-xs font-bold uppercase tracking-wide;
+  }
+
+  .method-get {
+    @apply method-badge bg-blue-100 text-blue-800;
+  }
+
+  .method-post {
+    @apply method-badge bg-success-100 text-success-800;
+  }
+
+  .method-put {
+    @apply method-badge bg-warning-100 text-warning-800;
+  }
+
+  .method-delete {
+    @apply method-badge bg-danger-100 text-danger-800;
+  }
+
+  .method-patch {
+    @apply method-badge bg-purple-100 text-purple-800;
+  }
+
+  /* 面板样式 */
+  .panel-base {
+    @apply bg-white border border-gray-200 rounded-lg shadow-sm;
+  }
+
+  .panel-header {
+    @apply flex items-center justify-between px-4 py-3 border-b border-gray-200 bg-gray-50;
+  }
+
+  .panel-content {
+    @apply p-4;
+  }
+
+  /* 表格样式 */
+  .table-row {
+    @apply border-b border-gray-200 hover:bg-gray-50;
+  }
+
+  .table-cell {
+    @apply px-4 py-3 text-sm text-gray-900;
+  }
+
+  .table-header {
+    @apply px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider bg-gray-50;
+  }
+
+  /* 重放器特定样式 */
+  .replay-btn {
+    @apply inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 transition-colors duration-200;
+  }
+
+  .send-btn {
+    @apply replay-btn bg-success-600 hover:bg-success-700 focus:ring-success-500;
+  }
+
+  /* 搜索输入框相关样式 - 保持原有class名称，用Tailwind重新实现 */
+  .search-input-wrapper {
+    @apply relative flex-1 min-w-[200px];
+  }
+
+  .search-icon {
+    @apply absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm;
+  }
+
+  .search-input {
+    @apply w-full pl-9 pr-14 py-2 border border-gray-300 rounded-lg text-sm placeholder-gray-400 focus:outline-none focus:border-primary-600 focus:ring-2 focus:ring-primary-100 transition-colors;
+  }
+
+  .clear-search {
+    @apply absolute right-2 top-1/2 -translate-y-1/2 bg-transparent border-0 text-gray-400 cursor-pointer p-1 rounded hover:text-gray-600 hover:bg-gray-100 transition-colors;
+  }
+
+  .search-settings-btn {
+    @apply absolute right-8 top-1/2 -translate-y-1/2 bg-transparent border-0 text-gray-400 cursor-pointer p-1 rounded hover:text-gray-600 hover:bg-gray-100 transition-colors;
+  }
+
+  .search-settings-btn.active {
+    @apply text-primary-600 bg-primary-100;
+  }
+
+  .search-settings {
+    @apply p-3 bg-gray-50 border border-gray-200 rounded-lg mt-2;
+  }
+
+  .search-option {
+    @apply flex items-center gap-2 text-sm text-gray-700 cursor-pointer;
+  }
+
+  .search-option input[type="checkbox"] {
+    @apply rounded border-gray-300 text-primary-600 focus:ring-primary-500;
+  }
+
+  /* 方法和状态过滤器 */
+  .method-filter,
+  .status-filter,
+  .host-filter {
+    @apply px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 transition-colors;
+  }
+
+  /* 请求列表过滤器整体布局 */
+  .request-list-filters {
+    @apply p-4 bg-white border-b border-gray-200;
+  }
+
+  .search-controls {
+    @apply flex flex-wrap items-center gap-3;
+  }
+
+  /* 按钮分组样式 - 完全恢复原来的view-mode-controls和display-mode-controls效果 */
+  .view-mode-controls, .display-mode-controls {
+    @apply flex border border-gray-300 rounded-lg overflow-hidden bg-white shadow-sm transition-all duration-200;
+  }
+
+  .view-mode-controls {
+    @apply mr-3;
+  }
+
+  .view-mode-controls:hover,
+  .display-mode-controls:hover {
+    @apply shadow-lg border-gray-400;
+  }
+
+  .display-mode-controls {
+    @apply shadow-sm;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(59, 130, 246, 0.1);
+  }
+
+  .display-mode-controls:hover {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(59, 130, 246, 0.2);
+  }
+}

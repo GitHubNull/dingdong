@@ -1,0 +1,276 @@
+/* 分组按钮、内容对齐、对话框、拖拽与滚动条等覆盖样式 */
+@layer components {
+
+  /* 分组按钮内的GButton样式覆盖 - 恢复原来的精细样式 */
+  .view-mode-controls .g-button,
+  .display-mode-controls .g-button {
+    @apply rounded-none border-0 border-r border-gray-300 bg-white text-gray-600 transition-all duration-200 !important;
+    padding: 0.5rem 0.75rem !important;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem !important; /* 恢复图标和文字之间的间距 */
+  }
+
+  /* 确保代码显示区域不受按钮样式影响 */
+  .content, 
+  .http-raw-view .content, 
+  .http-pretty-view .content,
+  .http-message-section .content,
+  .raw-message-section .content,
+  .pretty-message-section .content,
+  .hex-message-section .content,
+  .render-message-section .content {
+    text-align: left !important;
+    justify-content: flex-start !important;
+  }
+
+  /* 确保pre元素保持左对齐 */
+  pre, code {
+    text-align: left !important;
+  }
+
+  /* 重置可能的flex布局影响 */
+  .http-message-viewer .content-wrapper {
+    justify-content: flex-start !important;
+  }
+
+  /* 确保HttpRawView和HttpPrettyView中的内容左对齐 */
+  .http-raw-view pre,
+  .http-pretty-view pre,
+  .http-raw-view .content,
+  .http-pretty-view .content {
+    text-align: left !important;
+    display: block !important;
+  }
+
+  .view-mode-controls .g-button:last-child,
+  .display-mode-controls .g-button:last-child {
+    @apply border-r-0;
+  }
+
+  .view-mode-controls .g-button:hover,
+  .display-mode-controls .g-button:hover {
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%) !important;
+    @apply text-gray-700 !important;
+    transform: translateY(-1px) !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1) !important;
+  }
+
+  .view-mode-controls .g-button.active,
+  .display-mode-controls .g-button.active {
+    background: linear-gradient(135deg, #3b82f6 0%, #1e40af 100%) !important;
+    @apply text-white !important;
+    transform: translateY(-1px) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 1px 3px rgba(59, 130, 246, 0.3) !important;
+  }
+
+  .view-mode-controls .g-button.active::before,
+  .display-mode-controls .g-button.active::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, transparent 100%);
+    pointer-events: none;
+  }
+
+  /* 模式按钮特殊样式 */
+  .display-mode-controls .g-button {
+    min-width: 70px;
+    height: 36px;
+    gap: 0.5rem !important; /* 增加图标和文字之间的间距 */
+  }
+
+  .display-mode-controls .g-button i {
+    @apply text-sm opacity-80 transition-all duration-200;
+  }
+
+  .display-mode-controls .g-button:hover i {
+    @apply opacity-100;
+    transform: scale(1.1);
+  }
+
+  .display-mode-controls .g-button.active i {
+    @apply opacity-100;
+    filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.3));
+  }
+
+  .display-mode-controls .g-button .mode-text {
+    @apply text-xs font-medium whitespace-nowrap transition-all duration-200;
+  }
+
+  .display-mode-controls .g-button.active .mode-text {
+    @apply font-semibold;
+  }
+
+  /* 视图按钮特殊样式 */
+  .view-mode-controls .g-button {
+    min-width: 44px;
+    height: 36px;
+  }
+
+  .view-mode-controls .g-button i {
+    @apply text-sm transition-all duration-200 opacity-85;
+  }
+
+  .view-mode-controls .g-button:hover i {
+    transform: scale(1.15);
+    @apply opacity-100;
+  }
+
+  .view-mode-controls .g-button.active i {
+    @apply opacity-100;
+    filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.3));
+  }
+
+  /* 重放器控制相关样式 - 保持原有class名称 */
+  .replay-controls {
+    @apply flex items-center gap-3;
+  }
+
+  .cancel-btn {
+    @apply bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  /* 表格相关样式 */
+  .table-container {
+    @apply bg-white border border-gray-200 rounded-lg overflow-hidden;
+  }
+
+  .table-header-row {
+    @apply bg-gray-50 border-b border-gray-200;
+  }
+
+  .table-header-cell {
+    @apply px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider;
+  }
+
+  .table-body-row {
+    @apply border-b border-gray-200 hover:bg-gray-50 transition-colors;
+  }
+
+  .table-body-cell {
+    @apply px-4 py-3 text-sm text-gray-900;
+  }
+
+  /* 工具栏相关样式 */
+  .view-mode-btn {
+    @apply px-3 py-1.5 text-sm border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary-500 transition-colors;
+  }
+
+  .view-mode-btn.active {
+    @apply bg-primary-100 border-primary-300 text-primary-700;
+  }
+
+  .view-mode-btn:first-child {
+    @apply rounded-l-lg;
+  }
+
+  .view-mode-btn:last-child {
+    @apply rounded-r-lg;
+  }
+
+  .view-mode-btn:not(:first-child):not(:last-child) {
+    @apply border-l-0 border-r-0;
+  }
+
+  /* 面板相关样式 */
+  .panel-header-title {
+    @apply font-medium text-gray-900 text-sm;
+  }
+
+  .panel-header-actions {
+    @apply flex items-center gap-2;
+  }
+
+  .panel-body {
+    @apply p-4 flex-1 overflow-hidden;
+  }
+
+  /* 对话框相关样式 */
+  .dialog-overlay {
+    @apply fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50;
+  }
+
+  .dialog-content {
+    @apply bg-white rounded-lg shadow-xl max-w-md w-full mx-4 max-h-[90vh] overflow-hidden;
+  }
+
+  .dialog-header {
+    @apply flex items-center justify-between p-4 border-b border-gray-200;
+  }
+
+  .dialog-title {
+    @apply text-lg font-medium text-gray-900;
+  }
+
+  .dialog-close {
+    @apply p-1 text-gray-400 hover:text-gray-600 transition-colors;
+  }
+
+  .dialog-body {
+    @apply p-4 overflow-y-auto;
+  }
+
+  .dialog-footer {
+    @apply flex items-center justify-end gap-3 p-4 border-t border-gray-200 bg-gray-50;
+  }
+
+  /* 状态相关样式 */
+  .status-online {
+    @apply text-success-500;
+  }
+
+  .status-offline {
+    @apply text-danger-500;
+  }
+
+  .loading-state {
+    @apply opacity-50 cursor-wait;
+  }
+
+  /* 拖拽相关样式 */
+  .drag-handle {
+    @apply cursor-move text-gray-400 hover:text-gray-600 transition-colors;
+  }
+
+  .drag-preview {
+    @apply bg-primary-100 border-2 border-primary-300 border-dashed rounded-lg;
+  }
+
+  .drop-zone {
+    @apply border-2 border-gray-300 border-dashed rounded-lg p-4 text-center text-gray-500;
+  }
+
+  .drop-zone.active {
+    @apply border-primary-500 bg-primary-50 text-primary-700;
+  }
+
+  /* 滚动条样式 */
+  .scrollbar-thin {
+    scrollbar-width: thin;
+  }
+  
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: #f1f5f9;
+  }
+  
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 3px;
+  }
+  
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+  }
+}

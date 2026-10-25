@@ -1,0 +1,155 @@
+/**
+ * 设置模块的静态配置：分组结构、默认值与表单状态类型。
+ * 仅描述数据，不依赖 Vue 或具体设置组件。
+ */
+
+export interface SettingItem {
+  name: string
+  title: string
+  icon: string
+  component: string
+}
+
+export interface SettingGroup {
+  name: string
+  title: string
+  items: SettingItem[]
+}
+
+export interface ProxySettingsData {
+  port: number
+  autoStart: boolean
+  enableHttps: boolean
+  logLevel: string
+  maxConnections: number
+  timeout: number
+}
+
+export interface CertificateSettingsData {
+  autoInstall: boolean
+  rootCAPath: string
+  certPath: string
+  keyPath: string
+  organization: string
+  country: string
+}
+
+export interface UISettingsData {
+  theme: string
+  language: string
+  fontSize: number
+  showLineNumbers: boolean
+  enableSyntaxHighlight: boolean
+  autoSaveLayout: boolean
+}
+
+export interface PerformanceSettingsData {
+  maxRequests: number
+  enableCache: boolean
+  cacheSize: number
+  enableCompression: boolean
+  workerThreads: number
+}
+
+export interface SecuritySettingsData {
+  enableAuth: boolean
+  username: string
+  password: string
+  allowedHosts: string[]
+  blockedHosts: string[]
+  enableRateLimit: boolean
+  rateLimit: number
+}
+
+export interface AdvancedSettingsData {
+  enableDebugMode: boolean
+  logToFile: boolean
+  logFilePath: string
+  enableMetrics: boolean
+  metricsPort: number
+  customHeaders: string[]
+}
+
+export interface SettingsState {
+  proxy: ProxySettingsData
+  certificate: CertificateSettingsData
+  ui: UISettingsData
+  performance: PerformanceSettingsData
+  security: SecuritySettingsData
+  advanced: AdvancedSettingsData
+}
+
+export type SettingKey = keyof SettingsState
+
+export const SETTING_GROUPS: SettingGroup[] = [
+  {
+    name: 'basic',
+    title: '基础设置',
+    items: [
+      { name: 'proxy', title: '代理设置', icon: 'fas fa-exchange-alt', component: 'ProxySettings' },
+      { name: 'certificate', title: '证书管理', icon: 'fas fa-certificate', component: 'CertificateSettings' },
+      { name: 'ui', title: '界面设置', icon: 'fas fa-palette', component: 'UISettings' }
+    ]
+  },
+  {
+    name: 'advanced',
+    title: '高级设置',
+    items: [
+      { name: 'performance', title: '性能优化', icon: 'fas fa-tachometer-alt', component: 'PerformanceSettings' },
+      { name: 'security', title: '安全设置', icon: 'fas fa-shield-alt', component: 'SecuritySettings' },
+      { name: 'advanced', title: '高级选项', icon: 'fas fa-cogs', component: 'AdvancedSettings' }
+    ]
+  }
+]
+
+/** 每次调用都返回全新对象，避免重置时复用可变数组引用。 */
+export const createDefaultSettings = (): SettingsState => ({
+  proxy: {
+    port: 8888,
+    autoStart: false,
+    enableHttps: true,
+    logLevel: 'info',
+    maxConnections: 1000,
+    timeout: 30000
+  },
+  certificate: {
+    autoInstall: true,
+    rootCAPath: '',
+    certPath: '',
+    keyPath: '',
+    organization: 'DingDong Proxy',
+    country: 'CN'
+  },
+  ui: {
+    theme: 'light',
+    language: 'zh-CN',
+    fontSize: 14,
+    showLineNumbers: true,
+    enableSyntaxHighlight: true,
+    autoSaveLayout: true
+  },
+  performance: {
+    maxRequests: 10000,
+    enableCache: true,
+    cacheSize: 100,
+    enableCompression: true,
+    workerThreads: 4
+  },
+  security: {
+    enableAuth: false,
+    username: '',
+    password: '',
+    allowedHosts: [],
+    blockedHosts: [],
+    enableRateLimit: false,
+    rateLimit: 100
+  },
+  advanced: {
+    enableDebugMode: false,
+    logToFile: true,
+    logFilePath: '',
+    enableMetrics: true,
+    metricsPort: 9090,
+    customHeaders: []
+  }
+})

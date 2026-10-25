@@ -37,7 +37,7 @@
             <th
               v-for="(column, index) in safeColumns"
               :key="column?.key || index"
-              :class="['g-table__cell', 'g-table__cell--header', getHeaderCellClass(column), getDragClass(index)]"
+              :class="['g-table__cell', 'g-table__cell--header', getHeaderCellClass(column, sortKey), getDragClass(index)]"
               :style="{ width: (column?.width || '100px'), cursor: column?.sortable ? 'pointer' : 'default' }"
               :data-column="column?.key"
               :data-index="index"
@@ -45,10 +45,10 @@
               @click="handleHeaderClick(column)"
               @dragstart="handleDragStart($event, index, column?.key)"
               @dragover="handleDragOver($event, index)"
-              @dragenter="handleDragEnter($event, index)"
+              @dragenter="handleDragEnter($event)"
               @dragleave="handleDragLeave($event)"
               @drop="handleDrop($event, index)"
-              @dragend="handleDragEnd($event)"
+              @dragend="handleDragEnd"
             >
               <div class="g-table__header-content">
                 <span>{{ column?.title || 'Unknown' }}</span>
@@ -149,19 +149,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, onMounted, watch } from 'vue'
 import { RiArrowUpDownLine, RiSortAsc, RiSortDesc, RiDragMove2Line, RiInboxLine } from '@remixicon/vue'
-
-export interface TableColumn {
-  key: string
-  title: string
-  dataIndex?: string
-  width?: string
-  align?: 'left' | 'center' | 'right'
-  sortable?: boolean
-  fixed?: 'left' | 'right'
-  formatter?: (value: any, record: any) => string
-}
+import type { TableColumn } from '../types'
+export type { TableColumn } from '../types'
+import { useGTableColumns } from './composables/useGTableColumns'
+import { useGTableSort } from './composables/useGTableSort'
+import { useGTableSelection } from './composables/useGTableSelection'
+import { useGTableResize } from './composables/useGTableResize'
+import { useGTableColumnDrag } from './composables/useGTableColumnDrag'
+import { useGTableRowColor } from './composables/useGTableRowColor'
 
 interface Props {
   columns: TableColumn[]
@@ -218,270 +214,47 @@ const emit = defineEmits<{
   'column-reorder': [newColumnOrder: string[]]
 }>()
 
-// 排序状态
-const sortKey = ref<string>('')
-const sortOrder = ref<'asc' | 'desc' | null>(null)
+const {
+  currentColumnWidths,
+  safeColumns,
+  safeData,
+  tableClasses,
+  getRowKey,
+  getColumnValue,
+  getCellClass,
+  getHeaderCellClass
+} = useGTableColumns(props)
 
-// 选择状态
-const selectedRowKeys = ref<(string | number)[]>(props.selectedRowKeys || [])
+const { sortKey, sortOrder, sortedData, handleHeaderClick } = useGTableSort(
+  safeData,
+  safeColumns,
+  getColumnValue,
+  (key, order) => emit('sort-change', key, order)
+)
 
-// 全选状态计算
-const allSelected = computed(() => {
-  if (props.dataSource.length === 0) return false
-  return props.dataSource.length > 0 && selectedRowKeys.value.length === props.dataSource.length
-})
+const { selectedRowKeys, allSelected, indeterminate, handleRowSelection, handleSelectAll } = useGTableSelection(
+  props,
+  getRowKey,
+  (keys, rows) => emit('selection-change', keys, rows)
+)
 
-const indeterminate = computed(() => {
-  return selectedRowKeys.value.length > 0 && selectedRowKeys.value.length < props.dataSource.length
-})
+const { startResize } = useGTableResize(
+  safeColumns,
+  currentColumnWidths,
+  (key, width) => emit('column-resize', key, width)
+)
 
-// 列宽调整状态
-const resizing = ref(false)
-const resizeStartX = ref(0)
-const resizeColumn = ref('')
-const currentColumnWidths = ref<Record<string, number>>({})
+const {
+  getDragClass,
+  handleDragStart,
+  handleDragOver,
+  handleDragEnter,
+  handleDragLeave,
+  handleDrop,
+  handleDragEnd
+} = useGTableColumnDrag(() => props.columnDraggable, safeColumns, order => emit('column-reorder', order))
 
-// 列拖拽重排序状态
-const dragging = ref(false)
-const dragStartIndex = ref(-1)
-const dragOverIndex = ref(-1)
-const draggedColumn = ref<string>('')
-
-// 初始化列宽
-const initializeColumnWidths = () => {
-  if (props.columnWidths) {
-    currentColumnWidths.value = { ...props.columnWidths }
-  } else if (props.columns) {
-    props.columns.forEach(col => {
-      if (col.key && col.width) {
-        currentColumnWidths.value[col.key] = parseInt(col.width)
-      }
-    })
-  }
-}
-
-// 组件挂载时初始化列宽
-onMounted(() => {
-  initializeColumnWidths()
-})
-
-// 监听props变化
-watch(() => props.columnWidths, (newWidths) => {
-  if (newWidths) {
-    currentColumnWidths.value = { ...newWidths }
-  }
-}, { deep: true })
-
-// 安全的数据和列，确保不会导致渲染错误
-const safeColumns = computed(() => {
-  if (!props.columns || !Array.isArray(props.columns)) {
-    return []
-  }
-  return props.columns.filter(col => col && typeof col === 'object' && col.key).map(col => ({
-    ...col,
-    width: `${currentColumnWidths.value[col.key] || parseInt(col.width || '100')}px`
-  }))
-})
-
-const safeData = computed(() => {
-  if (!props.dataSource || !Array.isArray(props.dataSource)) {
-    return []
-  }
-  return props.dataSource.filter(item => item != null && typeof item === 'object')
-})
-
-// 排序后的数据
-const sortedData = computed(() => {
-  if (!safeData.value.length) {
-    return safeData.value
-  }
-  
-  if (!sortKey.value || !sortOrder.value) {
-    // 在返回前调试数据
-    return safeData.value
-  }
-
-  const data = [...safeData.value]
-  const column = safeColumns.value.find(col => col.key === sortKey.value)
-  const key = column?.dataIndex || column?.key || sortKey.value
-
-  const sorted = data.sort((a, b) => {
-    const aVal = getColumnValue(a, { key, dataIndex: key } as TableColumn)
-    const bVal = getColumnValue(b, { key, dataIndex: key } as TableColumn)
-    
-    let result = 0
-    if (aVal < bVal) result = -1
-    else if (aVal > bVal) result = 1
-    
-    return sortOrder.value === 'desc' ? -result : result
-  })
-  
-  return sorted
-})
-
-// Table classes
-const tableClasses = computed(() => {
-  const baseClasses = [
-    'g-table',
-    'w-full'
-  ]
-  
-  if (props.bordered) {
-    baseClasses.push('border border-gray-200')
-  }
-
-  if (props.size) {
-    baseClasses.push(`g-table--${props.size}`)
-  }
-
-  return baseClasses.join(' ')
-})
-
-const getRowKey = (record: any, index: number): string | number => {
-  if (typeof props.rowKey === 'function') {
-    return props.rowKey(record)
-  }
-  return record[props.rowKey] || index
-}
-
-const getColumnValue = (record: any, column: TableColumn): any => {
-  if (!record || !column) return ''
-  const key = column.dataIndex || column.key
-  
-  // 直接从record中获取字段值，因为现在数据结构是标准的
-  try {
-    const value = record[key]
-    return value !== undefined ? value : ''
-  } catch (error) {
-    return ''
-  }
-}
-
-// 事件处理器
-const handleHeaderClick = (column: TableColumn) => {
-  if (column.sortable) {
-    handleSort(column.key)
-  }
-}
-
-const handleSort = (columnKey: string) => {
-  if (sortKey.value === columnKey) {
-    // Cycle through: asc -> desc -> null
-    if (sortOrder.value === 'asc') {
-      sortOrder.value = 'desc'
-    } else if (sortOrder.value === 'desc') {
-      sortOrder.value = null
-      sortKey.value = ''
-    } else {
-      sortOrder.value = 'asc'
-    }
-  } else {
-    sortKey.value = columnKey
-    sortOrder.value = 'asc'
-  }
-  
-  emit('sort-change', sortKey.value, sortOrder.value)
-}
-
-
-// 单元格样式类
-const getCellClass = (record: any, column: TableColumn): string => {
-  const classes = []
-  
-  if (column.align) {
-    classes.push(`text-${column.align}`)
-  }
-  
-  if (props.hoverable) {
-    classes.push('hover:bg-gray-50')
-  }
-  
-  // 根据数据类型添加特定样式
-  const value = getColumnValue(record, column)
-  if (typeof value === 'number') {
-    classes.push('font-mono')
-  }
-  
-  return classes.join(' ')
-}
-
-// 表头单元格样式类
-const getHeaderCellClass = (column: TableColumn): string => {
-  const classes = []
-  
-  if (column.sortable) {
-    classes.push('cursor-pointer', 'select-none')
-  }
-  
-  if (sortKey.value === column.key) {
-    classes.push('bg-blue-50')
-  }
-  
-  return classes.join(' ')
-}
-
-// 列宽调整功能
-const startResize = (event: MouseEvent, columnKey: string) => {
-  event.preventDefault()
-  event.stopPropagation()
-  
-  resizing.value = true
-  resizeColumn.value = columnKey
-  resizeStartX.value = event.clientX
-  
-  document.addEventListener('mousemove', handleResize)
-  document.addEventListener('mouseup', endResize)
-  document.body.style.cursor = 'col-resize'
-  document.body.style.userSelect = 'none'
-  
-  // 添加拖拽时的视觉反馈
-  const header = document.querySelector(`th[data-column="${columnKey}"]`)
-  if (header) {
-    header.classList.add('resizing')
-  }
-}
-
-const handleResize = (event: MouseEvent) => {
-  if (!resizing.value || !resizeColumn.value) return
-  
-  const deltaX = event.clientX - resizeStartX.value
-  const column = safeColumns.value.find(col => col.key === resizeColumn.value)
-  
-  if (column) {
-    const currentWidth = currentColumnWidths.value[resizeColumn.value] || parseInt(column.width || '100')
-    const newWidth = Math.max(60, currentWidth + deltaX) // 最小宽度60px
-    
-    currentColumnWidths.value[resizeColumn.value] = newWidth
-    
-    // 立即更新DOM中的列宽
-    const header = document.querySelector(`th[data-column="${resizeColumn.value}"]`) as HTMLElement
-    if (header) {
-      header.style.width = `${newWidth}px`
-    }
-    
-    emit('column-resize', resizeColumn.value, newWidth)
-  }
-  
-  resizeStartX.value = event.clientX
-}
-
-const endResize = () => {
-  const columnKey = resizeColumn.value
-  
-  resizing.value = false
-  resizeColumn.value = ''
-  
-  document.removeEventListener('mousemove', handleResize)
-  document.removeEventListener('mouseup', endResize)
-  document.body.style.cursor = 'default'
-  document.body.style.userSelect = 'auto'
-  
-  // 移除拖拽时的视觉反馈
-  const header = document.querySelector(`th[data-column="${columnKey}"]`)
-  if (header) {
-    header.classList.remove('resizing')
-  }
-}
+const { getRowColorClass, getRowColorStyle } = useGTableRowColor()
 
 // 行点击事件处理
 const handleRowClick = (record: any, index: number) => {
@@ -494,181 +267,6 @@ const handleRowRightClick = (record: any, index: number, event: MouseEvent) => {
   console.log('GTable 右键点击事件触发:', record, index)
   if (!record) return
   emit('row-right-click', record, index, event)
-}
-
-// 单个行选择处理
-const handleRowSelection = (record: any, index: number, event: Event) => {
-  const target = event.target as HTMLInputElement
-  const checked = target.checked
-  const rowKey = getRowKey(record, index)
-  
-  if (checked) {
-    // 添加到选中列表
-    if (!selectedRowKeys.value.includes(rowKey)) {
-      selectedRowKeys.value.push(rowKey)
-    }
-  } else {
-    // 从选中列表移除
-    const keyIndex = selectedRowKeys.value.indexOf(rowKey)
-    if (keyIndex > -1) {
-      selectedRowKeys.value.splice(keyIndex, 1)
-    }
-  }
-  
-  emit('selection-change', selectedRowKeys.value, props.dataSource.filter((_, index) => 
-    selectedRowKeys.value.includes(getRowKey(props.dataSource[index], index))
-  ))
-}
-
-// 全选处理
-const handleSelectAll = (event: Event) => {
-  const target = event.target as HTMLInputElement
-  const checked = target.checked
-  
-  if (checked) {
-    // 全选 - 选择所有行
-    selectedRowKeys.value = props.dataSource.map((record, index) => getRowKey(record, index))
-  } else {
-    // 取消全选
-    selectedRowKeys.value = []
-  }
-  
-  emit('select-all', checked)
-  emit('selection-change', selectedRowKeys.value, props.dataSource.filter((_, index) => 
-    selectedRowKeys.value.includes(getRowKey(props.dataSource[index], index))
-  ))
-}
-
-// 行颜色标记样式
-const getRowColorClass = (record: any): string => {
-  // 添加更详细的调试信息
-  console.log('🎨 GTable getRowColorClass 被调用:', { 
-    recordId: record?.id, 
-    color: record?.color,
-    hasColor: !!record?.color,
-    recordKeys: record ? Object.keys(record) : 'null',
-    fullRecord: record
-  })
-  
-  if (!record || !record.color) {
-    console.log('🎨 GTable 没有颜色数据，返回空字符串')
-    return ''
-  }
-  
-  // 根据颜色生成对应的CSS类
-  const colorMap: Record<string, string> = {
-    '#ff4444': 'bg-red-50 border-l-4 border-red-400',
-    '#44ff44': 'bg-green-50 border-l-4 border-green-400', 
-    '#4444ff': 'bg-blue-50 border-l-4 border-blue-400',
-    '#ffff44': 'bg-yellow-50 border-l-4 border-yellow-400'
-  }
-  
-  const cssClass = colorMap[record.color] || ''
-  console.log('🎨 GTable 返回CSS类:', cssClass, '对应颜色:', record.color)
-  
-  return cssClass
-}
-
-const getRowColorStyle = (record: any): Record<string, string> => {
-  if (!record || !record.color) return {}
-  
-  console.log('🎨 GTable getRowColorStyle:', { 
-    recordId: record.id, 
-    color: record.color,
-    isCustomColor: !['#ff4444', '#44ff44', '#4444ff', '#ffff44'].includes(record.color)
-  })
-  
-  // 如果有自定义颜色，使用内联样式
-  if (record.color && !['#ff4444', '#44ff44', '#4444ff', '#ffff44'].includes(record.color)) {
-    const style = {
-      backgroundColor: `${record.color}20`, // 20% opacity
-      borderLeft: `4px solid ${record.color}`
-    }
-    console.log('🎨 GTable 返回内联样式:', style)
-    return style
-  }
-  
-  return {}
-}
-
-// 列拖拽重排序功能
-const getDragClass = (index: number): string => {
-  const classes = []
-  
-  if (dragging.value) {
-    if (index === dragStartIndex.value) {
-      classes.push('dragging')
-    }
-    if (index === dragOverIndex.value && index !== dragStartIndex.value) {
-      classes.push('drag-over')
-    }
-  }
-  
-  return classes.join(' ')
-}
-
-const handleDragStart = (event: DragEvent, index: number, columnKey: string) => {
-  if (!props.columnDraggable) return
-  
-  dragging.value = true
-  dragStartIndex.value = index
-  draggedColumn.value = columnKey
-  
-  if (event.dataTransfer) {
-    event.dataTransfer.effectAllowed = 'move'
-    event.dataTransfer.setData('text/plain', columnKey)
-  }
-}
-
-const handleDragOver = (event: DragEvent, index: number) => {
-  if (!dragging.value) return
-  
-  event.preventDefault()
-  event.dataTransfer!.dropEffect = 'move'
-  
-  if (index !== dragStartIndex.value) {
-    dragOverIndex.value = index
-  }
-}
-
-const handleDragEnter = (event: DragEvent, _index: number) => {
-  if (!dragging.value) return
-  event.preventDefault()
-}
-
-const handleDragLeave = (event: DragEvent) => {
-  // 只有在真正离开元素时才清除drag-over状态
-  const target = event.target as HTMLElement
-  const relatedTarget = event.relatedTarget as HTMLElement
-  
-  if (!target.contains(relatedTarget)) {
-    dragOverIndex.value = -1
-  }
-}
-
-const handleDrop = (event: DragEvent, dropIndex: number) => {
-  if (!dragging.value || !props.columnDraggable) return
-  
-  event.preventDefault()
-  
-  const startIndex = dragStartIndex.value
-  const endIndex = dropIndex
-  
-  if (startIndex !== endIndex) {
-    // 重新排列列顺序
-    const newColumnOrder = [...safeColumns.value.map(col => col.key)]
-    const draggedItem = newColumnOrder.splice(startIndex, 1)[0]
-    newColumnOrder.splice(endIndex, 0, draggedItem)
-    
-    emit('column-reorder', newColumnOrder)
-  }
-}
-
-const handleDragEnd = (_event: DragEvent) => {
-  dragging.value = false
-  dragStartIndex.value = -1
-  dragOverIndex.value = -1
-  draggedColumn.value = ''
 }
 </script>
 

@@ -1,0 +1,59 @@
+import type { ComputedRef } from 'vue'
+import type { RequestItem } from '@/services/api'
+import { useRequestSelection } from '@/composables/useRequestSelection'
+
+interface RequestListSelectionWiringOptions {
+  requests: ComputedRef<RequestItem[]>
+  onRequestSelect: (request: RequestItem) => void
+  onSendToRepeater: (requests: RequestItem[]) => void
+}
+
+export function useRequestListSelectionWiring(options: RequestListSelectionWiringOptions) {
+  // 使用组合式函数 - 基于过滤后的请求
+  const selection = useRequestSelection(options.requests, {
+    onSelectionChange: (_ids, items) => {
+      // 选择变化时的回调处理
+      if (items.length === 1) {
+        options.onRequestSelect(items[0])
+      }
+    }
+  })
+
+  const handleRowSelect = (request: RequestItem, event: MouseEvent) => {
+    selection.toggleSelection(String(request.id), event)
+  }
+
+  const handleRowClick = (request: RequestItem, event: MouseEvent) => {
+    if (!event.ctrlKey && !event.shiftKey) {
+      options.onRequestSelect(request)
+    }
+  }
+
+  const sendToRepeater = (requests?: RequestItem[]) => {
+    const requestsToSend = requests || selection.selectedItems.value
+    options.onSendToRepeater(requestsToSend)
+  }
+
+  const handleSendToRepeater = (request: RequestItem) => {
+    sendToRepeater([request])
+  }
+
+  const handleBatchSendToRepeater = () => {
+    sendToRepeater(selection.selectedItems.value)
+  }
+
+  return {
+    selectedIds: selection.selectedIds,
+    currentSelectedId: selection.currentSelectedId,
+    selectedItems: selection.selectedItems,
+    isIndeterminate: selection.isIndeterminate,
+    selectAllState: selection.selectAllState,
+    handleSelectAll: selection.handleSelectAll,
+    clearSelection: selection.clearSelection,
+    handleRowSelect,
+    handleRowClick,
+    sendToRepeater,
+    handleSendToRepeater,
+    handleBatchSendToRepeater
+  }
+}

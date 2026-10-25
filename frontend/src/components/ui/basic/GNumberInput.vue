@@ -59,6 +59,14 @@
 <script setup lang="ts">
 import { ref, computed, watch, nextTick } from 'vue'
 import { RiAddLine, RiSubtractLine } from '@remixicon/vue'
+import {
+  buildNumberInputClasses,
+  buildNumberInputFieldClasses,
+  formatNumericValue,
+  getSteppedInputValue,
+  parseNumericValue
+} from './numberInputUtils'
+import { useRepeatAction } from './composables/useRepeatAction'
 
 interface Props {
   modelValue?: number | string
@@ -99,93 +107,33 @@ const emit = defineEmits<{
 const inputRef = ref<HTMLInputElement>()
 const inputValue = ref<string>('')
 const isFocused = ref(false)
-const repeatTimer = ref<ReturnType<typeof setTimeout>>()
 
-// 计算属性
-const numberInputClasses = computed(() => {
-  const classes = ['g-number-input']
-  
-  if (props.size) {
-    classes.push(`g-number-input--${props.size}`)
-  }
-  
-  if (props.variant) {
-    classes.push(`g-number-input--${props.variant}`)
-  }
-  
-  if (props.disabled) {
-    classes.push('g-number-input--disabled')
-  }
-  
-  if (props.readonly) {
-    classes.push('g-number-input--readonly')
-  }
-  
-  if (isFocused.value) {
-    classes.push('g-number-input--focused')
-  }
-  
-  if (props.controls) {
-    classes.push('g-number-input--with-controls')
-  }
-  
-  return classes
-})
+const { startRepeat, stopRepeat } = useRepeatAction()
 
-const inputClasses = computed(() => {
-  return [
-    'g-number-input__input',
-    {
-      'g-number-input__input--with-controls': props.controls
-    }
-  ]
-})
+const numberInputClasses = computed(() =>
+  buildNumberInputClasses({
+    size: props.size,
+    variant: props.variant,
+    disabled: props.disabled,
+    readonly: props.readonly,
+    focused: isFocused.value,
+    controls: props.controls
+  })
+)
+
+const inputClasses = computed(() => buildNumberInputFieldClasses(props.controls))
 
 // 格式化数值
-const formatValue = (value: number | string | undefined): string => {
-  if (value === undefined || value === null || value === '') {
-    return ''
-  }
-  
-  const num = Number(value)
-  if (isNaN(num)) {
-    return ''
-  }
-  
-  if (props.precision !== undefined) {
-    return num.toFixed(props.precision)
-  }
-  
-  return num.toString()
-}
+const formatValue = (value: number | string | undefined): string =>
+  formatNumericValue(value, props.precision)
 
 // 解析数值
-const parseValue = (value: string): number | undefined => {
-  if (value === '' || value === undefined) {
-    return undefined
-  }
-  
-  const num = Number(value)
-  if (isNaN(num)) {
-    return undefined
-  }
-  
-  // 应用最小值和最大值限制
-  let result = num
-  if (props.min !== undefined && result < props.min) {
-    result = props.min
-  }
-  if (props.max !== undefined && result > props.max) {
-    result = props.max
-  }
-  
-  // 应用精度
-  if (props.precision !== undefined) {
-    result = Number(result.toFixed(props.precision))
-  }
-  
-  return result
-}
+const parseValue = (value: string): number | undefined =>
+  parseNumericValue(value, {
+    min: props.min,
+    max: props.max,
+    precision: props.precision
+  })
 
 // 监听外部值变化
 watch(
@@ -245,59 +193,27 @@ const handleKeydown = (event: KeyboardEvent) => {
 }
 
 // 数值增减
-const increment = () => {
+const stepValue = (delta: number) => {
   if (props.disabled || props.readonly) return
-  
-  const currentValue = parseValue(inputValue.value) || 0
-  const newValue = currentValue + (props.step || 1)
-  
-  if (props.max !== undefined && newValue > props.max) {
-    return
-  }
-  
-  const formattedValue = formatValue(newValue)
+
+  const formattedValue = getSteppedInputValue(inputValue.value, delta, {
+    step: props.step || 1,
+    min: props.min,
+    max: props.max,
+    precision: props.precision
+  })
+  if (formattedValue === undefined) return
+
   inputValue.value = formattedValue
-  
+
   const parsedValue = parseValue(formattedValue)
   emit('update:modelValue', parsedValue)
   emit('change', parsedValue)
 }
 
-const decrement = () => {
-  if (props.disabled || props.readonly) return
-  
-  const currentValue = parseValue(inputValue.value) || 0
-  const newValue = currentValue - (props.step || 1)
-  
-  if (props.min !== undefined && newValue < props.min) {
-    return
-  }
-  
-  const formattedValue = formatValue(newValue)
-  inputValue.value = formattedValue
-  
-  const parsedValue = parseValue(formattedValue)
-  emit('update:modelValue', parsedValue)
-  emit('change', parsedValue)
-}
+const increment = () => stepValue(props.step || 1)
 
-// 重复操作（长按）
-const startRepeat = (action: () => void) => {
-  stopRepeat()
-  
-  repeatTimer.value = setTimeout(() => {
-    const interval = setInterval(action, 100)
-    repeatTimer.value = interval
-  }, 500)
-}
-
-const stopRepeat = () => {
-  if (repeatTimer.value) {
-    clearTimeout(repeatTimer.value)
-    clearInterval(repeatTimer.value)
-    repeatTimer.value = undefined
-  }
-}
+const decrement = () => stepValue(-(props.step || 1))
 
 // 公开的方法
 const focus = () => {

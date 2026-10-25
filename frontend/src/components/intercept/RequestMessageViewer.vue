@@ -160,17 +160,7 @@ import {
   RiSendPlaneLine,
   RiDeleteBinLine
 } from '@remixicon/vue'
-
-// 拦截请求接口
-interface InterceptedRequest {
-  id: string
-  method: string
-  url: string
-  timestamp: Date
-  headers: Record<string, string>
-  body?: string
-  requestBody?: string
-}
+import { useMessageContent, type InterceptedRequest } from './composables/useMessageContent'
 
 // Props
 const props = defineProps<{
@@ -207,6 +197,16 @@ const contentTabs = computed(() => [
   { name: 'raw', label: '原始', icon: RiFileList3Line },
   { name: 'hex', label: '十六进制', icon: RiGridLine }
 ])
+
+// 报文内容构建、复制与导出
+const {
+  getPrettyContent,
+  getRawContent,
+  getHexContent,
+  formatTime,
+  copyContent,
+  exportContent
+} = useMessageContent(() => props.requestData, () => activeTab.value)
 
 // 方法
 const toggleSearch = () => {
@@ -248,121 +248,6 @@ const onMatchesFound = (matches: number) => {
 const onMatchIndexChanged = (index: number) => {
   currentMatchIndex.value = index
   searchBox.value?.updateMatchInfo(index, totalMatches.value)
-}
-
-const getPrettyContent = (): string => {
-  if (!props.requestData) return ''
-  
-  // 构建完整的HTTP请求格式
-  let content = `${props.requestData.method} ${props.requestData.url} HTTP/1.1\n`
-  
-  // 添加请求头
-  Object.entries(props.requestData.headers).forEach(([key, value]) => {
-    content += `${key}: ${value}\n`
-  })
-  
-  content += '\n'
-  
-  // 添加请求体
-  if (props.requestData.body || props.requestData.requestBody) {
-    const body = props.requestData.body || props.requestData.requestBody || ''
-    try {
-      // 尝试格式化JSON
-      const jsonBody = JSON.parse(body)
-      content += JSON.stringify(jsonBody, null, 2)
-    } catch {
-      // 如果不是JSON，直接显示
-      content += body
-    }
-  }
-  
-  return content
-}
-
-const getRawContent = (): string => {
-  if (!props.requestData) return ''
-  
-  // 原始HTTP请求格式
-  let content = `${props.requestData.method} ${props.requestData.url} HTTP/1.1\r\n`
-  
-  Object.entries(props.requestData.headers).forEach(([key, value]) => {
-    content += `${key}: ${value}\r\n`
-  })
-  
-  content += '\r\n'
-  
-  if (props.requestData.body || props.requestData.requestBody) {
-    content += props.requestData.body || props.requestData.requestBody || ''
-  }
-  
-  return content
-}
-
-const getHexContent = (): string => {
-  if (!props.requestData) return ''
-  
-  const rawContent = getRawContent()
-  const encoder = new TextEncoder()
-  const bytes = encoder.encode(rawContent)
-  
-  let hexContent = ''
-  for (let i = 0; i < bytes.length; i += 16) {
-    // 地址
-    const address = i.toString(16).padStart(8, '0')
-    hexContent += address + '  '
-    
-    // 十六进制值
-    const hexBytes = []
-    const asciiBytes = []
-    
-    for (let j = 0; j < 16; j++) {
-      if (i + j < bytes.length) {
-        const byte = bytes[i + j]
-        hexBytes.push(byte.toString(16).padStart(2, '0'))
-        asciiBytes.push(byte >= 32 && byte <= 126 ? String.fromCharCode(byte) : '.')
-      } else {
-        hexBytes.push('  ')
-        asciiBytes.push(' ')
-      }
-    }
-    
-    hexContent += hexBytes.slice(0, 8).join(' ') + '  '
-    hexContent += hexBytes.slice(8).join(' ') + '  |'
-    hexContent += asciiBytes.join('') + '|\n'
-  }
-  
-  return hexContent
-}
-
-const formatTime = (timestamp: Date): string => {
-  return timestamp.toLocaleTimeString()
-}
-
-const copyContent = async () => {
-  const content = activeTab.value === 'pretty' ? getPrettyContent() :
-                 activeTab.value === 'raw' ? getRawContent() :
-                 getHexContent()
-  
-  try {
-    await navigator.clipboard.writeText(content)
-    console.log('内容已复制到剪贴板')
-  } catch (err) {
-    console.error('复制失败:', err)
-  }
-}
-
-const exportContent = () => {
-  const content = activeTab.value === 'pretty' ? getPrettyContent() :
-                 activeTab.value === 'raw' ? getRawContent() :
-                 getHexContent()
-  
-  const blob = new Blob([content], { type: 'text/plain' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `request_${props.requestData?.id || 'unknown'}_${activeTab.value}.txt`
-  a.click()
-  URL.revokeObjectURL(url)
 }
 
 const wrapContent = () => {

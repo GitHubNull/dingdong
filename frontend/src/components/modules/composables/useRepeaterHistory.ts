@@ -1,0 +1,138 @@
+import { reactive, ref, type Ref } from 'vue'
+import type { RequestItem } from '@/services/api'
+
+interface UseRepeaterHistoryOptions {
+  replayHistory: Ref<any[]>
+  selectedHistoryId: Ref<string | number | null>
+  selectedRepeaterRequest: Ref<RequestItem | null>
+  selectedRepeaterResponse: Ref<any | null>
+  originalRequests: Ref<RequestItem[]>
+  saveRepeaterData: () => void
+}
+
+const formatTime = (timestamp: Date | string) => {
+  if (!timestamp) return '-'
+  const date = new Date(timestamp)
+  if (isNaN(date.getTime())) return '-'
+
+  const now = new Date()
+  const diff = now.getTime() - date.getTime()
+
+  if (diff < 24 * 60 * 60 * 1000) {
+    const hours = String(date.getHours()).padStart(2, '0')
+    const minutes = String(date.getMinutes()).padStart(2, '0')
+    const seconds = String(date.getSeconds()).padStart(2, '0')
+    return `${hours}:${minutes}:${seconds}`
+  }
+
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${month}-${day}`
+}
+
+/** 重放历史记录的增删、清空、对比弹窗与重放完成记录。 */
+export function useRepeaterHistory(options: UseRepeaterHistoryOptions) {
+  const {
+    replayHistory,
+    selectedHistoryId,
+    selectedRepeaterRequest,
+    selectedRepeaterResponse,
+    originalRequests,
+    saveRepeaterData
+  } = options
+
+  const showDiffDialog = ref(false)
+  const diffData = reactive({
+    originalText: '',
+    modifiedText: '',
+    originalLabel: '原始响应',
+    modifiedLabel: '重放响应'
+  })
+
+  const handleCompare = async (item: any) => {
+    console.log('重放器模块 - 对比差异:', item)
+
+    // 获取原始响应和重放响应
+    let originalResponse = ''
+    let modifiedResponse = ''
+
+    if (item.originalId) {
+      const localOriginalRequest = originalRequests.value.find(req => req.id == item.originalId)
+      if (localOriginalRequest && localOriginalRequest.responseBody) {
+        originalResponse = typeof localOriginalRequest.responseBody === 'string'
+          ? localOriginalRequest.responseBody
+          : JSON.stringify(localOriginalRequest.responseBody, null, 2)
+      }
+    }
+
+    if (item.response && item.response.body) {
+      modifiedResponse = typeof item.response.body === 'string'
+        ? item.response.body
+        : JSON.stringify(item.response.body, null, 2)
+    }
+
+    diffData.originalText = originalResponse || '无原始响应数据'
+    diffData.modifiedText = modifiedResponse || '无重放响应数据'
+    diffData.originalLabel = `原始响应 (${item.method || 'GET'} ${item.url || ''})`
+    diffData.modifiedLabel = `重放响应 (${formatTime(item.replayTime)})`
+
+    showDiffDialog.value = true
+  }
+
+  const handleDeleteHistory = async (item: any) => {
+    console.log('重放器模块 - 删除历史记录:', item)
+
+    const index = replayHistory.value.findIndex(record => record.id === item.id)
+    if (index > -1) {
+      replayHistory.value.splice(index, 1)
+    }
+
+    saveRepeaterData()
+  }
+
+  const handleReplayCompleted = (result: any) => {
+    console.log('重放器模块 - 重放完成:', result)
+
+    const historyRecord = {
+      id: Date.now().toString(),
+      originalRequest: selectedRepeaterRequest.value,
+      replayTime: new Date().toISOString(),
+      request: selectedRepeaterRequest.value,
+      method: selectedRepeaterRequest.value?.method || 'GET',
+      url: selectedRepeaterRequest.value ? `${selectedRepeaterRequest.value.host}${selectedRepeaterRequest.value.path}` : '',
+      statusCode: result?.response?.statusCode || result?.response?.status || 0,
+      responseTime: result?.responseTime || 0,
+      duration: result?.responseTime || 0,
+      success: result?.success !== false,
+      error: result?.error || null,
+      response: result?.response || null
+    }
+
+    replayHistory.value.unshift(historyRecord)
+    selectedHistoryId.value = historyRecord.id
+    saveRepeaterData()
+  }
+
+  const clearHistory = () => {
+    if (!confirm('确定要清空重放历史吗？此操作无法撤销。')) return
+
+    replayHistory.value = []
+    selectedHistoryId.value = null
+    selectedRepeaterResponse.value = null
+    saveRepeaterData()
+  }
+
+  const handleHistoryFilter = (filter: any) => {
+    console.log('重放器模块 - 历史记录过滤:', filter)
+  }
+
+  return {
+    showDiffDialog,
+    diffData,
+    handleCompare,
+    handleDeleteHistory,
+    handleReplayCompleted,
+    clearHistory,
+    handleHistoryFilter
+  }
+}

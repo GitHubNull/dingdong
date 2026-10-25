@@ -105,8 +105,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { computed } from 'vue'
 import { RiCloseLine, RiInformationLine } from '@remixicon/vue'
+import { useColumnConfigState } from '../../request-list/config/useColumnConfigState'
 
 // 支持的列表类型
 type ListType = 'original' | 'history'
@@ -146,10 +147,6 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<Emits>()
 
-// 响应式数据
-const localVisibleColumns = ref<Record<string, boolean>>({})
-const currentMode = ref<string>('standard')
-
 // 计算属性
 const title = computed(() => {
   return props.listType === 'original' ? '原始请求' : '重放历史'
@@ -161,19 +158,6 @@ const requiredFieldsText = computed(() => {
     .filter(Boolean)
     .join('、')
   return requiredLabels
-})
-
-const orderedColumns = computed(() => {
-  try {
-    const columnMap = new Map(props.columns.map(col => [col.key, col]))
-    const order = props.columnOrder.length > 0 ? props.columnOrder : props.columns.map(col => col.key)
-    return order
-      .map(key => columnMap.get(key))
-      .filter((col): col is Column => Boolean(col))
-  } catch (error) {
-    console.error('Error in orderedColumns computed:', error)
-    return props.columns
-  }
 })
 
 const displayModes = computed(() => {
@@ -208,114 +192,30 @@ const presets = computed(() => [
   }
 ])
 
-// 检查是否为必选字段
-const isRequiredColumn = (key: string): boolean => {
-  return props.requiredColumns.includes(key)
-}
-
-// 初始化数据
-const initLocalData = () => {
-  if (props.visibleColumns && typeof props.visibleColumns === 'object') {
-    localVisibleColumns.value = { ...props.visibleColumns }
-  } else {
-    props.columns.forEach(col => {
-      localVisibleColumns.value[col.key] = true
-    })
-  }
-  
-  // 确保必选字段始终显示
-  props.requiredColumns.forEach(key => {
-    localVisibleColumns.value[key] = true
-  })
-  
-  if (props.currentDisplayMode) {
-    currentMode.value = props.currentDisplayMode
-  }
-}
-
-// 立即初始化
-initLocalData()
-
-// 监听props变化
-watch(() => props.show, (newVal) => {
-  if (newVal) {
-    initLocalData()
-  }
+const {
+  localVisibleColumns,
+  currentMode,
+  isRequiredColumn,
+  orderedColumns,
+  toggleColumnVisibility,
+  applyPreset,
+  updateDisplayMode,
+  resetToDefault,
+  clearStoredConfig
+} = useColumnConfigState({
+  show: () => props.show,
+  visibleColumns: () => props.visibleColumns,
+  columnOrder: () => props.columnOrder,
+  currentDisplayMode: () => props.currentDisplayMode,
+  columns: () => props.columns,
+  requiredColumns: () => props.requiredColumns,
+  storageKeys: () => [
+    `repeater.${props.listType}.columnOrder`,
+    `repeater.${props.listType}.visibleColumns`,
+    `repeater.${props.listType}.columnWidths`,
+    `repeater.${props.listType}.displayMode`
+  ]
 })
-
-watch(() => props.visibleColumns, (newVal) => {
-  if (newVal && typeof newVal === 'object') {
-    localVisibleColumns.value = { ...newVal }
-  }
-}, { deep: true, immediate: true })
-
-watch(() => props.currentDisplayMode, (newVal) => {
-  currentMode.value = newVal
-})
-
-// 列可见性切换
-const toggleColumnVisibility = (key: string, event: Event) => {
-  if (isRequiredColumn(key)) {
-    console.warn(`字段 ${key} 是必选字段，不能隐藏`)
-    return
-  }
-  
-  const target = event.target as HTMLInputElement
-  localVisibleColumns.value[key] = target.checked
-}
-
-// 应用预设
-const applyPreset = (preset: typeof presets.value[0]) => {
-  localVisibleColumns.value = { ...preset.visibleColumns }
-  // 确保必选字段始终显示
-  props.requiredColumns.forEach(key => {
-    localVisibleColumns.value[key] = true
-  })
-}
-
-// 更新显示模式
-const updateDisplayMode = () => {
-  const modeOrder = ['minimal', 'compact', 'standard', 'extended', 'full']
-  const currentIndex = modeOrder.indexOf(currentMode.value)
-  
-  const newVisibleColumns: Record<string, boolean> = {}
-  props.columns.forEach(col => {
-    const colIndex = modeOrder.indexOf(col.visibility)
-    newVisibleColumns[col.key] = colIndex <= currentIndex
-  })
-  
-  // 确保必选字段始终显示
-  props.requiredColumns.forEach(key => {
-    newVisibleColumns[key] = true
-  })
-  
-  localVisibleColumns.value = newVisibleColumns
-}
-
-// 重置为默认配置
-const resetToDefault = () => {
-  localVisibleColumns.value = props.columns.reduce((acc, col) => {
-    acc[col.key] = true
-    return acc
-  }, {} as Record<string, boolean>)
-  
-  currentMode.value = 'standard'
-}
-
-// 清空存储的配置
-const clearStoredConfig = () => {
-  try {
-    const prefix = `repeater.${props.listType}`
-    localStorage.removeItem(`${prefix}.columnOrder`)
-    localStorage.removeItem(`${prefix}.visibleColumns`)
-    localStorage.removeItem(`${prefix}.columnWidths`)
-    localStorage.removeItem(`${prefix}.displayMode`)
-    console.log(`已清空${title.value}列表的所有存储配置`)
-    alert('配置已清空，刷新页面后生效')
-  } catch (error) {
-    console.warn('清空配置失败:', error)
-  }
-}
 
 // 保存配置
 const save = () => {

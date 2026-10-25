@@ -1,0 +1,15 @@
+.editor-section {
+  @apply space-y-2;
+}
+
+.section-label {
+  @apply block text-sm font-medium text-gray-700;
+}
+
+.body-editor {
+  @apply border border-gray-300 rounded-md overflow-hidden;
+}
+
+.search-editor {
+  @apply p-4 bg-gray-50 max-h-80 overflow-auto;
+}

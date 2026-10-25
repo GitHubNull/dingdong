@@ -1,0 +1,77 @@
+.intercept-header {
+  @apply flex items-center justify-between p-4 border-b border-gray-200 bg-gray-50;
+}
+
+.header-left {
+  @apply flex items-center gap-4;
+}
+
+.intercept-toggle {
+  @apply px-4 py-2 font-medium rounded-md transition-colors flex items-center;
+}
+
+.intercept-toggle.enabled {
+  @apply bg-green-600 text-white hover:bg-green-700;
+}
+
+.intercept-toggle.disabled {
+  @apply bg-gray-600 text-white hover:bg-gray-700;
+}
+
+.status-info {
+  @apply flex items-center gap-3;
+}
+
+.status-text {
+  @apply text-sm text-gray-600;
+}
+
+.header-right {
+  @apply flex items-center gap-2;
+}
+
+.selected-request-actions {
+  @apply flex items-center gap-2;
+}
+
+.selected-btn {
+  @apply bg-blue-50 border-blue-300 text-blue-600 hover:bg-blue-100;
+}
+
+.selected-btn:disabled {
+  @apply bg-gray-50 border-gray-200 text-gray-400 cursor-not-allowed hover:bg-gray-50;
+}
+
+.selected-text {
+  @apply text-sm text-blue-600 font-medium;
+}
+
+.layout-controls {
+  @apply flex items-center border border-gray-300 rounded-md overflow-hidden;
+}
+
+.layout-btn {
+  @apply px-3 py-2 text-sm font-medium border-0 bg-white text-gray-600 
+         hover:bg-gray-50 transition-all duration-200 flex items-center;
+}
+
+.layout-btn.active {
+  @apply bg-blue-50 text-blue-600;
+}
+
+.layout-btn:first-child {
+  @apply border-r border-gray-300;
+}
+
+.divider {
+  @apply w-px h-6 bg-gray-300;
+}
+
+.action-btn {
+  @apply px-3 py-2 text-sm font-medium border border-gray-300 rounded-md
+         hover:bg-gray-50 transition-colors flex items-center;
+}
+
+.rules-btn {
+  @apply bg-blue-50 border-blue-300 text-blue-600 hover:bg-blue-100;
+}

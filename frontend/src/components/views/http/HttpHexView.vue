@@ -148,8 +148,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, nextTick, watch } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { RiSearchLine, RiArrowUpLine, RiArrowDownLine, RiSettingsLine, RiListOrdered, RiQuillPenLine, RiCloseLine } from '@remixicon/vue'
+import { formatHexAddress as formatAddress, toHexDump } from './composables/useHexDump'
+import { useTextSearch } from './composables/useTextSearch'
+import { useFontSettings } from './composables/useFontSettings'
 
 // Props
 const props = defineProps<{
@@ -157,13 +160,8 @@ const props = defineProps<{
 }>()
 
 // 响应式数据
-const searchQuery = ref('')
 const showSearchSettings = ref(false)
 const showLineNumbers = ref(true)
-const showFontSettings = ref(false)
-const currentMatch = ref(0)
-const searchResults = ref<Array<{ start: number; end: number }>>([])
-const contentElement = ref<HTMLElement>()
 
 // 搜索选项
 const searchOptions = ref({
@@ -171,197 +169,37 @@ const searchOptions = ref({
   autoScroll: true
 })
 
-// 字体设置
-const currentFontSize = ref(getResponsiveFontSize())
-const currentFontFamily = ref('Monaco, Menlo, "Ubuntu Mono", monospace')
-const tempFontSize = ref(currentFontSize.value)
-const tempFontFamily = ref(currentFontFamily.value)
-
 // 计算属性
-const hexMessage = computed(() => {
-  // 将原始报文转换为十六进制
-  const bytes = new TextEncoder().encode(props.content)
-  let result = ''
-  
-  for (let i = 0; i < bytes.length; i += 16) {
-    let hex = ''
-    let ascii = ''
-    
-    // 处理一行的16个字节
-    for (let j = 0; j < 16; j++) {
-      if (i + j < bytes.length) {
-        const byte = bytes[i + j]
-        hex += byte.toString(16).padStart(2, '0').toUpperCase() + ' '
-        ascii += (byte >= 32 && byte <= 126) ? String.fromCharCode(byte) : '.'
-      } else {
-        hex += '   ' // 3个空格补齐
-        ascii += ' '
-      }
-    }
-    
-    result += `${hex.padEnd(48, ' ')} | ${ascii}\n`
-  }
-  
-  return result.trim()
+const hexMessage = computed(() => toHexDump(props.content))
+const hexLines = computed(() => hexMessage.value.split('\n'))
+
+const {
+  searchQuery,
+  searchResults,
+  currentMatch,
+  contentElement,
+  highlightedContent,
+  handleSearch,
+  findNext,
+  findPrevious
+} = useTextSearch(() => hexMessage.value, searchOptions)
+
+// 字体设置
+const {
+  showFontSettings,
+  currentFontSize,
+  currentFontFamily,
+  tempFontSize,
+  tempFontFamily,
+  applyFontSettings,
+  cancelFontSettings,
+  resetFontSettings,
+  triggerFontSettings
+} = useFontSettings({
+  usePropFallback: false,
+  persist: true,
+  loadPersisted: true
 })
-
-const hexLines = computed(() => {
-  return hexMessage.value.split('\n')
-})
-
-const highlightedContent = computed(() => {
-  let content = escapeHtml(hexMessage.value)
-  
-  if (searchQuery.value && searchResults.value.length > 0) {
-    // 高亮搜索结果
-    let offset = 0
-
-    searchResults.value.forEach((result, index) => {
-      const isCurrentMatch = index === currentMatch.value
-      const highlightClass = isCurrentMatch ? 'search-highlight-current' : 'search-highlight'
-      const start = result.start + offset
-      const end = result.end + offset
-      
-      const before = content.substring(0, start)
-      const match = content.substring(start, end)
-      const after = content.substring(end)
-      
-      content = before + `<span class="${highlightClass}">${match}</span>` + after
-      offset += `<span class="${highlightClass}"></span>`.length
-    })
-  }
-  
-  return content
-})
-
-// 方法
-function getResponsiveFontSize(): number {
-  const width = window.innerWidth
-  const dpr = window.devicePixelRatio || 1
-  
-  let fontSize = 13
-  
-  if (width >= 3840) {
-    fontSize = 16
-  } else if (width >= 2560) {
-    fontSize = 15
-  } else if (width >= 1920) {
-    fontSize = 14
-  } else if (width >= 1440) {
-    fontSize = 13
-  } else {
-    fontSize = 12
-  }
-  
-  if (dpr > 2) {
-    fontSize += 1
-  } else if (dpr > 1.5) {
-    fontSize += 0.5
-  }
-  
-  return Math.round(fontSize)
-}
-
-function escapeHtml(text: string): string {
-  const div = document.createElement('div')
-  div.textContent = text
-  return div.innerHTML
-}
-
-function formatAddress(address: number): string {
-  return address.toString(16).padStart(8, '0').toUpperCase()
-}
-
-function handleSearch() {
-  if (!searchQuery.value) {
-    searchResults.value = []
-    currentMatch.value = 0
-    return
-  }
-  
-  const content = hexMessage.value
-  const query = searchQuery.value
-  const results: Array<{ start: number; end: number }> = []
-  
-  const searchText = searchOptions.value.caseSensitive ? content : content.toLowerCase()
-  const searchQueryLower = searchOptions.value.caseSensitive ? query : query.toLowerCase()
-  let index = 0
-  
-  while ((index = searchText.indexOf(searchQueryLower, index)) !== -1) {
-    results.push({
-      start: index,
-      end: index + query.length
-    })
-    index++
-  }
-  
-  searchResults.value = results
-  currentMatch.value = 0
-  
-  if (results.length > 0 && searchOptions.value.autoScroll) {
-    scrollToMatch()
-  }
-}
-
-function findNext() {
-  if (searchResults.value.length === 0) return
-  
-  currentMatch.value = (currentMatch.value + 1) % searchResults.value.length
-  if (searchOptions.value.autoScroll) {
-    scrollToMatch()
-  }
-}
-
-function findPrevious() {
-  if (searchResults.value.length === 0) return
-  
-  currentMatch.value = currentMatch.value === 0 
-    ? searchResults.value.length - 1 
-    : currentMatch.value - 1
-  
-  if (searchOptions.value.autoScroll) {
-    scrollToMatch()
-  }
-}
-
-function scrollToMatch() {
-  nextTick(() => {
-    const element = contentElement.value
-    if (!element) return
-    
-    const highlight = element.querySelector('.search-highlight-current')
-    if (highlight) {
-      highlight.scrollIntoView({ 
-        behavior: 'smooth', 
-        block: 'center' 
-      })
-    }
-  })
-}
-
-function applyFontSettings() {
-  currentFontSize.value = tempFontSize.value
-  currentFontFamily.value = tempFontFamily.value
-  showFontSettings.value = false
-  
-  localStorage.setItem('http-viewer-font-size', String(currentFontSize.value))
-  localStorage.setItem('http-viewer-font-family', currentFontFamily.value)
-}
-
-function cancelFontSettings() {
-  tempFontSize.value = currentFontSize.value
-  tempFontFamily.value = currentFontFamily.value
-  showFontSettings.value = false
-}
-
-function resetFontSettings() {
-  tempFontSize.value = getResponsiveFontSize()
-  tempFontFamily.value = 'Monaco, Menlo, "Ubuntu Mono", monospace'
-}
-
-function triggerFontSettings() {
-  showFontSettings.value = true
-}
 
 // 监听搜索选项变化
 watch(() => searchOptions.value, () => {
@@ -369,22 +207,6 @@ watch(() => searchOptions.value, () => {
     handleSearch()
   }
 }, { deep: true })
-
-// 组件挂载时加载保存的设置
-onMounted(() => {
-  const savedFontSize = localStorage.getItem('http-viewer-font-size')
-  const savedFontFamily = localStorage.getItem('http-viewer-font-family')
-  
-  if (savedFontSize) {
-    currentFontSize.value = parseInt(savedFontSize)
-    tempFontSize.value = currentFontSize.value
-  }
-  
-  if (savedFontFamily) {
-    currentFontFamily.value = savedFontFamily
-    tempFontFamily.value = currentFontFamily.value
-  }
-})
 
 // 导出方法
 defineExpose({

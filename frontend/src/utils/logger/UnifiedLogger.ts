@@ -11,34 +11,14 @@
  * - Vue3插件集成
  */
 
-export enum LogLevel {
-  DEBUG = 'DEBUG',
-  INFO = 'INFO',
-  WARN = 'WARN',
-  ERROR = 'ERROR',
-  FATAL = 'FATAL'
-}
+import { LogLevel } from './types'
+import type { LogEntry, LogField, LoggerConfig } from './types'
+import { formatMessage, getCaller, sprintf } from './loggerFormat'
+import { getDefaultConfig } from './loggerConfig'
+import { clearStoredLogs, readStoredLogs, saveLogEntry } from './loggerStorage'
 
-export interface LogField {
-  [key: string]: any
-}
-
-export interface LogEntry {
-  timestamp: Date
-  level: LogLevel
-  caller: string
-  message: string
-  fields?: LogField
-}
-
-export interface LoggerConfig {
-  level: LogLevel
-  enableConsole: boolean
-  enableIPC: boolean
-  enableLocalStorage: boolean
-  maxLocalEntries: number
-  ipcAdapter?: any // IPC适配器实例
-}
+export { LogLevel }
+export type { LogEntry, LogField, LoggerConfig }
 
 /**
  * 统一日志器类
@@ -67,79 +47,6 @@ export class UnifiedLogger {
   static init(config: Partial<LoggerConfig>): void {
     const finalConfig = { ...getDefaultConfig(), ...config }
     UnifiedLogger.instance = new UnifiedLogger(finalConfig)
-  }
-
-  /**
-   * 获取调用者信息
-   */
-  private getCaller(): string {
-    const error = new Error()
-    const stack = error.stack
-    
-    if (!stack) return 'unknown:0'
-    
-    const lines = stack.split('\n')
-    
-    // 跳过Error构造、getCaller、以及当前日志方法的调用
-    for (let i = 3; i < lines.length; i++) {
-      const line = lines[i]
-      
-      // 跳过logger内部调用
-      if (line.includes('UnifiedLogger') || line.includes('Logger.ts')) {
-        continue
-      }
-      
-      // 提取文件名和行号
-      const match = line.match(/at.*\((.+):(\d+):(\d+)\)/) || line.match(/at (.+):(\d+):(\d+)/)
-      
-      if (match) {
-        const filePath = match[1]
-        const lineNumber = match[2]
-        
-        // 只保留文件名
-        const fileName = filePath.split('/').pop()?.split('\\').pop() || 'unknown'
-        
-        return `${fileName}:${lineNumber}`
-      }
-    }
-    
-    return 'unknown:0'
-  }
-
-  /**
-   * 格式化日志消息
-   */
-  private formatMessage(level: LogLevel, message: string, fields?: LogField): string {
-    // 时间格式: 2025-07-20 14:35:22.458
-    const timestamp = new Date().toISOString()
-      .replace('T', ' ')
-      .replace('Z', '')
-      .substring(0, 23)
-    
-    // 级别格式: [INFO]
-    const levelStr = `[${level}]`
-    
-    // 获取调用位置
-    const caller = this.getCaller()
-    
-    // 构建消息
-    let finalMessage = message
-    
-    // 如果有字段，添加到消息后面
-    if (fields && Object.keys(fields).length > 0) {
-      const fieldStrings = Object.entries(fields).map(([key, value]) => {
-        return `${key}=${JSON.stringify(value)}`
-      })
-      
-      if (finalMessage) {
-        finalMessage = `${finalMessage}. ${fieldStrings.join(', ')}`
-      } else {
-        finalMessage = fieldStrings.join(', ')
-      }
-    }
-    
-    // 最终格式: timestamp level caller - message
-    return `${timestamp} ${levelStr} ${caller} - ${finalMessage}`
   }
 
   /**
@@ -196,27 +103,7 @@ export class UnifiedLogger {
    */
   private saveToLocalStorage(entry: LogEntry): void {
     if (!this.config.enableLocalStorage) return
-    
-    try {
-      const storageKey = 'goditing_logs'
-      const existingLogs = JSON.parse(localStorage.getItem(storageKey) || '[]')
-      
-      // 添加新日志
-      existingLogs.push({
-        ...entry,
-        timestamp: entry.timestamp.toISOString()
-      })
-      
-      // 限制最大条数
-      if (existingLogs.length > this.config.maxLocalEntries) {
-        existingLogs.splice(0, existingLogs.length - this.config.maxLocalEntries)
-      }
-      
-      localStorage.setItem(storageKey, JSON.stringify(existingLogs))
-    } catch (error) {
-      // 本地存储失败时用控制台记录
-      console.error('Failed to save log to localStorage:', error)
-    }
+    saveLogEntry(entry, this.config.maxLocalEntries)
   }
 
   /**
@@ -225,11 +112,11 @@ export class UnifiedLogger {
   private log(level: LogLevel, message: string, fields?: LogField): void {
     if (!this.shouldLog(level)) return
     
-    const formattedMessage = this.formatMessage(level, message, fields)
+    const formattedMessage = formatMessage(level, message, fields)
     const entry: LogEntry = {
       timestamp: new Date(),
       level,
-      caller: this.getCaller(),
+      caller: getCaller(),
       message,
       fields
     }
@@ -285,56 +172,35 @@ export class UnifiedLogger {
    * 格式化Debug日志
    */
   debugf(format: string, ...args: any[]): void {
-    this.debug(this.sprintf(format, ...args))
+    this.debug(sprintf(format, ...args))
   }
 
   /**
    * 格式化Info日志
    */
   infof(format: string, ...args: any[]): void {
-    this.info(this.sprintf(format, ...args))
+    this.info(sprintf(format, ...args))
   }
 
   /**
    * 格式化Warn日志
    */
   warnf(format: string, ...args: any[]): void {
-    this.warn(this.sprintf(format, ...args))
+    this.warn(sprintf(format, ...args))
   }
 
   /**
    * 格式化Error日志
    */
   errorf(format: string, ...args: any[]): void {
-    this.error(this.sprintf(format, ...args))
+    this.error(sprintf(format, ...args))
   }
 
   /**
    * 格式化Fatal日志
    */
   fatalf(format: string, ...args: any[]): void {
-    this.fatal(this.sprintf(format, ...args))
-  }
-
-  /**
-   * 简单的sprintf实现
-   */
-  private sprintf(format: string, ...args: any[]): string {
-    let i = 0
-    return format.replace(/%[sdifj%]/g, (match) => {
-      if (i >= args.length) return match
-      
-      const arg = args[i++]
-      switch (match) {
-        case '%s': return String(arg)
-        case '%d': 
-        case '%i': return String(Number(arg))
-        case '%f': return String(Number(arg))
-        case '%j': return JSON.stringify(arg)
-        case '%%': return '%'
-        default: return match
-      }
-    })
+    this.fatal(sprintf(format, ...args))
   }
 
   /**
@@ -348,41 +214,14 @@ export class UnifiedLogger {
    * 获取本地存储的日志
    */
   getLocalLogs(): LogEntry[] {
-    try {
-      const storageKey = 'goditing_logs'
-      const logs = JSON.parse(localStorage.getItem(storageKey) || '[]')
-      
-      return logs.map((log: any) => ({
-        ...log,
-        timestamp: new Date(log.timestamp)
-      }))
-    } catch {
-      return []
-    }
+    return readStoredLogs()
   }
 
   /**
    * 清空本地日志
    */
   clearLocalLogs(): void {
-    try {
-      localStorage.removeItem('goditing_logs')
-    } catch (error) {
-      console.error('Failed to clear local logs:', error)
-    }
-  }
-}
-
-/**
- * 默认配置
- */
-function getDefaultConfig(): LoggerConfig {
-  return {
-    level: LogLevel.INFO,
-    enableConsole: true,
-    enableIPC: false, // 默认关闭，需要手动启用
-    enableLocalStorage: true,
-    maxLocalEntries: 1000
+    clearStoredLogs()
   }
 }
 

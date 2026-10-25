@@ -1,0 +1,28 @@
+/* 备注编辑对话框样式 */
+.note-editing-content {
+  @apply p-1;
+}
+
+.note-input-wrapper {
+  @apply py-2;
+}
+
+.current-note {
+  @apply transition-all duration-200;
+}
+
+.note-preview-box {
+  @apply transition-all duration-200;
+}
+
+.note-preview-box:hover {
+  @apply shadow-sm;
+}
+
+.note-input-section {
+  @apply transition-all duration-200;
+}
+
+.note-tips {
+  @apply opacity-70;
+}

@@ -28,7 +28,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { computed, ref } from 'vue'
+import { useSplitterDrag } from './composables/useSplitterDrag'
 
 interface Props {
   layout?: 'horizontal' | 'vertical'
@@ -67,8 +68,8 @@ const emit = defineEmits<{
 }>()
 
 const splitterRef = ref<HTMLElement>()
-const currentSplit = ref(props.split)
-const isResizing = ref(false)
+
+const { currentSplit, isResizing, startResize } = useSplitterDrag(props, splitterRef, emit)
 
 const splitterClasses = computed(() => {
   const baseClasses = ['g-splitter']
@@ -115,120 +116,6 @@ const secondPanelStyle = computed(() => {
     return { height: `${100 - currentSplit.value}%` }
   } else {
     return { width: `${100 - currentSplit.value}%` }
-  }
-})
-
-const startResize = (event: MouseEvent | TouchEvent) => {
-  if (props.disabled) return
-  
-  event.preventDefault()
-  isResizing.value = true
-  emit('resize-start')
-  
-  document.addEventListener('mousemove', handleResize)
-  document.addEventListener('mouseup', stopResize)
-  document.addEventListener('touchmove', handleResize)
-  document.addEventListener('touchend', stopResize)
-  
-  // Prevent text selection
-  document.body.style.userSelect = 'none'
-}
-
-const handleResize = (event: MouseEvent | TouchEvent) => {
-  if (!isResizing.value || !splitterRef.value) return
-  
-  const rect = splitterRef.value.getBoundingClientRect()
-  let percentage: number
-  
-  if (props.layout === 'vertical') {
-    const clientY = 'touches' in event ? event.touches[0].clientY : event.clientY
-    percentage = ((clientY - rect.top) / rect.height) * 100
-  } else {
-    const clientX = 'touches' in event ? event.touches[0].clientX : event.clientX
-    percentage = ((clientX - rect.left) / rect.width) * 100
-  }
-  
-  // Apply constraints
-  const size = props.layout === 'vertical' ? rect.height : rect.width
-  const minPercent = (props.minSize / size) * 100
-  const maxPercent = props.maxSize ? (props.maxSize / size) * 100 : 100 - minPercent
-  
-  percentage = Math.max(minPercent, Math.min(maxPercent, percentage))
-  
-  currentSplit.value = percentage
-  emit('update:split', percentage)
-  emit('resize', percentage)
-  
-  // 保存到localStorage
-  saveSplitToStorage(percentage)
-}
-
-const stopResize = () => {
-  if (!isResizing.value) return
-  
-  isResizing.value = false
-  
-  document.removeEventListener('mousemove', handleResize)
-  document.removeEventListener('mouseup', stopResize)
-  document.removeEventListener('touchmove', handleResize)
-  document.removeEventListener('touchend', stopResize)
-  
-  document.body.style.userSelect = ''
-  
-  emit('resize-end', currentSplit.value)
-}
-
-// 响应式检测
-const isSmallScreen = ref(false)
-
-const checkScreenSize = () => {
-  if (props.responsive) {
-    isSmallScreen.value = window.innerWidth < props.breakpoint
-  }
-}
-
-// 持久化分割状态
-const loadSplitFromStorage = () => {
-  if (props.persistent && props.persistentKey) {
-    try {
-      const stored = localStorage.getItem(props.persistentKey)
-      if (stored) {
-        return parseFloat(stored)
-      }
-    } catch (error) {
-      console.warn('Failed to load split from localStorage:', error)
-    }
-  }
-  return props.split
-}
-
-const saveSplitToStorage = (split: number) => {
-  if (props.persistent && props.persistentKey) {
-    try {
-      localStorage.setItem(props.persistentKey, split.toString())
-    } catch (error) {
-      console.warn('Failed to save split to localStorage:', error)
-    }
-  }
-}
-
-onMounted(() => {
-  currentSplit.value = loadSplitFromStorage()
-  
-  if (props.responsive) {
-    checkScreenSize()
-    window.addEventListener('resize', checkScreenSize)
-  }
-})
-
-onUnmounted(() => {
-  document.removeEventListener('mousemove', handleResize)
-  document.removeEventListener('mouseup', stopResize)
-  document.removeEventListener('touchmove', handleResize)
-  document.removeEventListener('touchend', stopResize)
-  
-  if (props.responsive) {
-    window.removeEventListener('resize', checkScreenSize)
   }
 })
 </script>

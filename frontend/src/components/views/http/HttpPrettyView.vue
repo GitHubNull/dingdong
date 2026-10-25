@@ -151,13 +151,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, nextTick } from 'vue'
+import { ref } from 'vue'
 import { RiArrowUpLine, RiArrowDownLine, RiListOrdered, RiQuillPenLine, RiCloseLine } from '@remixicon/vue'
 import GButton from '../../ui/basic/GButton.vue'
 import GSelect from '../../ui/basic/GSelect.vue'
 import GToolbar from '../../ui/display/GToolbar.vue'
 import GSearchInput from '../../ui/form/GSearchInput.vue'
-import { tryDecompressContent } from '../../../utils/httpRawFormatter'
+import { usePrettyContent } from './composables/usePrettyContent'
+import { useTextSearch } from './composables/useTextSearch'
+import { useFontSettings } from './composables/useFontSettings'
 
 // Props
 const props = defineProps<{
@@ -169,148 +171,45 @@ const props = defineProps<{
   }
 }>()
 
-// 响应式数据
-const searchQuery = ref('')
-const showLineNumbers = ref(true)
-const showFontSettings = ref(false)
-const currentMatch = ref(0)
-const searchResults = ref<Array<{ start: number; end: number }>>([])
-const contentElement = ref<HTMLElement>()
+// 美化内容：headers/body 拆分、gzip 解压、JSON/XML 格式化
+const { formattedContent, formattedLines } = usePrettyContent(() => props.rawContent)
 
-// 搜索选项 - 匹配GSearchInput的格式
+// 搜索选项 - 匹配 GSearchInput 的格式
 const searchOptions = ref({
   regex: false,
   caseSensitive: false,
   wholeWord: false
 })
+const showLineNumbers = ref(true)
 
-// 字体设置 - 优先使用传入的设置，否则使用默认值
-const fontSizeOverride = ref<number | null>(null)
-const fontFamilyOverride = ref<string | null>(null)
-const currentFontSize = computed({
-  get: () => fontSizeOverride.value ?? props.fontSettings?.size ?? getResponsiveFontSize(),
-  set: (v: number) => { fontSizeOverride.value = v }
+const {
+  searchQuery,
+  searchResults,
+  currentMatch,
+  contentElement,
+  highlightedContent,
+  handleSearch,
+  findNext,
+  findPrevious
+} = useTextSearch(() => formattedContent.value, searchOptions)
+
+// 字体设置 - 优先使用传入的设置，否则使用默认值，并持久化到 localStorage
+const {
+  showFontSettings,
+  currentFontSize,
+  currentFontFamily,
+  currentLineHeight,
+  tempFontSize,
+  tempFontFamily,
+  applyFontSettings,
+  cancelFontSettings,
+  resetFontSettings,
+  triggerFontSettings
+} = useFontSettings({
+  getFontSettings: () => props.fontSettings,
+  persist: true,
+  loadPersisted: true
 })
-const currentFontFamily = computed({
-  get: () => fontFamilyOverride.value ?? props.fontSettings?.family ?? 'Monaco, Menlo, "Ubuntu Mono", monospace',
-  set: (v: string) => { fontFamilyOverride.value = v }
-})
-const currentLineHeight = computed(() => props.fontSettings?.lineHeight || 1.5)
-const tempFontSize = ref(currentFontSize.value)
-const tempFontFamily = ref(currentFontFamily.value)
-
-// 计算属性
-const formattedContent = computed(() => {
-  if (!props.rawContent) return ''
-  
-  // 分离Headers和Body
-  const parts = props.rawContent.split('\r\n\r\n')
-  if (parts.length < 2) return props.rawContent
-  
-  const headersPart = parts[0]
-  let bodyPart = parts.slice(1).join('\r\n\r\n')
-  
-  if (!bodyPart) return headersPart
-  
-  // 提取Content-Type和Content-Encoding信息
-  const headers = headersPart.toLowerCase()
-  const contentTypeMatch = headers.match(/content-type:\s*([^\r\n]+)/)
-  const contentEncodingMatch = headers.match(/content-encoding:\s*([^\r\n]+)/)
-  
-  const contentType = contentTypeMatch ? contentTypeMatch[1].trim() : ''
-  const contentEncoding = contentEncodingMatch ? contentEncodingMatch[1].trim() : ''
-  
-  // 尝试gzip解压缩
-  try {
-    const decompressedBody = tryDecompressContent(bodyPart, contentType, contentEncoding)
-    if (decompressedBody !== bodyPart) {
-      console.log('✅ HttpPrettyView: gzip解压缩成功')
-      bodyPart = decompressedBody
-    }
-  } catch (error) {
-    console.warn('⚠️ HttpPrettyView: gzip解压缩失败:', error)
-  }
-  
-  // 格式化Body部分
-  let formattedBody = bodyPart
-  try {
-    // 尝试格式化 JSON
-    const parsed = JSON.parse(bodyPart)
-    formattedBody = JSON.stringify(parsed, null, 2)
-  } catch {
-    // 检查是否是 XML 并尝试简单格式化
-    if (bodyPart.trim().startsWith('<')) {
-      // 简单的XML格式化（添加换行）
-      formattedBody = bodyPart.replace(/></g, '>\r\n<')
-    }
-    // 其他情况保持原样
-  }
-  
-  return `${headersPart}\r\n\r\n${formattedBody}`
-})
-
-const formattedLines = computed(() => {
-  return formattedContent.value.split('\n')
-})
-
-const highlightedContent = computed(() => {
-  let content = escapeHtml(formattedContent.value)
-  
-  if (searchQuery.value && searchResults.value.length > 0) {
-    // 高亮搜索结果
-    let offset = 0
-
-    searchResults.value.forEach((result, index) => {
-      const isCurrentMatch = index === currentMatch.value
-      const highlightClass = isCurrentMatch ? 'search-highlight-current' : 'search-highlight'
-      const start = result.start + offset
-      const end = result.end + offset
-      
-      const before = content.substring(0, start)
-      const match = content.substring(start, end)
-      const after = content.substring(end)
-      
-      content = before + `<span class="${highlightClass}">${match}</span>` + after
-      offset += `<span class="${highlightClass}"></span>`.length
-    })
-  }
-  
-  return content
-})
-
-// 方法
-function getResponsiveFontSize(): number {
-  const width = window.innerWidth
-  const dpr = window.devicePixelRatio || 1
-  
-  let fontSize = 13
-  
-  if (width >= 3840) {
-    fontSize = 16
-  } else if (width >= 2560) {
-    fontSize = 15
-  } else if (width >= 1920) {
-    fontSize = 14
-  } else if (width >= 1440) {
-    fontSize = 13
-  } else {
-    fontSize = 12
-  }
-  
-  if (dpr > 2) {
-    fontSize += 1
-  } else if (dpr > 1.5) {
-    fontSize += 0.5
-  }
-  
-  return Math.round(fontSize)
-}
-
-function escapeHtml(text: string): string {
-  const div = document.createElement('div')
-  div.textContent = text
-  return div.innerHTML
-}
 
 // 更新搜索选项
 const updateSearchOptions = (options: typeof searchOptions.value) => {
@@ -320,131 +219,6 @@ const updateSearchOptions = (options: typeof searchOptions.value) => {
     handleSearch(searchQuery.value, options)
   }
 }
-
-function handleSearch(query?: string, options?: typeof searchOptions.value) {
-  const searchText = query || searchQuery.value
-  if (!searchText) {
-    searchResults.value = []
-    currentMatch.value = 0
-    return
-  }
-  
-  const content = formattedContent.value
-  const currentOptions = options || searchOptions.value
-  const results: Array<{ start: number; end: number }> = []
-  
-  try {
-    if (currentOptions.regex) {
-      const flags = currentOptions.caseSensitive ? 'g' : 'gi'
-      const regex = new RegExp(searchText, flags)
-      let match
-      
-      while ((match = regex.exec(content)) !== null) {
-        results.push({
-          start: match.index,
-          end: match.index + match[0].length
-        })
-        if (!regex.global) break
-      }
-    } else {
-      const searchContent = currentOptions.caseSensitive ? content : content.toLowerCase()
-      const searchQueryLower = currentOptions.caseSensitive ? searchText : searchText.toLowerCase()
-      let index = 0
-      
-      while ((index = searchContent.indexOf(searchQueryLower, index)) !== -1) {
-        results.push({
-          start: index,
-          end: index + searchText.length
-        })
-        index++
-      }
-    }
-    
-    searchResults.value = results
-    currentMatch.value = 0
-    
-    if (results.length > 0) {
-      scrollToMatch()
-    }
-  } catch (error) {
-    searchResults.value = []
-    currentMatch.value = 0
-  }
-}
-
-function findNext() {
-  if (searchResults.value.length === 0) return
-  
-  currentMatch.value = (currentMatch.value + 1) % searchResults.value.length
-  scrollToMatch()
-}
-
-function findPrevious() {
-  if (searchResults.value.length === 0) return
-  
-  currentMatch.value = currentMatch.value === 0 
-    ? searchResults.value.length - 1 
-    : currentMatch.value - 1
-  
-  scrollToMatch()
-}
-
-function scrollToMatch() {
-  nextTick(() => {
-    const element = contentElement.value
-    if (!element) return
-    
-    const highlight = element.querySelector('.search-highlight-current')
-    if (highlight) {
-      highlight.scrollIntoView({ 
-        behavior: 'smooth', 
-        block: 'center' 
-      })
-    }
-  })
-}
-
-function applyFontSettings() {
-  currentFontSize.value = tempFontSize.value
-  currentFontFamily.value = tempFontFamily.value
-  showFontSettings.value = false
-  
-  localStorage.setItem('http-viewer-font-size', String(currentFontSize.value))
-  localStorage.setItem('http-viewer-font-family', currentFontFamily.value)
-}
-
-function cancelFontSettings() {
-  tempFontSize.value = currentFontSize.value
-  tempFontFamily.value = currentFontFamily.value
-  showFontSettings.value = false
-}
-
-function resetFontSettings() {
-  tempFontSize.value = getResponsiveFontSize()
-  tempFontFamily.value = 'Monaco, Menlo, "Ubuntu Mono", monospace'
-}
-
-function triggerFontSettings() {
-  showFontSettings.value = true
-}
-
-// 监听搜索选项变化
-
-// 组件挂载时加载保存的设置
-onMounted(() => {
-  const savedFontSize = localStorage.getItem('http-viewer-font-size')
-  const savedFontFamily = localStorage.getItem('http-viewer-font-family')
-  
-  if (savedFontSize) {
-    currentFontSize.value = parseInt(savedFontSize)
-    tempFontSize.value = currentFontSize.value
-  }
-  
-  if (savedFontFamily) {
-    currentFontFamily.value = savedFontFamily
-    tempFontFamily.value = currentFontFamily.value
-  }
-})
 
 // 导出方法
 defineExpose({

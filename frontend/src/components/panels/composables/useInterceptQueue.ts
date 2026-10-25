@@ -1,0 +1,247 @@
+import { computed, reactive, ref } from 'vue'
+import { apiService } from '@/services/api'
+import { useLogger } from '@/utils/logger'
+
+export interface InterceptRule {
+  id: string
+  pattern: string
+  method: string
+  contentType: string
+  matchType: 'wildcard' | 'regex' | 'exact'
+  enabled: boolean
+  lastMatch?: Date
+}
+
+export interface GlobalSettings {
+  interceptEnabled: boolean
+  autoForward: boolean
+  maxQueueSize: number
+}
+
+export interface InterceptedRequest {
+  id: string
+  method: string
+  url: string
+  timestamp: Date
+  headers: Record<string, string>
+  body?: string
+  requestBody?: string
+  is_modified?: boolean
+}
+
+/** 拦截开关、队列、规则与转发/丢弃动作。 */
+export function useInterceptQueue() {
+  const logger = useLogger()
+
+  const interceptEnabled = ref(false)
+  const selectedRequestId = ref<string | null>(null)
+  const showRulesModal = ref(false)
+  const showModificationModal = ref(false)
+  const selectedRequestForModification = ref('')
+
+  const interceptRules = ref<InterceptRule[]>([])
+  const interceptQueue = ref<InterceptedRequest[]>([])
+
+  const globalSettings = reactive<GlobalSettings>({
+    interceptEnabled: true,
+    autoForward: false,
+    maxQueueSize: 100
+  })
+
+  const selectedRequest = computed(() => {
+    return interceptQueue.value.find(req => req.id === selectedRequestId.value) || null
+  })
+
+  const toggleIntercept = async () => {
+    const newEnabled = !interceptEnabled.value
+
+    try {
+      await apiService.toggleIntercept(newEnabled)
+      interceptEnabled.value = newEnabled
+      logger.info('拦截状态切换', { enabled: newEnabled })
+    } catch (error) {
+      logger.error('Failed to toggle intercept', { error: error instanceof Error ? error.message : error })
+    }
+  }
+
+  const selectRequest = (request: InterceptedRequest) => {
+    selectedRequestId.value = request.id
+  }
+
+  const modifyRequest = (requestId: string) => {
+    selectedRequestForModification.value = requestId
+    showModificationModal.value = true
+  }
+
+  const forwardRequest = async (requestId: string) => {
+    try {
+      await apiService.forwardInterceptedRequest(requestId)
+      // 从队列中移除
+      const index = interceptQueue.value.findIndex(req => req.id === requestId)
+      if (index > -1) {
+        interceptQueue.value.splice(index, 1)
+      }
+      // 如果是当前选中的请求，清除选择
+      if (selectedRequestId.value === requestId) {
+        selectedRequestId.value = null
+      }
+      logger.info('请求已转发', { requestId })
+    } catch (error) {
+      logger.error('Failed to forward request', { error: error instanceof Error ? error.message : error })
+    }
+  }
+
+  const dropRequest = async (requestId: string) => {
+    try {
+      await apiService.dropInterceptedRequest(requestId)
+      // 从队列中移除
+      const index = interceptQueue.value.findIndex(req => req.id === requestId)
+      if (index > -1) {
+        interceptQueue.value.splice(index, 1)
+      }
+      // 如果是当前选中的请求，清除选择
+      if (selectedRequestId.value === requestId) {
+        selectedRequestId.value = null
+      }
+      logger.info('请求已丢弃', { requestId })
+    } catch (error) {
+      logger.error('Failed to drop request', { error: error instanceof Error ? error.message : error })
+    }
+  }
+
+  const forwardAll = async () => {
+    try {
+      await apiService.forwardAllInterceptedRequests()
+      interceptQueue.value = []
+      selectedRequestId.value = null
+      logger.info('所有请求已转发')
+    } catch (error) {
+      logger.error('Failed to forward all requests', { error: error instanceof Error ? error.message : error })
+    }
+  }
+
+  const dropAll = async () => {
+    try {
+      await apiService.dropAllInterceptedRequests()
+      interceptQueue.value = []
+      selectedRequestId.value = null
+      logger.info('所有请求已丢弃')
+    } catch (error) {
+      logger.error('Failed to drop all requests', { error: error instanceof Error ? error.message : error })
+    }
+  }
+
+  const handleRulesSave = (rules: InterceptRule[], settings: GlobalSettings) => {
+    interceptRules.value = rules
+    Object.assign(globalSettings, settings)
+    // 这里可以调用API保存规则到后端
+    logger.info('拦截规则已保存', { rules, settings })
+  }
+
+  const handleRulesChanged = (rules: InterceptRule[]) => {
+    interceptRules.value = rules
+    // 实时更新规则
+  }
+
+  const closeModificationModal = () => {
+    showModificationModal.value = false
+    selectedRequestForModification.value = ''
+  }
+
+  const handleModalForward = (id: string, action: 'forward' | 'forward_modified' | 'drop') => {
+    if (action === 'forward' || action === 'forward_modified') {
+      forwardRequest(id)
+    } else {
+      dropRequest(id)
+    }
+  }
+
+  // 单个请求操作方法
+  const forwardSelected = () => {
+    if (selectedRequestId.value) {
+      forwardRequest(selectedRequestId.value)
+    }
+  }
+
+  const dropSelected = () => {
+    if (selectedRequestId.value) {
+      dropRequest(selectedRequestId.value)
+    }
+  }
+
+  const modifySelected = () => {
+    if (selectedRequestId.value) {
+      modifyRequest(selectedRequestId.value)
+    }
+  }
+
+  const getMethodClass = (method: string): string => {
+    const classes: Record<string, string> = {
+      'GET': 'method-get',
+      'POST': 'method-post',
+      'PUT': 'method-put',
+      'DELETE': 'method-delete',
+      'PATCH': 'method-patch',
+      'HEAD': 'method-head',
+      'OPTIONS': 'method-options'
+    }
+    return classes[method] || 'method-default'
+  }
+
+  const formatTime = (timestamp: Date): string => {
+    return timestamp.toLocaleTimeString()
+  }
+
+  const loadInterceptState = async () => {
+    try {
+      // 初始化拦截状态
+      const status = await apiService.getInterceptStatus()
+      interceptEnabled.value = status.enabled
+
+      // 加载拦截队列
+      const queue = await apiService.getInterceptQueue()
+      interceptQueue.value = queue.map(item => ({
+        id: String(item.id),
+        method: item.method,
+        url: item.url,
+        timestamp: new Date(item.timestamp),
+        headers: item.headers || {},
+        body: item.requestBody,
+        requestBody: item.requestBody
+      }))
+
+      logger.info('拦截面板初始化完成')
+    } catch (error) {
+      logger.error('Failed to initialize intercept panel', { error: error instanceof Error ? error.message : error })
+    }
+  }
+
+  return {
+    interceptEnabled,
+    selectedRequestId,
+    showRulesModal,
+    showModificationModal,
+    selectedRequestForModification,
+    interceptRules,
+    interceptQueue,
+    globalSettings,
+    selectedRequest,
+    toggleIntercept,
+    selectRequest,
+    modifyRequest,
+    forwardRequest,
+    dropRequest,
+    forwardAll,
+    dropAll,
+    handleRulesSave,
+    handleRulesChanged,
+    closeModificationModal,
+    handleModalForward,
+    forwardSelected,
+    dropSelected,
+    modifySelected,
+    getMethodClass,
+    formatTime,
+    loadInterceptState
+  }
+}

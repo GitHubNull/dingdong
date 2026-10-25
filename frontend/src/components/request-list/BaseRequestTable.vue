@@ -184,7 +184,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { RiDeleteBinLine, RiSendPlaneLine, RiFileCopyLine, RiMore2Line, RiDownloadLine } from '@remixicon/vue'
 import GTable from '@/components/ui/display/GTable.vue'
 import GCheckbox from '@/components/ui/basic/GCheckbox.vue'
@@ -194,6 +194,8 @@ import GDropdown from '@/components/ui/feedback/GDropdown.vue'
 import GPagination from '@/components/ui/navigation/GPagination.vue'
 import type { TableColumn } from '@/components/ui/types'
 import type { RequestItem } from '@/services/api'
+import { useBaseTableSelection } from './composables/useBaseTableSelection'
+import { useBaseTableFormatting } from './composables/useBaseTableFormatting'
 
 interface Props {
   data: RequestItem[]
@@ -240,8 +242,20 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<Emits>()
 
-// 选择状态
-const selectedItems = ref<Set<string>>(new Set())
+const {
+  selectedCount,
+  isAllSelected,
+  isIndeterminate,
+  isSelected,
+  toggleSelect,
+  toggleSelectAll,
+  getSelectedRecords,
+  clearSelection
+} = useBaseTableSelection({
+  data: () => props.data,
+  rowKey: () => props.rowKey,
+  emitSelectionChange: selection => emit('selection-change', selection)
+})
 
 // 计算属性
 const computedColumns = computed(() => {
@@ -259,53 +273,6 @@ const computedColumns = computed(() => {
   
   return baseColumns
 })
-
-const selectedCount = computed(() => selectedItems.value.size)
-
-const isAllSelected = computed(() => {
-  return props.data.length > 0 && selectedItems.value.size === props.data.length
-})
-
-const isIndeterminate = computed(() => {
-  return selectedItems.value.size > 0 && selectedItems.value.size < props.data.length
-})
-
-// 选择相关方法
-const getRowId = (record: RequestItem): string => {
-  return String(record[props.rowKey as keyof RequestItem])
-}
-
-const isSelected = (record: RequestItem): boolean => {
-  return selectedItems.value.has(getRowId(record))
-}
-
-const toggleSelect = (record: RequestItem, selected: boolean) => {
-  const id = getRowId(record)
-  if (selected) {
-    selectedItems.value.add(id)
-  } else {
-    selectedItems.value.delete(id)
-  }
-  emitSelectionChange()
-}
-
-const toggleSelectAll = (selected: boolean) => {
-  if (selected) {
-    props.data.forEach(item => {
-      selectedItems.value.add(getRowId(item))
-    })
-  } else {
-    selectedItems.value.clear()
-  }
-  emitSelectionChange()
-}
-
-const emitSelectionChange = () => {
-  const selection = props.data.filter(item =>
-    selectedItems.value.has(getRowId(item))
-  )
-  emit('selection-change', selection)
-}
 
 // 事件处理
 const handleRowClick = (record: RequestItem) => {
@@ -329,18 +296,12 @@ const handlePageSizeChange = (size: number) => {
 }
 
 const handleBatchDelete = () => {
-  const selection = props.data.filter(item =>
-    selectedItems.value.has(getRowId(item))
-  )
-  emit('delete', selection)
-  selectedItems.value.clear()
+  emit('delete', getSelectedRecords())
+  clearSelection()
 }
 
 const handleSendToRepeater = () => {
-  const selection = props.data.filter(item =>
-    selectedItems.value.has(getRowId(item))
-  )
-  emit('send-to-repeater', selection)
+  emit('send-to-repeater', getSelectedRecords())
 }
 
 const handleSendSingle = (record: RequestItem) => {
@@ -363,61 +324,15 @@ const handleDelete = (record: RequestItem) => {
   emit('delete', [record])
 }
 
-// 格式化方法
-type BadgeVariant = 'default' | 'primary' | 'secondary' | 'success' | 'warning' | 'danger' | 'info' | 'method-get' | 'method-post' | 'method-put' | 'method-delete' | 'method-patch' | 'method-other' | 'status-success' | 'status-info' | 'status-warning' | 'status-danger' | 'status-default'
-
-const getMethodVariant = (method: string): BadgeVariant => {
-  switch (method?.toUpperCase()) {
-    case 'GET': return 'success'
-    case 'POST': return 'primary'
-    case 'PUT': return 'warning'
-    case 'DELETE': return 'danger'
-    case 'PATCH': return 'info'
-    default: return 'secondary'
-  }
-}
-
-const getStatusVariant = (status: number): BadgeVariant => {
-  if (status >= 200 && status < 300) return 'success'
-  if (status >= 300 && status < 400) return 'info'
-  if (status >= 400 && status < 500) return 'warning'
-  if (status >= 500) return 'danger'
-  return 'secondary'
-}
-
-const formatUrl = (url: string): string => {
-  try {
-    const urlObj = new URL(url)
-    const path = urlObj.pathname + urlObj.search
-    return path.length > 50 ? path.substring(0, 47) + '...' : path
-  } catch {
-    return url
-  }
-}
-
-const formatContentType = (contentType: string): string => {
-  if (!contentType) return '-'
-  const mainType = contentType.split(';')[0]
-  return mainType
-}
-
-const formatSize = (size: number): string => {
-  if (!size) return '-'
-  if (size < 1024) return `${size}B`
-  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)}KB`
-  return `${(size / (1024 * 1024)).toFixed(1)}MB`
-}
-
-const formatDuration = (duration: number): string => {
-  if (!duration) return '-'
-  if (duration < 1000) return `${duration}ms`
-  return `${(duration / 1000).toFixed(2)}s`
-}
-
-const formatTime = (timestamp: number): string => {
-  if (!timestamp) return '-'
-  return new Date(timestamp).toLocaleTimeString()
-}
+const {
+  getMethodVariant,
+  getStatusVariant,
+  formatUrl,
+  formatContentType,
+  formatSize,
+  formatDuration,
+  formatTime
+} = useBaseTableFormatting()
 </script>
 
 <style scoped src="./BaseRequestTable.styles.css"></style>

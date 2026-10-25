@@ -157,8 +157,10 @@ Content-Type: application/json</pre>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, nextTick, watch } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { RiSearchLine, RiArrowUpLine, RiArrowDownLine, RiSettingsLine, RiListOrdered, RiQuillPenLine, RiCloseLine } from '@remixicon/vue'
+import { useTextSearch } from './composables/useTextSearch'
+import { useFontSettings } from './composables/useFontSettings'
 
 // Props
 const props = defineProps<{
@@ -171,13 +173,8 @@ const props = defineProps<{
 }>()
 
 // 响应式数据
-const searchQuery = ref('')
 const showSearchSettings = ref(false)
 const showLineNumbers = ref(true)
-const showFontSettings = ref(false)
-const currentMatch = ref(0)
-const searchResults = ref<Array<{ start: number; end: number }>>([])
-const contentElement = ref<HTMLElement>()
 
 // 搜索选项
 const searchOptions = ref({
@@ -186,209 +183,43 @@ const searchOptions = ref({
   autoScroll: true
 })
 
-// 字体设置 - 优先使用传入的设置，否则使用默认值
-const fontSizeOverride = ref<number | null>(null)
-const fontFamilyOverride = ref<string | null>(null)
-const currentFontSize = computed({
-  get: () => fontSizeOverride.value ?? props.fontSettings?.size ?? getResponsiveFontSize(),
-  set: (v: number) => { fontSizeOverride.value = v }
-})
-const currentFontFamily = computed({
-  get: () => fontFamilyOverride.value ?? props.fontSettings?.family ?? 'Monaco, Menlo, "Ubuntu Mono", monospace',
-  set: (v: string) => { fontFamilyOverride.value = v }
-})
-const currentLineHeight = computed(() => props.fontSettings?.lineHeight || 1.5)
-const tempFontSize = ref(currentFontSize.value)
-const tempFontFamily = ref(currentFontFamily.value)
-
-// 计算属性
 const contentLines = computed(() => {
   return props.content ? props.content.split('\n') : []
 })
 
-const highlightedContent = computed(() => {
-  let content = escapeHtml(props.content || '')
-  
-  if (searchQuery.value && searchResults.value.length > 0) {
-    // 高亮搜索结果
-    let offset = 0
+const {
+  searchQuery,
+  searchResults,
+  currentMatch,
+  contentElement,
+  highlightedContent,
+  handleSearch,
+  findNext,
+  findPrevious
+} = useTextSearch(
+  () => props.content || '',
+  searchOptions,
+  { fallbackToPlainOnRegexError: true, advanceOnEmptyRegexMatch: true }
+)
 
-    searchResults.value.forEach((result, index) => {
-      const isCurrentMatch = index === currentMatch.value
-      const highlightClass = isCurrentMatch ? 'search-highlight-current' : 'search-highlight'
-      const start = result.start + offset
-      const end = result.end + offset
-      
-      const before = content.substring(0, start)
-      const match = content.substring(start, end)
-      const after = content.substring(end)
-      
-      content = before + `<span class="${highlightClass}">${match}</span>` + after
-      offset += `<span class="${highlightClass}"></span>`.length
-    })
-  }
-  
-  return content
+// 字体设置 - 优先使用传入的设置，否则使用默认值
+const {
+  showFontSettings,
+  currentFontSize,
+  currentFontFamily,
+  currentLineHeight,
+  tempFontSize,
+  tempFontFamily,
+  applyFontSettings,
+  cancelFontSettings,
+  resetFontSettings,
+  triggerFontSettings
+} = useFontSettings({
+  getFontSettings: () => props.fontSettings,
+  persist: false,
+  loadPersisted: false,
+  clampResponsiveSize: true
 })
-
-// 方法
-function escapeHtml(text: string): string {
-  const div = document.createElement('div')
-  div.textContent = text
-  return div.innerHTML
-}
-
-function handleSearch() {
-  if (!searchQuery.value) {
-    searchResults.value = []
-    currentMatch.value = 0
-    return
-  }
-  
-  const content = props.content || ''
-  const query = searchQuery.value
-  const results: Array<{ start: number; end: number }> = []
-  
-  try {
-    if (searchOptions.value.regex) {
-      // 正则表达式搜索
-      const flags = searchOptions.value.caseSensitive ? 'g' : 'gi'
-      const regex = new RegExp(query, flags)
-      let match
-      
-      while ((match = regex.exec(content)) !== null) {
-        results.push({
-          start: match.index,
-          end: match.index + match[0].length
-        })
-        
-        // 防止无限循环
-        if (match[0].length === 0) {
-          regex.lastIndex++
-        }
-      }
-    } else {
-      // 普通字符串搜索
-      const searchText = searchOptions.value.caseSensitive ? content : content.toLowerCase()
-      const searchQuery = searchOptions.value.caseSensitive ? query : query.toLowerCase()
-      let index = 0
-      
-      while ((index = searchText.indexOf(searchQuery, index)) !== -1) {
-        results.push({
-          start: index,
-          end: index + query.length
-        })
-        index++
-      }
-    }
-  } catch (error) {
-    // 正则表达式语法错误，回退到普通搜索
-    console.warn('正则表达式语法错误:', error)
-    const searchText = searchOptions.value.caseSensitive ? content : content.toLowerCase()
-    const searchQuery = searchOptions.value.caseSensitive ? query : query.toLowerCase()
-    let index = 0
-    
-    while ((index = searchText.indexOf(searchQuery, index)) !== -1) {
-      results.push({
-        start: index,
-        end: index + query.length
-      })
-      index++
-    }
-  }
-  
-  searchResults.value = results
-  currentMatch.value = 0
-  
-  if (results.length > 0 && searchOptions.value.autoScroll) {
-    scrollToMatch()
-  }
-}
-
-function findNext() {
-  if (searchResults.value.length === 0) return
-  
-  currentMatch.value = (currentMatch.value + 1) % searchResults.value.length
-  if (searchOptions.value.autoScroll) {
-    scrollToMatch()
-  }
-}
-
-function findPrevious() {
-  if (searchResults.value.length === 0) return
-  
-  currentMatch.value = currentMatch.value === 0 
-    ? searchResults.value.length - 1 
-    : currentMatch.value - 1
-  
-  if (searchOptions.value.autoScroll) {
-    scrollToMatch()
-  }
-}
-
-function scrollToMatch() {
-  nextTick(() => {
-    const element = contentElement.value
-    if (!element) return
-    
-    const highlight = element.querySelector('.search-highlight-current')
-    if (highlight) {
-      highlight.scrollIntoView({ 
-        behavior: 'smooth', 
-        block: 'center' 
-      })
-    }
-  })
-}
-
-function applyFontSettings() {
-  currentFontSize.value = tempFontSize.value
-  currentFontFamily.value = tempFontFamily.value
-  showFontSettings.value = false
-}
-
-function cancelFontSettings() {
-  tempFontSize.value = currentFontSize.value
-  tempFontFamily.value = currentFontFamily.value
-  showFontSettings.value = false
-}
-
-function resetFontSettings() {
-  tempFontSize.value = getResponsiveFontSize()
-  tempFontFamily.value = 'Monaco, Menlo, "Ubuntu Mono", monospace'
-}
-
-function getResponsiveFontSize(): number {
-  const width = window.innerWidth
-  const dpr = window.devicePixelRatio || 1
-  
-  let fontSize = 13
-  
-  if (width >= 3840) {
-    fontSize = 16
-  } else if (width >= 2560) {
-    fontSize = 15
-  } else if (width >= 1920) {
-    fontSize = 14
-  } else if (width >= 1440) {
-    fontSize = 13
-  } else {
-    fontSize = 12
-  }
-  
-  // 根据设备像素比调整
-  if (dpr > 2) {
-    fontSize += 1
-  } else if (dpr < 1) {
-    fontSize -= 1
-  }
-  
-  return Math.max(10, Math.min(20, fontSize))
-}
-
-function triggerFontSettings() {
-  showFontSettings.value = true
-}
 
 // 监听搜索选项变化
 watch(() => searchOptions.value, () => {

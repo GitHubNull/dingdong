@@ -1,11 +1,17 @@
 import { ref } from 'vue'
 import { type RequestItem } from '@/services/api'
 import { ipcApiService } from '@/services/api/ipcApiService'
-import { decodeResponseBody } from '@/utils/encoding'
+import { createRequestBatchBuffer, mergeRequestBatch } from './requestBatch'
+import { applyResponseUpdate, createCapturedRequest } from './requestEvents'
+import {
+  computeRequestStats,
+  computeStatsForTimeRange,
+  filterErrorRequests,
+  filterSlowRequests
+} from './requestStats'
 
 let ipcInitialized = false
-let pendingCaptured: RequestItem[] = []
-let flushHandle: ReturnType<typeof setTimeout> | null = null
+const captureBuffer = createRequestBatchBuffer()
 
 // 全局请求数据存储
 export const requestsStore = {
@@ -40,34 +46,16 @@ export const requestsStore = {
 
   queueRequest(request: RequestItem) {
     if (this.requests.value.some(item => String(item.id) === String(request.id))) return
-    if (pendingCaptured.some(item => String(item.id) === String(request.id))) return
-    pendingCaptured.push(request)
-    if (flushHandle !== null) return
-    flushHandle = setTimeout(() => {
-      const batch = pendingCaptured
-      pendingCaptured = []
-      flushHandle = null
-      this.requests.value = [...batch.reverse(), ...this.requests.value]
-        .filter((item, index, items) => items.findIndex(candidate => candidate.id === item.id) === index)
-        .slice(0, 2000)
-    }, 50)
+    captureBuffer.enqueue(request, (batch) => {
+      this.requests.value = mergeRequestBatch(this.requests.value, batch)
+    })
   },
 
   // 更新请求（当收到响应时）
   updateRequest(requestId: string | number, response: any) {
     const index = this.requests.value.findIndex(r => String(r.id) === String(requestId))
     if (index !== -1) {
-      const current = this.requests.value[index]
-      this.requests.value[index] = {
-        ...current,
-        statusCode: response.status_code || response.statusCode || 0,
-        duration: response.duration || 0,
-        responseLength: response.size ?? response.response_length ?? current.responseLength,
-        responseHeaders: response.headers || current.responseHeaders,
-        responseBody: response.body
-          ? (typeof response.body === 'string' ? decodeResponseBody(response.body, response.content_type || '') : response.body)
-          : current.responseBody
-      }
+      this.requests.value[index] = applyResponseUpdate(this.requests.value[index], response)
     } else {
       console.warn('⚠️ 未找到要更新的请求:', requestId)
     }
@@ -99,33 +87,9 @@ export const requestsStore = {
     ipcInitialized = true
     try {
       ipcApiService.onRequestCaptured((payload) => {
-        const request = payload?.request ?? payload
-        if (!request?.id) return
-        const timestamp = new Date(request.timestamp || Date.now())
-        this.queueRequest({
-          id: String(request.id),
-          sequence_number: request.sequence_number ?? 0,
-          dataSequence: request.data_sequence ?? request.sequence_number ?? 0,
-          method: request.method || 'GET',
-          host: request.host || '',
-          targetPort: request.port || 80,
-          url: request.url || request.path || '',
-          path: request.path || request.url || '',
-          statusCode: request.status_code ?? 0,
-          dateTime: timestamp,
-          responseLength: request.response_length ?? 0,
-          contentType: request.content_type || 'unknown',
-          hasParams: !!request.has_params,
-          isModified: !!request.is_modified,
-          isTLS: !!request.is_tls,
-          timestamp,
-          duration: 0,
-          headers: request.headers || {},
-          requestBody: '',
-          responseBody: '',
-          color: request.color || '',
-          note: request.note || ''
-        })
+        const request = createCapturedRequest(payload)
+        if (!request) return
+        this.queueRequest(request)
       })
       ipcApiService.onResponseCaptured((response) => {
         this.updateRequest(response.request_id ?? response.requestId, response)
@@ -296,121 +260,21 @@ export const requestsStore = {
   
   // 获取请求统计信息
   getRequestStats() {
-    const requests = this.requests.value
-    
-    if (requests.length === 0) {
-      return {
-        totalRequests: 0,
-        totalResponses: 0,
-        successfulResponses: 0,
-        errorResponses: 0,
-        averageResponseTime: 0,
-        requestRate: 0,
-        statusCodeDistribution: {},
-        methodDistribution: {},
-        hostDistribution: {}
-      }
-    }
-
-    // 基础统计
-    const totalRequests = requests.length
-    const responsesWithStatus = requests.filter(req => req.statusCode !== undefined && req.statusCode !== null)
-    const totalResponses = responsesWithStatus.length
-
-    // 成功和错误响应统计
-    const successfulResponses = responsesWithStatus.filter(req => {
-      const status = req.statusCode || 0
-      return status >= 200 && status < 400
-    }).length
-
-    const errorResponses = responsesWithStatus.filter(req => {
-      const status = req.statusCode || 0
-      return status >= 400
-    }).length
-
-    // 平均响应时间计算
-    const responsesWithTime = requests.filter(req => req.responseTime !== undefined && req.responseTime !== null && req.responseTime > 0)
-    const averageResponseTime = responsesWithTime.length > 0
-      ? responsesWithTime.reduce((sum, req) => sum + (req.responseTime || 0), 0) / responsesWithTime.length
-      : 0
-
-    // 请求速率计算（过去一分钟的请求数）
-    const oneMinuteAgo = new Date(Date.now() - 60 * 1000)
-    const recentRequests = requests.filter(req => {
-      if (!req.timestamp) return false
-      const requestTime = new Date(req.timestamp)
-      return requestTime > oneMinuteAgo
-    })
-    const requestRate = recentRequests.length
-
-    // 状态码分布
-    const statusCodeDistribution: Record<string, number> = {}
-    responsesWithStatus.forEach(req => {
-      const status = req.statusCode?.toString() || 'unknown'
-      statusCodeDistribution[status] = (statusCodeDistribution[status] || 0) + 1
-    })
-
-    // HTTP方法分布
-    const methodDistribution: Record<string, number> = {}
-    requests.forEach(req => {
-      const method = req.method || 'unknown'
-      methodDistribution[method] = (methodDistribution[method] || 0) + 1
-    })
-
-    // 主机分布
-    const hostDistribution: Record<string, number> = {}
-    requests.forEach(req => {
-      const host = req.host || 'unknown'
-      hostDistribution[host] = (hostDistribution[host] || 0) + 1
-    })
-
-    return {
-      totalRequests,
-      totalResponses,
-      successfulResponses,
-      errorResponses,
-      averageResponseTime,
-      requestRate,
-      statusCodeDistribution,
-      methodDistribution,
-      hostDistribution
-    }
+    return computeRequestStats(this.requests.value)
   },
 
   // 获取实时统计信息（包括时间范围）
   getStatsForTimeRange(minutes: number = 60) {
-    const cutoffTime = new Date(Date.now() - minutes * 60 * 1000)
-    const recentRequests = this.requests.value.filter(req => {
-      if (!req.timestamp) return false
-      const requestTime = new Date(req.timestamp)
-      return requestTime > cutoffTime
-    })
-
-    // 临时修改requests.value进行统计
-    const originalRequests = this.requests.value
-    this.requests.value = recentRequests
-    const stats = this.getRequestStats()
-    this.requests.value = originalRequests
-
-    return {
-      ...stats,
-      timeRange: minutes,
-      timeRangeLabel: minutes === 60 ? '过去1小时' : `过去${minutes}分钟`
-    }
+    return computeStatsForTimeRange(this.requests.value, minutes)
   },
 
   // 获取错误请求列表
   getErrorRequests() {
-    return this.requests.value.filter(req => {
-      const status = req.statusCode || 0
-      return status >= 400
-    })
+    return filterErrorRequests(this.requests.value)
   },
 
   // 获取慢请求列表（响应时间超过阈值）
   getSlowRequests(thresholdMs: number = 5000) {
-    return this.requests.value.filter(req => {
-      return req.responseTime && req.responseTime > thresholdMs
-    })
+    return filterSlowRequests(this.requests.value, thresholdMs)
   }
 }

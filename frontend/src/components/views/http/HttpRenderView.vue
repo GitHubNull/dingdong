@@ -213,10 +213,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, watch, onMounted } from 'vue'
 import { RiEyeLine, RiCodeLine, RiRefreshLine, RiExternalLinkLine, RiDownloadLine, RiAlertLine, RiAddLine, RiSubtractLine, RiMusicLine, RiFilePdfLine, RiListOrdered, RiTextWrap, RiFileCopyLine } from '@remixicon/vue'
 import GButton from '../../ui/basic/GButton.vue'
-import { isRenderableMediaType, tryDecompressContent } from '../../../utils/httpRawFormatter'
+import { useHttpRenderData } from './composables/useHttpRenderData'
+import { formatSize } from './composables/renderUtils'
 
 // Props
 const props = defineProps<{
@@ -238,331 +239,24 @@ const imageLoaded = ref(false)
 const imageError = ref(false)
 const pdfLoadError = ref(false)
 
-// 计算属性
-const renderInfo = computed(() => {
-  // 优先使用传入的 props
-  if (props.contentType && props.rawBody) {
-    return {
-      contentType: props.contentType,
-      size: new TextEncoder().encode(props.rawBody).length
-    }
-  }
-  
-  // 回退到从content中解析
-  if (!props.content) return null
-  
-  // 尝试从HTTP响应中提取Content-Type
-  const lines = props.content.split('\n')
-  let contentType = 'text/html'
-  let bodyStartIndex = -1
-  
-  // 查找响应头中的Content-Type
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i].toLowerCase()
-    if (line.startsWith('content-type:')) {
-      contentType = line.split(':')[1].trim()
-    }
-    if (line.trim() === '') {
-      bodyStartIndex = i + 1
-      break
-    }
-  }
-  
-  // 计算响应体大小
-  const body = bodyStartIndex >= 0 ? lines.slice(bodyStartIndex).join('\n') : props.content
-  const size = new TextEncoder().encode(body).length
-  
-  return {
-    contentType,
-    size
-  }
-})
-
-const isRenderableContent = computed(() => {
-  // 对于请求报文，由于不包含HTML/图片等可渲染内容，不应该使用iframe预览
-  if (props.isRequest) {
-    return false
-  }
-  
-  if (!renderInfo.value) {
-    // 如果没有renderInfo但有content，对于响应消息才尝试渲染
-    if (props.content && !props.isRequest) {
-      return true
-    }
-    return false
-  }
-  
-  const contentType = renderInfo.value.contentType.toLowerCase()
-  const { isRenderable } = isRenderableMediaType(contentType)
-  
-  // 检查是否是可以渲染的内容类型（包括新的媒体类型）
-  return isRenderable || 
-         contentType.includes('text/html') || 
-         contentType.includes('application/xhtml') ||
-         contentType.includes('text/xml') ||
-         contentType.includes('application/xml') ||
-         contentType.includes('text/css') ||
-         contentType.includes('application/javascript') ||
-         contentType.includes('text/javascript') ||
-         contentType.includes('text/plain') ||
-         contentType.includes('application/json')
-})
-
-const isImageContent = computed(() => {
-  if (!renderInfo.value) return false
-  const contentType = renderInfo.value.contentType.toLowerCase()
-  const { isRenderable, mediaType } = isRenderableMediaType(contentType)
-  console.log('媒体类型检测:', { contentType, isRenderable, mediaType })
-  return isRenderable && mediaType === 'image'
-})
-
-const isVideoContent = computed(() => {
-  if (!renderInfo.value) return false
-  const contentType = renderInfo.value.contentType.toLowerCase()
-  const { isRenderable, mediaType } = isRenderableMediaType(contentType)
-  return isRenderable && mediaType === 'video'
-})
-
-const isAudioContent = computed(() => {
-  if (!renderInfo.value) return false
-  const contentType = renderInfo.value.contentType.toLowerCase()
-  const { isRenderable, mediaType } = isRenderableMediaType(contentType)
-  return isRenderable && mediaType === 'audio'
-})
-
-const isPdfContent = computed(() => {
-  if (!renderInfo.value) return false
-  const contentType = renderInfo.value.contentType.toLowerCase()
-  const { isRenderable, mediaType } = isRenderableMediaType(contentType)
-  return isRenderable && mediaType === 'pdf'
-})
-
-const isHtmlContent = computed(() => {
-  if (!renderInfo.value) return false
-  const contentType = renderInfo.value.contentType.toLowerCase()
-  return contentType.includes('text/html') || 
-         contentType.includes('application/xhtml') ||
-         contentType.includes('text/xml') ||
-         contentType.includes('application/xml')
-})
-
-const responseBody = computed(() => {
-  // 优先使用传入的原始响应体
-  if (props.rawBody) {
-    return processResponseBodyDecoding(props.rawBody, props.contentType)
-  }
-  
-  // 回退到从content中解析
-  if (!props.content) {
-    return ''
-  }
-  
-  const lines = props.content.split('\n')
-  let bodyStartIndex = -1
-  
-  // 查找空行，标识响应体开始
-  for (let i = 0; i < lines.length; i++) {
-    if (lines[i].trim() === '') {
-      bodyStartIndex = i + 1
-      break
-    }
-  }
-  
-  // 如果找到了body开始位置
-  if (bodyStartIndex >= 0 && bodyStartIndex < lines.length) {
-    const bodyLines = lines.slice(bodyStartIndex)
-    
-    // 对于图片等二进制数据，如果body部分只有一行且看起来像base64，直接返回
-    if (bodyLines.length === 1 && /^[A-Za-z0-9+/]*={0,2}$/.test(bodyLines[0].trim())) {
-      return bodyLines[0]
-    }
-    const rawBody = bodyLines.join('\n')
-    return processResponseBodyDecoding(rawBody, props.contentType)
-  }
-  
-  // 如果没有找到body分隔符，对于请求消息可能整个内容就是可渲染的
-  return processResponseBodyDecoding(props.content, props.contentType)
-})
-
-// 响应体解码处理函数 - 集成gzip解压缩
-const processResponseBodyDecoding = (body: string, contentType?: string) => {
-  if (!body || typeof body !== 'string') return body
-  
-  console.log('🔧 开始处理响应体解码:', {
-    bodyLength: body.length,
-    contentType,
-    firstChars: body.substring(0, 50)
-  })
-  
-  const type = contentType?.toLowerCase() || ''
-  
-  // 使用增强的gzip解压缩功能
-  try {
-    const decodedBody = tryDecompressContent(body, type, '')
-    if (decodedBody !== body) {
-      console.log('✅ 内容解压缩成功')
-      return decodedBody
-    }
-  } catch (error) {
-    console.warn('⚠️ 内容解压缩失败:', error)
-  }
-  
-  // 如果内容还是看起来像乱码，尝试其他解码方式  
-  if (body.includes('♦') || body.includes('►') || /[^\x20-\x7E\r\n\t]/.test(body.substring(0, 100))) {
-    console.log('🔍 检测到乱码字符，尝试其他解码方式')
-    
-    try {
-      // 尝试Base64解码
-      if (/^[A-Za-z0-9+/]*={0,2}$/.test(body.trim())) {
-        const decoded = atob(body)
-        console.log('✅ Base64解码成功')
-        return decoded
-      }
-      
-      // 尝试URL解码
-      const decoded = decodeURIComponent(body)
-      console.log('✅ URL解码成功')
-      return decoded
-    } catch (e) {
-      console.warn('⚠️ 其他解码方式失败:', e)
-      
-      // 如果是JavaScript或CSS文件，提供友好提示
-      if (type.includes('javascript') || type.includes('css')) {
-        return `/* 内容可能被gzip压缩，无法直接显示 */\n/* 原始内容长度: ${body.length} 字符 */\n/* Content-Type: ${contentType} */\n\n/* 如需查看原始内容，请使用二进制编辑器或专用工具 */\n\n${body.substring(0, 200)}...`
-      }
-    }
-  }
-  
-  return body
-}
-
-const sanitizedContent = computed(() => {
-  if (!isRenderableContent.value) {
-    return ''
-  }
-  
-  let content = responseBody.value
-  
-  if (!content) {
-    return ''
-  }
-  
-  // 检查是否是纯文本内容（如HTTP报文）
-  const contentType = renderInfo.value?.contentType?.toLowerCase() || ''
-  const isPlainText = !contentType.includes('text/html') && 
-                     !contentType.includes('application/xhtml') &&
-                     !contentType.includes('text/xml') &&
-                     !contentType.includes('application/xml')
-  
-  if (isPlainText) {
-    // 对于纯文本内容（如HTTP请求报文），包装在<pre>标签中保持格式
-    const escapedContent = content
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;')
-    
-    return `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="UTF-8">
-  <style src="./HttpRenderView.styles.css"></style>
-</head>
-<body>
-  <pre class="http-message">${escapedContent}</pre>
-</body>
-</html>`
-  }
-  
-  // 对于HTML内容，进行基本的XSS防护
-  content = content.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-  content = content.replace(/javascript:/gi, '')
-  content = content.replace(/on\w+\s*=/gi, '')
-  
-  return content
-})
-
-const lineCount = computed(() => {
-  return responseBody.value.split('\n').length
-})
-
-const charCount = computed(() => {
-  return responseBody.value.length
-})
-
-const highlightedSource = computed(() => {
-  // 简单的HTML语法高亮
-  let content = escapeHtml(responseBody.value)
-  
-  // HTML标签高亮
-  content = content.replace(/(&lt;\/?[^&gt;]+&gt;)/g, '<span class="html-tag">$1</span>')
-  
-  // HTML属性高亮
-  content = content.replace(/(\w+)=(&quot;[^&quot;]*&quot;)/g, '<span class="html-attr">$1</span>=<span class="html-value">$2</span>')
-  
-  // 注释高亮
-  content = content.replace(/(&lt;!--.*?--&gt;)/gs, '<span class="html-comment">$1</span>')
-  
-  return content
-})
-
-const mediaDataUrl = computed(() => {
-  if (!isImageContent.value && !isVideoContent.value && !isAudioContent.value && !isPdfContent.value) return ''
-  
-  const contentType = renderInfo.value?.contentType || 'image/png'
-  const body = responseBody.value
-  
-  // 添加详细的调试信息
-  console.log('HttpRenderView - 图片数据处理:', {
-    contentType,
-    bodyType: typeof body,
-    bodyLength: body?.length,
-    isBase64: /^[A-Za-z0-9+/]*={0,2}$/.test(String(body).trim()),
-    preview: String(body).substring(0, 100),
-    bodyPreviewBytes: body ? Array.from(body.substring(0, 20)).map(c => c.charCodeAt(0)) : [],
-    dataSource: props.rawBody ? 'rawBody prop' : 'parsed from content',
-    hasRawBody: Boolean(props.rawBody),
-    hasContentType: Boolean(props.contentType)
-  })
-  
-  // 如果已经是完整的data URL
-  if (body.startsWith('data:')) {
-    return body
-  }
-  
-  // 对于图片数据，responseBody应该已经是base64编码的数据（由于新的智能解码函数）
-  try {
-    // 检查是否是有效的base64数据
-    if (/^[A-Za-z0-9+/]*={0,2}$/.test(body.trim())) {
-      return `data:${contentType};base64,${body}`
-    }
-    
-    // 如果不是base64，数据可能已经损坏，不要尝试重新编码
-    console.warn('图片数据不是有效的base64格式，可能已经损坏')
-    return ''
-  } catch (error) {
-    console.warn('图片数据解析失败:', error)
-    return ''
-  }
-})
+// 渲染数据：内容类型解析、响应体解压、媒体类型、XSS 清理、源码高亮
+const {
+  renderInfo,
+  isRenderableContent,
+  isImageContent,
+  isVideoContent,
+  isAudioContent,
+  isPdfContent,
+  isHtmlContent,
+  responseBody,
+  sanitizedContent,
+  lineCount,
+  charCount,
+  highlightedSource,
+  mediaDataUrl
+} = useHttpRenderData(props)
 
 // 方法
-const escapeHtml = (text: string): string => {
-  const div = document.createElement('div')
-  div.textContent = text
-  return div.innerHTML
-}
-
-const formatSize = (bytes: number): string => {
-  if (bytes === 0) return '0 B'
-  
-  const k = 1024
-  const sizes = ['B', 'KB', 'MB', 'GB']
-  const i = Math.floor(Math.log(bytes) / Math.log(k))
-  
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i]
-}
 
 const refreshRender = () => {
   if (previewFrame.value) {

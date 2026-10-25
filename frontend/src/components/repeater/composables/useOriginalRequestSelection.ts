@@ -1,0 +1,73 @@
+import type { Ref } from 'vue'
+import type { RequestItem } from '@/services/api'
+import { useRequestSelection } from '@/composables/useRequestSelection'
+
+interface UseOriginalRequestSelectionOptions {
+  requests: Ref<RequestItem[]>
+  onSelect: (request: RequestItem) => void
+  onMultiSelect: (requests: RequestItem[]) => void
+  onDeleteSelected: (requestIds: (string | number)[]) => void
+}
+
+/**
+ * 原始请求列表的选择交互：多选、全选、行点击与删除确认。
+ * 复用通用 useRequestSelection，保持原有 emit 语义。
+ */
+export function useOriginalRequestSelection(options: UseOriginalRequestSelectionOptions) {
+  const { requests, onSelect, onMultiSelect, onDeleteSelected } = options
+
+  const {
+    selectedIds,
+    selectAllState,
+    isIndeterminate,
+    toggleSelection,
+    handleSelectAll,
+    isSelected,
+    clearSelection
+  } = useRequestSelection(requests, {
+    onSelectionChange: (_ids, items) => {
+      if (items.length === 1) {
+        onSelect(items[0])
+      } else {
+        onMultiSelect(items)
+      }
+    }
+  })
+
+  const handleRowSelect = (request: RequestItem, event: MouseEvent) => {
+    toggleSelection(String(request.id), event)
+  }
+
+  const handleRowClick = (request: RequestItem, event: MouseEvent) => {
+    if (!event.ctrlKey && !event.shiftKey) {
+      onSelect(request)
+    } else {
+      toggleSelection(String(request.id), event)
+    }
+  }
+
+  const handleDeleteSelected = () => {
+    if (selectedIds.value.size === 0) {
+      return
+    }
+
+    const count = selectedIds.value.size
+    const message = `确定要删除选中的 ${count} 个请求吗？`
+
+    if (confirm(message)) {
+      onDeleteSelected([...selectedIds.value])
+      clearSelection()
+    }
+  }
+
+  return {
+    selectedIds,
+    selectAllState,
+    isIndeterminate,
+    isSelected,
+    handleSelectAll,
+    handleRowSelect,
+    handleRowClick,
+    handleDeleteSelected
+  }
+}
