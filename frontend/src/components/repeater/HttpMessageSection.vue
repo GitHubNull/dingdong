@@ -218,7 +218,7 @@ const generateContent = (): string => {
     lines.push(String(bodyContent.value))
   }
   
-  return lines.join('\n')
+  return lines.join('\r\n')
 }
 
 const generateRenderContent = (): string => {
@@ -249,7 +249,7 @@ const generateRenderContent = (): string => {
     }
   }
   
-  return lines.join('\n')
+  return lines.join('\r\n')
 }
 
 const copyContent = () => {

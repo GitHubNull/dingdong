@@ -27,6 +27,7 @@
     />
     
     <!-- 表格 -->
+    <div class="flex-1 min-h-0">
     <RequestListTable
       :key="tableRefreshKey"
       :requests="orderedAndPaginatedRequests"
@@ -54,7 +55,21 @@
       @page-change="handlePageChange"
       @page-size-change="handlePageSizeChange"
     />
-    
+    </div>
+
+    <div v-if="sortedAndFilteredRequests.length > 0" class="shrink-0 flex justify-end px-3 py-2 border-t border-gray-200">
+      <GPagination
+        :current="currentPage"
+        :page-size="pageSize"
+        :total="sortedAndFilteredRequests.length"
+        :page-size-options="[50, 100, 200, 500]"
+        show-size-changer
+        show-total
+        @change="handlePageChange"
+        @page-size-change="handlePageSizeChange"
+      />
+    </div>
+
     <!-- 右键菜单 -->
     <RequestContextMenu
       :show="contextMenu.show"
@@ -278,6 +293,7 @@ import RequestContextMenu from './RequestContextMenu.vue'
 import GConfirm from '../ui/feedback/GConfirm.vue'
 import GInput from '../ui/basic/GInput.vue'
 import GToast from '../ui/feedback/GToast.vue'
+import GPagination from '../ui/navigation/GPagination.vue'
 import ColumnConfigModal from './config/ColumnConfigModal.vue'
 import InterceptPanel from './InterceptPanelSimple.vue'
 import { REQUEST_COLUMNS, REQUIRED_COLUMNS, type WidthMode } from './config/columnDefinitions'
@@ -393,7 +409,6 @@ const loadColumnConfiguration = () => {
   const expectedFieldCount = 20
   const currentVisibleCount = Object.values(localVisibleColumns.value).filter(v => v).length
   if (currentVisibleCount < expectedFieldCount) {
-    console.log(`检测到字段缺失 (${currentVisibleCount}/${expectedFieldCount})，重置为默认配置`)
     REQUEST_COLUMNS.forEach(col => {
       localVisibleColumns.value[col.key] = col.defaultVisible ?? true
     })
@@ -404,14 +419,12 @@ const loadColumnConfiguration = () => {
 
 // 强制重置字段配置函数 - 解决字段缺失问题
 const forceResetFieldConfiguration = () => {
-  console.log('🔧 开始强制重置字段配置...')
   
   // 1. 清除所有localStorage配置
   try {
     localStorage.removeItem('requestList.visibleColumns')
     localStorage.removeItem('requestList.columnWidths')
     localStorage.removeItem('requestList.displayMode')
-    console.log('✅ localStorage配置已清除')
   } catch (error) {
     console.warn('⚠️ 清除localStorage失败:', error)
   }
@@ -436,25 +449,18 @@ const forceResetFieldConfiguration = () => {
   try {
     localStorage.setItem('requestList.visibleColumns', JSON.stringify(defaultColumns))
     localStorage.setItem('requestList.columnWidths', JSON.stringify(defaultWidths))
-    console.log('✅ 新的默认配置已保存')
   } catch (error) {
     console.warn('⚠️ 保存新配置失败:', error)
   }
   
-  // 5. 验证字段数量
-  const visibleCount = Object.values(localVisibleColumns.value).filter(v => v).length
-  console.log(`📊 当前可见字段数量: ${visibleCount}/20`)
-  
-  // 6. 强制刷新表格
+  // 5. 强制刷新表格
   tableRefreshKey.value++
   
-  console.log('🎉 字段配置重置完成!')
 }
 
 // 立即执行强制重置 - 不再依赖localStorage
 const FORCE_RESET_NOW = true
 if (FORCE_RESET_NOW) {
-  console.log('🚀 强制模式开启 - 直接设置所有20个字段可见')
   
   // 直接强制设置所有字段可见，不再依赖localStorage
   const forceVisibleColumns: Record<string, boolean> = {}
@@ -463,8 +469,6 @@ if (FORCE_RESET_NOW) {
   })
   localVisibleColumns.value = forceVisibleColumns
   
-  console.log('📊 强制设置可见字段数量:', Object.keys(forceVisibleColumns).length)
-  console.log('🔍 强制设置的字段:', Object.keys(forceVisibleColumns))
   
   // 清理localStorage避免干扰
   try {
@@ -486,7 +490,8 @@ loadColumnConfiguration()
 
 // 根据列顺序和过滤排序的请求
 const orderedAndPaginatedRequests = computed(() => {
-  return sortedAndFilteredRequests.value
+  const start = (currentPage.value - 1) * pageSize.value
+  return sortedAndFilteredRequests.value.slice(start, start + pageSize.value)
 })
 
 const {
@@ -552,11 +557,9 @@ const handleAddNote = (request: RequestItem) => {
 
 const handleSetColor = async (request: RequestItem, color: string | null) => {
   try {
-    console.log('🎨 直接设置颜色标记:', { requestId: request.id, color })
     
     // 将前端颜色转换为后端格式
     const backendColor = convertColorToBackendFormat(color)
-    console.log('🎨 颜色转换:', { frontend: color, backend: backendColor })
     
     // 调用API更新颜色标记
     await requestsStore.updateRequestColor(request.id, backendColor)
@@ -578,7 +581,6 @@ const handleSetColor = async (request: RequestItem, color: string | null) => {
     // 强制刷新表格显示
     tableRefreshKey.value++
     
-    console.log('✅ 颜色标记设置完成:', request.id, color)
     toast.success('颜色标记设置成功')
   } catch (error) {
     console.error('⚠️ 颜色标记更新失败:', error)
@@ -653,10 +655,8 @@ const handleCopyPython = async (request: RequestItem) => {
 }
 
 const handleCopyRawHttp = async (request: RequestItem) => {
-  console.log('handleCopyRawHttp called with request:', request?.id)
   try {
     await copyHttpRawToClipboard(request, true) // 包含请求和响应
-    console.log('HTTP原始报文已复制到剪贴板')
     toast.success('HTTP原始报文已复制到剪贴板')
   } catch (error) {
     console.error('复制HTTP原始报文失败:', error)
@@ -665,10 +665,8 @@ const handleCopyRawHttp = async (request: RequestItem) => {
 }
 
 const handleDownloadRawHttp = async (request: RequestItem) => {
-  console.log('handleDownloadRawHttp called with request:', request?.id)
   try {
     downloadHttpRaw(request, true) // 包含请求和响应
-    console.log('HTTP原始报文文件已下载')
     toast.success('HTTP原始报文文件已下载')
   } catch (error) {
     console.error('下载HTTP原始报文失败:', error)
@@ -696,7 +694,6 @@ const handleMarkAll = async (color: string) => {
       await requestsStore.updateRequestMetadata(id, { colorMark: colorValue })
     }
     
-    console.log(`批量标记颜色完成: ${idsToMark.length} 个请求标记为 ${color}`)
   } catch (error) {
     console.error('批量标记颜色失败:', error)
   }
@@ -747,6 +744,7 @@ const handleBatchCopyPaths = async () => {
 // 方法
 const updateFilters = (newFilters: any) => {
   Object.assign(filters, newFilters)
+  currentPage.value = 1
 }
 
 const handleRowSelect = (request: RequestItem, event: MouseEvent) => {
@@ -760,7 +758,6 @@ const handleRowClick = (request: RequestItem, event: MouseEvent) => {
 }
 
 const handleRowRightClick = (request: RequestItem, event: MouseEvent) => {
-  console.log('右键菜单触发, request:', request?.id)
   event.preventDefault()
   event.stopPropagation()
   
@@ -781,7 +778,6 @@ const handleRowRightClick = (request: RequestItem, event: MouseEvent) => {
     request
   }
   
-  console.log('右键菜单状态更新:', contextMenu.value.show)
 }
 
 
@@ -1177,7 +1173,6 @@ const handleNoteConfirm = async () => {
     // 关闭对话框
     noteDialog.value.show = false
     
-    console.log('✅ 备注更新成功:', request.id, noteText.value)
     
     // 显示成功通知
     toast.success('备注保存成功')

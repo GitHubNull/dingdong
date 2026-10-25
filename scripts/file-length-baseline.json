@@ -140,9 +140,9 @@
     "style": 127
   },
   "frontend/src/components/request-list/RequestListContainer.vue": {
-    "lines": 1320,
+    "lines": 1315,
     "limit": 400,
-    "script": 1012,
+    "script": 992,
     "style": 40
   },
   "frontend/src/components/ui/basic/GNumberInput.vue": {
@@ -164,10 +164,10 @@
     "style": 170
   },
   "frontend/src/components/ui/display/GTable.vue": {
-    "lines": 849,
+    "lines": 848,
     "limit": 400,
     "script": 521,
-    "style": 173
+    "style": 172
   },
   "frontend/src/components/ui/display/GTree.vue": {
     "lines": 375,
@@ -292,7 +292,7 @@
     "limit": 350
   },
   "frontend/src/stores/requests.ts": {
-    "lines": 562,
+    "lines": 416,
     "limit": 350
   },
   "frontend/src/stores/useUIStore.ts": {

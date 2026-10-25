@@ -13,7 +13,7 @@
     </div>
 
     <!-- Table Container -->
-    <div class="g-table__container" style="max-height: 50vh; overflow: auto; width: 100%;">
+    <div class="g-table__container" :style="{ maxHeight: props.maxHeight, overflow: 'auto', width: '100%' }">
       <table v-if="safeColumns.length > 0" :class="tableClasses" style="width: auto; min-width: max-content; table-layout: auto;">
         <!-- Table Head -->
         <thead class="g-table__head">
@@ -185,9 +185,11 @@ interface Props {
   showResizeHandle?: boolean
   resizeHandleIcon?: string
   showBorder?: boolean
+  maxHeight?: string
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  maxHeight: '50vh',
   size: 'medium',
   bordered: true,
   striped: false,
@@ -296,7 +298,6 @@ const sortedData = computed(() => {
   
   if (!sortKey.value || !sortOrder.value) {
     // 在返回前调试数据
-    console.log('🎨 GTable sortedData 返回原始数据:', safeData.value.slice(0, 2))
     return safeData.value
   }
 
@@ -315,7 +316,6 @@ const sortedData = computed(() => {
     return sortOrder.value === 'desc' ? -result : result
   })
   
-  console.log('🎨 GTable sortedData 返回排序后数据:', sorted.slice(0, 2))
   return sorted
 })
 
@@ -691,7 +691,6 @@ const handleDragEnd = (_event: DragEvent) => {
 
 .g-table__container {
   @apply relative;
-  max-height: 50vh;
   overflow-y: auto;
   overflow-x: auto;
   border: 1px solid #e5e7eb;

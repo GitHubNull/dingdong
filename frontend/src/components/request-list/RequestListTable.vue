@@ -14,6 +14,7 @@
     :column-widths="currentColumnWidths"
     :show-resize-handle="true"
     :show-border="true"
+    max-height="calc(100vh - 240px)"
     class="h-full overflow-auto"
     @row-click="handleRowClick"
     @row-right-click="handleRowRightClick"
