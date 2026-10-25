@@ -81,7 +81,7 @@ export interface CommunicationAdapter {
   backupData?(path?: string): Promise<any>
   restoreData?(path: string): Promise<any>
 
-  // 证书管理（仅Wails）
+  // 证书管理（Tauri）
   getCACertificateInfo?(): Promise<any>
   installCACertificate?(): Promise<any>
 }

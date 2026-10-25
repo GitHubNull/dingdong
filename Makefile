@@ -43,7 +43,7 @@ clean:
 
 lint:
 	@echo "Running linters..."
-	cd frontend/src-tauri && cargo fmt --check && cargo clippy -- -D warnings
+	cd frontend/src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings
 	cd frontend && pnpm run lint
 
 fmt:

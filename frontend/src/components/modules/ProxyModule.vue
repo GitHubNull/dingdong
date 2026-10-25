@@ -61,7 +61,7 @@ const handleTabChange = (tabName: string) => {
 // 事件处理
 const onRequestSelect = async (request: RequestItem) => {
   try {
-    // 详情走唯一链路：apiService → wailsAdapter → wailsApi（单次转换，含响应头/响应体/状态码）
+    // 详情走唯一链路：apiService → tauriAdapter → tauriApi（单次转换，含响应头/响应体/状态码）
     const fullData = await apiService.getRequestDetail(request.id)
 
     if (fullData) {

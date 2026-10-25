@@ -8,8 +8,7 @@ export default defineConfig({
   clearScreen: false,
   resolve: {
     alias: {
-      '@': resolve(__dirname, 'src'),
-      '@wails': resolve(__dirname, 'wailsjs')
+      '@': resolve(__dirname, 'src')
     }
   },
   server: {
@@ -23,7 +22,7 @@ export default defineConfig({
     assetsDir: 'assets',
     rollupOptions: {
       output: {
-        format: 'es', // Wails 使用 ES 模块
+        format: 'es', // Tauri WebView 使用 ES 模块
         entryFileNames: 'assets/[name].js',
         chunkFileNames: 'assets/[name].js',
         assetFileNames: 'assets/[name].[ext]'
