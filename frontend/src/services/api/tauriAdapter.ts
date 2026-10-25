@@ -1,0 +1,259 @@
+import type { CommunicationAdapter } from './communicationAdapter'
+import type { RequestItem } from '../api'
+import { tauriApi } from './tauriApi'
+import { logger } from '../../utils/logger'
+
+/**
+ * Tauri 适配器 - 使用 Tauri invoke/event 与 Rust 后端通信
+ */
+export class TauriAdapter implements CommunicationAdapter {
+  private connected = false
+  private eventListeners: Map<string, Function[]> = new Map()
+
+  async connect(): Promise<void> {
+    this.connected = true
+    await tauriApi.initialize()
+    logger.info('Tauri adapter connected')
+  }
+
+  disconnect(): void {
+    this.connected = false
+    this.eventListeners.clear()
+    logger.info('Tauri adapter disconnected')
+  }
+
+  isConnected(): boolean {
+    return this.connected
+  }
+
+  async startProxy(port?: number): Promise<any> {
+    return tauriApi.startProxy(port || 8888)
+  }
+
+  async stopProxy(): Promise<any> {
+    return tauriApi.stopProxy()
+  }
+
+  async getProxyStatus(): Promise<any> {
+    return tauriApi.getProxyStatus()
+  }
+
+  async restartProxy(port?: number): Promise<any> {
+    return tauriApi.restartProxy(port || 8888)
+  }
+
+  async getRequests(options?: any): Promise<RequestItem[]> {
+    return tauriApi.getRequests(options?.limit || 100, options?.offset || 0)
+  }
+
+  async getRequest(id: string): Promise<any> {
+    return tauriApi.getRequest(id)
+  }
+
+  async deleteRequests(ids: string[]): Promise<any> {
+    return tauriApi.deleteRequests(ids)
+  }
+
+  async clearRequests(): Promise<any> {
+    return tauriApi.clearAllRequests()
+  }
+
+  async enableIntercept(): Promise<any> {
+    return tauriApi.enableIntercept()
+  }
+
+  async disableIntercept(): Promise<any> {
+    return tauriApi.disableIntercept()
+  }
+
+  async forwardRequest(requestId: string): Promise<any> {
+    return tauriApi.forwardInterceptedRequest(requestId)
+  }
+
+  async dropRequest(requestId: string): Promise<any> {
+    return tauriApi.dropInterceptedRequest(requestId)
+  }
+
+  async modifyRequest(requestId: string, modifications: any): Promise<any> {
+    return tauriApi.modifyInterceptedRequest(requestId, modifications)
+  }
+
+  async replayRequest(request: any, config?: any): Promise<any> {
+    return tauriApi.replayRequestWithConfig(request, config || {})
+  }
+
+  async replayRequestWithConfig(request: any, config: any): Promise<any> {
+    return tauriApi.replayRequestWithConfig(request, config)
+  }
+
+  async getInterceptStatus(): Promise<{ enabled: boolean }> {
+    return tauriApi.getInterceptStatus()
+  }
+
+  async forwardAllRequests(): Promise<any> {
+    const queue = await tauriApi.getInterceptQueue()
+    for (const item of queue) {
+      if (item.id) {
+        await tauriApi.forwardInterceptedRequest(String(item.id))
+      }
+    }
+    return { success: true }
+  }
+
+  async dropAllRequests(): Promise<any> {
+    const queue = await tauriApi.getInterceptQueue()
+    for (const item of queue) {
+      if (item.id) {
+        await tauriApi.dropInterceptedRequest(String(item.id))
+      }
+    }
+    return { success: true }
+  }
+
+  async resetSequenceNumbers(): Promise<void> {
+    await tauriApi.resetSequenceNumbers()
+  }
+
+  async getStatistics(): Promise<any> {
+    return tauriApi.getStatistics()
+  }
+
+  async getCACertificateInfo(): Promise<any> {
+    return tauriApi.getCACertificateInfo()
+  }
+
+  async installCACertificate(): Promise<any> {
+    return tauriApi.installCACertificate()
+  }
+
+  async call(method: string, params?: any): Promise<any> {
+    switch (method) {
+      case 'proxy.start':
+        return this.startProxy(params?.port)
+      case 'proxy.stop':
+        return this.stopProxy()
+      case 'proxy.getStatus':
+        return this.getProxyStatus()
+      case 'requests.list':
+        return this.getRequests(params)
+      case 'requests.get':
+        return this.getRequest(params?.id)
+      case 'requests.delete':
+        return this.deleteRequests(params?.ids)
+      case 'requests.clear':
+        return this.clearRequests()
+      case 'intercept.enable':
+        return this.enableIntercept()
+      case 'intercept.disable':
+        return this.disableIntercept()
+      case 'intercept.getQueue':
+        return tauriApi.getInterceptQueue()
+      case 'replay.getHistory':
+        return tauriApi.getReplayHistory(params?.limit || 100, params?.offset || 0)
+      default:
+        logger.warn(`Unknown method called: ${method}`, params)
+        throw new Error(`Unknown method: ${method}`)
+    }
+  }
+
+  async getInterceptRules(): Promise<any[]> {
+    return tauriApi.getInterceptRules()
+  }
+
+  async getInterceptQueue(): Promise<any[]> {
+    return tauriApi.getInterceptQueue()
+  }
+
+  async updateRequestMetadata(requestId: string, metadata: { note?: string; color?: string }): Promise<any> {
+    return { success: false, requestId, metadata }
+  }
+
+  async getReplayHistory(params?: any): Promise<any[]> {
+    return tauriApi.getReplayHistory(params?.limit || 100, params?.offset || 0)
+  }
+
+  on(event: string, callback: Function): void {
+    if (!this.eventListeners.has(event)) {
+      this.eventListeners.set(event, [])
+    }
+    this.eventListeners.get(event)!.push(callback)
+
+    switch (event) {
+      case 'requestCaptured':
+        tauriApi.onRequestCaptured((data: any) => callback(data))
+        break
+      case 'responseCaptured':
+        tauriApi.onResponseCaptured((data: any) => callback(data))
+        break
+      case 'proxyStatus':
+        tauriApi.onProxyStatusChanged((data: any) => callback(data))
+        break
+      case 'interceptStatusChanged':
+        tauriApi.onInterceptStatusChanged((data: any) => callback(data))
+        break
+      case 'interceptQueueUpdated':
+        tauriApi.onInterceptQueueUpdated((data: any) => callback(data))
+        break
+    }
+  }
+
+  off(event: string, callback?: Function): void {
+    const listeners = this.eventListeners.get(event)
+    if (!listeners) return
+
+    if (callback) {
+      const index = listeners.indexOf(callback)
+      if (index > -1) listeners.splice(index, 1)
+    } else {
+      this.eventListeners.set(event, [])
+    }
+  }
+
+  async minimizeWindow(): Promise<boolean> {
+    return false
+  }
+
+  async maximizeWindow(): Promise<boolean> {
+    return false
+  }
+
+  async closeWindow(): Promise<boolean> {
+    return false
+  }
+
+  async quitApp(): Promise<boolean> {
+    return false
+  }
+
+  async restartApp(): Promise<boolean> {
+    return false
+  }
+
+  async getAppVersion(): Promise<string> {
+    return tauriApi.getAppVersion()
+  }
+
+  async openFile(_options?: any): Promise<string[]> {
+    return tauriApi.openFileDialog()
+  }
+
+  async saveFile(data: string, options?: any): Promise<string> {
+    return tauriApi.saveFileDialog(data, options)
+  }
+
+  async exportFile(data: any, format: string): Promise<string> {
+    return tauriApi.exportFile(data, format)
+  }
+
+  async getSystemInfo(): Promise<any> {
+    return tauriApi.getSystemInfo()
+  }
+
+  async backupData(_path?: string): Promise<any> {
+    return { success: false }
+  }
+
+  async restoreData(_path: string): Promise<any> {
+    return { success: false }
+  }
+}

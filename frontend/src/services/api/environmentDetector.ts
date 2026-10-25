@@ -10,6 +10,16 @@
  */
 export class EnvironmentDetector {
   /**
+   * 检测是否运行在 Tauri 环境
+   */
+  static isTauri(): boolean {
+    return !!(
+      typeof window !== 'undefined' &&
+      ((window as any).__TAURI_INTERNALS__ || (window as any).__TAURI__)
+    )
+  }
+
+  /**
    * 检测是否运行在Wails环境
    */
   static isWails(): boolean {
@@ -32,8 +42,8 @@ export class EnvironmentDetector {
    * 检测是否运行在Electron环境 (增强版)
    */
   static isElectron(): boolean {
-    // 如果是Wails环境，不是Electron
-    if (this.isWails()) {
+    // Tauri/Wails 环境不是 Electron
+    if (this.isTauri() || this.isWails()) {
       return false
     }
 
@@ -71,15 +81,15 @@ export class EnvironmentDetector {
    * 检测是否运行在浏览器环境
    */
   static isBrowser(): boolean {
-    return !this.isElectron() && !this.isWails() && typeof window !== 'undefined'
+    return !this.isTauri() && !this.isElectron() && !this.isWails() && typeof window !== 'undefined'
   }
 
   /**
    * 检测是否运行在Vue3开发环境（支持直接IPC连接）
    */
   static isVue3Development(): boolean {
-    // 确保不是Electron环境且不是Wails环境，且满足Vue3开发条件
-    if (this.isElectron() || this.isWails()) {
+    // 确保不是 Tauri/Electron/Wails 环境，且满足 Vue3 开发条件
+    if (this.isTauri() || this.isElectron() || this.isWails()) {
       return false
     }
     
@@ -108,6 +118,10 @@ export class EnvironmentDetector {
    * 检测IPC APIs是否可用
    */
   static isIPCAvailable(): boolean {
+    if (this.isTauri()) {
+      return true
+    }
+
     // Wails环境：检查window.go是否可用
     if (this.isWails()) {
       return !!(
@@ -136,8 +150,10 @@ export class EnvironmentDetector {
   /**
    * 获取当前环境类型
    */
-  static getEnvironment(): 'wails' | 'electron' | 'browser' | 'vue3-dev' | 'unknown' {
-    if (this.isWails()) {
+  static getEnvironment(): 'tauri' | 'wails' | 'electron' | 'browser' | 'vue3-dev' | 'unknown' {
+    if (this.isTauri()) {
+      return 'tauri'
+    } else if (this.isWails()) {
       return 'wails'
     } else if (this.isElectron()) {
       return 'electron'
@@ -155,6 +171,7 @@ export class EnvironmentDetector {
    */
   static getEnvironmentInfo(): {
     environment: string
+    isTauri: boolean
     isWails: boolean
     isElectron: boolean
     isBrowser: boolean
@@ -164,6 +181,7 @@ export class EnvironmentDetector {
     nodeVersion?: string
   } {
     const environment = this.getEnvironment()
+    const isTauri = this.isTauri()
     const isWails = this.isWails()
     const isElectron = this.isElectron()
     const isBrowser = this.isBrowser()
@@ -171,6 +189,7 @@ export class EnvironmentDetector {
 
     const info: any = {
       environment,
+      isTauri,
       isWails,
       isElectron,
       isBrowser,
@@ -224,6 +243,10 @@ export class EnvironmentDetector {
   static getAvailableCommunicationMethods(): string[] {
     const methods: string[] = []
 
+    if (this.isTauri()) {
+      methods.push('tauri')
+    }
+
     // 只支持IPC通信方式
     if (this.isElectron() && this.isIPCAvailable()) {
       methods.push('electron-ipc')
@@ -248,7 +271,7 @@ export class EnvironmentDetector {
     const environment = this.getEnvironment()
     
     if (environment === 'browser') {
-      throw new Error('普通浏览器环境不支持IPC通信！请使用Wails、Vue3开发环境(localhost:5173)或Electron环境。')
+      throw new Error('普通浏览器环境不支持 IPC 通信！请使用 Tauri 桌面应用。')
     }
     
     if (environment === 'unknown') {
@@ -265,6 +288,7 @@ export class EnvironmentDetector {
    */
   static getIPCDiagnostics(): {
     environment: string
+    isTauri: boolean
     isWails: boolean
     isElectron: boolean
     isVue3Dev: boolean
@@ -276,6 +300,7 @@ export class EnvironmentDetector {
     errors: string[]
   } {
     const environment = this.getEnvironment()
+    const isTauri = this.isTauri()
     const isWails = this.isWails()
     const isElectron = this.isElectron()
     const isVue3Dev = this.isVue3Development()
@@ -307,6 +332,7 @@ export class EnvironmentDetector {
     
     return {
       environment,
+      isTauri,
       isWails,
       isElectron,
       isVue3Dev,

@@ -59,7 +59,7 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { BrowserOpenURL } from '@wails/runtime'
+import { tauriApi } from '../../services/api/tauriApi'
 import { apiService } from '../../services/api/ipcApiService'
 import { toast } from '../../composables/useToast'
 import GToast from '../ui/feedback/GToast.vue'
@@ -96,7 +96,7 @@ async function loadCertInfo() {
 }
 
 function downloadCert() {
-  BrowserOpenURL('http://goditing/')
+  void tauriApi.openUrl('http://goditing/')
 }
 
 function installCert() {

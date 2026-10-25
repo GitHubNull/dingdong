@@ -3,8 +3,9 @@ import vue from '@vitejs/plugin-vue'
 import { resolve } from 'path'
 
 export default defineConfig({
-  base: './', // 使用相对路径确保Wails能正确加载资源
+  base: './', // Tauri 使用相对路径加载内嵌资源
   plugins: [vue()],
+  clearScreen: false,
   resolve: {
     alias: {
       '@': resolve(__dirname, 'src'),
@@ -12,8 +13,9 @@ export default defineConfig({
     }
   },
   server: {
-    port: 5173
-    // Wails 不需要代理配置
+    host: 'localhost',
+    port: 1420,
+    strictPort: true
   },
   build: {
     outDir: 'dist',

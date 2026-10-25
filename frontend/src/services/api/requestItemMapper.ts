@@ -1,0 +1,69 @@
+import type { RequestItem } from '../api'
+import { decodeResponseBody } from '../../utils/encoding'
+
+function parseHeaders(headers: any): Record<string, string> {
+  if (!headers) return {}
+  if (typeof headers === 'string') {
+    try {
+      return JSON.parse(headers)
+    } catch {
+      return {}
+    }
+  }
+  if (typeof headers === 'object') {
+    return headers
+  }
+  return {}
+}
+
+function headerValue(headers: Record<string, string>, name: string): string {
+  const entry = Object.entries(headers).find(([key]) => key.toLowerCase() === name)
+  return entry ? entry[1] : ''
+}
+
+export function convertToRequestItem(req: any): RequestItem {
+  const base = req?.request ?? req ?? {}
+  const response = req?.response ?? null
+  const requestHeaders = parseHeaders(base.headers)
+  const responseHeaders = parseHeaders(response?.headers ?? req?.response_headers)
+
+  const statusCode = response?.status_code ?? base.status_code ?? req?.status_code ?? req?.statusCode ?? 0
+  const responseLength = response?.size ?? base.response_length ?? req?.response_length ?? req?.response_size ?? req?.size ?? 0
+  const duration = response?.duration ?? req?.duration ?? 0
+  const contentType = response?.content_type || base.content_type || 'unknown'
+  const timestampSource = base.timestamp || base.created_at || req?.timestamp || req?.created_at
+
+  const requestContentType = base.content_type || headerValue(requestHeaders, 'content-type')
+  const responseContentType = response?.content_type || headerValue(responseHeaders, 'content-type') || contentType
+  const requestBody = base.body ? decodeResponseBody(String(base.body), requestContentType) : ''
+  const responseBodyRaw = response?.body ?? req?.response_body ?? ''
+  const responseBody = responseBodyRaw
+    ? decodeResponseBody(String(responseBodyRaw), responseContentType)
+    : ''
+
+  return {
+    id: String(base.id ?? ''),
+    sequence_number: base.sequence_number ?? 0,
+    dataSequence: base.data_sequence ?? base.display_index ?? base.sequence_number ?? 0,
+    method: base.method || 'GET',
+    host: base.host || '',
+    targetPort: base.port || 80,
+    url: base.url || base.path || '',
+    path: base.path || base.url || '',
+    statusCode,
+    dateTime: new Date(timestampSource || Date.now()),
+    responseLength,
+    contentType,
+    hasParams: (base.url || base.path || '').includes('?'),
+    isModified: base.is_modified || false,
+    isTLS: base.is_tls || base.url?.startsWith('https://') || false,
+    timestamp: new Date(timestampSource || Date.now()),
+    duration,
+    headers: requestHeaders,
+    responseHeaders,
+    requestBody,
+    responseBody,
+    color: base.color || '',
+    note: base.note || '',
+  }
+}

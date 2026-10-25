@@ -141,26 +141,10 @@ export function htmlDecode(str: string): string {
  */
 export function decodeResponseBody(base64Data: string, contentType: string = ''): string {
   if (!base64Data) return ''
-  
-  // 首先检查数据是否真的是base64编码
+
   const isValidBase64 = /^[A-Za-z0-9+/]*={0,2}$/.test(base64Data.trim())
-  
-  // 添加调试信息
-  console.log('decodeResponseBody - 输入数据:', {
-    contentType,
-    dataType: typeof base64Data,
-    dataLength: base64Data.length,
-    isValidBase64,
-    preview: base64Data.substring(0, 100)
-  })
-  
-  // 如果数据不是有效的base64格式，直接返回
-  if (!isValidBase64) {
-    console.log('decodeResponseBody - 非base64数据，直接返回')
-    return base64Data
-  }
-  
-  // 检查是否为二进制内容类型
+  if (!isValidBase64) return base64Data
+
   const binaryTypes = [
     'image/',
     'video/',
@@ -176,8 +160,7 @@ export function decodeResponseBody(base64Data: string, contentType: string = '')
     'application/x-msdownload',
     'application/x-shockwave-flash'
   ]
-  
-  // 检查是否为文本内容类型
+
   const textTypes = [
     'text/',
     'application/json',
@@ -190,43 +173,28 @@ export function decodeResponseBody(base64Data: string, contentType: string = '')
     'application/atom+xml',
     'application/xhtml+xml'
   ]
-  
+
   const contentTypeLower = contentType.toLowerCase()
   const isBinary = binaryTypes.some(type => contentTypeLower.includes(type))
   const isText = textTypes.some(type => contentTypeLower.includes(type))
-  
-  if (isBinary) {
-    // 对于二进制数据，保持原始base64编码
-    console.log('decodeResponseBody - 检测到二进制数据，保持原始编码', { contentType, isBinary: true })
-    return base64Data
-  } else if (isText || !contentType) {
-    // 对于文本数据或无Content-Type，尝试解码为UTF-8字符串
-    console.log('decodeResponseBody - 检测到文本数据，解码为UTF-8')
+
+  if (isBinary) return base64Data
+
+  if (isText || !contentType) {
     try {
       const decoded = base64DecodeUTF8(base64Data)
-      // 检查解码结果是否包含太多不可打印字符，如果是，可能是二进制数据
       const printableChars = decoded.replace(/[^\x20-\x7E]/g, '').length
-      const printableRatio = printableChars / decoded.length
-      
-      if (printableRatio < 0.7 && decoded.length > 100) {
-        // 如果可打印字符比例太低，可能是二进制数据，返回原始base64
-        console.log('decodeResponseBody - 解码后可打印字符比例过低，返回原始base64')
-        return base64Data
-      }
-      
+      const printableRatio = decoded.length > 0 ? printableChars / decoded.length : 1
+      if (printableRatio < 0.7 && decoded.length > 100) return base64Data
       return decoded
-    } catch (error) {
-      console.warn('decodeResponseBody - 解码失败，返回原始数据:', error)
+    } catch {
       return base64Data
     }
-  } else {
-    // 未知类型，默认尝试解码
-    console.log('decodeResponseBody - 未知类型，尝试解码')
-    try {
-      return base64DecodeUTF8(base64Data)
-    } catch (error) {
-      console.warn('decodeResponseBody - 解码失败，返回原始数据:', error)
-      return base64Data
-    }
+  }
+
+  try {
+    return base64DecodeUTF8(base64Data)
+  } catch {
+    return base64Data
   }
 }

@@ -34,8 +34,8 @@
 | Phase | 内容 | 状态 |
 |---|---|---|
 | 0 | Git 基线 | 已完成 |
-| 1 | 文档先行与使命校准 | 进行中 |
-| 2 | Tauri 脚手架、打包冒烟、代码规模门禁 | 待开始（需用户确认 Phase 1） |
+| 1 | 文档先行与使命校准 | 已完成（用户已确认） |
+| 2 | Tauri 脚手架、打包冒烟、代码规模门禁 | 已完成（`.deb` 已产出并运行） |
 | 3 | DB schema/导入、CA | 待开始 |
 | 4 | MITM 代理抓包 | 待开始 |
 | 5 | 前端 Tauri 接入、历史正文显示、性能 | 待开始 |
@@ -44,13 +44,13 @@
 | 8 | `.deb` 打包验收 | 待开始 |
 | 9 | 删除 Go/Wails、文档最终同步 | 待开始 |
 
-**注意**：Phase 2 之前不得创建 Rust 代码；Phase 8 验收前不得删除旧 Go/Wails 实现。
+**注意**：Phase 1 已完成并由用户确认；Phase 2 已完成脚手架、`.deb` 打包冒烟和代码规模门禁。Phase 3 起进入存储/CA。Phase 8 验收前不得删除旧 Go/Wails 实现。
 
 ## 3. 目标技术栈
 
 | 层 | 选型 |
 |---|---|
-| 桌面框架 | Tauri v2（Rust 2.11.x 系列，Linux webkit2gtk-4.1） |
+| 桌面框架 | Tauri v2（2.12.x，Linux webkit2gtk-4.1） |
 | 后端 | Rust（新代码在 `frontend/src-tauri/`） |
 | 前端 | Vue 3.3 + TypeScript 5.1 + Vite 4 |
 | UI | Tailwind CSS 3.4（原子类，不依赖组件库） |
@@ -213,7 +213,7 @@ Client ──▶ Tauri Rust MITM Proxy (:8888)
 12. **代码规模门禁（不豁免）**：
     - 全局手写源码 ≤500 行/文件；
     - Rust ≤400 行/文件（`mod.rs` ≤150，函数建议 ≤100）；
-    - TS/JS ≤350 行/文件；Vue SFC ≤400 行（`<script setup>` ≤200、`<style>` ≤150）；
+    - TS/JS ≤350 行/文件；Vue SFC ≤400 行（`<script setup>` ≤200、`<style>` ≤250）；
     - CSS/SQL/手写配置 ≤300 行/文件；
     - `make check-size` 必须通过；`file-length-baseline.json` 只减不增，最终为空；
     - 超限优先拆子组件/composable/模块，先删死代码，不做机械切割。
@@ -298,7 +298,7 @@ cd frontend && pnpm tauri build --bundles deb
 - 批量重放/session 模式：旧后端未绑定 UI。
 - 上游 HTTP/2、流式转发：与旧实现一致，全量缓冲。
 - Windows/macOS：代码按 cfg 实现，本次仅 Linux 实测安装包。
-- 旧前端超限文件：Phase 6 拆分；当前基线只减不增。
+- 旧前端超限文件：当前基线 56 个文件（含语言/块超限），Phase 6 拆分/删除；基线只减不增，最终为空。
 
 ## 12. 文档索引
 

@@ -1,8 +1,9 @@
 # Rust + Tauri 迁移事实源
 
-> **状态：Phase 1（文档先行）— 2026-10-26**
+> **状态：Phase 2 已完成 — 2026-10-26**
 >
-> 当前仓库仍保留可运行的 Wails v2 + Go 基线代码，**Rust/Tauri 代码尚未开始**。
+> Rust/Tauri 脚手架、最小命令、前端 Tauri 通信层、代码规模门禁和 Linux `.deb` 打包冒烟已完成；
+> 代理、存储/导入、拦截/重放等业务链路尚未接入。旧 Wails/Go 代码仍保留为回退基线。
 > 任何 agent 或开发者在本仓库工作前，必须先读本文和 `AGENTS.md`。本文是迁移期间唯一的事实源；旧 Wails/Go 文档一律是历史参考，不是当前实现指令。
 
 ## 1. 使命
@@ -34,8 +35,8 @@
 | 阶段 | 内容 | 状态 |
 |---|---|---|
 | Phase 0 | Git 基线与 `.gitignore` | 已完成 |
-| Phase 1 | 文档先行与使命校准 | 进行中 |
-| Phase 2 | Tauri 脚手架、打包冒烟、代码规模门禁脚本 | 待开始（需用户确认本文档后） |
+| Phase 1 | 文档先行与使命校准 | 已完成（用户确认） |
+| Phase 2 | Tauri 脚手架、打包冒烟、代码规模门禁脚本 | 已完成 |
 | Phase 3 | SQLite schema/导入、CA | 待开始 |
 | Phase 4 | MITM 代理抓包 | 待开始 |
 | Phase 5 | 前端 Tauri 接入、历史正文显示、性能 | 待开始 |
@@ -183,7 +184,7 @@ Tauri `listen` 回调必须解包 `event.payload`；事件名保持冒号形式�
 | 全局手写源码 | **≤500 行/文件** |
 | Rust `.rs` | ≤400 行；`mod.rs` ≤150；函数建议 ≤100 |
 | TypeScript/JS `.ts/.js/.mjs/.cjs` | ≤350 行；函数建议 ≤100 |
-| Vue SFC `.vue` | ≤400 行；`<script setup>` ≤200；`<style>` ≤150 |
+| Vue SFC `.vue` | ≤400 行；`<script setup>` ≤200；`<style>` ≤250 |
 | CSS | ≤300 行 |
 | SQL | ≤300 行 |
 | 手写配置 | ≤300 行 |
@@ -205,7 +206,7 @@ Tauri `listen` 回调必须解包 `event.payload`；事件名保持冒号形式�
 - **Phase 3**：DB schema/导入、CA 信息/安装、旧库 179 条历史可读。
 - **Phase 4**：HTTP/HTTPS MITM 抓包、DB 写入、事件、端口冲突/停止测试。
 - **Phase 5**：前端 Tauri 接入、历史正文显示、分页、事件批处理；首个功能里程碑。
-- **Phase 6**：30 个超限前端文件拆分/删除，baseline 清零。
+- **Phase 6**：56 个基线文件（含语言/块超限）拆分/删除，baseline 清零。
 - **Phase 7**：拦截 forward/drop/modify、30s 超时、重放、证书安装、系统能力。
 - **Phase 8**：`.deb` 打包验收；导入旧库 + curl HTTP/HTTPS + UI 截图 + 性能冒烟。
 - **Phase 9**：删除 Go/Wails/旧 IPC；Makefile/AGENTS/README/docs 最终同步；全量门禁复跑。

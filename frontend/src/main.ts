@@ -2,6 +2,7 @@ import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import router from './router'
 import App from './App.vue'
+import { tauriApi } from './services/api/tauriApi'
 
 // Import Tailwind CSS - 修复样式问题
 import './assets/styles/tailwind.css'
@@ -25,7 +26,9 @@ window.addEventListener('unhandledrejection', function(event) {
   console.error('❌ Unhandled Promise Rejection:', event.reason)
 })
 
-// 直接挂载 Vue 应用（Wails 中 DOM 已就绪）
+// 先注册 Tauri 事件监听，再挂载 Vue 应用
+void tauriApi.initialize()
+
 try {
   const app = createApp(App)
   console.log('🔧 Vue app created')

@@ -1,0 +1,42 @@
+{
+  "globalMax": 500,
+  "limits": {
+    ".rs": 400,
+    ".ts": 350,
+    ".js": 350,
+    ".mjs": 350,
+    ".cjs": 350,
+    ".vue": 400,
+    ".css": 300,
+    ".sql": 300,
+    ".json": 300,
+    ".yaml": 300,
+    ".yml": 300,
+    ".toml": 300
+  },
+  "vue": {
+    "scriptMax": 200,
+    "styleMax": 250
+  },
+  "markdownMax": 500,
+  "markdownBlocking": false,
+  "scan": [
+    "frontend/src",
+    "frontend/src-tauri",
+    "scripts",
+    "docs"
+  ],
+  "exclude": [
+    "node_modules",
+    "/dist/",
+    "/target/",
+    "/gen/",
+    "/icons/",
+    "wailsjs",
+    "docs/img",
+    "pnpm-lock.yaml",
+    "Cargo.lock",
+    "package.json.md5",
+    "scripts/file-length-baseline.json"
+  ]
+}

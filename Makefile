@@ -1,57 +1,60 @@
-.PHONY: help dev build test clean install lint type-check
+.PHONY: help dev dev-frontend build test clean install lint fmt type-check check-size verify
 
 # Default target
 help:
 	@echo "Available commands:"
-	@echo "  make dev         - Start Wails development mode (hot reload)"
-	@echo "  make dev-frontend - Start frontend dev server only (no Go backend)"
-	@echo "  make build       - Build production app (wails build)"
-	@echo "  make test        - Run all tests"
-	@echo "  make clean       - Clean build artifacts"
-	@echo "  make install     - Install dependencies"
-	@echo "  make lint        - Run linters"
-	@echo "  make type-check  - Run TypeScript type checks"
+	@echo "  make dev          - Start Tauri development mode"
+	@echo "  make dev-frontend - Start frontend dev server only"
+	@echo "  make build        - Build Linux .deb with Tauri"
+	@echo "  make test         - Run Rust and frontend tests"
+	@echo "  make clean        - Clean build artifacts"
+	@echo "  make install      - Install dependencies"
+	@echo "  make lint         - Run cargo fmt/clippy + eslint"
+	@echo "  make fmt          - Format Rust code"
+	@echo "  make type-check   - Run TypeScript type checks"
+	@echo "  make check-size   - Enforce source file size limits"
+	@echo "  make verify       - Run all gates"
 
-# Install dependencies
 install:
 	@echo "Installing dependencies..."
-	go mod download
 	cd frontend && pnpm install
+	cd frontend/src-tauri && cargo fetch
 
-# Development - Wails hot reload
 dev:
-	@echo "Starting Wails development mode (hot reload)..."
-	wails dev
+	@echo "Starting Tauri development mode..."
+	cd frontend && pnpm tauri dev
 
-# Frontend-only dev server (no Go backend)
 dev-frontend:
 	@echo "Starting frontend dev server only..."
 	cd frontend && pnpm run dev
 
-# Build production app (must use wails build)
 build:
-	@echo "Building production app with Wails..."
-	wails build
+	@echo "Building Tauri Linux package..."
+	cd frontend && pnpm tauri build --bundles deb
 
-# Run tests
 test:
 	@echo "Running tests..."
-	go test ./...
-	cd frontend && pnpm run test
+	cd frontend/src-tauri && cargo test
+	cd frontend && pnpm exec vitest run --passWithNoTests
 
-# Clean build artifacts
 clean:
 	@echo "Cleaning build artifacts..."
-	rm -rf build/bin/
-	rm -rf frontend/dist/
+	rm -rf frontend/src-tauri/target frontend/dist
 
-# Lint code
 lint:
 	@echo "Running linters..."
-	go fmt ./... && go vet ./...
+	cd frontend/src-tauri && cargo fmt --check && cargo clippy -- -D warnings
 	cd frontend && pnpm run lint
 
-# Type check
+fmt:
+	cd frontend/src-tauri && cargo fmt
+
 type-check:
 	@echo "Running type checks..."
 	cd frontend && pnpm run type-check
+
+check-size:
+	node scripts/check-file-length.mjs
+
+verify: type-check lint check-size test
+	@echo "All gates passed."

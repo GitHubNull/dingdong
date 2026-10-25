@@ -3,6 +3,7 @@ import { EnvironmentDetector } from './environmentDetector'
 import { ElectronIPCAdapter } from './electronIPCAdapter'
 import { Vue3IPCAdapter } from './vue3IPCAdapter'
 import { WailsAdapter } from './wailsAdapter'
+import { TauriAdapter } from './tauriAdapter'
 import { logger } from '../../utils/logger'
 
 /**
@@ -45,6 +46,11 @@ export class CommunicationFactory {
 
     try {
       switch (environment) {
+        case 'tauri':
+          logger.info('Creating Tauri adapter')
+          this.instance = new TauriAdapter()
+          break
+
         case 'wails':
           // Wails环境：使用Wails运行时API
           if (!diagnostics.wailsAPIs) {
@@ -98,7 +104,7 @@ export class CommunicationFactory {
 
         default: {
           // 未知/不支持的环境
-          const unknownError = new Error(`不支持的环境: ${environment}. 仅支持: wails, electron, vue3-dev`)
+          const unknownError = new Error(`不支持的环境: ${environment}. 仅支持: tauri, wails, electron, vue3-dev`)
           logger.fatal('Unsupported environment', {
             environment,
             error: unknownError.message,

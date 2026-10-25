@@ -1,6 +1,6 @@
 // Wails API 服务 - 使用 Wails 运行时与 Go 后端通信
 import type { HttpTransaction } from './api/types'
-import { wailsApi } from './wailsApi'
+import { tauriApi as wailsApi } from './api/tauriApi'
 import { logger } from '../utils/logger'
 
 export interface RequestItem {

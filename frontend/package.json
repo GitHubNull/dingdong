@@ -11,10 +11,12 @@
     "test": "vitest",
     "test:ui": "vitest --ui",
     "lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts --fix --ignore-path .gitignore",
-    "type-check": "vue-tsc --noEmit"
+    "type-check": "vue-tsc --noEmit",
+    "tauri": "tauri"
   },
   "dependencies": {
     "@remixicon/vue": "^4.6.0",
+    "@tauri-apps/api": "^2.12.2",
     "@types/pako": "^2.0.3",
     "@vueuse/core": "^13.4.0",
     "pako": "^2.1.0",
@@ -27,6 +29,7 @@
   "devDependencies": {
     "@stagewise-plugins/vue": "^0.5.0",
     "@stagewise/toolbar-vue": "^0.5.0",
+    "@tauri-apps/cli": "^2.12.1",
     "@tailwindcss/typography": "^0.5.16",
     "@types/node": "^20.5.0",
     "@typescript-eslint/eslint-plugin": "^6.4.0",
