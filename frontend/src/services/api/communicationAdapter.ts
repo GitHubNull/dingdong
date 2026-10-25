@@ -1,4 +1,4 @@
-import type { RequestItem } from '../api'
+import type { RequestItem } from './apiTypes'
 
 /**
  * 通信适配器接口 - 统一不同环境下的通信方式

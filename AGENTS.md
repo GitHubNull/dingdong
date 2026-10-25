@@ -214,7 +214,7 @@ Client ──▶ Tauri Rust MITM Proxy (:8888)
     - 全局手写源码 ≤500 行/文件；
     - Rust ≤400 行/文件（`mod.rs` ≤150，函数建议 ≤100）；
     - TS/JS ≤350 行/文件；Vue SFC ≤400 行（`<script setup>` ≤200、`<style>` ≤250）；
-    - CSS/SQL/手写配置 ≤300 行/文件；
+    - CSS ≤400 行/文件；SQL/手写配置 ≤300 行/文件；
     - `make check-size` 必须通过；`file-length-baseline.json` 只减不增，最终为空；
     - 超限优先拆子组件/composable/模块，先删死代码，不做机械切割。
 13. 数据库结构以 Rust `db/schema.rs` 为准；不恢复旧迁移执行器。

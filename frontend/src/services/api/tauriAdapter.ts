@@ -1,5 +1,5 @@
 import type { CommunicationAdapter } from './communicationAdapter'
-import type { RequestItem } from '../api'
+import type { RequestItem } from './apiTypes'
 import { tauriApi } from './tauriApi'
 import { logger } from '../../utils/logger'
 

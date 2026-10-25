@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
-import type { RequestItem } from '../api'
+import type { RequestItem } from './apiTypes'
 import { convertToRequestItem } from './requestItemMapper'
 
 type EventCallback = (data: any) => void

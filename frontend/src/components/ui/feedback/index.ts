@@ -19,7 +19,6 @@ export { default as GDropdownItem } from './GDropdownItem.vue'
 // 反馈提示组件
 export { default as GAlert } from './GAlert.vue'
 export { default as GMessage } from './GMessage.vue'
-export { default as GNotification } from './GNotification.vue'
 
 // 加载和确认组件
 export { default as GLoading } from './GLoading.vue'

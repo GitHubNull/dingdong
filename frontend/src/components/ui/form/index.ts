@@ -19,15 +19,6 @@ export { default as GNumberInput } from '../basic/GNumberInput.vue'
 export { default as GSearchInput } from './GSearchInput.vue'
 export { default as GCodeEditor } from './GCodeEditor.vue'
 
-// 选择器控件
-export { default as GSlider } from './GSlider.vue'
-export { default as GColorPicker } from './GColorPicker.vue'
-export { default as GDatePicker } from './GDatePicker.vue'
-export { default as GTimePicker } from './GTimePicker.vue'
-
-// 文件上传控件
-export { default as GFileUpload } from './GFileUpload.vue'
-
 // 导出相关类型
 export type { 
   FormRule, 

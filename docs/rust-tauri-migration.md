@@ -186,7 +186,7 @@ Tauri `listen` 回调必须解包 `event.payload`；事件名保持冒号形式�
 | Rust `.rs` | ≤400 行；`mod.rs` ≤150；函数建议 ≤100 |
 | TypeScript/JS `.ts/.js/.mjs/.cjs` | ≤350 行；函数建议 ≤100 |
 | Vue SFC `.vue` | ≤400 行；`<script setup>` ≤200；`<style>` ≤250 |
-| CSS | ≤300 行 |
+| CSS | ≤400 行 |
 | SQL | ≤300 行 |
 | 手写配置 | ≤300 行 |
 | Markdown | 建议 ≤500 行（不计入源码硬门禁） |

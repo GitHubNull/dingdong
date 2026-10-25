@@ -15,11 +15,8 @@ export { default as GAccordion } from './GAccordion.vue'
 export { default as GToolbar } from './GToolbar.vue'
 export { default as GStatusBar } from './GStatusBar.vue'
 
-// 数据表格和列表组件
+// 数据表格
 export { default as GTable } from './GTable.vue'
-export { default as GList } from './GList.vue'
-export { default as GTree } from './GTree.vue'
-export { default as GDescriptions } from './GDescriptions.vue'
 
 // 状态展示组件
 export { default as GBadge } from './GBadge.vue'
@@ -29,9 +26,6 @@ export { default as GAvatar } from './GAvatar.vue'
 // 占位和空状态组件
 export { default as GEmpty } from './GEmpty.vue'
 export { default as GSkeleton } from './GSkeleton.vue'
-
-// 内部组件（通常不直接导出，但为了完整性）
-export { default as GTreeNode } from './GTreeNode.vue'
 
 // 导出相关类型
 export type { 

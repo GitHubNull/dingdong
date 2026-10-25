@@ -1,4 +1,4 @@
-import type { RequestItem } from '../api'
+import type { RequestItem } from './apiTypes'
 import { decodeResponseBody } from '../../utils/encoding'
 
 function parseHeaders(headers: any): Record<string, string> {
