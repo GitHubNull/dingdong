@@ -1,7 +1,22 @@
 #![allow(dead_code)]
 
+use std::sync::Arc;
+
+use serde_json::Value;
+use tauri::{AppHandle, Emitter};
+
 pub const REQUEST_CAPTURED: &str = "request:captured";
 pub const RESPONSE_CAPTURED: &str = "response:captured";
 pub const PROXY_STATUS_CHANGED: &str = "proxy:statusChanged";
 pub const INTERCEPT_STATUS_CHANGED: &str = "intercept:statusChanged";
 pub const INTERCEPT_QUEUE_UPDATED: &str = "intercept:queueUpdated";
+
+pub type EventSink = Arc<dyn Fn(&'static str, Value) + Send + Sync>;
+
+pub fn app_event_sink(app: AppHandle) -> EventSink {
+    Arc::new(move |event, payload| {
+        if let Err(error) = app.emit(event, payload) {
+            tracing::warn!(%error, event, "failed to emit tauri event");
+        }
+    })
+}

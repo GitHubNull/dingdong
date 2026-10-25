@@ -5,13 +5,12 @@ use http_body_util::BodyExt;
 use hudsucker::hyper::header;
 use hudsucker::hyper::{Method, Request, Response, StatusCode};
 use hudsucker::{Body, HttpContext, HttpHandler, RequestOrResponse};
-use tauri::{AppHandle, Emitter};
 use tracing::warn;
 
 use crate::cert::CertManager;
 use crate::db::{Db, RequestInsert, ResponseInsert};
 use crate::dto::{RequestDto, ResponseDto};
-use crate::events;
+use crate::events::{self, EventSink};
 use crate::intercept::{InterceptAction, InterceptState, ModifiedResponse};
 use crate::utils::http_decode::header_value;
 
@@ -23,7 +22,7 @@ use super::skip;
 
 pub struct CaptureState {
     pub db: Db,
-    pub app: AppHandle,
+    pub emit: EventSink,
     pub cert: Arc<CertManager>,
     pub intercept: Arc<InterceptState>,
     pub proxy_port: u16,
@@ -217,8 +216,8 @@ impl HttpHandler for CaptureHandler {
         match self.state.db.insert_request(data.clone()).await {
             Ok((request_id, sequence)) => {
                 let dto: RequestDto = request_dto(&data, request_id, sequence);
-                if let Err(error) = self.state.app.emit(events::REQUEST_CAPTURED, dto) {
-                    warn!(%error, "failed to emit request:captured");
+                if let Ok(payload) = serde_json::to_value(&dto) {
+                    (self.state.emit)(events::REQUEST_CAPTURED, payload);
                 }
                 self.pending = Some(Pending {
                     request_id,
@@ -281,7 +280,7 @@ impl HttpHandler for CaptureHandler {
         };
 
         let db = self.state.db.clone();
-        let app = self.state.app.clone();
+        let emit = Arc::clone(&self.state.emit);
         tokio::spawn(async move {
             match db.insert_response(data).await {
                 Ok(response_id) => {
@@ -299,8 +298,8 @@ impl HttpHandler for CaptureHandler {
                         created_at: timestamp.clone(),
                         updated_at: timestamp,
                     };
-                    if let Err(error) = app.emit(events::RESPONSE_CAPTURED, dto) {
-                        warn!(%error, "failed to emit response:captured");
+                    if let Ok(payload) = serde_json::to_value(&dto) {
+                        emit(events::RESPONSE_CAPTURED, payload);
                     }
                 }
                 Err(error) => warn!(%error, "failed to persist proxied response"),

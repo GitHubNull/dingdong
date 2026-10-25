@@ -1,0 +1,118 @@
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use base64::engine::general_purpose::STANDARD;
+use base64::Engine;
+use hudsucker::Proxy;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpListener;
+
+use crate::cert::CertManager;
+use crate::db::Db;
+use crate::intercept::InterceptState;
+
+use super::CaAuthority;
+use crate::proxy::handler::{CaptureHandler, CaptureState};
+
+#[tokio::test]
+async fn captures_http_request_and_response_into_database() {
+    let temp = tempfile::tempdir().unwrap();
+    let db = Db::new(temp.path().join("data").join("goditing.db")).unwrap();
+    let cert = Arc::new(CertManager::load_or_create(&temp.path().join("certs")).unwrap());
+    let authority = CaAuthority::new(cert.ca_pem(), cert.key_pem()).unwrap();
+
+    let origin = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+    let origin_port = origin.local_addr().unwrap().port();
+    let origin_task = tokio::spawn(async move {
+        let (mut socket, _) = origin.accept().await.unwrap();
+        let mut buffer = [0u8; 4096];
+        let _ = socket.read(&mut buffer).await;
+        socket
+            .write_all(
+                b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 9\r\nConnection: close\r\n\r\nproxy-e2e",
+            )
+            .await
+            .unwrap();
+    });
+
+    let events = Arc::new(Mutex::new(Vec::<String>::new()));
+    let recorded = Arc::clone(&events);
+    let emit = Arc::new(move |event: &'static str, _payload: serde_json::Value| {
+        recorded.lock().unwrap().push(event.to_string());
+    });
+
+    let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+    let proxy_port = listener.local_addr().unwrap().port();
+    let state = Arc::new(CaptureState {
+        db: db.clone(),
+        emit,
+        cert: Arc::clone(&cert),
+        intercept: Arc::new(InterceptState::without_events()),
+        proxy_port,
+    });
+    let (shutdown_tx, shutdown_rx) = tokio::sync::oneshot::channel();
+    let provider = hudsucker::rustls::crypto::ring::default_provider();
+    let proxy = Proxy::builder()
+        .with_listener(listener)
+        .with_ca(authority)
+        .with_rustls_connector(provider)
+        .with_http_handler(CaptureHandler::new(state))
+        .with_graceful_shutdown(async move {
+            let _ = shutdown_rx.await;
+        })
+        .build()
+        .unwrap();
+    let proxy_task = tokio::spawn(async move {
+        let _ = proxy.start().await;
+    });
+
+    let client = reqwest::Client::builder()
+        .no_proxy()
+        .proxy(reqwest::Proxy::http(format!("http://127.0.0.1:{proxy_port}")).unwrap())
+        .timeout(Duration::from_secs(10))
+        .build()
+        .unwrap();
+    let response = client
+        .get(format!("http://127.0.0.1:{origin_port}/e2e?x=1"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    assert_eq!(response.text().await.unwrap(), "proxy-e2e");
+    origin_task.await.unwrap();
+
+    let mut captured = None;
+    for _ in 0..100 {
+        let rows = db.get_requests(10, 0).await.unwrap();
+        if let Some(row) = rows.first() {
+            if let Some(detail) = db.get_request(row.id).await.unwrap() {
+                if detail.response.is_some() {
+                    captured = Some(detail);
+                    break;
+                }
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+
+    let detail = captured.expect("captured request with response");
+    assert_eq!(detail.request.method, "GET");
+    assert!(detail.request.url.contains("/e2e?x=1"));
+    assert_eq!(detail.request.host, "127.0.0.1");
+    assert_eq!(detail.request.path, "/e2e");
+    assert_eq!(detail.request.query, "x=1");
+    assert!(detail.request.body.is_empty());
+
+    let response = detail.response.unwrap();
+    assert_eq!(response.status_code, 200);
+    assert_eq!(response.content_type, "text/plain");
+    assert_eq!(STANDARD.decode(response.body).unwrap(), b"proxy-e2e");
+
+    let names = events.lock().unwrap().clone();
+    assert!(names.contains(&"request:captured".to_string()));
+    assert!(names.contains(&"response:captured".to_string()));
+
+    let _ = shutdown_tx.send(());
+    let _ = tokio::time::timeout(Duration::from_secs(3), proxy_task).await;
+    assert_eq!(db.request_count().await.unwrap(), 1);
+}

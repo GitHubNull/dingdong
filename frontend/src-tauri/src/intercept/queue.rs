@@ -49,6 +49,11 @@ impl InterceptState {
         }
     }
 
+    #[cfg(test)]
+    pub(crate) fn without_events() -> Self {
+        Self::with_emitter(Arc::new(|_, _| {}))
+    }
+
     pub fn is_enabled(&self) -> bool {
         self.enabled.load(Ordering::SeqCst)
     }

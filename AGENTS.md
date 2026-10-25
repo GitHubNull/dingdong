@@ -196,7 +196,7 @@ cd frontend && pnpm tauri build --bundles deb   # 涉及打包/后端改动时
 
 ## 10. 现状与已知缺口
 
-- Rust 测试 26 项：schema/导入、时间戳、列表不含 body、详情解压、CA 签发、代理 E2E、拦截队列、重放。
+- Rust 测试 27 项：schema/导入、时间戳、列表不含 body、详情解压、CA 签发、代理 HTTP E2E、拦截队列、重放。
 - 前端 vitest 无测试文件，`make test` 以 `--passWithNoTests` 通过。
 - 功能缺口：WebSocket 抓包、项目管理 CRUD、HAR/`.pproj` 导入导出、批量重放/session。
 - 上游仅 HTTP/1.1；请求/响应全量缓冲；Windows/macOS 证书安装未真机验证。

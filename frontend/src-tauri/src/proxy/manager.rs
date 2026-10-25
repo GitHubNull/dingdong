@@ -96,7 +96,7 @@ impl ProxyManager {
         let authority = CaAuthority::new(self.inner.cert.ca_pem(), self.inner.cert.key_pem())?;
         let handler = CaptureHandler::new(Arc::new(CaptureState {
             db: self.inner.db.clone(),
-            app: self.inner.app.clone(),
+            emit: events::app_event_sink(self.inner.app.clone()),
             cert: Arc::clone(&self.inner.cert),
             intercept: Arc::clone(&self.inner.intercept),
             proxy_port: actual_port,
@@ -176,3 +176,6 @@ impl ProxyManager {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;
