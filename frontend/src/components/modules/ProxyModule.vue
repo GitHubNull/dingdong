@@ -1,0 +1,122 @@
+<template>
+  <div class="proxy-module">
+    <!-- 代理模块标签页 -->
+    <GTabs
+      v-model="activeTab"
+      :tabs="proxyTabs"
+      @tab-change="handleTabChange"
+    >
+      <!-- 拦截标签页 -->
+      <div v-show="activeTab === 'intercept'" class="tab-content">
+        <InterceptPanel />
+      </div>
+
+      <!-- HTTP历史标签页 -->
+      <div v-show="activeTab === 'http-history'" class="tab-content">
+        <HttpHistoryPanel 
+          :selected-request="selectedRequest"
+          @request-select="onRequestSelect"
+          @send-to-repeater="handleSendToRepeater"
+        />
+      </div>
+
+      <!-- WebSocket历史标签页 -->
+      <div v-show="activeTab === 'websocket-history'" class="tab-content">
+        <WebSocketHistoryPanel />
+      </div>
+    </GTabs>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { RiHand, RiHistoryLine, RiArrowLeftRightLine } from '@remixicon/vue'
+import GTabs from '@/components/ui/navigation/GTabs.vue'
+import InterceptPanel from '@/components/panels/InterceptPanel.vue'
+import HttpHistoryPanel from '@/components/panels/HttpHistoryPanel.vue'
+import WebSocketHistoryPanel from '@/components/panels/WebSocketHistoryPanel.vue'
+import type { RequestItem } from '@/services/api'
+import { requestsStore } from '@/stores/requests'
+import { apiService } from '@/services/api'
+
+// 活动标签页
+const activeTab = ref('http-history')
+
+// 选中的请求
+const selectedRequest = ref<RequestItem | null>(null)
+
+// 标签页配置（icon 传 Ri 组件对象，GTabs 用 <component :is> 渲染）
+const proxyTabs = computed(() => [
+  { name: 'intercept', label: '拦截', icon: RiHand },
+  { name: 'http-history', label: 'HTTP历史', icon: RiHistoryLine },
+  { name: 'websocket-history', label: 'WebSocket历史', icon: RiArrowLeftRightLine }
+])
+
+// 标签页切换处理
+const handleTabChange = (tabName: string) => {
+  console.log('代理模块 - 切换标签页:', tabName)
+  activeTab.value = tabName
+}
+
+// 事件处理
+const onRequestSelect = async (request: RequestItem) => {
+  try {
+    // 详情走唯一链路：apiService → wailsAdapter → wailsApi（单次转换，含响应头/响应体/状态码）
+    const fullData = await apiService.getRequestDetail(request.id)
+
+    if (fullData) {
+      // 详情字段覆盖列表行，保证响应面板拿到完整数据
+      selectedRequest.value = { ...request, ...fullData }
+      console.log('代理模块 - 选中请求:', selectedRequest.value)
+    } else {
+      selectedRequest.value = request
+      console.log('代理模块 - 选中请求（fallback）:', request)
+    }
+  } catch (error) {
+    console.error('获取完整请求数据失败:', error)
+    selectedRequest.value = request
+  }
+}
+
+const handleSendToRepeater = (requests: RequestItem[]) => {
+  console.log('代理模块 - 发送到重放器:', requests)
+  emitSendToRepeater(requests)
+}
+
+// 定义emits
+const emit = defineEmits<{
+  'send-to-repeater': [requests: RequestItem[]]
+}>()
+
+const emitSendToRepeater = (requests: RequestItem[]) => {
+  emit('send-to-repeater', requests)
+}
+
+// 生命周期
+onMounted(async () => {
+  console.log('代理模块初始化')
+  
+  // 初始化IPC连接
+  try {
+    await requestsStore.initializeIPC()
+    console.log('代理模块 - IPC连接初始化完成')
+  } catch (error) {
+    console.error('代理模块 - IPC连接初始化失败:', error)
+  }
+})
+
+onUnmounted(() => {
+  console.log('代理模块销毁')
+  // 这里不需要断开IPC，因为其他模块可能还在使用
+})
+</script>
+
+<style scoped>
+.proxy-module {
+  @apply h-full w-full bg-gray-50;
+}
+
+.tab-content {
+  @apply h-full w-full;
+}
+</style>

@@ -1,0 +1,274 @@
+<template>
+  <div class="p-4 bg-white border border-gray-200 rounded-lg shadow-sm">
+    <!-- 基础搜索控制 -->
+    <div class="flex items-center gap-3 mb-4">
+      <GInput
+        v-model="localFilters.search"
+        :placeholder="config.searchPlaceholder || '搜索...'"
+        prefix-icon="search"
+        @input="emitChange"
+        class="flex-1 min-w-[200px]"
+      />
+      
+      <!-- HTTP方法过滤器 -->
+      <GSelect 
+        v-if="config.showMethodFilter"
+        v-model="localFilters.method" 
+        :options="methodOptions"
+        @change="emitChange"
+        class="min-w-[120px]"
+      />
+    </div>
+    
+    <!-- 高级过滤器 -->
+    <div v-if="config.showAdvancedFilters" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 mb-4">
+      <!-- 主机名过滤 -->
+      <GInput 
+        v-if="config.showHostFilter"
+        v-model="localFilters.host"
+        :placeholder="config.hostPlaceholder || '主机名...'"
+        @input="emitChange"
+        class="flex-1"
+      />
+      
+      <!-- 状态码过滤 -->
+      <GInput 
+        v-if="config.showStatusCodeFilter"
+        v-model="localFilters.statusCode"
+        :placeholder="config.statusCodePlaceholder || '状态码...'"
+        @input="emitChange"
+        class="flex-1"
+      />
+      
+      <!-- 成功/失败过滤 -->
+      <GSelect 
+        v-if="config.showSuccessFilter"
+        v-model="localFilters.success" 
+        :options="successOptions"
+        @change="emitChange"
+        class="flex-1"
+      />
+      
+      <!-- 时间范围过滤 -->
+      <GSelect 
+        v-if="config.showTimeRangeFilter"
+        v-model="localFilters.timeRange" 
+        :options="timeRangeOptions"
+        @change="emitChange"
+        class="flex-1"
+      />
+      
+      <!-- 内容类型过滤 -->
+      <GSelect 
+        v-if="config.showContentTypeFilter"
+        v-model="localFilters.contentType" 
+        :options="contentTypeOptions"
+        @change="emitChange"
+        class="flex-1"
+      />
+      
+      <!-- 请求大小过滤 -->
+      <div v-if="config.showSizeFilter" class="flex items-center gap-2 col-span-full">
+        <GNumberInput
+          :model-value="localFilters.minSize ?? undefined"
+          placeholder="最小"
+          @update:model-value="localFilters.minSize = $event ?? null"
+          @input="emitChange"
+          class="flex-1"
+        />
+        <span class="text-gray-500">-</span>
+        <GNumberInput
+          :model-value="localFilters.maxSize ?? undefined"
+          placeholder="最大"
+          @update:model-value="localFilters.maxSize = $event ?? null"
+          @input="emitChange"
+          class="flex-1"
+        />
+        <span class="text-gray-500 text-sm">KB</span>
+      </div>
+    </div>
+    
+    <!-- 快速过滤按钮 -->
+    <div v-if="config.showQuickFilters" class="flex flex-wrap gap-2 mb-4">
+      <GButton 
+        v-for="filter in config.quickFilters" 
+        :key="filter.key"
+        :variant="activeQuickFilter === filter.key ? 'primary' : 'secondary'"
+        size="sm"
+        @click="applyQuickFilter(filter)"
+      >
+        <component :is="resolveFilterIcon(filter.icon)" size="14" class="mr-1" />
+        {{ filter.label }}
+      </GButton>
+    </div>
+    
+    <!-- 清空过滤器 -->
+    <div v-if="hasActiveFilters" class="flex justify-end">
+      <GButton variant="secondary" size="sm" @click="clearFilters">
+        <RiFormatClear size="14" class="mr-1" />
+        清空过滤器
+      </GButton>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, reactive, computed, watch } from 'vue'
+import type { Component } from 'vue'
+import { RiSearchLine, RiFilterLine, RiImageLine, RiCodeLine, RiErrorWarningLine, RiFormatClear } from '@remixicon/vue'
+import GInput from '../ui/basic/GInput.vue'
+import GSelect from '../ui/basic/GSelect.vue'
+import GNumberInput from '../ui/basic/GNumberInput.vue'
+import GButton from '../ui/basic/GButton.vue'
+
+// 过滤器配置接口
+interface FilterConfig {
+  searchPlaceholder?: string
+  showMethodFilter?: boolean
+  showAdvancedFilters?: boolean
+  showHostFilter?: boolean
+  showStatusCodeFilter?: boolean
+  showSuccessFilter?: boolean
+  showTimeRangeFilter?: boolean
+  showContentTypeFilter?: boolean
+  showSizeFilter?: boolean
+  showQuickFilters?: boolean
+  hostPlaceholder?: string
+  statusCodePlaceholder?: string
+  quickFilters?: QuickFilter[]
+}
+
+interface QuickFilter {
+  key: string
+  label: string
+  icon: string
+  filters: Record<string, any>
+}
+
+// Props
+const props = withDefaults(defineProps<{
+  config: FilterConfig
+  modelValue?: Record<string, any>
+}>(), {
+  modelValue: () => ({})
+})
+
+// Emits
+const emit = defineEmits<{
+  'update:modelValue': [filters: Record<string, any>]
+  filterChange: [filters: Record<string, any>]
+}>()
+
+// 响应式数据
+const localFilters = reactive({
+  search: '',
+  method: '',
+  host: '',
+  statusCode: '',
+  success: '',
+  timeRange: '',
+  contentType: '',
+  minSize: null as number | null,
+  maxSize: null as number | null,
+  ...props.modelValue
+})
+
+const activeQuickFilter = ref<string | null>(null)
+
+// 快速过滤图标名映射（未知名称回退为通用过滤图标）
+const quickFilterIconMap: Record<string, Component> = {
+  search: RiSearchLine,
+  image: RiImageLine,
+  json: RiCodeLine,
+  code: RiCodeLine,
+  error: RiErrorWarningLine,
+  warning: RiErrorWarningLine
+}
+
+const resolveFilterIcon = (name: string): Component => {
+  const key = name.toLowerCase()
+  return quickFilterIconMap[key] ?? RiFilterLine
+}
+
+// 选项数组
+const methodOptions = [
+  { label: '所有方法', value: '' },
+  { label: 'GET', value: 'GET' },
+  { label: 'POST', value: 'POST' },
+  { label: 'PUT', value: 'PUT' },
+  { label: 'DELETE', value: 'DELETE' },
+  { label: 'PATCH', value: 'PATCH' },
+  { label: 'HEAD', value: 'HEAD' },
+  { label: 'OPTIONS', value: 'OPTIONS' }
+]
+
+const successOptions = [
+  { label: '成功/失败', value: '' },
+  { label: '成功', value: 'success' },
+  { label: '失败', value: 'failed' }
+]
+
+const timeRangeOptions = [
+  { label: '所有时间', value: '' },
+  { label: '1小时内', value: '1h' },
+  { label: '24小时内', value: '24h' },
+  { label: '7天内', value: '7d' }
+]
+
+const contentTypeOptions = [
+  { label: '所有类型', value: '' },
+  { label: 'JSON', value: 'json' },
+  { label: 'HTML', value: 'html' },
+  { label: 'XML', value: 'xml' },
+  { label: '图片', value: 'image' },
+  { label: '文本', value: 'text' }
+]
+
+// 计算属性
+const hasActiveFilters = computed(() => {
+  return Object.values(localFilters).some(value => {
+    if (typeof value === 'string') return value !== ''
+    if (typeof value === 'number') return value !== null
+    return false
+  })
+})
+
+// 方法
+const emitChange = () => {
+  const filters = { ...localFilters }
+  emit('update:modelValue', filters)
+  emit('filterChange', filters)
+}
+
+const applyQuickFilter = (filter: QuickFilter) => {
+  if (activeQuickFilter.value === filter.key) {
+    // 如果已经是激活状态，则清空
+    clearFilters()
+    activeQuickFilter.value = null
+  } else {
+    // 应用快速过滤器
+    Object.assign(localFilters, filter.filters)
+    activeQuickFilter.value = filter.key
+    emitChange()
+  }
+}
+
+const clearFilters = () => {
+  const filters = localFilters as unknown as Record<string, unknown>
+  Object.keys(filters).forEach(key => {
+    if (typeof filters[key] === 'string') {
+      filters[key] = ''
+    } else if (typeof filters[key] === 'number') {
+      filters[key] = null
+    }
+  })
+  activeQuickFilter.value = null
+  emitChange()
+}
+
+// 监听外部变化
+watch(() => props.modelValue, (newValue) => {
+  Object.assign(localFilters, newValue)
+}, { deep: true })
+</script>
+

@@ -1,0 +1,87 @@
+import type { RequestItem } from '../api'
+
+/**
+ * 通信适配器接口 - 统一不同环境下的通信方式
+ * 
+ * 职责：
+ * - 定义统一的通信接口
+ * - 抽象底层通信细节
+ * - 支持事件监听和数据传输
+ */
+export interface CommunicationAdapter {
+  // 连接管理
+  connect(): Promise<void>
+  disconnect(): void
+  isConnected(): boolean
+  
+  // 代理控制
+  startProxy(port?: number): Promise<any>
+  stopProxy(): Promise<any>
+  getProxyStatus(): Promise<any>
+  restartProxy(port?: number): Promise<any>
+  
+  // 请求管理
+  getRequests(options?: any): Promise<RequestItem[]>
+  getRequest(id: string): Promise<any>
+  deleteRequests(ids: string[]): Promise<any>
+  clearRequests(): Promise<any>
+  
+  // 拦截控制
+  enableIntercept(): Promise<any>
+  disableIntercept(): Promise<any>
+  forwardRequest(requestId: string): Promise<any>
+  dropRequest(requestId: string): Promise<any>
+  modifyRequest(requestId: string, modifications: any): Promise<any>
+  
+  // 重放功能
+  replayRequest(request: any, config?: any): Promise<any>
+  replayRequestWithConfig(request: any, config: any): Promise<any>
+  
+  // 拦截状态和批量操作
+  getInterceptStatus(): Promise<{ enabled: boolean }>
+  forwardAllRequests(): Promise<any>
+  dropAllRequests(): Promise<any>
+  resetSequenceNumbers(): Promise<void>
+  
+  // 统计信息
+  getStatistics(): Promise<any>
+
+  // 通用调用方法 - 用于兼容多种IPC调用方式
+  call(method: string, params?: any): Promise<any>
+  
+  // 拦截规则和队列管理
+  getInterceptRules(): Promise<any[]>
+  getInterceptQueue(): Promise<any[]>
+
+  // 请求元数据更新（备注、颜色标记等，可选实现）
+  updateRequestMetadata?(requestId: string, metadata: { note?: string; color?: string }): Promise<any>
+  
+  // 重放历史管理
+  getReplayHistory(params?: any): Promise<any[]>
+  
+  // 事件监听
+  on(event: string, callback: Function): void
+  off(event: string, callback?: Function): void
+  
+  // 窗口和应用控制（仅Electron）
+  minimizeWindow?(): Promise<boolean>
+  maximizeWindow?(): Promise<boolean>
+  closeWindow?(): Promise<boolean>
+  quitApp?(): Promise<boolean>
+  restartApp?(): Promise<boolean>
+  getAppVersion?(): Promise<string>
+  
+  // 文件操作（仅Electron）
+  openFile?(options?: any): Promise<string[]>
+  saveFile?(data: string, options?: any): Promise<string>
+  exportFile?(data: any, format: string): Promise<string>
+  
+  // 系统信息（仅Electron）
+  getSystemInfo?(): Promise<any>
+  backupData?(path?: string): Promise<any>
+  restoreData?(path: string): Promise<any>
+
+  // 证书管理（仅Wails）
+  getCACertificateInfo?(): Promise<any>
+  installCACertificate?(): Promise<any>
+}

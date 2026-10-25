@@ -1,0 +1,196 @@
+<template>
+  <Teleport to="body">
+    <Transition name="modal" appear>
+      <div v-if="modelValue" class="g-modal-overlay" @click="handleOverlayClick">
+        <div class="g-modal-container">
+          <div :class="modalClasses" @click.stop>
+            <!-- Header -->
+            <div v-if="$slots.header || title || closable" class="g-modal__header">
+              <div class="g-modal__title">
+                <slot name="header">
+                  <h3 v-if="title">{{ title }}</h3>
+                </slot>
+              </div>
+              <button
+                v-if="closable"
+                class="g-modal__close"
+                @click="handleClose"
+              >
+                <RiCloseLine size="16" />
+              </button>
+            </div>
+
+            <!-- Body -->
+            <div class="g-modal__body">
+              <slot></slot>
+            </div>
+
+            <!-- Footer -->
+            <div v-if="$slots.footer" class="g-modal__footer">
+              <slot name="footer"></slot>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Transition>
+  </Teleport>
+</template>
+
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted } from 'vue'
+import { RiCloseLine } from '@remixicon/vue'
+
+interface Props {
+  modelValue: boolean
+  title?: string
+  width?: string | number
+  height?: string | number
+  closable?: boolean
+  maskClosable?: boolean
+  destroyOnClose?: boolean
+  size?: 'small' | 'medium' | 'large' | 'fullscreen'
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  closable: true,
+  maskClosable: true,
+  destroyOnClose: false,
+  size: 'medium'
+})
+
+const emit = defineEmits<{
+  'update:modelValue': [value: boolean]
+  close: []
+  open: []
+}>()
+
+const modalClasses = computed(() => {
+  const baseClasses = [
+    'g-modal',
+    'bg-white rounded-lg shadow-2xl transform transition-all'
+  ]
+
+  // Size classes
+  const sizeClasses = {
+    small: 'w-96 max-w-sm',
+    medium: 'w-[32rem] max-w-md',
+    large: 'w-[48rem] max-w-2xl',
+    fullscreen: 'w-full h-full max-w-none rounded-none'
+  }
+
+  // Width/Height override
+  if (props.width || props.height) {
+    const customClasses = []
+    if (props.width) {
+      const width = typeof props.width === 'number' ? `${props.width}px` : props.width
+      customClasses.push(`w-[${width}]`)
+    }
+    if (props.height) {
+      const height = typeof props.height === 'number' ? `${props.height}px` : props.height
+      customClasses.push(`h-[${height}]`)
+    }
+    return [...baseClasses, ...customClasses].join(' ')
+  }
+
+  return [
+    ...baseClasses,
+    sizeClasses[props.size]
+  ].join(' ')
+})
+
+const handleClose = () => {
+  emit('update:modelValue', false)
+  emit('close')
+}
+
+const handleOverlayClick = () => {
+  if (props.maskClosable) {
+    handleClose()
+  }
+}
+
+// ESC key handling
+const handleEscape = (event: KeyboardEvent) => {
+  if (event.key === 'Escape' && props.modelValue) {
+    handleClose()
+  }
+}
+
+onMounted(() => {
+  document.addEventListener('keydown', handleEscape)
+  if (props.modelValue) {
+    document.body.style.overflow = 'hidden'
+  }
+})
+
+onUnmounted(() => {
+  document.removeEventListener('keydown', handleEscape)
+  document.body.style.overflow = ''
+})
+
+// Watch for modelValue changes to control body scroll
+const handleBodyScroll = (isOpen: boolean) => {
+  document.body.style.overflow = isOpen ? 'hidden' : ''
+}
+
+// Watch modelValue
+defineExpose({ handleBodyScroll })
+</script>
+
+<style scoped>
+.g-modal-overlay {
+  @apply fixed inset-0 z-50 bg-black bg-opacity-50 backdrop-blur-sm;
+}
+
+.g-modal-container {
+  @apply flex items-center justify-center min-h-full p-4;
+}
+
+.g-modal {
+  @apply relative max-h-[90vh] overflow-hidden flex flex-col;
+}
+
+.g-modal__header {
+  @apply flex items-center justify-between px-6 py-4 border-b border-gray-200;
+}
+
+.g-modal__title h3 {
+  @apply text-lg font-semibold text-gray-900;
+}
+
+.g-modal__close {
+  @apply p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors;
+}
+
+.g-modal__body {
+  @apply flex-1 overflow-y-auto px-6 py-4;
+}
+
+.g-modal__footer {
+  @apply flex items-center justify-end gap-3 px-6 py-4 border-t border-gray-200 bg-gray-50;
+}
+
+/* Transition animations */
+.modal-enter-active,
+.modal-leave-active {
+  transition: opacity 0.3s ease;
+}
+
+.modal-enter-from,
+.modal-leave-to {
+  opacity: 0;
+}
+
+.modal-enter-active .g-modal,
+.modal-leave-active .g-modal {
+  transition: all 0.3s ease;
+}
+
+.modal-enter-from .g-modal {
+  transform: scale(0.9) translateY(-20px);
+}
+
+.modal-leave-to .g-modal {
+  transform: scale(0.9) translateY(-20px);
+}
+</style>

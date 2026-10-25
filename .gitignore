@@ -1,0 +1,32 @@
+# Runtime data (captured traffic / secrets)
+data/
+certs/
+logs/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/dist-electron/
+frontend/.vite/
+node_modules/
+dist/
+
+# Tauri / Rust
+frontend/src-tauri/target/
+frontend/src-tauri/gen/
+
+# Test / tooling output
+*.log
+coverage/
+.tmp/
+tmp/
+
+# Editor / OS
+.vscode/settings.json
+.idea/
+.DS_Store
