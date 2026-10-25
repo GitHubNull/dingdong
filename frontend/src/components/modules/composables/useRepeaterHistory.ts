@@ -93,8 +93,10 @@ export function useRepeaterHistory(options: UseRepeaterHistoryOptions) {
   const handleReplayCompleted = (result: any) => {
     console.log('重放器模块 - 重放完成:', result)
 
+    const backendId = result?.record?.id
     const historyRecord = {
-      id: Date.now().toString(),
+      id: backendId ? String(backendId) : Date.now().toString(),
+      backendId,
       originalRequest: selectedRepeaterRequest.value,
       replayTime: new Date().toISOString(),
       request: selectedRepeaterRequest.value,

@@ -17,7 +17,7 @@
         {{ index + 1 }}
       </template>
 
-      <template #replayTime="{ record }">
+      <template #cell-replayTime="{ record }">
         {{ formatTime(record.replayTime) }}
       </template>
 
@@ -95,15 +95,20 @@ const emit = defineEmits<Emits>()
 
 // 处理历史数据
 const processedHistory = computed(() => {
-  return props.history.map((item, index) => ({
-    ...item,
-    index: index + 1,
-    method: item.method || item.request?.method || '-',
-    url: item.url || item.request?.url || '-',
-    statusCode: item.statusCode || item.response?.statusCode || '-',
-    duration: item.duration || 0,
-    replayTime: item.replayTime || item.timestamp
-  }))
+  return props.history.map((item, index) => {
+    const statusCode = item.statusCode ?? item.status_code
+      ?? item.response?.statusCode ?? item.response?.status_code ?? '-'
+    return {
+      ...item,
+      index: index + 1,
+      method: item.method || item.request?.method || '-',
+      url: item.url || item.request?.url || '-',
+      statusCode,
+      status: statusCode,
+      duration: item.duration ?? item.responseTime ?? 0,
+      replayTime: item.replayTime || item.timestamp || item.executed_at
+    }
+  })
 })
 
 // 事件处理
@@ -130,9 +135,11 @@ const deleteItem = (record: any) => {
 }
 
 // 格式化方法
-const formatTime = (timestamp: number): string => {
+const formatTime = (timestamp: number | string): string => {
   if (!timestamp) return '-'
-  return new Date(timestamp).toLocaleTimeString()
+  const date = new Date(timestamp)
+  if (Number.isNaN(date.getTime())) return String(timestamp)
+  return date.toLocaleTimeString()
 }
 </script>
 

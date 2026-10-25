@@ -32,7 +32,7 @@
       <!-- 消息查看器 -->
       <HttpMessageViewer
         :request="selectedRequest"
-        :response="props.selectedResponse || currentResponse"
+        :response="visibleResponse"
         :display-mode="displayMode"
         :view-mode="viewMode"
         :font-settings="fontSettings"
@@ -53,7 +53,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import RepeaterEmptyState from './RepeaterEmptyState.vue'
 import RepeaterToolbar from './RepeaterToolbar.vue'
 import HttpMessageViewer from './HttpMessageViewer.vue'
@@ -83,6 +83,12 @@ const viewMode = ref<'tabs' | 'vertical' | 'horizontal'>('tabs')
 const displayMode = ref<'raw' | 'pretty' | 'hex' | 'render'>('raw')
 const showFontSettings = ref(false)
 const currentResponse = ref<RequestItem | null>(null)
+// 重放结果优先于历史原始响应
+const visibleResponse = computed(() => currentResponse.value || props.selectedResponse || null)
+
+watch(() => props.selectedRequest, () => {
+  currentResponse.value = null
+})
 
 const fontSettings = ref({
   family: 'JetBrains Mono, Monaco, Consolas, monospace',

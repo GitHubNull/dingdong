@@ -180,12 +180,12 @@ const updateEndpoints = async () => {
     } else {
       // 默认端点
       endpoints.value = [
-        { 
-          ip: status.host || '127.0.0.1', 
-          port: status.port || 8888, 
-          protocol: 'HTTP', 
+        {
+          ip: status.host || '127.0.0.1',
+          port: status.port || endpoints.value[0]?.port || 8888,
+          protocol: 'HTTP',
           status: status.running ? 'active' : 'inactive',
-          isMain: true 
+          isMain: true
         }
       ]
     }

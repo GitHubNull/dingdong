@@ -169,7 +169,28 @@ class TauriApiService {
 
   async getReplayHistory(limit: number = 100, offset: number = 0): Promise<any[]> {
     const history = await invoke<any[]>('get_replay_history', { limit, offset })
-    return Array.isArray(history) ? history : []
+    if (!Array.isArray(history)) return []
+    return history.map((row: any) => ({
+      ...row,
+      statusCode: row.status_code,
+      status: row.status_code,
+      duration: row.duration ?? 0,
+      responseTime: row.duration ?? 0,
+      replayTime: row.executed_at,
+      request: {
+        id: String(row.original_request_id ?? ''),
+        method: row.method,
+        url: row.url,
+        headers: row.headers || {},
+        body: row.body || ''
+      },
+      response: {
+        statusCode: row.status_code,
+        status: String(row.status_code ?? ''),
+        headers: {},
+        body: row.response_body || ''
+      }
+    }))
   }
 
   async openFileDialog(): Promise<string[]> {

@@ -31,13 +31,23 @@ export function useInterceptEditorActions(options: UseInterceptEditorActionsOpti
     }
   }
 
+  const hasResponseChanges = () =>
+    modifiedResponse.statusCode !== 200 ||
+    modifiedResponse.status !== 'OK' ||
+    Object.keys(modifiedResponse.headers).length > 0 ||
+    modifiedResponse.body.length > 0
+
   const forwardModified = async () => {
     try {
-      await ipcApiService.modifyInterceptedRequest(getRequestId(), {
+      const payload: Record<string, unknown> = {
         action: 'forward_modified',
-        modified_request: modifiedData,
-        modified_response: modifiedResponse
-      })
+        modified_request: modifiedData
+      }
+      // 响应编辑区默认是 200/OK 空响应；未编辑时不能覆盖上游真实响应
+      if (hasResponseChanges()) {
+        payload.modified_response = modifiedResponse
+      }
+      await ipcApiService.modifyInterceptedRequest(getRequestId(), payload)
       await ipcApiService.forwardInterceptedRequest(getRequestId())
       onForward(getRequestId(), 'forward_modified')
     } catch (error) {

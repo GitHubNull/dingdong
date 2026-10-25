@@ -55,12 +55,12 @@
       >
         <!-- 代理功能卡片 -->
         <template #proxy>
-          <ProxyModule />
+          <ProxyModule @send-to-repeater="handleSendToRepeater" />
         </template>
 
         <!-- 重放功能卡片 -->
         <template #repeater>
-          <RepeaterModule />
+          <RepeaterModule :received-requests="repeaterRequests" />
         </template>
 
         <!-- 设置功能卡片 -->
@@ -86,9 +86,37 @@ import CollapsibleSidebar from './CollapsibleSidebar.vue'
 import ProxyModule from '@/components/modules/ProxyModule.vue'
 import RepeaterModule from '@/components/modules/RepeaterModule.vue'
 import SettingsModule from '@/components/modules/SettingsModule.vue'
+import type { RequestItem } from '@/services/api'
+import { apiService } from '@/services/api'
 
 // 当前选中的菜单
 const currentMenu = ref('proxy')
+
+// 代理列表发送到重放器的请求
+const repeaterRequests = ref<RequestItem[]>([])
+
+const handleSendToRepeater = async (requests: RequestItem[]) => {
+  if (!requests.length) return
+  const knownIds = new Set(repeaterRequests.value.map(item => String(item.id)))
+  const incoming = requests.filter(item => !knownIds.has(String(item.id)))
+  if (!incoming.length) return
+
+  // 列表 DTO 不含正文，发送前补全请求/响应详情，保证重放可用
+  const enriched = await Promise.all(incoming.map(async request => {
+    try {
+      const detail = await apiService.getRequestDetail(request.id)
+      return detail ? { ...request, ...detail } : request
+    } catch {
+      return request
+    }
+  }))
+
+  const latestIds = new Set(repeaterRequests.value.map(item => String(item.id)))
+  const additions = enriched.filter(item => !latestIds.has(String(item.id)))
+  if (additions.length) {
+    repeaterRequests.value = [...repeaterRequests.value, ...additions]
+  }
+}
 
 // 侧边栏收起状态 - 确保左右侧边栏都默认收起
 const westCollapsed = ref(true)  // 默认收起

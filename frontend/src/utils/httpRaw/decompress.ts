@@ -47,44 +47,28 @@ export function isGzipCompressed(data: string): boolean {
  */
 export function tryDecompressContent(content: string, contentType: string = '', contentEncoding: string = ''): string {
   if (!content) return content
-  
-  console.log('🗗️ 尝试解压缩内容:', {
-    contentLength: content.length,
-    contentType,
-    contentEncoding,
-    firstBytes: Array.from(content.substring(0, 10)).map(c => '0x' + c.charCodeAt(0).toString(16).padStart(2, '0')).join(' ')
-  })
-  
+
   // 检测是否为需要解压缩的文本文件
   const isJavaScript = contentType.toLowerCase().includes('javascript') || contentType.toLowerCase().includes('application/javascript')
   const isASPX = contentType.toLowerCase().includes('aspx') || contentType.toLowerCase().includes('text/html')
   const isTextFile = contentType.toLowerCase().includes('text/') || isJavaScript || isASPX
-  
+
   // 检测gzip魔数 (0x1f, 0x8b)
-  const hasGzipMagic = content.length >= 2 && 
-    content.charCodeAt(0) === 0x1F && 
+  const hasGzipMagic = content.length >= 2 &&
+    content.charCodeAt(0) === 0x1F &&
     content.charCodeAt(1) === 0x8B
-  
-  // 如果有gzip编码头或检测到gzip魔数
-  if (contentEncoding.toLowerCase().includes('gzip') || hasGzipMagic) {
-    console.log('🗗️ 检测到gzip压缩数据，开始解压缩...')
+
+  // 后端在返回详情前已按 Content-Encoding 解压，headers 仍保留 gzip 声明；
+  // 只认 gzip 魔数，避免对已解压的文本二次解压。
+  if (hasGzipMagic) {
     try {
       // 直接将字符串转换为Uint8Array
       const bytes = new Uint8Array(content.length)
       for (let i = 0; i < content.length; i++) {
         bytes[i] = content.charCodeAt(i) & 0xFF
       }
-      
-      console.log('🔍 Gzip数据检查:', {
-        length: bytes.length,
-        magic: `0x${bytes[0].toString(16)}${bytes[1].toString(16)}`,
-        method: bytes[2],
-        isValidGzip: bytes[0] === 0x1F && bytes[1] === 0x8B && bytes[2] === 0x08
-      })
-      
-      const decompressed = pako.inflate(bytes, { to: 'string' })
-      console.log('✅ Gzip解压缩成功! 原始长度:', content.length, '解压后长度:', decompressed.length)
-      return decompressed
+
+      return pako.inflate(bytes, { to: 'string' })
     } catch (error) {
       console.error('❌ Gzip解压缩失败:', error)
       const errorMessage = error instanceof Error ? error.message : String(error)

@@ -12,6 +12,15 @@ import {
 
 let ipcInitialized = false
 const captureBuffer = createRequestBatchBuffer()
+// 响应事件可能先于请求批次落表，先暂存，入表时再合并
+const pendingResponses = new Map<string, any>()
+
+function withPendingResponse(request: RequestItem): RequestItem {
+  const response = pendingResponses.get(String(request.id))
+  if (!response) return request
+  pendingResponses.delete(String(request.id))
+  return applyResponseUpdate(request, response)
+}
 
 // 全局请求数据存储
 export const requestsStore = {
@@ -38,7 +47,7 @@ export const requestsStore = {
 
   addRequest(request: RequestItem) {
     if (this.requests.value.some(item => String(item.id) === String(request.id))) return
-    this.requests.value.unshift(request)
+    this.requests.value.unshift(withPendingResponse(request))
     if (this.requests.value.length > 2000) {
       this.requests.value = this.requests.value.slice(0, 2000)
     }
@@ -47,17 +56,23 @@ export const requestsStore = {
   queueRequest(request: RequestItem) {
     if (this.requests.value.some(item => String(item.id) === String(request.id))) return
     captureBuffer.enqueue(request, (batch) => {
-      this.requests.value = mergeRequestBatch(this.requests.value, batch)
+      this.requests.value = mergeRequestBatch(this.requests.value, batch.map(withPendingResponse))
     })
   },
 
   // 更新请求（当收到响应时）
   updateRequest(requestId: string | number, response: any) {
+    if (requestId === undefined || requestId === null) return
     const index = this.requests.value.findIndex(r => String(r.id) === String(requestId))
     if (index !== -1) {
       this.requests.value[index] = applyResponseUpdate(this.requests.value[index], response)
-    } else {
-      console.warn('⚠️ 未找到要更新的请求:', requestId)
+      return
+    }
+    // 请求事件仍在 50ms 批处理队列中，等入表时合并
+    pendingResponses.set(String(requestId), response)
+    if (pendingResponses.size > 2000) {
+      const oldest = pendingResponses.keys().next().value
+      if (oldest !== undefined) pendingResponses.delete(oldest)
     }
   },
   

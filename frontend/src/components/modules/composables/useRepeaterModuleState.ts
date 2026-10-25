@@ -33,7 +33,12 @@ export function useRepeaterModuleState(getReceivedRequests: () => RequestItem[] 
       const stored = localStorage.getItem(REPEATER_STORAGE_KEY)
       if (stored) {
         const data = JSON.parse(stored)
-        originalRequests.value = data.originalRequests || []
+        const storedRequests: RequestItem[] = data.originalRequests || []
+        const currentIds = new Set(originalRequests.value.map(item => String(item.id)))
+        originalRequests.value = [
+          ...originalRequests.value,
+          ...storedRequests.filter(item => !currentIds.has(String(item.id)))
+        ]
         replayHistory.value = data.replayHistory || []
         selectedOriginalId.value = data.selectedOriginalId || null
         selectedHistoryId.value = data.selectedHistoryId || null
@@ -81,21 +86,16 @@ export function useRepeaterModuleState(getReceivedRequests: () => RequestItem[] 
   // 监听接收到的请求
   watch(getReceivedRequests, (newRequests) => {
     if (newRequests && newRequests.length > 0) {
-      console.log('重放器模块 - 接收到新请求:', newRequests.length)
-
       newRequests.forEach(request => {
-        const exists = originalRequests.value.find(r => r.id === request.id)
+        const exists = originalRequests.value.find(r => String(r.id) === String(request.id))
         if (!exists) {
-          originalRequests.value.push({
-            ...request,
-            id: `repeater_${request.id}_${Date.now()}`
-          })
+          originalRequests.value.push({ ...request })
         }
       })
 
       saveRepeaterData()
     }
-  }, { deep: true })
+  }, { deep: true, immediate: true })
 
   // 生命周期
   onMounted(async () => {
