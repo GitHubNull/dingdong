@@ -1,0 +1,4 @@
+[submodule "tools/perf-shop"]
+	path = tools/perf-shop
+	url = https://github.com/GitHubNull/goditing-perf-shop.git
+	branch = main
