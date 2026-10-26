@@ -1,0 +1,178 @@
+{
+  "status": "PASS",
+  "exitCode": 0,
+  "config": {
+    "app": "/home/wgh/dev/cross_platform_app/rustDiting/frontend/src-tauri/target/release/dingdong",
+    "concurrency": 64,
+    "duration": 15,
+    "warmup": 3,
+    "timeout": 10000,
+    "startupTimeout": 30000,
+    "drainTimeout": 10000,
+    "shutdownTimeout": 5000,
+    "runs": 3,
+    "baseline": true,
+    "baselineDuration": 5,
+    "mode": "record",
+    "emitReport": "docs/performance/reports/2026-10-26-v1",
+    "outDir": "/home/wgh/dev/cross_platform_app/rustDiting/.tmp/bench",
+    "display": ":2",
+    "webkitMode": "software",
+    "keepWorkdir": false,
+    "help": false
+  },
+  "recordedAt": "2026-10-26T02:30:18.747Z",
+  "thresholds": {
+    "errorRateMax": 0.005,
+    "captureRateMin": 0.995,
+    "tlsOverheadFactor": 1.5,
+    "rpsRatio": 0.8,
+    "p99Ratio": 1.2,
+    "recordedAt": "2026-10-26T02:26:54.333Z",
+    "profiles": {
+      "http": {
+        "minRps": 2361.12,
+        "p99MaxMs": 80.9
+      },
+      "https": {
+        "minRps": 1635.84,
+        "p99MaxMs": 71.66
+      }
+    }
+  },
+  "medians": {
+    "http": {
+      "successRps": 2846.13,
+      "errorRate": 0,
+      "captureRate": 1,
+      "p50": 10.01,
+      "p95": 53.02,
+      "p99": 67.68,
+      "drainMs": 268,
+      "cpuAvgPercent": 94.44,
+      "rssPeakBytes": 245522432
+    },
+    "https": {
+      "successRps": 1968.73,
+      "errorRate": 0,
+      "captureRate": 1,
+      "p50": 12.73,
+      "p95": 27.25,
+      "p99": 53.43,
+      "drainMs": 267,
+      "cpuAvgPercent": 54.56,
+      "rssPeakBytes": 217178112
+    }
+  },
+  "tlsOverhead": 0.79,
+  "tlsOverheadP50": 1.27,
+  "tlsCheck": {
+    "ok": true,
+    "actual": 0.79,
+    "expected": "<=1.5"
+  },
+  "runs": [
+    {
+      "index": 1,
+      "startedAt": "2026-10-26T02:27:29.440Z",
+      "profiles": {
+        "http": {
+          "status": "PASS",
+          "successRps": 2847.4,
+          "errorRate": 0,
+          "captureRate": 1,
+          "latencyMs": {
+            "mean": 19.92,
+            "p50": 10.01,
+            "p95": 52.85,
+            "p99": 67.67,
+            "max": 107.33
+          },
+          "result": "/home/wgh/dev/cross_platform_app/rustDiting/.tmp/bench/bench-shop-20261026-102729/run-1/http/result.json"
+        },
+        "https": {
+          "status": "PASS",
+          "successRps": 1999.67,
+          "errorRate": 0,
+          "captureRate": 1,
+          "latencyMs": {
+            "mean": 13.31,
+            "p50": 12.89,
+            "p95": 27.25,
+            "p99": 52.05,
+            "max": 94.1
+          },
+          "result": "/home/wgh/dev/cross_platform_app/rustDiting/.tmp/bench/bench-shop-20261026-102729/run-1/https/result.json"
+        }
+      }
+    },
+    {
+      "index": 2,
+      "startedAt": "2026-10-26T02:28:25.758Z",
+      "profiles": {
+        "http": {
+          "status": "PASS",
+          "successRps": 2806.07,
+          "errorRate": 0,
+          "captureRate": 1,
+          "latencyMs": {
+            "mean": 19.84,
+            "p50": 9.98,
+            "p95": 53.18,
+            "p99": 68.2,
+            "max": 208.9
+          },
+          "result": "/home/wgh/dev/cross_platform_app/rustDiting/.tmp/bench/bench-shop-20261026-102729/run-2/http/result.json"
+        },
+        "https": {
+          "status": "PASS",
+          "successRps": 1961.07,
+          "errorRate": 0,
+          "captureRate": 1,
+          "latencyMs": {
+            "mean": 13.24,
+            "p50": 12.62,
+            "p95": 27.81,
+            "p99": 54.85,
+            "max": 93.35
+          },
+          "result": "/home/wgh/dev/cross_platform_app/rustDiting/.tmp/bench/bench-shop-20261026-102729/run-2/https/result.json"
+        }
+      }
+    },
+    {
+      "index": 3,
+      "startedAt": "2026-10-26T02:29:22.400Z",
+      "profiles": {
+        "http": {
+          "status": "PASS",
+          "successRps": 2846.13,
+          "errorRate": 0,
+          "captureRate": 1,
+          "latencyMs": {
+            "mean": 19.97,
+            "p50": 10.07,
+            "p95": 53.02,
+            "p99": 67.68,
+            "max": 80.29
+          },
+          "result": "/home/wgh/dev/cross_platform_app/rustDiting/.tmp/bench/bench-shop-20261026-102729/run-3/http/result.json"
+        },
+        "https": {
+          "status": "PASS",
+          "successRps": 1968.73,
+          "errorRate": 0,
+          "captureRate": 1,
+          "latencyMs": {
+            "mean": 13.31,
+            "p50": 12.73,
+            "p95": 26.86,
+            "p99": 53.43,
+            "max": 218.31
+          },
+          "result": "/home/wgh/dev/cross_platform_app/rustDiting/.tmp/bench/bench-shop-20261026-102729/run-3/https/result.json"
+        }
+      }
+    }
+  ]
+}

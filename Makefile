@@ -1,4 +1,4 @@
-.PHONY: help dev dev-frontend build test clean install lint fmt type-check check-size verify bench bench-quick
+.PHONY: help dev dev-frontend build test clean install lint fmt type-check check-size verify bench bench-quick bench-shop bench-shop-quick
 
 # Default target
 help:
@@ -14,8 +14,10 @@ help:
 	@echo "  make type-check   - Run TypeScript type checks"
 	@echo "  make check-size   - Enforce source file size limits"
 	@echo "  make verify       - Run all gates"
-	@echo "  make bench        - Run 3-run proxy E2E benchmark"
+	@echo "  make bench        - Run 3-run proxy E2E benchmark (synthetic origin)"
 	@echo "  make bench-quick  - Run a short proxy benchmark smoke test"
+	@echo "  make bench-shop   - Run 3-run benchmark against perf-shop e-commerce target"
+	@echo "  make bench-shop-quick - Short perf-shop benchmark smoke test"
 
 install:
 	@echo "Installing dependencies..."
@@ -66,3 +68,9 @@ bench:
 
 bench-quick:
 	node scripts/bench-proxy.mjs --runs 1 --duration 5 --warmup 2 --baseline-duration 3 $(ARGS)
+
+bench-shop:
+	node scripts/bench-shop.mjs --runs 3 $(ARGS)
+
+bench-shop-quick:
+	node scripts/bench-shop.mjs --runs 1 --duration 5 --warmup 2 --baseline-duration 3 $(ARGS)

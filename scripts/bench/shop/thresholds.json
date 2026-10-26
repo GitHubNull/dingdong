@@ -1,0 +1,18 @@
+{
+  "errorRateMax": 0.005,
+  "captureRateMin": 0.995,
+  "tlsOverheadFactor": 1.5,
+  "rpsRatio": 0.8,
+  "p99Ratio": 1.2,
+  "recordedAt": "2026-10-26T02:30:18.747Z",
+  "profiles": {
+    "http": {
+      "minRps": 2276.9,
+      "p99MaxMs": 81.22
+    },
+    "https": {
+      "minRps": 1574.98,
+      "p99MaxMs": 64.12
+    }
+  }
+}
