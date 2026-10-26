@@ -132,7 +132,9 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 12. 跨 IPC 的 body 一律 Base64；列表查询不得读取 `requests.body` / `responses.body`。
 13. 旧库导入只在目标 DB 不存在时执行；源库只读，禁止修改 `data/`、`certs/` 中的旧文件。
 14. 代码规模：全局 **≤500 行/文件**；Rust ≤400、TS/JS ≤350、Vue ≤400（`<script setup>` ≤200、
-    `<style>` ≤250）、CSS ≤400、SQL/配置 ≤300；超出必须拆分，不豁免；`file-length-baseline.json` 必须为空。
+    `<style>` ≤250）、CSS ≤400、SQL/配置 ≤300；源码超限必须拆分；Markdown 超过 500 行仅
+    `make check-size` 警告、不阻断（`file-length-limits.json` 中 `markdownBlocking: false`）；
+    `file-length-baseline.json` 必须为空。
 15. 修改后必须通过 `make verify`；打包变更还必须通过 `make build`。
 
 ## 7. 数据库
@@ -214,9 +216,12 @@ cd frontend && pnpm tauri build --bundles deb   # 涉及打包/后端改动时
 | 文件 | 定位 |
 |---|---|
 | `AGENTS.md` | 本文件，agent 权威说明 |
-| `CLAUDE.md`、`.qoder/AGENTS.md` | 指向本文件的指针 |
+| `CLAUDE.md` | 指向本文件的指针 |
 | `README.md` | 面向使用者：功能、安装、证书、数据路径、FAQ |
+| `CHANGELOG.md` | 版本历史 |
 | `docs/QUICK_START.md` | 快速上手与无 UI 验收 |
 | `docs/ARCHITECTURE_SUMMARY.md` | 架构、模块、IPC 契约、性能设计 |
 | `docs/development-roadmap.md` | 已能能力与后续方向 |
-| `docs/legacy/` | 迁移前历史资料（仅供行为参考） |
+| `docs/PERF_SHOP.md` | perf-shop 电商靶站使用说明（性能测试用） |
+| `docs/performance/` | 代理性能基线报告存档 |
+| `docs/legacy/` | 迁移前历史资料（仅供行为参考，索引见 `docs/legacy/README.md`） |

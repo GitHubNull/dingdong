@@ -31,14 +31,16 @@ pnpm run dev             # http://localhost:1420（无 Rust 后端，接口会�
 
 ```bash
 make build               # pnpm tauri build --bundles deb
-sudo dpkg -i frontend/src-tauri/target/release/bundle/deb/Dingdong_1.0.0_amd64.deb
+sudo dpkg -i frontend/src-tauri/target/release/bundle/deb/Dingdong_*_amd64.deb
 dingdong
 ```
+
+产物文件名含版本号（如 `Dingdong_1.1.0_amd64.deb`），以 `frontend/src-tauri/tauri.conf.json` 为准。
 
 不安装直接解包运行：
 
 ```bash
-dpkg-deb -x Dingdong_1.0.0_amd64.deb /tmp/dingdong
+dpkg-deb -x frontend/src-tauri/target/release/bundle/deb/Dingdong_*_amd64.deb /tmp/dingdong
 /tmp/dingdong/usr/bin/dingdong
 ```
 
@@ -92,7 +94,7 @@ curl --cacert /tmp/dingdong-accept/com.dingdong.desktop/certs/ca.crt \
 
 `DINGDONG_AUTOSTART_INTERCEPT=1` 可在启动时自动开启拦截（用于自动化）。
 
-## 7.1 代理吞吐量基准
+### 7.1 代理吞吐量基准
 
 需要可用的 X11 显示。无桌面会话时用 Xephyr：
 

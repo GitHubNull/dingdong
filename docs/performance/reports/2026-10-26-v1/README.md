@@ -40,7 +40,8 @@
 - TLS 开销比：p50 1.27x（12.73/10.01），p99 0.79x。HTTP profile 的 p99
   存在系统性长尾（~68ms，三次运行一致），高于 HTTPS 的 ~53ms；p50/p95 上
   HTTPS 均高于 HTTP，符合 MITM TLS 预期。p99 倒挂原因未定位，列入后续观察。
-- 应用落库追平 drain：264ms 内 responses 追平 requests，`PRAGMA quick_check` ok。
+- 应用落库追平 drain：HTTP 268ms、HTTPS 267ms 内 responses 追平 requests，
+  `PRAGMA quick_check` ok（数值来源：同目录 summary.json `drainMs` 中位数）。
 
 ## 4. 分端点延迟（run-1 实测，rps / p50 / p99）
 
@@ -63,7 +64,7 @@
 | profile | CPU 均值 | CPU 峰值 | RSS 峰值 |
 |---|---|---|---|
 | HTTP | 94.4% | 147% | 234 MB |
-| HTTPS | 55.3% | 96% | 207 MB |
+| HTTPS | 54.6% | 96% | 207 MB |
 
 HTTP 口径 CPU 均值接近单核满载；HTTPS 口径反而更低，与 HTTP profile
 p99 长尾同源，建议后续版本重点排查 HTTP 转发路径的尾延迟。

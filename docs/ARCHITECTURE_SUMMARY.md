@@ -46,8 +46,9 @@ components ──▶ composables ──▶ services / stores
 - schema 集中在 `db/schema.rs`：`projects`、`sessions`、`requests`、`responses`、
   `replay_records`、`replay_sessions` 及索引；启动时仅补齐缺失列。
 - 列表 SQL 使用 `LEFT JOIN` 取最新响应，只查元数据，不读 body；详情才按 id 查 body。
-- 首次启动若目标 DB 不存在，从 `DINGDONG_LEGACY_DIR`（或 `./data` 等）用
-  `rusqlite::backup` 复制旧库，并复制 `certs/`；源库只读。
+- 首次启动若目标 DB 不存在，依次查找 `DINGDONG_LEGACY_DIR`、同级旧品牌目录
+  `com.goditing.desktop`、当前目录/可执行文件祖先中的 `data/goditing.db`，找到后用
+  `rusqlite::backup` 只读复制旧库，并迁移 `certs/`；源库只读。
 - 旧 Go 时间戳（含 `m=+` 单调时钟）导入时归一化为 RFC3339；
   `data_sequence`/`date_time` 回填，序列号从 `MAX(sequence_number)` 继续。
 
@@ -77,7 +78,7 @@ components ──▶ composables ──▶ services / stores
 | 重放 | `replay_request`、`get_replay_history` |
 | 文件 | `open_file_dialog`、`save_file_dialog` |
 | 证书 | `get_ca_certificate_info`、`install_ca_certificate` |
-| 系统 | `get_system_info`、`get_app_version`、`open_url`、`open_dev_tools` |
+| 系统 | `get_system_info`、`get_app_version`、`open_url` |
 
 事件：
 

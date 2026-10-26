@@ -30,7 +30,7 @@
 
 ## 构建与运行
 
-前置：Rust 1.9x、Node 18+、pnpm 10、webkit2gtk-4.1 / libsoup-3 / GTK3 开发库。
+前置：Rust 1.97、Node 18+、pnpm 10、webkit2gtk-4.1 / libsoup-3 / GTK3 开发库。
 
 ```bash
 make install                 # pnpm install + cargo fetch
@@ -38,17 +38,18 @@ make dev                     # pnpm tauri dev（窗口 + Vite 热更新）
 make build                   # pnpm tauri build --bundles deb
 ```
 
-产物：`frontend/src-tauri/target/release/bundle/deb/Dingdong_1.0.0_amd64.deb`。
+产物：`frontend/src-tauri/target/release/bundle/deb/Dingdong_*_amd64.deb`
+（文件名含版本号，以 `frontend/src-tauri/tauri.conf.json` 为准）。
 
 ```bash
-sudo dpkg -i Dingdong_1.0.0_amd64.deb
+sudo dpkg -i frontend/src-tauri/target/release/bundle/deb/Dingdong_*_amd64.deb
 dingdong
 ```
 
 也可直接解包运行：
 
 ```bash
-dpkg-deb -x Dingdong_1.0.0_amd64.deb /tmp/dingdong
+dpkg-deb -x frontend/src-tauri/target/release/bundle/deb/Dingdong_*_amd64.deb /tmp/dingdong
 /tmp/dingdong/usr/bin/dingdong
 ```
 
@@ -120,7 +121,7 @@ make check-size    # 单文件行数门禁
 make verify        # type-check + lint + check-size + test
 ```
 
-代码规模硬上限：全局 **500 行/文件**；Rust ≤400、TS/JS ≤350、Vue ≤400（`<script setup>` ≤200、`<style>` ≤250）、CSS ≤400、SQL/配置 ≤300。`scripts/file-length-baseline.json` 必须保持为空，超限必须拆分。
+代码规模硬上限（源码文件）：全局 **500 行/文件**；Rust ≤400、TS/JS ≤350、Vue ≤400（`<script setup>` ≤200、`<style>` ≤250）、CSS ≤400、SQL/配置 ≤300。源码超限必须拆分；Markdown 超过 500 行仅触发 `make check-size` 警告，不阻断构建。`scripts/file-length-baseline.json` 必须保持为空。
 
 应用图标源文件为 `frontend/src-tauri/icons/source.svg`，修改后重新生成平台图标：
 
@@ -158,7 +159,10 @@ DISPLAY=:0 make bench         # 3 次正式运行，取中位数
 - [docs/ARCHITECTURE_SUMMARY.md](docs/ARCHITECTURE_SUMMARY.md)：架构与数据流
 - [docs/QUICK_START.md](docs/QUICK_START.md)：开发与验收快速上手
 - [docs/development-roadmap.md](docs/development-roadmap.md)：当前能力与后续路线
-- [docs/legacy/](docs/legacy/)：迁移前历史资料（仅供参考）
+- [docs/PERF_SHOP.md](docs/PERF_SHOP.md)：perf-shop 电商靶站使用说明（性能测试用）
+- [docs/performance/](docs/performance/)：代理性能基线报告存档
+- [CHANGELOG.md](CHANGELOG.md)：版本历史
+- [docs/legacy/](docs/legacy/)：迁移前历史资料（仅供参考，索引见 [docs/legacy/README.md](docs/legacy/README.md)）
 
 ## 许可证
 

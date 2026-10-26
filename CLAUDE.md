@@ -14,7 +14,7 @@
 - 后端只写 `frontend/src-tauri/`；仓库没有 Go 后端
 - 构建只用 Tauri（`pnpm tauri build --bundles deb`）
 - 前端只用 `pnpm`；图标只用 `@remixicon/vue`；类型从 `@/types` / `@/services/api` 导入
-- 代码规模：全局 ≤500 行/文件；Rust ≤400、TS ≤350、Vue ≤400；`make check-size` 基线必须为空
+- 代码规模：全局 ≤500 行/文件；Rust ≤400、TS ≤350、Vue ≤400；源码超限必须拆分，Markdown 超 500 行仅警告不阻断；`make check-size` 基线必须为空
 
 ## 常用命令
 
