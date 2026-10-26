@@ -1,5 +1,5 @@
 /**
- * GoditingUI 用户反馈组件类型
+ * DingdongUI 用户反馈组件类型
  */
 
 export interface AlertProps {

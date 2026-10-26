@@ -1,5 +1,5 @@
 /**
- * GoditingUI 通用事件、尺寸与状态类型
+ * DingdongUI 通用事件、尺寸与状态类型
  */
 
 export interface ComponentEvents {

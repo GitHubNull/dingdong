@@ -1,4 +1,4 @@
-# 叮咚 (Goditing)
+# 叮咚 (Dingdong)
 
 跨平台 HTTP(S) 代理抓包、拦截与重放的安全测试桌面工具，面向**已获授权**的目标使用。
 
@@ -38,18 +38,18 @@ make dev                     # pnpm tauri dev（窗口 + Vite 热更新）
 make build                   # pnpm tauri build --bundles deb
 ```
 
-产物：`frontend/src-tauri/target/release/bundle/deb/Goditing_1.0.0_amd64.deb`。
+产物：`frontend/src-tauri/target/release/bundle/deb/Dingdong_1.0.0_amd64.deb`。
 
 ```bash
-sudo dpkg -i Goditing_1.0.0_amd64.deb
-goditing
+sudo dpkg -i Dingdong_1.0.0_amd64.deb
+dingdong
 ```
 
 也可直接解包运行：
 
 ```bash
-dpkg-deb -x Goditing_1.0.0_amd64.deb /tmp/goditing
-/tmp/goditing/usr/bin/goditing
+dpkg-deb -x Dingdong_1.0.0_amd64.deb /tmp/dingdong
+/tmp/dingdong/usr/bin/dingdong
 ```
 
 ## 使用
@@ -57,7 +57,7 @@ dpkg-deb -x Goditing_1.0.0_amd64.deb /tmp/goditing
 1. 启动应用，代理默认监听 `0.0.0.0:8888`（可在右侧工具栏或设置页启停/改端口）。
 2. 浏览器或终端配置 HTTP/HTTPS 代理为 `127.0.0.1:8888`。
 3. 打开「设置 → 证书管理」：
-   - 点击「浏览器下载证书」会打开 `http://goditing/` 并下载 `goditing-ca.crt`；
+   - 点击「浏览器下载证书」会打开 `http://dingdong/` 并下载 `dingdong-ca.crt`；
    - 点击「安装到系统信任存储」自动写入系统 CA 与浏览器 NSS 用户库（Linux 需要系统授权）。
 4. 访问目标站点，请求应实时出现在「HTTP 历史」；选中后可查看请求/响应正文。
 5. 需要篡改时打开「拦截」开关，命中请求会进入队列；可转发原始、转发修改或丢弃。
@@ -70,7 +70,7 @@ dpkg-deb -x Goditing_1.0.0_amd64.deb /tmp/goditing
 
 | 内容 | 路径 |
 |---|---|
-| 数据库 | Tauri `app_data_dir()/data/goditing.db`（Linux 默认 `~/.local/share/com.goditing.desktop/data/goditing.db`） |
+| 数据库 | Tauri `app_data_dir()/data/dingdong.db`（Linux 默认 `~/.local/share/com.dingdong.desktop/data/dingdong.db`） |
 | 根 CA | `app_data_dir()/certs/ca.crt`、`ca.key` |
 | 日志 | 运行输出（stderr） |
 
@@ -78,13 +78,15 @@ dpkg-deb -x Goditing_1.0.0_amd64.deb /tmp/goditing
 
 | 变量 | 作用 |
 |---|---|
-| `GODITING_DATA_DIR` | 覆盖应用数据目录 |
-| `GODITING_LEGACY_DIR` | 指定旧版数据目录，用于首次导入数据库/证书 |
-| `GODITING_AUTOSTART_PROXY=1` | 启动后自动开启代理（自动化验收用） |
-| `GODITING_PROXY_PORT=8899` | 指定自动开启端口 |
-| `GODITING_AUTOSTART_INTERCEPT=1` | 启动后自动开启拦截 |
+| `DINGDONG_DATA_DIR` | 覆盖应用数据目录 |
+| `DINGDONG_LEGACY_DIR` | 指定旧版数据目录，用于首次导入数据库/证书 |
+| `DINGDONG_AUTOSTART_PROXY=1` | 启动后自动开启代理（自动化验收用） |
+| `DINGDONG_PROXY_PORT=8899` | 指定自动开启端口 |
+| `DINGDONG_AUTOSTART_INTERCEPT=1` | 启动后自动开启拦截 |
 
 旧库导入仅在目标数据库不存在时执行一次；源库只读，时间戳会归一化为 RFC3339。
+从旧品牌版本升级时，首次启动会自动查找同级 `com.goditing.desktop` 数据目录并迁移
+`data/goditing.db` 与根 CA，既有证书信任无需重新安装；浏览器本地设置键也会自动迁移。
 
 ## 项目结构
 
@@ -119,6 +121,28 @@ make verify        # type-check + lint + check-size + test
 ```
 
 代码规模硬上限：全局 **500 行/文件**；Rust ≤400、TS/JS ≤350、Vue ≤400（`<script setup>` ≤200、`<style>` ≤250）、CSS ≤400、SQL/配置 ≤300。`scripts/file-length-baseline.json` 必须保持为空，超限必须拆分。
+
+应用图标源文件为 `frontend/src-tauri/icons/source.svg`，修改后重新生成平台图标：
+
+```bash
+cd frontend
+rsvg-convert -w 1024 -h 1024 src-tauri/icons/source.svg -o src-tauri/icons/source.png
+pnpm tauri icon src-tauri/icons/source.png
+```
+
+## 代理端到端吞吐基准
+
+```bash
+make build
+DISPLAY=:0 make bench-quick   # 5s 冒烟
+DISPLAY=:0 make bench         # 3 次正式运行，取中位数
+```
+
+默认口径：端到端 HTTP/1.1 keep-alive、64 并发、1KB 响应、3 秒预热 + 15 秒测量，
+包含代理抓包、SQLite 落库与 Tauri 事件。PASS 条件为成功 RPS ≥ 500、错误率 ≤ 0.1%、
+请求落库率 ≥ 99.9%、响应写入追平且日志无持久化错误。需要可用的 X11 显示；
+无头环境可用 Xephyr。结果写入 `.tmp/bench/bench-*/summary.json`，脚本默认使用隔离数据目录和空闲端口，
+不会改动现有数据库。HTTPS 不在本次达标口径内。
 
 ## 已知限制
 

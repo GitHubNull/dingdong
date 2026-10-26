@@ -67,7 +67,7 @@ impl ReplayService {
         {
             headers.insert(
                 "User-Agent".to_string(),
-                "Goditing-Proxy-Replay/1.0".to_string(),
+                "Dingdong-Proxy-Replay/1.0".to_string(),
             );
         }
 
@@ -85,7 +85,7 @@ impl ReplayService {
         if !header_map.contains_key(USER_AGENT) {
             header_map.insert(
                 USER_AGENT,
-                HeaderValue::from_static("Goditing-Proxy-Replay/1.0"),
+                HeaderValue::from_static("Dingdong-Proxy-Replay/1.0"),
             );
         }
         builder = builder.headers(header_map);
@@ -280,7 +280,7 @@ mod tests {
         });
 
         let temp = tempfile::tempdir().unwrap();
-        let db = Db::new(temp.path().join("data").join("goditing.db")).unwrap();
+        let db = Db::new(temp.path().join("data").join("dingdong.db")).unwrap();
         db.insert_request(RequestInsert {
             project_id: 1,
             method: "GET".to_string(),

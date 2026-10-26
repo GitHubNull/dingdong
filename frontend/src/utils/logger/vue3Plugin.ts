@@ -155,11 +155,11 @@ export function setupErrorLogging(app: App) {
 export function setupDevTools() {
   if (process.env.NODE_ENV === 'development') {
     // 在开发环境下暴露日志器到全局
-    (window as any).goditingLogger = logger
-    ;(window as any).goditingLoggerInstance = UnifiedLogger.getInstance()
+    (window as any).dingdongLogger = logger
+    ;(window as any).dingdongLoggerInstance = UnifiedLogger.getInstance()
     
     logger.debug('Development tools enabled', {
-      message: 'Logger available at window.goditingLogger'
+      message: 'Logger available at window.dingdongLogger'
     })
   }
 }

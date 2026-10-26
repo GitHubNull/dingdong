@@ -1,5 +1,5 @@
 /**
- * GoditingUI 布局组件类型
+ * DingdongUI 布局组件类型
  */
 
 export interface SplitterProps {

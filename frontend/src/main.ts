@@ -3,6 +3,7 @@ import { createPinia } from 'pinia'
 import router from './router'
 import App from './App.vue'
 import { tauriApi } from './services/api/tauriApi'
+import { migrateLegacyStorage } from './utils/legacyStorage'
 
 // Import Tailwind CSS - 修复样式问题
 import './assets/styles/tailwind.css'
@@ -27,6 +28,7 @@ window.addEventListener('unhandledrejection', function(event) {
 })
 
 // 先注册 Tauri 事件监听，再挂载 Vue 应用
+migrateLegacyStorage()
 void tauriApi.initialize()
 
 try {

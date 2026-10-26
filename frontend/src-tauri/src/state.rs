@@ -23,7 +23,7 @@ impl AppState {
             .app_data_dir()
             .map_err(|error| format!("failed to resolve app data directory: {error}"))?;
         let layout = StorageLayout::resolve(&app_data_dir)?;
-        layout.import_legacy()?;
+        layout.import_legacy(&app_data_dir)?;
 
         let db = Db::new(layout.db_path.clone())?;
         let cert = Arc::new(CertManager::load_or_create(&layout.cert_dir)?);

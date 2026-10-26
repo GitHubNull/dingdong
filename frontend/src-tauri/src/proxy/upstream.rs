@@ -12,7 +12,7 @@ use tracing::info;
 pub type UpstreamConnector = HttpsConnector<HttpConnector>;
 
 pub fn connector(provider: CryptoProvider) -> Result<UpstreamConnector, String> {
-    let paths: Vec<PathBuf> = std::env::var_os("GODITING_UPSTREAM_CA")
+    let paths: Vec<PathBuf> = std::env::var_os("DINGDONG_UPSTREAM_CA")
         .map(|value| {
             std::env::split_paths(&value)
                 .filter(|path| !path.as_os_str().is_empty())

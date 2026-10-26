@@ -17,7 +17,7 @@ use crate::proxy::handler::{CaptureHandler, CaptureState};
 #[tokio::test]
 async fn captures_http_request_and_response_into_database() {
     let temp = tempfile::tempdir().unwrap();
-    let db = Db::new(temp.path().join("data").join("goditing.db")).unwrap();
+    let db = Db::new(temp.path().join("data").join("dingdong.db")).unwrap();
     let cert = Arc::new(CertManager::load_or_create(&temp.path().join("certs")).unwrap());
     let authority = CaAuthority::new(cert.ca_pem(), cert.key_pem()).unwrap();
 

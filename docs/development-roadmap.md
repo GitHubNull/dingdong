@@ -7,7 +7,7 @@
 
 | 能力 | 状态 |
 |---|---|
-| Linux `.deb` 构建与运行 | 已完成，产物 `Goditing_1.0.0_amd64.deb` |
+| Linux `.deb` 构建与运行 | 已完成，产物 `Dingdong_1.0.0_amd64.deb` |
 | HTTP/HTTPS MITM 抓包 | 已完成，复用 RSA 根 CA，按域名签发 ECDSA 叶证书 |
 | 历史列表/详情 | 已完成，请求/响应 headers、正文、状态、时长、大小可读 |
 | 大响应与二进制渲染 | 已完成，2.4MB 图片可预览 |

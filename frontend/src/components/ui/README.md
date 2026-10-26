@@ -1,6 +1,6 @@
-# GoditingUI 组件库
+# DingdongUI 组件库
 
-一个基于 Vue 3 + TypeScript + TailwindCSS 的现代化组件库，专为 Goditing 项目设计。
+一个基于 Vue 3 + TypeScript + TailwindCSS 的现代化组件库，专为 Dingdong 项目设计。
 
 ## 📦 组件分包架构
 
@@ -127,5 +127,5 @@ import type { TableColumn, FormRule, BreadcrumbItem } from '@/components/ui'
 ## 🔄 版本信息
 
 - **当前版本**: 1.0.0
-- **包名**: GoditingUI
+- **包名**: DingdongUI
 - **更新日期**: 2025-07-11

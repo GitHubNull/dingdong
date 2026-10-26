@@ -1,5 +1,5 @@
 /**
- * GoditingUI 表单组件类型
+ * DingdongUI 表单组件类型
  */
 
 export interface FormRule {

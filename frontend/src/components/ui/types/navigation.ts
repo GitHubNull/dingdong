@@ -1,5 +1,5 @@
 /**
- * GoditingUI 导航组件类型
+ * DingdongUI 导航组件类型
  */
 
 export interface BreadcrumbItem {

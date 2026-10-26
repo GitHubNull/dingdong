@@ -27,8 +27,8 @@ pub fn run() {
             let intercept = app_state.intercept.clone();
             app.manage(app_state);
 
-            if std::env::var("GODITING_AUTOSTART_PROXY").ok().as_deref() == Some("1") {
-                let port = std::env::var("GODITING_PROXY_PORT")
+            if std::env::var("DINGDONG_AUTOSTART_PROXY").ok().as_deref() == Some("1") {
+                let port = std::env::var("DINGDONG_PROXY_PORT")
                     .ok()
                     .and_then(|value| value.parse::<u16>().ok())
                     .unwrap_or(8888);
@@ -38,7 +38,7 @@ pub fn run() {
                     }
                 });
             }
-            if std::env::var("GODITING_AUTOSTART_INTERCEPT")
+            if std::env::var("DINGDONG_AUTOSTART_INTERCEPT")
                 .ok()
                 .as_deref()
                 == Some("1")
@@ -80,5 +80,5 @@ pub fn run() {
             commands::replay::get_replay_history,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Goditing");
+        .expect("error while running Dingdong");
 }

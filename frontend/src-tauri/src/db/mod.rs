@@ -42,7 +42,7 @@ impl Db {
         let (writer_tx, writer_rx) = mpsc::channel(4096);
         let writer_path = path.clone();
         std::thread::Builder::new()
-            .name("goditing-db-writer".to_string())
+            .name("dingdong-db-writer".to_string())
             .spawn(move || writer::run(writer_path, writer_rx))
             .map_err(|error| format!("failed to spawn storage writer: {error}"))?;
 
@@ -226,7 +226,7 @@ mod tests {
     #[tokio::test]
     async fn stores_reads_updates_and_deletes_requests() {
         let temp = tempfile::tempdir().unwrap();
-        let db = Db::new(temp.path().join("data").join("goditing.db")).unwrap();
+        let db = Db::new(temp.path().join("data").join("dingdong.db")).unwrap();
 
         let (request_id, sequence) = db.insert_request(sample_request()).await.unwrap();
         assert_eq!(sequence, 1);

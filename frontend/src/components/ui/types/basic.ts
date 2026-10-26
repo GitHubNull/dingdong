@@ -1,5 +1,5 @@
 /**
- * GoditingUI 基础组件类型
+ * DingdongUI 基础组件类型
  */
 
 export interface ButtonProps {

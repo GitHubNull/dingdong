@@ -1,4 +1,4 @@
-# Goditing 架构总览
+# 叮咚（Dingdong）架构总览
 
 叮咚是 Tauri v2 单进程桌面应用：Rust 后端负责 MITM 代理、SQLite、拦截、重放与证书管理；
 Vue 3 前端通过 Tauri IPC (`invoke` / `listen`) 调用命令并接收事件。
@@ -37,7 +37,7 @@ components ──▶ composables ──▶ services / stores
   - 请求 body 收集 → 写 SQLite（等待 id/sequence）→ 发 `request:captured` → 转发；
   - 拦截命中时入队并等待 30s，可 forward/drop/modify；
   - 响应 body 收集 → 异步写库 → 发 `response:captured`（不含 body）；
-  - 魔法域名 `http://goditing/` 与 `http://127.0.0.1:<port>/cert` 返回 CA PEM。
+  - 魔法域名 `http://dingdong/` 与 `http://127.0.0.1:<port>/cert` 返回 CA PEM。
 - 请求/响应 DTO 跨 IPC 的 body 一律 Base64；列表与事件不携带 body。
 
 ## 3. 数据库
@@ -46,7 +46,7 @@ components ──▶ composables ──▶ services / stores
 - schema 集中在 `db/schema.rs`：`projects`、`sessions`、`requests`、`responses`、
   `replay_records`、`replay_sessions` 及索引；启动时仅补齐缺失列。
 - 列表 SQL 使用 `LEFT JOIN` 取最新响应，只查元数据，不读 body；详情才按 id 查 body。
-- 首次启动若目标 DB 不存在，从 `GODITING_LEGACY_DIR`（或 `./data` 等）用
+- 首次启动若目标 DB 不存在，从 `DINGDONG_LEGACY_DIR`（或 `./data` 等）用
   `rusqlite::backup` 复制旧库，并复制 `certs/`；源库只读。
 - 旧 Go 时间戳（含 `m=+` 单调时钟）导入时归一化为 RFC3339；
   `data_sequence`/`date_time` 回填，序列号从 `MAX(sequence_number)` 继续。

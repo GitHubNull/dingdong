@@ -4,8 +4,8 @@ use std::process::{Command, Output, Stdio};
 
 use crate::dto::InstallResult;
 
-const NICKNAME: &str = "Goditing CA";
-const SYSTEM_CERT: &str = "/usr/local/share/ca-certificates/goditing.crt";
+const NICKNAME: &str = "Dingdong CA";
+const SYSTEM_CERT: &str = "/usr/local/share/ca-certificates/dingdong.crt";
 
 pub fn install(ca_path: &Path) -> InstallResult {
     let mut details = Vec::new();
@@ -95,9 +95,9 @@ fn install_nss(ca_path: &Path, details: &mut Vec<String>) -> bool {
             Command::new("certutil").args(["-D", "-d", nssdb_arg.as_str(), "-n", NICKNAME]),
             details,
         );
-        details.push("已移除 NSS 中的旧 Goditing CA".to_string());
+        details.push("已移除 NSS 中的旧 Dingdong CA".to_string());
     } else {
-        details.push("NSS 中无旧 Goditing CA，无需删除".to_string());
+        details.push("NSS 中无旧 Dingdong CA，无需删除".to_string());
     }
 
     let added = run(
@@ -130,7 +130,7 @@ fn install_nss(ca_path: &Path, details: &mut Vec<String>) -> bool {
 
 fn install_system(ca_path: &Path, details: &mut Vec<String>) -> bool {
     let already_current = std::fs::read(SYSTEM_CERT).ok() == std::fs::read(ca_path).ok();
-    let bundle_linked = Path::new("/etc/ssl/certs/goditing.pem").exists();
+    let bundle_linked = Path::new("/etc/ssl/certs/dingdong.pem").exists();
 
     if already_current && bundle_linked {
         details.push("系统信任存储已是最新，无需重复写入".to_string());
@@ -184,6 +184,6 @@ mod tests {
     fn availability_check_ignores_nonzero_exit_status() {
         #[cfg(unix)]
         assert!(binary_available("/bin/sh"));
-        assert!(!binary_available("goditing-missing-test-binary"));
+        assert!(!binary_available("dingdong-missing-test-binary"));
     }
 }

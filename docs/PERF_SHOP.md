@@ -1,6 +1,6 @@
 # 性能测试电商靶站（tools/perf-shop）
 
-`tools/perf-shop` 是独立子模块，提供模拟电商平台，用于 Goditing 代理抓包/性能测试。独立私有仓库：`GitHubNull/dingdong-perf-shop`。它不参与主 Tauri 构建，也不改变 `make bench` 的 500 rps 合成口径。
+`tools/perf-shop` 是独立子模块，提供模拟电商平台，用于叮咚代理抓包/性能测试。独立私有仓库：`GitHubNull/dingdong-perf-shop`。它不参与主 Tauri 构建，也不改变 `make bench` 的 500 rps 合成口径。
 
 ## 初始化
 
@@ -39,17 +39,17 @@ make run-perf-http # HTTP + perf
 - `realistic`：完整 64 商品、图片/横幅、完整 SPA、SQLite 订单、gzip/缓存。
 - `perf`：`/` 为轻量性能落地页；提供固定 `/api/bench?bytes=1024` 与 `/api/bench/echo`；订单接口禁用，适合快速吞吐测试。
 
-## 通过 Goditing 抓 HTTPS 自签名靶站
+## 通过叮咚抓 HTTPS 自签名靶站
 
-Goditing 的上游 rustls 默认只信任 webpki 根证书。对测试靶站显式增加上游 CA：
+叮咚上游 rustls 默认只信任 webpki 根证书。对测试靶站显式增加上游 CA：
 
 ```bash
-GODITING_UPSTREAM_CA=/absolute/path/tools/perf-shop/runtime/certs/shop-ca.crt \
-GODITING_AUTOSTART_PROXY=1 GODITING_PROXY_PORT=8899 \
-  ./frontend/src-tauri/target/release/goditing
+DINGDONG_UPSTREAM_CA=/absolute/path/tools/perf-shop/runtime/certs/shop-ca.crt \
+DINGDONG_AUTOSTART_PROXY=1 DINGDONG_PROXY_PORT=8899 \
+  ./frontend/src-tauri/target/release/dingdong
 ```
 
-客户端仍需信任 Goditing 自己的 MITM CA（原有流程）。HTTP 模式不需要任何 CA。
+客户端仍需信任叮咚自己的 MITM CA（原有流程）。HTTP 模式不需要任何 CA。
 
 浏览器通过代理加载：
 
@@ -59,7 +59,7 @@ google-chrome --proxy-server=http://127.0.0.1:8899 \
   https://127.0.0.1:18080/
 ```
 
-检查 Goditing 历史：首页 HTML、hashed JS/CSS、商品图/横幅、`/api/products` 等请求应全部出现；`/api/nope` 应显示 JSON 404。
+检查叮咚历史：首页 HTML、hashed JS/CSS、商品图/横幅、`/api/products` 等请求应全部出现；`/api/nope` 应显示 JSON 404。
 
 ## 开发（前后端分离）
 

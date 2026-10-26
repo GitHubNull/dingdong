@@ -62,6 +62,6 @@ mod tests {
             split_authority("[::1]:8899"),
             ("::1".to_string(), Some(8899))
         );
-        assert_eq!(split_authority("goditing"), ("goditing".to_string(), None));
+        assert_eq!(split_authority("dingdong"), ("dingdong".to_string(), None));
     }
 }

@@ -32,7 +32,7 @@
 
       <div class="cert-tips">
         <p>1. 先启动代理（端口 8888），并将浏览器配置为走 127.0.0.1:8888；</p>
-        <p>2. 「浏览器下载证书」会用系统浏览器打开 <code>http://goditing/</code> 并下载 CA 证书（Burp 同款方式，仅支持 http://）；若该地址无法打开，直接在浏览器访问 <code>http://127.0.0.1:8888/</code>，点击页面中的下载按钮；</p>
+        <p>2. 「浏览器下载证书」会用系统浏览器打开 <code>http://dingdong/</code> 并下载 CA 证书（Burp 同款方式，仅支持 http://）；若该地址无法打开，直接在浏览器访问 <code>http://127.0.0.1:8888/</code>，点击页面中的下载按钮；</p>
         <p>3. <b>Linux 请勿双击 .crt 安装</b>：双击只会打开证书查看器，其「导入」不进系统信任存储。请直接点下方「安装到系统信任存储」一键安装（会弹出系统授权框）；</p>
         <p>4. Firefox 不走系统证书库，需在浏览器「设置 → 隐私与安全 → 证书」中手动导入。</p>
       </div>
@@ -96,7 +96,7 @@ async function loadCertInfo() {
 }
 
 function downloadCert() {
-  void tauriApi.openUrl('http://goditing/')
+  void tauriApi.openUrl('http://dingdong/')
 }
 
 function installCert() {

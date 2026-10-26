@@ -1,6 +1,6 @@
 import type { LogEntry } from './types'
 
-export const LOG_STORAGE_KEY = 'goditing_logs'
+export const LOG_STORAGE_KEY = 'dingdong_logs'
 
 /**
  * 追加一条日志到本地存储，并按上限裁剪旧记录。

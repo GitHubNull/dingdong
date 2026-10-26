@@ -1,4 +1,4 @@
-.PHONY: help dev dev-frontend build test clean install lint fmt type-check check-size verify
+.PHONY: help dev dev-frontend build test clean install lint fmt type-check check-size verify bench bench-quick
 
 # Default target
 help:
@@ -14,6 +14,8 @@ help:
 	@echo "  make type-check   - Run TypeScript type checks"
 	@echo "  make check-size   - Enforce source file size limits"
 	@echo "  make verify       - Run all gates"
+	@echo "  make bench        - Run 3-run proxy E2E benchmark"
+	@echo "  make bench-quick  - Run a short proxy benchmark smoke test"
 
 install:
 	@echo "Installing dependencies..."
@@ -58,3 +60,9 @@ check-size:
 
 verify: type-check lint check-size test
 	@echo "All gates passed."
+
+bench:
+	node scripts/bench-proxy.mjs --runs 3 $(ARGS)
+
+bench-quick:
+	node scripts/bench-proxy.mjs --runs 1 --duration 5 --warmup 2 --baseline-duration 3 $(ARGS)

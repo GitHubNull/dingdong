@@ -5,7 +5,7 @@
 
 ## 1. 项目定位
 
-**叮咚 (Goditing)** 是一款跨平台 HTTP(S) 代理流量捕获、拦截与重放的安全测试桌面工具。
+**叮咚 (Dingdong)** 是一款跨平台 HTTP(S) 代理流量捕获、拦截与重放的安全测试桌面工具。
 
 - 用户：安全研究人员、渗透测试工程师、Web 开发者
 - 形态：Tauri v2 单进程桌面应用，Rust 后端 + Vue 3 前端 + 系统 WebView
@@ -66,6 +66,8 @@ make lint         # cargo fmt --check + clippy -D warnings + eslint
 make type-check   # vue-tsc --noEmit
 make check-size   # 单文件行数门禁
 make verify       # type-check + lint + check-size + test
+make bench        # 代理端到端吞吐基准（3 runs，需 DISPLAY）
+make bench-quick  # 代理吞吐基准冒烟（需 DISPLAY）
 make clean        # 清理 target 与 dist
 ```
 
@@ -84,13 +86,17 @@ cd frontend/src-tauri && cargo test
 
 | 内容 | 位置 |
 |---|---|
-| SQLite | Tauri `app_data_dir()/data/goditing.db`（Linux 默认 `~/.local/share/com.goditing.desktop/data/`） |
+| SQLite | Tauri `app_data_dir()/data/dingdong.db`（Linux 默认 `~/.local/share/com.dingdong.desktop/data/`） |
 | 根 CA | `app_data_dir()/certs/ca.crt`、`ca.key` |
 | 日志 | stderr（开发时可在终端查看） |
 
-环境变量：`GODITING_DATA_DIR` 覆盖数据目录；`GODITING_LEGACY_DIR` 指定旧库导入来源；
-`GODITING_AUTOSTART_PROXY=1` + `GODITING_PROXY_PORT=8899` 用于无 UI 验收；
-`GODITING_AUTOSTART_INTERCEPT=1` 自动开启拦截。代理默认端口 **8888**。
+环境变量：`DINGDONG_DATA_DIR` 覆盖数据目录；`DINGDONG_LEGACY_DIR` 指定旧库导入来源；
+`DINGDONG_AUTOSTART_PROXY=1` + `DINGDONG_PROXY_PORT=8899` 用于无 UI 验收；
+`DINGDONG_AUTOSTART_INTERCEPT=1` 自动开启拦截。代理默认端口 **8888**。
+
+启动时若新库不存在，会依次查找 `DINGDONG_LEGACY_DIR`、同级旧品牌目录
+`com.goditing.desktop`、当前目录/可执行文件祖先中的 `data/goditing.db`，只读复制数据库并
+迁移 `certs/ca.crt`、`ca.key`；改品牌名或数据目录时不得删除这段兼容逻辑。
 
 ## 5. 架构与数据流
 
@@ -196,7 +202,7 @@ cd frontend && pnpm tauri build --bundles deb   # 涉及打包/后端改动时
 
 ## 10. 现状与已知缺口
 
-- Rust 测试 27 项：schema/导入、时间戳、列表不含 body、详情解压、CA 签发、代理 HTTP E2E、拦截队列、重放。
+- Rust 测试 30 项：schema/导入、时间戳、列表不含 body、详情解压、CA 签发、代理 HTTP E2E、拦截队列、重放。
 - 前端 vitest 无测试文件，`make test` 以 `--passWithNoTests` 通过。
 - 功能缺口：WebSocket 抓包、项目管理 CRUD、HAR/`.pproj` 导入导出、批量重放/session。
 - 上游仅 HTTP/1.1；请求/响应全量缓冲；Windows/macOS 证书安装未真机验证。

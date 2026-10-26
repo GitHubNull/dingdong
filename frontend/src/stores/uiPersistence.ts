@@ -1,6 +1,6 @@
 import type { Settings } from '../types/ui'
 
-export const SETTINGS_STORAGE_KEY = 'goditing-settings'
+export const SETTINGS_STORAGE_KEY = 'dingdong-settings'
 
 /**
  * 读取持久化设置快照；未保存时返回 undefined。

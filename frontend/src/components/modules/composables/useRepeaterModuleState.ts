@@ -2,7 +2,7 @@ import { onMounted, ref, watch } from 'vue'
 import type { RequestItem } from '@/services/api'
 import { ipcApiService } from '@/services/api/ipcApiService'
 
-const REPEATER_STORAGE_KEY = 'goditing_repeater_data'
+const REPEATER_STORAGE_KEY = 'dingdong_repeater_data'
 
 /**
  * 重放器模块的共享状态与持久化：

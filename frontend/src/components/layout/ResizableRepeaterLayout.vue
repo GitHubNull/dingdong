@@ -49,7 +49,7 @@ import { ref, onMounted, watch } from 'vue'
 import ResizableSplitter from './ResizableSplitter.vue'
 
 // 存储键
-const LAYOUT_STORAGE_KEY = 'goditing_repeater_layout'
+const LAYOUT_STORAGE_KEY = 'dingdong_repeater_layout'
 
 // 默认布局比例
 const DEFAULT_LEFT_WIDTH = 45  // 左侧默认45%

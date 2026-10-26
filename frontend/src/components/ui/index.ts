@@ -1,5 +1,5 @@
 /**
- * GoditingUI 组件库主导出文件
+ * DingdongUI 组件库主导出文件
  * 
  * 采用分包架构，按功能和用途对组件进行分类：
  * - basic/: 基础表单控件和交互元素
@@ -33,4 +33,4 @@ export * from './types'
 
 // 组件库信息
 export const VERSION = '1.0.0'
-export const PACKAGE_NAME = 'GoditingUI'
+export const PACKAGE_NAME = 'DingdongUI'

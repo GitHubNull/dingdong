@@ -1,5 +1,5 @@
 /**
- * GoditingUI 数据展示组件类型
+ * DingdongUI 数据展示组件类型
  */
 
 export interface TableColumn {

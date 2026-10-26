@@ -3,7 +3,7 @@ import type { RequestItem } from '@/services/api'
 import { apiService } from '@/services/api'
 import type { RepeaterData } from '../types'
 
-const REPEATER_STORAGE_KEY = 'goditing_repeater_data'
+const REPEATER_STORAGE_KEY = 'dingdong_repeater_data'
 
 export function useRepeaterData() {
   // 重放器相关数据

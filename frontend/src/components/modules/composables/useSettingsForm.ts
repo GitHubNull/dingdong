@@ -7,7 +7,7 @@ import {
   type SettingsState
 } from '../settingsConfig'
 
-const SETTINGS_STORAGE_KEY = 'goditing_settings'
+const SETTINGS_STORAGE_KEY = 'dingdong_settings'
 
 /**
  * 设置模块的表单状态与持久化逻辑。

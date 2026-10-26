@@ -93,7 +93,7 @@ mod tests {
 
     #[test]
     fn decodes_supported_encodings() {
-        let payload = b"goditing response body";
+        let payload = b"dingdong response body";
         assert_eq!(decode_body(&gzip(payload), "gzip"), payload);
         assert_eq!(decode_body(&zlib(payload), "deflate"), payload);
         assert_eq!(decode_body(&brotli(payload), "br"), payload);

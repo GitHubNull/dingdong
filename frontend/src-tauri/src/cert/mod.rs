@@ -107,8 +107,8 @@ impl CertManager {
 fn generate_ca(cert_path: &Path, key_path: &Path) -> Result<(), String> {
     let mut params = CertificateParams::default();
     let mut name = DistinguishedName::new();
-    name.push(DnType::CommonName, "Goditing Proxy Root CA");
-    name.push(DnType::OrganizationName, "Goditing Proxy");
+    name.push(DnType::CommonName, "Dingdong Proxy Root CA");
+    name.push(DnType::OrganizationName, "Dingdong Proxy");
     name.push(DnType::CountryName, "US");
     params.distinguished_name = name;
     params.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
@@ -182,7 +182,7 @@ mod tests {
         assert!(manager.cert_path().exists());
         assert!(manager.key_path().exists());
         assert!(manager.info().exists);
-        assert!(manager.info().subject.contains("Goditing"));
+        assert!(manager.info().subject.contains("Dingdong"));
         assert_eq!(manager.info().sha256.len(), 95);
         assert!(manager.ca_pem().contains("BEGIN CERTIFICATE"));
         assert!(manager.key_pem().contains("BEGIN PRIVATE KEY"));
