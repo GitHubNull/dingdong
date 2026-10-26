@@ -102,12 +102,13 @@ impl ProxyManager {
             proxy_port: actual_port,
         }));
         let provider = hudsucker::rustls::crypto::ring::default_provider();
+        let connector = super::upstream::connector(provider)?;
         let (shutdown_tx, shutdown_rx) = oneshot::channel();
 
         let proxy = Proxy::builder()
             .with_listener(listener)
             .with_ca(authority)
-            .with_rustls_connector(provider)
+            .with_http_connector(connector)
             .with_http_handler(handler)
             .with_graceful_shutdown(async move {
                 let _ = shutdown_rx.await;
