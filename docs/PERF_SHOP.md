@@ -1,6 +1,6 @@
 # 性能测试电商靶站（tools/perf-shop）
 
-`tools/perf-shop` 是独立子模块，提供模拟电商平台，用于 Goditing 代理抓包/性能测试。它不参与主 Tauri 构建，也不改变 `make bench` 的 500 rps 合成口径。
+`tools/perf-shop` 是独立子模块，提供模拟电商平台，用于 Goditing 代理抓包/性能测试。独立私有仓库：`GitHubNull/dingdong-perf-shop`。它不参与主 Tauri 构建，也不改变 `make bench` 的 500 rps 合成口径。
 
 ## 初始化
 
