@@ -31,22 +31,26 @@
         <button 
           :class="[
             'layout-btn',
-            layoutDirection === 'vertical' ? 'active' : ''
+            layoutDirection === 'horizontal' ? 'active' : ''
           ]"
-          @click="$emit('set-layout', 'vertical')"
+          @click="$emit('set-layout', 'horizontal')"
           title="左右布局"
+          aria-label="左右布局"
+          type="button"
         >
-          <RiLayoutRowLine size="16" />
+          <RiLayoutColumnLine size="16" />
         </button>
         <button 
           :class="[
             'layout-btn',
-            layoutDirection === 'horizontal' ? 'active' : ''
+            layoutDirection === 'vertical' ? 'active' : ''
           ]"
-          @click="$emit('set-layout', 'horizontal')"
+          @click="$emit('set-layout', 'vertical')"
           title="上下布局"
+          aria-label="上下布局"
+          type="button"
         >
-          <RiLayoutColumnLine size="16" />
+          <RiLayoutRowLine size="16" />
         </button>
       </div>
       

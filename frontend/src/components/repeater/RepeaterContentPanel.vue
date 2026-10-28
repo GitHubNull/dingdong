@@ -21,23 +21,21 @@
         :has-request="Boolean(selectedRequest)"
         :is-replaying="isReplaying"
         :view-mode="viewMode"
-        :display-mode="displayMode"
         @send-request="handleSendRequest"
         @cancel-request="handleCancelRequest"
         @font-settings="handleFontSettings"
         @view-mode-change="handleViewModeChange"
-        @display-mode-change="handleDisplayModeChange"
       />
       
       <!-- 消息查看器 -->
       <HttpMessageViewer
-        :request="selectedRequest"
+        :request="selectedRequest ?? null"
         :response="visibleResponse"
-        :display-mode="displayMode"
         :view-mode="viewMode"
         :font-settings="fontSettings"
         @copy="handleCopy"
         @download="handleDownload"
+        @open-font-settings="showFontSettings = true"
       />
     </div>
     
@@ -80,7 +78,6 @@ const emit = defineEmits<Emits>()
 // 状态
 const isReplaying = ref(false)
 const viewMode = ref<'tabs' | 'vertical' | 'horizontal'>('tabs')
-const displayMode = ref<'raw' | 'pretty' | 'hex' | 'render'>('raw')
 const showFontSettings = ref(false)
 const currentResponse = ref<RequestItem | null>(null)
 // 重放结果优先于历史原始响应
@@ -162,10 +159,6 @@ const handleFontSettings = () => {
 
 const handleViewModeChange = (mode: 'tabs' | 'vertical' | 'horizontal') => {
   viewMode.value = mode
-}
-
-const handleDisplayModeChange = (mode: 'raw' | 'pretty' | 'hex' | 'render') => {
-  displayMode.value = mode
 }
 
 const handleCreateRequest = () => {

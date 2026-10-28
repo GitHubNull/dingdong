@@ -4,29 +4,32 @@
 -->
 <template>
   <div class="bg-white border-b border-gray-200">
-    <div class="flex items-center gap-3 p-3 flex-wrap">
+    <div class="flex items-center gap-2 p-2 flex-wrap">
       <!-- 使用 GSearchInput 替代手动搜索实现 -->
       <GSearchInput
         v-model="searchValue"
         placeholder="过滤URL..."
+        size="sm"
         :showSettings="true"
         @search="handleSearch"
         @update:searchOptions="updateSearchOptions"
-        class="flex-1 min-w-[200px]"
+        class="flex-1 min-w-[180px]"
       />
       
       <GSelect
         :model-value="filters.method"
         :options="methodOptions"
         placeholder="所有方法"
-        class="w-32"
+        size="small"
+        class="w-28"
         @update:model-value="handleMethodChange"
       />
       
       <GInput
         :model-value="filters.host"
         placeholder="主机名过滤..."
-        class="w-40"
+        size="sm"
+        class="w-36"
         @update:model-value="handleHostChange"
       />
       
@@ -34,19 +37,23 @@
         :model-value="filters.statusCode"
         :options="statusOptions"
         placeholder="所有状态"
-        class="w-36"
+        size="small"
+        class="w-32"
         @update:model-value="handleStatusChange"
       />
       
       <GButton 
         variant="secondary"
         size="sm"
+        icon-only
         :class="{ '!bg-blue-50 !border-blue-500 !text-blue-600': showAdvanced }"
         @click="toggleAdvanced"
         title="高级过滤"
+        aria-label="高级过滤"
       >
-        <RiFilterLine size="14" />
-        高级
+        <template #icon>
+          <RiFilterLine size="14" />
+        </template>
       </GButton>
 
       <GButton
@@ -57,13 +64,15 @@
         title="重置过滤器"
         aria-label="重置过滤器"
       >
-        <RiRefreshLine size="14" />
+        <template #icon>
+          <RiRefreshLine size="14" />
+        </template>
       </GButton>
     </div>
     
     <!-- 高级过滤面板 -->
-    <div v-if="showAdvanced" class="p-4 bg-gray-50 border-t border-gray-200">
-      <div class="flex items-center gap-3 mb-3">
+    <div v-if="showAdvanced" class="p-3 bg-gray-50 border-t border-gray-200">
+      <div class="flex items-center gap-3 mb-2">
         <label class="min-w-[80px] text-sm text-gray-700 font-medium">内容类型:</label>
         <GInput
           :model-value="filters.contentType"
@@ -73,7 +82,7 @@
         />
       </div>
       
-      <div class="flex items-center gap-3 mb-3">
+      <div class="flex items-center gap-3 mb-2">
         <label class="min-w-[80px] text-sm text-gray-700 font-medium">时间范围:</label>
         <!-- GInput 的 type 联合未包含 datetime-local，直接使用原生 input 保留日期时间选择能力 -->
         <input
@@ -112,31 +121,31 @@
     </div>
     
     <!-- 过滤状态显示 -->
-    <div v-if="hasActiveFilters" class="flex items-center justify-between p-2 bg-gray-50 border-t border-gray-200 text-xs">
+    <div v-if="hasActiveFilters" class="flex items-center justify-between px-2 py-1 bg-gray-50 border-t border-gray-200 text-xs">
       <span class="text-gray-600 font-medium">{{ filteredCount }} / {{ totalCount }} 项</span>
-      <div class="flex gap-2 flex-wrap">
-        <span v-if="filters.search" class="flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-600 rounded text-xs">
+      <div class="flex gap-1.5 flex-wrap">
+        <span v-if="filters.search" class="flex items-center gap-1 px-1.5 py-0.5 bg-blue-100 text-blue-600 rounded text-xs">
           搜索: {{ filters.search }}
-          <GButton variant="icon" size="xs" @click="clearFilter('search')">
-            ×
+          <GButton variant="icon" size="xs" icon-only title="清除搜索过滤" aria-label="清除搜索过滤" @click="clearFilter('search')">
+            <template #icon><RiCloseLine size="12" /></template>
           </GButton>
         </span>
-        <span v-if="filters.method" class="flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-600 rounded text-xs">
+        <span v-if="filters.method" class="flex items-center gap-1 px-1.5 py-0.5 bg-blue-100 text-blue-600 rounded text-xs">
           方法: {{ filters.method }}
-          <GButton variant="icon" size="xs" @click="clearFilter('method')">
-            ×
+          <GButton variant="icon" size="xs" icon-only title="清除方法过滤" aria-label="清除方法过滤" @click="clearFilter('method')">
+            <template #icon><RiCloseLine size="12" /></template>
           </GButton>
         </span>
-        <span v-if="filters.host" class="flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-600 rounded text-xs">
+        <span v-if="filters.host" class="flex items-center gap-1 px-1.5 py-0.5 bg-blue-100 text-blue-600 rounded text-xs">
           主机: {{ filters.host }}
-          <GButton variant="icon" size="xs" @click="clearFilter('host')">
-            ×
+          <GButton variant="icon" size="xs" icon-only title="清除主机过滤" aria-label="清除主机过滤" @click="clearFilter('host')">
+            <template #icon><RiCloseLine size="12" /></template>
           </GButton>
         </span>
-        <span v-if="filters.statusCode" class="flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-600 rounded text-xs">
+        <span v-if="filters.statusCode" class="flex items-center gap-1 px-1.5 py-0.5 bg-blue-100 text-blue-600 rounded text-xs">
           状态: {{ filters.statusCode }}
-          <GButton variant="icon" size="xs" @click="clearFilter('statusCode')">
-            ×
+          <GButton variant="icon" size="xs" icon-only title="清除状态过滤" aria-label="清除状态过滤" @click="clearFilter('statusCode')">
+            <template #icon><RiCloseLine size="12" /></template>
           </GButton>
         </span>
       </div>
@@ -146,7 +155,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import { RiFilterLine, RiRefreshLine } from '@remixicon/vue'
+import { RiCloseLine, RiFilterLine, RiRefreshLine } from '@remixicon/vue'
 import type { FilterConfig } from '../../composables/useRequestFiltering'
 import GButton from '../ui/basic/GButton.vue'
 import GInput from '../ui/basic/GInput.vue'

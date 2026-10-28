@@ -3,7 +3,7 @@
     class="collapsible-sidebar"
     :class="[
       `sidebar-${position}`,
-      { 'collapsed': collapsed }
+      { 'collapsed': isCollapsed, 'edge': level === 2 }
     ]"
     :style="sidebarStyle"
   >
@@ -12,10 +12,10 @@
       class="toggle-button"
       :class="[
         `toggle-${position}`,
-        { 'collapsed': collapsed }
+        { 'collapsed': isCollapsed }
       ]"
       @click="toggleSidebar"
-      :title="collapsed ? '展开侧边栏' : '收起侧边栏'"
+      :title="level === 0 ? '收起侧边栏' : '展开侧边栏'"
     >
       <component :is="toggleIconComponent" size="14" class="toggle-icon" />
     </button>
@@ -23,14 +23,14 @@
     <!-- 侧边栏内容 -->
     <div 
       class="sidebar-content"
-      :class="{ 'hidden': collapsed }"
+      :class="{ 'hidden': isCollapsed }"
     >
       <slot />
     </div>
 
     <!-- 收起状态下的标签指示器 -->
     <div 
-      v-if="collapsed && showLabel"
+      v-if="level === 1 && showLabel"
       class="sidebar-label"
       :class="`label-${position}`"
     >
@@ -43,15 +43,19 @@
 import { computed } from 'vue'
 import { RiArrowLeftSLine, RiArrowRightSLine } from '@remixicon/vue'
 
+/** 0=展开, 1=收起(40px), 2=贴边(20px，仅露出切换按钮靠内侧一半) */
+type SidebarLevel = 0 | 1 | 2
+
 interface Props {
-  collapsed: boolean
-  width: number
+  level: SidebarLevel
+  width?: number
   position: 'left' | 'right'
   showLabel?: boolean
   labelText?: string
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  width: 250,
   showLabel: true,
   labelText: '工具栏'
 })
@@ -60,30 +64,24 @@ const emit = defineEmits<{
   toggle: []
 }>()
 
+const isCollapsed = computed(() => props.level > 0)
+
 // 计算侧边栏样式
 const sidebarStyle = computed(() => {
-  if (props.collapsed) {
-    return {
-      width: '40px',
-      minWidth: '40px',
-      maxWidth: '40px'
-    }
-  } else {
-    return {
-      width: `${props.width}px`,
-      minWidth: `${props.width}px`,
-      maxWidth: `${props.width}px`
-    }
+  const width = props.level === 0 ? props.width : props.level === 1 ? 40 : 20
+  return {
+    width: `${width}px`,
+    minWidth: `${width}px`,
+    maxWidth: `${width}px`
   }
 })
 
 // 计算切换按钮图标组件
 const toggleIconComponent = computed(() => {
   if (props.position === 'left') {
-    return props.collapsed ? RiArrowRightSLine : RiArrowLeftSLine
-  } else {
-    return props.collapsed ? RiArrowLeftSLine : RiArrowRightSLine
+    return isCollapsed.value ? RiArrowRightSLine : RiArrowLeftSLine
   }
+  return isCollapsed.value ? RiArrowLeftSLine : RiArrowRightSLine
 })
 
 // 切换侧边栏
@@ -157,6 +155,11 @@ const toggleSidebar = () => {
 
 .collapsed .sidebar-content {
   display: none;
+}
+
+/* 贴边档：裁剪悬浮按钮，只保留靠内侧的一半 */
+.edge {
+  overflow: hidden;
 }
 
 /* 悬停效果 */

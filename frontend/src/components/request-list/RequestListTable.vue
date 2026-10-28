@@ -4,29 +4,30 @@
 -->
 <template>
   <!-- 智能列宽管理的表格容器 -->
-  <div ref="containerRef" class="h-full w-full">
+  <div ref="containerRef" class="h-full min-h-0 w-full">
     <GTable 
     :columns="tableColumns"
     :dataSource="requests"
-    :row-selection="true"
-    :show-row-number="true"
+    :row-selection="multiSelect"
+    :selected-row-keys="[...selectedIds]"
+    :show-row-number="showRowNumber"
     :column-draggable="true"
     :column-widths="currentColumnWidths"
     :show-resize-handle="true"
     :show-border="true"
-    max-height="calc(100vh - 240px)"
-    class="h-full overflow-auto"
+    fill-height
+    table-layout="fixed"
+    class="h-full"
     @row-click="handleRowClick"
     @row-right-click="handleRowRightClick"
     @selection-change="handleSelectionChange"
-    @select-all="handleSelectAll"
     @column-reorder="handleColumnReorder"
     @sort-change="handleSortChange"
     @column-resize="handleColumnResize"
   >
     <!-- 使用GTable的cell slots实现自定义单元格渲染 -->
     <template #cell-method="{ record }">
-      <span v-if="record" class="inline-flex items-center px-2 py-1 rounded text-xs font-medium"
+      <span v-if="record" class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium"
             :class="{
               'bg-green-100 text-green-800': record?.method === 'GET',
               'bg-blue-100 text-blue-800': record?.method === 'POST',
@@ -40,7 +41,7 @@
     </template>
 
     <template #cell-statusCode="{ record }">
-      <span v-if="record" class="inline-flex items-center px-2 py-1 rounded text-xs font-medium"
+      <span v-if="record" class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium"
             :class="{
               'bg-green-100 text-green-800': (record?.statusCode || 0) >= 200 && (record?.statusCode || 0) < 300,
               'bg-yellow-100 text-yellow-800': (record?.statusCode || 0) >= 300 && (record?.statusCode || 0) < 400,
@@ -52,13 +53,15 @@
     </template>
 
     <template #cell-url="{ record }">
-      <span v-if="record" class="truncate max-w-xs" :title="record?.path || record?.url">
-        {{ record?.path || record?.url || '-' }}
+      <span v-if="record" class="block truncate" :title="record?.path || record?.url">
+        {{ formatUrlCell(record) }}
       </span>
     </template>
 
     <template #cell-host="{ record }">
-      <span v-if="record" class="font-medium text-gray-900">{{ record?.host || '-' }}</span>
+      <span v-if="record" class="block truncate font-medium text-gray-900" :title="record?.host">
+        {{ record?.host || '-' }}
+      </span>
     </template>
 
     <!-- 核心字段的自定义渲染 -->
@@ -83,23 +86,23 @@
     </template>
 
     <template #cell-contentType="{ record }">
-      <span v-if="record" class="text-xs text-gray-500 truncate max-w-24" :title="record?.contentType">
+      <span v-if="record" class="block truncate text-xs text-gray-500" :title="record?.contentType">
         {{ record?.contentType?.split(';')[0] || '-' }}
       </span>
     </template>
 
     <template #cell-hasParams="{ record }">
-      <span v-if="record" class="text-center inline-flex justify-center w-full">
+      <span v-if="record?.hasParams" class="text-center inline-flex justify-center w-full">
         <RiQuestionLine size="14" />
       </span>
-      <span v-else class="text-gray-300">-</span>
+      <span v-else class="block text-center text-gray-300">-</span>
     </template>
 
     <template #cell-isModified="{ record }">
-      <span v-if="record" class="text-center inline-flex justify-center w-full">
+      <span v-if="record?.isModified" class="text-center inline-flex justify-center w-full">
         <RiEditLine size="14" />
       </span>
-      <span v-else class="text-gray-300">-</span>
+      <span v-else class="block text-center text-gray-300">-</span>
     </template>
 
     <template #cell-isTLS="{ record }">
@@ -117,11 +120,13 @@
 
 
     <template #cell-ipAddress="{ record }">
-      <span v-if="record" class="text-sm font-mono text-gray-700">{{ record?.ipAddress || '-' }}</span>
+      <span v-if="record" class="block truncate text-sm font-mono text-gray-700" :title="record?.ipAddress">
+        {{ record?.ipAddress || '-' }}
+      </span>
     </template>
 
     <template #cell-note="{ record }">
-      <span v-if="record" class="text-xs text-gray-600 truncate max-w-32" :title="record?.note">
+      <span v-if="record" class="block truncate text-xs text-gray-600" :title="record?.note">
         {{ record?.note || '-' }}
       </span>
     </template>
@@ -139,7 +144,7 @@
     </template>
 
     <template #cell-cookies="{ record }">
-      <span v-if="record" class="text-xs text-gray-500 truncate max-w-24" :title="record?.cookies">
+      <span v-if="record" class="block truncate text-xs text-gray-500" :title="record?.cookies">
         {{ record?.cookies?.substring(0, 20) || '-' }}
       </span>
     </template>
@@ -149,23 +154,47 @@
     </template>
 
     <template #cell-pageTitle="{ record }">
-      <span v-if="record" class="text-xs text-gray-600 truncate max-w-32" :title="record?.pageTitle">
+      <span v-if="record" class="block truncate text-xs text-gray-600" :title="record?.pageTitle">
         {{ record?.pageTitle || '-' }}
       </span>
     </template>
 
-    <!-- 确保20个字段都有对应的渲染模板 -->
-
     <!-- 工具栏插槽 -->
+    <template #title>
+      <RequestListHeaderActions
+        v-model="showRowNumber"
+        @clear-history="emit('clear-history')"
+        @reset-sequence="emit('reset-sequence')"
+        @debug-metadata="emit('debug-metadata')"
+      />
+    </template>
+
     <template #actions v-if="showColumns">
       <GButton
         variant="toolbar"
         size="xs"
-        @click="handleOpenColumnConfig"
-        title="列显示配置"
+        icon-only
+        :class="{ 'active': multiSelect }"
+        @click="toggleMultiSelect"
+        :title="multiSelect ? '关闭多选' : '开启多选'"
+        aria-label="多选"
       >
-        <RiSettings4Line size="14" />
-        列配置
+        <template #icon>
+          <RiCheckboxMultipleFill v-if="multiSelect" size="14" />
+          <RiCheckboxMultipleBlankLine v-else size="14" />
+        </template>
+      </GButton>
+      <GButton
+        variant="toolbar"
+        size="xs"
+        icon-only
+        @click="handleOpenColumnConfig"
+        title="列配置"
+        aria-label="列配置"
+      >
+        <template #icon>
+          <RiSettings4Line size="14" />
+        </template>
       </GButton>
     </template>
   </GTable>
@@ -174,13 +203,20 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { RiQuestionLine, RiEditLine, RiLockLine, RiLockUnlockLine, RiSettings4Line } from '@remixicon/vue'
+import { RiQuestionLine, RiEditLine, RiLockLine, RiLockUnlockLine, RiSettings4Line, RiCheckboxMultipleBlankLine, RiCheckboxMultipleFill } from '@remixicon/vue'
 import type { RequestItem } from '../../services/api'
-import { REQUEST_COLUMNS, getColumnsForWidth, type WidthMode } from './config/columnDefinitions'
+import {
+  REQUEST_COLUMNS,
+  getColumnsForWidth,
+  getUrlCharLimit,
+  truncateForDisplay,
+  type WidthMode
+} from './config/columnDefinitions'
 import { formatFileSize } from '../../utils/request-utils'
 // 移除了单独的cell组件导入，现在使用GTable的slot系统
 import GButton from '../ui/basic/GButton.vue'
 import GTable from '../ui/display/GTable.vue'
+import RequestListHeaderActions from './RequestListHeaderActions.vue'
 
 interface Props {
   requests: RequestItem[]
@@ -200,10 +236,13 @@ interface Props {
 }
 
 interface Emits {
-  (e: 'select-all', value: boolean): void
-  (e: 'row-select', request: RequestItem, event: MouseEvent): void
   (e: 'row-click', request: RequestItem, event: MouseEvent): void
   (e: 'row-right-click', request: RequestItem, event: MouseEvent): void
+  (e: 'selection-change', requestIds: string[]): void
+  (e: 'clear-selection'): void
+  (e: 'clear-history'): void
+  (e: 'reset-sequence'): void
+  (e: 'debug-metadata'): void
   (e: 'sort', column: string): void
   (e: 'sort-change', sortKey: string, sortOrder: 'asc' | 'desc' | null): void
   (e: 'column-resize', column: string, width: number): void
@@ -231,7 +270,6 @@ const emit = defineEmits<Emits>()
 const updateContainerWidth = () => {
   if (containerRef.value) {
     containerWidth.value = containerRef.value.clientWidth
-    console.log(`📎 容器宽度更新: ${containerWidth.value}px`)
   }
 }
 
@@ -262,25 +300,43 @@ onUnmounted(() => {
 // 列配置状态
 const currentColumnWidths = ref<Record<string, number>>({ ...props.columnWidths })
 
+// 多选模式开关（默认关闭，勾选列按需显示）
+const multiSelect = ref(false)
+
+// 序号列开关（默认显示）
+const showRowNumber = ref(true)
+
+const toggleMultiSelect = () => {
+  multiSelect.value = !multiSelect.value
+  if (!multiSelect.value) {
+    emit('clear-selection')
+  }
+}
+
+const handleSelectionChange = (keys: (string | number)[]) => {
+  emit('selection-change', keys.map(String))
+}
+
 // 容器宽度监听
 const containerRef = ref<HTMLElement>()
 const containerWidth = ref(1200) // 默认宽度
 
+const urlCharLimit = computed(() => getUrlCharLimit(currentColumnWidths.value.url))
+
+const formatUrlCell = (record?: RequestItem) => {
+  return truncateForDisplay(record?.path || record?.url, urlCharLimit.value)
+}
+
 // 智能列显示算法 - 根据容器宽度自动选择字段
 const smartColumns = computed(() => {
   const availableWidth = containerWidth.value - 20 // 减去边距
-  const { columns, totalWidth, mode } = getColumnsForWidth(availableWidth, false)
-  
-  console.log(`🧠 智能列宽分配 - 容器宽度: ${availableWidth}px, 模式: ${mode}, 显示字段: ${columns.length}/${REQUEST_COLUMNS.length}`)
-  console.log('🔍 当前显示字段:', columns.map(col => col.key))
-  console.log(`📊 预计总宽度: ${totalWidth}px`)
-  
-  return { columns, totalWidth, mode }
+  return getColumnsForWidth(availableWidth, false)
 })
 
-// GTable所需的列配置 - 使用智能列选择
+// GTable所需的列配置 - 使用智能列选择，并应用用户隐藏的列
 const tableColumns = computed(() => {
   const filteredColumns = smartColumns.value.columns
+    .filter(col => props.visibleColumns?.[col.key] !== false)
   
   // 根据columnOrder排序列
   const columnMap = new Map(filteredColumns.map(col => [col.key, col]))
@@ -303,18 +359,6 @@ const tableColumns = computed(() => {
 
 // 分页计算 - 简化版本，因为GTable有内置分页支持
 
-// 处理GTable的选择变化事件
-const handleSelectionChange = (selectedRowKeys: (string | number)[], _selectedRows: unknown[]) => {
-  // 转发给父组件的选择处理逻辑
-  console.log('📋 RequestListTable 选择变化:', selectedRowKeys.length, '个选中')
-}
-
-// 处理全选事件
-const handleSelectAll = (checked: boolean) => {
-  console.log('📋 RequestListTable 全选事件:', checked)
-  emit('select-all', checked)
-}
-
 // 行点击 - 适配GTable的事件处理
 const handleRowClick = (record: RequestItem, _index: number) => {
   // 模拟原有的MouseEvent
@@ -326,8 +370,7 @@ const handleRowClick = (record: RequestItem, _index: number) => {
   emit('row-click', record, mouseEvent)
 }
 
-const handleRowRightClick = (record: RequestItem, index: number, event: MouseEvent) => {
-  console.log('RequestListTable 右键点击事件接收:', record.id, index)
+const handleRowRightClick = (record: RequestItem, _index: number, event: MouseEvent) => {
   emit('row-right-click', record, event)
 }
 

@@ -1,6 +1,6 @@
 <!--
   HTTP消息查看器组件
-  显示请求和响应的详细信息，支持多种视图模式
+  显示请求和响应的详细信息，支持多种视图模式；无数据时仍渲染完整功能界面
 -->
 <template>
   <div class="http-message-viewer" :class="viewMode">
@@ -31,35 +31,28 @@
       
       <!-- 消息内容 -->
       <div class="message-content">
-        <!-- 请求视图 -->
         <div v-if="activeTab === 'request'" class="message-section">
           <HttpMessageSection
-            v-if="request"
             :message="request"
-            :display-mode="displayMode"
-            :font-settings="fontSettings"
             type="request"
-            @copy="handleCopy"
-            @download="handleDownload"
+            v-model:display-mode="requestDisplayMode"
+            :font-settings="fontSettings"
+            @copy="handleCopyRequest"
+            @download="handleDownloadRequest"
+            @open-font-settings="emit('open-font-settings')"
           />
         </div>
         
-        <!-- 响应视图 -->
         <div v-if="activeTab === 'response'" class="message-section">
           <HttpMessageSection
-            v-if="response"
-            :message="response"
-            :display-mode="displayMode"
-            :font-settings="fontSettings"
+            :message="response ?? null"
             type="response"
-            @copy="handleCopy"
-            @download="handleDownload"
+            v-model:display-mode="responseDisplayMode"
+            :font-settings="fontSettings"
+            @copy="handleCopyResponse"
+            @download="handleDownloadResponse"
+            @open-font-settings="emit('open-font-settings')"
           />
-          <div v-else class="no-response">
-            <RiInboxLine size="28" class="no-response-icon" />
-            <p>暂无响应数据</p>
-            <p class="hint">发送请求后将在此显示响应信息</p>
-          </div>
         </div>
       </div>
     </div>
@@ -73,13 +66,13 @@
         </div>
         <div class="pane-content">
           <HttpMessageSection
-            v-if="request"
             :message="request"
-            :display-mode="displayMode"
-            :font-settings="fontSettings"
             type="request"
-            @copy="handleCopy"
-            @download="handleDownload"
+            v-model:display-mode="requestDisplayMode"
+            :font-settings="fontSettings"
+            @copy="handleCopyRequest"
+            @download="handleDownloadRequest"
+            @open-font-settings="emit('open-font-settings')"
           />
         </div>
       </div>
@@ -103,19 +96,14 @@
         </div>
         <div class="pane-content">
           <HttpMessageSection
-            v-if="response"
-            :message="response"
-            :display-mode="displayMode"
-            :font-settings="fontSettings"
+            :message="response ?? null"
             type="response"
-            @copy="handleCopy"
-            @download="handleDownload"
+            v-model:display-mode="responseDisplayMode"
+            :font-settings="fontSettings"
+            @copy="handleCopyResponse"
+            @download="handleDownloadResponse"
+            @open-font-settings="emit('open-font-settings')"
           />
-          <div v-else class="no-response">
-            <RiInboxLine size="28" class="no-response-icon" />
-            <p>暂无响应数据</p>
-            <p class="hint">发送请求后将在此显示响应信息</p>
-          </div>
         </div>
       </div>
     </div>
@@ -129,13 +117,13 @@
         </div>
         <div class="pane-content">
           <HttpMessageSection
-            v-if="request"
             :message="request"
-            :display-mode="displayMode"
-            :font-settings="fontSettings"
             type="request"
-            @copy="handleCopy"
-            @download="handleDownload"
+            v-model:display-mode="requestDisplayMode"
+            :font-settings="fontSettings"
+            @copy="handleCopyRequest"
+            @download="handleDownloadRequest"
+            @open-font-settings="emit('open-font-settings')"
           />
         </div>
       </div>
@@ -159,19 +147,14 @@
         </div>
         <div class="pane-content">
           <HttpMessageSection
-            v-if="response"
-            :message="response"
-            :display-mode="displayMode"
-            :font-settings="fontSettings"
+            :message="response ?? null"
             type="response"
-            @copy="handleCopy"
-            @download="handleDownload"
+            v-model:display-mode="responseDisplayMode"
+            :font-settings="fontSettings"
+            @copy="handleCopyResponse"
+            @download="handleDownloadResponse"
+            @open-font-settings="emit('open-font-settings')"
           />
-          <div v-else class="no-response">
-            <RiInboxLine size="28" class="no-response-icon" />
-            <p>暂无响应数据</p>
-            <p class="hint">发送请求后将在此显示响应信息</p>
-          </div>
         </div>
       </div>
     </div>
@@ -179,16 +162,19 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onUnmounted, watch } from 'vue'
-import { RiSendPlaneLine, RiDownloadLine, RiInboxLine, RiArrowLeftRightLine, RiArrowUpDownLine } from '@remixicon/vue'
+import { ref, watch, onUnmounted } from 'vue'
+import { RiSendPlaneLine, RiDownloadLine, RiArrowLeftRightLine, RiArrowUpDownLine } from '@remixicon/vue'
 import HttpMessageSection from './HttpMessageSection.vue'
+import { buildMessageContent } from './composables/useMessageContent'
+import { canPretty } from '../views/http/composables/usePrettyContent'
 import type { RequestItem } from '../../services/api'
 import { getStatusClass } from '../../utils/request-utils'
+
+type DisplayMode = 'raw' | 'pretty' | 'hex' | 'render'
 
 interface Props {
   request: RequestItem | null
   response?: RequestItem | null
-  displayMode: 'raw' | 'pretty' | 'hex' | 'render'
   viewMode?: 'tabs' | 'horizontal' | 'vertical'
   fontSettings: {
     family: string
@@ -200,6 +186,7 @@ interface Props {
 interface Emits {
   (e: 'copy', data: { type: 'request' | 'response', content: string }): void
   (e: 'download', data: { type: 'request' | 'response', content: string, filename: string }): void
+  (e: 'open-font-settings'): void
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -207,29 +194,26 @@ const props = withDefaults(defineProps<Props>(), {
 })
 const emit = defineEmits<Emits>()
 
-// 调试日志
-console.log('HttpMessageViewer - 接收到的props:', {
-  hasRequest: !!props.request,
-  hasResponse: !!props.response,
-  responseType: typeof props.response,
-  responseStatusCode: props.response?.statusCode,
-  displayMode: props.displayMode,
-  viewMode: props.viewMode
-})
-
 const activeTab = ref<'request' | 'response'>('request')
 
-// 监听响应变化
-watch(() => props.response, (newResponse) => {
-  const body: unknown = newResponse?.body || newResponse?.responseBody
-  console.log('HttpMessageViewer - 响应数据变化:', {
-    hasResponse: !!newResponse,
-    responseType: typeof newResponse,
-    statusCode: newResponse?.statusCode,
-    hasBody: !!body,
-    bodyType: typeof body,
-    bodyLength: typeof body === 'string' ? body.length : 0
-  })
+// 默认显示模式：内容可美化则默认美化，否则原始；永不默认渲染
+const defaultDisplayMode = (
+  message: RequestItem | null | undefined,
+  type: 'request' | 'response'
+): 'raw' | 'pretty' => {
+  return canPretty(buildMessageContent(message ?? null, type)) ? 'pretty' : 'raw'
+}
+
+const requestDisplayMode = ref<'raw' | 'pretty' | 'hex'>('raw')
+const responseDisplayMode = ref<DisplayMode>('raw')
+
+// 报文切换时按内容重新取默认显示模式
+watch(() => props.request, (message) => {
+  requestDisplayMode.value = defaultDisplayMode(message, 'request')
+}, { immediate: true })
+
+watch(() => props.response, (message) => {
+  responseDisplayMode.value = defaultDisplayMode(message, 'response')
 }, { immediate: true })
 
 // 分割比例状态
@@ -334,19 +318,20 @@ const stopDrag = () => {
   document.body.style.userSelect = ''
 }
 
-const handleCopy = (content: string) => {
-  emit('copy', {
-    type: activeTab.value,
-    content
-  })
+const handleCopyRequest = (content: string) => {
+  emit('copy', { type: 'request', content })
 }
 
-const handleDownload = (content: string, filename: string) => {
-  emit('download', {
-    type: activeTab.value,
-    content,
-    filename
-  })
+const handleCopyResponse = (content: string) => {
+  emit('copy', { type: 'response', content })
+}
+
+const handleDownloadRequest = (content: string, filename: string) => {
+  emit('download', { type: 'request', content, filename })
+}
+
+const handleDownloadResponse = (content: string, filename: string) => {
+  emit('download', { type: 'response', content, filename })
 }
 
 // 组件卸载时清理事件监听器

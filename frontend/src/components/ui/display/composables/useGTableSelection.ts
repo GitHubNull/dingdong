@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 interface GTableSelectionProps {
   dataSource: any[]
@@ -12,6 +12,11 @@ export function useGTableSelection(
 ) {
   // 选择状态
   const selectedRowKeys = ref<(string | number)[]>(props.selectedRowKeys || [])
+
+  // 外部选择变化（删除、快捷键全选、关闭多选清空等）同步到表格勾选状态
+  watch(() => props.selectedRowKeys, (keys) => {
+    selectedRowKeys.value = keys ? [...keys] : []
+  })
 
   // 全选状态计算
   const allSelected = computed(() => {

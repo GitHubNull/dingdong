@@ -121,3 +121,18 @@ export function getVisibleColumns(mode: WidthMode): ColumnDefinition[] {
     return colIndex <= currentIndex
   })
 }
+
+export const DEFAULT_URL_COLUMN_WIDTH =
+  REQUEST_COLUMNS.find(col => col.key === 'url')?.width ?? 250
+
+export function getUrlCharLimit(width?: number): number {
+  if (typeof width !== 'number' || !Number.isFinite(width) || width <= DEFAULT_URL_COLUMN_WIDTH) {
+    return 16
+  }
+  return 16 + Math.floor((width - DEFAULT_URL_COLUMN_WIDTH) / 8)
+}
+
+export function truncateForDisplay(value: string | undefined, maxChars: number): string {
+  if (!value) return '-'
+  return value.length > maxChars ? `${value.slice(0, maxChars)}...` : value
+}

@@ -1,7 +1,7 @@
 <template>
-  <div class="g-table-wrapper">
+  <div :class="['g-table-wrapper', { 'g-table-wrapper--fill': fillHeight }]">
     <!-- Table Header Controls -->
-    <div v-if="showHeader" class="g-table__header">
+    <div v-if="showHeader && (title || $slots.title || $slots.actions)" class="g-table__header">
       <div class="g-table__title">
         <slot name="title">
           <h3 v-if="title">{{ title }}</h3>
@@ -13,14 +13,17 @@
     </div>
 
     <!-- Table Container -->
-    <div class="g-table__container" :style="{ maxHeight: props.maxHeight, overflow: 'auto', width: '100%' }">
-      <table v-if="safeColumns.length > 0" :class="tableClasses" style="width: auto; min-width: max-content; table-layout: auto;">
+    <div
+      :class="['g-table__container', { 'g-table__container--fill': fillHeight }]"
+      :style="{ maxHeight: fillHeight ? 'none' : props.maxHeight, overflow: 'auto', width: '100%' }"
+    >
+      <table v-if="safeColumns.length > 0" :class="tableClasses" :style="tableStyle">
         <!-- Table Head -->
         <thead class="g-table__head">
           <tr>
             <!-- Row Number Column -->
             <th v-if="showRowNumber" class="g-table__cell g-table__cell--row-number">
-              序号
+              #
             </th>
             
             <!-- Selection Column -->
@@ -51,10 +54,10 @@
               @dragend="handleDragEnd"
             >
               <div class="g-table__header-content">
-                <span>{{ column?.title || 'Unknown' }}</span>
-                <RiArrowUpDownLine v-if="column?.sortable && (!sortKey || sortKey !== column?.key)" size="16" class="ml-1 text-gray-300" />
-                <RiSortAsc v-else-if="column?.sortable && sortKey === column?.key && sortOrder === 'asc'" size="16" class="ml-1 text-blue-500" />
-                <RiSortDesc v-else-if="column?.sortable && sortKey === column?.key && sortOrder === 'desc'" size="16" class="ml-1 text-blue-500" />
+                <span class="min-w-0 truncate" :title="column?.title || 'Unknown'">{{ column?.title || 'Unknown' }}</span>
+                <RiArrowUpDownLine v-if="column?.sortable && (!sortKey || sortKey !== column?.key)" size="12" class="shrink-0 text-gray-300" />
+                <RiSortAsc v-else-if="column?.sortable && sortKey === column?.key && sortOrder === 'asc'" size="12" class="shrink-0 text-blue-500" />
+                <RiSortDesc v-else-if="column?.sortable && sortKey === column?.key && sortOrder === 'desc'" size="12" class="shrink-0 text-blue-500" />
               </div>
               
               <!-- Column Resize Handle -->
@@ -65,9 +68,7 @@
                 @click.prevent.stop
                 @dblclick.prevent.stop
                 title="拖拽调整列宽"
-              >
-                <RiDragMove2Line size="16" />
-              </div>
+              ></div>
             </th>
           </tr>
         </thead>
@@ -121,9 +122,9 @@
       <!-- Empty State -->
       <div v-if="!sortedData || sortedData.length === 0" class="g-table__empty">
         <slot name="empty">
-          <div class="text-gray-500 text-center py-8">
-            <RiInboxLine size="64" class="mb-4 text-gray-300" />
-            <p>暂无数据</p>
+          <div class="text-gray-500 text-center">
+            <RiInboxLine size="32" class="mb-1.5 text-gray-300" />
+            <p class="text-sm">暂无数据</p>
           </div>
         </slot>
       </div>
@@ -149,7 +150,8 @@
 </template>
 
 <script setup lang="ts">
-import { RiArrowUpDownLine, RiSortAsc, RiSortDesc, RiDragMove2Line, RiInboxLine } from '@remixicon/vue'
+import { computed } from 'vue'
+import { RiArrowUpDownLine, RiSortAsc, RiSortDesc, RiInboxLine } from '@remixicon/vue'
 import type { TableColumn } from '../types'
 export type { TableColumn } from '../types'
 import { useGTableColumns } from './composables/useGTableColumns'
@@ -182,6 +184,8 @@ interface Props {
   resizeHandleIcon?: string
   showBorder?: boolean
   maxHeight?: string
+  fillHeight?: boolean
+  tableLayout?: 'auto' | 'fixed'
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -201,7 +205,16 @@ const props = withDefaults(defineProps<Props>(), {
   columnDraggable: false,
   showResizeHandle: false,
   resizeHandleIcon: '',
-  showBorder: true
+  showBorder: true,
+  fillHeight: false,
+  tableLayout: 'auto'
+})
+
+const tableStyle = computed(() => {
+  if (props.tableLayout === 'fixed') {
+    return { width: '100%', minWidth: '100%', tableLayout: 'fixed' as const }
+  }
+  return { width: 'auto', minWidth: 'max-content', tableLayout: 'auto' as const }
 })
 
 const emit = defineEmits<{

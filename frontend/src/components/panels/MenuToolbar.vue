@@ -6,12 +6,15 @@
         <button 
           v-for="menu in mainMenus"
           :key="menu.name"
+          type="button"
           class="menu-btn"
           :class="{ active: currentMenu === menu.name }"
+          :title="menu.title"
+          :aria-label="menu.title"
+          :aria-current="currentMenu === menu.name ? 'page' : undefined"
           @click="selectMenu(menu.name)"
         >
           <component :is="getIconComponent(menu.icon)" size="16" class="menu-icon" />
-          <span class="menu-text">{{ menu.title }}</span>
           <span v-if="menu.badge" class="menu-badge">{{ menu.badge }}</span>
         </button>
       </div>
@@ -24,11 +27,13 @@
         <button 
           v-for="tool in toolMenus"
           :key="tool.name"
+          type="button"
           class="menu-btn tool"
+          :title="tool.title"
+          :aria-label="tool.title"
           @click="selectTool(tool.name)"
         >
           <component :is="getIconComponent(tool.icon)" size="16" class="menu-icon" />
-          <span class="menu-text">{{ tool.title }}</span>
         </button>
       </div>
 
@@ -153,7 +158,7 @@ const toggleFullscreen = () => {
 }
 
 .menu-container {
-  @apply h-full px-4 py-2 flex items-center justify-between;
+  @apply h-full px-3 py-1 flex items-center justify-between;
 }
 
 .menu-group {
@@ -169,7 +174,7 @@ const toggleFullscreen = () => {
 }
 
 .menu-btn {
-  @apply flex items-center gap-2 px-4 py-2 text-sm text-gray-600 
+  @apply flex h-8 w-8 items-center justify-center p-0 text-gray-600
          bg-transparent border border-transparent rounded-lg
          hover:text-gray-900 hover:bg-gray-50 transition-all duration-200;
 }
@@ -179,15 +184,11 @@ const toggleFullscreen = () => {
 }
 
 .menu-btn.tool {
-  @apply px-3 py-2 text-xs;
+  @apply h-7 w-7;
 }
 
 .menu-icon {
   @apply text-base;
-}
-
-.menu-text {
-  @apply font-medium;
 }
 
 .menu-badge {
@@ -195,17 +196,6 @@ const toggleFullscreen = () => {
 }
 
 .menu-divider {
-  @apply w-px h-8 bg-gray-200 mx-4;
-}
-
-/* 响应式设计 */
-@media (max-width: 768px) {
-  .menu-text {
-    @apply hidden;
-  }
-  
-  .menu-btn {
-    @apply px-2;
-  }
+  @apply w-px h-6 bg-gray-200 mx-3;
 }
 </style>

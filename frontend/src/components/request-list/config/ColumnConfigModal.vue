@@ -28,7 +28,7 @@
           </div>
           <div class="info-notice">
             <RiInformationLine size="16" />
-            <span>数据序号、请求方法、主机、目标端口、URL 为必选字段，不可隐藏</span>
+            <span>数据序号、URL 为必选字段，不可隐藏</span>
           </div>
           <div class="column-list">
             <div 
@@ -173,9 +173,9 @@ const {
 const presets = [
   {
     name: '极简模式',
-    description: '仅显示最核心的字段，适合窄屏或快速浏览',
+    description: '仅显示序列与 URL，适合窄屏或快速浏览',
     visibleColumns: REQUEST_COLUMNS.reduce((acc, col) => {
-      acc[col.key] = col.visibility === 'minimal'
+      acc[col.key] = ['dataSequence', 'url'].includes(col.key)
       return acc
     }, {} as Record<string, boolean>)
   },

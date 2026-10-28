@@ -4,14 +4,14 @@
     <div class="history-header">
       <div class="header-left">
         <h3 class="panel-title">
-          <RiHistoryLine size="16" class="mr-2" />
+          <RiHistoryLine size="14" class="mr-1.5" />
           HTTP 历史记录
         </h3>
         <span class="request-count">({{ filteredRequests.length }} 条记录)</span>
       </div>
-      
+
       <div class="header-right">
-        <ViewModeToggle 
+        <ViewModeToggle
           v-model="viewMode"
           @mode-change="handleViewModeChange"
         />
@@ -39,7 +39,7 @@
         />
         
         <div class="request-detail-container" :style="{ width: rightPanelWidth }">
-          <ContentPanel 
+          <ContentPanel
             :selected-request="selectedRequest"
             :show-header="false"
             class="content-panel-embedded"
@@ -66,7 +66,7 @@
         />
         
         <div class="request-detail-container bottom" :style="{ height: bottomPanelHeight }">
-          <ContentPanel 
+          <ContentPanel
             :selected-request="selectedRequest"
             :show-header="false"
             class="content-panel-embedded"
@@ -96,7 +96,7 @@
           
           <!-- 请求详情标签 -->
           <div v-show="activeTabsSubTab === 'detail'" class="tab-content">
-            <ContentPanel 
+            <ContentPanel
               :selected-request="selectedRequest"
               :show-header="false"
               class="content-panel-embedded"
@@ -241,7 +241,7 @@ onMounted(() => {
 }
 
 .history-header {
-  @apply flex items-center justify-between p-4 bg-gray-50 border-b border-gray-200 flex-shrink-0;
+  @apply flex items-center justify-between px-3 py-1.5 bg-gray-50 border-b border-gray-200 flex-shrink-0;
 }
 
 .header-left {
@@ -249,11 +249,11 @@ onMounted(() => {
 }
 
 .panel-title {
-  @apply text-lg font-semibold text-gray-800 flex items-center;
+  @apply text-sm font-semibold text-gray-800 flex items-center;
 }
 
 .request-count {
-  @apply text-sm text-gray-500;
+  @apply text-xs text-gray-500;
 }
 
 .header-right {

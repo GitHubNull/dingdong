@@ -50,6 +50,7 @@ export function useRequestListSelectionWiring(options: RequestListSelectionWirin
     selectAllState: selection.selectAllState,
     handleSelectAll: selection.handleSelectAll,
     clearSelection: selection.clearSelection,
+    syncSelection: selection.syncSelection,
     handleRowSelect,
     handleRowClick,
     sendToRepeater,

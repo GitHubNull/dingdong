@@ -6,7 +6,7 @@
     <div class="g-search-input__container">
       <div class="relative">
         <!-- 搜索图标 -->
-        <RiSearchLine size="16" class="g-search-input__search-icon" />
+        <RiSearchLine :size="size === 'sm' ? '14' : '16'" class="g-search-input__search-icon" />
         
         <!-- 输入框 -->
         <input
@@ -28,7 +28,10 @@
         <!-- 清除按钮 -->
         <button
           v-if="clearable && modelValue"
-          class="absolute right-12 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-600 transition-colors rounded"
+          class="g-search-input__action"
+          :class="showSettings ? 'right-9' : 'right-2'"
+          title="清除搜索"
+          aria-label="清除搜索"
           @click="clearValue"
           type="button"
         >
@@ -38,8 +41,11 @@
         <!-- 设置按钮 -->
         <button
           v-if="showSettings"
-          class="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-gray-600 transition-colors rounded"
+          class="g-search-input__action right-2"
           :class="{ 'bg-primary-100 text-primary-600': settingsVisible }"
+          title="搜索选项"
+          aria-label="搜索选项"
+          :aria-expanded="settingsVisible"
           @click="toggleSettings"
           type="button"
         >
@@ -90,6 +96,7 @@ interface Props {
   clearable?: boolean
   showSettings?: boolean
   debounce?: number
+  size?: 'sm' | 'md'
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -97,7 +104,8 @@ const props = withDefaults(defineProps<Props>(), {
   readonly: false,
   clearable: true,
   showSettings: true,
-  debounce: 300
+  debounce: 300,
+  size: 'md'
 })
 
 const emit = defineEmits<{
@@ -131,33 +139,40 @@ watch(searchOptions, (newOptions) => {
 
 const inputClasses = computed(() => {
   const baseClasses = [
-    'w-full', 'pl-10', 'py-2', 'border', 'border-gray-300', 'rounded-lg', 'text-sm',
+    'w-full',
+    props.size === 'sm' ? 'pl-8 py-1.5' : 'pl-9 py-2',
+    'border', 'border-gray-300', 'rounded-lg', 'text-sm',
     'placeholder-gray-400', 'transition-all', 'duration-200', 'outline-none',
     'focus:border-primary-500', 'focus:ring-2', 'focus:ring-primary-500', 'focus:ring-opacity-20'
   ]
-  
-  // 根据设置按钮调整右边距
-  if (props.showSettings) {
-    baseClasses.push('pr-16') // 更多右边距为设置按钮留空间
+
+  // 按设置/清除按钮实际占位调整右边距
+  const hasClear = props.clearable && Boolean(props.modelValue)
+  if (props.showSettings && hasClear) {
+    baseClasses.push('pr-16')
+  } else if (props.showSettings) {
+    baseClasses.push('pr-10')
+  } else if (hasClear) {
+    baseClasses.push('pr-9')
   } else {
-    baseClasses.push('pr-14') // 默认右边距
+    baseClasses.push('pr-3')
   }
-  
+
   // Error state
   if (props.error) {
     baseClasses.push('border-danger-500', 'focus:border-danger-500', 'focus:ring-danger-500')
   }
-  
+
   // Disabled state
   if (props.disabled) {
     baseClasses.push('bg-gray-50', 'text-gray-400', 'cursor-not-allowed')
   }
-  
+
   // Readonly state
   if (props.readonly) {
     baseClasses.push('bg-gray-50')
   }
-  
+
   return baseClasses
 })
 
@@ -226,8 +241,16 @@ defineExpose({ focus })
   @apply space-y-2;
 }
 
+.g-search-input__search-icon {
+  @apply absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none;
+}
+
+.g-search-input__action {
+  @apply absolute top-1/2 -translate-y-1/2 inline-flex h-6 w-6 items-center justify-center rounded text-gray-400 transition-colors hover:text-gray-600;
+}
+
 .g-search-input__settings {
-  @apply p-3 bg-gray-50 border border-gray-200 rounded-lg;
+  @apply p-2 bg-gray-50 border border-gray-200 rounded-lg;
 }
 
 .g-search-input__error-message {

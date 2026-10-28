@@ -64,31 +64,6 @@
   height: 100%;
 }
 
-.no-response {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  color: #6b7280;
-  text-align: center;
-  padding: 2rem;
-}
-
-.no-response-icon {
-  margin-bottom: 1rem;
-  color: #d1d5db;
-}
-
-.no-response p {
-  margin: 0.25rem 0;
-}
-
-.no-response .hint {
-  font-size: 0.875rem;
-  color: #9ca3af;
-}
-
 /* 水平布局模式 */
 .horizontal-layout {
   height: 100%;

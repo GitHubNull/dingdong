@@ -131,7 +131,7 @@ defineExpose({ focus })
 }
 
 .g-select--small {
-  @apply px-2 py-1 text-xs;
+  @apply pl-2 pr-7 py-1.5 text-xs;
 }
 
 .g-select--large {
@@ -140,6 +140,10 @@ defineExpose({ focus })
 
 .g-select__arrow {
   @apply absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs pointer-events-none transition-transform;
+}
+
+.g-select--small + .g-select__arrow {
+  @apply right-2;
 }
 
 .g-select:focus + .g-select__arrow {

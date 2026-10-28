@@ -1,9 +1,10 @@
 <template>
   <button
+    type="button"
     :class="buttonClasses"
     :disabled="disabled || loading"
-    :title="iconOnly ? (title || ariaLabelFallback) : title"
-    :aria-label="iconOnly ? (title || ariaLabelFallback) : undefined"
+    :title="titleBinding"
+    :aria-label="ariaBinding"
     @click="handleClick"
   >
     <span v-if="loading" class="g-button__loading">
@@ -12,8 +13,10 @@
 
     <!-- 垂直布局: 图标在上，文字在下 -->
     <template v-if="layout === 'vertical' && !loading">
-      <span v-if="iconComponent" class="g-button__icon-vertical">
-        <component :is="iconComponent" :size="iconSize" />
+      <span v-if="hasIcon" class="g-button__icon-vertical" aria-hidden="true">
+        <slot v-if="$slots.icon" name="icon" />
+        <component v-else-if="iconComponent" :is="iconComponent" :size="iconSize" />
+        <slot v-else-if="iconOnly" />
       </span>
       <span v-if="!iconOnly" class="g-button__text-vertical">
         <slot />
@@ -22,8 +25,10 @@
 
     <!-- 水平布局: 图标在左，文字在右 -->
     <template v-else-if="!loading">
-      <span v-if="iconComponent" class="g-button__icon">
-        <component :is="iconComponent" :size="iconSize" />
+      <span v-if="hasIcon" class="g-button__icon" aria-hidden="true">
+        <slot v-if="$slots.icon" name="icon" />
+        <component v-else-if="iconComponent" :is="iconComponent" :size="iconSize" />
+        <slot v-else-if="iconOnly" />
       </span>
       <span v-if="!iconOnly" class="g-button__text">
         <slot />
@@ -33,7 +38,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useAttrs, useSlots } from 'vue'
 import { resolveFasIcon } from '../../../utils/fasIconMap'
 import type { Component } from 'vue'
 
@@ -74,9 +79,31 @@ const iconSize = computed(() => {
   return sizeMap[props.size] ?? '16'
 })
 
+const slots = useSlots()
+const attrs = useAttrs()
+
+const hasIcon = computed(() => {
+  return Boolean(slots.icon) || Boolean(iconComponent.value) || props.iconOnly
+})
+
 // iconOnly 模式下用 title（或图标名）补齐 title/aria-label
 const ariaLabelFallback = computed(() => {
   return props.title || props.icon || '按钮'
+})
+
+const externalAriaLabel = computed(() => {
+  const value = attrs['aria-label']
+  return typeof value === 'string' ? value : ''
+})
+
+const titleBinding = computed(() => {
+  if (!props.iconOnly) return props.title
+  return props.title || externalAriaLabel.value || ariaLabelFallback.value
+})
+
+const ariaBinding = computed(() => {
+  if (!props.iconOnly) return undefined
+  return externalAriaLabel.value || props.title || ariaLabelFallback.value
 })
 
 const emit = defineEmits<{
@@ -100,27 +127,27 @@ const buttonClasses = computed(() => {
   // Size classes - 根据布局和iconOnly调整
   const sizeClasses = {
     xs: (() => {
-      if (props.iconOnly) return 'p-1'
+      if (props.iconOnly) return 'h-6 w-6 p-0'
       if (props.layout === 'vertical') return 'px-2 py-1 text-xs'
       return 'px-2 py-1 text-xs'
     })(),
     sm: (() => {
-      if (props.iconOnly) return 'p-1.5'
+      if (props.iconOnly) return 'h-7 w-7 p-0'
       if (props.layout === 'vertical') return 'px-3 py-1.5 text-xs'
       return 'px-3 py-1.5 text-sm'
     })(),
     md: (() => {
-      if (props.iconOnly) return 'p-2'
+      if (props.iconOnly) return 'h-8 w-8 p-0'
       if (props.layout === 'vertical') return 'px-4 py-2 text-sm'
       return 'px-4 py-2 text-base'
     })(),
     lg: (() => {
-      if (props.iconOnly) return 'p-2.5'
+      if (props.iconOnly) return 'h-9 w-9 p-0'
       if (props.layout === 'vertical') return 'px-5 py-3 text-base'
       return 'px-5 py-2.5 text-lg'
     })(),
     xl: (() => {
-      if (props.iconOnly) return 'p-3'
+      if (props.iconOnly) return 'h-10 w-10 p-0'
       if (props.layout === 'vertical') return 'px-6 py-4 text-lg'
       return 'px-6 py-3 text-xl'
     })()
@@ -186,9 +213,15 @@ const handleClick = (event: MouseEvent) => {
   @apply bg-blue-200 text-blue-800 border-blue-500;
 }
 
+/* 图标容器：避免 SVG 作为块级元素另起一行 */
+.g-button__icon,
+.g-button__icon-vertical {
+  @apply flex items-center justify-center shrink-0;
+}
+
 /* 垂直布局样式 */
 .g-button__icon-vertical {
-  @apply flex items-center justify-center text-lg;
+  @apply text-lg;
 }
 
 .g-button__text-vertical {

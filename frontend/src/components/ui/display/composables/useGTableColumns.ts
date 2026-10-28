@@ -76,12 +76,12 @@ export function useGTableColumns(props: GTableColumnsProps) {
     return baseClasses.join(' ')
   })
 
-  const getRowKey = (record: any, index: number): string | number => {
+  const getRowKey = (record: any, index: number): string => {
     const rowKey = props.rowKey ?? 'id'
     if (typeof rowKey === 'function') {
-      return rowKey(record)
+      return String(rowKey(record))
     }
-    return record[rowKey] || index
+    return String(record[rowKey] ?? index)
   }
 
   const getColumnValue = (record: any, column: TableColumn): any => {

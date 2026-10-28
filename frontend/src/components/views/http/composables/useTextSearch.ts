@@ -69,6 +69,14 @@ function findPlainMatches(content: string, query: string, caseSensitive: boolean
   return results
 }
 
+export function normalizeSearchOptions(options?: TextSearchOptions): TextSearchOptions {
+  return {
+    regex: options?.regex ?? false,
+    caseSensitive: options?.caseSensitive ?? false,
+    autoScroll: options?.autoScroll ?? true
+  }
+}
+
 export function useTextSearch(
   getContent: () => string,
   searchOptions: Ref<TextSearchOptions>,

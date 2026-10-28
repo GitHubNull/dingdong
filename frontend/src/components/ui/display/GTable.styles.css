@@ -2,8 +2,15 @@
   @apply bg-white rounded-lg border border-gray-200 overflow-hidden;
 }
 
+.g-table-wrapper--fill {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .g-table__header {
-  @apply flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-gray-50;
+  @apply flex items-center justify-between px-2 py-1 border-b border-gray-200 bg-gray-50;
 }
 
 .g-table__title h3 {
@@ -18,7 +25,11 @@
   @apply relative;
   overflow-y: auto;
   overflow-x: auto;
-  border: 1px solid #e5e7eb;
+}
+
+.g-table__container--fill {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .g-table__container::-webkit-scrollbar {
@@ -49,19 +60,19 @@
 }
 
 .g-table__cell {
-  @apply px-4 py-3 border-b border-gray-200;
+  @apply px-2 py-1 border-b border-gray-200;
 }
 
 .g-table__cell--header {
-  @apply font-semibold text-gray-700 relative;
+  @apply px-1.5 py-1.5 pr-2.5 font-semibold text-gray-700 relative whitespace-nowrap;
 }
 
 .g-table__header-content {
-  @apply flex items-center justify-between;
+  @apply flex items-center gap-0.5 min-w-0;
 }
 
 .g-table__resize-handle {
-  @apply absolute right-0 top-0 h-full w-4 cursor-col-resize flex items-center justify-center;
+  @apply absolute right-0 top-0 h-full w-2.5 cursor-col-resize;
   @apply hover:bg-blue-200 transition-all duration-200;
   opacity: 0.7;
   border-right: 2px solid transparent;
@@ -81,15 +92,6 @@
   opacity: 1;
   background: rgba(59, 130, 246, 0.1);
   border-right: 1px solid #3b82f6;
-}
-
-.g-table__resize-handle i {
-  @apply text-gray-500 text-xs;
-  transition: color 0.2s;
-}
-
-.g-table__resize-handle:hover i {
-  @apply text-blue-600;
 }
 
 /* 拖拽时的样式 */
@@ -155,11 +157,11 @@
 }
 
 .g-table__empty {
-  @apply min-h-[200px] flex items-center justify-center;
+  @apply min-h-[96px] flex items-center justify-center;
 }
 
 .g-table__footer {
-  @apply flex items-center justify-between px-6 py-4 border-t border-gray-200 bg-gray-50;
+  @apply flex items-center justify-between px-3 py-1.5 border-t border-gray-200 bg-gray-50;
 }
 
 /* Size variations */

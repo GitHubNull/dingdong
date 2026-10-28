@@ -35,9 +35,10 @@
         class="g-input__clear"
         title="清除"
         aria-label="清除输入"
+        type="button"
         @click="clearValue"
       >
-        <i class="clear-icon">×</i>
+        <RiCloseLine size="14" />
       </button>
       <component :is="resolveFasIcon(suffixIcon)" v-if="suffixIcon" size="16" class="g-input__suffix-icon" />
     </div>
@@ -49,6 +50,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import { RiCloseLine } from '@remixicon/vue'
 import { resolveFasIcon } from '../../../utils/fasIconMap'
 
 interface Props {
@@ -132,7 +134,7 @@ defineExpose({ focus })
 }
 
 .g-input--sm {
-  @apply px-2 py-1 text-xs;
+  @apply px-2 py-1.5 text-xs;
 }
 
 .g-input--md {
@@ -169,7 +171,7 @@ defineExpose({ focus })
 
 .g-input__prefix-icon,
 .g-input__suffix-icon {
-  @apply absolute text-gray-500 text-base;
+  @apply absolute top-1/2 -translate-y-1/2 text-gray-500 text-base;
 }
 
 .g-input__prefix-icon {
@@ -181,11 +183,7 @@ defineExpose({ focus })
 }
 
 .g-input__clear {
-  @apply absolute right-2 bg-transparent border-0 text-gray-500 cursor-pointer p-1 rounded flex items-center justify-center hover:text-gray-700 hover:bg-gray-100 transition-colors;
-}
-
-.clear-icon {
-  @apply text-xl;
+  @apply absolute right-2 top-1/2 -translate-y-1/2 bg-transparent border-0 text-gray-500 cursor-pointer p-1 rounded flex items-center justify-center hover:text-gray-700 hover:bg-gray-100 transition-colors;
 }
 
 .g-input__error-message {

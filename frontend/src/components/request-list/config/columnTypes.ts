@@ -19,12 +19,7 @@ export interface ColumnDefinition {
   compactWidth?: number // 紧凑模式下的宽度
 }
 
-// 必选字段定义 - 按照用户要求的完整20个字段顺序
-export const REQUIRED_COLUMNS = [
-  'dataSequence', 'host', 'method', 'targetPort', 'url', 'hasParams', 
-  'isModified', 'statusCode', 'responseLength', 'contentType', 'fileExtension', 
-  'pageTitle', 'note', 'isTLS', 'ipAddress', 'cookies', 'dateTime', 
-  'listenPort', 'startTime', 'endTime'
-]
+// 必选字段定义 - 仅序列与 URL 不可隐藏，其余字段均可自由配置
+export const REQUIRED_COLUMNS = ['dataSequence', 'url']
 
 // 调试函数：获取列定义的统计信息

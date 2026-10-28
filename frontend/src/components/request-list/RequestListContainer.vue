@@ -4,16 +4,12 @@
 -->
 <template>
   <div ref="containerRef" class="request-list-container">
-    <!-- 工具栏 -->
+    <!-- 工具栏（有选中项时显示批量操作） -->
     <RequestListToolbar
+      v-if="selectedIds.size > 0"
       :selected-count="selectedIds.size"
-      :intercept-enabled="interceptEnabled"
-      :intercept-queue-count="interceptQueue.length"
-      @intercept-toggle="handleInterceptToggle"
       @bulk-delete="showDeleteConfirm = true"
       @send-to-repeater="sendToRepeater"
-      @reset-sequence="handleResetSequence"
-      @clear-history="handleClearHistory"
     />
 
     <!-- 过滤器 -->
@@ -43,8 +39,10 @@
       :current-page="currentPage"
       :column-order="columnOrder"
       :display-mode="effectiveDisplayMode"
-      @select-all="handleSelectAll"
-      @row-select="handleRowSelect"
+      @selection-change="handleTableSelectionChange"
+      @clear-selection="clearSelection"
+      @clear-history="handleClearHistory"
+      @reset-sequence="handleResetSequence"
       @row-click="handleRowClick"
       @row-right-click="handleRowRightClick"
       @sort="handleSort"
@@ -56,12 +54,13 @@
     />
     </div>
 
-    <div v-if="sortedAndFilteredRequests.length > 0" class="shrink-0 flex justify-end px-3 py-2 border-t border-gray-200">
+    <div v-if="sortedAndFilteredRequests.length > 0" class="shrink-0 flex justify-end px-2 py-1.5 border-t border-gray-200">
       <GPagination
         :current="currentPage"
         :page-size="pageSize"
         :total="sortedAndFilteredRequests.length"
         :page-size-options="[50, 100, 200, 500]"
+        size="small"
         show-size-changer
         show-total
         @change="handlePageChange"
@@ -130,18 +129,6 @@
       @update:display-mode="updateDisplayMode"
     />
 
-    <!-- 拦截面板 -->
-    <InterceptPanel
-      v-if="interceptEnabled || interceptQueue.length > 0"
-      :intercepted-requests="interceptQueue"
-      :intercept-enabled="interceptEnabled"
-      @toggle-intercept="handleInterceptToggle"
-      @forward-request="handleForwardRequest"
-      @drop-request="handleDropRequest"
-      @forward-all="handleForwardAll"
-      @edit-and-forward="handleEditAndForward"
-    />
-
     <!-- Toast通知组件 -->
     <GToast />
   </div>
@@ -159,7 +146,6 @@ import { useRequestListColumns } from './composables/useRequestListColumns'
 import { useRequestListCopyActions } from './composables/useRequestListCopyActions'
 import { useRequestMetadataActions } from './composables/useRequestMetadataActions'
 import { useRequestListDeletion } from './composables/useRequestListDeletion'
-import { useRequestListIntercept } from './composables/useRequestListIntercept'
 import { useRequestListContextMenu } from './composables/useRequestListContextMenu'
 import { useRequestListShortcuts } from './composables/useRequestListShortcuts'
 import { useRequestListContainerWidth } from './composables/useRequestListContainerWidth'
@@ -170,7 +156,6 @@ import RequestContextMenu from './RequestContextMenu.vue'
 import RequestListDeletionOverlay from './RequestListDeletionOverlay.vue'
 import RequestListNoteDialog from './RequestListNoteDialog.vue'
 import ColumnConfigModal from './config/ColumnConfigModal.vue'
-import InterceptPanel from './InterceptPanelSimple.vue'
 import GToast from '../ui/feedback/GToast.vue'
 import GPagination from '../ui/navigation/GPagination.vue'
 
@@ -227,7 +212,7 @@ const {
   selectAllState,
   handleSelectAll,
   clearSelection,
-  handleRowSelect,
+  syncSelection,
   handleRowClick,
   sendToRepeater,
   handleSendToRepeater,
@@ -237,6 +222,15 @@ const {
   onRequestSelect: request => emit('request-select', request),
   onSendToRepeater: requests => emit('send-to-repeater', requests)
 })
+
+// 表格勾选列同步到选择集合
+const handleTableSelectionChange = (requestIds: string[]) => {
+  if (requestIds.length) {
+    syncSelection(requestIds)
+  } else {
+    clearSelection()
+  }
+}
 
 // 列配置与持久化
 const {
@@ -290,17 +284,6 @@ const {
   clearSelection,
   onDeleted: ids => emit('requests-delete', ids)
 })
-
-// 拦截队列
-const {
-  interceptEnabled,
-  interceptQueue,
-  handleInterceptToggle,
-  handleForwardRequest,
-  handleDropRequest,
-  handleForwardAll,
-  handleEditAndForward
-} = useRequestListIntercept()
 
 // 右键菜单与容器宽度
 const { contextMenu, closeContextMenu, handleRowRightClick } = useRequestListContextMenu()

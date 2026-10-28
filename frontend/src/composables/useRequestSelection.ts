@@ -114,6 +114,13 @@ export function useRequestSelection(
     selectedIds.value = new Set(selectedIds.value)
     onSelectionChange?.(selectedIds.value, selectedItems.value)
   }
+
+  /**
+   * 同步选择集合（表格勾选列使用，不改变当前详情项）
+   */
+  const syncSelection = (requestIds: string[]) => {
+    selectedIds.value = new Set(requestIds.map(String))
+  }
   
   /**
    * 选择指定的请求项
@@ -168,6 +175,7 @@ export function useRequestSelection(
     toggleSelection,
     handleSelectAll,
     clearSelection,
+    syncSelection,
     selectItems,
     invertSelection,
     isSelected,

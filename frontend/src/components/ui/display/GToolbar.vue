@@ -181,7 +181,7 @@ const toolbarStyle = computed(() => ({
 }
 
 .toolbar-right {
-  @apply flex-shrink-0;
+  @apply flex-shrink-0 ml-auto;
 }
 
 .toolbar-content {

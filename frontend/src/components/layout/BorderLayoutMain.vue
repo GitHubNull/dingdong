@@ -9,15 +9,15 @@
     height="100vh"
     class="main-border-layout"
   >
-    <!-- 顶部：状态栏 -->
-    <template #north>
-      <StatusBarComponent />
+    <!-- 顶部：状态栏（可收起） -->
+    <template #north v-if="!statusCollapsed">
+      <StatusBarComponent @collapse="statusCollapsed = true" />
     </template>
 
     <!-- 左侧：项目管理工具栏 -->
     <template #west>
       <CollapsibleSidebar
-        :collapsed="westCollapsed"
+        :level="westLevel"
         :width="250"
         position="left"
         @toggle="toggleWestPanel"
@@ -29,7 +29,7 @@
     <!-- 右侧：常规工具栏 -->
     <template #east>
       <CollapsibleSidebar
-        :collapsed="eastCollapsed"
+        :level="eastLevel"
         :width="250"
         position="right"
         @toggle="toggleEastPanel"
@@ -45,29 +45,42 @@
 
     <!-- 中间：数据显示区（卡片布局） -->
     <template #center>
-      <CardLayout
-        :cards="menuCards"
-        :initial-card="currentMenu"
-        :show-navigation="false"
-        transition="fade"
-        height="100%"
-        @card-change="handleCardChange"
-      >
-        <!-- 代理功能卡片 -->
-        <template #proxy>
-          <ProxyModule @send-to-repeater="handleSendToRepeater" />
-        </template>
+      <div class="relative h-full w-full">
+        <CardLayout
+          :cards="menuCards"
+          :initial-card="currentMenu"
+          :show-navigation="false"
+          transition="fade"
+          height="100%"
+          @card-change="handleCardChange"
+        >
+          <!-- 代理功能卡片 -->
+          <template #proxy>
+            <ProxyModule @send-to-repeater="handleSendToRepeater" />
+          </template>
 
-        <!-- 重放功能卡片 -->
-        <template #repeater>
-          <RepeaterModule :received-requests="repeaterRequests" />
-        </template>
+          <!-- 重放功能卡片 -->
+          <template #repeater>
+            <RepeaterModule :received-requests="repeaterRequests" />
+          </template>
 
-        <!-- 设置功能卡片 -->
-        <template #settings>
-          <SettingsModule />
-        </template>
-      </CardLayout>
+          <!-- 设置功能卡片 -->
+          <template #settings>
+            <SettingsModule />
+          </template>
+        </CardLayout>
+
+        <!-- 状态栏收起后的悬浮恢复入口 -->
+        <button
+          v-if="statusCollapsed"
+          class="status-restore"
+          @click="statusCollapsed = false"
+          title="展开状态栏"
+          aria-label="展开状态栏"
+        >
+          <RiArrowDownSLine size="14" />
+        </button>
+      </div>
     </template>
   </BorderLayout>
 </template>
@@ -76,6 +89,7 @@
 import { ref, computed } from 'vue'
 import BorderLayout from './swing/BorderLayout.vue'
 import CardLayout from './swing/CardLayout.vue'
+import { RiArrowDownSLine } from '@remixicon/vue'
 
 // 组件导入
 import StatusBarComponent from '@/components/panels/StatusBarComponent.vue'
@@ -118,13 +132,35 @@ const handleSendToRepeater = async (requests: RequestItem[]) => {
   }
 }
 
-// 侧边栏收起状态 - 确保左右侧边栏都默认收起
-const westCollapsed = ref(true)  // 默认收起
-const eastCollapsed = ref(true)  // 默认收起，修复右侧工具栏宽度问题
+// 侧边栏三档宽度：0=展开(250) 1=收起(40) 2=贴边(20)
+const SIDEBAR_WIDTHS = [250, 40, 20] as const
+type SidebarLevel = 0 | 1 | 2
+type CycleDir = -1 | 1
 
-// 计算面板宽度 - 收起时为40px，展开时为250px
-const westPanelWidth = computed(() => westCollapsed.value ? 40 : 250)
-const eastPanelWidth = computed(() => eastCollapsed.value ? 40 : 250)
+const westLevel = ref<SidebarLevel>(1)
+const eastLevel = ref<SidebarLevel>(1)
+// 下一次点击的方向：1=继续收起，-1=继续展开（到两端后反向）
+const westDir = ref<CycleDir>(-1)
+const eastDir = ref<CycleDir>(-1)
+
+// 状态栏收起
+const statusCollapsed = ref(false)
+
+// 计算面板宽度
+const westPanelWidth = computed(() => SIDEBAR_WIDTHS[westLevel.value])
+const eastPanelWidth = computed(() => SIDEBAR_WIDTHS[eastLevel.value])
+
+const cycleLevel = (level: SidebarLevel, dir: { value: CycleDir }): SidebarLevel => {
+  if (level === 0) {
+    dir.value = 1
+    return 1
+  }
+  if (level === 2) {
+    dir.value = -1
+    return 1
+  }
+  return dir.value === 1 ? 2 : 0
+}
 
 // 菜单卡片配置
 const menuCards = computed(() => [
@@ -143,20 +179,24 @@ const handleCardChange = (cardName: string, oldCard: string) => {
   console.log(`卡片切换: ${oldCard} -> ${cardName}`)
 }
 
-// 侧边栏切换事件
+// 侧边栏切换事件：展开 → 收起 → 贴边 → 收起 → 展开 ...
 const toggleWestPanel = () => {
-  westCollapsed.value = !westCollapsed.value
-  console.log('左侧边栏切换:', westCollapsed.value ? '收起' : '展开')
+  westLevel.value = cycleLevel(westLevel.value, westDir)
 }
 
 const toggleEastPanel = () => {
-  eastCollapsed.value = !eastCollapsed.value
-  console.log('右侧边栏切换:', eastCollapsed.value ? '收起' : '展开')
+  eastLevel.value = cycleLevel(eastLevel.value, eastDir)
 }
 </script>
 
 <style scoped>
 .main-border-layout {
   background-color: #f8f9fa;
+}
+
+.status-restore {
+  @apply absolute top-0 left-1/2 -translate-x-1/2 z-30 h-4 px-4 flex items-center justify-center
+         bg-white border border-t-0 border-gray-300 rounded-b-md shadow-sm
+         text-gray-400 hover:text-blue-600 hover:border-blue-300 transition-colors;
 }
 </style>

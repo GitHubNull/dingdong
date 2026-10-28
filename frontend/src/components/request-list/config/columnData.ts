@@ -6,7 +6,7 @@ export const REQUEST_COLUMNS: ColumnDefinition[] = [
   // === 核心字段 (冻结 + 必显) ===
   { 
     key: 'dataSequence', 
-    label: '序号', 
+    label: '序列',
     width: 80, 
     minWidth: 60, 
     compactWidth: 60,
@@ -67,7 +67,7 @@ export const REQUEST_COLUMNS: ColumnDefinition[] = [
   { 
     key: 'statusCode', 
     label: '状态码', 
-    width: 70, 
+    width: 76,
     minWidth: 50, 
     compactWidth: 60,
     className: 'status-cell', 
@@ -168,7 +168,7 @@ export const REQUEST_COLUMNS: ColumnDefinition[] = [
   { 
     key: 'fileExtension', 
     label: '扩展名', 
-    width: 70, 
+    width: 76,
     minWidth: 50, 
     compactWidth: 60,
     className: 'ext-cell', 
@@ -184,7 +184,7 @@ export const REQUEST_COLUMNS: ColumnDefinition[] = [
   { 
     key: 'hasParams', 
     label: '参数', 
-    width: 50, 
+    width: 60,
     minWidth: 40, 
     compactWidth: 45,
     className: 'params-cell', 
@@ -198,7 +198,7 @@ export const REQUEST_COLUMNS: ColumnDefinition[] = [
   { 
     key: 'isModified', 
     label: '已编辑', 
-    width: 50, 
+    width: 76,
     minWidth: 40, 
     compactWidth: 45,
     className: 'modified-cell', 
@@ -240,7 +240,7 @@ export const REQUEST_COLUMNS: ColumnDefinition[] = [
   { 
     key: 'listenPort', 
     label: '监听端口', 
-    width: 70, 
+    width: 90,
     minWidth: 50, 
     compactWidth: 60,
     className: 'listen-port-cell', 

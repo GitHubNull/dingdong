@@ -1,16 +1,8 @@
 <template>
   <div class="status-bar">
-    <div class="status-left">
-      <div class="app-title">
-        <RiShieldCheckLine size="20" class="text-blue-600 mr-2" />
-        <span class="font-semibold">叮咚 HTTP代理抓包工具</span>
-      </div>
-    </div>
-    
     <div class="status-center">
-      <div class="status-item">
-        <RiServerLine size="16" class="text-green-500 mr-1" />
-        <span>代理状态: </span>
+      <div class="status-item" :title="`代理状态：${proxyStatusText}`" :aria-label="`代理状态：${proxyStatusText}`">
+        <RiServerLine size="16" :class="proxyStatus ? 'text-green-500' : 'text-red-500'" class="mr-1" />
         <span :class="proxyStatusClass">{{ proxyStatusText }}</span>
       </div>
       
@@ -31,6 +23,15 @@
         <RiTimeLine size="16" class="text-gray-500 mr-1" />
         <span>{{ currentTime }}</span>
       </div>
+
+      <button
+        class="collapse-btn"
+        @click="emit('collapse')"
+        title="收起状态栏"
+        aria-label="收起状态栏"
+      >
+        <RiArrowUpSLine size="16" />
+      </button>
     </div>
   </div>
 </template>
@@ -40,7 +41,11 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { ipcApiService } from '@/services/api/ipcApiService'
 import NetworkEndpointDisplay from '@/components/status/NetworkEndpointDisplay.vue'
 import HttpStatsDisplay from '@/components/status/HttpStatsDisplay.vue'
-import { RiShieldCheckLine, RiServerLine, RiCpuLine, RiTimeLine } from '@remixicon/vue'
+import { RiServerLine, RiCpuLine, RiTimeLine, RiArrowUpSLine } from '@remixicon/vue'
+
+const emit = defineEmits<{
+  collapse: []
+}>()
 
 // 响应式数据
 const proxyStatus = ref(false)
@@ -127,7 +132,6 @@ onUnmounted(() => {
   @apply h-full w-full bg-white border-b border-gray-200 px-4 py-2 flex items-center justify-between text-sm;
 }
 
-.status-left,
 .status-center,
 .status-right {
   @apply flex items-center gap-4;
@@ -137,11 +141,12 @@ onUnmounted(() => {
   @apply flex-1 justify-center;
 }
 
-.app-title {
-  @apply flex items-center text-lg;
-}
-
 .status-item {
   @apply flex items-center text-gray-600;
+}
+
+.collapse-btn {
+  @apply w-6 h-6 flex items-center justify-center rounded text-gray-400
+         hover:text-gray-700 hover:bg-gray-100 transition-colors;
 }
 </style>
