@@ -88,7 +88,7 @@ components ──▶ composables ──▶ services / stores                │
 | 请求 | `get_requests`、`get_request`、`delete_request`、`delete_requests`、`clear_requests`、`get_request_count`、`update_request_metadata`、`get_statistics` |
 | 拦截 | `enable_intercept`、`disable_intercept`、`get_intercept_status`、`forward_intercepted_request`、`drop_intercepted_request`、`modify_intercepted_request`、`get_intercept_queue`、`get_intercept_rules`、`set_intercept_rules` |
 | 重放 | `replay_request`、`get_replay_history` |
-| 文件 | `open_file_dialog`、`save_file_dialog` |
+| 文件 | `open_file_dialog`、`save_file_dialog`（可选 `filters`）、`write_binary_file`（Base64 二进制写盘，≤64MB） |
 | 证书 | `get_ca_certificate_info`、`install_ca_certificate` |
 | 系统 | `get_system_info`、`get_app_version`、`open_url` |
 
@@ -104,6 +104,11 @@ components ──▶ composables ──▶ services / stores                │
 
 前端订阅在 adapter 统一注册；`request:captured` 事件按 50ms 批量合并入列表，响应事件
 若早于批次到达会暂存并在入表时合并。
+
+二进制导出链路：前端生成 xlsx（`utils/tableExport.ts`）或表格 PNG（`utils/tableScreenshot.ts`），
+经 `save_file_dialog`（带 filters）选择路径后调用 `write_binary_file`；表格截图复制到系统剪贴板
+使用 `tauri-plugin-clipboard-manager`（能力 `clipboard-manager:allow-write-image`，tauri 启用
+`image-png` 解码）；浏览器调试桥改用 Blob 下载与 `navigator.clipboard`。
 
 ### 6.1 开发浏览器调试桥
 

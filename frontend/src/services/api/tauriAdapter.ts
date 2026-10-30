@@ -1,5 +1,5 @@
 import type { CommunicationAdapter } from './communicationAdapter'
-import type { ProxyListenerConfig, RequestItem } from './apiTypes'
+import type { FileFilter, ProxyListenerConfig, RequestItem } from './apiTypes'
 import { tauriApi } from './tauriApi'
 import { logger } from '../../utils/logger'
 
@@ -259,6 +259,17 @@ export class TauriAdapter implements CommunicationAdapter {
 
   async exportFile(data: any, format: string): Promise<string> {
     return tauriApi.exportFile(data, format)
+  }
+
+  async saveBinaryFile(
+    data: Uint8Array,
+    options: { defaultPath: string; filters?: FileFilter[] }
+  ): Promise<string> {
+    return tauriApi.saveBinaryFile(data, options)
+  }
+
+  async copyImageToClipboard(png: Uint8Array): Promise<void> {
+    return tauriApi.copyImageToClipboard(png)
   }
 
   async getSystemInfo(): Promise<any> {

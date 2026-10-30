@@ -1,4 +1,4 @@
-import type { ProxyListenerConfig, RequestItem } from './apiTypes'
+import type { FileFilter, ProxyListenerConfig, RequestItem } from './apiTypes'
 
 /**
  * 通信适配器接口 - 统一不同环境下的通信方式
@@ -77,6 +77,10 @@ export interface CommunicationAdapter {
   openFile?(options?: any): Promise<string[]>
   saveFile?(data: string, options?: any): Promise<string>
   exportFile?(data: any, format: string): Promise<string>
+
+  // 二进制导出与图片剪贴板（可选实现）
+  saveBinaryFile?(data: Uint8Array, options: { defaultPath: string; filters?: FileFilter[] }): Promise<string>
+  copyImageToClipboard?(png: Uint8Array): Promise<void>
   
   // 系统信息（仅Electron）
   getSystemInfo?(): Promise<any>

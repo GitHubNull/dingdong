@@ -162,28 +162,47 @@
     <!-- 工具栏插槽 -->
     <template #title>
       <RequestListHeaderActions
+        v-if="showHeaderActions"
         v-model="showRowNumber"
+        :multi-select="multiSelect"
+        @toggle-multi-select="toggleMultiSelect"
         @clear-history="emit('clear-history')"
         @reset-sequence="emit('reset-sequence')"
         @debug-metadata="emit('debug-metadata')"
+        @open-overview="emit('open-overview')"
       />
+      <div v-else-if="compactActions" class="flex items-center gap-2">
+        <GButton
+          variant="toolbar"
+          size="xs"
+          icon-only
+          :class="{ 'active': showRowNumber }"
+          @click="showRowNumber = !showRowNumber"
+          :title="showRowNumber ? '隐藏序号列' : '显示序号列'"
+          aria-label="序号列"
+        >
+          <template #icon>
+            <RiHashtag size="14" />
+          </template>
+        </GButton>
+        <GButton
+          variant="toolbar"
+          size="xs"
+          icon-only
+          :class="{ 'active': multiSelect }"
+          @click="toggleMultiSelect"
+          :title="multiSelect ? '关闭多选' : '开启多选'"
+          aria-label="多选"
+        >
+          <template #icon>
+            <RiCheckboxMultipleFill v-if="multiSelect" size="14" />
+            <RiCheckboxMultipleBlankLine v-else size="14" />
+          </template>
+        </GButton>
+      </div>
     </template>
 
     <template #actions v-if="showColumns">
-      <GButton
-        variant="toolbar"
-        size="xs"
-        icon-only
-        :class="{ 'active': multiSelect }"
-        @click="toggleMultiSelect"
-        :title="multiSelect ? '关闭多选' : '开启多选'"
-        aria-label="多选"
-      >
-        <template #icon>
-          <RiCheckboxMultipleFill v-if="multiSelect" size="14" />
-          <RiCheckboxMultipleBlankLine v-else size="14" />
-        </template>
-      </GButton>
       <GButton
         variant="toolbar"
         size="xs"
@@ -203,7 +222,16 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { RiQuestionLine, RiEditLine, RiLockLine, RiLockUnlockLine, RiSettings4Line, RiCheckboxMultipleBlankLine, RiCheckboxMultipleFill } from '@remixicon/vue'
+import {
+  RiQuestionLine,
+  RiEditLine,
+  RiLockLine,
+  RiLockUnlockLine,
+  RiSettings4Line,
+  RiHashtag,
+  RiCheckboxMultipleBlankLine,
+  RiCheckboxMultipleFill
+} from '@remixicon/vue'
 import type { RequestItem } from '../../services/api'
 import {
   REQUEST_COLUMNS,
@@ -231,6 +259,8 @@ interface Props {
   pageSize?: number
   currentPage?: number
   columnOrder?: string[]
+  showHeaderActions?: boolean
+  compactActions?: boolean
 }
 
 interface Emits {
@@ -246,6 +276,7 @@ interface Emits {
   (e: 'column-resize', column: string, width: number): void
   (e: 'column-reorder', newOrder: string[]): void
   (e: 'open-column-config'): void
+  (e: 'open-overview'): void
   (e: 'page-change', page: number): void
   (e: 'page-size-change', size: number): void
   (e: 'config-change', config: {
@@ -258,7 +289,9 @@ interface Emits {
 const props = withDefaults(defineProps<Props>(), {
   pageSize: 100,
   currentPage: 1,
-  columnOrder: () => REQUEST_COLUMNS.map(col => col.key)
+  columnOrder: () => REQUEST_COLUMNS.map(col => col.key),
+  showHeaderActions: true,
+  compactActions: false
 })
 
 const emit = defineEmits<Emits>()

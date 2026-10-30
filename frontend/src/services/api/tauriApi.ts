@@ -1,8 +1,11 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
-import type { ProxyListenerConfig, RequestItem } from './apiTypes'
+import { Image } from '@tauri-apps/api/image'
+import { writeImage } from '@tauri-apps/plugin-clipboard-manager'
+import type { FileFilter, ProxyListenerConfig, RequestItem } from './apiTypes'
 import { convertToRequestItem } from './requestItemMapper'
 import { createReplayRequestData, mapReplayHistory } from './replayMapper'
+import { bytesToBase64 } from '../../utils/encoding'
 
 type EventCallback = (data: any) => void
 
@@ -181,7 +184,29 @@ class TauriApiService {
 
   async saveFileDialog(_data: string, options?: any): Promise<string> {
     const defaultName = options?.defaultPath || 'export.json'
-    return invoke<string>('save_file_dialog', { defaultFilename: defaultName })
+    return invoke<string>('save_file_dialog', {
+      defaultFilename: defaultName,
+      filters: options?.filters ?? null
+    })
+  }
+
+  async saveBinaryFile(
+    data: Uint8Array,
+    options: { defaultPath: string; filters?: FileFilter[] }
+  ): Promise<string> {
+    const path = await this.saveFileDialog('', options)
+    if (!path) return ''
+    await invoke('write_binary_file', { path, dataBase64: bytesToBase64(data) })
+    return path
+  }
+
+  async copyImageToClipboard(png: Uint8Array): Promise<void> {
+    const image = await Image.fromBytes(png)
+    try {
+      await writeImage(image)
+    } finally {
+      await image.close()
+    }
   }
 
   async exportFile(_data: any, format: string): Promise<string> {

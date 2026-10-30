@@ -100,6 +100,11 @@ export interface ProxyStatus {
   listeners: ProxyListenerStatus[]
 }
 
+export interface FileFilter {
+  name: string
+  extensions: string[]
+}
+
 export interface SystemStats {
   memoryUsage: string
   runtime: string

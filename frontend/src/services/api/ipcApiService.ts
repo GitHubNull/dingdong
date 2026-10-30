@@ -1,5 +1,5 @@
 import { createCommunicationAdapter } from './adapterFactory'
-import type { InterceptRule, ProxyListenerConfig, RequestItem } from './apiTypes'
+import type { FileFilter, InterceptRule, ProxyListenerConfig, RequestItem } from './apiTypes'
 import { logger } from '../../utils/logger'
 
 export class IPCApiService {
@@ -52,6 +52,23 @@ export class IPCApiService {
 
   async saveProxyListeners(listeners: ProxyListenerConfig[]): Promise<any> {
     return this.call('proxy.saveListeners', () => this.adapter.saveProxyListeners(listeners))
+  }
+
+  async saveBinaryFile(
+    data: Uint8Array,
+    options: { defaultPath: string; filters?: FileFilter[] }
+  ): Promise<string> {
+    return this.call('system.saveBinaryFile', () => {
+      if (!this.adapter.saveBinaryFile) throw new Error('适配器不支持保存二进制文件')
+      return this.adapter.saveBinaryFile(data, options)
+    })
+  }
+
+  async copyImageToClipboard(png: Uint8Array): Promise<void> {
+    return this.call('system.copyImageToClipboard', () => {
+      if (!this.adapter.copyImageToClipboard) throw new Error('适配器不支持写入图片剪贴板')
+      return this.adapter.copyImageToClipboard(png)
+    })
   }
 
   async getCACertificateInfo(): Promise<any> {

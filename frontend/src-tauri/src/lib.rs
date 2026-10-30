@@ -22,6 +22,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_clipboard_manager::init())
         .setup(|app| {
             let app_state =
                 state::AppState::initialize(app.handle()).map_err(std::io::Error::other)?;
@@ -63,6 +64,7 @@ pub fn run() {
             commands::system::open_url,
             commands::system::open_file_dialog,
             commands::system::save_file_dialog,
+            commands::system::write_binary_file,
             commands::requests::get_requests,
             commands::requests::get_request,
             commands::requests::delete_request,

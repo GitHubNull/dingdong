@@ -22,7 +22,7 @@
     />
 
     <!-- 表格 -->
-    <div class="flex-1 min-h-0">
+    <div ref="tableRootRef" class="flex-1 min-h-0">
     <RequestListTable
       :key="tableRefreshKey"
       :requests="orderedAndPaginatedRequests"
@@ -48,12 +48,73 @@
       @column-resize="handleColumnResize"
       @column-reorder="handleColumnReorder"
       @open-column-config="handleOpenColumnConfig"
+      @open-overview="showOverview = true"
       @page-change="handlePageChange"
       @page-size-change="handlePageSizeChange"
     />
     </div>
 
-    <div v-if="sortedAndFilteredRequests.length > 0" class="shrink-0 flex justify-end px-2 py-1.5 border-t border-gray-200">
+    <div v-if="sortedAndFilteredRequests.length > 0" class="shrink-0 flex items-center justify-between px-2 py-1.5 border-t border-gray-200">
+      <div class="flex items-center gap-1.5">
+        <GDropdown placement="top-start">
+          <template #trigger>
+            <GButton
+              variant="toolbar"
+              size="xs"
+              icon-only
+              :loading="exporting"
+              title="导出当前页为 XLSX"
+              aria-label="导出当前页为 XLSX"
+            >
+              <template #icon>
+                <RiFileExcel2Line size="14" />
+              </template>
+            </GButton>
+          </template>
+          <GDropdownItem
+            :disabled="exporting || orderedAndPaginatedRequests.length === 0"
+            @click="exportCurrentPage(false)"
+          >
+            导出当前页全部（{{ orderedAndPaginatedRequests.length }} 行）
+          </GDropdownItem>
+          <GDropdownItem
+            :disabled="exporting || selectedOnPageCount === 0"
+            @click="exportCurrentPage(true)"
+          >
+            仅导出选中（{{ selectedOnPageCount }} 行）
+          </GDropdownItem>
+        </GDropdown>
+
+        <GDropdown placement="top-start">
+          <template #trigger>
+            <GButton
+              variant="toolbar"
+              size="xs"
+              icon-only
+              :loading="capturing"
+              title="截图当前页表格"
+              aria-label="截图当前页表格"
+            >
+              <template #icon>
+                <RiScreenshotLine size="14" />
+              </template>
+            </GButton>
+          </template>
+          <GDropdownItem
+            :disabled="capturing || orderedAndPaginatedRequests.length === 0"
+            @click="saveScreenshot"
+          >
+            另存为 PNG
+          </GDropdownItem>
+          <GDropdownItem
+            :disabled="capturing || orderedAndPaginatedRequests.length === 0"
+            @click="copyScreenshot"
+          >
+            复制到剪贴板
+          </GDropdownItem>
+        </GDropdown>
+      </div>
+
       <GPagination
         :current="currentPage"
         :page-size="pageSize"
@@ -125,11 +186,24 @@
       @close="showColumnConfig = false"
       @update:visible-columns="updateVisibleColumns"
     />
+
+    <!-- 表格概览弹窗 -->
+    <TableOverviewModal
+      v-model="showOverview"
+      :requests="sortedAndFilteredRequests"
+      :visible-columns="localVisibleColumns"
+      :column-widths="localColumnWidths"
+      :column-order="columnOrder"
+      :current-selected-id="currentSelectedId"
+      @request-select="handleOverviewSelect"
+      @open-column-config="handleOpenColumnConfig"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { RiFileExcel2Line, RiScreenshotLine } from '@remixicon/vue'
 import type { RequestItem } from '../../services/api'
 import { requestsStore } from '../../stores/requests'
 import { useRequestFiltering } from '../../composables/useRequestFiltering'
@@ -143,6 +217,7 @@ import { useRequestListDeletion } from './composables/useRequestListDeletion'
 import { useRequestListContextMenu } from './composables/useRequestListContextMenu'
 import { useRequestListShortcuts } from './composables/useRequestListShortcuts'
 import { useRequestListContainerWidth } from './composables/useRequestListContainerWidth'
+import { useRequestListExport } from './composables/useRequestListExport'
 import RequestListToolbar from './RequestListToolbar.vue'
 import RequestListFilters from './RequestListFilters.vue'
 import RequestListTable from './RequestListTable.vue'
@@ -150,7 +225,11 @@ import RequestContextMenu from './RequestContextMenu.vue'
 import RequestListDeletionOverlay from './RequestListDeletionOverlay.vue'
 import RequestListNoteDialog from './RequestListNoteDialog.vue'
 import ColumnConfigModal from './config/ColumnConfigModal.vue'
+import TableOverviewModal from './TableOverviewModal.vue'
 import GPagination from '../ui/navigation/GPagination.vue'
+import GButton from '../ui/basic/GButton.vue'
+import GDropdown from '../ui/feedback/GDropdown.vue'
+import GDropdownItem from '../ui/feedback/GDropdownItem.vue'
 
 // Props
 interface Props {
@@ -236,6 +315,29 @@ const {
   updateVisibleColumns,
   handleColumnReorder
 } = useRequestListColumns()
+
+// 页脚导出/截图与表格概览
+const tableRootRef = ref<HTMLElement | null>(null)
+const showOverview = ref(false)
+
+const {
+  exporting,
+  capturing,
+  selectedOnPageCount,
+  exportCurrentPage,
+  saveScreenshot,
+  copyScreenshot
+} = useRequestListExport({
+  pageRows: orderedAndPaginatedRequests,
+  selectedIds,
+  visibleColumns: localVisibleColumns,
+  columnOrder,
+  tableRootRef
+})
+
+const handleOverviewSelect = (request: RequestItem) => {
+  handleRowClick(request, new MouseEvent('click'))
+}
 
 // 复制、下载与批量复制
 const {

@@ -1,9 +1,19 @@
+use base64::{engine::general_purpose::STANDARD, Engine as _};
+use serde::Deserialize;
 use tauri::AppHandle;
-use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_dialog::{DialogExt, FileDialogBuilder};
 use tauri_plugin_opener::OpenerExt;
 use tokio::sync::oneshot;
 
 use crate::{dto::SystemInfo, error::AppResult};
+
+const MAX_BINARY_PAYLOAD: usize = 64 * 1024 * 1024;
+
+#[derive(Debug, Deserialize)]
+pub struct FileFilterInput {
+    pub name: String,
+    pub extensions: Vec<String>,
+}
 
 #[tauri::command]
 pub fn get_app_version() -> String {
@@ -55,20 +65,93 @@ pub async fn open_file_dialog(app: AppHandle) -> AppResult<String> {
 }
 
 #[tauri::command]
-pub async fn save_file_dialog(app: AppHandle, default_filename: String) -> AppResult<String> {
+pub async fn save_file_dialog(
+    app: AppHandle,
+    default_filename: String,
+    filters: Option<Vec<FileFilterInput>>,
+) -> AppResult<String> {
     let (sender, receiver) = oneshot::channel();
-    app.dialog()
-        .file()
-        .set_title("保存文件")
-        .set_file_name(default_filename)
-        .add_filter("JSON 文件", &["json"])
-        .add_filter("文本文件", &["txt"])
-        .save_file(move |path| {
-            let _ = sender.send(path);
-        });
+    let dialog = build_save_dialog(app.dialog().file(), default_filename, filters);
+    dialog.save_file(move |path| {
+        let _ = sender.send(path);
+    });
     let path = receiver.await.map_err(|error| error.to_string())?;
     Ok(path
         .and_then(|value| value.into_path().ok())
         .map(|value| value.display().to_string())
         .unwrap_or_default())
+}
+
+fn build_save_dialog<R: tauri::Runtime>(
+    dialog: FileDialogBuilder<R>,
+    default_filename: String,
+    filters: Option<Vec<FileFilterInput>>,
+) -> FileDialogBuilder<R> {
+    let dialog = dialog.set_title("保存文件").set_file_name(default_filename);
+    match filters {
+        Some(filters) if !filters.is_empty() => {
+            filters.into_iter().fold(dialog, |dialog, filter| {
+                let extensions: Vec<&str> = filter.extensions.iter().map(String::as_str).collect();
+                dialog.add_filter(filter.name, &extensions)
+            })
+        }
+        _ => dialog
+            .add_filter("JSON 文件", &["json"])
+            .add_filter("文本文件", &["txt"]),
+    }
+}
+
+#[tauri::command]
+pub fn write_binary_file(path: String, data_base64: String) -> AppResult<()> {
+    let bytes = decode_base64_payload(&data_base64)?;
+    write_bytes(&path, &bytes)
+}
+
+fn decode_base64_payload(data: &str) -> AppResult<Vec<u8>> {
+    if data.is_empty() {
+        return Err("导出数据为空".to_string());
+    }
+    if data.len() > MAX_BINARY_PAYLOAD / 3 * 4 + 4 {
+        return Err("导出数据超过 64MB 上限".to_string());
+    }
+    STANDARD
+        .decode(data)
+        .map_err(|error| format!("导出数据解码失败: {error}"))
+}
+
+fn write_bytes(path: &str, bytes: &[u8]) -> AppResult<()> {
+    if path.trim().is_empty() {
+        return Err("保存路径为空".to_string());
+    }
+    std::fs::write(path, bytes).map_err(|error| format!("写入文件失败: {error}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn decodes_valid_base64_payload() {
+        let bytes = decode_base64_payload("aGVsbG8=").expect("valid base64");
+        assert_eq!(bytes, b"hello");
+    }
+
+    #[test]
+    fn rejects_invalid_base64_payload() {
+        assert!(decode_base64_payload("not base64 !!").is_err());
+        assert!(decode_base64_payload("").is_err());
+    }
+
+    #[test]
+    fn writes_bytes_to_disk() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let path = dir.path().join("export.bin");
+        write_bytes(&path.display().to_string(), b"payload").expect("write file");
+        assert_eq!(std::fs::read(&path).expect("read file"), b"payload");
+    }
+
+    #[test]
+    fn rejects_empty_path() {
+        assert!(write_bytes("   ", b"payload").is_err());
+    }
 }

@@ -215,9 +215,14 @@ cd frontend && pnpm tauri build --bundles deb   # 涉及打包/后端改动时
 
 ## 10. 现状与已知缺口
 
-- Rust 测试 48 项：schema/导入、时间戳、列表不含 body、详情解压、CA 签发、代理 HTTP E2E、
-  多监听启动/绑定回滚/配置保存回滚、拦截队列、重放。
-- 前端 vitest 26 项：监听配置校验与事件合并、长按手势、调试桥适配层。
+- Rust 测试 52 项：schema/导入、时间戳、列表不含 body、详情解压、CA 签发、代理 HTTP E2E、
+  多监听启动/绑定回滚/配置保存回滚、拦截队列、重放、二进制导出写盘。
+- 前端 vitest 35 项：监听配置校验与事件合并、长按手势、调试桥适配层、表格导出列/格式化/文件名、截图目标与 data URL 解码。
+- 表格工具：页脚导出当前页 XLSX（全部或选中行）、当前页表格截图（另存/剪贴板）、
+  头部「弹窗查看表格」（自带搜索过滤、列配置、序号列/多选开关、全屏切换与分页，页脚可导出
+  本页全部或选中行并截图，点击行仅同步选中、需点关闭按钮退出）；
+  桌面端依赖 `tauri-plugin-clipboard-manager`（能力
+  `clipboard-manager:allow-write-image`）与 `write_binary_file` 命令。
 - 功能缺口：WebSocket 抓包、项目管理 CRUD、HAR/`.pproj` 导入导出、批量重放/session。
 - 上游仅 HTTP/1.1；请求/响应全量缓冲；Windows/macOS 证书安装未真机验证。
 - 顶部状态栏不展示内存/时间指标（内存采样未接入，后续按需加回）。

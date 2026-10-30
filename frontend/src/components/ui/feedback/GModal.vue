@@ -1,7 +1,12 @@
 <template>
   <Teleport to="body">
     <Transition name="modal" appear>
-      <div v-if="modelValue" class="g-modal-overlay" @click="handleOverlayClick">
+      <div
+        v-if="modelValue"
+        class="g-modal-overlay"
+        :class="{ 'g-modal-overlay--fullscreen': size === 'fullscreen' }"
+        @click="handleOverlayClick"
+      >
         <div class="g-modal-container">
           <div :class="modalClasses" @click.stop>
             <!-- Header -->
@@ -11,13 +16,18 @@
                   <h3 v-if="title">{{ title }}</h3>
                 </slot>
               </div>
-              <button
-                v-if="closable"
-                class="g-modal__close"
-                @click="handleClose"
-              >
-                <RiCloseLine size="16" />
-              </button>
+              <div class="g-modal__header-actions">
+                <slot name="header-actions"></slot>
+                <button
+                  v-if="closable"
+                  class="g-modal__close"
+                  title="关闭"
+                  aria-label="关闭"
+                  @click="handleClose"
+                >
+                  <RiCloseLine size="16" />
+                </button>
+              </div>
             </div>
 
             <!-- Body -->
@@ -49,7 +59,7 @@ interface Props {
   maskClosable?: boolean
   closeOnEscape?: boolean
   destroyOnClose?: boolean
-  size?: 'small' | 'medium' | 'large' | 'fullscreen'
+  size?: 'small' | 'medium' | 'large' | 'xlarge' | 'fullscreen'
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -77,6 +87,7 @@ const modalClasses = computed(() => {
     small: 'w-96 max-w-sm',
     medium: 'w-[32rem] max-w-md',
     large: 'w-[48rem] max-w-2xl',
+    xlarge: 'w-[88rem] max-w-[95vw] h-[85vh]',
     fullscreen: 'w-full h-full max-w-none rounded-none'
   }
 
@@ -94,10 +105,14 @@ const modalClasses = computed(() => {
     return [...baseClasses, ...customClasses].join(' ')
   }
 
-  return [
+  const classes = [
     ...baseClasses,
     sizeClasses[props.size]
-  ].join(' ')
+  ]
+  if (props.size === 'fullscreen') {
+    classes.push('g-modal--fullscreen')
+  }
+  return classes.join(' ')
 })
 
 const handleClose = () => {
@@ -152,12 +167,29 @@ defineExpose({ handleBodyScroll })
   @apply relative max-h-[90vh] overflow-hidden flex flex-col;
 }
 
+.g-modal--fullscreen {
+  max-height: 100%;
+  height: 100%;
+  width: 100%;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.g-modal-overlay--fullscreen .g-modal-container {
+  height: 100%;
+  padding: 0;
+}
+
 .g-modal__header {
   @apply flex items-center justify-between px-6 py-4 border-b border-gray-200;
 }
 
 .g-modal__title h3 {
   @apply text-lg font-semibold text-gray-900;
+}
+
+.g-modal__header-actions {
+  @apply flex items-center gap-1;
 }
 
 .g-modal__close {

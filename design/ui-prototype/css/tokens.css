@@ -1,0 +1,79 @@
+:root {
+  color-scheme: dark;
+
+  --bg-0: #070b10;
+  --bg-1: #080d13;
+  --bg-2: #0a1118;
+  --panel: #0d141c;
+  --panel-2: #111a24;
+  --panel-3: #16202b;
+  --panel-inset: #080d13;
+
+  --line-soft: rgba(148, 177, 204, .09);
+  --line: rgba(148, 177, 204, .14);
+  --line-strong: rgba(148, 177, 204, .25);
+
+  --text-1: #dde7ee;
+  --text-2: #98a9b6;
+  --text-3: #6e7f8d;
+  --text-4: #4f5d69;
+
+  --amber: #dfa55a;
+  --amber-hi: #f0c184;
+  --amber-soft: rgba(223, 165, 90, .12);
+  --amber-tint: rgba(223, 165, 90, .07);
+
+  --ice: #8cbacb;
+  --ice-hi: #b8dce8;
+  --ice-soft: rgba(140, 186, 203, .11);
+
+  --green: #83b392;
+  --green-soft: rgba(131, 179, 146, .12);
+  --yellow: #d4ae6c;
+  --yellow-soft: rgba(212, 174, 108, .12);
+  --coral: #d57f76;
+  --coral-soft: rgba(213, 127, 118, .12);
+  --red: #c96f6f;
+  --red-soft: rgba(201, 111, 111, .13);
+  --violet: #a99bbc;
+  --violet-soft: rgba(169, 155, 188, .12);
+
+  --focus: #9fd3e0;
+
+  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", "SFMono-Regular", "Cascadia Code", Consolas, "Liberation Mono", "Noto Sans Mono", monospace;
+
+  --fs-micro: 10px;
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-base: 13px;
+  --fs-table: 12px;
+  --fs-md: 14px;
+  --fs-lg: 16px;
+  --fs-xl: 20px;
+  --fs-2xl: 24px;
+  --lh-ui: 1.5;
+  --lh-code: 1.72;
+
+  --r-xs: 3px;
+  --r-sm: 5px;
+  --r-md: 7px;
+  --r-lg: 10px;
+  --r-xl: 14px;
+
+  --shadow-panel: inset 0 1px 0 rgba(255, 255, 255, .02), 0 14px 34px rgba(0, 0, 0, .14);
+  --shadow-pop: 0 0 0 1px rgba(148, 177, 204, .1), 0 30px 90px rgba(0, 0, 0, .58);
+
+  --topbar-h: 50px;
+  --rail-w: 72px;
+  --status-h: 30px;
+  --view-head-h: 66px;
+  --filterbar-h: 46px;
+  --panel-head-h: 38px;
+  --row-h: 36px;
+
+  --ease: cubic-bezier(.2, .65, .25, 1);
+  --dur-fast: 120ms;
+  --dur: 180ms;
+  --dur-slow: 260ms;
+}

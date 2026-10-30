@@ -5,6 +5,8 @@
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-10-31
+
 ### Added
 
 - 代理支持同时监听多个地址/端口：顶部状态栏新增左右结构监听控件（端口辉光灯 + 单一按钮），
@@ -12,6 +14,14 @@
 - 监听配置持久化到 `app_data_dir()/config/proxy.json`，桌面端与浏览器调试桥共享；
   运行中保存会立即重启全部监听，新配置启动失败自动恢复旧配置。
 - 新增 `get_proxy_config`、`save_proxy_listeners` 命令，调试桥白名单同步扩展至 26 个。
+- 请求表格新增页脚工具：导出当前页为 XLSX（全部或选中行）、当前页表格截图
+  （另存 PNG / 复制到系统剪贴板）。
+- 请求表格新增「弹窗查看表格」：大窗口展示过滤结果，自带搜索过滤（URL/方法/主机/状态/
+  内容类型/时间/大小）、列配置与独立分页；表头左侧提供序号列与多选开关，头部可切换全屏
+  （贴合窗口视口）与还原；页脚可导出本页全部或选中行的 XLSX，并支持表格截图（另存/剪贴板）；
+  点击表格单元格只同步主列表选中项，弹窗仅通过关闭按钮退出。
+- 新增 `write_binary_file` 命令，`save_file_dialog` 支持自定义 filters；
+  桌面端集成 `tauri-plugin-clipboard-manager` 写入 PNG 剪贴板。
 
 ### Changed
 
@@ -20,6 +30,7 @@
 - 左右侧栏收放按钮移至顶部状态栏左右两端，侧栏可完全收起（不再有 40px/20px 悬停箭头档位）；
   状态栏收起按钮移至底部工具栏最右端，顶部可完全收起，收起后不再悬浮恢复箭头。
 - 右侧工具栏移除「代理控制」区（启停、端口输入、代理设置），代理启停统一由顶部控件承载。
+- 请求表格「多选」开关从右侧操作区移到左侧头部按钮组，紧跟序号列开关。
 - `DINGDONG_PROXY_PORT` 自动开启时临时单端口监听 `0.0.0.0:<port>`，不再改写监听配置。
 - 列配置弹窗移除与快速配置重复的「显示模式」单选区；「快速配置」上移至弹窗顶部，
   并高亮当前勾选命中的预设。
@@ -102,7 +113,8 @@
 - 移除旧 Go/Wails 后端，Rust/Tauri 为唯一实现。
 - 清理遗留 IPC 与前端无用代码。
 
-[Unreleased]: https://github.com/GitHubNull/dingdong/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/GitHubNull/dingdong/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/GitHubNull/dingdong/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/GitHubNull/dingdong/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/GitHubNull/dingdong/compare/f57eadb...v1.1.0
 [1.0.0]: https://github.com/GitHubNull/dingdong/tree/f57eadbae28d0fa0eb75ec08e51945cb617180d6

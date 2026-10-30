@@ -198,3 +198,14 @@ export function decodeResponseBody(base64Data: string, contentType: string = '')
     return base64Data
   }
 }
+/**
+ * 字节数组编码为Base64（分块处理，避免大文件展开参数溢出）
+ */
+export function bytesToBase64(bytes: Uint8Array): string {
+  const chunkSize = 0x8000
+  let binary = ''
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize))
+  }
+  return btoa(binary)
+}

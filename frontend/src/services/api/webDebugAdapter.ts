@@ -1,5 +1,5 @@
 import type { CommunicationAdapter } from './communicationAdapter'
-import type { ProxyListenerConfig, RequestItem } from './apiTypes'
+import type { FileFilter, ProxyListenerConfig, RequestItem } from './apiTypes'
 import { convertToRequestItem } from './requestItemMapper'
 import { createReplayRequestData, mapReplayHistory } from './replayMapper'
 import { WebDebugTransport } from './webDebugTransport'
@@ -186,6 +186,30 @@ export class WebDebugAdapter implements CommunicationAdapter {
       offset: params?.offset || 0
     })
     return mapReplayHistory(history)
+  }
+
+  async saveBinaryFile(
+    data: Uint8Array,
+    options: { defaultPath: string; filters?: FileFilter[] }
+  ): Promise<string> {
+    const filename = options.defaultPath || 'dingdong-export'
+    const url = URL.createObjectURL(new Blob([data]))
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = filename
+    document.body.appendChild(anchor)
+    anchor.click()
+    document.body.removeChild(anchor)
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    return filename
+  }
+
+  async copyImageToClipboard(png: Uint8Array): Promise<void> {
+    if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) {
+      throw new Error('当前浏览器不支持写入图片剪贴板')
+    }
+    const blob = new Blob([png], { type: 'image/png' })
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
   }
 
   async call(method: string, params?: any): Promise<any> {
