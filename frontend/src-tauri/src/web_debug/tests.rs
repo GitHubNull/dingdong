@@ -1,0 +1,59 @@
+use axum::http::{
+    header::{AUTHORIZATION, HOST, ORIGIN},
+    HeaderMap, HeaderValue,
+};
+
+use super::{commands, generate_token, server};
+
+#[test]
+fn token_has_256_bits_of_randomness() {
+    let token = generate_token();
+    assert!(token.len() >= 43);
+    assert_ne!(token, generate_token());
+}
+
+#[test]
+fn only_loopback_host_with_actual_port_is_allowed() {
+    let mut headers = HeaderMap::new();
+    headers.insert(HOST, HeaderValue::from_static("127.0.0.1:1421"));
+    assert!(server::valid_host(&headers, 1421));
+    headers.insert(HOST, HeaderValue::from_static("localhost:1421"));
+    assert!(server::valid_host(&headers, 1421));
+    headers.insert(HOST, HeaderValue::from_static("127.0.0.1:9999"));
+    assert!(!server::valid_host(&headers, 1421));
+    headers.insert(HOST, HeaderValue::from_static("example.com"));
+    assert!(!server::valid_host(&headers, 1421));
+}
+
+#[test]
+fn only_vite_origins_are_allowed() {
+    let mut headers = HeaderMap::new();
+    headers.insert(ORIGIN, HeaderValue::from_static("http://localhost:1420"));
+    assert_eq!(
+        server::allowed_origin(&headers),
+        Some("http://localhost:1420")
+    );
+    headers.insert(ORIGIN, HeaderValue::from_static("https://example.com"));
+    assert_eq!(server::allowed_origin(&headers), None);
+    headers.insert(ORIGIN, HeaderValue::from_static("null"));
+    assert_eq!(server::allowed_origin(&headers), None);
+}
+
+#[test]
+fn authorization_requires_exact_bearer_token() {
+    let mut headers = HeaderMap::new();
+    headers.insert(AUTHORIZATION, HeaderValue::from_static("Bearer secret"));
+    assert!(server::authorized(&headers, "secret"));
+    assert!(!server::authorized(&headers, "other"));
+    headers.insert(AUTHORIZATION, HeaderValue::from_static("secret"));
+    assert!(!server::authorized(&headers, "secret"));
+}
+
+#[test]
+fn command_surface_is_explicit() {
+    assert!(commands::is_supported("get_requests"));
+    assert!(commands::is_supported("replay_request"));
+    assert!(commands::is_supported("open_url"));
+    assert!(!commands::is_supported("save_file_dialog"));
+    assert!(!commands::is_supported("arbitrary_rust_call"));
+}

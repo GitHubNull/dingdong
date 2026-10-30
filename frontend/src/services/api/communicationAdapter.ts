@@ -84,4 +84,5 @@ export interface CommunicationAdapter {
   // 证书管理（Tauri）
   getCACertificateInfo?(): Promise<any>
   installCACertificate?(): Promise<any>
+  openUrl?(url: string): Promise<void>
 }

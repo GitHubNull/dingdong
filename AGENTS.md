@@ -38,7 +38,7 @@
 | `frontend/src-tauri/src/replay/` | 重放执行与历史 |
 | `frontend/src-tauri/src/db/` | schema、单写线程、查询、时间归一化、旧库导入 |
 | `frontend/src-tauri/src/cert/` | CA 加载/生成、信息、Linux/macOS/Windows 安装 |
-| `frontend/src/services/api/` | Tauri 通信层：`tauriApi`、`tauriAdapter`、`ipcApiService`、类型 |
+| `frontend/src/services/api/` | 通信层：Tauri/开发 Web adapter、`ipcApiService`、类型与映射 |
 | `frontend/src/stores/` | 请求列表、事件批处理、统计与筛选状态 |
 | `scripts/check-file-length.mjs` | 单文件行数门禁 |
 | `docs/legacy/` | 迁移前历史资料，仅供行为参考 |
@@ -46,8 +46,10 @@
 前端分层（单向依赖）：
 
 ```
-components ──▶ stores ──▶ services/api/ipcApiService ──▶ tauriAdapter ──▶ tauriApi ──▶ invoke
-components ──▶ composables ──▶ services / stores
+components ──▶ stores ──▶ services/api/ipcApiService ──▶ adapterFactory
+components ──▶ composables ──▶ services / stores                │
+                                      ├─ tauriAdapter ──▶ tauriApi ──▶ invoke/listen
+                                      └─ webDebugAdapter ──▶ HTTP/WS（仅开发浏览器）
 ```
 
 组件不得直接 `invoke`；所有后端调用经 `ipcApiService` / adapter。
@@ -59,7 +61,8 @@ components ──▶ composables ──▶ services / stores
 ```bash
 make install      # pnpm install + cargo fetch
 make dev          # pnpm tauri dev（窗口 + Vite 热更新）
-make dev-frontend # 仅前端 Vite dev server
+make dev-frontend # 仅前端 Vite dev server（无后端）
+# DINGDONG_WEB_DEBUG=1 make dev：额外启用本机浏览器完整调试桥（127.0.0.1:1421）
 make build        # pnpm tauri build --bundles deb
 make test         # cargo test + vitest（无测试文件时通过）
 make lint         # cargo fmt --check + clippy -D warnings + eslint
@@ -93,6 +96,8 @@ cd frontend/src-tauri && cargo test
 环境变量：`DINGDONG_DATA_DIR` 覆盖数据目录；`DINGDONG_LEGACY_DIR` 指定旧库导入来源；
 `DINGDONG_AUTOSTART_PROXY=1` + `DINGDONG_PROXY_PORT=8899` 用于无 UI 验收；
 `DINGDONG_AUTOSTART_INTERCEPT=1` 自动开启拦截。代理默认端口 **8888**。
+`DINGDONG_WEB_DEBUG=1` 仅在 debug 构建启用浏览器调试桥；`DINGDONG_WEB_DEBUG_PORT`
+覆盖默认 **1421**，服务只绑定 loopback，release 设置这些变量无效。
 
 启动时若新库不存在，会依次查找 `DINGDONG_LEGACY_DIR`、同级旧品牌目录
 `com.goditing.desktop`、当前目录/可执行文件祖先中的 `data/goditing.db`，只读复制数据库并
@@ -108,6 +113,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
               │        └─ 命中拦截规则 ──▶ 内存队列 ──▶ UI Forward / Drop / Modify（30s 超时）
               │
               └─ Tauri events ──▶ tauriAdapter ──▶ stores ──▶ UI
+                         └─▶ debug-only broadcast ──▶ webDebugAdapter（开发浏览器）
 ```
 
 - 列表与事件**不携带 body**；详情按需 `get_request`，响应先按 `Content-Encoding` 解压再 Base64。
@@ -136,6 +142,8 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
     `make check-size` 警告、不阻断（`file-length-limits.json` 中 `markdownBlocking: false`）；
     `file-length-baseline.json` 必须为空。
 15. 修改后必须通过 `make verify`；打包变更还必须通过 `make build`。
+16. 浏览器调试桥只能放在 `#[cfg(debug_assertions)]` 的 `web_debug` 模块，绑定 loopback，
+    保留随机 token 与 Host/Origin 校验；不得把 8888 代理端口当作 UI 数据 API，release 不得监听。
 
 ## 7. 数据库
 

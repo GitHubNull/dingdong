@@ -1,10 +1,11 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { resolve } from 'path'
+import { webDebugBootstrap } from './vite.web-debug'
 
 export default defineConfig({
   base: './', // Tauri 使用相对路径加载内嵌资源
-  plugins: [vue()],
+  plugins: [vue(), webDebugBootstrap()],
   clearScreen: false,
   resolve: {
     alias: {

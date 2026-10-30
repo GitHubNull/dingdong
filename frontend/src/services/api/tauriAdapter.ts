@@ -126,6 +126,10 @@ export class TauriAdapter implements CommunicationAdapter {
     return tauriApi.installCACertificate()
   }
 
+  async openUrl(url: string): Promise<void> {
+    return tauriApi.openUrl(url)
+  }
+
   async call(method: string, params?: any): Promise<any> {
     switch (method) {
       case 'proxy.start':

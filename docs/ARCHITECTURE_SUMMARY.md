@@ -1,7 +1,8 @@
 # 叮咚（Dingdong）架构总览
 
 叮咚是 Tauri v2 单进程桌面应用：Rust 后端负责 MITM 代理、SQLite、拦截、重放与证书管理；
-Vue 3 前端通过 Tauri IPC (`invoke` / `listen`) 调用命令并接收事件。
+Vue 3 前端在桌面窗口通过 Tauri IPC (`invoke` / `listen`) 调用命令并接收事件。开发浏览器
+可通过显式启用的本机 HTTP/WebSocket 调试桥复用同一命令与事件契约。
 
 ## 1. 总体结构
 
@@ -16,14 +17,20 @@ Tauri v2 Rust（frontend/src-tauri）
   ├─ replay/         reqwest 重放与历史
   ├─ cert/           根 CA 加载/生成、证书信息、平台安装
   ├─ db/             schema、单写线程、查询、旧库导入
-  └─ events.rs       Tauri 事件名常量
+  ├─ events.rs       Tauri 事件名常量
+  └─ web_debug/      仅 debug_assertions：本机 HTTP/WS 调试桥
 ```
 
 前端分层：
 
 ```
-components ──▶ stores ──▶ services/api/ipcApiService ──▶ tauriAdapter ──▶ tauriApi ──▶ invoke
-components ──▶ composables ──▶ services / stores
+components ──▶ stores ──▶ services/api/ipcApiService ──▶ adapterFactory
+components ──▶ composables ──▶ services / stores                │
+                                      ┌─────────────────────────┴────────────────────┐
+                                      ▼                                              ▼
+                              tauriAdapter ──▶ tauriApi              webDebugAdapter ──▶ HTTP / WS
+                                      │                                              │
+                                      └────────────── 同一 Rust AppState ────────────┘
 ```
 
 ## 2. 代理与抓包
@@ -90,8 +97,23 @@ components ──▶ composables ──▶ services / stores
 | `intercept:statusChanged` | `{enabled}` |
 | `intercept:queueUpdated` | `InterceptView[]` |
 
-前端订阅在 `services/api/tauriAdapter.ts` 统一注册；`request:captured` 事件按 50ms
-批量合并入列表，响应事件若早于批次到达会暂存并在入表时合并。
+前端订阅在 adapter 统一注册；`request:captured` 事件按 50ms 批量合并入列表，响应事件
+若早于批次到达会暂存并在入表时合并。
+
+### 6.1 开发浏览器调试桥
+
+- 启动：`DINGDONG_WEB_DEBUG=1 make dev`；`web_debug` 模块受
+  `#[cfg(debug_assertions)]` 保护，release 不包含路由、监听器或 token 生成逻辑。
+- `POST http://127.0.0.1:1421/invoke` 接收 `{name,args}`，仅白名单调用上表中当前
+  `ipcApiService` 使用的 24 个命令，直接复用 command 函数和 DTO；未知命令拒绝。
+- `GET /events` 升级为 WebSocket。debug 模块用 `AppHandle::listen` 订阅五类现有事件，
+  经有界 broadcast 扇出到每个浏览器连接，原 Tauri `emit` 与桌面窗口不受影响。
+- 每次启动生成 256 位随机 token，写入 gitignore 的
+  `src-tauri/target/dingdong-web-debug.json`；Vite `configureServer` 同源读取并提供
+  `/__dingdong_debug__/config`，生产 `dist` 不含此入口。HTTP 用 Bearer，WS 首帧鉴权，
+  token 不进入 URL 或持久存储。
+- 仅监听 loopback，严格校验 Host 与 Vite Origin，CORS 不用通配符或 cookie。WS 鉴权成功
+  后发送 ready 与代理/拦截快照；断线重连后请求 store 重新加载历史，修改类命令不自动重试。
 
 ## 7. 性能设计
 

@@ -22,6 +22,27 @@ function withPendingResponse(request: RequestItem): RequestItem {
   return applyResponseUpdate(request, response)
 }
 
+let ipcListenersRegistered = false
+
+function registerIpcListeners() {
+  if (ipcListenersRegistered) return
+  ipcListenersRegistered = true
+  ipcApiService.onRequestCaptured((payload) => {
+    const request = createCapturedRequest(payload)
+    if (request) requestsStore.queueRequest(request)
+  })
+  ipcApiService.onResponseCaptured((response) => {
+    requestsStore.updateRequest(response.request_id ?? response.requestId, response)
+  })
+  ipcApiService.onReconnected(() => {
+    void requestsStore.loadRequests().then(() => {
+      requestsStore.ipcConnected.value = true
+    }).catch((error) => {
+      console.error('❌ Web 调试重连后加载请求失败:', error)
+    })
+  })
+}
+
 // 全局请求数据存储
 export const requestsStore = {
   // 请求列表
@@ -101,14 +122,7 @@ export const requestsStore = {
     if (ipcInitialized) return
     ipcInitialized = true
     try {
-      ipcApiService.onRequestCaptured((payload) => {
-        const request = createCapturedRequest(payload)
-        if (!request) return
-        this.queueRequest(request)
-      })
-      ipcApiService.onResponseCaptured((response) => {
-        this.updateRequest(response.request_id ?? response.requestId, response)
-      })
+      registerIpcListeners()
       await this.loadRequests()
       this.ipcConnected.value = ipcApiService.isConnected
     } catch (error) {

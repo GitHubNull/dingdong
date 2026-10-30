@@ -1,9 +1,9 @@
-import { TauriAdapter } from './tauriAdapter'
+import { createCommunicationAdapter } from './adapterFactory'
 import type { InterceptRule, RequestItem } from './apiTypes'
 import { logger } from '../../utils/logger'
 
 export class IPCApiService {
-  private adapter = new TauriAdapter()
+  private adapter = createCommunicationAdapter()
 
   constructor() {
     void this.initialize()
@@ -15,7 +15,7 @@ export class IPCApiService {
         await this.adapter.connect()
       }
     } catch (error) {
-      logger.error('Failed to initialize Tauri adapter', { error: messageOf(error) })
+      logger.error('Failed to initialize communication adapter', { error: messageOf(error) })
     }
   }
 
@@ -52,6 +52,13 @@ export class IPCApiService {
 
   async installCACertificate(): Promise<any> {
     return this.call('certificate.install', () => this.adapter.installCACertificate?.() ?? Promise.resolve(null))
+  }
+
+  async openUrl(url: string): Promise<void> {
+    return this.call('system.openUrl', () => {
+      if (!this.adapter.openUrl) throw new Error('适配器不支持打开外部链接')
+      return this.adapter.openUrl(url)
+    })
   }
 
   async getRequests(limit: number = 100, offset: number = 0): Promise<RequestItem[]> {
@@ -177,6 +184,10 @@ export class IPCApiService {
 
   onInterceptQueueUpdated(callback: (queue: any[]) => void): void {
     this.adapter.on('interceptQueueUpdated', callback)
+  }
+
+  onReconnected(callback: () => void): void {
+    this.adapter.on('reconnected', callback)
   }
 
   offEvent(event: string, callback?: Function): void {

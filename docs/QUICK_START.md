@@ -20,7 +20,19 @@ make install             # pnpm install + cargo fetch
 make dev                 # Tauri 窗口 + Vite 热更新
 ```
 
-仅调试前端界面：
+开发时使用普通浏览器调试完整 UI（Tauri 窗口也会同时启动）：
+
+```bash
+DINGDONG_WEB_DEBUG=1 make dev
+# 浏览器打开 http://localhost:1420
+```
+
+此模式额外在 `127.0.0.1:1421` 启动命令/事件桥，可通过 `DINGDONG_WEB_DEBUG_PORT`
+修改端口。服务每次启动生成随机 token，只允许本机 loopback 与 Vite 页面 Origin；release
+构建不编译、不启动该服务，设置同名环境变量也不能开启。未设置 `DINGDONG_WEB_DEBUG=1`
+时，浏览器中的 Vite 页面没有后端数据通道。
+
+仅调试前端静态界面：
 
 ```bash
 cd frontend
@@ -118,6 +130,8 @@ HTTPS 不在本次达标口径内。
 - **HTTPS 失败**：确认 CA 已安装且客户端信任；curl 用 `--cacert` 指向应用 CA。
 - **端口占用**：修改代理端口或设置 `DINGDONG_PROXY_PORT`；被占用时启动会返回明确错误。
 - **历史为空**：确认数据目录与启动用户一致；从不同工作目录启动不会改变 app_data_dir。
+- **浏览器提示 Web 调试不可用**：使用 `DINGDONG_WEB_DEBUG=1 make dev`，不要只启动
+  `make dev-frontend`；确认 1421 未被占用，且通过 `localhost:1420` 打开页面。
 - **前端类型错误**：`RequestItem` 只从 `@/types` 或 `@/services/api` 导入。
 - **界面卡顿**：确认应用连接的是 Tauri 后端（`pnpm tauri dev`），列表只加载元数据，正文按需查询。
 

@@ -9,6 +9,8 @@ mod proxy;
 mod replay;
 mod state;
 mod utils;
+#[cfg(debug_assertions)]
+mod web_debug;
 
 use tauri::Manager;
 use tracing_subscriber::EnvFilter;
@@ -26,6 +28,11 @@ pub fn run() {
             let proxy = app_state.proxy.clone();
             let intercept = app_state.intercept.clone();
             app.manage(app_state);
+
+            #[cfg(debug_assertions)]
+            if std::env::var("DINGDONG_WEB_DEBUG").ok().as_deref() == Some("1") {
+                web_debug::start(app.handle().clone());
+            }
 
             if std::env::var("DINGDONG_AUTOSTART_PROXY").ok().as_deref() == Some("1") {
                 let port = std::env::var("DINGDONG_PROXY_PORT")

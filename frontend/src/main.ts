@@ -2,7 +2,6 @@ import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import router from './router'
 import App from './App.vue'
-import { tauriApi } from './services/api/tauriApi'
 import { migrateLegacyStorage } from './utils/legacyStorage'
 
 // Import Tailwind CSS - 修复样式问题
@@ -27,9 +26,7 @@ window.addEventListener('unhandledrejection', function(event) {
   console.error('❌ Unhandled Promise Rejection:', event.reason)
 })
 
-// 先注册 Tauri 事件监听，再挂载 Vue 应用
 migrateLegacyStorage()
-void tauriApi.initialize()
 
 try {
   const app = createApp(App)

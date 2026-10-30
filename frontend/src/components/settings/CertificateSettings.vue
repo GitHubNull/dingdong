@@ -59,7 +59,6 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { tauriApi } from '../../services/api/tauriApi'
 import { apiService } from '../../services/api/ipcApiService'
 import { toast } from '../../composables/useToast'
 import GToast from '../ui/feedback/GToast.vue'
@@ -95,8 +94,12 @@ async function loadCertInfo() {
   }
 }
 
-function downloadCert() {
-  void tauriApi.openUrl('http://dingdong/')
+async function downloadCert() {
+  try {
+    await apiService.openUrl('http://dingdong/')
+  } catch (error) {
+    toast.error(`打开证书下载页失败: ${error instanceof Error ? error.message : String(error)}`)
+  }
 }
 
 function installCert() {

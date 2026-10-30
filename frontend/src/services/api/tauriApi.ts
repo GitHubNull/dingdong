@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import type { RequestItem } from './apiTypes'
 import { convertToRequestItem } from './requestItemMapper'
+import { createReplayRequestData, mapReplayHistory } from './replayMapper'
 
 type EventCallback = (data: any) => void
 
@@ -149,14 +150,7 @@ class TauriApiService {
   }
 
   async replayRequestWithConfig(request: any, config: any): Promise<any> {
-    const requestData = {
-      method: request.method,
-      url: request.url,
-      headers: request.headers || {},
-      body: request.requestBody || '',
-      original_request_id: Number(request.id) || 1,
-      ...config,
-    }
+    const requestData = createReplayRequestData(request, config)
     return invoke('replay_request', { requestData })
   }
 
@@ -169,28 +163,7 @@ class TauriApiService {
 
   async getReplayHistory(limit: number = 100, offset: number = 0): Promise<any[]> {
     const history = await invoke<any[]>('get_replay_history', { limit, offset })
-    if (!Array.isArray(history)) return []
-    return history.map((row: any) => ({
-      ...row,
-      statusCode: row.status_code,
-      status: row.status_code,
-      duration: row.duration ?? 0,
-      responseTime: row.duration ?? 0,
-      replayTime: row.executed_at,
-      request: {
-        id: String(row.original_request_id ?? ''),
-        method: row.method,
-        url: row.url,
-        headers: row.headers || {},
-        body: row.body || ''
-      },
-      response: {
-        statusCode: row.status_code,
-        status: String(row.status_code ?? ''),
-        headers: {},
-        body: row.response_body || ''
-      }
-    }))
+    return mapReplayHistory(history)
   }
 
   async openFileDialog(): Promise<string[]> {
