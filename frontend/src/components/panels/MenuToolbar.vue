@@ -35,6 +35,24 @@
         >
           <component :is="getIconComponent(tool.icon)" size="16" class="menu-icon" />
         </button>
+
+        <div class="menu-divider"></div>
+
+        <!-- 顶部状态栏收放 -->
+        <button
+          type="button"
+          class="menu-btn tool"
+          :title="statusVisible ? '收起状态栏' : '展开状态栏'"
+          :aria-label="statusVisible ? '收起状态栏' : '展开状态栏'"
+          :aria-pressed="statusVisible"
+          @click="emit('toggle-status')"
+        >
+          <component
+            :is="statusVisible ? RiArrowUpSLine : RiArrowDownSLine"
+            size="16"
+            class="menu-icon"
+          />
+        </button>
       </div>
 
     </div>
@@ -43,7 +61,24 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { RiArrowLeftRightLine, RiRefreshLine, RiSettings3Line, RiQuestionLine, RiInformationLine, RiFullscreenLine } from '@remixicon/vue'
+import {
+  RiArrowLeftRightLine,
+  RiRefreshLine,
+  RiSettings3Line,
+  RiQuestionLine,
+  RiInformationLine,
+  RiFullscreenLine,
+  RiArrowUpSLine,
+  RiArrowDownSLine
+} from '@remixicon/vue'
+
+interface Props {
+  statusVisible?: boolean
+}
+
+withDefaults(defineProps<Props>(), {
+  statusVisible: true
+})
 
 // 菜单项接口
 interface MenuItem {
@@ -100,6 +135,7 @@ const getIconComponent = (iconName: string) => {
 // 定义emits
 const emit = defineEmits<{
   'menu-change': [menuName: string]
+  'toggle-status': []
 }>()
 
 // 菜单选择方法
