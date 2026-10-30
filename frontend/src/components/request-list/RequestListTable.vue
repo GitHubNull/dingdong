@@ -4,7 +4,7 @@
 -->
 <template>
   <!-- 智能列宽管理的表格容器 -->
-  <div ref="containerRef" class="h-full min-h-0 w-full">
+  <div class="h-full min-h-0 w-full">
     <GTable 
     :columns="tableColumns"
     :dataSource="requests"
@@ -202,12 +202,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed } from 'vue'
 import { RiQuestionLine, RiEditLine, RiLockLine, RiLockUnlockLine, RiSettings4Line, RiCheckboxMultipleBlankLine, RiCheckboxMultipleFill } from '@remixicon/vue'
 import type { RequestItem } from '../../services/api'
 import {
   REQUEST_COLUMNS,
-  getColumnsForWidth,
   getUrlCharLimit,
   truncateForDisplay,
   type WidthMode
@@ -232,7 +231,6 @@ interface Props {
   pageSize?: number
   currentPage?: number
   columnOrder?: string[]
-  displayMode?: WidthMode
 }
 
 interface Emits {
@@ -260,42 +258,10 @@ interface Emits {
 const props = withDefaults(defineProps<Props>(), {
   pageSize: 100,
   currentPage: 1,
-  columnOrder: () => REQUEST_COLUMNS.map(col => col.key),
-  displayMode: 'standard'
+  columnOrder: () => REQUEST_COLUMNS.map(col => col.key)
 })
 
 const emit = defineEmits<Emits>()
-
-// 容器宽度监听功能
-const updateContainerWidth = () => {
-  if (containerRef.value) {
-    containerWidth.value = containerRef.value.clientWidth
-  }
-}
-
-let resizeObserver: ResizeObserver | null = null
-
-onMounted(() => {
-  updateContainerWidth()
-  
-  // 使用ResizeObserver监听容器宽度变化
-  if (containerRef.value && window.ResizeObserver) {
-    resizeObserver = new ResizeObserver(() => {
-      updateContainerWidth()
-    })
-    resizeObserver.observe(containerRef.value)
-  }
-})
-
-onUnmounted(() => {
-  if (resizeObserver) {
-    resizeObserver.disconnect()
-  }
-})
-
-// 移除了不再需要的refs和状态，GTable会处理这些
-
-// 使用新的17字段列配置
 
 // 列配置状态
 const currentColumnWidths = ref<Record<string, number>>({ ...props.columnWidths })
@@ -317,44 +283,33 @@ const handleSelectionChange = (keys: (string | number)[]) => {
   emit('selection-change', keys.map(String))
 }
 
-// 容器宽度监听
-const containerRef = ref<HTMLElement>()
-const containerWidth = ref(1200) // 默认宽度
-
 const urlCharLimit = computed(() => getUrlCharLimit(currentColumnWidths.value.url))
 
 const formatUrlCell = (record?: RequestItem) => {
   return truncateForDisplay(record?.path || record?.url, urlCharLimit.value)
 }
 
-// 智能列显示算法 - 根据容器宽度自动选择字段
-const smartColumns = computed(() => {
-  const availableWidth = containerWidth.value - 20 // 减去边距
-  return getColumnsForWidth(availableWidth, false)
-})
-
-// GTable所需的列配置 - 使用智能列选择，并应用用户隐藏的列
+// GTable所需的列配置 - 完全遵循用户的列可见性与顺序配置
 const tableColumns = computed(() => {
-  const filteredColumns = smartColumns.value.columns
-    .filter(col => props.visibleColumns?.[col.key] !== false)
-  
-  // 根据columnOrder排序列
-  const columnMap = new Map(filteredColumns.map(col => [col.key, col]))
-  const orderedColumns = props.columnOrder ? 
-    props.columnOrder.map(key => columnMap.get(key)).filter(Boolean) as typeof filteredColumns :
-    filteredColumns
-  
-  const finalColumns = orderedColumns.map(col => ({
-    key: col.key,
-    title: col.label,
-    dataIndex: col.key,
-    width: `${currentColumnWidths.value[col.key] || col.width}px`,
-    align: 'left' as const,
-    sortable: col.sortable,
-    frozen: col.frozen
-  }))
-  
-  return finalColumns
+  const columnMap = new Map(REQUEST_COLUMNS.map(col => [col.key, col]))
+  const defaultOrder = REQUEST_COLUMNS.map(col => col.key)
+  const order = props.columnOrder?.length
+    ? [...props.columnOrder, ...defaultOrder.filter(key => !props.columnOrder!.includes(key))]
+    : defaultOrder
+
+  return order
+    .filter(key => props.visibleColumns?.[key] !== false)
+    .map(key => columnMap.get(key))
+    .filter((col): col is (typeof REQUEST_COLUMNS)[number] => Boolean(col))
+    .map(col => ({
+      key: col.key,
+      title: col.label,
+      dataIndex: col.key,
+      width: `${currentColumnWidths.value[col.key] || col.width}px`,
+      align: 'left' as const,
+      sortable: col.sortable,
+      frozen: col.frozen
+    }))
 })
 
 // 分页计算 - 简化版本，因为GTable有内置分页支持

@@ -11,7 +11,7 @@ export interface ColumnConfigStateOptions<T extends ColumnConfigColumn> {
   show: () => boolean
   visibleColumns: () => Record<string, boolean> | undefined
   columnOrder: () => string[] | undefined
-  currentDisplayMode: () => string | undefined
+  currentDisplayMode?: () => string | undefined
   columns: () => T[]
   requiredColumns: () => string[]
   storageKeys: () => string[]
@@ -49,7 +49,7 @@ export function useColumnConfigState<T extends ColumnConfigColumn>(options: Colu
       localVisibleColumns.value[key] = true
     })
 
-    const displayMode = options.currentDisplayMode()
+    const displayMode = options.currentDisplayMode?.()
     if (displayMode) {
       currentMode.value = displayMode
     }
@@ -72,7 +72,7 @@ export function useColumnConfigState<T extends ColumnConfigColumn>(options: Colu
     }
   }, { deep: true, immediate: true })
 
-  watch(() => options.currentDisplayMode(), (newVal) => {
+  watch(() => options.currentDisplayMode?.(), (newVal) => {
     if (newVal) {
       currentMode.value = newVal
     }

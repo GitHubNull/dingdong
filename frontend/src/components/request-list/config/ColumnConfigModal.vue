@@ -9,6 +9,31 @@
       </div>
       
       <div class="modal-body">
+        <!-- 预设配置 -->
+        <div class="config-section">
+          <h4>快速配置</h4>
+          <div class="preset-grid">
+            <div
+              v-for="preset in presets"
+              :key="preset.name"
+              class="preset-card"
+              :class="{ active: activePreset === preset.name }"
+              role="button"
+              :aria-pressed="activePreset === preset.name"
+              tabindex="0"
+              @click="applyPreset(preset)"
+              @keydown.enter="applyPreset(preset)"
+              @keydown.space.prevent="applyPreset(preset)"
+            >
+              <div class="preset-name">
+                {{ preset.name }}
+                <RiCheckboxCircleFill v-if="activePreset === preset.name" size="14" class="preset-check" />
+              </div>
+              <div class="preset-description">{{ preset.description }}</div>
+            </div>
+          </div>
+        </div>
+
         <!-- 字段显示配置 -->
         <div class="config-section">
           <h4>字段显示配置 <span class="hint">(顺序调整请直接在表头拖拽)</span></h4>
@@ -63,44 +88,6 @@
             </div>
           </div>
         </div>
-        
-        <!-- 预设配置 -->
-        <div class="config-section">
-          <h4>快速配置</h4>
-          <div class="preset-grid">
-            <div 
-              v-for="preset in presets" 
-              :key="preset.name"
-              class="preset-card"
-              @click="applyPreset(preset)"
-            >
-              <div class="preset-name">{{ preset.name }}</div>
-              <div class="preset-description">{{ preset.description }}</div>
-            </div>
-          </div>
-        </div>
-        
-        <!-- 显示模式选择 -->
-        <div class="config-section">
-          <h4>显示模式</h4>
-          <div class="mode-selector">
-            <label 
-              v-for="mode in displayModes" 
-              :key="mode.value"
-              class="mode-option"
-              :class="{ active: currentMode === mode.value }"
-            >
-              <input 
-                type="radio" 
-                :value="mode.value"
-                v-model="currentMode"
-                @change="updateDisplayMode"
-              />
-              <span class="mode-label">{{ mode.label }}</span>
-              <span class="mode-desc">{{ mode.description }}</span>
-            </label>
-          </div>
-        </div>
       </div>
       
       <div class="modal-footer">
@@ -119,46 +106,41 @@
 </template>
 
 <script setup lang="ts">
-import { RiCloseLine, RiInformationLine } from '@remixicon/vue'
-import { REQUEST_COLUMNS, REQUIRED_COLUMNS, type WidthMode } from './columnDefinitions'
+import { computed } from 'vue'
+import { RiCheckboxCircleFill, RiCloseLine, RiInformationLine } from '@remixicon/vue'
+import { REQUEST_COLUMNS, REQUIRED_COLUMNS } from './columnDefinitions'
 import { useColumnConfigState } from './useColumnConfigState'
 
 interface Props {
   show: boolean
   visibleColumns: Record<string, boolean>
   columnOrder?: string[]
-  currentDisplayMode?: WidthMode
 }
 
 interface Emits {
   (e: 'close'): void
   (e: 'update:visible-columns', value: Record<string, boolean>): void
-  (e: 'update:display-mode', value: WidthMode): void
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  columnOrder: () => REQUEST_COLUMNS.map(col => col.key),
-  currentDisplayMode: 'standard'
+  columnOrder: () => REQUEST_COLUMNS.map(col => col.key)
 })
 
 const emit = defineEmits<Emits>()
 
 const {
   localVisibleColumns,
-  currentMode,
   isRequiredColumn,
   orderedColumns,
   visibleColumnCount,
   toggleColumnVisibility,
   applyPreset,
-  updateDisplayMode,
   resetToDefault,
   clearStoredConfig
 } = useColumnConfigState({
   show: () => props.show,
   visibleColumns: () => props.visibleColumns,
   columnOrder: () => props.columnOrder,
-  currentDisplayMode: () => props.currentDisplayMode,
   columns: () => REQUEST_COLUMNS,
   requiredColumns: () => REQUIRED_COLUMNS,
   storageKeys: () => [
@@ -205,24 +187,21 @@ const presets = [
   }
 ]
 
-// 显示模式选项
-const displayModes = [
-  { value: 'minimal' as WidthMode, label: '最小', description: '仅显示核心字段' },
-  { value: 'compact' as WidthMode, label: '紧凑', description: '显示常用字段' },
-  { value: 'standard' as WidthMode, label: '标准', description: '显示大部分字段' },
-  { value: 'extended' as WidthMode, label: '扩展', description: '显示更多字段' },
-  { value: 'full' as WidthMode, label: '完整', description: '显示所有字段' }
-]
+// 当前勾选状态命中的预设，用于高亮
+const activePreset = computed(() => {
+  const required = new Set(REQUIRED_COLUMNS)
+  const match = presets.find(preset =>
+    REQUEST_COLUMNS.every(col => {
+      const expected = required.has(col.key) ? true : preset.visibleColumns[col.key] !== false
+      return expected === (localVisibleColumns.value[col.key] !== false)
+    })
+  )
+  return match?.name ?? ''
+})
 
 // 保存配置
 const save = () => {
-  console.log('保存列配置:', {
-    visibleColumns: localVisibleColumns.value,
-    displayMode: currentMode.value
-  })
-  
   emit('update:visible-columns', { ...localVisibleColumns.value })
-  emit('update:display-mode', currentMode.value as WidthMode)
   close()
 }
 

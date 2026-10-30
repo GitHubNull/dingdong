@@ -38,7 +38,6 @@
       :page-size="pageSize"
       :current-page="currentPage"
       :column-order="columnOrder"
-      :display-mode="effectiveDisplayMode"
       @selection-change="handleTableSelectionChange"
       @clear-selection="clearSelection"
       @clear-history="handleClearHistory"
@@ -123,10 +122,8 @@
       :show="showColumnConfig"
       :visible-columns="localVisibleColumns"
       :column-order="columnOrder"
-      :current-display-mode="effectiveDisplayMode"
       @close="showColumnConfig = false"
       @update:visible-columns="updateVisibleColumns"
-      @update:display-mode="updateDisplayMode"
     />
 
     <!-- Toast通知组件 -->
@@ -237,13 +234,11 @@ const {
   localColumnWidths,
   localVisibleColumns,
   columnOrder,
-  effectiveDisplayMode,
   tableRefreshKey,
   refreshTable,
   handleColumnResize,
   updateVisibleColumns,
-  handleColumnReorder,
-  updateDisplayMode
+  handleColumnReorder
 } = useRequestListColumns()
 
 // 复制、下载与批量复制
