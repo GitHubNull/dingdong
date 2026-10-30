@@ -47,6 +47,7 @@ interface Props {
   height?: string | number
   closable?: boolean
   maskClosable?: boolean
+  closeOnEscape?: boolean
   destroyOnClose?: boolean
   size?: 'small' | 'medium' | 'large' | 'fullscreen'
 }
@@ -54,6 +55,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   closable: true,
   maskClosable: true,
+  closeOnEscape: true,
   destroyOnClose: false,
   size: 'medium'
 })
@@ -111,7 +113,7 @@ const handleOverlayClick = () => {
 
 // ESC key handling
 const handleEscape = (event: KeyboardEvent) => {
-  if (event.key === 'Escape' && props.modelValue) {
+  if (event.key === 'Escape' && props.modelValue && props.closeOnEscape) {
     handleClose()
   }
 }

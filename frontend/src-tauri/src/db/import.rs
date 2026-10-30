@@ -15,6 +15,7 @@ const CURRENT_DB_NAME: &str = "dingdong.db";
 pub struct StorageLayout {
     pub db_path: PathBuf,
     pub cert_dir: PathBuf,
+    pub config_dir: PathBuf,
     pub log_dir: PathBuf,
 }
 
@@ -29,12 +30,14 @@ impl StorageLayout {
         let layout = Self {
             db_path: root.join("data").join(CURRENT_DB_NAME),
             cert_dir: root.join("certs"),
+            config_dir: root.join("config"),
             log_dir: root.join("logs"),
         };
 
         for directory in [
             layout.db_path.parent(),
             Some(layout.cert_dir.as_path()),
+            Some(layout.config_dir.as_path()),
             Some(layout.log_dir.as_path()),
         ]
         .into_iter()

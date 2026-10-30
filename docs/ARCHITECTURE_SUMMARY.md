@@ -35,8 +35,13 @@ components ──▶ composables ──▶ services / stores                │
 
 ## 2. 代理与抓包
 
-- `hudsucker 0.25`，监听 `0.0.0.0:<port>`（默认 8888），客户端到代理支持 HTTP/2；
-  上游强制 HTTP/1.1，请求/响应全量缓冲后转发。
+- `hudsucker 0.25`，支持同时监听多个地址/端口（默认 `0.0.0.0:8888`），客户端到代理
+  支持 HTTP/2；上游强制 HTTP/1.1，请求/响应全量缓冲后转发。
+- 监听配置持久化在 `app_data_dir()/config/proxy.json`
+  （`{version, listeners:[{host,port}]}`），桌面端与开发浏览器调试桥共享；地址必须是
+  IP 字面量，通配地址（`0.0.0.0` / `::`）独占端口，最多 16 条。
+- 启停由 `ProxyManager` 的 lifecycle 锁串行化：全部端口先绑定成功再统一 spawn，任一失败
+  整体释放；运行中保存配置会 stop→start 全部监听，新配置失败则恢复旧配置并保留原文件。
 - `proxy/authority.rs`：从 `certs/ca.crt` + `ca.key` 构造 `Issuer`，为每个域名生成
   ECDSA 叶密钥与证书（DNS/IP SAN），TLS 1.2/1.3，ALPN `h2`/`http/1.1`；内存缓存。
 - `proxy/handler.rs`：
@@ -79,7 +84,7 @@ components ──▶ composables ──▶ services / stores                │
 
 | 领域 | 命令 |
 |---|---|
-| 代理 | `start_proxy`、`stop_proxy`、`get_proxy_status`、`restart_proxy` |
+| 代理 | `start_proxy`、`stop_proxy`、`get_proxy_status`、`restart_proxy`、`get_proxy_config`、`save_proxy_listeners` |
 | 请求 | `get_requests`、`get_request`、`delete_request`、`delete_requests`、`clear_requests`、`get_request_count`、`update_request_metadata`、`get_statistics` |
 | 拦截 | `enable_intercept`、`disable_intercept`、`get_intercept_status`、`forward_intercepted_request`、`drop_intercepted_request`、`modify_intercepted_request`、`get_intercept_queue`、`get_intercept_rules`、`set_intercept_rules` |
 | 重放 | `replay_request`、`get_replay_history` |
@@ -93,7 +98,7 @@ components ──▶ composables ──▶ services / stores                │
 |---|---|
 | `request:captured` | 平铺 RequestDto（无 body） |
 | `response:captured` | 平铺 ResponseDto（无 body） |
-| `proxy:statusChanged` | `{running, port}` |
+| `proxy:statusChanged` | `{running, port, listeners:[{host,port,running}]}`（`port` 为首个监听端口，停止为 0） |
 | `intercept:statusChanged` | `{enabled}` |
 | `intercept:queueUpdated` | `InterceptView[]` |
 
@@ -105,7 +110,7 @@ components ──▶ composables ──▶ services / stores                │
 - 启动：`DINGDONG_WEB_DEBUG=1 make dev`；`web_debug` 模块受
   `#[cfg(debug_assertions)]` 保护，release 不包含路由、监听器或 token 生成逻辑。
 - `POST http://127.0.0.1:1421/invoke` 接收 `{name,args}`，仅白名单调用上表中当前
-  `ipcApiService` 使用的 24 个命令，直接复用 command 函数和 DTO；未知命令拒绝。
+  `ipcApiService` 使用的 26 个命令，直接复用 command 函数和 DTO；未知命令拒绝。
 - `GET /events` 升级为 WebSocket。debug 模块用 `AppHandle::listen` 订阅五类现有事件，
   经有界 broadcast 扇出到每个浏览器连接，原 Tauri `emit` 与桌面窗口不受影响。
 - 每次启动生成 256 位随机 token，写入 gitignore 的
@@ -136,7 +141,7 @@ components ──▶ composables ──▶ services / stores                │
 - WebSocket 抓包未实现（前端仅保留历史面板）。
 - 项目管理 CRUD、HAR/项目文件导入导出、批量重放/session 未暴露。
 - 上游 HTTP/2 不支持；请求/响应全量缓冲，无流式转发。
-- 内存指标未采样，界面显示 0 MB。
+- 顶部状态栏未展示内存/时间指标（内存采样未接入，后续按需加回）。
 
 ## 10. 历史资料
 

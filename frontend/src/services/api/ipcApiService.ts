@@ -1,5 +1,5 @@
 import { createCommunicationAdapter } from './adapterFactory'
-import type { InterceptRule, RequestItem } from './apiTypes'
+import type { InterceptRule, ProxyListenerConfig, RequestItem } from './apiTypes'
 import { logger } from '../../utils/logger'
 
 export class IPCApiService {
@@ -30,7 +30,7 @@ export class IPCApiService {
     }
   }
 
-  async startProxy(port: number = 8888): Promise<any> {
+  async startProxy(port?: number): Promise<any> {
     return this.call('proxy.start', () => this.adapter.startProxy(port))
   }
 
@@ -38,12 +38,20 @@ export class IPCApiService {
     return this.call('proxy.stop', () => this.adapter.stopProxy())
   }
 
-  async restartProxy(port: number = 8888): Promise<any> {
+  async restartProxy(port?: number): Promise<any> {
     return this.call('proxy.restart', () => this.adapter.restartProxy(port))
   }
 
   async getProxyStatus(): Promise<any> {
     return this.call('proxy.status', () => this.adapter.getProxyStatus())
+  }
+
+  async getProxyConfig(): Promise<any> {
+    return this.call('proxy.getConfig', () => this.adapter.getProxyConfig())
+  }
+
+  async saveProxyListeners(listeners: ProxyListenerConfig[]): Promise<any> {
+    return this.call('proxy.saveListeners', () => this.adapter.saveProxyListeners(listeners))
   }
 
   async getCACertificateInfo(): Promise<any> {

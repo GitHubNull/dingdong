@@ -53,7 +53,6 @@
       @confirm="onConfirmInstall"
       @cancel="showConfirm = false"
     />
-    <GToast />
   </div>
 </template>
 
@@ -61,7 +60,6 @@
 import { onMounted, ref } from 'vue'
 import { apiService } from '../../services/api/ipcApiService'
 import { toast } from '../../composables/useToast'
-import GToast from '../ui/feedback/GToast.vue'
 import ConfirmDialog from '../common/ConfirmDialog.vue'
 
 // 父组件通过 v-model 传入设置对象，本页不用，且避免落到根 DOM 上

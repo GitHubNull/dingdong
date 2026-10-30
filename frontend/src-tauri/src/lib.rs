@@ -37,10 +37,13 @@ pub fn run() {
             if std::env::var("DINGDONG_AUTOSTART_PROXY").ok().as_deref() == Some("1") {
                 let port = std::env::var("DINGDONG_PROXY_PORT")
                     .ok()
-                    .and_then(|value| value.parse::<u16>().ok())
-                    .unwrap_or(8888);
+                    .and_then(|value| value.parse::<u16>().ok());
                 tauri::async_runtime::spawn(async move {
-                    if let Err(error) = proxy.start(port).await {
+                    let result = match port {
+                        Some(port) => proxy.start_single(port).await.map(|_| ()),
+                        None => proxy.start_from_config().await.map(|_| ()),
+                    };
+                    if let Err(error) = result {
                         tracing::error!(%error, "failed to autostart proxy");
                     }
                 });
@@ -74,6 +77,8 @@ pub fn run() {
             commands::proxy::stop_proxy,
             commands::proxy::get_proxy_status,
             commands::proxy::restart_proxy,
+            commands::proxy::get_proxy_config,
+            commands::proxy::save_proxy_listeners,
             commands::intercept::enable_intercept,
             commands::intercept::disable_intercept,
             commands::intercept::get_intercept_status,

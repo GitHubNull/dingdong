@@ -17,6 +17,8 @@ pub fn is_supported(name: &str) -> bool {
             | "stop_proxy"
             | "restart_proxy"
             | "get_proxy_status"
+            | "get_proxy_config"
+            | "save_proxy_listeners"
             | "enable_intercept"
             | "disable_intercept"
             | "get_intercept_status"
@@ -66,13 +68,17 @@ pub async fn dispatch(app: AppHandle, name: &str, args: Value) -> Result<Value, 
         ),
         "get_statistics" => serialize(commands::requests::get_statistics(state).await?),
         "start_proxy" => {
-            serialize(commands::proxy::start_proxy(state, parse(&args, "port")?).await?)
+            serialize(commands::proxy::start_proxy(state, optional(&args, "port")?).await?)
         }
         "stop_proxy" => serialize(commands::proxy::stop_proxy(state).await?),
         "restart_proxy" => {
-            serialize(commands::proxy::restart_proxy(state, parse(&args, "port")?).await?)
+            serialize(commands::proxy::restart_proxy(state, optional(&args, "port")?).await?)
         }
         "get_proxy_status" => serialize(commands::proxy::get_proxy_status(state).await?),
+        "get_proxy_config" => serialize(commands::proxy::get_proxy_config(state).await?),
+        "save_proxy_listeners" => serialize(
+            commands::proxy::save_proxy_listeners(state, parse(&args, "listeners")?).await?,
+        ),
         "enable_intercept" => serialize(commands::intercept::enable_intercept(state).await?),
         "disable_intercept" => serialize(commands::intercept::disable_intercept(state).await?),
         "get_intercept_status" => {

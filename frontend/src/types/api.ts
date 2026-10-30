@@ -54,17 +54,6 @@ export interface RequestItem extends HttpTransaction {
   modified?: boolean       // 是否被修改
 }
 
-// 代理状态类型
-export interface ProxyStatus {
-  running: boolean
-  port: number
-  requestsCount: number
-  totalSize: number
-  errorCount: number
-  uptime: number
-  certificateStatus: 'valid' | 'invalid' | 'expired' | 'self-signed'
-}
-
 // 请求参数类型
 export interface GetRequestsParams {
   limit?: number

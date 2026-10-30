@@ -1,12 +1,13 @@
 <template>
   <div class="main-view h-screen">
     <BorderLayoutMain />
+    <GToast />
   </div>
 </template>
 
 <script setup lang="ts">
 import BorderLayoutMain from '@/components/layout/BorderLayoutMain.vue'
-console.log('🔧 MainView loading HTTP proxy interface with BorderLayoutMain...')
+import GToast from '@/components/ui/feedback/GToast.vue'
 </script>
 
 <style scoped>

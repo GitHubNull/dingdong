@@ -29,7 +29,7 @@
 | 批量重放/session | sequential / parallel / burst 模式与 UI 绑定 |
 | 上游 HTTP/2 | 评估 hudsucker 升级或自定义 connector |
 | 证书安装跨平台验证 | Windows/macOS 真机测试，补安装包 |
-| 系统指标 | 接入进程内存/CPU 采样，替换 0 MB 占位 |
+| 系统指标 | 接入进程内存/CPU 采样后重新加回顶部状态栏（当前已移除占位显示） |
 
 ## 质量门禁
 

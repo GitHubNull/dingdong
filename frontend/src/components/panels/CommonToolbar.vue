@@ -1,42 +1,5 @@
 <template>
   <div class="common-toolbar">
-    <!-- 代理控制区域 -->
-    <div class="toolbar-section">
-      <div class="section-header">
-        <RiPlayCircleLine size="16" class="text-green-600 mr-2" />
-        <span class="font-medium">代理控制</span>
-      </div>
-      
-      <div class="section-content">
-        <button 
-          class="toolbar-btn" 
-          :class="{ 'success': isProxyRunning, 'danger': !isProxyRunning }"
-          @click="toggleProxy"
-        >
-          <RiStopLine v-if="isProxyRunning" size="16" class="mr-2" />
-          <RiPlayLine v-else size="16" class="mr-2" />
-          {{ isProxyRunning ? '停止代理' : '启动代理' }}
-        </button>
-        
-        <div class="input-group">
-          <label class="label">代理端口:</label>
-          <input 
-            v-model.number="proxyPort" 
-            type="number" 
-            class="input-field"
-            :disabled="isProxyRunning"
-            min="1024"
-            max="65535"
-          />
-        </div>
-        
-        <button class="toolbar-btn" @click="openProxySettings">
-          <RiSettings3Line size="16" class="mr-2" />
-          代理设置
-        </button>
-      </div>
-    </div>
-
     <!-- 请求操作区域 -->
     <div class="toolbar-section">
       <div class="section-header">
@@ -183,11 +146,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, onUnmounted } from 'vue'
+import { reactive, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ipcApiService } from '@/services/api/ipcApiService'
 import { 
-  RiPlayCircleLine, RiStopLine, RiPlayLine, RiSettings3Line, 
   RiListUnordered, RiRefreshLine, RiDeleteBinLine, RiDownloadLine, 
   RiUploadLine, RiFilterLine, RiCloseLine, RiToolsLine, 
   RiShieldCheckLine, RiFileTextLine, RiLineChartLine, 
@@ -196,10 +158,6 @@ import {
 
 // 路由
 const router = useRouter()
-
-// 代理状态
-const isProxyRunning = ref(false)
-const proxyPort = ref(8888)
 
 // 过滤器
 const filters = reactive({
@@ -218,29 +176,6 @@ const stats = reactive({
 
 // 定时器
 let statsTimer: NodeJS.Timeout | null = null
-
-// 代理控制方法
-const toggleProxy = async () => {
-  try {
-    if (isProxyRunning.value) {
-      await ipcApiService.stopProxy()
-      isProxyRunning.value = false
-      console.log('代理已停止')
-    } else {
-      await ipcApiService.startProxy(proxyPort.value)
-      isProxyRunning.value = true
-      console.log('代理已启动，端口:', proxyPort.value)
-    }
-  } catch (error) {
-    console.error('代理操作失败:', error)
-    alert('代理操作失败: ' + (error as Error).message)
-  }
-}
-
-const openProxySettings = () => {
-  console.log('打开代理设置')
-  // 这里可以打开设置弹窗
-}
 
 // 请求操作方法
 const refreshRequests = () => {
@@ -347,21 +282,9 @@ const emitEvent = (eventName: string, payload?: any) => {
   emit(eventName as any, payload)
 }
 
-// 检查代理状态
-const checkProxyStatus = async () => {
-  try {
-    const status = await ipcApiService.getProxyStatus()
-    isProxyRunning.value = status.running
-    proxyPort.value = status.port || 8888
-  } catch (error) {
-    console.warn('检查代理状态失败:', error)
-  }
-}
-
 // 生命周期
 onMounted(() => {
   // 初始化状态
-  checkProxyStatus()
   updateStats()
   
   // 定时更新统计信息

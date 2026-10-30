@@ -1,4 +1,4 @@
-import type { RequestItem } from './apiTypes'
+import type { ProxyListenerConfig, RequestItem } from './apiTypes'
 
 /**
  * 通信适配器接口 - 统一不同环境下的通信方式
@@ -19,6 +19,8 @@ export interface CommunicationAdapter {
   stopProxy(): Promise<any>
   getProxyStatus(): Promise<any>
   restartProxy(port?: number): Promise<any>
+  getProxyConfig(): Promise<any>
+  saveProxyListeners(listeners: ProxyListenerConfig[]): Promise<any>
   
   // 请求管理
   getRequests(options?: any): Promise<RequestItem[]>

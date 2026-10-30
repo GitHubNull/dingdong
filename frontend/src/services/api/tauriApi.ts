@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
-import type { RequestItem } from './apiTypes'
+import type { ProxyListenerConfig, RequestItem } from './apiTypes'
 import { convertToRequestItem } from './requestItemMapper'
 import { createReplayRequestData, mapReplayHistory } from './replayMapper'
 
@@ -36,8 +36,8 @@ class TauriApiService {
     return this.initializePromise
   }
 
-  async startProxy(port: number = 8888): Promise<any> {
-    return invoke('start_proxy', { port })
+  async startProxy(port?: number): Promise<any> {
+    return invoke('start_proxy', port === undefined ? {} : { port })
   }
 
   async stopProxy(): Promise<any> {
@@ -48,8 +48,16 @@ class TauriApiService {
     return invoke('get_proxy_status')
   }
 
-  async restartProxy(port: number = 8888): Promise<any> {
-    return invoke('restart_proxy', { port })
+  async restartProxy(port?: number): Promise<any> {
+    return invoke('restart_proxy', port === undefined ? {} : { port })
+  }
+
+  async getProxyConfig(): Promise<any> {
+    return invoke('get_proxy_config')
+  }
+
+  async saveProxyListeners(listeners: ProxyListenerConfig[]): Promise<any> {
+    return invoke('save_proxy_listeners', { listeners })
   }
 
   async getCACertificateInfo(): Promise<any> {

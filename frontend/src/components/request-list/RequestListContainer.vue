@@ -125,9 +125,6 @@
       @close="showColumnConfig = false"
       @update:visible-columns="updateVisibleColumns"
     />
-
-    <!-- Toast通知组件 -->
-    <GToast />
   </div>
 </template>
 
@@ -153,7 +150,6 @@ import RequestContextMenu from './RequestContextMenu.vue'
 import RequestListDeletionOverlay from './RequestListDeletionOverlay.vue'
 import RequestListNoteDialog from './RequestListNoteDialog.vue'
 import ColumnConfigModal from './config/ColumnConfigModal.vue'
-import GToast from '../ui/feedback/GToast.vue'
 import GPagination from '../ui/navigation/GPagination.vue'
 
 // Props

@@ -81,11 +81,23 @@ export interface InterceptAction {
   modified_response?: ModifiedResponse
 }
 
+export interface ProxyListenerConfig {
+  host: string
+  port: number
+}
+
+export interface ProxyListenerStatus {
+  host: string
+  port: number
+  running: boolean
+}
+
 export interface ProxyStatus {
   running: boolean
   port: number
   captureCount: number
-  startTime?: Date
+  startTime?: string | null
+  listeners: ProxyListenerStatus[]
 }
 
 export interface SystemStats {

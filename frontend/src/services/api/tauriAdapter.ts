@@ -1,5 +1,5 @@
 import type { CommunicationAdapter } from './communicationAdapter'
-import type { RequestItem } from './apiTypes'
+import type { ProxyListenerConfig, RequestItem } from './apiTypes'
 import { tauriApi } from './tauriApi'
 import { logger } from '../../utils/logger'
 
@@ -27,7 +27,7 @@ export class TauriAdapter implements CommunicationAdapter {
   }
 
   async startProxy(port?: number): Promise<any> {
-    return tauriApi.startProxy(port || 8888)
+    return tauriApi.startProxy(port)
   }
 
   async stopProxy(): Promise<any> {
@@ -39,7 +39,15 @@ export class TauriAdapter implements CommunicationAdapter {
   }
 
   async restartProxy(port?: number): Promise<any> {
-    return tauriApi.restartProxy(port || 8888)
+    return tauriApi.restartProxy(port)
+  }
+
+  async getProxyConfig(): Promise<any> {
+    return tauriApi.getProxyConfig()
+  }
+
+  async saveProxyListeners(listeners: ProxyListenerConfig[]): Promise<any> {
+    return tauriApi.saveProxyListeners(listeners)
   }
 
   async getRequests(options?: any): Promise<RequestItem[]> {
@@ -138,6 +146,10 @@ export class TauriAdapter implements CommunicationAdapter {
         return this.stopProxy()
       case 'proxy.getStatus':
         return this.getProxyStatus()
+      case 'proxy.getConfig':
+        return this.getProxyConfig()
+      case 'proxy.saveListeners':
+        return this.saveProxyListeners(params?.listeners ?? [])
       case 'requests.list':
         return this.getRequests(params)
       case 'requests.get':

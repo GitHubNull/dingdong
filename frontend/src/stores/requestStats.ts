@@ -55,10 +55,12 @@ export function computeRequestStats(requests: RequestItem[]): RequestStats {
     return status >= 400
   }).length
 
-  // 平均响应时间计算
-  const responsesWithTime = requests.filter(req => req.responseTime !== undefined && req.responseTime !== null && req.responseTime > 0)
-  const averageResponseTime = responsesWithTime.length > 0
-    ? responsesWithTime.reduce((sum, req) => sum + (req.responseTime || 0), 0) / responsesWithTime.length
+  // 平均响应时间计算（列表 DTO 用 duration 承载耗时）
+  const responseTimes = requests
+    .map(req => req.duration ?? req.responseTime ?? 0)
+    .filter(time => time > 0)
+  const averageResponseTime = responseTimes.length > 0
+    ? responseTimes.reduce((sum, time) => sum + time, 0) / responseTimes.length
     : 0
 
   // 请求速率计算（过去一分钟的请求数）

@@ -91,11 +91,13 @@ cd frontend/src-tauri && cargo test
 |---|---|
 | SQLite | Tauri `app_data_dir()/data/dingdong.db`（Linux 默认 `~/.local/share/com.dingdong.desktop/data/`） |
 | 根 CA | `app_data_dir()/certs/ca.crt`、`ca.key` |
+| 监听配置 | `app_data_dir()/config/proxy.json`（多条 `{host,port}`，桌面端与浏览器调试桥共享） |
 | 日志 | stderr（开发时可在终端查看） |
 
 环境变量：`DINGDONG_DATA_DIR` 覆盖数据目录；`DINGDONG_LEGACY_DIR` 指定旧库导入来源；
-`DINGDONG_AUTOSTART_PROXY=1` + `DINGDONG_PROXY_PORT=8899` 用于无 UI 验收；
-`DINGDONG_AUTOSTART_INTERCEPT=1` 自动开启拦截。代理默认端口 **8888**。
+`DINGDONG_AUTOSTART_PROXY=1` 用于无 UI 验收，配 `DINGDONG_PROXY_PORT=8899` 时临时只监听
+`0.0.0.0:8899`（不写配置文件），否则按 `config/proxy.json` 启动；
+`DINGDONG_AUTOSTART_INTERCEPT=1` 自动开启拦截。默认监听 `0.0.0.0:8888`，可配置多条监听地址。
 `DINGDONG_WEB_DEBUG=1` 仅在 debug 构建启用浏览器调试桥；`DINGDONG_WEB_DEBUG_PORT`
 覆盖默认 **1421**，服务只绑定 loopback，release 设置这些变量无效。
 
@@ -117,8 +119,9 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 ```
 
 - 列表与事件**不携带 body**；详情按需 `get_request`，响应先按 `Content-Encoding` 解压再 Base64。
-- 事件：`request:captured`、`response:captured`、`proxy:statusChanged`、
-  `intercept:statusChanged`、`intercept:queueUpdated`。
+- 事件：`request:captured`、`response:captured`、`proxy:statusChanged`
+  （`{running, port, listeners:[{host,port,running}]}`）、`intercept:statusChanged`、
+  `intercept:queueUpdated`。
 - 前端请求事件 50ms 批量合并；响应事件可能早于批次到达，store 会暂存并在入表时合并。
 - 完整命令/事件表见 [docs/ARCHITECTURE_SUMMARY.md](docs/ARCHITECTURE_SUMMARY.md)。
 
@@ -212,11 +215,12 @@ cd frontend && pnpm tauri build --bundles deb   # 涉及打包/后端改动时
 
 ## 10. 现状与已知缺口
 
-- Rust 测试 30 项：schema/导入、时间戳、列表不含 body、详情解压、CA 签发、代理 HTTP E2E、拦截队列、重放。
-- 前端 vitest 无测试文件，`make test` 以 `--passWithNoTests` 通过。
+- Rust 测试 48 项：schema/导入、时间戳、列表不含 body、详情解压、CA 签发、代理 HTTP E2E、
+  多监听启动/绑定回滚/配置保存回滚、拦截队列、重放。
+- 前端 vitest 26 项：监听配置校验与事件合并、长按手势、调试桥适配层。
 - 功能缺口：WebSocket 抓包、项目管理 CRUD、HAR/`.pproj` 导入导出、批量重放/session。
 - 上游仅 HTTP/1.1；请求/响应全量缓冲；Windows/macOS 证书安装未真机验证。
-- 主界面内存指标显示 0 MB（未接入采样）。
+- 顶部状态栏不展示内存/时间指标（内存采样未接入，后续按需加回）。
 - 迁移前的历史资料在 `docs/legacy/`，不得作为当前实现依据。
 
 ## 11. 文档索引

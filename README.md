@@ -55,8 +55,10 @@ dpkg-deb -x frontend/src-tauri/target/release/bundle/deb/Dingdong_*_amd64.deb /t
 
 ## 使用
 
-1. 启动应用，代理默认监听 `0.0.0.0:8888`（可在右侧工具栏或设置页启停/改端口）。
-2. 浏览器或终端配置 HTTP/HTTPS 代理为 `127.0.0.1:8888`。
+1. 启动应用，默认监听 `0.0.0.0:8888`。顶部状态栏的端口灯右侧按钮**单击启停监听**，
+   **长按（或右键 / Shift+Enter）**打开监听配置，可添加多条监听地址与端口（如
+   `0.0.0.0:8888` + `127.0.0.1:8889`）；运行中保存会立即重启全部监听，失败自动恢复旧配置。
+2. 浏览器或终端配置 HTTP/HTTPS 代理为 `127.0.0.1:8888`（或你配置的其他端口）。
 3. 打开「设置 → 证书管理」：
    - 点击「浏览器下载证书」会打开 `http://dingdong/` 并下载 `dingdong-ca.crt`；
    - 点击「安装到系统信任存储」自动写入系统 CA 与浏览器 NSS 用户库（Linux 需要系统授权）。
@@ -73,6 +75,7 @@ dpkg-deb -x frontend/src-tauri/target/release/bundle/deb/Dingdong_*_amd64.deb /t
 |---|---|
 | 数据库 | Tauri `app_data_dir()/data/dingdong.db`（Linux 默认 `~/.local/share/com.dingdong.desktop/data/dingdong.db`） |
 | 根 CA | `app_data_dir()/certs/ca.crt`、`ca.key` |
+| 监听配置 | `app_data_dir()/config/proxy.json`（多条监听地址/端口） |
 | 日志 | 运行输出（stderr） |
 
 环境变量：
@@ -82,7 +85,7 @@ dpkg-deb -x frontend/src-tauri/target/release/bundle/deb/Dingdong_*_amd64.deb /t
 | `DINGDONG_DATA_DIR` | 覆盖应用数据目录 |
 | `DINGDONG_LEGACY_DIR` | 指定旧版数据目录，用于首次导入数据库/证书 |
 | `DINGDONG_AUTOSTART_PROXY=1` | 启动后自动开启代理（自动化验收用） |
-| `DINGDONG_PROXY_PORT=8899` | 指定自动开启端口 |
+| `DINGDONG_PROXY_PORT=8899` | 自动开启时临时只监听 `0.0.0.0:8899`，不改写监听配置 |
 | `DINGDONG_AUTOSTART_INTERCEPT=1` | 启动后自动开启拦截 |
 
 旧库导入仅在目标数据库不存在时执行一次；源库只读，时间戳会归一化为 RFC3339。
@@ -116,7 +119,7 @@ frontend/
 make dev           # Tauri 开发模式
 make type-check    # vue-tsc --noEmit
 make lint          # cargo fmt --check + clippy -D warnings + eslint
-make test          # cargo test + vitest（无测试文件时通过）
+make test          # cargo test + vitest
 make check-size    # 单文件行数门禁
 make verify        # type-check + lint + check-size + test
 ```
@@ -151,7 +154,7 @@ DISPLAY=:0 make bench         # 3 次正式运行，取中位数
 - 上游连接强制 HTTP/1.1（客户端到代理可使用 HTTP/2），请求/响应全量缓冲后转发。
 - 项目管理 CRUD、HAR/项目文件导入导出、批量重放/session 模式未暴露。
 - Windows/macOS 证书安装代码已实现但未在真机验证；本次只交付 Linux `.deb`。
-- 主界面内存指标暂显示 0 MB（未接入进程内存采样）。
+- 顶部状态栏暂不显示内存/时间指标（内存采样未接入，后续按需加回）。
 
 ## 文档
 

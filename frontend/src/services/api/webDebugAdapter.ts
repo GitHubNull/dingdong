@@ -1,5 +1,5 @@
 import type { CommunicationAdapter } from './communicationAdapter'
-import type { RequestItem } from './apiTypes'
+import type { ProxyListenerConfig, RequestItem } from './apiTypes'
 import { convertToRequestItem } from './requestItemMapper'
 import { createReplayRequestData, mapReplayHistory } from './replayMapper'
 import { WebDebugTransport } from './webDebugTransport'
@@ -37,7 +37,7 @@ export class WebDebugAdapter implements CommunicationAdapter {
   }
 
   startProxy(port?: number): Promise<any> {
-    return this.transport.invoke('start_proxy', { port: port || 8888 })
+    return this.transport.invoke('start_proxy', port === undefined ? {} : { port })
   }
 
   stopProxy(): Promise<any> {
@@ -49,7 +49,15 @@ export class WebDebugAdapter implements CommunicationAdapter {
   }
 
   restartProxy(port?: number): Promise<any> {
-    return this.transport.invoke('restart_proxy', { port: port || 8888 })
+    return this.transport.invoke('restart_proxy', port === undefined ? {} : { port })
+  }
+
+  getProxyConfig(): Promise<any> {
+    return this.transport.invoke('get_proxy_config')
+  }
+
+  saveProxyListeners(listeners: ProxyListenerConfig[]): Promise<any> {
+    return this.transport.invoke('save_proxy_listeners', { listeners })
   }
 
   async getRequests(options?: any): Promise<RequestItem[]> {
@@ -185,6 +193,8 @@ export class WebDebugAdapter implements CommunicationAdapter {
       case 'proxy.start': return this.startProxy(params?.port)
       case 'proxy.stop': return this.stopProxy()
       case 'proxy.getStatus': return this.getProxyStatus()
+      case 'proxy.getConfig': return this.getProxyConfig()
+      case 'proxy.saveListeners': return this.saveProxyListeners(params?.listeners ?? [])
       case 'requests.list': return this.getRequests(params)
       case 'requests.get': return this.getRequest(params?.id)
       case 'requests.delete': return this.deleteRequests(params?.ids)

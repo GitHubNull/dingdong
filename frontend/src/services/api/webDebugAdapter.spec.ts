@@ -52,6 +52,30 @@ describe('WebDebugAdapter', () => {
     })
   })
 
+  it('starts from saved config without injecting a default port', async () => {
+    const { adapter, invoke } = mockInvoke({ success: true })
+    await adapter.startProxy()
+    expect(invoke).toHaveBeenCalledWith('start_proxy', {})
+    await adapter.restartProxy()
+    expect(invoke).toHaveBeenCalledWith('restart_proxy', {})
+    await adapter.startProxy(8899)
+    expect(invoke).toHaveBeenCalledWith('start_proxy', { port: 8899 })
+  })
+
+  it('forwards listener config commands unchanged', async () => {
+    const { adapter, invoke } = mockInvoke({ listeners: [] })
+    await adapter.getProxyConfig()
+    expect(invoke).toHaveBeenCalledWith('get_proxy_config')
+    await adapter.saveProxyListeners([{ host: '0.0.0.0', port: 8888 }])
+    expect(invoke).toHaveBeenCalledWith('save_proxy_listeners', {
+      listeners: [{ host: '0.0.0.0', port: 8888 }]
+    })
+    await adapter.call('proxy.saveListeners', { listeners: [{ host: '127.0.0.1', port: 8899 }] })
+    expect(invoke).toHaveBeenLastCalledWith('save_proxy_listeners', {
+      listeners: [{ host: '127.0.0.1', port: 8899 }]
+    })
+  })
+
   it('fans raw backend events out to adapter listeners', () => {
     const adapter = new WebDebugAdapter()
     const captured = vi.fn()

@@ -58,9 +58,10 @@ dpkg-deb -x frontend/src-tauri/target/release/bundle/deb/Dingdong_*_amd64.deb /t
 
 ## 4. 首次抓包
 
-1. 应用启动后代理默认监听 `0.0.0.0:8888`。
+1. 应用启动后默认监听 `0.0.0.0:8888`。顶部端口灯下的按钮单击启停监听；长按（或右键）
+   打开监听配置，可添加多条监听地址/端口，运行中保存会立即重启全部监听。
 2. 安装 CA：设置 → 证书管理 → 安装到系统信任存储；或点击“浏览器下载证书”。
-3. 客户端代理设置为 `127.0.0.1:8888`。
+3. 客户端代理设置为 `127.0.0.1:8888`（或监听配置中的其他端口）。
 4. 访问 HTTP/HTTPS 站点，请求会实时出现在「HTTP 历史」。
 5. 选中请求查看请求/响应正文；右键可发送到重放器。
 
@@ -72,7 +73,7 @@ Firefox 需要在其设置中手动导入。
 ```bash
 make type-check          # vue-tsc --noEmit
 make lint                # cargo fmt --check + clippy -D warnings + eslint
-make test                # cargo test + vitest（无测试文件时通过）
+make test                # cargo test + vitest
 make check-size          # 单文件行数门禁（基线必须为空）
 make verify              # type-check + lint + check-size + test
 ```
@@ -128,7 +129,8 @@ HTTPS 不在本次达标口径内。
 ## 8. 常见问题
 
 - **HTTPS 失败**：确认 CA 已安装且客户端信任；curl 用 `--cacert` 指向应用 CA。
-- **端口占用**：修改代理端口或设置 `DINGDONG_PROXY_PORT`；被占用时启动会返回明确错误。
+- **端口占用**：在监听配置中改用空闲端口；运行中保存失败会保留原监听并提示错误。
+  `DINGDONG_PROXY_PORT` 仅用于自动开启时临时单端口监听，不改写 `config/proxy.json`。
 - **历史为空**：确认数据目录与启动用户一致；从不同工作目录启动不会改变 app_data_dir。
 - **浏览器提示 Web 调试不可用**：使用 `DINGDONG_WEB_DEBUG=1 make dev`，不要只启动
   `make dev-frontend`；确认 1421 未被占用，且通过 `localhost:1420` 打开页面。

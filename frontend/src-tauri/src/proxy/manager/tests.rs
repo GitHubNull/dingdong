@@ -1,18 +1,45 @@
+use std::net::IpAddr;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
 use hudsucker::Proxy;
+use tempfile::TempDir;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 
 use crate::cert::CertManager;
 use crate::db::Db;
+use crate::events::EventSink;
 use crate::intercept::InterceptState;
+use crate::proxy::config::{ListenerConfig, ListenerInput, ProxyConfigStore};
+use crate::proxy::manager::ProxyManager;
 
 use super::CaAuthority;
 use crate::proxy::handler::{CaptureHandler, CaptureState};
+
+fn localhost() -> IpAddr {
+    "127.0.0.1".parse().unwrap()
+}
+
+fn test_manager(temp: &TempDir) -> ProxyManager {
+    let db = Db::new(temp.path().join("data").join("dingdong.db")).unwrap();
+    let cert = Arc::new(CertManager::load_or_create(&temp.path().join("certs")).unwrap());
+    let intercept = Arc::new(InterceptState::without_events());
+    let emit: EventSink = Arc::new(|_, _| {});
+    let config = Arc::new(ProxyConfigStore::load(
+        temp.path().join("config").join("proxy.json"),
+    ));
+    ProxyManager::new(db, cert, emit, intercept, config)
+}
+
+async fn free_port() -> u16 {
+    let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    drop(listener);
+    port
+}
 
 #[tokio::test]
 async fn captures_http_request_and_response_into_database() {
@@ -115,4 +142,149 @@ async fn captures_http_request_and_response_into_database() {
     let _ = shutdown_tx.send(());
     let _ = tokio::time::timeout(Duration::from_secs(3), proxy_task).await;
     assert_eq!(db.request_count().await.unwrap(), 1);
+}
+
+#[tokio::test]
+async fn starts_multiple_listeners_with_landing_page_per_port() {
+    let temp = tempfile::tempdir().unwrap();
+    let manager = test_manager(&temp);
+    let status = manager
+        .start_for_test(vec![
+            ListenerConfig {
+                host: localhost(),
+                port: 0,
+            },
+            ListenerConfig {
+                host: localhost(),
+                port: 0,
+            },
+        ])
+        .await
+        .unwrap();
+
+    assert_eq!(status.listeners.len(), 2);
+    assert_ne!(status.listeners[0].port, status.listeners[1].port);
+    assert_eq!(status.port, status.listeners[0].port);
+
+    let client = reqwest::Client::builder()
+        .no_proxy()
+        .timeout(Duration::from_secs(10))
+        .build()
+        .unwrap();
+    for listener in &status.listeners {
+        let body = client
+            .get(format!("http://127.0.0.1:{}/", listener.port))
+            .send()
+            .await
+            .unwrap()
+            .text()
+            .await
+            .unwrap();
+        assert!(
+            body.contains(&format!("代理端口：{}", listener.port)),
+            "landing page should report its own port: {body}"
+        );
+    }
+
+    manager.stop().await.unwrap();
+    let stopped = manager.status().await;
+    assert!(!stopped.running);
+    assert_eq!(stopped.port, 0);
+}
+
+#[tokio::test]
+async fn binding_failure_releases_earlier_listeners() {
+    let temp = tempfile::tempdir().unwrap();
+    let manager = test_manager(&temp);
+    let first = free_port().await;
+    let occupied_listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+    let occupied = occupied_listener.local_addr().unwrap().port();
+
+    let result = manager
+        .start_for_test(vec![
+            ListenerConfig {
+                host: localhost(),
+                port: first,
+            },
+            ListenerConfig {
+                host: localhost(),
+                port: occupied,
+            },
+        ])
+        .await;
+
+    assert!(result.is_err());
+    assert!(!manager.status().await.running);
+    assert!(
+        TcpListener::bind(("127.0.0.1", first)).await.is_ok(),
+        "earlier listener should have been released"
+    );
+    drop(occupied_listener);
+}
+
+#[tokio::test]
+async fn saving_config_while_stopped_persists_without_starting() {
+    let temp = tempfile::tempdir().unwrap();
+    let manager = test_manager(&temp);
+
+    let (status, restarted) = manager
+        .save_listeners(vec![ListenerInput {
+            host: "127.0.0.1".to_string(),
+            port: 8899,
+        }])
+        .await
+        .unwrap();
+
+    assert!(!status.running);
+    assert!(!restarted);
+    assert_eq!(status.listeners.len(), 1);
+    assert_eq!(status.listeners[0].port, 8899);
+    assert!(!status.listeners[0].running);
+    assert_eq!(manager.config().listeners[0].port, 8899);
+}
+
+#[tokio::test]
+async fn saving_running_config_rolls_back_when_new_port_is_taken() {
+    let temp = tempfile::tempdir().unwrap();
+    let manager = test_manager(&temp);
+    let first = free_port().await;
+    manager
+        .start_for_test(vec![ListenerConfig {
+            host: localhost(),
+            port: first,
+        }])
+        .await
+        .unwrap();
+
+    let occupied_listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+    let occupied = occupied_listener.local_addr().unwrap().port();
+    let result = manager
+        .save_listeners(vec![ListenerInput {
+            host: "127.0.0.1".to_string(),
+            port: occupied as u32,
+        }])
+        .await;
+
+    assert!(result.is_err());
+    let status = manager.status().await;
+    assert!(status.running);
+    assert_eq!(status.listeners.len(), 1);
+    assert_eq!(status.listeners[0].port, first);
+    assert_eq!(manager.config().listeners[0].port, 8888);
+    drop(occupied_listener);
+    manager.stop().await.unwrap();
+}
+
+#[tokio::test]
+async fn start_single_keeps_saved_config_untouched() {
+    let temp = tempfile::tempdir().unwrap();
+    let manager = test_manager(&temp);
+
+    let status = manager.start_single(0).await.unwrap();
+    assert_eq!(status.listeners.len(), 1);
+    assert_eq!(status.listeners[0].host, "0.0.0.0");
+    assert!(status.port > 0);
+    assert_eq!(manager.config().listeners[0].display(), "0.0.0.0:8888");
+
+    manager.stop().await.unwrap();
 }
