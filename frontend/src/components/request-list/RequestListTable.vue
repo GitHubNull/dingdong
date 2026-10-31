@@ -19,6 +19,7 @@
     table-layout="fixed"
     class="h-full"
     @row-click="handleRowClick"
+    @row-dblclick="handleRowDblclick"
     @row-right-click="handleRowRightClick"
     @selection-change="handleSelectionChange"
     @column-reorder="handleColumnReorder"
@@ -217,6 +218,8 @@
       </GButton>
     </template>
   </GTable>
+
+  <RequestDetailModal v-model="showDetail" :request="detailRequest" />
   </div>
 </template>
 
@@ -244,6 +247,7 @@ import { formatFileSize } from '../../utils/request-utils'
 import GButton from '../ui/basic/GButton.vue'
 import GTable from '../ui/display/GTable.vue'
 import RequestListHeaderActions from './RequestListHeaderActions.vue'
+import RequestDetailModal from './RequestDetailModal.vue'
 
 interface Props {
   requests: RequestItem[]
@@ -360,6 +364,15 @@ const handleRowClick = (record: RequestItem, _index: number) => {
 
 const handleRowRightClick = (record: RequestItem, _index: number, event: MouseEvent) => {
   emit('row-right-click', record, event)
+}
+
+// 双击行打开报文详情弹窗
+const showDetail = ref(false)
+const detailRequest = ref<RequestItem | null>(null)
+
+const handleRowDblclick = (record: RequestItem) => {
+  detailRequest.value = record
+  showDetail.value = true
 }
 
 // 打开列配置

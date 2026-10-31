@@ -4,6 +4,7 @@
     <GTabs
       v-model="activeTab"
       :tabs="proxyTabs"
+      compact
       @tab-change="handleTabChange"
     >
       <!-- 拦截标签页 -->

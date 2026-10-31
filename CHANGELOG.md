@@ -5,6 +5,21 @@
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-10-31
+
+### Added
+
+- HTTP 历史表格双击行打开「HTTP 报文详情」弹窗：仅展示请求/响应报文，复用主详情区的布局切换、
+  字体设置、行号、视图切换、搜索与复制/下载，支持全屏；遮罩/ESC/内容点击均不关闭，只能点关闭
+  按钮退出；在「HTTP历史表格独揽」弹窗内双击同样生效。
+- 请求/响应报文区新增「截图报文可视区」：截取当前正文可视区域（含行号与当前滚动位置），
+  支持另存为 PNG 或复制到剪贴板；渲染视图因 iframe/PDF 无法可靠截图而禁用。
+
+### Changed
+
+- 顶部主标签栏（拦截 / HTTP历史 / WebSocket历史）改为紧凑高度（约 48px → 36px），
+  请求列表/请求详情等子标签样式保持不变。
+
 ## [1.3.0] - 2026-10-31
 
 ### Added
@@ -113,7 +128,8 @@
 - 移除旧 Go/Wails 后端，Rust/Tauri 为唯一实现。
 - 清理遗留 IPC 与前端无用代码。
 
-[Unreleased]: https://github.com/GitHubNull/dingdong/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/GitHubNull/dingdong/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/GitHubNull/dingdong/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/GitHubNull/dingdong/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/GitHubNull/dingdong/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/GitHubNull/dingdong/compare/f57eadb...v1.1.0

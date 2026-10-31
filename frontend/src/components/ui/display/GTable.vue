@@ -81,6 +81,7 @@
             :class="['g-table__row', { 'hover:bg-gray-50 cursor-pointer': true }, getRowColorClass(record)]"
             :style="getRowColorStyle(record)"
             @click="handleRowClick(record, index)"
+            @dblclick="handleRowDblclick(record, index, $event)"
             @contextmenu.prevent="handleRowRightClick(record, index, $event)"
             :title="`颜色: ${record?.color || '无'}, CSS: ${getRowColorClass(record)}`"
           >
@@ -219,6 +220,7 @@ const tableStyle = computed(() => {
 
 const emit = defineEmits<{
   'row-click': [record: any, index: number]
+  'row-dblclick': [record: any, index: number]
   'row-right-click': [record: any, index: number, event: MouseEvent]
   'selection-change': [selectedRowKeys: (string | number)[], selectedRows: any[]]
   'select-all': [checked: boolean]
@@ -273,6 +275,14 @@ const { getRowColorClass, getRowColorStyle } = useGTableRowColor()
 const handleRowClick = (record: any, index: number) => {
   if (!record) return
   emit('row-click', record, index)
+}
+
+// 行双击事件处理：交互控件上的双击不触发行级动作
+const handleRowDblclick = (record: any, index: number, event: MouseEvent) => {
+  if (!record) return
+  const target = event.target as HTMLElement | null
+  if (target?.closest('input, button, a, [contenteditable="true"]')) return
+  emit('row-dblclick', record, index)
 }
 
 // 行右键点击事件处理

@@ -6,7 +6,10 @@
         :key="tab.name"
         :class="[
           'g-tabs__nav-item',
-          { 'g-tabs__nav-item--active': activeTab === tab.name }
+          {
+            'g-tabs__nav-item--active': activeTab === tab.name,
+            'g-tabs__nav-item--compact': compact
+          }
         ]"
         @click="setActiveTab(tab.name)"
       >
@@ -47,6 +50,8 @@ const isIconComponent = (icon: Tab['icon']): icon is Component => {
 interface Props {
   tabs: Tab[]
   modelValue?: string
+  /** 紧凑模式：减小标签内边距，用于顶部主标签栏 */
+  compact?: boolean
 }
 
 const props = defineProps<Props>()
@@ -98,6 +103,11 @@ const setActiveTab = (tabName: string) => {
 .g-tabs__nav-item:hover {
   color: #374151;
   background-color: #f3f4f6;
+}
+
+.g-tabs__nav-item--compact {
+  padding: 0.375rem 0.75rem;
+  gap: 0.375rem;
 }
 
 .g-tabs__nav-item--active {

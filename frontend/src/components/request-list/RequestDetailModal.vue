@@ -1,0 +1,109 @@
+<!--
+  HTTP 报文详情弹窗
+  双击历史表格行后打开，仅展示请求/响应报文，复刻主详情区的全部布局与功能
+-->
+<template>
+  <GModal
+    :model-value="modelValue"
+    :size="isFullscreen ? 'fullscreen' : 'xlarge'"
+    :mask-closable="false"
+    :close-on-escape="false"
+    body-class="g-modal__body--flush"
+    @update:model-value="emit('update:modelValue', $event)"
+  >
+    <template #header>
+      <h3 class="text-lg font-semibold text-gray-900">HTTP 报文详情</h3>
+    </template>
+
+    <template #header-actions>
+      <button
+        type="button"
+        class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+        :title="isFullscreen ? '退出全屏' : '全屏显示'"
+        :aria-label="isFullscreen ? '退出全屏' : '全屏显示'"
+        @click="isFullscreen = !isFullscreen"
+      >
+        <RiFullscreenExitLine v-if="isFullscreen" size="16" />
+        <RiFullscreenLine v-else size="16" />
+      </button>
+    </template>
+
+    <div class="relative h-full min-h-0">
+      <ContentPanel :selected-request="detail" />
+      <div
+        v-if="loading"
+        class="absolute inset-0 flex items-center justify-center bg-white/70"
+      >
+        <span class="text-sm text-gray-500">正在加载报文详情…</span>
+      </div>
+    </div>
+  </GModal>
+</template>
+
+<script setup lang="ts">
+import { ref, watch } from 'vue'
+import { RiFullscreenLine, RiFullscreenExitLine } from '@remixicon/vue'
+import type { RequestItem } from '@/services/api'
+import { apiService } from '@/services/api'
+import { toast } from '@/composables/useToast'
+import GModal from '../ui/feedback/GModal.vue'
+import ContentPanel from '../panels/ContentPanel.vue'
+
+interface Props {
+  modelValue: boolean
+  request: RequestItem | null
+}
+
+const props = defineProps<Props>()
+
+const emit = defineEmits<{
+  'update:modelValue': [value: boolean]
+}>()
+
+const isFullscreen = ref(false)
+const detail = ref<RequestItem | null>(null)
+const loading = ref(false)
+
+let loadedId: RequestItem['id'] | null = null
+let loadToken = 0
+
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
+
+const loadDetail = async () => {
+  if (!props.modelValue || !props.request) return
+  const row = props.request
+  const token = ++loadToken
+  detail.value = { ...row }
+  if (loadedId === row.id) return
+
+  loading.value = true
+  try {
+    const full = await apiService.getRequestDetail(row.id)
+    if (token !== loadToken || !props.modelValue) return
+    if (full) {
+      detail.value = { ...row, ...full }
+      loadedId = row.id
+    }
+  } catch (error) {
+    if (token === loadToken) {
+      toast.error(`加载报文详情失败：${messageOf(error)}`)
+    }
+  } finally {
+    if (token === loadToken) loading.value = false
+  }
+}
+
+watch(
+  () => [props.modelValue, props.request?.id] as const,
+  () => {
+    if (!props.modelValue) {
+      loadToken++
+      isFullscreen.value = false
+      loadedId = null
+      detail.value = null
+      return
+    }
+    void loadDetail()
+  }
+)
+</script>

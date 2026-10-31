@@ -31,7 +31,7 @@
             </div>
 
             <!-- Body -->
-            <div class="g-modal__body">
+            <div class="g-modal__body" :class="bodyClass">
               <slot></slot>
             </div>
 
@@ -60,6 +60,7 @@ interface Props {
   closeOnEscape?: boolean
   destroyOnClose?: boolean
   size?: 'small' | 'medium' | 'large' | 'xlarge' | 'fullscreen'
+  bodyClass?: string
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -198,6 +199,11 @@ defineExpose({ handleBodyScroll })
 
 .g-modal__body {
   @apply flex-1 overflow-y-auto px-6 py-4;
+}
+
+.g-modal__body--flush {
+  padding: 0;
+  overflow: hidden;
 }
 
 .g-modal__footer {

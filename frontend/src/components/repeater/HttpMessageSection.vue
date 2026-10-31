@@ -24,6 +24,24 @@
 
       <!-- 操作按钮 -->
       <div class="header-actions">
+        <GDropdown placement="bottom-end" :disabled="captureDisabled">
+          <template #trigger>
+            <button
+              class="action-btn"
+              :disabled="captureDisabled"
+              :title="isRender ? '渲染视图不支持截图' : '截图报文可视区'"
+              aria-label="截图报文可视区"
+            >
+              <RiScreenshotLine size="14" />
+            </button>
+          </template>
+          <GDropdownItem :disabled="captureDisabled" @click="saveScreenshot">
+            另存为 PNG
+          </GDropdownItem>
+          <GDropdownItem :disabled="captureDisabled" @click="copyScreenshot">
+            复制到剪贴板
+          </GDropdownItem>
+        </GDropdown>
         <button
           class="action-btn"
           :class="{ active: showLineNumbers }"
@@ -77,7 +95,7 @@
     </div>
 
     <!-- 报文体 -->
-    <div class="message-body">
+    <div ref="messageBodyRef" class="message-body">
       <template v-if="message">
         <HttpRawView
           v-if="displayMode === 'raw'"
@@ -147,11 +165,15 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import {
-  RiFileCopyLine, RiDownloadLine, RiListOrdered, RiQuillPenLine, RiFileTextLine, RiInboxLine
+  RiFileCopyLine, RiDownloadLine, RiListOrdered, RiQuillPenLine, RiFileTextLine, RiInboxLine,
+  RiScreenshotLine
 } from '@remixicon/vue'
 import type { RequestItem } from '../../services/api'
 import { getMethodClass, getStatusClass } from '../../utils/request-utils'
 import { useMessageContent } from './composables/useMessageContent'
+import { useMessageScreenshot } from './composables/useMessageScreenshot'
+import GDropdown from '../ui/feedback/GDropdown.vue'
+import GDropdownItem from '../ui/feedback/GDropdownItem.vue'
 import HttpHexView from '../views/http/HttpHexView.vue'
 import HttpPrettyView from '../views/http/HttpPrettyView.vue'
 import HttpRawView from '../views/http/HttpRawView.vue'
@@ -210,6 +232,13 @@ const currentIndex = ref(0)
 const textViewRef = ref<{ findNext: () => void; findPrevious: () => void } | null>(null)
 
 const isRender = computed(() => props.displayMode === 'render')
+
+const messageBodyRef = ref<HTMLElement | null>(null)
+const { capturing, saveScreenshot, copyScreenshot } = useMessageScreenshot(
+  () => messageBodyRef.value,
+  props.type
+)
+const captureDisabled = computed(() => !props.message || isRender.value || capturing.value)
 
 const displayTabs = computed<Array<{ value: DisplayMode; label: string }>>(() => {
   const tabs: Array<{ value: DisplayMode; label: string }> = [
