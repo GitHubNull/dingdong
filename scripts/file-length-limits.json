@@ -24,7 +24,7 @@
     "frontend/src",
     "frontend/src-tauri",
     "scripts",
-    "docs"
+    "doc"
   ],
   "exclude": [
     "node_modules",
@@ -33,7 +33,7 @@
     "/gen/",
     "/icons/",
     "wailsjs",
-    "docs/img",
+    "doc/img",
     "pnpm-lock.yaml",
     "Cargo.lock",
     "package.json.md5",

@@ -4,46 +4,70 @@
 
 - 后端：Tauri v2 + Rust（MITM 代理、SQLite、拦截、重放）
 - 前端：Vue 3 + TypeScript + Vite + Tailwind CSS
-- 平台：Linux（本次实测打包 `.deb`）；Windows/macOS 代码已按平台实现，未产出安装包
+- 平台：Linux（实测打包 `.deb`）；Windows/macOS 代码已按平台实现，未产出安装包
+
+当前版本 1.5.0。
 
 ## 功能
 
-- HTTP/HTTPS MITM 抓包，复用应用自有根 CA 动态签发站点证书
-- 实时请求/响应列表、请求/响应详情（原始/美化/十六进制/渲染视图）
-- 分页、URL/方法/主机/状态过滤、列配置、备注与颜色标记
-- 高级过滤弹窗：响应/参数/MIME/状态范围/扩展名/备注/颜色/监听端口，以及正则、正反向正文搜索；
-  「过滤设置」与「Go 脚本」按当前页签互斥生效
-- 独立「目标 → 目标域」页面：Include/Exclude、子域、高级协议/主机或 IP 范围/端口/路径规则
-- Go 脚本过滤与脚本库：`func matches(item *HistoryItem) bool`，CodeMirror 高亮与字段补全、
-  单条快速启停、编译缓存、取消与失败重试
-- 表格工具：当前页导出 XLSX（全部或选中行）、当前页表格截图（另存 PNG / 复制到剪贴板）、
-  大窗口表格概览（自带搜索过滤、列配置、序号列/多选开关、全屏切换、分页与本页导出/截图）
+- HTTP/HTTPS MITM 抓包，支持同时监听多条 `host:port`；复用已有根 CA，新建 CA 为
+  ECDSA P-256，按域名动态签发 ECDSA 站点证书
+- 实时请求/响应列表与详情：原始 / 美化 / 十六进制 / 渲染视图、查找栏、字体设置、
+  行号、复制与下载；双击表格行可打开独立的「HTTP 报文详情」弹窗
+- 分页、URL/方法/主机/状态快速过滤、列配置、备注与颜色标记、别名/序号列/多选
+- 高级过滤弹窗：响应、URL/Body 参数、MIME、状态表达式、扩展名、备注、高亮颜色、
+  监听端口、时间与大小条件，以及多字段正则/大小写/全词/正反向搜索；「过滤设置」与
+  「Go 脚本」按 Apply 时当前页签互斥生效
+- 独立「目标 → 目标域」页面：Include/Exclude、子域，以及 Protocol / Host or IP range /
+  Port / File 高级规则；Scope 只影响历史过滤与脚本 `InScope`
+- Go 脚本过滤与脚本库：`func matches(item *HistoryItem) bool`，CodeMirror 6 高亮与
+  `HistoryItem` 字段补全，单条快速启用（允许全停）、编译缓存、超时、取消与失败重试
+- 表格工具：当前页导出 XLSX（全部或选中行）、当前页表格截图（另存 PNG / 复制到
+  系统剪贴板）、大窗口表格概览（自带搜索过滤、列配置、序号列/多选开关、全屏切换、
+  分页与本页导出/截图）；报文区可截图当前正文可视区
 - 拦截队列：Forward / Drop / Modify 请求与响应，30 秒未处理自动放行
-- 重放器：编辑并重发请求，保存重放历史与响应
-- 证书管理：查看 CA 信息、浏览器下载、一键安装到系统/NSS 信任存储、打开帮助页
-- 历史数据导入：首次启动自动从旧版数据目录导入数据库与证书，并规范化时间戳
+- 重放：把选中的请求**原样重发**，展示响应并保存重放历史；当前没有编辑请求、
+  新建请求或导入请求的界面
+- 证书管理：查看 CA 信息、浏览器下载页（`http://dingdong/`）、一键安装到系统/NSS
+  信任存储
+- 顶部状态栏控制代理启停与监听配置；左右侧栏、顶部状态栏均可完全收放
+- 历史数据导入：首次启动导入旧版数据库与 CA 两个文件；此后每次启动补齐列、回填
+  派生字段并归一化时间戳
 
 ## 技术栈
 
 | 层 | 选型 |
 |---|---|
-| 桌面框架 | Tauri v2 |
-| 后端 | Rust 1.97，MITM 代理 `hudsucker 0.25` |
-| 前端 | Vue 3.3、TypeScript ~5.1.6、Vite 4 |
-| UI / 状态 | Tailwind CSS 3.4、Pinia 2.1、`@remixicon/vue` |
+| 桌面框架 | Tauri v2（声明 2.11.5，锁定 2.12.5） |
+| 后端 | Rust 1.97.1 已验证（依赖要求实际 ≥1.86），MITM 代理 `hudsucker 0.25` |
+| 前端 | Vue 3（下界 3.3.4，锁定 3.5.44）、TypeScript ~5.1.6、Vite 4.5.14 |
+| UI | Tailwind CSS 3.4.17（原子化，不依赖组件库） |
+| 状态 | 业务 store 为轻量 `reactive` / `ref` 模块；Pinia 2.3.1 仅遗留代码使用 |
+| 图标 | `@remixicon/vue`（业务组件按需直接导入） |
 | 存储 | SQLite（`rusqlite` bundled，WAL，单写线程） |
-| TLS | `rustls` + `rcgen`（复用现有 RSA 根 CA，按域名签发 ECDSA 叶证书） |
-| 重放 | `reqwest`（rustls） |
+| TLS | `rustls` + `rcgen`（复用已有根 CA；新建根 CA 为 ECDSA P-256，叶证书 ECDSA） |
+| 重放 | `reqwest`（rustls，不自动解压） |
 
 ## 构建与运行
 
-前置：Rust 1.97、Node 18+、pnpm 10、webkit2gtk-4.1 / libsoup-3 / GTK3 开发库。
-使用 Go 脚本过滤时，运行环境还需 Go 1.20+；脚本仅使用标准库，构建时禁止联网下载依赖。
+前置：
+
+- Rust 1.86+（已在 1.97.1 验证）、Node 18+、pnpm 10
+- webkit2gtk-4.1 / libsoup-3 / GTK3 开发库
+- Go 1.20+（仅使用 Go 脚本过滤时需要；脚本只用标准库，构建与运行均禁止联网拉取依赖）
 
 ```bash
 make install                 # pnpm install + cargo fetch
 make dev                     # pnpm tauri dev（窗口 + Vite 热更新）
 make build                   # pnpm tauri build --bundles deb
+```
+
+开发期可在本机浏览器完整调试前端（仅 debug 构建）：
+
+```bash
+DINGDONG_WEB_DEBUG=1 make dev
+# 浏览器打开 http://localhost:1420，调试桥监听 127.0.0.1:1421
+# DINGDONG_WEB_DEBUG_PORT 可覆盖调试桥端口；release 构建设置无效
 ```
 
 产物：`frontend/src-tauri/target/release/bundle/deb/Dingdong_*_amd64.deb`
@@ -68,19 +92,20 @@ dpkg-deb -x frontend/src-tauri/target/release/bundle/deb/Dingdong_*_amd64.deb /t
    `0.0.0.0:8888` + `127.0.0.1:8889`）；运行中保存会立即重启全部监听，失败自动恢复旧配置。
 2. 浏览器或终端配置 HTTP/HTTPS 代理为 `127.0.0.1:8888`（或你配置的其他端口）。
 3. 打开「设置 → 证书管理」：
-   - 点击「浏览器下载证书」会打开 `http://dingdong/` 并下载 `dingdong-ca.crt`；
+   - 点击「浏览器下载证书」会用系统浏览器打开 `http://dingdong/` 下载 CA 证书
+     （也可直接访问 `http://127.0.0.1:8888/`）；
    - 点击「安装到系统信任存储」自动写入系统 CA 与浏览器 NSS 用户库（Linux 需要系统授权）。
-4. 访问目标站点，请求应实时出现在「HTTP 历史」；选中后可查看请求/响应正文。
-   底部左侧可导出当前页为 XLSX、截图当前页表格；表格头部右侧的表格按钮可打开
-   带搜索过滤的大窗口概览。
+4. 访问目标站点，请求实时出现在「HTTP 历史」。双击表格行可打开「HTTP 报文详情」弹窗，
+   查看请求/响应报文并使用查找、视图切换、截图、复制与下载。
+   底部左侧可导出当前页为 XLSX、截图当前页表格；表格头部的表格按钮可打开带搜索过滤的
+   大窗口概览，其中的单元格点击只同步主列表选中项，需点关闭按钮退出。
 5. 点击「高级过滤」，在当前「过滤设置」或「Go 脚本」页签点击「应用」，只启用该模式；弹窗外
-   快速条件仍会继续生效。Go 页支持高亮、`item.` 字段补全、新建、文件/库载入、保存和快速启停，
-   脚本签名是 `func matches(item *HistoryItem) bool`。全部停用时不过滤 Go；过滤仅覆盖当前已加载
-   历史，页脚显示远程更新、待评估和失败数量。Go 脚本以当前用户权限运行，不是沙箱，只能运行受信任源码。
-6. 底部进入「目标 → 目标域」，维护 Include/Exclude 规则并显式保存。Scope 只用于历史
+   快速条件仍会继续生效。过滤通过异步远程管线执行，只覆盖当前已加载历史，页脚显示更新中、
+   待评估和失败数量并可重试。Go 脚本以当前用户权限运行，不是沙箱，只能运行受信任源码。
+6. 底部进入「目标 → 目标域」，维护 Include/Exclude 与高级规则并显式保存。Scope 只用于历史
    in-scope 过滤和脚本 `InScope`，不会阻止抓包、拦截或重放。
 7. 需要篡改时打开「拦截」开关，命中请求会进入队列；可转发原始、转发修改或丢弃。
-8. 右键请求选择「发送到重放器」，在「重放」页编辑并发送。
+8. 右键请求选择「发送到重放器」，在「重放」页把选中请求原样发送，查看响应与重放历史。
 
 > Linux 上双击 `.crt` 只会打开查看器，不会导入信任存储，请使用应用内一键安装。
 > Firefox 使用独立证书库，需要在浏览器设置中手动导入。
@@ -93,8 +118,9 @@ dpkg-deb -x frontend/src-tauri/target/release/bundle/deb/Dingdong_*_amd64.deb /t
 | 根 CA | `app_data_dir()/certs/ca.crt`、`ca.key` |
 | 监听配置 | `app_data_dir()/config/proxy.json`（多条监听地址/端口） |
 | 目标域 | `app_data_dir()/config/scope.json` |
-| 脚本库/编译缓存 | `app_data_dir()/config/request-filter-scripts.json`、`filter-script-cache/` |
-| 日志 | 运行输出（stderr） |
+| 脚本库 | `app_data_dir()/config/request-filter-scripts.json` |
+| 脚本编译缓存 | `app_data_dir()/config/filter-script-cache/` |
+| 日志 | stderr（开发时在终端查看；`logs/` 目录会创建但当前未写入） |
 
 环境变量：
 
@@ -105,31 +131,44 @@ dpkg-deb -x frontend/src-tauri/target/release/bundle/deb/Dingdong_*_amd64.deb /t
 | `DINGDONG_AUTOSTART_PROXY=1` | 启动后自动开启代理（自动化验收用） |
 | `DINGDONG_PROXY_PORT=8899` | 自动开启时临时只监听 `0.0.0.0:8899`，不改写监听配置 |
 | `DINGDONG_AUTOSTART_INTERCEPT=1` | 启动后自动开启拦截 |
+| `DINGDONG_WEB_DEBUG=1` | 仅 debug 构建启用本机浏览器调试桥 |
+| `DINGDONG_WEB_DEBUG_PORT=1421` | 覆盖调试桥默认端口，仅绑定 loopback |
+| `DINGDONG_UPSTREAM_CA` | 为代理上游 TLS 追加信任的 CA 文件；不影响重放使用的独立 `reqwest` 客户端 |
+| `RUST_LOG` | 调整后端日志级别 |
 
-旧库导入仅在目标数据库不存在时执行一次；源库只读，时间戳会归一化为 RFC3339。
-从旧品牌版本升级时，首次启动会自动查找同级 `com.goditing.desktop` 数据目录并迁移
-`data/goditing.db` 与根 CA，既有证书信任无需重新安装；浏览器本地设置键也会自动迁移。
+旧库导入仅在目标数据库不存在时执行一次；源库只读。导入时只复制 `data/goditing.db`、
+`certs/ca.crt` 与 `certs/ca.key`，不复制其余配置。每次启动都会执行 schema 补列、Body 参数
+回填、通用回填与时间戳归一化（RFC3339），因此首次启动大库可能较慢。
+从旧品牌版本升级时，首次启动会自动查找同级 `com.goditing.desktop` 数据目录并迁移数据库与
+根 CA，既有证书信任无需重新安装；浏览器本地设置键也会自动迁移。
 
 ## 项目结构
 
 ```
 frontend/
 ├─ src/                         # Vue 3 前端
-│  ├─ components/               # 布局、请求列表、详情视图、拦截、重放、设置
-│  ├─ services/api/             # tauriApi / tauriAdapter / ipcApiService
-│  ├─ stores/                   # Pinia 风格响应式 store（事件批处理、分页）
-│  └─ utils/                    # HTTP 报文、编码、cURL、过滤
+│  ├─ components/               # 布局、请求列表、详情、拦截、重放、设置、目标域、基础控件 ui/
+│  ├─ composables/              # 过滤、选择、长按、报文查看、Toast 等组合式逻辑
+│  ├─ services/api/             # tauriApi / tauriAdapter / webDebugAdapter / ipcApiService
+│  ├─ services/api.ts           # 前端通信层统一导出
+│  ├─ stores/                   # 请求列表、事件批处理、统计与筛选状态
+│  ├─ utils/                    # 报文格式化、导出/截图、过滤配置、旧键迁移
+│  ├─ router/ views/            # 单页入口与主视图
+│  └─ types/                    # 历史遗留类型定义（业务类型从 @/services/api 导入）
 └─ src-tauri/
    ├─ src/
-   │  ├─ commands/              # Tauri 命令（代理/请求/拦截/重放/证书/系统）
+   │  ├─ commands/              # Tauri 命令（代理/请求/拦截/重放/证书/系统/文件/过滤/Scope）
    │  ├─ proxy/                 # hudsucker MITM、CA authority、handler
    │  ├─ intercept/             # 队列、规则、DTO
-   │  ├─ replay/                # 重放与历史
-   │  ├─ filter/                # 高级搜索、Scope 与 Go 过滤编排
-   │  ├─ filter_script/         # Go runner、编译缓存与脚本库
-   │  ├─ scope/                 # 目标域配置、匹配与 DNS 缓存
-   │  ├─ db/                    # schema、单写线程、查询、旧库导入
-   │  └─ cert/                  # CA 加载/生成、证书信息、平台安装
+   │  ├─ replay/                # 重放执行与历史
+   │  ├─ filter/                # 候选 ID 高级搜索、Scope 与 Go 过滤编排
+   │  ├─ filter_script/         # Go 编译缓存、分批执行与脚本库
+   │  ├─ scope/                 # 目标域模型、存储、匹配与 DNS 缓存
+   │  ├─ db/                    # schema、单写线程、queries/、时间归一化、旧库导入
+   │  ├─ cert/                  # CA 加载/生成、证书信息、平台安装
+   │  ├─ dto/ utils/            # IPC 返回结构与内部工具
+   │  ├─ web_debug/             # 仅 debug 构建的本机浏览器调试桥
+   │  └─ events.rs state.rs error.rs lib.rs
    ├─ capabilities/default.json
    └─ tauri.conf.json
 ```
@@ -137,7 +176,7 @@ frontend/
 ## 开发与质量门禁
 
 ```bash
-make dev           # Tauri 开发模式
+make fmt           # cargo fmt
 make type-check    # vue-tsc --noEmit
 make lint          # cargo fmt --check + clippy -D warnings + eslint
 make test          # cargo test + vitest
@@ -155,39 +194,53 @@ rsvg-convert -w 1024 -h 1024 src-tauri/icons/source.svg -o src-tauri/icons/sourc
 pnpm tauri icon src-tauri/icons/source.png
 ```
 
-## 代理端到端吞吐基准
+## 性能基准
+
+两套基准用途不同：
 
 ```bash
-make build
-DISPLAY=:0 make bench-quick   # 5s 冒烟
-DISPLAY=:0 make bench         # 3 次正式运行，取中位数
+make bench                     # 合成端到端吞吐基准（需 DISPLAY）
+make bench-quick               # 合成基准冒烟
+make bench-shop ARGS="--display :2"        # 电商靶站基准，按阈值判定
+make bench-shop-quick ARGS="--display :2"  # 电商靶站冒烟
 ```
 
-默认口径：端到端 HTTP/1.1 keep-alive、64 并发、1KB 响应、3 秒预热 + 15 秒测量，
-包含代理抓包、SQLite 落库与 Tauri 事件。PASS 条件为成功 RPS ≥ 500、错误率 ≤ 0.1%、
-请求落库率 ≥ 99.9%、响应写入追平且日志无持久化错误。需要可用的 X11 显示；
-无头环境可用 Xephyr。结果写入 `.tmp/bench/bench-*/summary.json`，脚本默认使用隔离数据目录和空闲端口，
-不会改动现有数据库。HTTPS 不在本次达标口径内。
+- 合成基准：HTTP/1.1 keep-alive、64 并发、1KB 响应、3 秒预热 + 15 秒测量，包含代理抓包、
+  SQLite 落库与 Tauri 事件；结果写入 `.tmp/bench/bench-*/summary.json`，使用隔离数据目录和
+  空闲端口，不会改动现有数据库。
+- 电商靶站基准：以 `tools/perf-shop` 为目标，混合真实负载并对比 HTTP 与 HTTPS（完整 MITM
+  TLS）两套 profile，按 `scripts/bench/shop/thresholds.json` 判定回归；报告存档见
+  [doc/performance/](doc/performance/)。
+
+两套基准都需要可用的 X11 显示；无头环境可用 Xephyr。
 
 ## 已知限制
 
-- WebSocket 抓包：前端保留面板，后端未实现。
-- 上游连接强制 HTTP/1.1（客户端到代理可使用 HTTP/2），请求/响应全量缓冲后转发。
-- 项目管理 CRUD、HAR/项目文件导入导出、批量重放/session 模式未暴露。
+- WebSocket：前端面板为 mock，后端抓包未实现。
+- 重放：只能原样重发已捕获请求；没有编辑、新建、导入请求的界面，批量重放/session 未实现。
+- 项目管理 CRUD、HAR/`.pproj` 导入导出未实现；设置页只有证书管理接通真实 IPC，代理设置仅写
+  localStorage，其余页面为占位；拦截规则的保存接口目前只写内存、前端未持久化。
+- 帮助菜单与证书管理快捷入口为占位；「关于」弹窗版本号硬编码为 v1.0.0。
 - 高级过滤只覆盖当前已加载历史，不是全库分页查询；Go 脚本受信任且非沙箱。
-- Windows/macOS 证书安装代码已实现但未在真机验证；本次只交付 Linux `.deb`。
+- 上游连接强制 HTTP/1.1（客户端到代理可使用 HTTP/2），请求/响应全量缓冲后转发。
+- Windows/macOS 证书安装代码已实现但未在真机验证；当前只交付 Linux `.deb`。
 - 顶部状态栏暂不显示内存/时间指标（内存采样未接入，后续按需加回）。
+- `Cargo.toml` 的 `rust-version = "1.77"` 与实际依赖要求（≥1.86）不一致，构建前请使用
+  Rust 1.86+（已在 1.97.1 验证）。
 
 ## 文档
 
 - [AGENTS.md](AGENTS.md)：仓库权威说明、目录地图、硬约束、变更流程
-- [docs/ARCHITECTURE_SUMMARY.md](docs/ARCHITECTURE_SUMMARY.md)：架构与数据流
-- [docs/QUICK_START.md](docs/QUICK_START.md)：开发与验收快速上手
-- [docs/development-roadmap.md](docs/development-roadmap.md)：当前能力与后续路线
-- [docs/PERF_SHOP.md](docs/PERF_SHOP.md)：perf-shop 电商靶站使用说明（性能测试用）
-- [docs/performance/](docs/performance/)：代理性能基线报告存档
+- [doc/ARCHITECTURE_SUMMARY.md](doc/ARCHITECTURE_SUMMARY.md)：架构与数据流
+- [doc/QUICK_START.md](doc/QUICK_START.md)：开发与验收快速上手
+- [doc/development-roadmap.md](doc/development-roadmap.md)：当前能力与后续路线
+- [doc/PERF_SHOP.md](doc/PERF_SHOP.md)：perf-shop 电商靶站使用说明（性能测试用）
+- [doc/performance/](doc/performance/)：代理性能基线报告存档
 - [CHANGELOG.md](CHANGELOG.md)：版本历史
-- [docs/legacy/](docs/legacy/)：迁移前历史资料（仅供参考，索引见 [docs/legacy/README.md](docs/legacy/README.md)）
+- [doc/legacy/](doc/legacy/)：迁移前历史资料（仅供参考，索引见 [doc/legacy/README.md](doc/legacy/README.md)）
+
+> 根目录文档目录已由 `docs/` 更名为 `doc/`。`doc/legacy/`、性能报告存档与 CHANGELOG 旧条目
+> 中出现的 `docs/` 路径是历史记录，保持原样；外部旧链接需要改为 `doc/`。
 
 ## 许可证
 

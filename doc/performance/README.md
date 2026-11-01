@@ -1,6 +1,8 @@
 # 性能测试报告存档
 
 本目录归档叮咚代理的历次性能测试报告，为版本升级与性能改进提供对照基线。
+根目录文档目录已由 `docs/` 更名为 `doc/`；更名前的报告正文、`summary.json` 与 CHANGELOG
+旧条目中保留的 `docs/performance/...` 是历史路径，作为存档不回改。
 
 ## 报告列表
 
@@ -13,7 +15,7 @@
 存在两套互补的基准，均由 `make` 入口驱动：
 
 - `make bench` / `make bench-quick`：合成源站口径。内嵌 1KB 固定响应源站，单端点
-  GET，测量纯代理转发吞吐的回归（历史基线见 git 提交信息 aca48c4 一带的文档）。
+  GET，测量纯代理转发吞吐的回归；该基准当前未单独存档报告。
 - `make bench-shop` / `make bench-shop-quick`：电商靶站口径。目标为 git 子模块
   `tools/perf-shop`（realistic 模式），按权重混合真实流量（商品列表/详情/搜索、SPA
   首页、静态图片/资产、少量下单），同一轮依次跑 HTTP 与 HTTPS 两个 profile，
@@ -35,7 +37,7 @@
 make bench-shop ARGS="--display :2"                      # 3-run 正式判定
 make bench-shop-quick ARGS="--display :2"                # 冒烟
 make bench-shop ARGS="--display :2 --mode record \
-  --emit-report docs/performance/reports/<日期>-v<N>"   # 新基线 + 产出报告数据
+  --emit-report doc/performance/reports/<日期>-v<N>"   # 新基线 + 产出报告数据
 ```
 
 需要 X11 显示（可用 Xephyr：`Xephyr :2 -screen 1600x1200 -ac -noreset &`
@@ -44,6 +46,6 @@ make bench-shop ARGS="--display :2 --mode record \
 
 ## 新增报告流程
 
-1. 版本变更后跑 `make bench-shop --mode record --emit-report docs/performance/reports/<日期>-v<N>`。
+1. 版本变更后跑 `make bench-shop --mode record --emit-report doc/performance/reports/<日期>-v<N>`。
 2. 在报告目录写 `README.md`：环境、口径、结果表、与上版基线的差异分析、结论。
 3. 更新本页报告列表表格。

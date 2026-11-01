@@ -89,7 +89,9 @@ make certs         # 仅重新生成本地 CA/证书
 - 本地 TLS 证书是测试用途；生产部署与 HTTPS 域名不在范围。
 - 已接入主仓基准：`make bench-shop`（混合电商负载，HTTP/HTTPS 双 profile，
   判定阈值在 `scripts/bench/shop/thresholds.json`），详见
-  [docs/performance/README.md](performance/README.md)；首版基线报告在
-  [docs/performance/reports/2026-10-26-v1](performance/reports/2026-10-26-v1/README.md)。
+  [performance/README.md](performance/README.md)；首版基线报告在
+  [performance/reports/2026-10-26-v1](performance/reports/2026-10-26-v1/README.md)。
 
-详细说明见子模块 [README](../tools/perf-shop/README.md) 与 `docs/API.md`、`docs/TLS.md`、`docs/ASSETS.md`。
+详细说明见子模块 [README](../tools/perf-shop/README.md) 与子模块自有的
+`tools/perf-shop/docs/API.md`、`tools/perf-shop/docs/TLS.md`、`tools/perf-shop/docs/ASSETS.md`
+（注意与主仓根目录 `doc/` 区分）。
