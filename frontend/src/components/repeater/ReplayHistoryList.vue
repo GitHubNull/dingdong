@@ -1,18 +1,29 @@
 <template>
   <div class="replay-history-list">
-    <!-- 重放历史表格 -->
+    <FilterComponent
+      compact
+      :config="filterConfig"
+      :model-value="filters"
+      @update:model-value="updateFilters"
+    />
+
+    <div v-if="history.length > 0" class="filter-count">
+      显示 {{ filteredHistory.length }} / {{ history.length }} 条记录
+    </div>
+
     <BaseRequestTable
-      :data="processedHistory"
+      v-if="filteredHistory.length > 0"
+      :data="filteredHistory"
       :columns="replayHistoryColumns"
       :loading="loading"
       :show-multi-select="false"
       :show-send-to-repeater="false"
       :show-pagination="false"
+      fill-height
       row-key="id"
       @row-click="handleRowClick"
       @delete="handleDelete"
     >
-      <!-- 自定义列插槽 -->
       <template #index="{ index }">
         {{ index + 1 }}
       </template>
@@ -55,12 +66,11 @@
       </template>
     </BaseRequestTable>
 
-    <!-- 空状态 -->
-    <div v-if="history.length === 0" class="empty-state">
+    <div v-else class="empty-state">
       <GEmpty
         icon="fas fa-history"
-        title="暂无重放历史"
-        description="选择请求并执行重放后，历史记录将显示在这里"
+        :title="emptyTitle"
+        :description="emptyDescription"
       />
     </div>
   </div>
@@ -70,13 +80,18 @@
 import { computed } from 'vue'
 import BaseRequestTable from '../request-list/BaseRequestTable.vue'
 import { replayHistoryColumns } from '../request-list/columns/requestColumns'
+import FilterComponent from '../common/FilterComponent.vue'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import { RiRefreshLine, RiArrowLeftRightLine, RiDeleteBinLine } from '@remixicon/vue'
+import type { RequestItem } from '@/services/api'
+import { filterRepeaterRequests, useRepeaterListFilters } from './composables/useRepeaterListFilters'
+import { normalizeReplayHistoryItem } from './composables/replayHistoryUtils'
 
 interface Props {
   history: any[]
   selectedId: string | number | null
+  hasOriginalSelection?: boolean
   loading?: boolean
 }
 
@@ -88,53 +103,39 @@ interface Emits {
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  hasOriginalSelection: false,
   loading: false
 })
 
 const emit = defineEmits<Emits>()
+const { filterConfig, filters, updateFilters } = useRepeaterListFilters('repeaterHistory')
 
-// 处理历史数据
-const processedHistory = computed(() => {
-  return props.history.map((item, index) => {
-    const statusCode = item.statusCode ?? item.status_code
-      ?? item.response?.statusCode ?? item.response?.status_code ?? '-'
-    return {
-      ...item,
-      index: index + 1,
-      method: item.method || item.request?.method || '-',
-      url: item.url || item.request?.url || '-',
-      statusCode,
-      status: statusCode,
-      duration: item.duration ?? item.responseTime ?? 0,
-      replayTime: item.replayTime || item.timestamp || item.executed_at
-    }
-  })
+const processedHistory = computed(() => props.history.map((item, index) => (
+  normalizeReplayHistoryItem(item, index)
+)))
+const filteredHistory = computed(() => filterRepeaterRequests(
+  processedHistory.value as RequestItem[],
+  filters
+))
+const emptyTitle = computed(() => {
+  if (props.history.length > 0) return '没有符合过滤条件的重放历史'
+  return props.hasOriginalSelection ? '当前请求暂无重放历史' : '请选择上方请求'
+})
+const emptyDescription = computed(() => {
+  if (props.history.length > 0) return '请调整搜索或过滤条件'
+  return props.hasOriginalSelection
+    ? '执行重放后，该请求的历史记录将显示在这里'
+    : '单击查看单条历史，多选查看并集，全选查看全部历史'
 })
 
-// 事件处理
-const handleRowClick = (record: any) => {
-  emit('select', record)
-}
-
+const handleRowClick = (record: any) => emit('select', record)
 const handleDelete = (records: any[]) => {
-  records.forEach(record => {
-    emit('delete', record)
-  })
+  records.forEach(record => emit('delete', record))
 }
+const replayAgain = (record: any) => emit('replay-again', record)
+const compare = (record: any) => emit('compare', record)
+const deleteItem = (record: any) => emit('delete', record)
 
-const replayAgain = (record: any) => {
-  emit('replay-again', record)
-}
-
-const compare = (record: any) => {
-  emit('compare', record)
-}
-
-const deleteItem = (record: any) => {
-  emit('delete', record)
-}
-
-// 格式化方法
 const formatTime = (timestamp: number | string): string => {
   if (!timestamp) return '-'
   const date = new Date(timestamp)
@@ -145,7 +146,11 @@ const formatTime = (timestamp: number | string): string => {
 
 <style scoped>
 .replay-history-list {
-  @apply flex flex-col h-full;
+  @apply flex flex-col h-full min-h-0;
+}
+
+.filter-count {
+  @apply shrink-0 px-3 py-1 text-right text-xs text-gray-500 bg-white border-b border-gray-100;
 }
 
 .action-buttons {
@@ -153,6 +158,6 @@ const formatTime = (timestamp: number | string): string => {
 }
 
 .empty-state {
-  @apply flex flex-col items-center justify-center flex-1 p-8;
+  @apply flex flex-col items-center justify-center flex-1 min-h-0 p-8;
 }
 </style>

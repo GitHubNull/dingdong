@@ -24,6 +24,16 @@
 
       <!-- 操作按钮 -->
       <div class="header-actions">
+        <button
+          v-if="showSendToRepeater && type === 'request'"
+          class="action-btn"
+          :disabled="!message"
+          @click="message && emit('send-to-repeater', message)"
+          title="发送到重放"
+          aria-label="发送到重放"
+        >
+          <RiSendPlaneLine size="14" />
+        </button>
         <GDropdown placement="bottom-end" :disabled="captureDisabled">
           <template #trigger>
             <button
@@ -166,7 +176,7 @@
 import { computed, ref, watch } from 'vue'
 import {
   RiFileCopyLine, RiDownloadLine, RiListOrdered, RiQuillPenLine, RiFileTextLine, RiInboxLine,
-  RiScreenshotLine
+  RiScreenshotLine, RiSendPlaneLine
 } from '@remixicon/vue'
 import type { RequestItem } from '../../services/api'
 import { getMethodClass, getStatusClass } from '../../utils/request-utils'
@@ -204,15 +214,19 @@ interface Props {
   type: 'request' | 'response'
   displayMode: DisplayMode
   fontSettings: FontSettings
+  showSendToRepeater?: boolean
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  showSendToRepeater: false
+})
 
 const emit = defineEmits<{
   copy: [content: string]
   download: [content: string, filename: string]
   'open-font-settings': []
   'update:displayMode': [mode: DisplayMode]
+  'send-to-repeater': [request: RequestItem]
 }>()
 
 const {

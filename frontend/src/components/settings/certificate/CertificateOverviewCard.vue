@@ -1,0 +1,197 @@
+<template>
+  <section class="certificate-card overview-card">
+    <div class="card-topline">
+      <div class="ca-identity">
+        <div class="ca-mark">
+          <RiShieldKeyholeLine size="24" />
+        </div>
+        <div>
+          <h3>Dingdong Local CA</h3>
+          <p>LOCAL ROOT CERTIFICATE AUTHORITY</p>
+        </div>
+      </div>
+      <span class="root-label">ROOT CA</span>
+    </div>
+
+    <div class="document-heading">
+      <h4>根 CA 文档</h4>
+      <p>用于为授权测试目标签发本地 HTTPS 叶证书，私钥仅保存在本机。</p>
+    </div>
+
+    <div v-if="loading" class="document-loading">
+      <span class="loading-spinner"></span>
+      正在读取本机证书信息…
+    </div>
+
+    <div v-else-if="loadError" class="document-message error-message">
+      <RiErrorWarningLine size="22" />
+      <p>证书信息读取失败</p>
+      <span>{{ loadError }}</span>
+      <GButton variant="secondary" size="sm" @click="emit('retry')">重新加载</GButton>
+    </div>
+
+    <div v-else-if="!certInfo?.exists" class="document-message">
+      <RiFileWarningLine size="22" />
+      <p>根 CA 尚未就绪</p>
+      <span>启动应用后会自动加载或创建本机根证书。</span>
+      <GButton variant="secondary" size="sm" @click="emit('retry')">重新检查</GButton>
+    </div>
+
+    <dl v-else class="certificate-fields">
+      <div class="field-block">
+        <dt>主题 / SUBJECT</dt>
+        <dd>{{ certInfo.subject || '-' }}</dd>
+      </div>
+      <div class="field-block">
+        <dt>有效期至 / VALID UNTIL</dt>
+        <dd>{{ formattedNotAfter }}</dd>
+      </div>
+      <div class="field-block field-wide">
+        <dt>CA 文件 / CERTIFICATE PATH</dt>
+        <dd class="mono-value">{{ certInfo.path || '-' }}</dd>
+      </div>
+      <div class="field-block field-wide fingerprint-field">
+        <dt>SHA-256 指纹</dt>
+        <dd class="mono-value">{{ certInfo.sha256 || '-' }}</dd>
+      </div>
+    </dl>
+
+    <div class="document-footer">
+      <span><RiLockLine size="13" /> 私钥仅保存在本机</span>
+      <span>PEM · X.509</span>
+    </div>
+    <RiShieldCheckLine class="document-watermark" size="150" />
+  </section>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+import {
+  RiShieldKeyholeLine, RiShieldCheckLine, RiLockLine,
+  RiErrorWarningLine, RiFileWarningLine
+} from '@remixicon/vue'
+import GButton from '@/components/ui/basic/GButton.vue'
+import type { CertInfo } from './certificateTypes'
+
+const props = defineProps<{
+  certInfo: CertInfo | null
+  loading: boolean
+  loadError: string
+}>()
+
+const emit = defineEmits<{
+  retry: []
+}>()
+
+const formattedNotAfter = computed(() => {
+  const value = props.certInfo?.not_after
+  if (!value) return '-'
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
+})
+</script>
+
+<style scoped>
+.certificate-card {
+  @apply relative overflow-hidden rounded-xl border border-blue-100 bg-white shadow-sm;
+}
+
+.overview-card {
+  background:
+    radial-gradient(circle at 100% 0%, rgba(59, 130, 246, 0.10), transparent 42%),
+    linear-gradient(145deg, #ffffff 0%, #f8fbff 58%, #eff6ff 100%);
+}
+
+.card-topline {
+  @apply relative z-10 flex items-center justify-between border-b border-blue-100/70 px-5 py-4;
+}
+
+.ca-identity {
+  @apply flex items-center gap-3;
+}
+
+.ca-mark {
+  @apply flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-200;
+}
+
+.ca-identity h3 {
+  @apply text-sm font-semibold tracking-wide text-slate-800;
+}
+
+.ca-identity p {
+  @apply mt-0.5 text-[10px] font-medium tracking-[0.14em] text-slate-400;
+}
+
+.root-label {
+  @apply rounded-full border border-blue-200 bg-white/70 px-2.5 py-1 text-[10px] font-semibold tracking-[0.16em] text-blue-500;
+}
+
+.document-heading {
+  @apply relative z-10 px-5 pb-4 pt-5;
+}
+
+.document-heading h4 {
+  @apply text-xl font-semibold tracking-tight text-slate-900;
+}
+
+.document-heading p {
+  @apply mt-1.5 text-xs leading-5 text-slate-500;
+}
+
+.certificate-fields {
+  @apply relative z-10 grid grid-cols-1 gap-4 px-5 pb-5 sm:grid-cols-2;
+}
+
+.field-block {
+  @apply min-w-0 border-t border-slate-200/80 pt-3;
+}
+
+.field-wide {
+  @apply sm:col-span-2;
+}
+
+.field-block dt {
+  @apply mb-1.5 text-[10px] font-semibold tracking-[0.12em] text-slate-400;
+}
+
+.field-block dd {
+  @apply break-words text-xs leading-5 text-slate-700;
+}
+
+.mono-value {
+  @apply font-mono text-[11px] break-all;
+}
+
+.fingerprint-field dd {
+  @apply text-blue-700;
+}
+
+.document-footer {
+  @apply relative z-10 flex items-center justify-between border-t border-blue-100/70 px-5 py-3 text-[10px] tracking-wide text-slate-400;
+}
+
+.document-footer span:first-child {
+  @apply flex items-center gap-1.5;
+}
+
+.document-watermark {
+  @apply pointer-events-none absolute -bottom-8 -right-6 text-blue-200/40;
+}
+
+.document-loading,
+.document-message {
+  @apply relative z-10 mx-5 mb-5 flex min-h-44 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-slate-200 bg-white/60 p-5 text-center text-xs text-slate-500;
+}
+
+.document-message p {
+  @apply text-sm font-medium text-slate-700;
+}
+
+.error-message {
+  @apply border-red-200 bg-red-50/60 text-red-500;
+}
+
+.loading-spinner {
+  @apply h-5 w-5 animate-spin rounded-full border-2 border-blue-200 border-t-blue-600;
+}
+</style>

@@ -1,7 +1,7 @@
 <template>
   <div class="base-request-table">
     <!-- 表格工具栏 -->
-    <div class="table-toolbar">
+    <div v-if="showMultiSelect || selectedCount > 0" class="table-toolbar">
       <div class="toolbar-left">
         <GCheckbox
           v-if="showMultiSelect"
@@ -47,6 +47,7 @@
       :row-key="rowKey"
       :max-height="maxHeight"
       :scroll-y="scrollY"
+      :fill-height="fillHeight"
       @row-click="handleRowClick"
       @row-dblclick="handleRowDblClick"
       @sort-change="handleSortChange"
@@ -208,6 +209,7 @@ interface Props {
   rowKey?: string
   maxHeight?: string
   scrollY?: boolean
+  fillHeight?: boolean
   currentPage?: number
   pageSize?: number
   total?: number
@@ -235,6 +237,7 @@ const props = withDefaults(defineProps<Props>(), {
   showPagination: true,
   rowKey: 'id',
   scrollY: true,
+  fillHeight: false,
   currentPage: 1,
   pageSize: 50,
   total: 0

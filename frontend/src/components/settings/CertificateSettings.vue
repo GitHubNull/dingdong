@@ -1,49 +1,51 @@
 <template>
   <div class="certificate-settings">
-    <div class="settings-section">
-      <h4 class="section-title">CA 根证书</h4>
-
-      <div v-if="certInfo" class="cert-info">
-        <div class="cert-row">
-          <span class="cert-label">证书文件</span>
-          <code class="cert-value break-all">{{ certInfo.path }}</code>
+    <header class="certificate-header">
+      <div>
+        <div class="title-line">
+          <span class="section-index">SECURITY / CERTIFICATES</span>
+          <h2>证书</h2>
+          <GBadge :variant="certReady ? 'success' : 'warning'" size="sm">
+            <span class="status-dot"></span>
+            {{ certReady ? '根 CA 已就绪' : '根 CA 未就绪' }}
+          </GBadge>
         </div>
-        <div class="cert-row">
-          <span class="cert-label">颁发者</span>
-          <span class="cert-value">{{ certInfo.subject || '-' }}</span>
-        </div>
-        <div class="cert-row">
-          <span class="cert-label">有效期至</span>
-          <span class="cert-value">{{ certInfo.not_after || '-' }}</span>
-        </div>
-        <div class="cert-row">
-          <span class="cert-label">SHA-256 指纹</span>
-          <code class="cert-value break-all text-xs">{{ certInfo.sha256 || '-' }}</code>
-        </div>
+        <p>本机根 CA 与浏览器信任配置 · 仅对已授权的测试目标使用</p>
       </div>
-      <p v-else class="text-gray-600 text-sm mb-3">正在加载证书信息...</p>
+      <GButton
+        variant="toolbar"
+        size="sm"
+        :disabled="!certInfo?.sha256"
+        @click="copyFingerprint"
+      >
+        <template #icon><RiFileCopyLine size="14" /></template>
+        复制 SHA-256
+      </GButton>
+    </header>
 
-      <div class="flex items-center gap-3">
-        <button class="action-btn primary" @click="downloadCert">浏览器下载证书</button>
-        <button class="action-btn" :disabled="installing" @click="installCert">
-          {{ installing ? '安装中...' : '安装到系统信任存储' }}
-        </button>
-      </div>
-
-      <div class="cert-tips">
-        <p>1. 先启动代理（端口 8888），并将浏览器配置为走 127.0.0.1:8888；</p>
-        <p>2. 「浏览器下载证书」会用系统浏览器打开 <code>http://dingdong/</code> 并下载 CA 证书（Burp 同款方式，仅支持 http://）；若该地址无法打开，直接在浏览器访问 <code>http://127.0.0.1:8888/</code>，点击页面中的下载按钮；</p>
-        <p>3. <b>Linux 请勿双击 .crt 安装</b>：双击只会打开证书查看器，其「导入」不进系统信任存储。请直接点下方「安装到系统信任存储」一键安装（会弹出系统授权框）；</p>
-        <p>4. Firefox 不走系统证书库，需在浏览器「设置 → 隐私与安全 → 证书」中手动导入。</p>
-      </div>
-
-      <div v-if="installResult" class="install-result">
-        <p :class="installResult.success ? 'text-green-600' : 'text-red-600'">
-          {{ installResult.message }}
-        </p>
-        <pre class="install-details">{{ installResult.details }}</pre>
-      </div>
+    <div class="certificate-grid">
+      <CertificateOverviewCard
+        :cert-info="certInfo"
+        :loading="loading"
+        :load-error="loadError"
+        @retry="loadCertInfo"
+      />
+      <CertificateInstallCard
+        :cert-ready="certReady"
+        :installing="installing"
+        :install-result="installResult"
+        @download="downloadCert"
+        @install="installCert"
+      />
     </div>
+
+    <CertificateTrustGuide @copy="copyGuideCommand" />
+
+    <div class="security-note">
+      <RiShieldCheckLine size="14" />
+      仅将根 CA 用于已获授权的测试环境；测试结束后可按平台指南移除不再需要的信任配置。
+    </div>
+
     <ConfirmDialog
       v-if="showConfirm"
       title="安装 CA 根证书"
@@ -57,114 +59,74 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { apiService } from '../../services/api/ipcApiService'
-import { toast } from '../../composables/useToast'
+import { RiFileCopyLine, RiShieldCheckLine } from '@remixicon/vue'
+import GButton from '@/components/ui/basic/GButton.vue'
+import GBadge from '@/components/ui/display/GBadge.vue'
 import ConfirmDialog from '../common/ConfirmDialog.vue'
+import CertificateOverviewCard from './certificate/CertificateOverviewCard.vue'
+import CertificateInstallCard from './certificate/CertificateInstallCard.vue'
+import CertificateTrustGuide from './certificate/CertificateTrustGuide.vue'
+import { useCertificateSettings } from './certificate/useCertificateSettings'
 
-// 父组件通过 v-model 传入设置对象，本页不用，且避免落到根 DOM 上
 defineOptions({ inheritAttrs: false })
 
-interface CertInfo {
-  exists: boolean
-  path: string
-  subject: string
-  sha256: string
-  not_after: string
+const {
+  certInfo,
+  certReady,
+  loading,
+  loadError,
+  installing,
+  showConfirm,
+  installResult,
+  loadCertInfo,
+  downloadCert,
+  installCert,
+  onConfirmInstall,
+  copyText
+} = useCertificateSettings()
+
+const copyFingerprint = () => {
+  void copyText(certInfo.value?.sha256 || '', 'SHA-256 指纹')
 }
-
-interface InstallResult {
-  success: boolean
-  message: string
-  details: string
+const copyGuideCommand = (command: string) => {
+  void copyText(command, '指南命令')
 }
-
-const certInfo = ref<CertInfo | null>(null)
-const installing = ref(false)
-const showConfirm = ref(false)
-const installResult = ref<InstallResult | null>(null)
-
-async function loadCertInfo() {
-  try {
-    certInfo.value = await apiService.getCACertificateInfo()
-  } catch (error) {
-    toast.error(`加载证书信息失败: ${error instanceof Error ? error.message : String(error)}`)
-  }
-}
-
-async function downloadCert() {
-  try {
-    await apiService.openUrl('http://dingdong/')
-  } catch (error) {
-    toast.error(`打开证书下载页失败: ${error instanceof Error ? error.message : String(error)}`)
-  }
-}
-
-function installCert() {
-  // 用组件内确认框替代原生 confirm()（WebKitGTK 下原生对话框可能不显示且吞掉点击）
-  showConfirm.value = true
-}
-
-async function onConfirmInstall() {
-  showConfirm.value = false
-  installing.value = true
-  installResult.value = null
-  try {
-    const result: InstallResult = await apiService.installCACertificate()
-    installResult.value = result
-    if (result.success) {
-      toast.success(result.message)
-    } else {
-      toast.warning(result.message)
-    }
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
-    installResult.value = { success: false, message: '安装失败', details: message }
-    toast.error(`安装失败: ${message}`)
-  } finally {
-    installing.value = false
-  }
-}
-
-onMounted(loadCertInfo)
 </script>
 
 <style scoped>
-.settings-section {
-  @apply bg-white rounded-lg border border-gray-200 p-4;
+.certificate-settings {
+  @apply mx-auto w-full max-w-[1440px] space-y-4;
 }
-.section-title {
-  @apply text-sm font-medium text-gray-900 mb-3;
+
+.certificate-header {
+  @apply flex flex-col gap-3 px-1 sm:flex-row sm:items-center sm:justify-between;
 }
-.cert-info {
-  @apply space-y-1.5 text-sm text-gray-700 bg-gray-50 rounded p-3 mb-4;
+
+.title-line {
+  @apply flex flex-wrap items-center gap-2.5;
 }
-.cert-row {
-  @apply flex items-start gap-2;
+
+.section-index {
+  @apply mr-1 text-[10px] font-semibold tracking-[0.16em] text-slate-400;
 }
-.cert-label {
-  @apply text-gray-500 shrink-0 w-24;
+
+.certificate-header h2 {
+  @apply text-xl font-semibold tracking-tight text-slate-900;
 }
-.cert-value {
-  @apply text-gray-800;
+
+.certificate-header p {
+  @apply mt-1.5 text-xs text-slate-500;
 }
-.action-btn {
-  @apply px-3 py-1 text-xs text-gray-600 bg-white border border-gray-200 rounded
-         hover:text-gray-900 hover:border-gray-300 transition-colors;
+
+.status-dot {
+  @apply mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-current;
 }
-.action-btn.primary {
-  @apply bg-blue-600 text-white border-blue-600 hover:bg-blue-700 hover:border-blue-700;
+
+.certificate-grid {
+  @apply grid grid-cols-1 items-stretch gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(320px,1fr)];
 }
-.action-btn:disabled {
-  @apply opacity-50 cursor-not-allowed;
-}
-.cert-tips {
-  @apply mt-4 text-xs text-gray-500 space-y-1;
-}
-.install-result {
-  @apply mt-4 text-sm border rounded p-3;
-}
-.install-details {
-  @apply whitespace-pre-wrap text-xs text-gray-600 mt-1;
+
+.security-note {
+  @apply flex items-center justify-center gap-2 px-2 text-[11px] text-slate-400;
 }
 </style>

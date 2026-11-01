@@ -1,5 +1,8 @@
 <template>
-  <div class="p-4 bg-white border border-gray-200 rounded-lg shadow-sm">
+  <div
+    class="p-4 bg-white border border-gray-200 rounded-lg shadow-sm"
+    :class="{ 'filter-compact': compact }"
+  >
     <!-- 基础搜索控制 -->
     <div class="flex items-center gap-3 mb-4">
       <GInput
@@ -149,8 +152,10 @@ interface QuickFilter {
 const props = withDefaults(defineProps<{
   config: FilterConfig
   modelValue?: Record<string, any>
+  compact?: boolean
 }>(), {
-  modelValue: () => ({})
+  modelValue: () => ({}),
+  compact: false
 })
 
 // Emits
@@ -272,3 +277,16 @@ watch(() => props.modelValue, (newValue) => {
 }, { deep: true })
 </script>
 
+<style scoped>
+.filter-compact {
+  @apply p-2 rounded-none border-0 border-b border-gray-200 shadow-none;
+}
+
+.filter-compact :deep(.mb-4) {
+  margin-bottom: 0.5rem;
+}
+
+.filter-compact > :last-child {
+  margin-bottom: 0;
+}
+</style>

@@ -153,6 +153,8 @@ const handleCancelRequest = () => {
   isReplaying.value = false
 }
 
+defineExpose({ replay: handleSendRequest })
+
 const handleFontSettings = () => {
   showFontSettings.value = true
 }
@@ -210,8 +212,20 @@ const handleDownload = (data: { type: string, content: string, filename: string 
 }
 
 .request-details {
-  height: 100%;
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+}
+
+.request-details :deep(.repeater-toolbar) {
+  flex-shrink: 0;
+}
+
+.request-details :deep(.http-message-viewer) {
+  flex: 1;
+  min-height: 0;
+  height: auto;
 }
 </style>

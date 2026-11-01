@@ -136,8 +136,8 @@ const statusCollapsed = ref(false)
 // 菜单卡片配置
 const menuCards = computed(() => [
   { name: 'proxy', title: '代理', icon: 'fas fa-exchange-alt' },
-  { name: 'target', title: '目标' },
   { name: 'repeater', title: '重放', icon: 'fas fa-redo' },
+  { name: 'target', title: '目标' },
   { name: 'settings', title: '设置', icon: 'fas fa-cog' }
 ])
 

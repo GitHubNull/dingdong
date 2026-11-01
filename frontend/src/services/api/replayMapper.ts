@@ -15,6 +15,7 @@ export function mapReplayHistory(history: any[]): any[] {
     ...row,
     statusCode: row.status_code,
     status: row.status_code,
+    originalRequestId: String(row.original_request_id ?? ''),
     duration: row.duration ?? 0,
     responseTime: row.duration ?? 0,
     replayTime: row.executed_at,

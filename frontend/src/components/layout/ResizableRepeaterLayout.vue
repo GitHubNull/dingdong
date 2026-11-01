@@ -20,10 +20,7 @@
       />
       
       <!-- 下半部分：重放历史列表 -->
-      <div 
-        class="bottom-section" 
-        :style="{ height: (100 - topHeight) + '%' }"
-      >
+      <div class="bottom-section">
         <slot name="replay-history" />
       </div>
     </div>
@@ -172,22 +169,29 @@ defineExpose({
 
 .left-panel {
   @apply flex flex-col overflow-hidden;
-  min-width: 200px; /* 最小宽度保证可用性 */
+  min-width: 200px;
+  min-height: 0;
 }
 
 .right-panel {
   @apply flex-1 overflow-hidden;
-  min-width: 300px; /* 最小宽度保证可用性 */
+  min-width: 300px;
+  min-height: 0;
 }
 
 .top-section,
 .bottom-section {
   @apply overflow-hidden;
-  min-height: 150px; /* 最小高度保证可用性 */
+  min-height: 150px;
 }
 
 .top-section {
-  @apply border-b border-gray-200;
+  @apply shrink-0 border-b border-gray-200;
+}
+
+.bottom-section {
+  @apply flex-1;
+  min-height: 0;
 }
 
 /* 响应式适配 */
@@ -200,8 +204,7 @@ defineExpose({
     min-width: 200px;
   }
   
-  .top-section,
-  .bottom-section {
+  .top-section {
     min-height: 120px;
   }
 }
@@ -215,8 +218,7 @@ defineExpose({
     min-width: 150px;
   }
   
-  .top-section,
-  .bottom-section {
+  .top-section {
     min-height: 100px;
   }
 }

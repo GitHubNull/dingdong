@@ -1,11 +1,11 @@
 <template>
   <div class="original-request-list">
     <!-- 过滤器区域 - 复用代理拦截页面的过滤器 -->
-    <FilterComponent 
+    <FilterComponent
+      compact
       :config="filterConfig"
       :model-value="filters"
       @update:model-value="updateFilters"
-      @filter-change="emitFilterChange"
     />
 
     <!-- 请求列表 -->
@@ -14,7 +14,7 @@
       <div class="drag-hint">
         <div class="hint-content">
           <RiInformationLine size="14" />
-          <span>拖拽列标题可调整显示顺序</span>
+          <span>已选 {{ selectedIds.size }} 项 · 拖拽列标题调整顺序</span>
         </div>
         <div class="action-buttons">
           <button
@@ -157,7 +157,7 @@ import {
 import RepeaterColumnConfigModal from './config/RepeaterColumnConfigModal.vue'
 import { useOriginalRequestColumns } from './composables/useOriginalRequestColumns'
 import { useOriginalRequestSorting } from './composables/useOriginalRequestSorting'
-import { useOriginalRequestFilters } from './composables/useOriginalRequestFilters'
+import { filterRepeaterRequests, useRepeaterListFilters } from './composables/useRepeaterListFilters'
 import { useOriginalRequestSelection } from './composables/useOriginalRequestSelection'
 import {
   formatBytes,
@@ -182,19 +182,11 @@ const props = defineProps<{
 // Emits
 const emit = defineEmits<{
   select: [request: RequestItem]
-  multiSelect: [requests: RequestItem[]]
-  filterChange: [filter: {
-    search: string
-    method: string
-    host: string
-    statusCode: string
-  }]
+  multiSelect: [requestIds: string[]]
   deleteSelected: [requestIds: (string | number)[]]
 }>()
 
-const { filterConfig, filters, updateFilters, emitFilterChange } = useOriginalRequestFilters((filter) => {
-  emit('filterChange', filter)
-})
+const { filterConfig, filters, updateFilters } = useRepeaterListFilters('repeaterOriginal')
 
 const {
   showColumnConfig,
@@ -214,8 +206,8 @@ const {
   updateDisplayMode
 } = useOriginalRequestColumns()
 
-const sourceRequests = computed(() => props.requests)
-const { sortConfig, sortedRequests, updateSort, getSortIcon } = useOriginalRequestSorting(sourceRequests)
+const sourceRequests = computed(() => filterRepeaterRequests(props.requests, filters))
+const { sortedRequests, updateSort, getSortIcon } = useOriginalRequestSorting(sourceRequests)
 
 const {
   selectedIds,
@@ -229,21 +221,13 @@ const {
 } = useOriginalRequestSelection({
   requests: sortedRequests,
   onSelect: (request) => emit('select', request),
-  onMultiSelect: (requests) => emit('multiSelect', requests),
+  onMultiSelect: (requestIds) => emit('multiSelect', requestIds),
   onDeleteSelected: (requestIds) => emit('deleteSelected', requestIds)
 })
 
-// 排序处理
 const handleSort = (column: string) => {
-  console.log('排序请求:', column, '拖拽状态:', draggingColumnIndex.value)
-
-  // 确保不是在拖拽状态下
   if (draggingColumnIndex.value === null) {
     updateSort(column)
-
-    console.log('排序配置更新:', sortConfig.value)
-  } else {
-    console.log('由于拖拽状态，排序被阻止')
   }
 }
 

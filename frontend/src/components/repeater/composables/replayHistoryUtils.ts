@@ -1,0 +1,58 @@
+export function getReplayOriginalRequestId(record: any): string | null {
+  const value = record?.original_request_id
+    ?? record?.originalRequestId
+    ?? record?.originalId
+    ?? record?.request?.id
+    ?? record?.originalRequest?.id
+
+  if (value === undefined || value === null || value === '') return null
+  return String(value)
+}
+
+export function scopeReplayHistory(
+  history: any[],
+  selectedIds: Iterable<string>,
+  showAll: boolean
+): any[] {
+  if (showAll) return [...history]
+
+  const ids = new Set([...selectedIds].map(String))
+  if (ids.size === 0) return []
+
+  return history.filter(record => {
+    const originalId = getReplayOriginalRequestId(record)
+    return originalId !== null && ids.has(originalId)
+  })
+}
+
+function getUrlParts(url: string) {
+  try {
+    const parsed = new URL(url)
+    return { host: parsed.host, path: `${parsed.pathname}${parsed.search}` }
+  } catch {
+    return { host: '', path: url }
+  }
+}
+
+export function normalizeReplayHistoryItem(item: any, index = 0) {
+  const request = item.request || item.originalRequest || {}
+  const url = item.url || request.url || ''
+  const parts = getUrlParts(url)
+  const rawStatus = item.statusCode ?? item.status_code
+    ?? item.response?.statusCode ?? item.response?.status_code
+  const parsedStatus = Number(rawStatus)
+
+  return {
+    ...item,
+    index: index + 1,
+    method: item.method || request.method || '-',
+    url,
+    host: item.host || request.host || parts.host,
+    path: item.path || request.path || parts.path,
+    statusCode: Number.isFinite(parsedStatus) ? parsedStatus : 0,
+    status: Number.isFinite(parsedStatus) ? parsedStatus : '-',
+    duration: item.duration ?? item.responseTime ?? 0,
+    replayTime: item.replayTime || item.timestamp || item.executed_at,
+    timestamp: item.timestamp || item.replayTime || item.executed_at
+  }
+}

@@ -1,5 +1,5 @@
 .base-request-table {
-  @apply flex flex-col h-full;
+  @apply flex flex-col h-full min-h-0;
 }
 
 .table-toolbar {

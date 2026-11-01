@@ -1,5 +1,7 @@
 import { reactive, ref, type Ref } from 'vue'
 import type { RequestItem } from '@/services/api'
+import { getReplayOriginalRequestId } from '@/components/repeater/composables/replayHistoryUtils'
+import { decodeResponseBody } from '@/utils/encoding'
 
 interface UseRepeaterHistoryOptions {
   replayHistory: Ref<any[]>
@@ -56,8 +58,9 @@ export function useRepeaterHistory(options: UseRepeaterHistoryOptions) {
     let originalResponse = ''
     let modifiedResponse = ''
 
-    if (item.originalId) {
-      const localOriginalRequest = originalRequests.value.find(req => req.id == item.originalId)
+    const originalId = getReplayOriginalRequestId(item)
+    if (originalId) {
+      const localOriginalRequest = originalRequests.value.find(req => String(req.id) === originalId)
       if (localOriginalRequest && localOriginalRequest.responseBody) {
         originalResponse = typeof localOriginalRequest.responseBody === 'string'
           ? localOriginalRequest.responseBody
@@ -66,8 +69,10 @@ export function useRepeaterHistory(options: UseRepeaterHistoryOptions) {
     }
 
     if (item.response && item.response.body) {
+      const headers = item.response.headers || {}
+      const contentType = headers['content-type'] || headers['Content-Type'] || ''
       modifiedResponse = typeof item.response.body === 'string'
-        ? item.response.body
+        ? decodeResponseBody(item.response.body, contentType)
         : JSON.stringify(item.response.body, null, 2)
     }
 
@@ -94,9 +99,12 @@ export function useRepeaterHistory(options: UseRepeaterHistoryOptions) {
     console.log('重放器模块 - 重放完成:', result)
 
     const backendId = result?.record?.id
+    const originalRequestId = result?.record?.original_request_id ?? selectedRepeaterRequest.value?.id
     const historyRecord = {
       id: backendId ? String(backendId) : Date.now().toString(),
       backendId,
+      original_request_id: originalRequestId,
+      originalRequestId: originalRequestId ? String(originalRequestId) : null,
       originalRequest: selectedRepeaterRequest.value,
       replayTime: new Date().toISOString(),
       request: selectedRepeaterRequest.value,
@@ -124,17 +132,12 @@ export function useRepeaterHistory(options: UseRepeaterHistoryOptions) {
     saveRepeaterData()
   }
 
-  const handleHistoryFilter = (filter: any) => {
-    console.log('重放器模块 - 历史记录过滤:', filter)
-  }
-
   return {
     showDiffDialog,
     diffData,
     handleCompare,
     handleDeleteHistory,
     handleReplayCompleted,
-    clearHistory,
-    handleHistoryFilter
+    clearHistory
   }
 }

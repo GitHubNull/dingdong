@@ -1,0 +1,106 @@
+import { describe, expect, it, vi } from 'vitest'
+import { ref } from 'vue'
+import type { RequestItem } from '@/services/api'
+import { useRepeaterHistory } from '@/components/modules/composables/useRepeaterHistory'
+import {
+  getReplayOriginalRequestId,
+  normalizeReplayHistoryItem,
+  scopeReplayHistory
+} from './replayHistoryUtils'
+
+const originalRequest = {
+  id: 12,
+  method: 'GET',
+  host: '127.0.0.1',
+  path: '/noresponse',
+  url: 'http://127.0.0.1/noresponse'
+} as RequestItem
+
+function createHistoryState() {
+  const replayHistory = ref<any[]>([])
+  const selectedHistoryId = ref<string | number | null>(null)
+  const selectedRepeaterRequest = ref<RequestItem | null>(originalRequest)
+  const selectedRepeaterResponse = ref<any | null>(null)
+  const saveRepeaterData = vi.fn()
+  const state = useRepeaterHistory({
+    replayHistory,
+    selectedHistoryId,
+    selectedRepeaterRequest,
+    selectedRepeaterResponse,
+    originalRequests: ref([originalRequest]),
+    saveRepeaterData
+  })
+  return { replayHistory, selectedRepeaterRequest, saveRepeaterData, ...state }
+}
+
+describe('replay history association', () => {
+  it('normalizes supported original request id fields', () => {
+    expect(getReplayOriginalRequestId({ original_request_id: 12 })).toBe('12')
+    expect(getReplayOriginalRequestId({ originalRequestId: '13' })).toBe('13')
+    expect(getReplayOriginalRequestId({ originalId: 14 })).toBe('14')
+    expect(getReplayOriginalRequestId({ request: { id: 15 } })).toBe('15')
+    expect(getReplayOriginalRequestId({ originalRequest: { id: 16 } })).toBe('16')
+    expect(getReplayOriginalRequestId({})).toBeNull()
+  })
+
+  it('scopes empty, single, multiple and complete selections', () => {
+    const history = [
+      { id: 'a', original_request_id: 12 },
+      { id: 'b', originalRequestId: '13' },
+      { id: 'c', request: { id: 14 } },
+      { id: 'legacy' }
+    ]
+
+    expect(scopeReplayHistory(history, [], false)).toEqual([])
+    expect(scopeReplayHistory(history, ['12'], false).map(item => item.id)).toEqual(['a'])
+    expect(scopeReplayHistory(history, ['12', '13'], false).map(item => item.id)).toEqual(['a', 'b'])
+    expect(scopeReplayHistory(history, [], true)).toEqual(history)
+  })
+
+  it('adds the backend association to newly completed history', () => {
+    const state = createHistoryState()
+    state.handleReplayCompleted({
+      record: { id: 99, original_request_id: 12 },
+      response: { statusCode: 201 },
+      responseTime: 25
+    })
+
+    expect(state.replayHistory.value[0]).toMatchObject({
+      id: '99',
+      original_request_id: 12,
+      originalRequestId: '12',
+      statusCode: 201
+    })
+    expect(getReplayOriginalRequestId(state.replayHistory.value[0])).toBe('12')
+  })
+
+  it('deletes only the requested history record', async () => {
+    const state = createHistoryState()
+    state.replayHistory.value = [{ id: 'a' }, { id: 'b' }]
+    await state.handleDeleteHistory({ id: 'a' })
+
+    expect(state.replayHistory.value).toEqual([{ id: 'b' }])
+    expect(state.saveRepeaterData).toHaveBeenCalled()
+  })
+})
+
+describe('replay history normalization', () => {
+  it('derives filtering fields from absolute URLs and responses', () => {
+    const item = normalizeReplayHistoryItem({
+      id: 'a',
+      method: 'POST',
+      url: 'https://api.example.com/users?page=1',
+      response: { statusCode: 201 },
+      responseTime: 42,
+      executed_at: '2026-01-01T00:00:00Z'
+    })
+
+    expect(item).toMatchObject({
+      host: 'api.example.com',
+      path: '/users?page=1',
+      statusCode: 201,
+      duration: 42,
+      replayTime: '2026-01-01T00:00:00Z'
+    })
+  })
+})

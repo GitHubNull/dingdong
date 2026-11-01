@@ -18,9 +18,11 @@
         :response="responseData"
         :view-mode="viewMode"
         :font-settings="fontSettings"
+        show-send-to-repeater
         @copy="handleCopy"
         @download="handleDownload"
         @open-font-settings="showFontSettings = true"
+        @send-to-repeater="handleSendToRepeater"
       />
     </div>
     
@@ -48,6 +50,9 @@ interface Props {
 }
 
 const props = defineProps<Props>()
+const emit = defineEmits<{
+  'send-to-repeater': [requests: RequestItem[]]
+}>()
 
 type ContentViewMode = 'tabs' | 'vertical' | 'horizontal'
 type ToggleValue = 'left-right' | 'top-bottom' | 'tabs'
@@ -84,6 +89,10 @@ const responseData = computed(() => {
 })
 
 // 事件处理
+const handleSendToRepeater = (request: RequestItem) => {
+  emit('send-to-repeater', [request])
+}
+
 const handleFontUpdate = (settings: typeof fontSettings.value) => {
   fontSettings.value = { ...settings }
 }

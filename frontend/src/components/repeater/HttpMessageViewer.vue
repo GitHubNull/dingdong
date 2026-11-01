@@ -37,9 +37,11 @@
             type="request"
             v-model:display-mode="requestDisplayMode"
             :font-settings="fontSettings"
+            :show-send-to-repeater="showSendToRepeater"
             @copy="handleCopyRequest"
             @download="handleDownloadRequest"
             @open-font-settings="emit('open-font-settings')"
+            @send-to-repeater="emit('send-to-repeater', $event)"
           />
         </div>
         
@@ -70,9 +72,11 @@
             type="request"
             v-model:display-mode="requestDisplayMode"
             :font-settings="fontSettings"
+            :show-send-to-repeater="showSendToRepeater"
             @copy="handleCopyRequest"
             @download="handleDownloadRequest"
             @open-font-settings="emit('open-font-settings')"
+            @send-to-repeater="emit('send-to-repeater', $event)"
           />
         </div>
       </div>
@@ -121,9 +125,11 @@
             type="request"
             v-model:display-mode="requestDisplayMode"
             :font-settings="fontSettings"
+            :show-send-to-repeater="showSendToRepeater"
             @copy="handleCopyRequest"
             @download="handleDownloadRequest"
             @open-font-settings="emit('open-font-settings')"
+            @send-to-repeater="emit('send-to-repeater', $event)"
           />
         </div>
       </div>
@@ -181,16 +187,19 @@ interface Props {
     size: number
     lineHeight: number
   }
+  showSendToRepeater?: boolean
 }
 
 interface Emits {
   (e: 'copy', data: { type: 'request' | 'response', content: string }): void
   (e: 'download', data: { type: 'request' | 'response', content: string, filename: string }): void
   (e: 'open-font-settings'): void
+  (e: 'send-to-repeater', request: RequestItem): void
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  viewMode: 'tabs'
+  viewMode: 'tabs',
+  showSendToRepeater: false
 })
 const emit = defineEmits<Emits>()
 

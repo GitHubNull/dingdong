@@ -44,9 +44,9 @@ export const filterConfigs = {
   repeaterOriginal: {
     searchPlaceholder: '过滤URL...',
     showMethodFilter: true,
-    showAdvancedFilters: false,
+    showAdvancedFilters: true,
     showHostFilter: true,
-    showStatusCodeFilter: false,
+    showStatusCodeFilter: true,
     showContentTypeFilter: false,
     showQuickFilters: false,
     hostPlaceholder: '主机名...'
@@ -56,7 +56,8 @@ export const filterConfigs = {
   repeaterHistory: {
     searchPlaceholder: '过滤重放历史...',
     showMethodFilter: true,
-    showAdvancedFilters: false,
+    showAdvancedFilters: true,
+    showHostFilter: true,
     showStatusCodeFilter: true,
     showSuccessFilter: false,
     showTimeRangeFilter: false,

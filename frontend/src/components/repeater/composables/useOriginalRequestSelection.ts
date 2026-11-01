@@ -5,7 +5,7 @@ import { useRequestSelection } from '@/composables/useRequestSelection'
 interface UseOriginalRequestSelectionOptions {
   requests: Ref<RequestItem[]>
   onSelect: (request: RequestItem) => void
-  onMultiSelect: (requests: RequestItem[]) => void
+  onMultiSelect: (requestIds: string[]) => void
   onDeleteSelected: (requestIds: (string | number)[]) => void
 }
 
@@ -23,13 +23,13 @@ export function useOriginalRequestSelection(options: UseOriginalRequestSelection
     toggleSelection,
     handleSelectAll,
     isSelected,
-    clearSelection
+    clearSelection,
+    selectItems
   } = useRequestSelection(requests, {
-    onSelectionChange: (_ids, items) => {
-      if (items.length === 1) {
+    onSelectionChange: (ids, items) => {
+      onMultiSelect([...ids])
+      if (ids.size === 1 && items.length === 1) {
         onSelect(items[0])
-      } else {
-        onMultiSelect(items)
       }
     }
   })
@@ -40,7 +40,7 @@ export function useOriginalRequestSelection(options: UseOriginalRequestSelection
 
   const handleRowClick = (request: RequestItem, event: MouseEvent) => {
     if (!event.ctrlKey && !event.shiftKey) {
-      onSelect(request)
+      selectItems([String(request.id)])
     } else {
       toggleSelection(String(request.id), event)
     }

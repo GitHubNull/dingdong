@@ -219,7 +219,7 @@ Blob 下载与 `navigator.clipboard`。
 - 重放只能原样重发，无编辑/新建/导入；批量重放/session 未实现。
 - 项目管理 CRUD、HAR/`.pproj` 导入导出未实现；项目页面为 prompt/alert/localStorage mock。
 - 拦截规则保存命令目前只写内存，前端未持久化。
-- 帮助菜单链接占位，「关于」弹窗版本号硬编码 v1.0.0。
+- 帮助菜单链接占位。
 - 上游只支持 HTTP/1.1；请求/响应全量缓冲，无流式转发。
 - 高级过滤只覆盖当前已加载历史；Go 脚本受信任且非沙箱。
 - Windows/macOS 证书安装未真机验证；仅交付 Linux `.deb`。

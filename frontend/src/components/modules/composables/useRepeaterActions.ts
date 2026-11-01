@@ -17,16 +17,6 @@ export function useRepeaterActions(options: UseRepeaterActionsOptions) {
     }
   }
 
-  const handleOriginalFilter = (filter: any) => {
-    console.log('重放器模块 - 原始请求过滤:', filter)
-  }
-
-  const handleReplayAgain = async (item: any) => {
-    // 重新重放历史记录中的请求
-    console.log('重放器模块 - 重新重放:', item)
-    // 这里可以复用现有的重放逻辑
-  }
-
   const handleReplayRequest = async (request: RequestItem) => {
     console.log('重放器模块 - 重放请求:', request)
   }
@@ -74,8 +64,6 @@ export function useRepeaterActions(options: UseRepeaterActionsOptions) {
 
   return {
     deleteSelectedOriginal,
-    handleOriginalFilter,
-    handleReplayAgain,
     handleReplayRequest,
     handleUpdateRequest,
     replayRequest,

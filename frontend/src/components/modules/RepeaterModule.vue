@@ -18,7 +18,7 @@
               :requests="originalRequests"
               :selected-id="selectedOriginalId"
               @select="handleSelectOriginal"
-              @filter-change="handleOriginalFilter"
+              @multi-select="handleOriginalMultiSelect"
               @delete-selected="handleDeleteOriginalRequests"
             />
           </div>
@@ -37,14 +37,14 @@
             </div>
           </div>
           <div class="section-content">
-            <ReplayHistoryList 
-              :history="replayHistory"
+            <ReplayHistoryList
+              :history="scopedReplayHistory"
               :selected-id="selectedHistoryId"
+              :has-original-selection="hasOriginalSelection"
               @select="handleSelectHistory"
-              @filter-change="handleHistoryFilter"
               @replay-again="handleReplayAgain"
               @compare="handleCompare"
-              @delete-item="handleDeleteHistory"
+              @delete="handleDeleteHistory"
             />
           </div>
         </div>
@@ -72,8 +72,9 @@
           
           <div class="panel-content">
             <!-- 复用现有的重放器内容面板组件 -->
-            <RepeaterContentPanel 
+            <RepeaterContentPanel
               v-if="selectedRepeaterRequest"
+              ref="contentPanelRef"
               :selected-request="selectedRepeaterRequest"
               :selected-response="selectedRepeaterResponse"
               @replay="handleReplayRequest"
@@ -113,7 +114,9 @@ import RepeaterContentPanel from '@/components/repeater/RepeaterContentPanel.vue
 import DiffViewer from '@/components/common/DiffViewer.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
 import type { RequestItem } from '@/services/api'
+import { computed, nextTick, ref, watch } from 'vue'
 import { RiDeleteBinLine, RiCodeLine, RiPlayLine, RiFileCopyLine, RiCursorLine } from '@remixicon/vue'
+import { getReplayOriginalRequestId, scopeReplayHistory } from '@/components/repeater/composables/replayHistoryUtils'
 import { useRepeaterModuleState } from './composables/useRepeaterModuleState'
 import { useRepeaterSelection } from './composables/useRepeaterSelection'
 import { useRepeaterHistory } from './composables/useRepeaterHistory'
@@ -138,6 +141,28 @@ const {
   saveRepeaterData
 } = useRepeaterModuleState(() => props.receivedRequests)
 
+const selectedOriginalIds = ref<string[]>([])
+const hasOriginalSelection = computed(() => selectedOriginalIds.value.length > 0)
+const isAllOriginalsSelected = computed(() => {
+  const requests = originalRequests.value
+  return requests.length > 0
+    && selectedOriginalIds.value.length === requests.length
+    && requests.every(request => selectedOriginalIds.value.includes(String(request.id)))
+})
+const scopedReplayHistory = computed(() => scopeReplayHistory(
+  replayHistory.value,
+  selectedOriginalIds.value,
+  isAllOriginalsSelected.value
+))
+const handleOriginalMultiSelect = (requestIds: string[]) => {
+  selectedOriginalIds.value = requestIds.map(String)
+}
+
+watch(originalRequests, requests => {
+  const availableIds = new Set(requests.map(request => String(request.id)))
+  selectedOriginalIds.value = selectedOriginalIds.value.filter(id => availableIds.has(id))
+})
+
 const {
   handleSelectOriginal,
   handleSelectHistory,
@@ -157,8 +182,7 @@ const {
   handleCompare,
   handleDeleteHistory,
   handleReplayCompleted,
-  clearHistory,
-  handleHistoryFilter
+  clearHistory
 } = useRepeaterHistory({
   replayHistory,
   selectedHistoryId,
@@ -168,10 +192,28 @@ const {
   saveRepeaterData
 })
 
+const contentPanelRef = ref<{ replay: () => Promise<void> } | null>(null)
+const handleReplayAgain = async (item: any) => {
+  const originalId = getReplayOriginalRequestId(item)
+  const originalRequest = originalRequests.value.find(request => String(request.id) === originalId)
+  const historyRequest = item.request || item.originalRequest
+  const request = originalRequest || historyRequest
+  if (!request) return
+
+  selectedHistoryId.value = item.id
+  selectedOriginalId.value = originalId
+  selectedRepeaterRequest.value = {
+    ...request,
+    id: request.id ?? originalId ?? '',
+    requestBody: request.requestBody ?? request.body ?? ''
+  }
+  selectedRepeaterResponse.value = null
+  await nextTick()
+  await contentPanelRef.value?.replay()
+}
+
 const {
   deleteSelectedOriginal,
-  handleOriginalFilter,
-  handleReplayAgain,
   handleReplayRequest,
   handleUpdateRequest,
   replayRequest,

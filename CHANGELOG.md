@@ -5,6 +5,27 @@
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-11-01
+
+### Added
+
+- 重放原请求与重放历史表格新增独立本地过滤，支持 URL/关键字、方法、Host 与状态码组合筛选。
+- 重放历史按上方原请求选择联动：单选显示对应历史，多选显示并集，完整全选显示全部历史。
+- 请求报文工具栏新增「发送到重放」入口，复用现有请求去重与详情补全流程。
+- 新增重放历史关联、选择范围及列表过滤单元测试。
+
+### Changed
+
+- 重放页右侧报文详情与下方历史表格填满剩余空间，压缩请求/响应标签标题栏并保留分割条布局持久化。
+- 重放原请求表格统一选择、排序、列配置、多选与删除操作，数字和字符串 ID 使用一致比较规则。
+- 证书设置页升级为白/蓝浅色双栏布局，展示真实 CA 字段、安装结果及 Linux/macOS/Windows 信任指南。
+- 主菜单顺序调整为代理、重放、目标、设置；「关于」弹窗与 UI 常量同步当前版本。
+
+### Fixed
+
+- 修复重放历史单条删除事件不匹配、历史项「重新重放」仅打印日志而不发送请求的问题。
+- 修复响应对比中重放响应 Body 未从 Base64 解码的问题。
+
 ## [1.5.0] - 2026-11-01
 
 ### Added
@@ -159,7 +180,8 @@
 - 移除旧 Go/Wails 后端，Rust/Tauri 为唯一实现。
 - 清理遗留 IPC 与前端无用代码。
 
-[Unreleased]: https://github.com/GitHubNull/dingdong/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/GitHubNull/dingdong/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/GitHubNull/dingdong/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/GitHubNull/dingdong/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/GitHubNull/dingdong/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/GitHubNull/dingdong/compare/v1.2.0...v1.3.0

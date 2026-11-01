@@ -3,11 +3,11 @@
 }
 
 .repeater-content-panel {
-  @apply h-full bg-white border border-gray-200 rounded-lg overflow-hidden;
+  @apply h-full min-h-0 flex flex-col bg-white border border-gray-200 rounded-lg overflow-hidden;
 }
 
 .panel-header {
-  @apply flex items-center justify-between px-4 py-3 bg-gray-50 border-b border-gray-200;
+  @apply flex shrink-0 items-center justify-between px-4 py-3 bg-gray-50 border-b border-gray-200;
 }
 
 .panel-title {
@@ -28,7 +28,7 @@
 }
 
 .manager-section {
-  @apply h-full flex flex-col overflow-hidden bg-white border border-gray-200 rounded-lg;
+  @apply h-full min-h-0 flex flex-col overflow-hidden bg-white border border-gray-200 rounded-lg;
 }
 
 .section-header {
@@ -44,11 +44,11 @@
 }
 
 .section-content {
-  @apply flex-1 overflow-hidden;
+  @apply flex-1 min-h-0 overflow-hidden;
 }
 
 .panel-content {
-  @apply flex-1 overflow-hidden;
+  @apply flex-1 min-h-0 overflow-hidden;
 }
 
 .empty-state {

@@ -43,6 +43,7 @@
             :selected-request="selectedRequest"
             :show-header="false"
             class="content-panel-embedded"
+            @send-to-repeater="handleSendToRepeater"
           />
         </div>
       </template>
@@ -70,6 +71,7 @@
             :selected-request="selectedRequest"
             :show-header="false"
             class="content-panel-embedded"
+            @send-to-repeater="handleSendToRepeater"
           />
         </div>
       </template>
@@ -100,6 +102,7 @@
               :selected-request="selectedRequest"
               :show-header="false"
               class="content-panel-embedded"
+              @send-to-repeater="handleSendToRepeater"
             />
           </div>
         </GTabs>

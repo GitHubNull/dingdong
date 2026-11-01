@@ -101,14 +101,14 @@ const mainMenus = computed<MenuItem[]>(() => [
     icon: 'RiArrowLeftRightLine'
   },
   {
+    name: 'repeater',
+    title: '重放',
+    icon: 'RiRefreshLine'
+  },
+  {
     name: 'target',
     title: '目标',
     icon: 'RiFocus3Line'
-  },
-  { 
-    name: 'repeater', 
-    title: '重放',
-    icon: 'RiRefreshLine'
   },
   { 
     name: 'settings', 
@@ -181,7 +181,7 @@ const openHelp = () => {
 
 const openAbout = () => {
   console.log('显示关于信息')
-  alert('叮咚 HTTP代理抓包工具 v1.0.0\n\n一款专业的网络抓包和调试工具')
+  alert('叮咚 HTTP代理抓包工具 v1.6.0\n\n一款专业的网络抓包和调试工具')
 }
 
 const toggleFullscreen = () => {

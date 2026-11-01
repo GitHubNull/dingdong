@@ -287,8 +287,7 @@ cd frontend && pnpm tauri build --bundles deb   # 涉及打包/后端改动时
   `GOPROXY=off` / `GOTOOLCHAIN=local`、目标 `go 1.20`。
 - 设置页只有证书管理接通真实 IPC（信息、下载页、安装）；代理设置只写 localStorage，其余 4 页
   为占位。项目 CRUD/导入导出是 prompt/alert/localStorage 的 mock。拦截规则保存仅写内存，
-  前端未持久化。WebSocket 面板为 mock，后端未实现。帮助菜单链接占位，「关于」弹窗硬编码
-  v1.0.0。
+  前端未持久化。WebSocket 面板为 mock，后端未实现。帮助菜单链接占位。
 - 功能缺口：WebSocket 抓包、项目管理 CRUD、HAR/`.pproj` 导入导出、批量重放/session。
 - 上游仅 HTTP/1.1；请求/响应全量缓冲；Windows/macOS 证书安装未真机验证；仅交付 Linux `.deb`。
 - 顶部状态栏不展示内存/时间指标（内存采样未接入，后续按需加回）。

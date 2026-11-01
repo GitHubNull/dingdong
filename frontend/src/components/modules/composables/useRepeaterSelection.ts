@@ -89,11 +89,12 @@ export function useRepeaterSelection(options: UseRepeaterSelectionOptions) {
   }
 
   const handleDeleteOriginalRequests = (requestIds: (string | number)[]) => {
+    const ids = new Set(requestIds.map(String))
     originalRequests.value = originalRequests.value.filter(
-      request => !requestIds.includes(request.id)
+      request => !ids.has(String(request.id))
     )
 
-    if (selectedOriginalId.value && requestIds.includes(selectedOriginalId.value)) {
+    if (selectedOriginalId.value !== null && ids.has(String(selectedOriginalId.value))) {
       selectedOriginalId.value = null
       selectedRepeaterRequest.value = null
       selectedRepeaterResponse.value = null
