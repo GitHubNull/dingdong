@@ -29,6 +29,8 @@ pub fn is_supported(name: &str) -> bool {
             | "get_intercept_rules"
             | "replay_request"
             | "get_replay_history"
+            | "list_site_map"
+            | "list_site_map_requests"
             | "get_ca_certificate_info"
             | "install_ca_certificate"
             | "get_system_info"
@@ -122,6 +124,16 @@ pub async fn dispatch(app: AppHandle, name: &str, args: Value) -> Result<Value, 
                 state,
                 parse(&args, "limit")?,
                 parse(&args, "offset")?,
+            )
+            .await?,
+        ),
+        "list_site_map" => serialize(commands::sitemap::list_site_map(state).await?),
+        "list_site_map_requests" => serialize(
+            commands::sitemap::list_site_map_requests(
+                state,
+                parse(&args, "host")?,
+                optional(&args, "path_prefix")?,
+                parse(&args, "limit")?,
             )
             .await?,
         ),

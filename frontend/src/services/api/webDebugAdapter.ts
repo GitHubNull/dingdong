@@ -11,6 +11,13 @@ import type {
 import { mapFilterResult } from './filterResultMapper'
 import { convertToRequestItem } from './requestItemMapper'
 import { createReplayRequestData, mapReplayHistory } from './replayMapper'
+import { dispatchAdapterCall } from './adapterDispatch'
+import {
+  mapSiteMapHost,
+  mapSiteMapRequest,
+  type SiteMapHost,
+  type SiteMapRequest
+} from './sitemapTypes'
 import { WebDebugTransport } from './webDebugTransport'
 
 const EVENT_MAP: Record<string, string> = {
@@ -257,6 +264,26 @@ export class WebDebugAdapter implements CommunicationAdapter {
     return mapReplayHistory(history)
   }
 
+  async listSiteMap(): Promise<SiteMapHost[]> {
+    const rows = await this.transport.invoke<any[]>('list_site_map', {})
+    if (!Array.isArray(rows)) return []
+    return rows.map(mapSiteMapHost)
+  }
+
+  async listSiteMapRequests(
+    host: string,
+    pathPrefix?: string,
+    limit: number = 500
+  ): Promise<SiteMapRequest[]> {
+    const rows = await this.transport.invoke<any[]>('list_site_map_requests', {
+      host,
+      path_prefix: pathPrefix ?? null,
+      limit
+    })
+    if (!Array.isArray(rows)) return []
+    return rows.map(mapSiteMapRequest)
+  }
+
   async saveBinaryFile(
     data: Uint8Array,
     options: { defaultPath: string; filters?: FileFilter[] }
@@ -282,22 +309,7 @@ export class WebDebugAdapter implements CommunicationAdapter {
   }
 
   async call(method: string, params?: any): Promise<any> {
-    switch (method) {
-      case 'proxy.start': return this.startProxy(params?.port)
-      case 'proxy.stop': return this.stopProxy()
-      case 'proxy.getStatus': return this.getProxyStatus()
-      case 'proxy.getConfig': return this.getProxyConfig()
-      case 'proxy.saveListeners': return this.saveProxyListeners(params?.listeners ?? [])
-      case 'requests.list': return this.getRequests(params)
-      case 'requests.get': return this.getRequest(params?.id)
-      case 'requests.delete': return this.deleteRequests(params?.ids)
-      case 'requests.clear': return this.clearRequests()
-      case 'intercept.enable': return this.enableIntercept()
-      case 'intercept.disable': return this.disableIntercept()
-      case 'intercept.getQueue': return this.getInterceptQueue()
-      case 'replay.getHistory': return this.getReplayHistory(params)
-      default: throw new Error(`Unknown method: ${method}`)
-    }
+    return dispatchAdapterCall(this, method, params)
   }
 
   on(event: string, callback: Function): void {

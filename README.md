@@ -6,7 +6,7 @@
 - 前端：Vue 3 + TypeScript + Vite + Tailwind CSS
 - 平台：Linux（实测打包 `.deb`）；Windows/macOS 代码已按平台实现，未产出安装包
 
-当前版本 1.7.0。
+当前版本 1.8.0。
 
 ## 功能
 

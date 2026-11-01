@@ -5,6 +5,24 @@
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-11-01
+
+### Added
+
+- 目标页新增「站点地图」标签页：按域名和目录分层的 URL 树，仿 Burp Site map 空态文案；
+  节点展示成功/错误/总数徽标，支持展开折叠与选中。
+- 新增后端聚合查询命令 `list_site_map` 与 `list_site_map_requests`：从全量历史按 host/path
+  聚合，只查元数据、不读 body；右侧列表展示节点下请求（方法/路径/状态/大小/时间），
+  单击行经报文详情弹窗查看完整报文。
+- 站点地图数据纯按需拉取（tab 激活或刷新按钮），无后台定时任务；浏览器调试桥白名单
+  同步支持两个新命令（38→40）。
+
+### Changed
+
+- 通信适配器通用 `call` 分发逻辑抽取为共享模块 `adapterDispatch`，
+  Tauri 与浏览器调试适配器复用同一份方法表。
+- 项目版本号同步至 1.8.0；IPC 契约文档命令计数 44→46。
+
 ## [1.7.0] - 2026-11-01
 
 ### Added
@@ -210,6 +228,7 @@
 - 清理遗留 IPC 与前端无用代码。
 
 [Unreleased]: https://github.com/GitHubNull/dingdong/compare/v1.7.0...HEAD
+[1.8.0]: https://github.com/GitHubNull/dingdong/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/GitHubNull/dingdong/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/GitHubNull/dingdong/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/GitHubNull/dingdong/compare/v1.4.0...v1.5.0

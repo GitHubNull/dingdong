@@ -4,6 +4,12 @@ import { Image } from '@tauri-apps/api/image'
 import { writeImage } from '@tauri-apps/plugin-clipboard-manager'
 import type { FileFilter, ProxyListenerConfig, RequestItem } from './apiTypes'
 import { convertToRequestItem } from './requestItemMapper'
+import {
+  mapSiteMapHost,
+  mapSiteMapRequest,
+  type SiteMapHost,
+  type SiteMapRequest
+} from './sitemapTypes'
 import { createReplayRequestData, mapReplayHistory } from './replayMapper'
 import { bytesToBase64 } from '../../utils/encoding'
 
@@ -175,6 +181,26 @@ class TauriApiService {
   async getReplayHistory(limit: number = 100, offset: number = 0): Promise<any[]> {
     const history = await invoke<any[]>('get_replay_history', { limit, offset })
     return mapReplayHistory(history)
+  }
+
+  async listSiteMap(): Promise<SiteMapHost[]> {
+    const rows = await invoke<any[]>('list_site_map')
+    if (!Array.isArray(rows)) return []
+    return rows.map(mapSiteMapHost)
+  }
+
+  async listSiteMapRequests(
+    host: string,
+    pathPrefix?: string,
+    limit: number = 500
+  ): Promise<SiteMapRequest[]> {
+    const rows = await invoke<any[]>('list_site_map_requests', {
+      host,
+      pathPrefix: pathPrefix ?? null,
+      limit
+    })
+    if (!Array.isArray(rows)) return []
+    return rows.map(mapSiteMapRequest)
   }
 
   async openFileDialog(filters?: FileFilter[]): Promise<string[]> {

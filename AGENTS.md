@@ -157,9 +157,12 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   `intercept:queueUpdated`。
 - 前端请求事件 50ms 批量合并；响应事件可能早于批次到达，store 会暂存并在入表时合并。
   初始加载 1000 条，内存上限 2000 条，表格分页 50/100/200/500。
-- 当前 IPC 契约共 **44 个命令、5 个事件**；浏览器调试桥白名单 **38 个命令**（排除
+- 当前 IPC 契约共 **46 个命令、5 个事件**；浏览器调试桥白名单 **40 个命令**（排除
   `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
   `get_request_count`、`set_intercept_rules`）。
+- 站点地图：「目标 → 站点地图」按需经 `list_site_map` / `list_site_map_requests` 从全量
+  历史聚合（只查 host/path 等元数据，不读 body），前端构建 域名→目录→URL 树；
+  tab 激活或点刷新时拉取，无后台定时任务；右表单击行经报文详情弹窗查看完整报文。
 - 完整命令/事件表见 [doc/ARCHITECTURE_SUMMARY.md](doc/ARCHITECTURE_SUMMARY.md)。
 
 ## 6. 硬约束

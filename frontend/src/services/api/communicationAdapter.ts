@@ -7,6 +7,7 @@ import type {
   RequestItem,
   ScopeConfig
 } from './apiTypes'
+import type { SiteMapHost, SiteMapRequest } from './sitemapTypes'
 
 /**
  * 通信适配器接口 - 统一不同环境下的通信方式
@@ -80,6 +81,10 @@ export interface CommunicationAdapter {
   
   // 重放历史管理
   getReplayHistory(params?: any): Promise<any[]>
+
+  listSiteMap?(): Promise<SiteMapHost[]>
+
+  listSiteMapRequests?(host: string, pathPrefix?: string, limit?: number): Promise<SiteMapRequest[]>
   
   // 事件监听
   on(event: string, callback: Function): void

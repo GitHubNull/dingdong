@@ -142,12 +142,13 @@ components ──▶ composables ──▶ services / stores                │
 
 ## 6. IPC 契约
 
-命令（Tauri `invoke`，Rust 侧 snake_case），共 **44 个**：
+命令（Tauri `invoke`，Rust 侧 snake_case），共 **46 个**：
 
 | 领域 | 命令 |
 |---|---|
 | 代理 | `start_proxy`、`stop_proxy`、`get_proxy_status`、`restart_proxy`、`get_proxy_config`、`save_proxy_listeners` |
 | 请求 | `get_requests`、`get_request`、`delete_request`、`delete_requests`、`clear_requests`、`get_request_count`、`update_request_metadata`、`get_statistics` |
+| 站点地图 | `list_site_map`（按 host/path 聚合，不读 body）、`list_site_map_requests`（host + 可选 path 前缀，≤5000 条） |
 | 拦截 | `enable_intercept`、`disable_intercept`、`get_intercept_status`、`forward_intercepted_request`、`drop_intercepted_request`、`modify_intercepted_request`、`get_intercept_queue`、`get_intercept_rules`、`set_intercept_rules` |
 | 重放 | `replay_request`、`get_replay_history` |
 | 过滤 | `filter_requests`、`cancel_request_filter` |
@@ -181,7 +182,7 @@ Blob 下载与 `navigator.clipboard`。
 
 - 启动：`DINGDONG_WEB_DEBUG=1 make dev`；`web_debug` 模块受
   `#[cfg(debug_assertions)]` 保护，release 不包含路由、监听器或 token 生成逻辑。
-- `POST http://127.0.0.1:1421/invoke` 接收 `{name,args}`，仅白名单调用 **38 个**命令，
+- `POST http://127.0.0.1:1421/invoke` 接收 `{name,args}`，仅白名单调用 **40 个**命令，
   直接复用 command 函数和 DTO；未知命令拒绝。未进入白名单的 6 个命令是
   `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
   `get_request_count`、`set_intercept_rules`。

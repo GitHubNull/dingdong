@@ -9,6 +9,7 @@ import type {
   RequestItem,
   ScopeConfig
 } from './apiTypes'
+import type { SiteMapHost, SiteMapRequest } from './sitemapTypes'
 import { logger } from '../../utils/logger'
 
 export class IPCApiService {
@@ -246,6 +247,28 @@ export class IPCApiService {
 
   async getReplayHistory(params?: { project_id?: number; limit?: number; offset?: number }): Promise<any[]> {
     return this.call('replay.history', () => this.adapter.getReplayHistory(params))
+  }
+
+  async listSiteMap(): Promise<SiteMapHost[]> {
+    return this.call('sitemap.list', async () => {
+      if (!this.adapter.listSiteMap) throw new Error('适配器不支持站点地图')
+      const result = await this.adapter.listSiteMap()
+      if (!Array.isArray(result)) throw new Error('站点地图数据不是数组')
+      return result
+    })
+  }
+
+  async listSiteMapRequests(
+    host: string,
+    pathPrefix?: string,
+    limit: number = 500
+  ): Promise<SiteMapRequest[]> {
+    return this.call('sitemap.requests', async () => {
+      if (!this.adapter.listSiteMapRequests) throw new Error('适配器不支持站点地图请求查询')
+      const result = await this.adapter.listSiteMapRequests(host, pathPrefix, limit)
+      if (!Array.isArray(result)) throw new Error('站点地图请求数据不是数组')
+      return result
+    })
   }
 
   async getStatistics(): Promise<any> {

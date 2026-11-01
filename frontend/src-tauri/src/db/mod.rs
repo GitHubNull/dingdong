@@ -14,7 +14,9 @@ mod writer;
 pub use import::StorageLayout;
 pub use writer::{ReplayRecordInsert, RequestInsert, ResponseInsert};
 
-use crate::dto::{ReplayRecordDto, RequestDto, RequestWithResponse, Statistics};
+use crate::dto::{
+    ReplayRecordDto, RequestDto, RequestWithResponse, SiteMapHostDto, SiteMapRequestDto, Statistics,
+};
 
 #[derive(Clone)]
 pub struct Db {
@@ -175,6 +177,22 @@ impl Db {
 
     pub async fn statistics(&self) -> Result<Statistics, String> {
         self.read(queries::statistics).await
+    }
+
+    pub async fn list_site_map(&self) -> Result<Vec<SiteMapHostDto>, String> {
+        self.read(queries::list_site_map).await
+    }
+
+    pub async fn list_site_map_requests(
+        &self,
+        host: String,
+        path_prefix: Option<String>,
+        limit: i64,
+    ) -> Result<Vec<SiteMapRequestDto>, String> {
+        self.read(move |connection| {
+            queries::list_site_map_requests(connection, &host, path_prefix.as_deref(), limit)
+        })
+        .await
     }
 }
 

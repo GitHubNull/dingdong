@@ -49,7 +49,7 @@ sudo dpkg -i frontend/src-tauri/target/release/bundle/deb/Dingdong_*_amd64.deb
 dingdong
 ```
 
-产物文件名含版本号（当前为 `Dingdong_1.7.0_amd64.deb`），实际以
+产物文件名含版本号（当前为 `Dingdong_1.8.0_amd64.deb`），实际以
 `frontend/src-tauri/tauri.conf.json` 为准。
 
 不安装直接解包运行：

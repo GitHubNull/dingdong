@@ -8,8 +8,10 @@ import type {
   RequestItem,
   ScopeConfig
 } from './apiTypes'
+import type { SiteMapHost, SiteMapRequest } from './sitemapTypes'
 import { tauriApi } from './tauriApi'
 import { filterTauriApi } from './filterTauriApi'
+import { dispatchAdapterCall } from './adapterDispatch'
 import { logger } from '../../utils/logger'
 
 /**
@@ -196,37 +198,7 @@ export class TauriAdapter implements CommunicationAdapter {
   }
 
   async call(method: string, params?: any): Promise<any> {
-    switch (method) {
-      case 'proxy.start':
-        return this.startProxy(params?.port)
-      case 'proxy.stop':
-        return this.stopProxy()
-      case 'proxy.getStatus':
-        return this.getProxyStatus()
-      case 'proxy.getConfig':
-        return this.getProxyConfig()
-      case 'proxy.saveListeners':
-        return this.saveProxyListeners(params?.listeners ?? [])
-      case 'requests.list':
-        return this.getRequests(params)
-      case 'requests.get':
-        return this.getRequest(params?.id)
-      case 'requests.delete':
-        return this.deleteRequests(params?.ids)
-      case 'requests.clear':
-        return this.clearRequests()
-      case 'intercept.enable':
-        return this.enableIntercept()
-      case 'intercept.disable':
-        return this.disableIntercept()
-      case 'intercept.getQueue':
-        return tauriApi.getInterceptQueue()
-      case 'replay.getHistory':
-        return tauriApi.getReplayHistory(params?.limit || 100, params?.offset || 0)
-      default:
-        logger.warn(`Unknown method called: ${method}`, params)
-        throw new Error(`Unknown method: ${method}`)
-    }
+    return dispatchAdapterCall(this, method, params)
   }
 
   async getInterceptRules(): Promise<any[]> {
@@ -243,6 +215,18 @@ export class TauriAdapter implements CommunicationAdapter {
 
   async getReplayHistory(params?: any): Promise<any[]> {
     return tauriApi.getReplayHistory(params?.limit || 100, params?.offset || 0)
+  }
+
+  async listSiteMap(): Promise<SiteMapHost[]> {
+    return tauriApi.listSiteMap()
+  }
+
+  async listSiteMapRequests(
+    host: string,
+    pathPrefix?: string,
+    limit: number = 500
+  ): Promise<SiteMapRequest[]> {
+    return tauriApi.listSiteMapRequests(host, pathPrefix, limit)
   }
 
   on(event: string, callback: Function): void {

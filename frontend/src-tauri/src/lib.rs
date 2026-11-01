@@ -106,6 +106,8 @@ pub fn run() {
             commands::intercept::set_intercept_rules,
             commands::replay::replay_request,
             commands::replay::get_replay_history,
+            commands::sitemap::list_site_map,
+            commands::sitemap::list_site_map_requests,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Dingdong");
