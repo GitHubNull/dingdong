@@ -71,9 +71,7 @@
           </div>
           
           <div class="panel-content">
-            <!-- 复用现有的重放器内容面板组件 -->
             <RepeaterContentPanel
-              v-if="selectedRepeaterRequest"
               ref="contentPanelRef"
               :selected-request="selectedRepeaterRequest"
               :selected-response="selectedRepeaterResponse"
@@ -81,10 +79,6 @@
               @update-request="handleUpdateRequest"
               @replay-completed="handleReplayCompleted"
             />
-            <div v-else class="empty-state">
-              <RiCursorLine size="64" class="text-gray-400 mb-4" />
-              <p class="text-gray-500">请选择一个请求查看详情</p>
-            </div>
           </div>
         </div>
       </template>
@@ -115,7 +109,7 @@ import DiffViewer from '@/components/common/DiffViewer.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
 import type { RequestItem } from '@/services/api'
 import { computed, nextTick, ref, watch } from 'vue'
-import { RiDeleteBinLine, RiCodeLine, RiPlayLine, RiFileCopyLine, RiCursorLine } from '@remixicon/vue'
+import { RiDeleteBinLine, RiCodeLine, RiPlayLine, RiFileCopyLine } from '@remixicon/vue'
 import { getReplayOriginalRequestId, scopeReplayHistory } from '@/components/repeater/composables/replayHistoryUtils'
 import { useRepeaterModuleState } from './composables/useRepeaterModuleState'
 import { useRepeaterSelection } from './composables/useRepeaterSelection'

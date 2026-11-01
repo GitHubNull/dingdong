@@ -131,11 +131,14 @@
           v-else-if="displayMode === 'hex'"
           ref="textViewRef"
           :content="generateContent()"
+          :bytes="rawMessage.bytes"
+          editable
           :font-settings="fontSettings"
           :show-line-numbers="showLineNumbers"
           :search-query="searchQuery"
           :search-options="searchOptions"
           @search-results="onSearchResults"
+          @update-bytes="emit('update-bytes', $event)"
         />
         <HttpRenderView
           v-else
@@ -181,6 +184,7 @@ import {
 import type { RequestItem } from '../../services/api'
 import { getMethodClass, getStatusClass } from '../../utils/request-utils'
 import { useMessageContent } from './composables/useMessageContent'
+import { buildMessageBytes } from './composables/messageBytes'
 import { useMessageScreenshot } from './composables/useMessageScreenshot'
 import GDropdown from '../ui/feedback/GDropdown.vue'
 import GDropdownItem from '../ui/feedback/GDropdownItem.vue'
@@ -227,6 +231,7 @@ const emit = defineEmits<{
   'open-font-settings': []
   'update:displayMode': [mode: DisplayMode]
   'send-to-repeater': [request: RequestItem]
+  'update-bytes': [bytes: Uint8Array]
 }>()
 
 const {
@@ -238,6 +243,7 @@ const {
   generateRenderContent
 } = useMessageContent(() => props.message, () => props.type)
 
+const rawMessage = computed(() => buildMessageBytes(props.message, props.type))
 const showLineNumbers = ref(true)
 const searchQuery = ref('')
 const searchOptions = ref<SearchOptions>({ regex: false, caseSensitive: false, autoScroll: true })

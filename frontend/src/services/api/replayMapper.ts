@@ -1,9 +1,26 @@
+import { isBinaryContentType } from '../../utils/encoding'
+
+function headerValue(headers: Record<string, unknown>, name: string): string {
+  const entry = Object.entries(headers).find(([key]) => key.toLowerCase() === name)
+  const value = entry?.[1]
+  return Array.isArray(value) ? value.join(', ') : String(value ?? '')
+}
+
 export function createReplayRequestData(request: any, config: any): Record<string, any> {
+  const headers = request.headers || {}
+  const body = request.requestBody || ''
+  const contentType = headerValue(headers, 'content-type')
+  const binaryBody = request.requestBodyBase64
+    || ((isBinaryContentType(contentType)
+      && /^[A-Za-z0-9+/]*={0,2}$/.test(String(body).trim()))
+      ? body
+      : '')
   return {
     method: request.method,
     url: request.url,
-    headers: request.headers || {},
-    body: request.requestBody || '',
+    headers,
+    body: binaryBody ? '' : body,
+    ...(binaryBody ? { body_base64: binaryBody } : {}),
     original_request_id: Number(request.id) || 1,
     ...config
   }

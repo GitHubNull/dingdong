@@ -4,19 +4,7 @@
 -->
 <template>
   <div class="repeater-content-panel">
-    <!-- 空状态 -->
-    <RepeaterEmptyState
-      v-if="!selectedRequest"
-      title="单击左侧请求以查看详情"
-      description="选择一个请求来查看完整的请求和响应信息"
-      :show-actions="true"
-      @create-request="handleCreateRequest"
-      @import-request="handleImportRequest"
-    />
-    
-    <!-- 有请求时的内容 -->
-    <div v-else class="request-details">
-      <!-- 工具栏 -->
+    <div class="request-details">
       <RepeaterToolbar
         :has-request="Boolean(selectedRequest)"
         :is-replaying="isReplaying"
@@ -26,8 +14,7 @@
         @font-settings="handleFontSettings"
         @view-mode-change="handleViewModeChange"
       />
-      
-      <!-- 消息查看器 -->
+
       <HttpMessageViewer
         :request="selectedRequest ?? null"
         :response="visibleResponse"
@@ -36,6 +23,8 @@
         @copy="handleCopy"
         @download="handleDownload"
         @open-font-settings="showFontSettings = true"
+        @update-request-bytes="handleRequestBytes"
+        @update-response-bytes="handleResponseBytes"
       />
     </div>
     
@@ -52,13 +41,13 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import RepeaterEmptyState from './RepeaterEmptyState.vue'
 import RepeaterToolbar from './RepeaterToolbar.vue'
 import HttpMessageViewer from './HttpMessageViewer.vue'
 import FontSettingsDialog from '../common/FontSettingsDialog.vue'
 import type { RequestItem } from '../../services/api'
 import { ipcApiService } from '../../services/api/ipcApiService'
 import { decodeResponseBody } from '../../utils/encoding'
+import { parseMessageBytes } from './composables/messageBytes'
 
 // Props
 interface Props {
@@ -71,6 +60,7 @@ const props = defineProps<Props>()
 // Emits
 interface Emits {
   (e: 'replay-completed', result: any): void
+  (e: 'update-request', request: RequestItem): void
 }
 
 const emit = defineEmits<Emits>()
@@ -163,18 +153,21 @@ const handleViewModeChange = (mode: 'tabs' | 'vertical' | 'horizontal') => {
   viewMode.value = mode
 }
 
-const handleCreateRequest = () => {
-  // TODO: 实现创建新请求逻辑
-  console.log('创建新请求')
-}
-
-const handleImportRequest = () => {
-  // TODO: 实现导入请求逻辑
-  console.log('导入请求')
-}
-
 const handleFontUpdate = (settings: typeof fontSettings.value) => {
   fontSettings.value = { ...settings }
+}
+
+const handleRequestBytes = (bytes: Uint8Array) => {
+  if (!props.selectedRequest) return
+  const updated = parseMessageBytes(props.selectedRequest, 'request', bytes)
+  if (updated) emit('update-request', updated)
+}
+
+const handleResponseBytes = (bytes: Uint8Array) => {
+  const response = visibleResponse.value as RequestItem | null
+  if (!response) return
+  const updated = parseMessageBytes(response, 'response', bytes)
+  if (updated) currentResponse.value = updated
 }
 
 const handleCopy = async (data: { type: string, content: string }) => {

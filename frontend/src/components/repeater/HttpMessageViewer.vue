@@ -36,6 +36,7 @@
             :message="request"
             type="request"
             v-model:display-mode="requestDisplayMode"
+            @update-bytes="emit('update-request-bytes', $event)"
             :font-settings="fontSettings"
             :show-send-to-repeater="showSendToRepeater"
             @copy="handleCopyRequest"
@@ -50,6 +51,7 @@
             :message="response ?? null"
             type="response"
             v-model:display-mode="responseDisplayMode"
+            @update-bytes="emit('update-response-bytes', $event)"
             :font-settings="fontSettings"
             @copy="handleCopyResponse"
             @download="handleDownloadResponse"
@@ -71,6 +73,7 @@
             :message="request"
             type="request"
             v-model:display-mode="requestDisplayMode"
+            @update-bytes="emit('update-request-bytes', $event)"
             :font-settings="fontSettings"
             :show-send-to-repeater="showSendToRepeater"
             @copy="handleCopyRequest"
@@ -103,6 +106,7 @@
             :message="response ?? null"
             type="response"
             v-model:display-mode="responseDisplayMode"
+            @update-bytes="emit('update-response-bytes', $event)"
             :font-settings="fontSettings"
             @copy="handleCopyResponse"
             @download="handleDownloadResponse"
@@ -124,6 +128,7 @@
             :message="request"
             type="request"
             v-model:display-mode="requestDisplayMode"
+            @update-bytes="emit('update-request-bytes', $event)"
             :font-settings="fontSettings"
             :show-send-to-repeater="showSendToRepeater"
             @copy="handleCopyRequest"
@@ -156,6 +161,7 @@
             :message="response ?? null"
             type="response"
             v-model:display-mode="responseDisplayMode"
+            @update-bytes="emit('update-response-bytes', $event)"
             :font-settings="fontSettings"
             @copy="handleCopyResponse"
             @download="handleDownloadResponse"
@@ -195,6 +201,8 @@ interface Emits {
   (e: 'download', data: { type: 'request' | 'response', content: string, filename: string }): void
   (e: 'open-font-settings'): void
   (e: 'send-to-repeater', request: RequestItem): void
+  (e: 'update-request-bytes', bytes: Uint8Array): void
+  (e: 'update-response-bytes', bytes: Uint8Array): void
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -216,12 +224,14 @@ const defaultDisplayMode = (
 const requestDisplayMode = ref<'raw' | 'pretty' | 'hex'>('raw')
 const responseDisplayMode = ref<DisplayMode>('raw')
 
-// 报文切换时按内容重新取默认显示模式
-watch(() => props.request, (message) => {
+// 报文切换时按内容重新取默认显示模式；字节编辑回写时保持当前视图
+watch(() => props.request, (message, previous) => {
+  if (previous && message?.editedByHex) return
   requestDisplayMode.value = defaultDisplayMode(message, 'request')
 }, { immediate: true })
 
-watch(() => props.response, (message) => {
+watch(() => props.response, (message, previous) => {
+  if (previous && message?.editedByHex) return
   responseDisplayMode.value = defaultDisplayMode(message, 'response')
 }, { immediate: true })
 

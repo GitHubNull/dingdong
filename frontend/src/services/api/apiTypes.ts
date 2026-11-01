@@ -34,6 +34,9 @@ export interface RequestItem {
   responseHeaders?: Record<string, string>
   requestBody?: string
   responseBody?: string
+  requestBodyBase64?: string
+  responseBodyBase64?: string
+  editedByHex?: boolean
   color?: string
   requestSize?: number
   responseSize?: number

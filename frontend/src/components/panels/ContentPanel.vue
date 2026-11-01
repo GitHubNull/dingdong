@@ -5,7 +5,7 @@
 <template>
   <div class="h-full flex flex-col bg-white rounded-lg overflow-hidden">
     <!-- 功能按钮工具栏：视图模式切换（与面板头部切换组同一组件，图标/顺序一致） -->
-    <GToolbar variant="compact" background="light" :buttonSpacing="12" :gap="20">
+    <GToolbar variant="dense" height="32" padding="2px 12px" background="light" :buttonSpacing="12" :gap="20">
       <template #right>
         <ViewModeToggle v-model="toggleMode" />
       </template>
@@ -23,6 +23,8 @@
         @download="handleDownload"
         @open-font-settings="showFontSettings = true"
         @send-to-repeater="handleSendToRepeater"
+        @update-request-bytes="handleRequestBytes"
+        @update-response-bytes="handleResponseBytes"
       />
     </div>
     
@@ -43,6 +45,7 @@ import FontSettingsDialog from '../common/FontSettingsDialog.vue'
 import ViewModeToggle from '../common/ViewModeToggle.vue'
 import GToolbar from '../ui/display/GToolbar.vue'
 import type { RequestItem } from '../../services/api'
+import { parseMessageBytes } from '../repeater/composables/messageBytes'
 
 // Props
 interface Props {
@@ -52,6 +55,7 @@ interface Props {
 const props = defineProps<Props>()
 const emit = defineEmits<{
   'send-to-repeater': [requests: RequestItem[]]
+  'update-request': [request: RequestItem]
 }>()
 
 type ContentViewMode = 'tabs' | 'vertical' | 'horizontal'
@@ -91,6 +95,18 @@ const responseData = computed(() => {
 // 事件处理
 const handleSendToRepeater = (request: RequestItem) => {
   emit('send-to-repeater', [request])
+}
+
+const handleRequestBytes = (bytes: Uint8Array) => {
+  if (!props.selectedRequest) return
+  const updated = parseMessageBytes(props.selectedRequest, 'request', bytes)
+  if (updated) emit('update-request', updated)
+}
+
+const handleResponseBytes = (bytes: Uint8Array) => {
+  if (!props.selectedRequest) return
+  const updated = parseMessageBytes(props.selectedRequest, 'response', bytes)
+  if (updated) emit('update-request', updated)
 }
 
 const handleFontUpdate = (settings: typeof fontSettings.value) => {

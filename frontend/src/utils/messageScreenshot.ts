@@ -14,9 +14,14 @@ function cloneWithFrozenScroll(root: HTMLElement): HTMLElement {
   const targets = [clone, ...Array.from(clone.querySelectorAll<HTMLElement>('*'))]
 
   sources.forEach((source, index) => {
-    if (!source.scrollTop && !source.scrollLeft) return
     const target = targets[index]
     if (!target) return
+    if (source instanceof HTMLCanvasElement && target instanceof HTMLCanvasElement) {
+      target.width = source.width
+      target.height = source.height
+      target.getContext('2d')?.drawImage(source, 0, 0)
+    }
+    if (!source.scrollTop && !source.scrollLeft) return
     const wrapper = document.createElement('div')
     wrapper.style.cssText = scrollOffsetStyle(source.scrollTop, source.scrollLeft)
     while (target.firstChild) wrapper.appendChild(target.firstChild)

@@ -5,6 +5,35 @@
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-11-01
+
+### Added
+
+- 重写共享十六进制报文视图：16 列字节、第 8 字节分组、固定列头、自动扩展地址、ASCII 预览、
+  行号开关、跟随字体/行高与搜索高亮，并复用普通/正则查找及上/下一个匹配。
+- 新增右侧 Canvas Minimap：大报文按像素采样，支持点击轨道、拖动导航块，并随正文滚动、
+  搜索跳转和面板尺寸变化同步。
+- 新增 Hex 内联字节编辑：双击字节进入两位十六进制输入，`Enter`/`Tab` 提交、`Esc` 取消，
+  支持请求与响应编辑；主详情、报文详情弹窗和重放器同步回写。
+- 二进制报文体按原始字节展示和编辑，通过 Base64 字段保存；重放接口新增 `body_base64`，
+  二进制请求按原始字节发送。
+- 补充 Hex 字节模型、实际字形度量、选择映射、搜索裁剪、Minimap 导航、报文解析和重放映射测试。
+
+### Changed
+
+- HTTP 历史移除重复标题与记录数，历史切换按钮改用紧凑头部；主详情、报文详情弹窗和重放器
+  的报文/工具栏垂直间距统一收紧。
+- 重放器未选择请求时保留完整请求/响应界面、显示模式、查找栏、字体和布局设置，仅禁用无数据操作。
+- Hex 与 ASCII 表头改为按实际渲染字形定位，兼容 WebKit 字体回退；字节点击、选择和编辑框共用
+  同一份渲染几何。
+- 报文截图克隆时复制 Canvas 位图，保留 Minimap 内容。
+
+### Fixed
+
+- 修复 Hex 偏移栏与正文独立滚动造成的错位、列头与字节列不一致、ASCII 列头未对齐的问题。
+- 修复 WebKit 打包版双击后编辑框失焦、键盘输入不生效的问题；编辑态增加页面级键盘兜底。
+- 修复二进制 Body 编辑后编码丢失和重放发送 Base64 文本而非原始字节的问题。
+
 ## [1.6.0] - 2026-11-01
 
 ### Added
@@ -180,7 +209,8 @@
 - 移除旧 Go/Wails 后端，Rust/Tauri 为唯一实现。
 - 清理遗留 IPC 与前端无用代码。
 
-[Unreleased]: https://github.com/GitHubNull/dingdong/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/GitHubNull/dingdong/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/GitHubNull/dingdong/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/GitHubNull/dingdong/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/GitHubNull/dingdong/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/GitHubNull/dingdong/compare/v1.3.0...v1.4.0

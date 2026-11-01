@@ -35,11 +35,7 @@ impl ReplayService {
             .get("url")
             .and_then(Value::as_str)
             .ok_or_else(|| "replay request is missing url".to_string())?;
-        let body_text = request_data
-            .get("body")
-            .and_then(Value::as_str)
-            .unwrap_or_default()
-            .to_string();
+        let body_bytes = replay_body_bytes(&request_data)?;
         let request_headers = parse_headers(request_data.get("headers"));
         let original_request_id = request_data
             .get("original_request_id")
@@ -89,8 +85,8 @@ impl ReplayService {
             );
         }
         builder = builder.headers(header_map);
-        if !body_text.is_empty() {
-            builder = builder.body(body_text.clone().into_bytes());
+        if !body_bytes.is_empty() {
+            builder = builder.body(body_bytes.clone());
         }
 
         let started = Instant::now();
@@ -131,7 +127,7 @@ impl ReplayService {
                     path: path.clone(),
                     query: query.clone(),
                     headers: request_headers.clone(),
-                    body: body_text.as_bytes().to_vec(),
+                    body: body_bytes.clone(),
                     replay_count: 1,
                     concurrency: 1,
                     delay: 0,
@@ -162,7 +158,7 @@ impl ReplayService {
                         "path": path,
                         "query": query,
                         "headers": request_headers,
-                        "body": STANDARD.encode(body_text.as_bytes()),
+                        "body": STANDARD.encode(&body_bytes),
                         "replay_count": 1,
                         "concurrency": 1,
                         "delay": 0,
@@ -198,7 +194,7 @@ impl ReplayService {
                         path,
                         query,
                         headers: request_headers,
-                        body: body_text.as_bytes().to_vec(),
+                        body: body_bytes,
                         replay_count: 1,
                         concurrency: 1,
                         delay: 0,
@@ -219,6 +215,20 @@ impl ReplayService {
 
     pub async fn history(&self, limit: i64, offset: i64) -> Result<Vec<ReplayRecordDto>, String> {
         self.db.get_replay_history(limit, offset).await
+    }
+}
+
+fn replay_body_bytes(request_data: &Value) -> Result<Vec<u8>, String> {
+    match request_data.get("body_base64").and_then(Value::as_str) {
+        Some(encoded) => STANDARD
+            .decode(encoded)
+            .map_err(|error| format!("invalid replay body_base64: {error}")),
+        None => Ok(request_data
+            .get("body")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .as_bytes()
+            .to_vec()),
     }
 }
 
@@ -263,6 +273,19 @@ mod tests {
     use std::collections::HashMap;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::net::TcpListener;
+
+    #[test]
+    fn decodes_base64_replay_body() {
+        assert_eq!(
+            replay_body_bytes(&json!({ "body_base64": "AAH/AQ==" })).unwrap(),
+            vec![0, 1, 255, 1]
+        );
+        assert_eq!(
+            replay_body_bytes(&json!({ "body": "hello" })).unwrap(),
+            b"hello".to_vec()
+        );
+        assert!(replay_body_bytes(&json!({ "body_base64": "not base64!" })).is_err());
+    }
 
     #[tokio::test]
     async fn replays_and_persists_history() {

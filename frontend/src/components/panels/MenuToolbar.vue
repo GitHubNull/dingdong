@@ -181,7 +181,7 @@ const openHelp = () => {
 
 const openAbout = () => {
   console.log('显示关于信息')
-  alert('叮咚 HTTP代理抓包工具 v1.6.0\n\n一款专业的网络抓包和调试工具')
+  alert('叮咚 HTTP代理抓包工具 v1.7.0\n\n一款专业的网络抓包和调试工具')
 }
 
 const toggleFullscreen = () => {

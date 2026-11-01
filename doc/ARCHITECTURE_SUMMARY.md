@@ -105,8 +105,9 @@ components ──▶ composables ──▶ services / stores                │
   不自动解压，响应 body 解压后以 Base64 返回。
 - 返回 `{success, record, response:{statusCode,status,headers,body}, responseTime}`，
   记录写入 `replay_records`。
-- 前端只能把选中的已捕获请求**原样重发**，并展示响应与重放历史；没有编辑请求、新建请求、
-  导入请求的界面。右上角「重放请求」按钮目前只打印日志。
+- 前端可在报文十六进制视图中双击字节修改请求/响应，编辑结果同步回各显示模式与「发送到重放」。
+  二进制正文以 Base64 保存在 `requestBodyBase64` / `responseBodyBase64`，重放时通过
+  `body_base64` 传给后端并按原始字节发送。没有新建、导入请求的界面。
 
 ### 5.1 高级过滤、Target Scope 与 Go 脚本
 
@@ -216,7 +217,7 @@ Blob 下载与 `navigator.clipboard`。
 ## 9. 已知缺口
 
 - WebSocket 抓包未实现（前端面板为 mock）。
-- 重放只能原样重发，无编辑/新建/导入；批量重放/session 未实现。
+- 重放支持 Hex 字节编辑与二进制正文，但没有新建/导入请求；批量重放/session 未实现。
 - 项目管理 CRUD、HAR/`.pproj` 导入导出未实现；项目页面为 prompt/alert/localStorage mock。
 - 拦截规则保存命令目前只写内存，前端未持久化。
 - 帮助菜单链接占位。

@@ -32,5 +32,5 @@ export * from './feedback'
 export * from './types'
 
 // 组件库信息
-export const VERSION = '1.6.0'
+export const VERSION = '1.7.0'
 export const PACKAGE_NAME = 'DingdongUI'

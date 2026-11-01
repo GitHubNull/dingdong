@@ -49,7 +49,7 @@ sudo dpkg -i frontend/src-tauri/target/release/bundle/deb/Dingdong_*_amd64.deb
 dingdong
 ```
 
-产物文件名含版本号（当前为 `Dingdong_1.6.0_amd64.deb`），实际以
+产物文件名含版本号（当前为 `Dingdong_1.7.0_amd64.deb`），实际以
 `frontend/src-tauri/tauri.conf.json` 为准。
 
 不安装直接解包运行：
@@ -69,7 +69,7 @@ dpkg-deb -x frontend/src-tauri/target/release/bundle/deb/Dingdong_*_amd64.deb /t
 4. 访问 HTTP/HTTPS 站点，请求会实时出现在「HTTP 历史」。
 5. 单击请求查看详情；双击表格行打开「HTTP 报文详情」弹窗。页脚可导出当前页 XLSX、
    截图当前页表格；表头的表格按钮打开带搜索过滤的大窗口概览。
-6. 右键请求可发送到重放器；重放页只能原样重发选中请求，当前没有编辑请求的界面。
+6. 右键请求可发送到重放器；在「十六进制」视图中双击字节可编辑报文（含二进制正文），随后重发。
 
 Linux 上双击 `.crt` 不会写入信任存储；Chrome/Edge 使用 NSS 用户库，应用会自动导入。
 Firefox 需要在其设置中手动导入。

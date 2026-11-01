@@ -132,6 +132,41 @@ export function htmlDecode(str: string): string {
     .replace(/&#39;/g, "'")
 }
 
+const BINARY_CONTENT_TYPES = [
+  'image/',
+  'video/',
+  'audio/',
+  'application/pdf',
+  'application/zip',
+  'application/gzip',
+  'application/x-gzip',
+  'application/tar',
+  'application/x-tar',
+  'application/octet-stream',
+  'application/x-binary',
+  'application/x-msdownload',
+  'application/x-shockwave-flash'
+]
+
+export function isBinaryContentType(contentType: string = ''): boolean {
+  const contentTypeLower = contentType.toLowerCase()
+  return BINARY_CONTENT_TYPES.some(type => contentTypeLower.includes(type))
+}
+
+export function base64ToBytes(base64Data: string): Uint8Array | null {
+  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(base64Data.trim())) return null
+  try {
+    const decoded = atob(base64Data)
+    const bytes = new Uint8Array(decoded.length)
+    for (let index = 0; index < decoded.length; index++) {
+      bytes[index] = decoded.charCodeAt(index)
+    }
+    return bytes
+  } catch {
+    return null
+  }
+}
+
 /**
  * 智能解码响应体数据
  * 根据Content-Type判断是否为二进制数据，对于二进制数据保持base64编码
@@ -144,22 +179,6 @@ export function decodeResponseBody(base64Data: string, contentType: string = '')
 
   const isValidBase64 = /^[A-Za-z0-9+/]*={0,2}$/.test(base64Data.trim())
   if (!isValidBase64) return base64Data
-
-  const binaryTypes = [
-    'image/',
-    'video/',
-    'audio/',
-    'application/pdf',
-    'application/zip',
-    'application/gzip',
-    'application/x-gzip',
-    'application/tar',
-    'application/x-tar',
-    'application/octet-stream',
-    'application/x-binary',
-    'application/x-msdownload',
-    'application/x-shockwave-flash'
-  ]
 
   const textTypes = [
     'text/',
@@ -175,10 +194,9 @@ export function decodeResponseBody(base64Data: string, contentType: string = '')
   ]
 
   const contentTypeLower = contentType.toLowerCase()
-  const isBinary = binaryTypes.some(type => contentTypeLower.includes(type))
   const isText = textTypes.some(type => contentTypeLower.includes(type))
 
-  if (isBinary) return base64Data
+  if (isBinaryContentType(contentType)) return base64Data
 
   if (isText || !contentType) {
     try {

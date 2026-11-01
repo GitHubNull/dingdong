@@ -29,7 +29,7 @@
     </template>
 
     <div class="relative h-full min-h-0">
-      <ContentPanel :selected-request="detail" />
+      <ContentPanel :selected-request="detail" @update-request="detail = $event" />
       <div
         v-if="loading"
         class="absolute inset-0 flex items-center justify-center bg-white/70"

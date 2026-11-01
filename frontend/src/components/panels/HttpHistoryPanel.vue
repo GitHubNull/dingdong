@@ -1,21 +1,10 @@
 <template>
   <div class="http-history-panel">
-    <!-- 视图模式切换工具栏 -->
     <div class="history-header">
-      <div class="header-left">
-        <h3 class="panel-title">
-          <RiHistoryLine size="14" class="mr-1.5" />
-          HTTP 历史记录
-        </h3>
-        <span class="request-count">({{ filteredRequests.length }} 条记录)</span>
-      </div>
-
-      <div class="header-right">
-        <ViewModeToggle
-          v-model="viewMode"
-          @mode-change="handleViewModeChange"
-        />
-      </div>
+      <ViewModeToggle
+        v-model="viewMode"
+        @mode-change="handleViewModeChange"
+      />
     </div>
 
     <!-- 内容区域 - 根据视图模式动态切换布局 -->
@@ -44,6 +33,7 @@
             :show-header="false"
             class="content-panel-embedded"
             @send-to-repeater="handleSendToRepeater"
+            @update-request="handleRequestUpdate"
           />
         </div>
       </template>
@@ -72,6 +62,7 @@
             :show-header="false"
             class="content-panel-embedded"
             @send-to-repeater="handleSendToRepeater"
+            @update-request="handleRequestUpdate"
           />
         </div>
       </template>
@@ -103,6 +94,7 @@
               :show-header="false"
               class="content-panel-embedded"
               @send-to-repeater="handleSendToRepeater"
+              @update-request="handleRequestUpdate"
             />
           </div>
         </GTabs>
@@ -120,7 +112,7 @@ import ResizableSplitter from '@/components/layout/ResizableSplitter.vue'
 import GTabs from '@/components/ui/navigation/GTabs.vue'
 import type { RequestItem } from '@/services/api'
 import { requestsStore } from '@/stores/requests'
-import { RiHistoryLine, RiListUnordered, RiInformationLine } from '@remixicon/vue'
+import { RiListUnordered, RiInformationLine } from '@remixicon/vue'
 
 type ViewMode = 'left-right' | 'top-bottom' | 'tabs'
 
@@ -214,6 +206,10 @@ const handleSendToRepeater = (requests: RequestItem[]) => {
   emit('send-to-repeater', requests)
 }
 
+const handleRequestUpdate = (request: RequestItem) => {
+  selectedRequest.value = request
+}
+
 // 标签页切换处理
 const handleTabChange = (tabName: string) => {
   console.log('HTTP历史面板 - 标签页切换:', tabName)
@@ -244,23 +240,7 @@ onMounted(() => {
 }
 
 .history-header {
-  @apply flex items-center justify-between px-3 py-1.5 bg-gray-50 border-b border-gray-200 flex-shrink-0;
-}
-
-.header-left {
-  @apply flex items-center gap-2;
-}
-
-.panel-title {
-  @apply text-sm font-semibold text-gray-800 flex items-center;
-}
-
-.request-count {
-  @apply text-xs text-gray-500;
-}
-
-.header-right {
-  @apply flex items-center gap-2;
+  @apply flex items-center justify-end px-3 py-1 bg-gray-50 border-b border-gray-200 flex-shrink-0;
 }
 
 .history-content {
