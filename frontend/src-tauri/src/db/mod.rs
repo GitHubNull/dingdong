@@ -155,6 +155,15 @@ impl Db {
             .await
     }
 
+    pub async fn get_filter_records(
+        &self,
+        ids: Vec<i64>,
+        include_bodies: bool,
+    ) -> Result<Vec<queries::FilterRecord>, String> {
+        self.read(move |connection| queries::get_filter_records(connection, &ids, include_bodies))
+            .await
+    }
+
     pub async fn request_count(&self) -> Result<i64, String> {
         self.read(|connection| {
             connection
@@ -211,6 +220,8 @@ mod tests {
             ip_address: Some("127.0.0.1".to_string()),
             is_tls: true,
             has_params: true,
+            has_body_params: false,
+            listen_port: Some(8888),
             is_modified: false,
             file_extension: None,
             user_agent: Some("test-agent".to_string()),

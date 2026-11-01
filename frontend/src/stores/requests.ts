@@ -14,6 +14,23 @@ let ipcInitialized = false
 const captureBuffer = createRequestBatchBuffer()
 // 响应事件可能先于请求批次落表，先暂存，入表时再合并
 const pendingResponses = new Map<string, any>()
+const revisions = ref<Record<string, number>>({})
+
+function bumpRevision(id: string | number): void {
+  const key = String(id)
+  revisions.value[key] = (revisions.value[key] || 0) + 1
+}
+
+function resetRevisions(requests: RequestItem[]): void {
+  revisions.value = Object.fromEntries(requests.map(request => [String(request.id), 1]))
+}
+
+function removeRevisions(ids: string[]): void {
+  for (const id of ids) {
+    delete revisions.value[id]
+    pendingResponses.delete(id)
+  }
+}
 
 function withPendingResponse(request: RequestItem): RequestItem {
   const response = pendingResponses.get(String(request.id))
@@ -47,6 +64,7 @@ function registerIpcListeners() {
 export const requestsStore = {
   // 请求列表
   requests: ref<RequestItem[]>([]),
+  revisions,
   loading: ref(false),
   ipcConnected: ref(false),
   
@@ -56,6 +74,7 @@ export const requestsStore = {
       this.loading.value = true
       const requests = await ipcApiService.getRequests(1000, 0)
       this.requests.value = requests
+      resetRevisions(requests)
       return requests
     } catch (error) {
       console.error('❌ 加载请求失败:', error)
@@ -69,8 +88,11 @@ export const requestsStore = {
   addRequest(request: RequestItem) {
     if (this.requests.value.some(item => String(item.id) === String(request.id))) return
     this.requests.value.unshift(withPendingResponse(request))
+    bumpRevision(request.id)
     if (this.requests.value.length > 2000) {
+      const removed = this.requests.value.slice(2000).map(item => String(item.id))
       this.requests.value = this.requests.value.slice(0, 2000)
+      removeRevisions(removed)
     }
   },
 
@@ -78,6 +100,7 @@ export const requestsStore = {
     if (this.requests.value.some(item => String(item.id) === String(request.id))) return
     captureBuffer.enqueue(request, (batch) => {
       this.requests.value = mergeRequestBatch(this.requests.value, batch.map(withPendingResponse))
+      batch.forEach(item => bumpRevision(item.id))
     })
   },
 
@@ -87,6 +110,7 @@ export const requestsStore = {
     const index = this.requests.value.findIndex(r => String(r.id) === String(requestId))
     if (index !== -1) {
       this.requests.value[index] = applyResponseUpdate(this.requests.value[index], response)
+      bumpRevision(requestId)
       return
     }
     // 请求事件仍在 50ms 批处理队列中，等入表时合并
@@ -102,6 +126,8 @@ export const requestsStore = {
     try {
       await ipcApiService.clearAllRequests()
       this.requests.value = []
+      revisions.value = {}
+      pendingResponses.clear()
     } catch (error) {
       console.error('清空请求失败:', error)
     }
@@ -154,6 +180,7 @@ export const requestsStore = {
       await ipcApiService.deleteRequests(requestIds)
       
       this.requests.value = this.requests.value.filter(r => !requestIds.includes(String(r.id)))
+      removeRevisions(requestIds)
     } catch (error) {
       console.error('删除请求失败:', error)
       throw error
@@ -166,9 +193,10 @@ export const requestsStore = {
       // 调用后端API更新备注
       await ipcApiService.updateRequestMetadata(String(requestId), { note })
       
-      const index = this.requests.value.findIndex(r => r.id === requestId)
+      const index = this.requests.value.findIndex(r => String(r.id) === String(requestId))
       if (index !== -1) {
         this.requests.value[index].note = note
+        bumpRevision(requestId)
       }
     } catch (error) {
       console.error('⚠️ 备注更新失败:', error)
@@ -180,10 +208,11 @@ export const requestsStore = {
   async updateRequestColor(requestId: string | number, color: string | null) {
     try {
       await ipcApiService.updateRequestMetadata(String(requestId), { color: color ?? undefined })
-      const index = this.requests.value.findIndex(r => r.id === requestId)
+      const index = this.requests.value.findIndex(r => String(r.id) === String(requestId))
       if (index !== -1) {
         const updatedRequest = { ...this.requests.value[index], color: color ?? undefined }
         this.requests.value.splice(index, 1, updatedRequest)
+        bumpRevision(requestId)
       }
     } catch (error) {
       console.error('⚠️ Store颜色标记更新失败:', error)
@@ -207,12 +236,13 @@ export const requestsStore = {
       await ipcApiService.updateRequestMetadata(requestId, apiMetadata)
       
       // 更新本地状态
-      const index = this.requests.value.findIndex(r => r.id === requestId)
+      const index = this.requests.value.findIndex(r => String(r.id) === String(requestId))
       if (index !== -1) {
         this.requests.value[index] = {
           ...this.requests.value[index],
           ...metadata
         }
+        bumpRevision(requestId)
       } else {
         throw new Error('未找到要更新的请求')
       }

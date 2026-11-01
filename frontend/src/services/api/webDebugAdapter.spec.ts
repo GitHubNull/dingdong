@@ -88,6 +88,12 @@ describe('WebDebugAdapter', () => {
     expect(proxyStatus).toHaveBeenCalledWith({ running: true })
   })
 
+  it('uses the script enable command contract', async () => {
+    const { adapter, invoke } = mockInvoke([])
+    await adapter.setFilterScriptEnabled('script-1', true)
+    expect(invoke).toHaveBeenCalledWith('set_filter_script_enabled', { id: 'script-1', enabled: true })
+  })
+
   it('rejects unknown generic methods instead of returning fake success', async () => {
     const adapter = new WebDebugAdapter()
     await expect(adapter.call('not.supported')).rejects.toThrow('Unknown method')

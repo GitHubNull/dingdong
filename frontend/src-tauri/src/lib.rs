@@ -4,9 +4,12 @@ mod db;
 mod dto;
 mod error;
 mod events;
+mod filter;
+mod filter_script;
 mod intercept;
 mod proxy;
 mod replay;
+mod scope;
 mod state;
 mod utils;
 #[cfg(debug_assertions)]
@@ -65,6 +68,17 @@ pub fn run() {
             commands::system::open_file_dialog,
             commands::system::save_file_dialog,
             commands::system::write_binary_file,
+            commands::system::read_clipboard_text,
+            commands::filter::filter_requests,
+            commands::filter::cancel_request_filter,
+            commands::scope::get_scope,
+            commands::scope::save_scope,
+            commands::scope::load_scope_file,
+            commands::filter_script::get_filter_script_library,
+            commands::filter_script::upsert_filter_script,
+            commands::filter_script::set_filter_script_enabled,
+            commands::filter_script::delete_filter_script,
+            commands::filter_script::load_filter_script_file,
             commands::requests::get_requests,
             commands::requests::get_request,
             commands::requests::delete_request,

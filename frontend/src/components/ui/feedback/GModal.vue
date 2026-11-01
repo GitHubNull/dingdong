@@ -61,6 +61,7 @@ interface Props {
   destroyOnClose?: boolean
   size?: 'small' | 'medium' | 'large' | 'xlarge' | 'fullscreen'
   bodyClass?: string
+  compact?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -68,7 +69,8 @@ const props = withDefaults(defineProps<Props>(), {
   maskClosable: true,
   closeOnEscape: true,
   destroyOnClose: false,
-  size: 'medium'
+  size: 'medium',
+  compact: false
 })
 
 const emit = defineEmits<{
@@ -80,7 +82,8 @@ const emit = defineEmits<{
 const modalClasses = computed(() => {
   const baseClasses = [
     'g-modal',
-    'bg-white rounded-lg shadow-2xl transform transition-all'
+    'bg-white rounded-lg shadow-2xl transform transition-all',
+    ...(props.compact ? ['g-modal--compact'] : [])
   ]
 
   // Size classes
@@ -198,7 +201,7 @@ defineExpose({ handleBodyScroll })
 }
 
 .g-modal__body {
-  @apply flex-1 overflow-y-auto px-6 py-4;
+  @apply min-h-0 flex-1 overflow-y-auto px-6 py-4;
 }
 
 .g-modal__body--flush {
@@ -208,6 +211,22 @@ defineExpose({ handleBodyScroll })
 
 .g-modal__footer {
   @apply flex items-center justify-end gap-3 px-6 py-4 border-t border-gray-200 bg-gray-50;
+}
+
+.g-modal--compact .g-modal__header {
+  @apply px-4 py-2;
+}
+
+.g-modal--compact .g-modal__title h3 {
+  @apply text-base;
+}
+
+.g-modal--compact .g-modal__close {
+  @apply p-1;
+}
+
+.g-modal--compact .g-modal__footer {
+  @apply gap-2 px-4 py-2;
 }
 
 /* Transition animations */

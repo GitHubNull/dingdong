@@ -18,6 +18,7 @@ use super::meta::{
     apply_request_modifications, apply_response_modifications, build_intercept_view,
     error_response, file_extension, headers_to_map, non_empty, now, request_dto, request_meta,
 };
+use super::params;
 use super::skip;
 
 pub struct CaptureState {
@@ -184,6 +185,8 @@ impl HttpHandler for CaptureHandler {
         }
 
         let content_type = non_empty(header_value(&headers, "content-type"));
+        let has_body_params =
+            params::has_body_params(content_type.as_deref().unwrap_or_default(), &collected);
         let user_agent = non_empty(header_value(&headers, "user-agent"));
         let referrer = non_empty(header_value(&headers, "referer"));
         let timestamp = now();
@@ -199,9 +202,11 @@ impl HttpHandler for CaptureHandler {
             content_type: content_type.clone(),
             timestamp: timestamp.clone(),
             port: i64::from(meta.port),
+            listen_port: Some(i64::from(self.state.proxy_port)),
             ip_address: Some(context.client_addr.ip().to_string()),
             is_tls: meta.scheme.eq_ignore_ascii_case("https"),
             has_params: meta.query.is_some(),
+            has_body_params,
             is_modified,
             file_extension: file_extension(&meta.path),
             user_agent: user_agent.clone(),

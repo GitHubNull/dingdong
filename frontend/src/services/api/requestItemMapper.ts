@@ -54,9 +54,13 @@ export function convertToRequestItem(req: any): RequestItem {
     dateTime: new Date(timestampSource || Date.now()),
     responseLength,
     contentType,
-    hasParams: (base.url || base.path || '').includes('?'),
+    hasParams: base.has_params ?? base.hasParams ?? (base.url || base.path || '').includes('?'),
+    hasBodyParams: base.has_body_params ?? base.hasBodyParams ?? false,
+    hasResponse: base.has_response ?? base.hasResponse ?? Boolean(response),
     isModified: base.is_modified || false,
     isTLS: base.is_tls || base.url?.startsWith('https://') || false,
+    fileExtension: base.file_extension ?? base.fileExtension ?? '',
+    listenPort: base.listen_port ?? base.listenPort ?? undefined,
     timestamp: new Date(timestampSource || Date.now()),
     duration,
     headers: requestHeaders,
@@ -65,5 +69,8 @@ export function convertToRequestItem(req: any): RequestItem {
     responseBody,
     color: base.color || '',
     note: base.note || '',
+    userAgent: base.user_agent ?? base.userAgent ?? undefined,
+    ipAddress: base.ip_address ?? base.ipAddress ?? undefined,
+    responseSize: responseLength,
   }
 }

@@ -2,6 +2,9 @@ use std::collections::HashSet;
 
 use rusqlite::Connection;
 
+#[path = "params_backfill.rs"]
+mod params_backfill;
+
 const SCHEMA_SQL: &str = r#"
 CREATE TABLE IF NOT EXISTS projects (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -46,6 +49,8 @@ CREATE TABLE IF NOT EXISTS requests (
     ip_address TEXT DEFAULT NULL,
     is_tls BOOLEAN DEFAULT 0,
     has_params BOOLEAN DEFAULT 0,
+    has_body_params BOOLEAN DEFAULT NULL,
+    listen_port INTEGER DEFAULT NULL,
     is_modified BOOLEAN DEFAULT 0,
     file_extension TEXT DEFAULT NULL,
     page_title TEXT DEFAULT NULL,
@@ -165,6 +170,8 @@ const REQUEST_ADDITIVE_COLUMNS: &[(&str, &str)] = &[
     ("ip_address", "TEXT DEFAULT NULL"),
     ("is_tls", "BOOLEAN DEFAULT 0"),
     ("has_params", "BOOLEAN DEFAULT 0"),
+    ("has_body_params", "BOOLEAN DEFAULT NULL"),
+    ("listen_port", "INTEGER DEFAULT NULL"),
     ("is_modified", "BOOLEAN DEFAULT 0"),
     ("file_extension", "TEXT DEFAULT NULL"),
     ("page_title", "TEXT DEFAULT NULL"),
@@ -182,6 +189,7 @@ pub fn initialize(conn: &Connection) -> Result<(), String> {
     conn.execute_batch(SCHEMA_SQL)
         .map_err(|error| format!("failed to initialize schema: {error}"))?;
     ensure_columns(conn)?;
+    params_backfill::backfill(conn)?;
     backfill(conn)?;
     seed_default_project(conn)?;
     Ok(())

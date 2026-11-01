@@ -5,6 +5,37 @@
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-11-01
+
+### Added
+
+- HTTP 历史高级过滤升级为弹窗，新增响应、URL/Body 参数、MIME、状态表达式、扩展名、备注、
+  高亮颜色、监听端口、时间与大小条件，以及多字段正则/大小写/全词/正反向搜索。
+- 新增当前已加载历史的异步远程过滤：按需读取正文、显示更新/待评估/失败状态并支持重试；
+  主列表与表格独揽弹窗共用同一过滤管线。
+- 新增独立顶级「目标」页面及「目标域」标签页，支持 Include/Exclude、子域和高级
+  Protocol/Host or IP range/Port/File 规则、粘贴 URL、文件载入与原子持久化。
+- 新增 Go 脚本过滤与脚本库，支持新建、文件/库载入、保存、应用、编译缓存、分批执行、
+  超时与取消；脚本可读取完整请求元数据、二进制 Body 和 `InScope`。
+- Go 编辑器集成 CodeMirror 6，提供语法高亮、24 个 `HistoryItem` 字段类型/中文说明补全和
+  `matches` 入口片段；脚本库支持最多一条快速启用，也允许全部停用。
+- 请求元数据新增 Body 参数标记、响应存在状态和真实监听端口；旧库启动时分批回填 Body 参数标记。
+
+### Changed
+
+- 「过滤设置」与「Go 脚本」改为按 Apply 时当前页签互斥生效，另一模式不再叠加；弹窗外快速搜索、
+  方法、Host 与状态码分组在两种模式下继续生效，Go 全停时不调用远程过滤并直接通过公共候选。
+- 高级过滤弹窗标题、页签与底栏紧凑化，Go 编辑器占用全部剩余高度；受信任脚本警告默认折叠，
+  设置页与脚本库独立滚动，颜色过滤显示九种实际色块并增加独立区间距。
+
+### Fixed
+
+- Target Scope 高级模式此前忽略规则 Prefix，现将非空 Prefix 作为基础范围与高级字段同时匹配；
+  空 Prefix 时退化为纯高级规则。
+- 高级过滤弹窗校验失败时自动滚动到错误提示，避免错误信息留在可视区之外。
+- 过滤警告改为可展开的详情弹窗，完整展示长错误（如 Go 编译诊断）而不是被截断。
+- 载入 Go 源文件的原生对话框默认预选 `.go` 过滤条件。
+
 ## [1.4.0] - 2026-10-31
 
 ### Added
@@ -128,7 +159,8 @@
 - 移除旧 Go/Wails 后端，Rust/Tauri 为唯一实现。
 - 清理遗留 IPC 与前端无用代码。
 
-[Unreleased]: https://github.com/GitHubNull/dingdong/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/GitHubNull/dingdong/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/GitHubNull/dingdong/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/GitHubNull/dingdong/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/GitHubNull/dingdong/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/GitHubNull/dingdong/compare/v1.1.0...v1.2.0

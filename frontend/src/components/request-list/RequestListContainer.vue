@@ -54,79 +54,26 @@
     />
     </div>
 
-    <div v-if="sortedAndFilteredRequests.length > 0" class="shrink-0 flex items-center justify-between px-2 py-1.5 border-t border-gray-200">
-      <div class="flex items-center gap-1.5">
-        <GDropdown placement="top-start">
-          <template #trigger>
-            <GButton
-              variant="toolbar"
-              size="xs"
-              icon-only
-              :loading="exporting"
-              title="导出当前页为 XLSX"
-              aria-label="导出当前页为 XLSX"
-            >
-              <template #icon>
-                <RiFileExcel2Line size="14" />
-              </template>
-            </GButton>
-          </template>
-          <GDropdownItem
-            :disabled="exporting || orderedAndPaginatedRequests.length === 0"
-            @click="exportCurrentPage(false)"
-          >
-            导出当前页全部（{{ orderedAndPaginatedRequests.length }} 行）
-          </GDropdownItem>
-          <GDropdownItem
-            :disabled="exporting || selectedOnPageCount === 0"
-            @click="exportCurrentPage(true)"
-          >
-            仅导出选中（{{ selectedOnPageCount }} 行）
-          </GDropdownItem>
-        </GDropdown>
-
-        <GDropdown placement="top-start">
-          <template #trigger>
-            <GButton
-              variant="toolbar"
-              size="xs"
-              icon-only
-              :loading="capturing"
-              title="截图当前页表格"
-              aria-label="截图当前页表格"
-            >
-              <template #icon>
-                <RiScreenshotLine size="14" />
-              </template>
-            </GButton>
-          </template>
-          <GDropdownItem
-            :disabled="capturing || orderedAndPaginatedRequests.length === 0"
-            @click="saveScreenshot"
-          >
-            另存为 PNG
-          </GDropdownItem>
-          <GDropdownItem
-            :disabled="capturing || orderedAndPaginatedRequests.length === 0"
-            @click="copyScreenshot"
-          >
-            复制到剪贴板
-          </GDropdownItem>
-        </GDropdown>
-      </div>
-
-      <GPagination
-        :current="currentPage"
-        :page-size="pageSize"
-        :total="sortedAndFilteredRequests.length"
-        :page-size-options="[50, 100, 200, 500]"
-        size="small"
-        show-size-changer
-        show-total
-        @change="handlePageChange"
-        @page-size-change="handlePageSizeChange"
-      />
-    </div>
+    <RequestListFooter
+      :exporting="exporting"
+      :capturing="capturing"
+      :selected-on-page-count="selectedOnPageCount"
+      :page-rows-count="orderedAndPaginatedRequests.length"
+      :current-page="currentPage"
+      :page-size="pageSize"
+      :total="sortedAndFilteredRequests.length"
+      :updating="remoteFilter.updating.value"
+      :unevaluated-count="remoteFilter.unevaluatedCount.value"
+      :failed-count="remoteFilter.failedCount.value"
+      :error="remoteFilter.error.value"
+      :warnings="remoteFilter.warnings.value"
+      @export="exportCurrentPage"
+      @save-screenshot="saveScreenshot"
+      @copy-screenshot="copyScreenshot"
+      @page-change="handlePageChange"
+      @page-size-change="handlePageSizeChange"
+      @retry="remoteFilter.retry"
+    />
 
     <!-- 右键菜单 -->
     <RequestContextMenu
@@ -202,10 +149,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { RiFileExcel2Line, RiScreenshotLine } from '@remixicon/vue'
+import { computed, ref, watch } from 'vue'
 import type { RequestItem } from '../../services/api'
 import { requestsStore } from '../../stores/requests'
+import { requestListFilterStore } from '../../stores/requestListFilters'
 import { useRequestFiltering } from '../../composables/useRequestFiltering'
 import { useRequestListSelectionWiring } from './composables/useRequestListSelectionWiring'
 import { useRequestListPaging } from './composables/useRequestListPaging'
@@ -226,10 +173,7 @@ import RequestListDeletionOverlay from './RequestListDeletionOverlay.vue'
 import RequestListNoteDialog from './RequestListNoteDialog.vue'
 import ColumnConfigModal from './config/ColumnConfigModal.vue'
 import TableOverviewModal from './TableOverviewModal.vue'
-import GPagination from '../ui/navigation/GPagination.vue'
-import GButton from '../ui/basic/GButton.vue'
-import GDropdown from '../ui/feedback/GDropdown.vue'
-import GDropdownItem from '../ui/feedback/GDropdownItem.vue'
+import RequestListFooter from './RequestListFooter.vue'
 
 // Props
 interface Props {
@@ -261,9 +205,15 @@ const {
   filters,
   sortConfig,
   sortedAndFilteredRequests,
+  remoteFilter,
   handleSort,
   resetFilters
-} = useRequestFiltering(requestsData)
+} = useRequestFiltering(requestsData, {
+  initialFilters: requestListFilterStore.takeInitial(),
+  getItemRevision: item => requestsStore.revisions.value[String(item.id)] || 0
+})
+
+watch(filters, value => requestListFilterStore.remember(value), { deep: true })
 
 // 分页与过滤更新
 const {

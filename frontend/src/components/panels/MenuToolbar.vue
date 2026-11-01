@@ -60,9 +60,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { computed } from 'vue'
 import {
   RiArrowLeftRightLine,
+  RiFocus3Line,
   RiRefreshLine,
   RiSettings3Line,
   RiQuestionLine,
@@ -71,6 +72,7 @@ import {
   RiArrowUpSLine,
   RiArrowDownSLine
 } from '@remixicon/vue'
+import { navigationStore } from '@/stores/navigation'
 
 interface Props {
   statusVisible?: boolean
@@ -89,7 +91,7 @@ interface MenuItem {
 }
 
 // 当前选中菜单
-const currentMenu = ref('proxy')
+const currentMenu = navigationStore.currentMenu
 
 // 主要功能菜单
 const mainMenus = computed<MenuItem[]>(() => [
@@ -97,6 +99,11 @@ const mainMenus = computed<MenuItem[]>(() => [
     name: 'proxy', 
     title: '代理',
     icon: 'RiArrowLeftRightLine'
+  },
+  {
+    name: 'target',
+    title: '目标',
+    icon: 'RiFocus3Line'
   },
   { 
     name: 'repeater', 
@@ -120,6 +127,7 @@ const toolMenus = computed<MenuItem[]>(() => [
 // 图标组件映射
 const iconComponents = {
   'RiArrowLeftRightLine': RiArrowLeftRightLine,
+  'RiFocus3Line': RiFocus3Line,
   'RiRefreshLine': RiRefreshLine,
   'RiSettings3Line': RiSettings3Line,
   'RiQuestionLine': RiQuestionLine,
@@ -141,9 +149,8 @@ const emit = defineEmits<{
 // 菜单选择方法
 const selectMenu = (menuName: string) => {
   if (currentMenu.value === menuName) return
-  
-  console.log('选择菜单:', menuName)
-  currentMenu.value = menuName
+
+  navigationStore.openModule(menuName)
   emit('menu-change', menuName)
 }
 

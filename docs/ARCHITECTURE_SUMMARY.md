@@ -15,6 +15,9 @@ Tauri v2 Rust（frontend/src-tauri）
   ├─ proxy/          hudsucker MITM、CA authority、捕获 handler
   ├─ intercept/      内存队列、规则匹配、队列视图
   ├─ replay/         reqwest 重放与历史
+  ├─ filter/         按候选 ID 的高级搜索、Scope 与脚本过滤编排
+  ├─ filter_script/  Go 编译缓存、分批 JSON Lines runner、脚本库
+  ├─ scope/          目标域模型、原子存储、匹配与有界 DNS 缓存
   ├─ cert/           根 CA 加载/生成、证书信息、平台安装
   ├─ db/             schema、单写线程、查询、旧库导入
   ├─ events.rs       Tauri 事件名常量
@@ -57,7 +60,10 @@ components ──▶ composables ──▶ services / stores                │
 - SQLite（`rusqlite` bundled），WAL，单写线程 + 有界队列；读连接独立。
 - schema 集中在 `db/schema.rs`：`projects`、`sessions`、`requests`、`responses`、
   `replay_records`、`replay_sessions` 及索引；启动时仅补齐缺失列。
-- 列表 SQL 使用 `LEFT JOIN` 取最新响应，只查元数据，不读 body；详情才按 id 查 body。
+- 列表 SQL 使用 `LEFT JOIN` 取最新响应并派生 `has_response`，只查元数据，不读 body；
+  请求另持久化 nullable `has_body_params` 与 `listen_port`，旧监听端口保持 NULL。
+- 启动时按 200 条一批在事务内回填旧数据 `has_body_params IS NULL`；识别失败保留 unknown，
+  不误写为 false。只有详情、正文搜索或 Go 脚本过滤才按 id 批量读取 body。
 - 首次启动若目标 DB 不存在，依次查找 `DINGDONG_LEGACY_DIR`、同级旧品牌目录
   `com.goditing.desktop`、当前目录/可执行文件祖先中的 `data/goditing.db`，找到后用
   `rusqlite::backup` 只读复制旧库，并迁移 `certs/`；源库只读。
@@ -78,6 +84,34 @@ components ──▶ composables ──▶ services / stores                │
   响应 body 为解压后的 Base64；记录写入 `replay_records`。
 - 前端重放器可从代理列表接收请求（发送时自动补全详情正文），历史来自本地与后端合并。
 
+### 5.1 高级过滤、Target Scope 与 Go 脚本
+
+- 高级过滤只覆盖当前已加载历史。`advancedMode` 由 Apply 时当前页签决定：`settings` 执行弹窗内
+  元数据、Scope 和高级搜索，`script` 只执行 Go，二者互斥；弹窗外快速搜索、方法、Host、状态码分组
+  始终保留并 AND。非当前模式草稿保留但不校验、不计 chips、不进入远程签名或 IPC。
+- 设置模式先同步执行元数据条件，再把候选 IDs 与远程配置传给 `filter_requests`；后端只返回匹配/
+  失败 IDs、警告、统计和 Scope revision，不把 body 引入列表 IPC。Go 全停是合法状态，不调用
+  `filter_requests`，公共快速条件候选直接通过。
+- 高级搜索字段内 OR、与其他条件 AND，Negative 对字段 OR 结果取反；只有正文搜索或 Go 启用时
+  才批量读取 body。前端按候选 ID、远程配置和 item revision 缓存结果，操作 ID 防止乱序回写；
+  新抓包/响应/备注/颜色变化标 dirty，失败或未评估 IDs 始终不冒充匹配，可显式 Retry。
+- Scope 保存在 `config/scope.json`，由独立「目标 → 目标域」页面显式保存，草稿载入文件不会
+  直接覆盖已保存配置。Exclude 优先；存在启用 Include 时必须命中至少一条，无启用 Include 时全部
+  out-of-scope。规则的 Prefix 是基础范围且始终生效（简单模式只看前缀；高级模式的前缀可留空），
+  高级字段为空表示该维度任意，非空时只在前缀范围内进一步收窄。高级 IP 规则仅在需要时解析目标
+  DNS，使用有界 TTL 正/负缓存和超时；不以客户端 `ip_address` 代替目标 IP。Scope 只影响历史
+  过滤和脚本 `InScope`，不影响抓包、拦截或重放。
+- Go 脚本实现 `func matches(item *HistoryItem) bool`。Rust 按源码、协议、Go 版本和平台哈希缓存
+  可执行文件，每批最多 100 条通过一个进程执行 JSON Lines；请求/响应 Body 以 Go `[]byte` 接收，
+  无响应时 ResponseBody 为 nil。进程不经过 shell，限制编译/运行时间、body/输出大小与并发，支持取消。
+- Go 是**受信任本地代码，不是沙箱**，拥有当前用户权限。脚本库保存在
+  `config/request-filter-scripts.json`，编译缓存位于 `config/filter-script-cache/`；外部依赖和
+  自动工具链下载被禁用，编译/运行失败采用 fail-closed 并返回可操作诊断。
+- 前端直接集成 CodeMirror 6，提供 Go 高亮、24 个 `HistoryItem` 字段补全和 `matches` snippet。
+  库内最多一条 `enabled`，`set_filter_script_enabled` 在同一锁内切换并原子保存；普通载入不自动启用，
+  库启停只选择草稿，底部 Apply 才改变过滤。新建、外部或未保存源码作为瞬态脚本 Apply 时清空库选择，
+  避免重启恢复另一份源码。
+
 ## 6. IPC 契约
 
 命令（Tauri `invoke`，Rust 侧 snake_case）：
@@ -88,9 +122,12 @@ components ──▶ composables ──▶ services / stores                │
 | 请求 | `get_requests`、`get_request`、`delete_request`、`delete_requests`、`clear_requests`、`get_request_count`、`update_request_metadata`、`get_statistics` |
 | 拦截 | `enable_intercept`、`disable_intercept`、`get_intercept_status`、`forward_intercepted_request`、`drop_intercepted_request`、`modify_intercepted_request`、`get_intercept_queue`、`get_intercept_rules`、`set_intercept_rules` |
 | 重放 | `replay_request`、`get_replay_history` |
-| 文件 | `open_file_dialog`、`save_file_dialog`（可选 `filters`）、`write_binary_file`（Base64 二进制写盘，≤64MB） |
+| 过滤 | `filter_requests`、`cancel_request_filter` |
+| 目标域 | `get_scope`、`save_scope`、`load_scope_file` |
+| 脚本库 | `get_filter_script_library`、`upsert_filter_script`、`set_filter_script_enabled`、`delete_filter_script`、`load_filter_script_file` |
+| 文件 | `open_file_dialog`、`save_file_dialog`（均可选 `filters`）、`write_binary_file`（Base64 二进制写盘，≤64MB） |
 | 证书 | `get_ca_certificate_info`、`install_ca_certificate` |
-| 系统 | `get_system_info`、`get_app_version`、`open_url` |
+| 系统 | `get_system_info`、`get_app_version`、`open_url`、`read_clipboard_text` |
 
 事件：
 
@@ -115,7 +152,7 @@ components ──▶ composables ──▶ services / stores                │
 - 启动：`DINGDONG_WEB_DEBUG=1 make dev`；`web_debug` 模块受
   `#[cfg(debug_assertions)]` 保护，release 不包含路由、监听器或 token 生成逻辑。
 - `POST http://127.0.0.1:1421/invoke` 接收 `{name,args}`，仅白名单调用上表中当前
-  `ipcApiService` 使用的 26 个命令，直接复用 command 函数和 DTO；未知命令拒绝。
+  `ipcApiService` 使用的 37 个命令，直接复用 command 函数和 DTO；未知命令拒绝。
 - `GET /events` 升级为 WebSocket。debug 模块用 `AppHandle::listen` 订阅五类现有事件，
   经有界 broadcast 扇出到每个浏览器连接，原 Tauri `emit` 与桌面窗口不受影响。
 - 每次启动生成 256 位随机 token，写入 gitignore 的

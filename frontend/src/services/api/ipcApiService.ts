@@ -1,5 +1,14 @@
 import { createCommunicationAdapter } from './adapterFactory'
-import type { FileFilter, InterceptRule, ProxyListenerConfig, RequestItem } from './apiTypes'
+import type {
+  FileFilter,
+  FilterResult,
+  FilterScript,
+  InterceptRule,
+  ProxyListenerConfig,
+  RequestFilterOperationConfig,
+  RequestItem,
+  ScopeConfig
+} from './apiTypes'
 import { logger } from '../../utils/logger'
 
 export class IPCApiService {
@@ -112,6 +121,62 @@ export class IPCApiService {
 
   async clearRequests(): Promise<any> {
     return this.clearAllRequests()
+  }
+
+  async filterRequests(
+    operationId: string,
+    ids: string[],
+    config: RequestFilterOperationConfig
+  ): Promise<FilterResult> {
+    return this.call('requests.filter', () => this.adapter.filterRequests(operationId, ids, config))
+  }
+
+  async cancelRequestFilter(operationId: string): Promise<void> {
+    return this.call('requests.filter.cancel', () => this.adapter.cancelRequestFilter(operationId))
+  }
+
+  async getScope(): Promise<ScopeConfig> {
+    return this.call('scope.get', () => this.adapter.getScope())
+  }
+
+  async saveScope(config: ScopeConfig): Promise<ScopeConfig> {
+    return this.call('scope.save', () => this.adapter.saveScope(config))
+  }
+
+  async loadScopeFile(path: string): Promise<ScopeConfig> {
+    return this.call('scope.load', () => this.adapter.loadScopeFile(path))
+  }
+
+  async getFilterScriptLibrary(): Promise<FilterScript[]> {
+    return this.call('filterScript.library', () => this.adapter.getFilterScriptLibrary())
+  }
+
+  async upsertFilterScript(script: FilterScript): Promise<FilterScript> {
+    return this.call('filterScript.upsert', () => this.adapter.upsertFilterScript(script))
+  }
+
+  async setFilterScriptEnabled(id: string, enabled: boolean): Promise<FilterScript[]> {
+    return this.call('filterScript.setEnabled', () => this.adapter.setFilterScriptEnabled(id, enabled))
+  }
+
+  async deleteFilterScript(id: string): Promise<boolean> {
+    return this.call('filterScript.delete', () => this.adapter.deleteFilterScript(id))
+  }
+
+  async loadFilterScriptFile(path: string): Promise<FilterScript> {
+    return this.call('filterScript.load', () => this.adapter.loadFilterScriptFile(path))
+  }
+
+  async readClipboardText(): Promise<string> {
+    return this.call('system.readClipboardText', () => this.adapter.readClipboardText())
+  }
+
+  async openFileDialog(filters?: FileFilter[]): Promise<string> {
+    return this.call('system.openFileDialog', async () => {
+      if (!this.adapter.openFile) throw new Error('适配器不支持选择文件')
+      const paths = await this.adapter.openFile({ filters })
+      return paths[0] || ''
+    })
   }
 
   async updateRequestMetadata(requestId: string, metadata: { note?: string; color?: string }): Promise<any> {

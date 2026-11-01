@@ -58,6 +58,11 @@
             <ProxyModule @send-to-repeater="handleSendToRepeater" />
           </template>
 
+          <!-- 目标功能卡片 -->
+          <template #target>
+            <TargetModule />
+          </template>
+
           <!-- 重放功能卡片 -->
           <template #repeater>
             <RepeaterModule :received-requests="repeaterRequests" />
@@ -85,13 +90,15 @@ import CommonToolbar from '@/components/panels/CommonToolbar.vue'
 import MenuToolbar from '@/components/panels/MenuToolbar.vue'
 import CollapsibleSidebar from './CollapsibleSidebar.vue'
 import ProxyModule from '@/components/modules/ProxyModule.vue'
+import TargetModule from '@/components/modules/TargetModule.vue'
 import RepeaterModule from '@/components/modules/RepeaterModule.vue'
 import SettingsModule from '@/components/modules/SettingsModule.vue'
 import type { RequestItem } from '@/services/api'
 import { apiService } from '@/services/api'
+import { navigationStore } from '@/stores/navigation'
 
 // 当前选中的菜单
-const currentMenu = ref('proxy')
+const currentMenu = navigationStore.currentMenu
 
 // 代理列表发送到重放器的请求
 const repeaterRequests = ref<RequestItem[]>([])
@@ -129,17 +136,18 @@ const statusCollapsed = ref(false)
 // 菜单卡片配置
 const menuCards = computed(() => [
   { name: 'proxy', title: '代理', icon: 'fas fa-exchange-alt' },
+  { name: 'target', title: '目标' },
   { name: 'repeater', title: '重放', icon: 'fas fa-redo' },
   { name: 'settings', title: '设置', icon: 'fas fa-cog' }
 ])
 
 // 事件处理
 const handleMenuChange = (menuName: string) => {
-  console.log('菜单切换:', menuName)
-  currentMenu.value = menuName
+  navigationStore.openModule(menuName)
 }
 
 const handleCardChange = (cardName: string, oldCard: string) => {
+  navigationStore.openModule(cardName)
   console.log(`卡片切换: ${oldCard} -> ${cardName}`)
 }
 

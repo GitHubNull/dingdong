@@ -1,6 +1,7 @@
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use serde::Deserialize;
 use tauri::AppHandle;
+use tauri_plugin_clipboard_manager::ClipboardExt;
 use tauri_plugin_dialog::{DialogExt, FileDialogBuilder};
 use tauri_plugin_opener::OpenerExt;
 use tokio::sync::oneshot;
@@ -47,16 +48,26 @@ pub fn open_url(app: AppHandle, url: String) -> AppResult<()> {
 }
 
 #[tauri::command]
-pub async fn open_file_dialog(app: AppHandle) -> AppResult<String> {
+pub fn read_clipboard_text(app: AppHandle) -> AppResult<String> {
+    app.clipboard()
+        .read_text()
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub async fn open_file_dialog(
+    app: AppHandle,
+    filters: Option<Vec<FileFilterInput>>,
+) -> AppResult<String> {
     let (sender, receiver) = oneshot::channel();
-    app.dialog()
-        .file()
-        .set_title("选择文件")
-        .add_filter("JSON 文件", &["json"])
-        .add_filter("所有文件", &["*"])
-        .pick_file(move |path| {
-            let _ = sender.send(path);
-        });
+    let dialog = apply_file_filters(
+        app.dialog().file().set_title("选择文件"),
+        filters,
+        &[("JSON 文件", &["json"]), ("所有文件", &["*"])],
+    );
+    dialog.pick_file(move |path| {
+        let _ = sender.send(path);
+    });
     let path = receiver.await.map_err(|error| error.to_string())?;
     Ok(path
         .and_then(|value| value.into_path().ok())
@@ -88,6 +99,18 @@ fn build_save_dialog<R: tauri::Runtime>(
     filters: Option<Vec<FileFilterInput>>,
 ) -> FileDialogBuilder<R> {
     let dialog = dialog.set_title("保存文件").set_file_name(default_filename);
+    apply_file_filters(
+        dialog,
+        filters,
+        &[("JSON 文件", &["json"]), ("文本文件", &["txt"])],
+    )
+}
+
+fn apply_file_filters<R: tauri::Runtime>(
+    dialog: FileDialogBuilder<R>,
+    filters: Option<Vec<FileFilterInput>>,
+    fallback: &[(&str, &[&str])],
+) -> FileDialogBuilder<R> {
     match filters {
         Some(filters) if !filters.is_empty() => {
             filters.into_iter().fold(dialog, |dialog, filter| {
@@ -95,9 +118,9 @@ fn build_save_dialog<R: tauri::Runtime>(
                 dialog.add_filter(filter.name, &extensions)
             })
         }
-        _ => dialog
-            .add_filter("JSON 文件", &["json"])
-            .add_filter("文本文件", &["txt"]),
+        _ => fallback.iter().fold(dialog, |dialog, (name, extensions)| {
+            dialog.add_filter(*name, extensions)
+        }),
     }
 }
 

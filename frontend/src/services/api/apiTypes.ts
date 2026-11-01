@@ -12,6 +12,8 @@ export interface RequestItem {
   responseLength: number
   contentType: string
   hasParams: boolean
+  hasBodyParams: boolean
+  hasResponse: boolean
   isModified: boolean
   isTLS: boolean
   fileExtension?: string
@@ -117,4 +119,70 @@ export interface Statistics {
   avgResponseTime: number
   totalBytes: number
   memoryUsage: string | number
+}
+
+export interface ScopeRule {
+  id: string
+  enabled: boolean
+  prefix: string
+  includeSubdomains: boolean
+  protocol: string
+  hostOrIpRange: string
+  port: string
+  file: string
+}
+
+export interface ScopeConfig {
+  version: number
+  advancedControl: boolean
+  includes: ScopeRule[]
+  excludes: ScopeRule[]
+}
+
+export interface AdvancedSearchFields {
+  url: boolean
+  requestHeaders: boolean
+  responseHeaders: boolean
+  requestBody: boolean
+  responseBody: boolean
+  note: boolean
+}
+
+export interface AdvancedSearchConfig {
+  term: string
+  regex: boolean
+  caseSensitive: boolean
+  wholeWord: boolean
+  negative: boolean
+  fields: AdvancedSearchFields
+}
+
+export interface RequestFilterOperationConfig {
+  advancedSearch: AdvancedSearchConfig
+  inScopeOnly: boolean
+  script: { enabled: boolean; source: string }
+}
+
+export interface FilterStats {
+  total: number
+  matched: number
+  failed: number
+  durationMs: number
+}
+
+export interface FilterResult {
+  operationId: string
+  matchedIds: string[]
+  failedIds: string[]
+  warnings: string[]
+  scopeRevision: number
+  stats: FilterStats
+}
+
+export interface FilterScript {
+  id: string
+  name: string
+  source: string
+  updatedAt: string
+  enabled: boolean
 }

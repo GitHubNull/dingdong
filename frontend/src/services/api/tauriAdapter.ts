@@ -1,6 +1,15 @@
 import type { CommunicationAdapter } from './communicationAdapter'
-import type { FileFilter, ProxyListenerConfig, RequestItem } from './apiTypes'
+import type {
+  FileFilter,
+  FilterResult,
+  FilterScript,
+  ProxyListenerConfig,
+  RequestFilterOperationConfig,
+  RequestItem,
+  ScopeConfig
+} from './apiTypes'
 import { tauriApi } from './tauriApi'
+import { filterTauriApi } from './filterTauriApi'
 import { logger } from '../../utils/logger'
 
 /**
@@ -64,6 +73,54 @@ export class TauriAdapter implements CommunicationAdapter {
 
   async clearRequests(): Promise<any> {
     return tauriApi.clearAllRequests()
+  }
+
+  async filterRequests(
+    operationId: string,
+    ids: string[],
+    config: RequestFilterOperationConfig
+  ): Promise<FilterResult> {
+    return filterTauriApi.filterRequests(operationId, ids, config)
+  }
+
+  async cancelRequestFilter(operationId: string): Promise<void> {
+    return filterTauriApi.cancelRequestFilter(operationId)
+  }
+
+  async getScope(): Promise<ScopeConfig> {
+    return filterTauriApi.getScope()
+  }
+
+  async saveScope(config: ScopeConfig): Promise<ScopeConfig> {
+    return filterTauriApi.saveScope(config)
+  }
+
+  async loadScopeFile(path: string): Promise<ScopeConfig> {
+    return filterTauriApi.loadScopeFile(path)
+  }
+
+  async getFilterScriptLibrary(): Promise<FilterScript[]> {
+    return filterTauriApi.getFilterScriptLibrary()
+  }
+
+  async upsertFilterScript(script: FilterScript): Promise<FilterScript> {
+    return filterTauriApi.upsertFilterScript(script)
+  }
+
+  async setFilterScriptEnabled(id: string, enabled: boolean): Promise<FilterScript[]> {
+    return filterTauriApi.setFilterScriptEnabled(id, enabled)
+  }
+
+  async deleteFilterScript(id: string): Promise<boolean> {
+    return filterTauriApi.deleteFilterScript(id)
+  }
+
+  async loadFilterScriptFile(path: string): Promise<FilterScript> {
+    return filterTauriApi.loadFilterScriptFile(path)
+  }
+
+  async readClipboardText(): Promise<string> {
+    return filterTauriApi.readClipboardText()
   }
 
   async enableIntercept(): Promise<any> {
@@ -249,8 +306,8 @@ export class TauriAdapter implements CommunicationAdapter {
     return tauriApi.getAppVersion()
   }
 
-  async openFile(_options?: any): Promise<string[]> {
-    return tauriApi.openFileDialog()
+  async openFile(options?: { filters?: FileFilter[] }): Promise<string[]> {
+    return tauriApi.openFileDialog(options?.filters)
   }
 
   async saveFile(data: string, options?: any): Promise<string> {

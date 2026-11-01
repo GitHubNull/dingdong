@@ -21,9 +21,11 @@ pub struct RequestInsert {
     pub content_type: Option<String>,
     pub timestamp: String,
     pub port: i64,
+    pub listen_port: Option<i64>,
     pub ip_address: Option<String>,
     pub is_tls: bool,
     pub has_params: bool,
+    pub has_body_params: bool,
     pub is_modified: bool,
     pub file_extension: Option<String>,
     pub user_agent: Option<String>,
@@ -209,14 +211,15 @@ fn insert_request(
         .execute(
             "INSERT INTO requests (
                 project_id, sequence_number, method, url, host, path, query, headers, body, content_type,
-                note, color, display_index, port, ip_address, is_tls, has_params, is_modified,
-                file_extension, page_title, user_agent, referrer, start_time, end_time, data_sequence,
-                status_code, date_time, response_length, timestamp, created_at, updated_at
+                note, color, display_index, port, ip_address, is_tls, has_params, has_body_params,
+                listen_port, is_modified, file_extension, page_title, user_agent, referrer, start_time,
+                end_time, data_sequence, status_code, date_time, response_length, timestamp, created_at,
+                updated_at
              ) VALUES (
                 ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10,
                 ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18,
-                ?19, ?20, ?21, ?22, ?23, ?24, ?25,
-                0, ?26, 0, ?27, ?27, ?27
+                ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26,
+                ?27, 0, ?28, 0, ?28, ?28, ?28
              )",
             params![
                 data.project_id,
@@ -236,6 +239,8 @@ fn insert_request(
                 data.ip_address.as_deref(),
                 data.is_tls,
                 data.has_params,
+                data.has_body_params,
+                data.listen_port,
                 data.is_modified,
                 data.file_extension.as_deref(),
                 data.page_title.as_deref(),
@@ -244,7 +249,6 @@ fn insert_request(
                 data.start_time.as_deref(),
                 data.end_time.as_deref(),
                 sequence,
-                timestamp.as_str(),
                 timestamp.as_str(),
             ],
         )

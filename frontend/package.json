@@ -1,6 +1,6 @@
 {
   "name": "dingdong-frontend",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "type": "module",
   "description": "HTTP(S)+WebSocket proxy capture and replay security testing tool frontend",
   "scripts": {
@@ -15,11 +15,15 @@
     "tauri": "tauri"
   },
   "dependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/lang-go": "^6.0.1",
+    "@codemirror/state": "^6.7.6",
     "@remixicon/vue": "^4.6.0",
     "@tauri-apps/api": "^2.12.2",
     "@tauri-apps/plugin-clipboard-manager": "^2.5.0",
     "@types/pako": "^2.0.3",
     "@vueuse/core": "^13.4.0",
+    "codemirror": "^6.0.2",
     "html-to-image": "^1.11.13",
     "pako": "^2.1.0",
     "pinia": "^2.1.6",

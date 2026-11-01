@@ -24,6 +24,8 @@ SELECT
     COALESCE(r.date_time, r.timestamp),
     COALESCE(resp.size, r.response_length, 0),
     r.has_params,
+    COALESCE(r.has_body_params, 0),
+    r.listen_port,
     r.is_modified,
     r.is_tls,
     r.file_extension,
@@ -35,7 +37,8 @@ SELECT
     r.referrer,
     r.timestamp,
     r.created_at,
-    r.updated_at
+    r.updated_at,
+    resp.id IS NOT NULL
 FROM requests r
 LEFT JOIN responses resp ON resp.id = (
     SELECT id FROM responses WHERE request_id = r.id ORDER BY id DESC LIMIT 1
@@ -64,9 +67,9 @@ pub fn list_requests(
 }
 
 fn map_row(row: &Row<'_>) -> rusqlite::Result<RequestDto> {
-    let timestamp = get_string(row, 27);
-    let created_at = get_string(row, 28);
-    let updated_at = get_string(row, 29);
+    let timestamp = get_string(row, 29);
+    let created_at = get_string(row, 30);
+    let updated_at = get_string(row, 31);
     let sequence_number = get_i64(row, 2);
     let data_sequence = get_i64(row, 12);
 
@@ -90,19 +93,22 @@ fn map_row(row: &Row<'_>) -> rusqlite::Result<RequestDto> {
             data_sequence
         },
         port: get_i64(row, 13),
+        listen_port: row.get::<_, Option<i64>>(19).ok().flatten(),
         status_code: get_i64(row, 14),
         date_time: fallback(get_string(row, 15), &timestamp),
         response_length: get_i64(row, 16),
+        has_response: get_bool(row, 32),
         has_params: get_bool(row, 17),
-        is_modified: get_bool(row, 18),
-        is_tls: get_bool(row, 19),
-        file_extension: get_opt_string(row, 20),
-        user_agent: get_opt_string(row, 21),
-        ip_address: get_opt_string(row, 22),
-        start_time: get_opt_string(row, 23),
-        end_time: get_opt_string(row, 24),
-        page_title: get_opt_string(row, 25),
-        referrer: get_opt_string(row, 26),
+        has_body_params: get_bool(row, 18),
+        is_modified: get_bool(row, 20),
+        is_tls: get_bool(row, 21),
+        file_extension: get_opt_string(row, 22),
+        user_agent: get_opt_string(row, 23),
+        ip_address: get_opt_string(row, 24),
+        start_time: get_opt_string(row, 25),
+        end_time: get_opt_string(row, 26),
+        page_title: get_opt_string(row, 27),
+        referrer: get_opt_string(row, 28),
         timestamp: fallback(timestamp.clone(), &created_at),
         created_at: fallback(created_at, &updated_at),
         updated_at,
@@ -114,5 +120,70 @@ fn fallback(value: String, fallback: &str) -> String {
         fallback.to_string()
     } else {
         value
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn test_connection() -> Connection {
+        let connection = Connection::open_in_memory().unwrap();
+        crate::db::schema::initialize(&connection).unwrap();
+        connection
+    }
+
+    #[test]
+    fn maps_body_metadata_listen_port_and_response_presence() {
+        let connection = test_connection();
+        connection
+            .execute(
+                "INSERT INTO requests (
+                    project_id, method, url, host, path, body, timestamp,
+                    has_body_params, listen_port, status_code
+                 ) VALUES (
+                    1, 'POST', 'http://example.com/', 'example.com', '/', 'secret',
+                    '2026-10-25T12:00:00.000Z', 1, 8899, 200
+                 )",
+                [],
+            )
+            .unwrap();
+        let request_id = connection.last_insert_rowid();
+
+        let list = list_requests(&connection, 100, 0).unwrap();
+        assert_eq!(list.len(), 1);
+        assert!(list[0].has_body_params);
+        assert_eq!(list[0].listen_port, Some(8899));
+        assert!(!list[0].has_response);
+        assert!(list[0].body.is_empty());
+
+        for (status, size) in [(200, 10), (201, 20)] {
+            connection
+                .execute(
+                    "INSERT INTO responses (request_id, status_code, status, body, size, timestamp)
+                     VALUES (?, ?, 'OK', 'response', ?, '2026-10-25T12:00:01.000Z')",
+                    params![request_id, status, size],
+                )
+                .unwrap();
+        }
+        let list = list_requests(&connection, 100, 0).unwrap();
+        assert!(list[0].has_response);
+        assert_eq!(list[0].status_code, 201);
+        assert_eq!(list[0].response_length, 20);
+        assert!(list[0].body.is_empty());
+
+        connection
+            .execute(
+                "INSERT INTO requests (project_id, method, url, host, path, timestamp)
+                 VALUES (1, 'GET', 'http://legacy.example/', 'legacy.example', '/', '2026-10-25T11:00:00.000Z')",
+                [],
+            )
+            .unwrap();
+        let legacy_id = connection.last_insert_rowid();
+        let list = list_requests(&connection, 100, 0).unwrap();
+        let legacy = list.iter().find(|request| request.id == legacy_id).unwrap();
+        assert!(!legacy.has_body_params);
+        assert_eq!(legacy.listen_port, None);
+        assert!(!legacy.has_response);
     }
 }

@@ -296,6 +296,8 @@ mod tests {
             ip_address: None,
             is_tls: false,
             has_params: false,
+            has_body_params: false,
+            listen_port: None,
             is_modified: false,
             file_extension: None,
             user_agent: None,

@@ -36,6 +36,9 @@
 | `frontend/src-tauri/src/proxy/` | hudsucker MITM、CA authority、捕获 handler、跳过规则 |
 | `frontend/src-tauri/src/intercept/` | 内存队列、规则匹配、拦截 DTO |
 | `frontend/src-tauri/src/replay/` | 重放执行与历史 |
+| `frontend/src-tauri/src/filter/` | 候选 ID 高级搜索、Scope 与 Go 过滤编排 |
+| `frontend/src-tauri/src/filter_script/` | Go 编译缓存、分批执行与脚本库 |
+| `frontend/src-tauri/src/scope/` | 目标域模型、存储、匹配与 DNS 缓存 |
 | `frontend/src-tauri/src/db/` | schema、单写线程、查询、时间归一化、旧库导入 |
 | `frontend/src-tauri/src/cert/` | CA 加载/生成、信息、Linux/macOS/Windows 安装 |
 | `frontend/src/services/api/` | 通信层：Tauri/开发 Web adapter、`ipcApiService`、类型与映射 |
@@ -92,6 +95,8 @@ cd frontend/src-tauri && cargo test
 | SQLite | Tauri `app_data_dir()/data/dingdong.db`（Linux 默认 `~/.local/share/com.dingdong.desktop/data/`） |
 | 根 CA | `app_data_dir()/certs/ca.crt`、`ca.key` |
 | 监听配置 | `app_data_dir()/config/proxy.json`（多条 `{host,port}`，桌面端与浏览器调试桥共享） |
+| 目标域 | `app_data_dir()/config/scope.json`（只影响历史过滤与脚本 `InScope`） |
+| 脚本库/缓存 | `app_data_dir()/config/request-filter-scripts.json`、`filter-script-cache/` |
 | 日志 | stderr（开发时可在终端查看） |
 
 环境变量：`DINGDONG_DATA_DIR` 覆盖数据目录；`DINGDONG_LEGACY_DIR` 指定旧库导入来源；
@@ -119,6 +124,13 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 ```
 
 - 列表与事件**不携带 body**；详情按需 `get_request`，响应先按 `Content-Encoding` 解压再 Base64。
+- 高级过滤的「过滤设置 / Go 脚本」按 Apply 时当前页签互斥生效；弹窗外快速搜索、方法、Host、
+  状态码分组在两种模式下都继续 AND。设置模式由前端执行元数据条件，再经 `filter_requests` 对
+  当前已加载候选 IDs 异步执行正文搜索和 Scope；Go 模式只执行当前脚本，全停时零 IPC 直接通过。
+  后端只返回匹配/失败 IDs，只有正文搜索或 Go 启用时才批量读 body。
+- Scope 由「目标 → 目标域」显式保存，exclude 优先，只影响历史过滤和脚本 `InScope`；
+  Go 是受信任本地脚本而非沙箱，按源码哈希缓存并分批执行，不引入 Go 应用后端。编辑器使用
+  CodeMirror 6，脚本库最多一条 enabled、允许全停；瞬态/未保存脚本 Apply 时清空库启用选择。
 - 事件：`request:captured`、`response:captured`、`proxy:statusChanged`
   （`{running, port, listeners:[{host,port,running}]}`）、`intercept:statusChanged`、
   `intercept:queueUpdated`。
@@ -215,9 +227,12 @@ cd frontend && pnpm tauri build --bundles deb   # 涉及打包/后端改动时
 
 ## 10. 现状与已知缺口
 
-- Rust 测试 52 项：schema/导入、时间戳、列表不含 body、详情解压、CA 签发、代理 HTTP E2E、
-  多监听启动/绑定回滚/配置保存回滚、拦截队列、重放、二进制导出写盘。
-- 前端 vitest 37 项：监听配置校验与事件合并、长按手势、调试桥适配层、表格导出列/格式化/文件名、截图目标与 data URL 解码、报文截图滚动偏移。
+- Rust 测试 117 项：schema/导入、时间戳、列表不含 body、详情解压、CA 签发、代理 HTTP E2E、
+  多监听启动/绑定回滚/配置保存回滚、拦截队列、重放、二进制导出写盘、参数识别、Scope
+  匹配与 DNS 缓存、Go 脚本协议/执行/取消、脚本库唯一启停、按需正文搜索与异步过滤。
+- 前端 vitest 110 项：监听配置校验与事件合并、长按手势、调试桥适配层、表格导出列/格式化/文件名、
+  截图目标与 data URL 解码、报文截图滚动偏移、高级过滤互斥投影与谓词、Go 字段补全、
+  异步过滤候选收敛、目标域规则校验、过滤状态跨模块恢复。
 - 表格工具：页脚导出当前页 XLSX（全部或选中行）、当前页表格截图（另存/剪贴板）、
   头部「弹窗查看表格」（自带搜索过滤、列配置、序号列/多选开关、全屏切换与分页，页脚可导出
   本页全部或选中行并截图，点击行仅同步选中、需点关闭按钮退出）；

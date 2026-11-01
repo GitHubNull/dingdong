@@ -54,6 +54,7 @@ fn command_surface_is_explicit() {
     assert!(commands::is_supported("get_requests"));
     assert!(commands::is_supported("replay_request"));
     assert!(commands::is_supported("open_url"));
+    assert!(commands::is_supported("set_filter_script_enabled"));
     assert!(!commands::is_supported("save_file_dialog"));
     assert!(!commands::is_supported("arbitrary_rust_call"));
 }

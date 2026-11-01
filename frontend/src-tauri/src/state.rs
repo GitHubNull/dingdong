@@ -5,9 +5,12 @@ use tauri::{AppHandle, Manager};
 use crate::cert::CertManager;
 use crate::db::{Db, StorageLayout};
 use crate::events;
+use crate::filter::FilterService;
+use crate::filter_script::{GoScriptRunner, ScriptLibraryStore};
 use crate::intercept::InterceptState;
 use crate::proxy::{ProxyConfigStore, ProxyManager};
 use crate::replay::ReplayService;
+use crate::scope::{ScopeEvaluator, ScopeStore};
 
 pub struct AppState {
     pub db: Db,
@@ -15,6 +18,9 @@ pub struct AppState {
     pub proxy: ProxyManager,
     pub intercept: Arc<InterceptState>,
     pub replay: Arc<ReplayService>,
+    pub scope: Arc<ScopeStore>,
+    pub filter: Arc<FilterService>,
+    pub scripts: Arc<ScriptLibraryStore>,
 }
 
 impl AppState {
@@ -37,6 +43,18 @@ impl AppState {
             Arc::new(ProxyConfigStore::load(layout.config_dir.join("proxy.json"))),
         );
         let replay = Arc::new(ReplayService::new(db.clone()));
+        let scope = Arc::new(ScopeStore::load(layout.config_dir.join("scope.json")));
+        let scope_evaluator = Arc::new(ScopeEvaluator::new());
+        let go_runner = Arc::new(GoScriptRunner::new(
+            layout.config_dir.join("filter-script-cache"),
+        ));
+        let filter = Arc::new(FilterService::new(
+            db.clone(),
+            Arc::clone(&scope),
+            Arc::clone(&scope_evaluator),
+            go_runner,
+        ));
+        let scripts = Arc::new(ScriptLibraryStore::new(&layout.config_dir)?);
 
         Ok(Self {
             db,
@@ -44,6 +62,9 @@ impl AppState {
             proxy,
             intercept,
             replay,
+            scope,
+            filter,
+            scripts,
         })
     }
 }

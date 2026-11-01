@@ -177,8 +177,10 @@ class TauriApiService {
     return mapReplayHistory(history)
   }
 
-  async openFileDialog(): Promise<string[]> {
-    const result = await invoke<string>('open_file_dialog')
+  async openFileDialog(filters?: FileFilter[]): Promise<string[]> {
+    const result = await invoke<string>('open_file_dialog', {
+      filters: filters ?? null
+    })
     return result ? [result] : []
   }
 

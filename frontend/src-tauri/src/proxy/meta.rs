@@ -218,10 +218,13 @@ pub fn request_dto(data: &RequestInsert, id: i64, sequence: i64) -> RequestDto {
         color: data.color.clone(),
         data_sequence: sequence,
         port: data.port,
+        listen_port: data.listen_port,
         status_code: 0,
         date_time: timestamp.clone(),
         response_length: 0,
+        has_response: false,
         has_params: data.has_params,
+        has_body_params: data.has_body_params,
         is_modified: data.is_modified,
         is_tls: data.is_tls,
         file_extension: data.file_extension.clone(),
@@ -335,5 +338,42 @@ mod tests {
         assert_eq!(body, b"new");
         assert_eq!(parts.headers.get("content-type").unwrap(), "text/plain");
         assert!(parts.headers.get(header::CONTENT_LENGTH).is_none());
+    }
+
+    #[test]
+    fn capture_dto_contains_request_metadata_without_response() {
+        let data = RequestInsert {
+            project_id: 1,
+            method: "POST".to_string(),
+            url: "http://example.com/".to_string(),
+            host: "example.com".to_string(),
+            path: "/".to_string(),
+            query: None,
+            headers: HashMap::new(),
+            body: b"a=1".to_vec(),
+            content_type: Some("application/x-www-form-urlencoded".to_string()),
+            timestamp: "2026-10-25T12:00:00.000Z".to_string(),
+            port: 80,
+            listen_port: Some(8899),
+            ip_address: None,
+            is_tls: false,
+            has_params: false,
+            has_body_params: true,
+            is_modified: true,
+            file_extension: None,
+            user_agent: None,
+            referrer: None,
+            start_time: None,
+            end_time: None,
+            page_title: None,
+            note: None,
+            color: None,
+        };
+
+        let dto = request_dto(&data, 7, 3);
+        assert!(dto.has_body_params);
+        assert_eq!(dto.listen_port, Some(8899));
+        assert!(!dto.has_response);
+        assert!(dto.body.is_empty());
     }
 }

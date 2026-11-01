@@ -1,4 +1,12 @@
-import type { FileFilter, ProxyListenerConfig, RequestItem } from './apiTypes'
+import type {
+  FileFilter,
+  FilterResult,
+  FilterScript,
+  ProxyListenerConfig,
+  RequestFilterOperationConfig,
+  RequestItem,
+  ScopeConfig
+} from './apiTypes'
 
 /**
  * 通信适配器接口 - 统一不同环境下的通信方式
@@ -27,6 +35,18 @@ export interface CommunicationAdapter {
   getRequest(id: string): Promise<any>
   deleteRequests(ids: string[]): Promise<any>
   clearRequests(): Promise<any>
+  filterRequests(operationId: string, ids: string[], config: RequestFilterOperationConfig): Promise<FilterResult>
+  cancelRequestFilter(operationId: string): Promise<any>
+
+  getScope(): Promise<ScopeConfig>
+  saveScope(config: ScopeConfig): Promise<ScopeConfig>
+  loadScopeFile(path: string): Promise<ScopeConfig>
+  getFilterScriptLibrary(): Promise<FilterScript[]>
+  upsertFilterScript(script: FilterScript): Promise<FilterScript>
+  setFilterScriptEnabled(id: string, enabled: boolean): Promise<FilterScript[]>
+  deleteFilterScript(id: string): Promise<boolean>
+  loadFilterScriptFile(path: string): Promise<FilterScript>
+  readClipboardText(): Promise<string>
   
   // 拦截控制
   enableIntercept(): Promise<any>
@@ -74,7 +94,7 @@ export interface CommunicationAdapter {
   getAppVersion?(): Promise<string>
   
   // 文件操作（仅Electron）
-  openFile?(options?: any): Promise<string[]>
+  openFile?(options?: { filters?: FileFilter[] }): Promise<string[]>
   saveFile?(data: string, options?: any): Promise<string>
   exportFile?(data: any, format: string): Promise<string>
 

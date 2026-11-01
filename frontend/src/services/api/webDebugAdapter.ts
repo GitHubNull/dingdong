@@ -1,5 +1,14 @@
 import type { CommunicationAdapter } from './communicationAdapter'
-import type { FileFilter, ProxyListenerConfig, RequestItem } from './apiTypes'
+import type {
+  FileFilter,
+  FilterResult,
+  FilterScript,
+  ProxyListenerConfig,
+  RequestFilterOperationConfig,
+  RequestItem,
+  ScopeConfig
+} from './apiTypes'
+import { mapFilterResult } from './filterResultMapper'
 import { convertToRequestItem } from './requestItemMapper'
 import { createReplayRequestData, mapReplayHistory } from './replayMapper'
 import { WebDebugTransport } from './webDebugTransport'
@@ -82,6 +91,66 @@ export class WebDebugAdapter implements CommunicationAdapter {
 
   clearRequests(): Promise<any> {
     return this.transport.invoke('clear_requests')
+  }
+
+  async filterRequests(
+    operationId: string,
+    ids: string[],
+    config: RequestFilterOperationConfig
+  ): Promise<FilterResult> {
+    const result = await this.transport.invoke('filter_requests', {
+      operation_id: operationId,
+      ids: ids.map(Number).filter(Number.isFinite),
+      config
+    })
+    return mapFilterResult(result)
+  }
+
+  cancelRequestFilter(operationId: string): Promise<void> {
+    return this.transport.invoke('cancel_request_filter', { operation_id: operationId })
+  }
+
+  getScope(): Promise<ScopeConfig> {
+    return this.transport.invoke('get_scope')
+  }
+
+  saveScope(config: ScopeConfig): Promise<ScopeConfig> {
+    return this.transport.invoke('save_scope', { config })
+  }
+
+  loadScopeFile(path: string): Promise<ScopeConfig> {
+    return this.transport.invoke('load_scope_file', { path })
+  }
+
+  getFilterScriptLibrary(): Promise<FilterScript[]> {
+    return this.transport.invoke('get_filter_script_library')
+  }
+
+  upsertFilterScript(script: FilterScript): Promise<FilterScript> {
+    return this.transport.invoke('upsert_filter_script', { script })
+  }
+
+  setFilterScriptEnabled(id: string, enabled: boolean): Promise<FilterScript[]> {
+    return this.transport.invoke('set_filter_script_enabled', { id, enabled })
+  }
+
+  deleteFilterScript(id: string): Promise<boolean> {
+    return this.transport.invoke('delete_filter_script', { id })
+  }
+
+  loadFilterScriptFile(path: string): Promise<FilterScript> {
+    return this.transport.invoke('load_filter_script_file', { path })
+  }
+
+  readClipboardText(): Promise<string> {
+    return this.transport.invoke('read_clipboard_text')
+  }
+
+  async openFile(options?: { filters?: FileFilter[] }): Promise<string[]> {
+    const path = await this.transport.invoke<string>('open_file_dialog', {
+      filters: options?.filters ?? null
+    })
+    return path ? [path] : []
   }
 
   enableIntercept(): Promise<any> {

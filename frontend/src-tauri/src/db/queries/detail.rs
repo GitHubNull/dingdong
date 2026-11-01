@@ -11,8 +11,9 @@ const REQUEST_SQL: &str = r#"
 SELECT
     id, project_id, sequence_number, method, url, host, path, query, headers, body,
     content_type, note, color, data_sequence, port, status_code, date_time,
-    response_length, has_params, is_modified, is_tls, file_extension, user_agent,
-    ip_address, start_time, end_time, page_title, referrer, timestamp, created_at, updated_at
+    response_length, has_params, has_body_params, listen_port, is_modified, is_tls,
+    file_extension, user_agent, ip_address, start_time, end_time, page_title, referrer,
+    timestamp, created_at, updated_at
 FROM requests WHERE id = ?
 "#;
 
@@ -38,6 +39,7 @@ pub fn get_request(
 
     let mut request = map_request(row).map_err(|error| error.to_string())?;
     let response = load_response(connection, id)?;
+    request.has_response = response.is_some();
     if let Some(value) = &response {
         if request.status_code == 0 {
             request.status_code = value.status_code;
@@ -66,9 +68,9 @@ fn load_response(connection: &Connection, request_id: i64) -> Result<Option<Resp
 }
 
 fn map_request(row: &Row<'_>) -> rusqlite::Result<RequestDto> {
-    let timestamp = get_string(row, 28);
-    let created_at = get_string(row, 29);
-    let updated_at = get_string(row, 30);
+    let timestamp = get_string(row, 30);
+    let created_at = get_string(row, 31);
+    let updated_at = get_string(row, 32);
     let sequence_number = get_i64(row, 2);
     let data_sequence = get_i64(row, 13);
 
@@ -92,19 +94,22 @@ fn map_request(row: &Row<'_>) -> rusqlite::Result<RequestDto> {
             data_sequence
         },
         port: get_i64(row, 14),
+        listen_port: row.get::<_, Option<i64>>(20).ok().flatten(),
         status_code: get_i64(row, 15),
         date_time: fallback(get_string(row, 16), &timestamp),
         response_length: get_i64(row, 17),
+        has_response: false,
         has_params: get_bool(row, 18),
-        is_modified: get_bool(row, 19),
-        is_tls: get_bool(row, 20),
-        file_extension: get_opt_string(row, 21),
-        user_agent: get_opt_string(row, 22),
-        ip_address: get_opt_string(row, 23),
-        start_time: get_opt_string(row, 24),
-        end_time: get_opt_string(row, 25),
-        page_title: get_opt_string(row, 26),
-        referrer: get_opt_string(row, 27),
+        has_body_params: get_bool(row, 19),
+        is_modified: get_bool(row, 21),
+        is_tls: get_bool(row, 22),
+        file_extension: get_opt_string(row, 23),
+        user_agent: get_opt_string(row, 24),
+        ip_address: get_opt_string(row, 25),
+        start_time: get_opt_string(row, 26),
+        end_time: get_opt_string(row, 27),
+        page_title: get_opt_string(row, 28),
+        referrer: get_opt_string(row, 29),
         timestamp: fallback(timestamp.clone(), &created_at),
         created_at: fallback(created_at, &updated_at),
         updated_at,
@@ -161,11 +166,22 @@ mod tests {
         let connection = test_connection();
         connection
             .execute(
-                "INSERT INTO requests (project_id, method, url, host, path, timestamp) VALUES (1, 'GET', 'https://example.com/', 'example.com', '/', '2026-10-25T12:00:00.000Z')",
+                "INSERT INTO requests (
+                    project_id, method, url, host, path, timestamp, has_body_params, listen_port
+                 ) VALUES (
+                    1, 'GET', 'https://example.com/', 'example.com', '/',
+                    '2026-10-25T12:00:00.000Z', 1, 8899
+                 )",
                 [],
             )
             .unwrap();
         let request_id = connection.last_insert_rowid();
+        let without_response = get_request(&connection, request_id).unwrap().unwrap();
+        assert!(!without_response.request.has_response);
+        assert!(without_response.response.is_none());
+        assert!(without_response.request.has_body_params);
+        assert_eq!(without_response.request.listen_port, Some(8899));
+
         let mut encoder = GzEncoder::new(Vec::new(), Compression::default());
         encoder.write_all(b"hello from response").unwrap();
         let compressed = encoder.finish().unwrap();
@@ -181,5 +197,8 @@ mod tests {
         let decoded = STANDARD.decode(result.response.unwrap().body).unwrap();
         assert_eq!(decoded, b"hello from response");
         assert_eq!(result.request.status_code, 200);
+        assert!(result.request.has_response);
+        assert!(result.request.has_body_params);
+        assert_eq!(result.request.listen_port, Some(8899));
     }
 }

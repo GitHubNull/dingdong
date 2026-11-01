@@ -151,7 +151,7 @@
     </template>
 
     <template #cell-listenPort="{ record }">
-      <span v-if="record" class="text-sm text-gray-600">8888</span>
+      <span v-if="record" class="text-sm text-gray-600">{{ record.listenPort ?? '-' }}</span>
     </template>
 
     <template #cell-pageTitle="{ record }">

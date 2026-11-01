@@ -1052,7 +1052,7 @@ dependencies = [
 
 [[package]]
 name = "dingdong"
-version = "1.4.0"
+version = "1.5.0"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -1064,8 +1064,10 @@ dependencies = [
  "hudsucker",
  "hyper-rustls",
  "hyper-util",
+ "ipnet",
  "rand 0.8.8",
  "rcgen",
+ "regex",
  "reqwest 0.12.28",
  "rusqlite",
  "rustls",
@@ -1082,6 +1084,7 @@ dependencies = [
  "tokio",
  "tracing",
  "tracing-subscriber",
+ "url",
  "webpki-roots 0.26.11",
  "x509-parser",
  "zstd",

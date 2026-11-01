@@ -33,6 +33,18 @@ pub fn is_supported(name: &str) -> bool {
             | "install_ca_certificate"
             | "get_system_info"
             | "open_url"
+            | "open_file_dialog"
+            | "read_clipboard_text"
+            | "filter_requests"
+            | "cancel_request_filter"
+            | "get_scope"
+            | "save_scope"
+            | "load_scope_file"
+            | "get_filter_script_library"
+            | "upsert_filter_script"
+            | "set_filter_script_enabled"
+            | "delete_filter_script"
+            | "load_filter_script_file"
     )
 }
 
@@ -122,6 +134,47 @@ pub async fn dispatch(app: AppHandle, name: &str, args: Value) -> Result<Value, 
             commands::system::open_url(app.clone(), parse(&args, "url")?)?;
             Ok(Value::Null)
         }
+        "open_file_dialog" => serialize(
+            commands::system::open_file_dialog(app.clone(), optional(&args, "filters")?).await?,
+        ),
+        "read_clipboard_text" => serialize(commands::system::read_clipboard_text(app.clone())?),
+        "filter_requests" => serialize(
+            commands::filter::filter_requests(
+                state,
+                parse(&args, "operation_id")?,
+                parse(&args, "ids")?,
+                parse(&args, "config")?,
+            )
+            .await?,
+        ),
+        "cancel_request_filter" => {
+            commands::filter::cancel_request_filter(state, parse(&args, "operation_id")?)?;
+            Ok(Value::Null)
+        }
+        "get_scope" => serialize(commands::scope::get_scope(state)?),
+        "save_scope" => serialize(commands::scope::save_scope(state, parse(&args, "config")?)?),
+        "load_scope_file" => serialize(commands::scope::load_scope_file(parse(&args, "path")?)?),
+        "get_filter_script_library" => {
+            serialize(commands::filter_script::get_filter_script_library(state)?)
+        }
+        "upsert_filter_script" => serialize(commands::filter_script::upsert_filter_script(
+            state,
+            parse(&args, "script")?,
+        )?),
+        "set_filter_script_enabled" => {
+            serialize(commands::filter_script::set_filter_script_enabled(
+                state,
+                parse(&args, "id")?,
+                parse(&args, "enabled")?,
+            )?)
+        }
+        "delete_filter_script" => serialize(commands::filter_script::delete_filter_script(
+            state,
+            parse(&args, "id")?,
+        )?),
+        "load_filter_script_file" => serialize(commands::filter_script::load_filter_script_file(
+            parse(&args, "path")?,
+        )?),
         _ => Err(format!("unsupported web debug command: {name}")),
     }
 }

@@ -11,6 +11,11 @@
 - HTTP/HTTPS MITM 抓包，复用应用自有根 CA 动态签发站点证书
 - 实时请求/响应列表、请求/响应详情（原始/美化/十六进制/渲染视图）
 - 分页、URL/方法/主机/状态过滤、列配置、备注与颜色标记
+- 高级过滤弹窗：响应/参数/MIME/状态范围/扩展名/备注/颜色/监听端口，以及正则、正反向正文搜索；
+  「过滤设置」与「Go 脚本」按当前页签互斥生效
+- 独立「目标 → 目标域」页面：Include/Exclude、子域、高级协议/主机或 IP 范围/端口/路径规则
+- Go 脚本过滤与脚本库：`func matches(item *HistoryItem) bool`，CodeMirror 高亮与字段补全、
+  单条快速启停、编译缓存、取消与失败重试
 - 表格工具：当前页导出 XLSX（全部或选中行）、当前页表格截图（另存 PNG / 复制到剪贴板）、
   大窗口表格概览（自带搜索过滤、列配置、序号列/多选开关、全屏切换、分页与本页导出/截图）
 - 拦截队列：Forward / Drop / Modify 请求与响应，30 秒未处理自动放行
@@ -33,6 +38,7 @@
 ## 构建与运行
 
 前置：Rust 1.97、Node 18+、pnpm 10、webkit2gtk-4.1 / libsoup-3 / GTK3 开发库。
+使用 Go 脚本过滤时，运行环境还需 Go 1.20+；脚本仅使用标准库，构建时禁止联网下载依赖。
 
 ```bash
 make install                 # pnpm install + cargo fetch
@@ -67,8 +73,14 @@ dpkg-deb -x frontend/src-tauri/target/release/bundle/deb/Dingdong_*_amd64.deb /t
 4. 访问目标站点，请求应实时出现在「HTTP 历史」；选中后可查看请求/响应正文。
    底部左侧可导出当前页为 XLSX、截图当前页表格；表格头部右侧的表格按钮可打开
    带搜索过滤的大窗口概览。
-5. 需要篡改时打开「拦截」开关，命中请求会进入队列；可转发原始、转发修改或丢弃。
-6. 右键请求选择「发送到重放器」，在「重放」页编辑并发送。
+5. 点击「高级过滤」，在当前「过滤设置」或「Go 脚本」页签点击「应用」，只启用该模式；弹窗外
+   快速条件仍会继续生效。Go 页支持高亮、`item.` 字段补全、新建、文件/库载入、保存和快速启停，
+   脚本签名是 `func matches(item *HistoryItem) bool`。全部停用时不过滤 Go；过滤仅覆盖当前已加载
+   历史，页脚显示远程更新、待评估和失败数量。Go 脚本以当前用户权限运行，不是沙箱，只能运行受信任源码。
+6. 底部进入「目标 → 目标域」，维护 Include/Exclude 规则并显式保存。Scope 只用于历史
+   in-scope 过滤和脚本 `InScope`，不会阻止抓包、拦截或重放。
+7. 需要篡改时打开「拦截」开关，命中请求会进入队列；可转发原始、转发修改或丢弃。
+8. 右键请求选择「发送到重放器」，在「重放」页编辑并发送。
 
 > Linux 上双击 `.crt` 只会打开查看器，不会导入信任存储，请使用应用内一键安装。
 > Firefox 使用独立证书库，需要在浏览器设置中手动导入。
@@ -80,6 +92,8 @@ dpkg-deb -x frontend/src-tauri/target/release/bundle/deb/Dingdong_*_amd64.deb /t
 | 数据库 | Tauri `app_data_dir()/data/dingdong.db`（Linux 默认 `~/.local/share/com.dingdong.desktop/data/dingdong.db`） |
 | 根 CA | `app_data_dir()/certs/ca.crt`、`ca.key` |
 | 监听配置 | `app_data_dir()/config/proxy.json`（多条监听地址/端口） |
+| 目标域 | `app_data_dir()/config/scope.json` |
+| 脚本库/编译缓存 | `app_data_dir()/config/request-filter-scripts.json`、`filter-script-cache/` |
 | 日志 | 运行输出（stderr） |
 
 环境变量：
@@ -111,6 +125,9 @@ frontend/
    │  ├─ proxy/                 # hudsucker MITM、CA authority、handler
    │  ├─ intercept/             # 队列、规则、DTO
    │  ├─ replay/                # 重放与历史
+   │  ├─ filter/                # 高级搜索、Scope 与 Go 过滤编排
+   │  ├─ filter_script/         # Go runner、编译缓存与脚本库
+   │  ├─ scope/                 # 目标域配置、匹配与 DNS 缓存
    │  ├─ db/                    # schema、单写线程、查询、旧库导入
    │  └─ cert/                  # CA 加载/生成、证书信息、平台安装
    ├─ capabilities/default.json
@@ -157,6 +174,7 @@ DISPLAY=:0 make bench         # 3 次正式运行，取中位数
 - WebSocket 抓包：前端保留面板，后端未实现。
 - 上游连接强制 HTTP/1.1（客户端到代理可使用 HTTP/2），请求/响应全量缓冲后转发。
 - 项目管理 CRUD、HAR/项目文件导入导出、批量重放/session 模式未暴露。
+- 高级过滤只覆盖当前已加载历史，不是全库分页查询；Go 脚本受信任且非沙箱。
 - Windows/macOS 证书安装代码已实现但未在真机验证；本次只交付 Linux `.deb`。
 - 顶部状态栏暂不显示内存/时间指标（内存采样未接入，后续按需加回）。
 
