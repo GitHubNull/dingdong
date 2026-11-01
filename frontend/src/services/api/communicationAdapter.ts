@@ -8,6 +8,13 @@ import type {
   ScopeConfig
 } from './apiTypes'
 import type { SiteMapHost, SiteMapRequest } from './sitemapTypes'
+import type {
+  PluginInfo,
+  PluginOutputPage,
+  PluginPassiveResult,
+  PluginSourceView,
+  PluginUiBundle
+} from './pluginTypes'
 
 /**
  * 通信适配器接口 - 统一不同环境下的通信方式
@@ -52,9 +59,25 @@ export interface CommunicationAdapter {
   // 拦截控制
   enableIntercept(): Promise<any>
   disableIntercept(): Promise<any>
-  forwardRequest(requestId: string): Promise<any>
+  forwardRequest(requestId: string, bodyDecoded?: boolean): Promise<any>
   dropRequest(requestId: string): Promise<any>
   modifyRequest(requestId: string, modifications: any): Promise<any>
+
+  // 插件管理
+  listPlugins?(): Promise<PluginInfo[]>
+  addPlugin?(path: string): Promise<PluginInfo>
+  removePlugin?(id: string): Promise<boolean>
+  setPluginEnabled?(id: string, enabled: boolean): Promise<PluginInfo[]>
+  setPluginPriority?(id: string, priority: number): Promise<PluginInfo[]>
+  reloadPlugin?(id: string): Promise<PluginInfo>
+  getPluginOutput?(id: string, cursor?: number): Promise<PluginOutputPage>
+  clearPluginOutput?(id: string): Promise<void>
+  getPluginSource?(id: string): Promise<PluginSourceView>
+  getPluginConfig?(id: string): Promise<Record<string, unknown>>
+  setPluginConfig?(id: string, config: Record<string, unknown>): Promise<void>
+  callPluginAction?(id: string, action: string, payload?: unknown): Promise<unknown>
+  getPluginUi?(id: string): Promise<PluginUiBundle>
+  runPluginPassive?(id: string, ids: number[]): Promise<PluginPassiveResult>
   
   // 重放功能
   replayRequest(request: any, config?: any): Promise<any>

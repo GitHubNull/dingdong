@@ -1,0 +1,236 @@
+use serde::{Deserialize, Serialize};
+
+use super::model::{
+    HookKind, HookScope, DEFAULT_PRIORITY, DEFAULT_TIMEOUT_MS, MAX_PRIORITY, MAX_TIMEOUT_MS,
+    MIN_PRIORITY, MIN_TIMEOUT_MS,
+};
+
+pub const INLINE_MANIFEST_PREFIX: &str = "//dingdong:plugin";
+const MAX_NAME_BYTES: usize = 128;
+const MAX_VERSION_BYTES: usize = 64;
+const MAX_DESCRIPTION_BYTES: usize = 1024;
+const MAX_AUTHOR_BYTES: usize = 128;
+const MAX_SCHEMA_BYTES: usize = 16 * 1024;
+const SCHEMA_FIELD_TYPES: [&str; 5] = ["string", "number", "boolean", "enum", "textarea"];
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PluginManifest {
+    pub name: String,
+    pub version: String,
+    #[serde(default)]
+    pub description: String,
+    #[serde(default)]
+    pub author: String,
+    pub hooks: Vec<HookKind>,
+    #[serde(default = "default_scopes")]
+    pub scopes: Vec<HookScope>,
+    #[serde(default = "default_priority")]
+    pub priority: u32,
+    #[serde(default = "default_timeout_ms")]
+    pub timeout_ms: u64,
+    #[serde(default = "default_entry")]
+    pub entry: String,
+    #[serde(default)]
+    pub config_schema: Option<serde_json::Value>,
+    #[serde(default)]
+    pub ui: Option<UiSection>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UiSection {
+    pub entry: String,
+}
+
+fn default_scopes() -> Vec<HookScope> {
+    vec![HookScope::Proxy, HookScope::Replay]
+}
+
+fn default_priority() -> u32 {
+    DEFAULT_PRIORITY
+}
+
+fn default_timeout_ms() -> u64 {
+    DEFAULT_TIMEOUT_MS
+}
+
+fn default_entry() -> String {
+    "main.go".to_string()
+}
+
+impl PluginManifest {
+    pub fn parse(bytes: &[u8]) -> Result<Self, String> {
+        let manifest: PluginManifest = serde_json::from_slice(bytes)
+            .map_err(|error| format!("failed to parse plugin manifest: {error}"))?;
+        manifest.validate()?;
+        Ok(manifest)
+    }
+
+    pub fn validate(&self) -> Result<(), String> {
+        let name = self.name.trim();
+        if name.is_empty() {
+            return Err("plugin name is empty".to_string());
+        }
+        if name.len() > MAX_NAME_BYTES {
+            return Err(format!("plugin name exceeds {MAX_NAME_BYTES} bytes"));
+        }
+        if name != self.name {
+            return Err("plugin name has leading or trailing whitespace".to_string());
+        }
+        if self.version.trim().is_empty() {
+            return Err("plugin version is empty".to_string());
+        }
+        if self.version.len() > MAX_VERSION_BYTES {
+            return Err(format!("plugin version exceeds {MAX_VERSION_BYTES} bytes"));
+        }
+        if self.description.len() > MAX_DESCRIPTION_BYTES {
+            return Err(format!(
+                "plugin description exceeds {MAX_DESCRIPTION_BYTES} bytes"
+            ));
+        }
+        if self.author.len() > MAX_AUTHOR_BYTES {
+            return Err(format!("plugin author exceeds {MAX_AUTHOR_BYTES} bytes"));
+        }
+        if self.hooks.is_empty() {
+            return Err("plugin hooks are empty".to_string());
+        }
+        if self.scopes.is_empty() {
+            return Err("plugin scopes are empty".to_string());
+        }
+        if self.priority == 0 {
+            return Err("plugin priority 0 is reserved for built-in plugins".to_string());
+        }
+        if !(MIN_PRIORITY..=MAX_PRIORITY).contains(&self.priority) {
+            return Err(format!(
+                "plugin priority must be between {MIN_PRIORITY} and {MAX_PRIORITY}"
+            ));
+        }
+        if !(MIN_TIMEOUT_MS..=MAX_TIMEOUT_MS).contains(&self.timeout_ms) {
+            return Err(format!(
+                "plugin timeoutMs must be between {MIN_TIMEOUT_MS} and {MAX_TIMEOUT_MS}"
+            ));
+        }
+        validate_entry(&self.entry)?;
+        if let Some(ui) = &self.ui {
+            validate_ui_entry(&ui.entry)?;
+        }
+        if let Some(schema) = &self.config_schema {
+            validate_config_schema(schema)?;
+        }
+        Ok(())
+    }
+
+    pub fn supports(&self, hook: HookKind) -> bool {
+        self.hooks.contains(&hook)
+    }
+
+    pub fn has_ui(&self) -> bool {
+        self.ui.is_some()
+    }
+
+    pub fn has_config_schema(&self) -> bool {
+        self.config_schema.is_some()
+    }
+
+    pub fn hook_names(&self) -> Vec<String> {
+        self.hooks
+            .iter()
+            .map(|hook| hook.as_str().to_string())
+            .collect()
+    }
+
+    pub fn scope_names(&self) -> Vec<String> {
+        self.scopes
+            .iter()
+            .map(|scope| scope.as_str().to_string())
+            .collect()
+    }
+}
+
+fn validate_entry(entry: &str) -> Result<(), String> {
+    if entry.trim().is_empty() {
+        return Err("plugin entry is empty".to_string());
+    }
+    if !entry.ends_with(".go") {
+        return Err(format!("plugin entry {entry} must be a .go file"));
+    }
+    if entry.contains('/') || entry.contains('\\') || entry.contains("..") {
+        return Err(format!("plugin entry {entry} must be a plain file name"));
+    }
+    Ok(())
+}
+
+fn validate_ui_entry(entry: &str) -> Result<(), String> {
+    if entry.trim().is_empty() {
+        return Err("plugin ui entry is empty".to_string());
+    }
+    if !entry.starts_with("ui/") || !entry.ends_with(".html") {
+        return Err(format!(
+            "plugin ui entry {entry} must be an .html file under ui/"
+        ));
+    }
+    if entry.contains("..") || entry.contains('\\') {
+        return Err(format!("plugin ui entry {entry} must stay inside ui/"));
+    }
+    Ok(())
+}
+
+fn validate_config_schema(schema: &serde_json::Value) -> Result<(), String> {
+    let bytes = serde_json::to_vec(schema)
+        .map_err(|error| format!("failed to encode plugin configSchema: {error}"))?;
+    if bytes.len() > MAX_SCHEMA_BYTES {
+        return Err(format!(
+            "plugin configSchema exceeds {MAX_SCHEMA_BYTES} bytes"
+        ));
+    }
+    let object = schema
+        .as_object()
+        .ok_or_else(|| "plugin configSchema must be a JSON object".to_string())?;
+    let Some(properties) = object.get("properties") else {
+        return Ok(());
+    };
+    let properties = properties
+        .as_object()
+        .ok_or_else(|| "plugin configSchema.properties must be an object".to_string())?;
+    for (key, field) in properties {
+        if key.len() > MAX_NAME_BYTES {
+            return Err(format!(
+                "configSchema field {key} name exceeds {MAX_NAME_BYTES} bytes"
+            ));
+        }
+        let field = field
+            .as_object()
+            .ok_or_else(|| format!("configSchema field {key} must be an object"))?;
+        let field_type = field
+            .get("type")
+            .and_then(|value| value.as_str())
+            .ok_or_else(|| format!("configSchema field {key} is missing a type"))?;
+        if !SCHEMA_FIELD_TYPES.contains(&field_type) {
+            return Err(format!(
+                "configSchema field {key} has unsupported type {field_type}"
+            ));
+        }
+        if field_type == "enum" {
+            match field.get("options").and_then(|value| value.as_array()) {
+                Some(options) if !options.is_empty() && options.iter().all(|v| v.is_string()) => {}
+                _ => {
+                    return Err(format!(
+                        "configSchema enum field {key} needs a non-empty string options array"
+                    ))
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+pub fn extract_inline_manifest(source: &str) -> Option<String> {
+    let first_line = source.lines().next()?;
+    let rest = first_line.strip_prefix(INLINE_MANIFEST_PREFIX)?;
+    let rest = rest.trim();
+    if rest.is_empty() {
+        return None;
+    }
+    Some(rest.to_string())
+}

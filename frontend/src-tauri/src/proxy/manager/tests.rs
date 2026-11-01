@@ -17,10 +17,16 @@ use crate::proxy::config::{ListenerConfig, ListenerInput, ProxyConfigStore};
 use crate::proxy::manager::ProxyManager;
 
 use super::CaAuthority;
+use crate::plugin::PluginRuntime;
 use crate::proxy::handler::{CaptureHandler, CaptureState};
 
 fn localhost() -> IpAddr {
     "127.0.0.1".parse().unwrap()
+}
+
+fn test_plugins(temp: &TempDir) -> Arc<PluginRuntime> {
+    let sink: EventSink = Arc::new(|_, _| {});
+    Arc::new(PluginRuntime::new(&temp.path().join("config"), sink).unwrap())
 }
 
 fn test_manager(temp: &TempDir) -> ProxyManager {
@@ -31,7 +37,7 @@ fn test_manager(temp: &TempDir) -> ProxyManager {
     let config = Arc::new(ProxyConfigStore::load(
         temp.path().join("config").join("proxy.json"),
     ));
-    ProxyManager::new(db, cert, emit, intercept, config)
+    ProxyManager::new(db, cert, emit, intercept, test_plugins(temp), config)
 }
 
 async fn free_port() -> u16 {
@@ -75,6 +81,7 @@ async fn captures_http_request_and_response_into_database() {
         emit,
         cert: Arc::clone(&cert),
         intercept: Arc::new(InterceptState::without_events()),
+        plugins: test_plugins(&temp),
         proxy_port,
     });
     let (shutdown_tx, shutdown_rx) = tokio::sync::oneshot::channel();

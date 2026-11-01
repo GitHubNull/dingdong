@@ -66,6 +66,7 @@ import {
   RiFocus3Line,
   RiRefreshLine,
   RiSettings3Line,
+  RiPuzzleLine,
   RiQuestionLine,
   RiInformationLine,
   RiFullscreenLine,
@@ -110,6 +111,11 @@ const mainMenus = computed<MenuItem[]>(() => [
     title: '目标',
     icon: 'RiFocus3Line'
   },
+  {
+    name: 'plugins',
+    title: '插件',
+    icon: 'RiPuzzleLine'
+  },
   { 
     name: 'settings', 
     title: '设置',
@@ -130,6 +136,7 @@ const iconComponents = {
   'RiFocus3Line': RiFocus3Line,
   'RiRefreshLine': RiRefreshLine,
   'RiSettings3Line': RiSettings3Line,
+  'RiPuzzleLine': RiPuzzleLine,
   'RiQuestionLine': RiQuestionLine,
   'RiInformationLine': RiInformationLine,
   'RiFullscreenLine': RiFullscreenLine

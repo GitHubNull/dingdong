@@ -61,4 +61,16 @@ pub struct RequestWithResponse {
     pub request: RequestDto,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub response: Option<ResponseDto>,
+    #[serde(
+        rename = "decodedRequestBodyBase64",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub decoded_request_body_base64: Option<String>,
+    #[serde(
+        rename = "decodedResponseBodyBase64",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub decoded_response_body_base64: Option<String>,
+    #[serde(rename = "decodedBy", skip_serializing_if = "Option::is_none")]
+    pub decoded_by: Option<Vec<String>>,
 }

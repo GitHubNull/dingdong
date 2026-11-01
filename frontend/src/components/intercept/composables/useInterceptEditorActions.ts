@@ -5,12 +5,14 @@ interface UseInterceptEditorActionsOptions {
   getRequestId: () => string
   modifiedData: EditableRequestData
   modifiedResponse: EditableResponseData
+  /** 正文来自插件解码视图且被编辑过时返回 true，Forward 前需经 encode 链加密 */
+  shouldEncodeBody?: () => boolean
   onForward: (id: string, action: 'forward' | 'forward_modified' | 'drop') => void
 }
 
 /** 保存/转发/丢弃动作，保持原有 API 调用顺序与事件语义。 */
 export function useInterceptEditorActions(options: UseInterceptEditorActionsOptions) {
-  const { getRequestId, modifiedData, modifiedResponse, onForward } = options
+  const { getRequestId, modifiedData, modifiedResponse, onForward, shouldEncodeBody } = options
 
   const saveModifications = async () => {
     try {
@@ -48,7 +50,10 @@ export function useInterceptEditorActions(options: UseInterceptEditorActionsOpti
         payload.modified_response = modifiedResponse
       }
       await ipcApiService.modifyInterceptedRequest(getRequestId(), payload)
-      await ipcApiService.forwardInterceptedRequest(getRequestId())
+      await ipcApiService.forwardInterceptedRequest(
+        getRequestId(),
+        shouldEncodeBody?.() ? true : undefined
+      )
       onForward(getRequestId(), 'forward_modified')
     } catch (error) {
       console.error('Failed to forward modified request:', error)

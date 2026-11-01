@@ -1,6 +1,8 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use base64::engine::general_purpose::STANDARD;
+use base64::Engine;
 use http_body_util::BodyExt;
 use hudsucker::hyper::header;
 use hudsucker::hyper::{Method, Request, Response, StatusCode};
@@ -12,13 +14,16 @@ use crate::db::{Db, RequestInsert, ResponseInsert};
 use crate::dto::{RequestDto, ResponseDto};
 use crate::events::{self, EventSink};
 use crate::intercept::{InterceptAction, InterceptState, ModifiedResponse};
+use crate::plugin::{HookKind, HookScope, PluginRuntime, RequestHook, WireHook};
 use crate::utils::http_decode::header_value;
 
+use super::cert_page;
 use super::meta::{
     apply_request_modifications, apply_response_modifications, build_intercept_view,
     error_response, file_extension, headers_to_map, non_empty, now, request_dto, request_meta,
 };
 use super::params;
+use super::plugin_bridge;
 use super::skip;
 
 pub struct CaptureState {
@@ -26,6 +31,7 @@ pub struct CaptureState {
     pub emit: EventSink,
     pub cert: Arc<CertManager>,
     pub intercept: Arc<InterceptState>,
+    pub plugins: Arc<PluginRuntime>,
     pub proxy_port: u16,
 }
 
@@ -34,6 +40,7 @@ struct Pending {
     request_id: i64,
     start: Instant,
     modified_response: Option<ModifiedResponse>,
+    request_view: RequestHook,
 }
 
 #[derive(Clone)]
@@ -49,65 +56,6 @@ impl CaptureHandler {
             pending: None,
         }
     }
-
-    fn cert_response(&self, request: &Request<Body>) -> Option<Response<Body>> {
-        let authority = request
-            .uri()
-            .authority()
-            .map(|value| value.to_string())
-            .or_else(|| {
-                request
-                    .headers()
-                    .get(header::HOST)
-                    .and_then(|value| value.to_str().ok())
-                    .map(str::to_string)
-            })
-            .unwrap_or_default();
-        let (host, port) = skip::split_authority(&authority);
-        let host = host.to_ascii_lowercase();
-
-        if host == "dingdong" {
-            return Some(self.ca_response());
-        }
-        if matches!(host.as_str(), "localhost" | "127.0.0.1" | "::1")
-            && port == Some(self.state.proxy_port)
-        {
-            let path = request.uri().path();
-            if path == "/cert" || path == "/ca.crt" {
-                return Some(self.ca_response());
-            }
-            return Some(self.landing_response());
-        }
-        None
-    }
-
-    fn ca_response(&self) -> Response<Body> {
-        Response::builder()
-            .status(StatusCode::OK)
-            .header(header::CONTENT_TYPE, "application/x-x509-ca-cert")
-            .header(
-                header::CONTENT_DISPOSITION,
-                r#"attachment; filename="dingdong-ca.crt""#,
-            )
-            .body(Body::from(self.state.cert.ca_pem().to_string()))
-            .expect("failed to build CA response")
-    }
-
-    fn landing_response(&self) -> Response<Body> {
-        let html = format!(
-            r#"<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
-<title>叮咚 CA 证书下载</title></head><body style="font-family:sans-serif;max-width:640px;margin:48px auto">
-<h2>叮咚代理运行中</h2><p>下载 CA 根证书并安装到系统信任存储：</p>
-<p><a href="/cert">下载 CA 证书（dingdong-ca.crt）</a></p>
-<p>代理端口：{}</p></body></html>"#,
-            self.state.proxy_port
-        );
-        Response::builder()
-            .status(StatusCode::OK)
-            .header(header::CONTENT_TYPE, "text/html; charset=utf-8")
-            .body(Body::from(html))
-            .expect("failed to build certificate landing page")
-    }
 }
 
 impl HttpHandler for CaptureHandler {
@@ -122,7 +70,11 @@ impl HttpHandler for CaptureHandler {
         if skip::is_websocket_upgrade(&request) {
             return request.into();
         }
-        if let Some(response) = self.cert_response(&request) {
+        if let Some(response) = cert_page::intercept_cert_page(
+            &request,
+            self.state.cert.ca_pem(),
+            self.state.proxy_port,
+        ) {
             return response.into();
         }
 
@@ -157,7 +109,26 @@ impl HttpHandler for CaptureHandler {
             .matches(parts.method.as_str(), &meta.url, &meta.host, &content_type)
         {
             let queued_at = now();
-            let view = build_intercept_view(&parts, &headers, &collected, &meta, &queued_at);
+            let mut view = build_intercept_view(&parts, &headers, &collected, &meta, &queued_at);
+            if self.state.plugins.has_hook(HookKind::Decode, None) {
+                let input = plugin_bridge::request_hook(
+                    parts.method.as_str(),
+                    &meta.url,
+                    &headers,
+                    &collected,
+                    content_type.clone(),
+                );
+                let result = self
+                    .state
+                    .plugins
+                    .run_request_chain(HookKind::Decode, WireHook::DecodeRequest, None, input, true)
+                    .await;
+                if result.changed {
+                    view.decoded_body_base64 = Some(STANDARD.encode(&result.value.body));
+                    view.decoded_by = result.contributors;
+                    view.body_decoded = true;
+                }
+            }
             let (request_id, receiver) = self.state.intercept.enqueue(view);
             let action = match tokio::time::timeout(Duration::from_secs(30), receiver).await {
                 Ok(Ok(action)) => action,
@@ -182,6 +153,37 @@ impl HttpHandler for CaptureHandler {
                 meta = request_meta(&parts, &headers);
             }
             modified_response = action.modified_response;
+        }
+
+        if self
+            .state
+            .plugins
+            .has_hook(HookKind::PreSend, Some(HookScope::Proxy))
+        {
+            let input = plugin_bridge::request_hook(
+                parts.method.as_str(),
+                &meta.url,
+                &headers,
+                &collected,
+                content_type.clone(),
+            );
+            let result = self
+                .state
+                .plugins
+                .run_request_chain(
+                    HookKind::PreSend,
+                    WireHook::PreSend,
+                    Some(HookScope::Proxy),
+                    input,
+                    true,
+                )
+                .await;
+            if result.changed {
+                plugin_bridge::apply_request_hook(&mut parts, &mut collected, &result.value);
+                is_modified = true;
+                headers = headers_to_map(&parts.headers);
+                meta = request_meta(&parts, &headers);
+            }
         }
 
         let content_type = non_empty(header_value(&headers, "content-type"));
@@ -220,6 +222,20 @@ impl HttpHandler for CaptureHandler {
 
         match self.state.db.insert_request(data.clone()).await {
             Ok((request_id, sequence)) => {
+                let view = plugin_bridge::request_hook(
+                    &data.method,
+                    &data.url,
+                    &data.headers,
+                    &data.body,
+                    data.content_type.clone().unwrap_or_default(),
+                );
+                plugin_bridge::spawn_annotate_request(
+                    &self.state.plugins,
+                    &self.state.db,
+                    &self.state.emit,
+                    request_id,
+                    view.clone(),
+                );
                 let dto: RequestDto = request_dto(&data, request_id, sequence);
                 if let Ok(payload) = serde_json::to_value(&dto) {
                     (self.state.emit)(events::REQUEST_CAPTURED, payload);
@@ -228,6 +244,7 @@ impl HttpHandler for CaptureHandler {
                     request_id,
                     start: started,
                     modified_response,
+                    request_view: view,
                 });
             }
             Err(error) => warn!(%error, "failed to persist proxied request"),
@@ -259,6 +276,35 @@ impl HttpHandler for CaptureHandler {
             apply_response_modifications(&mut parts, &mut collected, modifications);
         }
 
+        if self
+            .state
+            .plugins
+            .has_hook(HookKind::PostReceive, Some(HookScope::Proxy))
+        {
+            let headers_now = headers_to_map(&parts.headers);
+            let input = plugin_bridge::response_hook(
+                parts.status.as_u16(),
+                &headers_now,
+                &collected,
+                header_value(&headers_now, "content-type"),
+            );
+            let result = self
+                .state
+                .plugins
+                .run_response_chain(
+                    HookKind::PostReceive,
+                    WireHook::PostReceive,
+                    Some(HookScope::Proxy),
+                    pending.request_view.clone(),
+                    input,
+                    true,
+                )
+                .await;
+            if result.changed {
+                plugin_bridge::apply_response_hook(&mut parts, &mut collected, &result.value);
+            }
+        }
+
         let headers = headers_to_map(&parts.headers);
         let size = collected.len() as i64;
         let status_code = i64::from(parts.status.as_u16());
@@ -286,6 +332,20 @@ impl HttpHandler for CaptureHandler {
 
         let db = self.state.db.clone();
         let emit = Arc::clone(&self.state.emit);
+        let response_view = plugin_bridge::response_hook(
+            parts.status.as_u16(),
+            &headers,
+            &collected,
+            content_type.clone().unwrap_or_default(),
+        );
+        plugin_bridge::spawn_annotate_response(
+            &self.state.plugins,
+            &self.state.db,
+            &self.state.emit,
+            request_id,
+            pending.request_view.clone(),
+            response_view,
+        );
         tokio::spawn(async move {
             match db.insert_response(data).await {
                 Ok(response_id) => {

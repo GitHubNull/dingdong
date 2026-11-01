@@ -7,6 +7,7 @@ mod events;
 mod filter;
 mod filter_script;
 mod intercept;
+mod plugin;
 mod proxy;
 mod replay;
 mod scope;
@@ -106,6 +107,20 @@ pub fn run() {
             commands::intercept::set_intercept_rules,
             commands::replay::replay_request,
             commands::replay::get_replay_history,
+            commands::plugins::list_plugins,
+            commands::plugins::add_plugin,
+            commands::plugins::remove_plugin,
+            commands::plugins::set_plugin_enabled,
+            commands::plugins::set_plugin_priority,
+            commands::plugins::reload_plugin,
+            commands::plugins::get_plugin_output,
+            commands::plugins::clear_plugin_output,
+            commands::plugins::get_plugin_source,
+            commands::plugins::get_plugin_config,
+            commands::plugins::set_plugin_config,
+            commands::plugins::call_plugin_action,
+            commands::plugins::get_plugin_ui,
+            commands::plugins::run_plugin_passive,
             commands::sitemap::list_site_map,
             commands::sitemap::list_site_map_requests,
         ])

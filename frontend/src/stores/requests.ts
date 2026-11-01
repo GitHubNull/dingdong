@@ -51,6 +51,15 @@ function registerIpcListeners() {
   ipcApiService.onResponseCaptured((response) => {
     requestsStore.updateRequest(response.request_id ?? response.requestId, response)
   })
+  ipcApiService.onRequestUpdated((data) => {
+    const id = String(data?.id ?? '')
+    if (!id) return
+    const target = requestsStore.requests.value.find((item) => String(item.id) === id)
+    if (!target) return
+    if (typeof data.note === 'string') target.note = data.note
+    if (typeof data.color === 'string') target.color = data.color
+    bumpRevision(id)
+  })
   ipcApiService.onReconnected(() => {
     void requestsStore.loadRequests().then(() => {
       requestsStore.ipcConnected.value = true

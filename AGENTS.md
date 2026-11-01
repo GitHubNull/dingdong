@@ -50,6 +50,7 @@
 | `frontend/src-tauri/src/filter/` | 候选 ID 高级搜索、Scope 与 Go 过滤编排 |
 | `frontend/src-tauri/src/filter_script/` | Go 编译缓存、分批执行与脚本库 |
 | `frontend/src-tauri/src/scope/` | 目标域模型、存储、匹配与 DNS 缓存 |
+| `frontend/src-tauri/src/plugin/` | 插件系统：清单/存储、Go 脚手架、长驻宿主、链执行、被动分析 |
 | `frontend/src-tauri/src/db/` | schema、单写线程、`queries/`、时间归一化、旧库导入 |
 | `frontend/src-tauri/src/cert/` | CA 加载/生成、信息、Linux/macOS/Windows 安装 |
 | `frontend/src-tauri/src/dto/`、`utils/` | IPC 返回结构与内部工具 |
@@ -113,6 +114,8 @@ cd frontend/src-tauri && cargo test
 | 目标域 | `app_data_dir()/config/scope.json`（只影响历史过滤与脚本 `InScope`） |
 | 脚本库 | `app_data_dir()/config/request-filter-scripts.json` |
 | 脚本编译缓存 | `app_data_dir()/config/filter-script-cache/` |
+| 插件 | `app_data_dir()/config/plugins.json` 与 `config/plugins/<id>/`（含 config.json） |
+| 插件编译缓存 | `app_data_dir()/config/plugin-cache/` |
 | 日志 | stderr（开发时在终端查看）；`logs/` 目录会创建但当前未写入 |
 
 环境变量：`DINGDONG_DATA_DIR` 覆盖数据目录；`DINGDONG_LEGACY_DIR` 指定旧库导入来源；
@@ -135,6 +138,7 @@ cd frontend/src-tauri && cargo test
 Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
               │
               ├─ CaptureHandler ──▶ SQLite（单写线程）
+              │        │  （拦截块后挂插件 preSend/postReceive 链，fail-open；写库后异步 annotate 打标）
               │        │
               │        └─ 命中拦截规则 ──▶ 内存队列 ──▶ UI Forward / Drop / Modify（30s 超时）
               │
@@ -154,10 +158,11 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   CodeMirror 6，脚本库最多一条 enabled、允许全停；瞬态/未保存脚本 Apply 时清空库启用选择。
 - 事件：`request:captured`、`response:captured`、`proxy:statusChanged`
   （`{running, port, listeners:[{host,port,running}]}`）、`intercept:statusChanged`、
-  `intercept:queueUpdated`。
+  `intercept:queueUpdated`、`request:updated`、`plugin:statusChanged`、`plugin:output`、
+  `plugin:finding`。
 - 前端请求事件 50ms 批量合并；响应事件可能早于批次到达，store 会暂存并在入表时合并。
   初始加载 1000 条，内存上限 2000 条，表格分页 50/100/200/500。
-- 当前 IPC 契约共 **46 个命令、5 个事件**；浏览器调试桥白名单 **40 个命令**（排除
+- 当前 IPC 契约共 **60 个命令、9 个事件**；浏览器调试桥白名单 **54 个命令**（排除
   `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
   `get_request_count`、`set_intercept_rules`）。
 - 站点地图：「目标 → 站点地图」按需经 `list_site_map` / `list_site_map_requests` 从全量
@@ -311,6 +316,7 @@ cd frontend && pnpm tauri build --bundles deb   # 涉及打包/后端改动时
 | `CHANGELOG.md` | 版本历史 |
 | `doc/QUICK_START.md` | 快速上手、无 UI 验收与 FAQ |
 | `doc/ARCHITECTURE_SUMMARY.md` | 架构、模块、IPC 契约、性能设计 |
+| `doc/PLUGIN_DEVELOPMENT.md` | 插件开发：manifest、Go 钩子 API、优先级链、前端接口、限额 |
 | `doc/development-roadmap.md` | 版本能力时间线与后续方向 |
 | `doc/PERF_SHOP.md` | perf-shop 电商靶站使用说明（性能测试用） |
 | `doc/performance/` | 代理性能基线报告存档 |

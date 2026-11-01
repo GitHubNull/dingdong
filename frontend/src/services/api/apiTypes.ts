@@ -36,6 +36,10 @@ export interface RequestItem {
   responseBody?: string
   requestBodyBase64?: string
   responseBodyBase64?: string
+  decodedRequestBodyBase64?: string
+  decodedResponseBodyBase64?: string
+  decodedBy?: string[]
+  bodyDecoded?: boolean
   editedByHex?: boolean
   color?: string
   requestSize?: number
@@ -78,6 +82,9 @@ export interface InterceptedRequestRaw {
   is_modified: boolean
   modified_request?: ModifiedRequest
   modified_response?: ModifiedResponse
+  bodyDecoded?: boolean
+  decodedBodyBase64?: string
+  decodedBy?: string[]
 }
 
 export interface InterceptAction {

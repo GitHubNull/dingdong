@@ -10,6 +10,10 @@ pub const RESPONSE_CAPTURED: &str = "response:captured";
 pub const PROXY_STATUS_CHANGED: &str = "proxy:statusChanged";
 pub const INTERCEPT_STATUS_CHANGED: &str = "intercept:statusChanged";
 pub const INTERCEPT_QUEUE_UPDATED: &str = "intercept:queueUpdated";
+pub const PLUGIN_STATUS_CHANGED: &str = "plugin:statusChanged";
+pub const PLUGIN_OUTPUT: &str = "plugin:output";
+pub const PLUGIN_FINDING: &str = "plugin:finding";
+pub const REQUEST_UPDATED: &str = "request:updated";
 
 pub type EventSink = Arc<dyn Fn(&'static str, Value) + Send + Sync>;
 

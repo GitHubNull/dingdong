@@ -72,6 +72,11 @@
           <template #settings>
             <SettingsModule />
           </template>
+
+          <!-- 插件管理卡片 -->
+          <template #plugins>
+            <PluginsModule />
+          </template>
         </CardLayout>
       </div>
     </template>
@@ -93,6 +98,7 @@ import ProxyModule from '@/components/modules/ProxyModule.vue'
 import TargetModule from '@/components/modules/TargetModule.vue'
 import RepeaterModule from '@/components/modules/RepeaterModule.vue'
 import SettingsModule from '@/components/modules/SettingsModule.vue'
+import PluginsModule from '@/components/modules/PluginsModule.vue'
 import type { RequestItem } from '@/services/api'
 import { apiService } from '@/services/api'
 import { navigationStore } from '@/stores/navigation'
@@ -138,6 +144,7 @@ const menuCards = computed(() => [
   { name: 'proxy', title: '代理', icon: 'fas fa-exchange-alt' },
   { name: 'repeater', title: '重放', icon: 'fas fa-redo' },
   { name: 'target', title: '目标' },
+  { name: 'plugins', title: '插件' },
   { name: 'settings', title: '设置', icon: 'fas fa-cog' }
 ])
 

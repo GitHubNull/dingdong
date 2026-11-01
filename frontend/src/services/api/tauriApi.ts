@@ -21,6 +21,10 @@ const EVENT_NAMES = [
   'proxy:statusChanged',
   'intercept:statusChanged',
   'intercept:queueUpdated',
+  'request:updated',
+  'plugin:statusChanged',
+  'plugin:output',
+  'plugin:finding',
 ] as const
 
 class TauriApiService {
@@ -125,8 +129,11 @@ class TauriApiService {
     return invoke('get_intercept_status')
   }
 
-  async forwardInterceptedRequest(requestId: string): Promise<any> {
-    return invoke('forward_intercepted_request', { requestId })
+  async forwardInterceptedRequest(requestId: string, bodyDecoded?: boolean): Promise<any> {
+    return invoke('forward_intercepted_request', {
+      requestId,
+      bodyDecoded: bodyDecoded ?? null
+    })
   }
 
   async dropInterceptedRequest(requestId: string): Promise<any> {
@@ -276,6 +283,22 @@ class TauriApiService {
 
   onInterceptQueueUpdated(callback: EventCallback): void {
     this.addEventListener('intercept:queueUpdated', callback)
+  }
+
+  onRequestUpdated(callback: EventCallback): void {
+    this.addEventListener('request:updated', callback)
+  }
+
+  onPluginStatusChanged(callback: EventCallback): void {
+    this.addEventListener('plugin:statusChanged', callback)
+  }
+
+  onPluginOutput(callback: EventCallback): void {
+    this.addEventListener('plugin:output', callback)
+  }
+
+  onPluginFinding(callback: EventCallback): void {
+    this.addEventListener('plugin:finding', callback)
   }
 
   private addEventListener(event: string, callback: EventCallback): void {

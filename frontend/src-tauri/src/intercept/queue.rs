@@ -128,6 +128,24 @@ impl InterceptState {
         Ok(())
     }
 
+    pub fn peek(&self, id: &str) -> Option<(InterceptView, Option<ModifiedRequest>)> {
+        let pending = self.queue.lock().unwrap().get(id).cloned()?;
+        let view = pending.view.lock().unwrap().clone();
+        let modified = pending.modified_request.lock().unwrap().clone();
+        Some((view, modified))
+    }
+
+    pub fn update_modified_body_base64(&self, id: &str, body_base64: String) -> Result<(), String> {
+        let queue = self.queue.lock().unwrap();
+        let pending = queue
+            .get(id)
+            .ok_or_else(|| format!("intercepted request {id} not found"))?;
+        let mut guard = pending.modified_request.lock().unwrap();
+        let modified = guard.get_or_insert_with(ModifiedRequest::default);
+        modified.body_base64 = Some(body_base64);
+        Ok(())
+    }
+
     pub fn drop_request(&self, id: &str) -> Result<(), String> {
         let pending = self
             .queue
@@ -263,6 +281,9 @@ mod tests {
             duration: 0,
             modified_request: None,
             modified_response: None,
+            decoded_body_base64: None,
+            decoded_by: Vec::new(),
+            body_decoded: false,
         }
     }
 

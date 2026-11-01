@@ -233,6 +233,7 @@ make bench-shop-quick ARGS="--display :2"  # 电商靶站冒烟
 
 - [AGENTS.md](AGENTS.md)：仓库权威说明、目录地图、硬约束、变更流程
 - [doc/ARCHITECTURE_SUMMARY.md](doc/ARCHITECTURE_SUMMARY.md)：架构与数据流
+- [doc/PLUGIN_DEVELOPMENT.md](doc/PLUGIN_DEVELOPMENT.md)：插件开发指南（钩子/优先级链/前端接口/示例）
 - [doc/QUICK_START.md](doc/QUICK_START.md)：开发与验收快速上手
 - [doc/development-roadmap.md](doc/development-roadmap.md)：当前能力与后续路线
 - [doc/PERF_SHOP.md](doc/PERF_SHOP.md)：perf-shop 电商靶站使用说明（性能测试用）

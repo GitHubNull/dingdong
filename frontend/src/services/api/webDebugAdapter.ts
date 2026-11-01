@@ -19,20 +19,30 @@ import {
   type SiteMapRequest
 } from './sitemapTypes'
 import { WebDebugTransport } from './webDebugTransport'
+import { PluginWebDebugBase } from './pluginWebDebugBase'
 
 const EVENT_MAP: Record<string, string> = {
   'request:captured': 'requestCaptured',
   'response:captured': 'responseCaptured',
   'proxy:statusChanged': 'proxyStatus',
   'intercept:statusChanged': 'interceptStatusChanged',
-  'intercept:queueUpdated': 'interceptQueueUpdated'
+  'intercept:queueUpdated': 'interceptQueueUpdated',
+  'request:updated': 'requestUpdated',
+  'plugin:statusChanged': 'pluginStatusChanged',
+  'plugin:output': 'pluginOutput',
+  'plugin:finding': 'pluginFinding'
 }
 
-export class WebDebugAdapter implements CommunicationAdapter {
+export class WebDebugAdapter extends PluginWebDebugBase implements CommunicationAdapter {
   private readonly transport: WebDebugTransport
   private readonly eventListeners = new Map<string, Function[]>()
 
+  protected pluginTransport(): WebDebugTransport {
+    return this.transport
+  }
+
   constructor() {
+    super()
     this.transport = new WebDebugTransport(
       (event, payload) => this.handleTransportEvent(event, payload),
       () => this.emit('reconnected', null)
@@ -168,21 +178,6 @@ export class WebDebugAdapter implements CommunicationAdapter {
     return this.transport.invoke('disable_intercept')
   }
 
-  forwardRequest(requestId: string): Promise<any> {
-    return this.transport.invoke('forward_intercepted_request', { request_id: requestId })
-  }
-
-  dropRequest(requestId: string): Promise<any> {
-    return this.transport.invoke('drop_intercepted_request', { request_id: requestId })
-  }
-
-  modifyRequest(requestId: string, modifications: any): Promise<any> {
-    return this.transport.invoke('modify_intercepted_request', {
-      request_id: requestId,
-      modifications
-    })
-  }
-
   replayRequest(request: any, config?: any): Promise<any> {
     return this.replayRequestWithConfig(request, config || {})
   }
@@ -195,22 +190,6 @@ export class WebDebugAdapter implements CommunicationAdapter {
 
   getInterceptStatus(): Promise<{ enabled: boolean }> {
     return this.transport.invoke('get_intercept_status')
-  }
-
-  async forwardAllRequests(): Promise<any> {
-    const queue = await this.getInterceptQueue()
-    for (const item of queue) {
-      if (item.id) await this.forwardRequest(String(item.id))
-    }
-    return { success: true }
-  }
-
-  async dropAllRequests(): Promise<any> {
-    const queue = await this.getInterceptQueue()
-    for (const item of queue) {
-      if (item.id) await this.dropRequest(String(item.id))
-    }
-    return { success: true }
   }
 
   async resetSequenceNumbers(): Promise<void> {}

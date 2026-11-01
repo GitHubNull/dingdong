@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use base64::Engine;
 use chrono::{SecondsFormat, Utc};
 use http::header::{HeaderName, HeaderValue};
 use http::{HeaderMap, Method, Uri};
@@ -116,7 +117,12 @@ pub fn apply_request_modifications(
             changed = true;
         }
     }
-    if let Some(new_body) = &modifications.body {
+    if let Some(encoded) = &modifications.body_base64 {
+        if let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(encoded) {
+            *body = bytes;
+            changed = true;
+        }
+    } else if let Some(new_body) = &modifications.body {
         *body = new_body.as_bytes().to_vec();
         changed = true;
     }
@@ -197,6 +203,9 @@ pub fn build_intercept_view(
         duration: 0,
         modified_request: None,
         modified_response: None,
+        decoded_body_base64: None,
+        decoded_by: Vec::new(),
+        body_decoded: false,
     }
 }
 
@@ -294,6 +303,7 @@ mod tests {
                 "text/plain".to_string(),
             )])),
             body: Some("new".to_string()),
+            body_base64: None,
             content_type: None,
         };
 

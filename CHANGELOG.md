@@ -5,6 +5,27 @@
 
 ## [Unreleased]
 
+### Added
+
+- 插件系统（参考 Burp Suite Extender）：Go 子进程插件，钩子覆盖 `preSend`/`postReceive`
+  代理改写、`decode`/`encode` 详情与拦截视图的加解密回路、`annotate` 流量打标、
+  `lifecycle` 生命周期与 `passive` 历史批量分析；执行序按（级别, 名称）排列，钩子携带
+  上下游插件的名称/版本/级别链上下文支持管道式协作。
+- 新增「插件」顶级页面：插件列表（启停开关、级别行内编辑、钩子/状态徽标）、详情/配置/
+  插件页面/输出/错误五个标签页；`configSchema` 自动生成配置表单并热推送到插件进程；
+  插件自定义页面运行在沙箱 iframe，经 postMessage 桥调用 `dingdong.*` 受限 API。
+- 报文详情与重放器支持插件解码视图（「已解码」徽标），重放/拦截 Forward 编辑明文后经
+  `encode` 链加密回写，失败则中止，不会把明文发出。
+- IPC 新增 14 个插件命令与 4 个事件（`plugin:statusChanged`、`plugin:output`、
+  `plugin:finding`、`request:updated`）；调试桥白名单 40→54。
+- 插件开发文档 `doc/PLUGIN_DEVELOPMENT.md`。
+
+### Changed
+
+- `filter_script/build.rs::ensure_binary` 泛化为接收渲染后源码与缓存盐，插件与过滤脚本
+  共享同一编译缓存底座；旧过滤脚本缓存键变化，首次升级后自动重编一次。
+- 契约计数更新：命令 46→60、事件 5→9。
+
 ## [1.8.0] - 2026-11-01
 
 ### Added

@@ -8,6 +8,7 @@ use crate::events;
 use crate::filter::FilterService;
 use crate::filter_script::{GoScriptRunner, ScriptLibraryStore};
 use crate::intercept::InterceptState;
+use crate::plugin::PluginRuntime;
 use crate::proxy::{ProxyConfigStore, ProxyManager};
 use crate::replay::ReplayService;
 use crate::scope::{ScopeEvaluator, ScopeStore};
@@ -21,6 +22,8 @@ pub struct AppState {
     pub scope: Arc<ScopeStore>,
     pub filter: Arc<FilterService>,
     pub scripts: Arc<ScriptLibraryStore>,
+    pub plugins: Arc<PluginRuntime>,
+    pub scope_evaluator: Arc<ScopeEvaluator>,
 }
 
 impl AppState {
@@ -35,14 +38,19 @@ impl AppState {
         let db = Db::new(layout.db_path.clone())?;
         let cert = Arc::new(CertManager::load_or_create(&layout.cert_dir)?);
         let intercept = Arc::new(InterceptState::new(app.clone()));
+        let plugins = Arc::new(PluginRuntime::new(
+            &layout.config_dir,
+            events::app_event_sink(app.clone()),
+        )?);
         let proxy = ProxyManager::new(
             db.clone(),
             Arc::clone(&cert),
             events::app_event_sink(app.clone()),
             Arc::clone(&intercept),
+            Arc::clone(&plugins),
             Arc::new(ProxyConfigStore::load(layout.config_dir.join("proxy.json"))),
         );
-        let replay = Arc::new(ReplayService::new(db.clone()));
+        let replay = Arc::new(ReplayService::new(db.clone(), Arc::clone(&plugins)));
         let scope = Arc::new(ScopeStore::load(layout.config_dir.join("scope.json")));
         let scope_evaluator = Arc::new(ScopeEvaluator::new());
         let go_runner = Arc::new(GoScriptRunner::new(
@@ -65,6 +73,8 @@ impl AppState {
             scope,
             filter,
             scripts,
+            plugins,
+            scope_evaluator,
         })
     }
 }

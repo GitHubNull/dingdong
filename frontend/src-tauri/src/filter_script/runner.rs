@@ -13,7 +13,7 @@ use tokio::time::sleep;
 use super::build::ensure_binary;
 use super::model::{HistoryItem, ScriptItemError, ScriptRunResult};
 use super::process::{execute, exit_error};
-use super::protocol::WireResult;
+use super::protocol::{render_runner, WireResult, PROTOCOL_VERSION};
 
 pub const MAX_SOURCE_BYTES: usize = 128 * 1024;
 const MAX_BATCH_ITEMS: usize = 100;
@@ -45,7 +45,13 @@ impl GoScriptRunner {
         }
         let batches = make_batches(items)?;
         check_cancelled(&cancel)?;
-        let binary = ensure_binary(&self.cache_dir, source, &cancel).await?;
+        let binary = ensure_binary(
+            &self.cache_dir,
+            &render_runner(source),
+            PROTOCOL_VERSION,
+            &cancel,
+        )
+        .await?;
         let _run_guard = acquire_run_permit(&cancel).await?;
         let mut result = ScriptRunResult::default();
         for batch in batches {

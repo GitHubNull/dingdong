@@ -18,7 +18,11 @@ pub async fn get_request(
     state: State<'_, AppState>,
     id: i64,
 ) -> Result<Option<RequestWithResponse>, String> {
-    state.db.get_request(id).await
+    let Some(mut detail) = state.db.get_request(id).await? else {
+        return Ok(None);
+    };
+    state.plugins.decode_detail(&mut detail).await;
+    Ok(Some(detail))
 }
 
 #[tauri::command]

@@ -11,13 +11,14 @@ import type {
 import type { SiteMapHost, SiteMapRequest } from './sitemapTypes'
 import { tauriApi } from './tauriApi'
 import { filterTauriApi } from './filterTauriApi'
+import { PluginAdapterBase } from './pluginAdapterBase'
 import { dispatchAdapterCall } from './adapterDispatch'
 import { logger } from '../../utils/logger'
 
 /**
  * Tauri 适配器 - 使用 Tauri invoke/event 与 Rust 后端通信
  */
-export class TauriAdapter implements CommunicationAdapter {
+export class TauriAdapter extends PluginAdapterBase implements CommunicationAdapter {
   private connected = false
   private eventListeners: Map<string, Function[]> = new Map()
 
@@ -133,8 +134,8 @@ export class TauriAdapter implements CommunicationAdapter {
     return tauriApi.disableIntercept()
   }
 
-  async forwardRequest(requestId: string): Promise<any> {
-    return tauriApi.forwardInterceptedRequest(requestId)
+  async forwardRequest(requestId: string, bodyDecoded?: boolean): Promise<any> {
+    return tauriApi.forwardInterceptedRequest(requestId, bodyDecoded)
   }
 
   async dropRequest(requestId: string): Promise<any> {
@@ -250,6 +251,18 @@ export class TauriAdapter implements CommunicationAdapter {
         break
       case 'interceptQueueUpdated':
         tauriApi.onInterceptQueueUpdated((data: any) => callback(data))
+        break
+      case 'requestUpdated':
+        tauriApi.onRequestUpdated((data: any) => callback(data))
+        break
+      case 'pluginStatusChanged':
+        tauriApi.onPluginStatusChanged((data: any) => callback(data))
+        break
+      case 'pluginOutput':
+        tauriApi.onPluginOutput((data: any) => callback(data))
+        break
+      case 'pluginFinding':
+        tauriApi.onPluginFinding((data: any) => callback(data))
         break
     }
   }

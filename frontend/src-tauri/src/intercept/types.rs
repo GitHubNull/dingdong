@@ -12,6 +12,8 @@ pub struct ModifiedRequest {
     pub headers: Option<HashMap<String, String>>,
     #[serde(default)]
     pub body: Option<String>,
+    #[serde(default, rename = "bodyBase64", alias = "body_base64")]
+    pub body_base64: Option<String>,
     #[serde(default)]
     pub content_type: Option<String>,
 }
@@ -91,6 +93,12 @@ pub struct InterceptView {
     pub duration: i64,
     pub modified_request: Option<ModifiedRequest>,
     pub modified_response: Option<ModifiedResponse>,
+    #[serde(rename = "decodedBodyBase64", skip_serializing_if = "Option::is_none")]
+    pub decoded_body_base64: Option<String>,
+    #[serde(rename = "decodedBy")]
+    pub decoded_by: Vec<String>,
+    #[serde(rename = "bodyDecoded")]
+    pub body_decoded: bool,
 }
 
 impl InterceptView {

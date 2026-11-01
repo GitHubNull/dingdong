@@ -14,6 +14,7 @@ use crate::cert::CertManager;
 use crate::db::Db;
 use crate::events::{self, EventSink};
 use crate::intercept::InterceptState;
+use crate::plugin::PluginRuntime;
 
 use super::authority::CaAuthority;
 use super::config::{
@@ -31,6 +32,7 @@ struct Inner {
     cert: Arc<CertManager>,
     emit: EventSink,
     intercept: Arc<InterceptState>,
+    plugins: Arc<PluginRuntime>,
     config: Arc<ProxyConfigStore>,
     runtime: Mutex<Runtime>,
     lifecycle: Mutex<()>,
@@ -71,6 +73,7 @@ impl ProxyManager {
         cert: Arc<CertManager>,
         emit: EventSink,
         intercept: Arc<InterceptState>,
+        plugins: Arc<PluginRuntime>,
         config: Arc<ProxyConfigStore>,
     ) -> Self {
         Self {
@@ -79,6 +82,7 @@ impl ProxyManager {
                 cert,
                 emit,
                 intercept,
+                plugins,
                 config,
                 runtime: Mutex::new(Runtime::default()),
                 lifecycle: Mutex::new(()),
@@ -271,6 +275,7 @@ impl ProxyManager {
                 emit: Arc::clone(&self.inner.emit),
                 cert: Arc::clone(&self.inner.cert),
                 intercept: Arc::clone(&self.inner.intercept),
+                plugins: Arc::clone(&self.inner.plugins),
                 proxy_port: actual_port,
             }));
             let provider = hudsucker::rustls::crypto::ring::default_provider();
@@ -377,3 +382,5 @@ fn rollback_message(action: &str, error: &str, rollback_error: Option<&str>) -> 
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_plugin;

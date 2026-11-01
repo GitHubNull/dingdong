@@ -2,6 +2,7 @@ pub mod cert;
 pub mod filter;
 pub mod filter_script;
 pub mod intercept;
+pub mod plugins;
 pub mod proxy;
 pub mod replay;
 pub mod requests;

@@ -1,4 +1,5 @@
 import { createCommunicationAdapter } from './adapterFactory'
+import type { CommunicationAdapter } from './communicationAdapter'
 import type {
   FileFilter,
   FilterResult,
@@ -10,12 +11,14 @@ import type {
   ScopeConfig
 } from './apiTypes'
 import type { SiteMapHost, SiteMapRequest } from './sitemapTypes'
+import { PluginIpcApiBase } from './pluginIpcBase'
 import { logger } from '../../utils/logger'
 
-export class IPCApiService {
+export class IPCApiService extends PluginIpcApiBase {
   private adapter = createCommunicationAdapter()
 
   constructor() {
+    super()
     void this.initialize()
   }
 
@@ -27,6 +30,14 @@ export class IPCApiService {
     } catch (error) {
       logger.error('Failed to initialize communication adapter', { error: messageOf(error) })
     }
+  }
+
+  protected ipcCall<T>(operation: string, action: () => Promise<T>): Promise<T> {
+    return this.call(operation, action)
+  }
+
+  protected adapterOf(): CommunicationAdapter {
+    return this.adapter
   }
 
   private async call<T>(operation: string, action: () => Promise<T>): Promise<T> {
@@ -203,8 +214,8 @@ export class IPCApiService {
     return this.call('intercept.status', () => this.adapter.getInterceptStatus())
   }
 
-  async forwardInterceptedRequest(requestId: string): Promise<any> {
-    return this.call('intercept.forward', () => this.adapter.forwardRequest(requestId))
+  async forwardInterceptedRequest(requestId: string, bodyDecoded?: boolean): Promise<any> {
+    return this.call('intercept.forward', () => this.adapter.forwardRequest(requestId, bodyDecoded))
   }
 
   async dropInterceptedRequest(requestId: string): Promise<any> {
@@ -274,6 +285,7 @@ export class IPCApiService {
   async getStatistics(): Promise<any> {
     return this.call('system.statistics', () => this.adapter.getStatistics())
   }
+
 
   async getSystemInfo(): Promise<any> {
     return this.call('system.info', () => this.adapter.getSystemInfo?.() ?? Promise.resolve(null))

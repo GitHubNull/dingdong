@@ -1,0 +1,94 @@
+use super::*;
+use crate::db::{Db, RequestInsert};
+use serde_json::json;
+use std::collections::HashMap;
+use std::sync::Arc;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpListener;
+
+fn test_plugins(root: &std::path::Path) -> Arc<crate::plugin::PluginRuntime> {
+    let sink: crate::events::EventSink = Arc::new(|_: &'static str, _: serde_json::Value| {});
+    Arc::new(crate::plugin::PluginRuntime::new(&root.join("config"), sink).unwrap())
+}
+
+#[test]
+fn decodes_base64_replay_body() {
+    assert_eq!(
+        replay_body_bytes(&json!({ "body_base64": "AAH/AQ==" })).unwrap(),
+        vec![0, 1, 255, 1]
+    );
+    assert_eq!(
+        replay_body_bytes(&json!({ "body": "hello" })).unwrap(),
+        b"hello".to_vec()
+    );
+    assert!(replay_body_bytes(&json!({ "body_base64": "not base64!" })).is_err());
+}
+
+#[tokio::test]
+async fn replays_and_persists_history() {
+    let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let server = tokio::spawn(async move {
+        let (mut socket, _) = listener.accept().await.unwrap();
+        let mut buffer = [0u8; 2048];
+        let _ = socket.read(&mut buffer).await;
+        let _ = socket
+            .write_all(
+                b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 5\r\n\r\nhello",
+            )
+            .await;
+    });
+
+    let temp = tempfile::tempdir().unwrap();
+    let db = Db::new(temp.path().join("data").join("dingdong.db")).unwrap();
+    db.insert_request(RequestInsert {
+        project_id: 1,
+        method: "GET".to_string(),
+        url: "http://example.com/".to_string(),
+        host: "example.com".to_string(),
+        path: "/".to_string(),
+        query: None,
+        headers: HashMap::new(),
+        body: Vec::new(),
+        content_type: None,
+        timestamp: "2026-10-25T12:00:00.000Z".to_string(),
+        port: 80,
+        ip_address: None,
+        is_tls: false,
+        has_params: false,
+        has_body_params: false,
+        listen_port: None,
+        is_modified: false,
+        file_extension: None,
+        user_agent: None,
+        referrer: None,
+        start_time: None,
+        end_time: None,
+        page_title: None,
+        note: None,
+        color: None,
+    })
+    .await
+    .unwrap();
+
+    let service = ReplayService::new(db.clone(), test_plugins(temp.path()));
+    let result = service
+        .replay(json!({
+            "method": "GET",
+            "url": format!("http://{address}/hello"),
+            "headers": {},
+            "body": "",
+            "original_request_id": 1,
+        }))
+        .await
+        .unwrap();
+    assert_eq!(result["response"]["statusCode"], 200);
+    assert_eq!(result["response"]["body"], "aGVsbG8=");
+
+    let history = service.history(10, 0).await.unwrap();
+    assert_eq!(history.len(), 1);
+    assert_eq!(history[0].status_code, 200);
+    assert!(history[0].success);
+
+    server.await.unwrap();
+}

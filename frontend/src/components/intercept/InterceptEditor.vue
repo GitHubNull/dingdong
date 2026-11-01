@@ -171,6 +171,7 @@ const {
   headerKeys,
   responseHeaderKeys,
   hasModifications,
+  bodyDecoded,
   tabs,
   resetToOriginal,
   toggleDiffMode,
@@ -210,6 +211,8 @@ const {
   getRequestId: () => props.requestId,
   modifiedData,
   modifiedResponse,
+  shouldEncodeBody: () =>
+    bodyDecoded.value && modifiedData.body !== (originalData.value?.body ?? ''),
   onForward: (id, action) => emit('forward', id, action)
 })
 

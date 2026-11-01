@@ -15,6 +15,11 @@
         >
           <RiSendPlaneLine size="14" />
           请求
+          <span
+            v-if="request?.decodedBy?.length"
+            class="decode-badge"
+            :title="`已由插件解码: ${request.decodedBy.join(', ')}`"
+          >已解码</span>
         </button>
         <button 
           class="tab-btn"
@@ -67,6 +72,11 @@
         <div class="pane-header">
           <RiSendPlaneLine size="14" />
           <span>请求</span>
+          <span
+            v-if="request?.decodedBy?.length"
+            class="decode-badge"
+            :title="`已由插件解码: ${request.decodedBy.join(', ')}`"
+          >已解码</span>
         </div>
         <div class="pane-content">
           <HttpMessageSection
@@ -122,6 +132,11 @@
         <div class="pane-header">
           <RiSendPlaneLine size="14" />
           <span>请求</span>
+          <span
+            v-if="request?.decodedBy?.length"
+            class="decode-badge"
+            :title="`已由插件解码: ${request.decodedBy.join(', ')}`"
+          >已解码</span>
         </div>
         <div class="pane-content">
           <HttpMessageSection
@@ -361,4 +376,7 @@ onUnmounted(() => {
 })
 </script>
 
-<style scoped src="./HttpMessageViewer.styles.css"></style>
+<style scoped src="./HttpMessageViewer.styles.css">.decode-badge {
+  @apply ml-2 inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-xs text-blue-600 border border-blue-200;
+}
+</style>

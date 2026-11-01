@@ -47,6 +47,20 @@ pub fn is_supported(name: &str) -> bool {
             | "set_filter_script_enabled"
             | "delete_filter_script"
             | "load_filter_script_file"
+            | "list_plugins"
+            | "add_plugin"
+            | "remove_plugin"
+            | "set_plugin_enabled"
+            | "set_plugin_priority"
+            | "reload_plugin"
+            | "get_plugin_output"
+            | "clear_plugin_output"
+            | "get_plugin_source"
+            | "get_plugin_config"
+            | "set_plugin_config"
+            | "call_plugin_action"
+            | "get_plugin_ui"
+            | "run_plugin_passive"
     )
 }
 
@@ -100,8 +114,12 @@ pub async fn dispatch(app: AppHandle, name: &str, args: Value) -> Result<Value, 
         }
         "get_intercept_queue" => serialize(commands::intercept::get_intercept_queue(state).await?),
         "forward_intercepted_request" => serialize(
-            commands::intercept::forward_intercepted_request(state, parse(&args, "request_id")?)
-                .await?,
+            commands::intercept::forward_intercepted_request(
+                state,
+                parse(&args, "request_id")?,
+                optional(&args, "bodyDecoded")?,
+            )
+            .await?,
         ),
         "drop_intercepted_request" => serialize(
             commands::intercept::drop_intercepted_request(state, parse(&args, "request_id")?)
@@ -187,6 +205,73 @@ pub async fn dispatch(app: AppHandle, name: &str, args: Value) -> Result<Value, 
         "load_filter_script_file" => serialize(commands::filter_script::load_filter_script_file(
             parse(&args, "path")?,
         )?),
+        "list_plugins" => serialize(commands::plugins::list_plugins(state).await?),
+        "add_plugin" => {
+            serialize(commands::plugins::add_plugin(state, parse(&args, "path")?).await?)
+        }
+        "remove_plugin" => {
+            serialize(commands::plugins::remove_plugin(state, parse(&args, "id")?).await?)
+        }
+        "set_plugin_enabled" => serialize(
+            commands::plugins::set_plugin_enabled(
+                state,
+                parse(&args, "id")?,
+                parse(&args, "enabled")?,
+            )
+            .await?,
+        ),
+        "set_plugin_priority" => serialize(
+            commands::plugins::set_plugin_priority(
+                state,
+                parse(&args, "id")?,
+                parse(&args, "priority")?,
+            )
+            .await?,
+        ),
+        "reload_plugin" => {
+            serialize(commands::plugins::reload_plugin(state, parse(&args, "id")?).await?)
+        }
+        "get_plugin_output" => serialize(
+            commands::plugins::get_plugin_output(
+                state,
+                parse(&args, "id")?,
+                optional(&args, "cursor")?,
+            )
+            .await?,
+        ),
+        "clear_plugin_output" => {
+            serialize(commands::plugins::clear_plugin_output(state, parse(&args, "id")?).await?)
+        }
+        "get_plugin_source" => {
+            serialize(commands::plugins::get_plugin_source(state, parse(&args, "id")?).await?)
+        }
+        "get_plugin_config" => {
+            serialize(commands::plugins::get_plugin_config(state, parse(&args, "id")?).await?)
+        }
+        "set_plugin_config" => serialize(
+            commands::plugins::set_plugin_config(
+                state,
+                parse(&args, "id")?,
+                parse(&args, "config")?,
+            )
+            .await?,
+        ),
+        "call_plugin_action" => serialize(
+            commands::plugins::call_plugin_action(
+                state,
+                parse(&args, "id")?,
+                parse(&args, "action")?,
+                optional(&args, "payload")?,
+            )
+            .await?,
+        ),
+        "get_plugin_ui" => {
+            serialize(commands::plugins::get_plugin_ui(state, parse(&args, "id")?).await?)
+        }
+        "run_plugin_passive" => serialize(
+            commands::plugins::run_plugin_passive(state, parse(&args, "id")?, parse(&args, "ids")?)
+                .await?,
+        ),
         _ => Err(format!("unsupported web debug command: {name}")),
     }
 }

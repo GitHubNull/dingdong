@@ -11,7 +11,6 @@ use tokio::sync::{Mutex as AsyncMutex, Semaphore};
 use tokio::time::sleep;
 
 use super::process::{execute, exit_error};
-use super::protocol::{render_runner, PROTOCOL_VERSION};
 
 const COMPILE_TIMEOUT: Duration = Duration::from_secs(60);
 const GO_MOD: &str = "module dingdong/filterscript\n\ngo 1.20\n";
@@ -21,11 +20,12 @@ static HASH_LOCKS: OnceLock<Mutex<HashMap<String, Arc<AsyncMutex<()>>>>> = OnceL
 
 pub async fn ensure_binary(
     cache_dir: &Path,
-    source: &str,
+    rendered_source: &str,
+    cache_salt: &str,
     cancel: &AtomicBool,
 ) -> Result<PathBuf, String> {
     let version = go_version(cancel).await?;
-    let hash = cache_hash(source, &version);
+    let hash = cache_hash(rendered_source, cache_salt, &version);
     let binary_dir = cache_dir.join("binaries");
     let binary = binary_dir.join(executable_name(&hash));
     if binary.is_file() {
@@ -66,7 +66,7 @@ pub async fn ensure_binary(
             work.display()
         )
     })?;
-    fs::write(work.join("main.go"), render_runner(source))
+    fs::write(work.join("main.go"), rendered_source)
         .map_err(|error| format!("failed to write generated Go runner: {error}"))?;
     fs::write(work.join("go.mod"), GO_MOD)
         .map_err(|error| format!("failed to write generated go.mod: {error}"))?;
@@ -141,11 +141,11 @@ async fn compile(work: &Path, output: &Path, cancel: &AtomicBool) -> Result<(), 
     Ok(())
 }
 
-fn cache_hash(source: &str, go_version: &str) -> String {
+fn cache_hash(rendered_source: &str, cache_salt: &str, go_version: &str) -> String {
     let mut hasher = Sha256::new();
     for part in [
-        source,
-        PROTOCOL_VERSION,
+        rendered_source,
+        cache_salt,
         go_version,
         std::env::consts::OS,
         std::env::consts::ARCH,

@@ -10,20 +10,28 @@ use serde_json::{json, Value};
 
 use crate::db::{Db, ReplayRecordInsert};
 use crate::dto::ReplayRecordDto;
+use crate::plugin::{HookKind, HookScope, PluginRuntime, WireHook};
+use crate::proxy::{request_hook, response_hook};
 use crate::utils::http_decode::{decode_body, header_value};
+use std::sync::Arc;
 
 pub struct ReplayService {
     db: Db,
     client: Client,
+    plugins: Arc<PluginRuntime>,
 }
 
 impl ReplayService {
-    pub fn new(db: Db) -> Self {
+    pub fn new(db: Db, plugins: Arc<PluginRuntime>) -> Self {
         let client = Client::builder()
             .timeout(Duration::from_secs(30))
             .build()
             .expect("failed to build replay HTTP client");
-        Self { db, client }
+        Self {
+            db,
+            client,
+            plugins,
+        }
     }
 
     pub async fn replay(&self, request_data: Value) -> Result<Value, String> {
@@ -44,9 +52,6 @@ impl ReplayService {
             .filter(|id| *id > 0)
             .unwrap_or(1);
 
-        let method = Method::from_bytes(method_text.as_bytes())
-            .map_err(|error| format!("invalid replay method: {error}"))?;
-        let url = Url::parse(url_text).map_err(|error| format!("invalid replay url: {error}"))?;
         let mut headers = HashMap::new();
         for (name, value) in &request_headers {
             if name.eq_ignore_ascii_case("host")
@@ -66,6 +71,62 @@ impl ReplayService {
                 "Dingdong-Proxy-Replay/1.0".to_string(),
             );
         }
+
+        let body_decoded = request_data
+            .get("bodyDecoded")
+            .or_else(|| request_data.get("body_decoded"))
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        let mut hook = request_hook(
+            method_text,
+            url_text,
+            &headers,
+            &body_bytes,
+            header_value(&headers, "content-type"),
+        );
+        if body_decoded {
+            if !self.plugins.has_hook(HookKind::Encode, None) {
+                return Err(
+                    "重放正文是解码后的明文，但没有启用的 encode 插件可以加密回去".to_string(),
+                );
+            }
+            let result = self
+                .plugins
+                .run_request_chain(HookKind::Encode, WireHook::EncodeRequest, None, hook, true)
+                .await;
+            if let Some(error) = result.errors.first() {
+                return Err(format!("插件加密失败，重放已中止: {error}"));
+            }
+            hook = result.value;
+        }
+        if self
+            .plugins
+            .has_hook(HookKind::PreSend, Some(HookScope::Replay))
+        {
+            hook = self
+                .plugins
+                .run_request_chain(
+                    HookKind::PreSend,
+                    WireHook::PreSend,
+                    Some(HookScope::Replay),
+                    hook,
+                    true,
+                )
+                .await
+                .value;
+        }
+
+        let method = Method::from_bytes(hook.method.as_bytes())
+            .map_err(|error| format!("invalid replay method: {error}"))?;
+        let url = Url::parse(&hook.url).map_err(|error| format!("invalid replay url: {error}"))?;
+        let headers: HashMap<String, String> = hook
+            .headers
+            .iter()
+            .map(|(name, value)| (name.clone(), value.clone()))
+            .collect();
+        let body_bytes = hook.body.clone();
+        let method_text = hook.method.as_str();
+        let url_text = hook.url.as_str();
 
         let mut builder = self.client.request(method, url.clone());
         let mut header_map = reqwest::header::HeaderMap::new();
@@ -100,20 +161,53 @@ impl ReplayService {
         match response {
             Ok(response) => {
                 let status = response.status();
-                let status_code = i64::from(status.as_u16());
-                let status_text = status
+                let mut status_code = i64::from(status.as_u16());
+                let mut status_text = status
                     .canonical_reason()
                     .map(|reason| format!("{} {}", status.as_u16(), reason))
                     .unwrap_or_else(|| status.as_u16().to_string());
-                let response_headers = response_headers_to_map(response.headers());
+                let mut response_headers = response_headers_to_map(response.headers());
                 let raw_body = response
                     .bytes()
                     .await
                     .map_err(|error| format!("failed to read replay response: {error}"))?
                     .to_vec();
                 let encoding = header_value(&response_headers, "content-encoding");
-                let decoded = decode_body(&raw_body, &encoding);
-                let success = status.is_success() || status.is_redirection();
+                let mut decoded = decode_body(&raw_body, &encoding);
+                if self
+                    .plugins
+                    .has_hook(HookKind::PostReceive, Some(HookScope::Replay))
+                {
+                    let input = response_hook(
+                        status.as_u16(),
+                        &response_headers,
+                        &decoded,
+                        header_value(&response_headers, "content-type"),
+                    );
+                    let result = self
+                        .plugins
+                        .run_response_chain(
+                            HookKind::PostReceive,
+                            WireHook::PostReceive,
+                            Some(HookScope::Replay),
+                            hook.clone(),
+                            input,
+                            true,
+                        )
+                        .await;
+                    if result.changed {
+                        let value = result.value;
+                        status_code = i64::from(value.status_code);
+                        status_text = value.status_code.to_string();
+                        response_headers = value
+                            .headers
+                            .iter()
+                            .map(|(name, value)| (name.clone(), value.clone()))
+                            .collect();
+                        decoded = value.body;
+                    }
+                }
+                let success = (200..400).contains(&status_code);
                 let response_body = STANDARD.encode(&decoded);
                 let response_body_raw = STANDARD.encode(&raw_body);
                 let response_size = raw_body.len() as i64;
@@ -266,93 +360,4 @@ fn now() -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::db::{Db, RequestInsert};
-    use serde_json::json;
-    use std::collections::HashMap;
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
-    use tokio::net::TcpListener;
-
-    #[test]
-    fn decodes_base64_replay_body() {
-        assert_eq!(
-            replay_body_bytes(&json!({ "body_base64": "AAH/AQ==" })).unwrap(),
-            vec![0, 1, 255, 1]
-        );
-        assert_eq!(
-            replay_body_bytes(&json!({ "body": "hello" })).unwrap(),
-            b"hello".to_vec()
-        );
-        assert!(replay_body_bytes(&json!({ "body_base64": "not base64!" })).is_err());
-    }
-
-    #[tokio::test]
-    async fn replays_and_persists_history() {
-        let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
-        let address = listener.local_addr().unwrap();
-        let server = tokio::spawn(async move {
-            let (mut socket, _) = listener.accept().await.unwrap();
-            let mut buffer = [0u8; 2048];
-            let _ = socket.read(&mut buffer).await;
-            let _ = socket
-                .write_all(
-                    b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 5\r\n\r\nhello",
-                )
-                .await;
-        });
-
-        let temp = tempfile::tempdir().unwrap();
-        let db = Db::new(temp.path().join("data").join("dingdong.db")).unwrap();
-        db.insert_request(RequestInsert {
-            project_id: 1,
-            method: "GET".to_string(),
-            url: "http://example.com/".to_string(),
-            host: "example.com".to_string(),
-            path: "/".to_string(),
-            query: None,
-            headers: HashMap::new(),
-            body: Vec::new(),
-            content_type: None,
-            timestamp: "2026-10-25T12:00:00.000Z".to_string(),
-            port: 80,
-            ip_address: None,
-            is_tls: false,
-            has_params: false,
-            has_body_params: false,
-            listen_port: None,
-            is_modified: false,
-            file_extension: None,
-            user_agent: None,
-            referrer: None,
-            start_time: None,
-            end_time: None,
-            page_title: None,
-            note: None,
-            color: None,
-        })
-        .await
-        .unwrap();
-
-        let service = ReplayService::new(db.clone());
-        let result = service
-            .replay(json!({
-                "method": "GET",
-                "url": format!("http://{address}/hello"),
-                "headers": {},
-                "body": "",
-                "original_request_id": 1,
-            }))
-            .await
-            .unwrap();
-        assert_eq!(result["response"]["statusCode"], 200);
-        assert_eq!(result["response"]["body"], "aGVsbG8=");
-
-        let history = service.history(10, 0).await.unwrap();
-        assert_eq!(history.len(), 1);
-        assert_eq!(history[0].status_code, 200);
-        assert!(history[0].success);
-
-        server.await.unwrap();
-    }
-}
+mod tests;

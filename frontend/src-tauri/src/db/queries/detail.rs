@@ -49,7 +49,13 @@ pub fn get_request(
         }
     }
 
-    Ok(Some(RequestWithResponse { request, response }))
+    Ok(Some(RequestWithResponse {
+        request,
+        response,
+        decoded_request_body_base64: None,
+        decoded_response_body_base64: None,
+        decoded_by: None,
+    }))
 }
 
 fn load_response(connection: &Connection, request_id: i64) -> Result<Option<ResponseDto>, String> {

@@ -1,6 +1,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ipcApiService } from '@/services/api/ipcApiService'
 import type { InterceptedRequestRaw } from '@/services/api'
+import { decodeResponseBody } from '@/utils/encoding'
 
 export interface EditableRequestData {
   method: string
@@ -24,6 +25,8 @@ export function useInterceptEditor(getRequestId: () => string) {
   const originalData = ref<InterceptedRequestRaw | null>(null)
   const activeTab = ref<'request' | 'response'>('request')
   const showDiff = ref(false)
+  // 插件已将正文解码为明文展示时置 true，Forward 时需经 encode 链加密回去
+  const bodyDecoded = ref(false)
 
   // 编辑器本地编辑数据结构（字段必填，便于表单绑定）
   const modifiedData = reactive<EditableRequestData>({
@@ -68,13 +71,19 @@ export function useInterceptEditor(getRequestId: () => string) {
         throw new Error(`未找到被拦截的请求: ${getRequestId()}`)
       }
 
+      const decodedBody =
+        interceptedRequest.bodyDecoded && typeof interceptedRequest.decodedBodyBase64 === 'string'
+          ? decodeResponseBody(interceptedRequest.decodedBodyBase64, '')
+          : null
+      bodyDecoded.value = decodedBody !== null
+
       originalData.value = {
         id: String(interceptedRequest.id),
         timestamp: String(interceptedRequest.timestamp || new Date().toISOString()),
         method: interceptedRequest.method,
         url: interceptedRequest.url,
         headers: interceptedRequest.headers || {},
-        body: typeof interceptedRequest.body === 'string' ? interceptedRequest.body : '',
+        body: decodedBody ?? (typeof interceptedRequest.body === 'string' ? interceptedRequest.body : ''),
         is_modified: interceptedRequest.intercepted || false
       }
 
@@ -170,6 +179,7 @@ ${modifiedData.body}`
     headerKeys,
     responseHeaderKeys,
     hasModifications,
+    bodyDecoded,
     tabs,
     resetToOriginal,
     toggleDiffMode,

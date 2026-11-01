@@ -18,6 +18,7 @@ Tauri v2 Rust（frontend/src-tauri）
   ├─ filter/         按候选 ID 的高级搜索、Scope 与脚本过滤编排
   ├─ filter_script/  Go 编译缓存、分批 JSON Lines runner、脚本库
   ├─ scope/          目标域模型、原子存储、匹配与有界 DNS 缓存
+  ├─ plugin/         插件系统：清单/存储、Go 脚手架、长驻宿主、链执行、被动分析
   ├─ cert/           根 CA 加载/生成、证书信息、平台安装
   ├─ db/             schema、单写线程、queries/、时间归一化、旧库导入
   ├─ dto/            IPC 返回结构
@@ -140,9 +141,28 @@ components ──▶ composables ──▶ services / stores                │
   库启停只选择草稿，底部 Apply 才改变过滤。新建、外部或未保存源码作为瞬态脚本 Apply 时清空库选择，
   避免重启恢复另一份源码。
 
+### 5.2 插件系统（Go 子进程插件）
+
+- 插件 = `plugin.json` + Go 源码（+ 可选 `ui/` 页面），导入即复制到 `config/plugins/<id>/`，
+  清单持久化在 `config/plugins.json`（多插件可同时启用，插件名全局唯一）。
+- 执行序 = (priority 升序, name 字母序)；级别 1–999999，0/1000000 为软件自身的链端哨兵；
+  每次钩子调用携带 `chain{self,prev,next}`（名字/版本/级别）支持管道式协作。
+- 钩子：`preSend`/`postReceive`（代理 handler 拦截块之后，fail-open；`scopes` 区分
+  proxy/replay）、`decode`/`encode`（详情与拦截视图的密文→明文→密文回路，encode 失败中止
+  重放/放行）、`annotate`（写库后异步打 color/note，发 `request:updated`）、`lifecycle`
+  （onLoad/onUnload）、`passive`（`--passive` 分批模式，复用 filter_script 的分批与子进程底座）。
+- 实时钩子走长驻子进程 JSON Lines（握手 → invoke/result 配对 → log 帧）；stderr 持续排空；
+  单钩子默认 200ms 超时、链预算 1s；连续失败 5 次熔断、30s 冷却；崩溃退避重启至 30s 封顶。
+- 编译复用泛化后的 `filter_script/build.rs::ensure_binary`（缓存键 = 渲染源码 + 协议版本
+  `dingdong-go-plugin-v1` + Go 版本 + OS/ARCH），filter 脚本行为不变（旧缓存仅重编一次）。
+- 插件 UI：`configSchema` 自动生成「配置」表单；`ui.entry` 页面渲染在 sandboxed iframe，
+  经 token 握手的 postMessage 桥调用 `dingdong.getConfig/setConfig/call/log`。
+- 插件是受信任本地代码、非沙箱；插件 UI iframe 无 allow-same-origin。
+- 开发文档见 [PLUGIN_DEVELOPMENT.md](PLUGIN_DEVELOPMENT.md)。
+
 ## 6. IPC 契约
 
-命令（Tauri `invoke`，Rust 侧 snake_case），共 **46 个**：
+命令（Tauri `invoke`，Rust 侧 snake_case），共 **60 个**：
 
 | 领域 | 命令 |
 |---|---|
@@ -154,11 +174,12 @@ components ──▶ composables ──▶ services / stores                │
 | 过滤 | `filter_requests`、`cancel_request_filter` |
 | 目标域 | `get_scope`、`save_scope`、`load_scope_file` |
 | 脚本库 | `get_filter_script_library`、`upsert_filter_script`、`set_filter_script_enabled`、`delete_filter_script`、`load_filter_script_file` |
+| 插件 | `list_plugins`、`add_plugin`、`remove_plugin`、`set_plugin_enabled`、`set_plugin_priority`、`reload_plugin`、`get_plugin_output`、`clear_plugin_output`、`get_plugin_source`、`get_plugin_config`、`set_plugin_config`、`call_plugin_action`、`get_plugin_ui`、`run_plugin_passive` |
 | 文件 | `open_file_dialog`、`save_file_dialog`（均可选 `filters`）、`write_binary_file`（Base64 二进制写盘，≤64MB） |
 | 证书 | `get_ca_certificate_info`、`install_ca_certificate` |
 | 系统 | `get_system_info`、`get_app_version`、`open_url`、`read_clipboard_text` |
 
-事件（共 **5 个**）：
+事件（共 **9 个**）：
 
 | 事件 | payload |
 |---|---|
@@ -166,7 +187,11 @@ components ──▶ composables ──▶ services / stores                │
 | `response:captured` | 平铺 ResponseDto（无 body） |
 | `proxy:statusChanged` | `{running, port, listeners:[{host,port,running}]}`（`port` 为首个监听端口，停止为 0） |
 | `intercept:statusChanged` | `{enabled}` |
-| `intercept:queueUpdated` | `InterceptView[]`（携带 body / requestBody） |
+| `intercept:queueUpdated` | `InterceptView[]`（携带 body / requestBody，及插件解码字段） |
+| `request:updated` | `{id, note, color}`（插件 annotate 打标后行刷新） |
+| `plugin:statusChanged` | `{id, status, error?}` |
+| `plugin:output` | `{id, entry:{seq,ts,stream,level,message}}` |
+| `plugin:finding` | `{pluginId, requestId, severity, title, detail}` |
 
 前端订阅在 adapter 统一注册；`request:captured` 事件按 50ms 批量合并入列表，响应事件
 若早于批次到达会暂存并在入表时合并。初始加载 1000 条，内存上限 2000 条，表格分页
@@ -182,11 +207,11 @@ Blob 下载与 `navigator.clipboard`。
 
 - 启动：`DINGDONG_WEB_DEBUG=1 make dev`；`web_debug` 模块受
   `#[cfg(debug_assertions)]` 保护，release 不包含路由、监听器或 token 生成逻辑。
-- `POST http://127.0.0.1:1421/invoke` 接收 `{name,args}`，仅白名单调用 **40 个**命令，
+- `POST http://127.0.0.1:1421/invoke` 接收 `{name,args}`，仅白名单调用 **54 个**命令，
   直接复用 command 函数和 DTO；未知命令拒绝。未进入白名单的 6 个命令是
   `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
   `get_request_count`、`set_intercept_rules`。
-- `GET /events` 升级为 WebSocket。debug 模块用 `AppHandle::listen` 订阅五类现有事件，
+- `GET /events` 升级为 WebSocket。debug 模块用 `AppHandle::listen` 订阅全部 9 类事件，
   经有界 broadcast 扇出到每个浏览器连接，原 Tauri `emit` 与桌面窗口不受影响。
 - 每次启动生成 256 位随机 token，写入 gitignore 的
   `src-tauri/target/dingdong-web-debug.json`；Vite `configureServer` 同源读取并提供

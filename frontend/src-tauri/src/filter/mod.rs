@@ -3,6 +3,7 @@ mod model;
 mod search;
 mod service;
 
+pub(crate) use convert::to_history_item;
 pub use model::{
     AdvancedSearchConfig, AdvancedSearchFields, FilterRequestConfig, FilterResult, FilterStats,
 };

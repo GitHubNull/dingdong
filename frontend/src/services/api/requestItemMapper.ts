@@ -35,10 +35,15 @@ export function convertToRequestItem(req: any): RequestItem {
 
   const requestContentType = base.content_type || headerValue(requestHeaders, 'content-type')
   const responseContentType = response?.content_type || headerValue(responseHeaders, 'content-type') || contentType
-  const requestBody = base.body ? decodeResponseBody(String(base.body), requestContentType) : ''
-  const responseBodyRaw = response?.body ?? req?.response_body ?? ''
-  const responseBody = responseBodyRaw
-    ? decodeResponseBody(String(responseBodyRaw), responseContentType)
+  const decodedRequestBody = typeof req?.decodedRequestBodyBase64 === 'string' ? req.decodedRequestBodyBase64 : undefined
+  const decodedResponseBody = typeof req?.decodedResponseBodyBase64 === 'string' ? req.decodedResponseBodyBase64 : undefined
+  const requestBodySource = decodedRequestBody ?? (base.body ? String(base.body) : '')
+  const responseBodySource = decodedResponseBody ?? String(response?.body ?? req?.response_body ?? '')
+  const requestBody = requestBodySource
+    ? decodeResponseBody(requestBodySource, requestContentType)
+    : ''
+  const responseBody = responseBodySource
+    ? decodeResponseBody(responseBodySource, responseContentType)
     : ''
 
   return {
@@ -72,5 +77,9 @@ export function convertToRequestItem(req: any): RequestItem {
     userAgent: base.user_agent ?? base.userAgent ?? undefined,
     ipAddress: base.ip_address ?? base.ipAddress ?? undefined,
     responseSize: responseLength,
+    requestBodyBase64: (decodedRequestBody ?? base.body) || undefined,
+    responseBodyBase64: (decodedResponseBody ?? response?.body) || undefined,
+    bodyDecoded: Boolean(decodedRequestBody || decodedResponseBody),
+    decodedBy: req?.decodedBy ?? undefined,
   }
 }
