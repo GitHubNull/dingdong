@@ -12,6 +12,10 @@ pub struct InterceptRule {
     pub hostname: Option<String>,
     #[serde(default)]
     pub content_type: Option<String>,
+    #[serde(default)]
+    pub frame_type: Option<String>,
+    #[serde(default)]
+    pub direction: Option<String>,
     #[serde(default = "default_enabled")]
     pub enabled: bool,
 }
@@ -48,6 +52,31 @@ impl InterceptRule {
         }
         true
     }
+
+    pub fn matches_ws(&self, url: &str, host: &str, frame_type: &str, direction: &str) -> bool {
+        if !self.enabled {
+            return false;
+        }
+        if let Some(expected) = &self.hostname {
+            if !wildcard_match(expected, host) {
+                return false;
+            }
+        }
+        if let Some(expected) = &self.frame_type {
+            if !expected.eq_ignore_ascii_case(frame_type) {
+                return false;
+            }
+        }
+        if let Some(expected) = &self.direction {
+            if !expected.eq_ignore_ascii_case(direction) {
+                return false;
+            }
+        }
+        if !self.pattern.is_empty() && !wildcard_match(&self.pattern, url) {
+            return false;
+        }
+        true
+    }
 }
 
 pub fn any_rule_matches(
@@ -63,6 +92,21 @@ pub fn any_rule_matches(
     rules
         .iter()
         .any(|rule| rule.matches(method, url, host, content_type))
+}
+
+pub fn any_ws_rule_matches(
+    rules: &[InterceptRule],
+    url: &str,
+    host: &str,
+    frame_type: &str,
+    direction: &str,
+) -> bool {
+    if rules.is_empty() {
+        return true;
+    }
+    rules
+        .iter()
+        .any(|rule| rule.matches_ws(url, host, frame_type, direction))
 }
 
 fn wildcard_match(pattern: &str, value: &str) -> bool {
@@ -128,5 +172,31 @@ mod tests {
         assert!(rule.matches("POST", "https://a.example.com/x", "a.example.com", ""));
         assert!(!rule.matches("GET", "https://a.example.com/x", "a.example.com", ""));
         assert!(!rule.matches("POST", "https://other.com/x", "other.com", ""));
+    }
+
+    #[test]
+    fn matches_websocket_frames() {
+        let rule = InterceptRule {
+            pattern: "wss://*.example.com/ws".to_string(),
+            hostname: Some("*.example.com".to_string()),
+            frame_type: Some("text".to_string()),
+            direction: Some("c2s".to_string()),
+            enabled: true,
+            ..Default::default()
+        };
+        assert!(rule.matches_ws("wss://api.example.com/ws", "api.example.com", "text", "c2s"));
+        assert!(!rule.matches_ws(
+            "wss://api.example.com/ws",
+            "api.example.com",
+            "binary",
+            "c2s"
+        ));
+        assert!(!rule.matches_ws("wss://api.example.com/ws", "api.example.com", "text", "s2c"));
+        assert!(!rule.matches_ws("wss://other.com/ws", "other.com", "text", "c2s"));
+    }
+
+    #[test]
+    fn empty_ws_rules_match_every_frame_type() {
+        assert!(any_ws_rule_matches(&[], "wss://x/ws", "x", "binary", "s2c"));
     }
 }

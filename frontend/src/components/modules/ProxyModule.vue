@@ -38,6 +38,7 @@ import HttpHistoryPanel from '@/components/panels/HttpHistoryPanel.vue'
 import WebSocketHistoryPanel from '@/components/panels/WebSocketHistoryPanel.vue'
 import type { RequestItem } from '@/services/api'
 import { requestsStore } from '@/stores/requests'
+import { wsStore } from '@/stores/websocket'
 import { apiService } from '@/services/api'
 
 // 活动标签页
@@ -100,6 +101,7 @@ onMounted(async () => {
   // 初始化IPC连接
   try {
     await requestsStore.initializeIPC()
+    wsStore.init()
     console.log('代理模块 - IPC连接初始化完成')
   } catch (error) {
     console.error('代理模块 - IPC连接初始化失败:', error)

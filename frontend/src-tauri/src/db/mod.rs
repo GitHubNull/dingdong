@@ -14,10 +14,13 @@ mod writer;
 
 pub use import::StorageLayout;
 pub use log_writer::LogInsert;
-pub use writer::{ReplayRecordInsert, RequestInsert, ResponseInsert};
+pub use writer::{
+    ReplayRecordInsert, RequestInsert, ResponseInsert, WsFrameInsert, WsSessionInsert,
+};
 
 use crate::dto::{
-    ReplayRecordDto, RequestDto, RequestWithResponse, SiteMapHostDto, SiteMapRequestDto, Statistics,
+    ReplayRecordDto, RequestDto, RequestWithResponse, SiteMapHostDto, SiteMapRequestDto,
+    Statistics, WsFrameDetailDto, WsFrameDto, WsSessionDto, WsStatsDto,
 };
 
 #[derive(Clone)]
@@ -217,6 +220,152 @@ impl Db {
     pub async fn last_log_id(&self) -> Result<i64, String> {
         self.read(queries::last_log_id).await
     }
+
+    pub async fn insert_ws_session(&self, data: WsSessionInsert) -> Result<i64, String> {
+        self.send_job(|reply| writer::WriteJob::InsertWsSession {
+            data: Box::new(data),
+            reply,
+        })
+        .await
+    }
+
+    pub async fn insert_ws_frame(&self, data: WsFrameInsert) -> Result<i64, String> {
+        self.send_job(|reply| writer::WriteJob::InsertWsFrame {
+            data: Box::new(data),
+            reply,
+        })
+        .await
+    }
+
+    pub async fn close_ws_session(
+        &self,
+        id: i64,
+        close_code: Option<u16>,
+        close_reason: Option<String>,
+        error: bool,
+    ) -> Result<(), String> {
+        self.send_job(|reply| writer::WriteJob::CloseWsSession {
+            id,
+            close_code,
+            close_reason,
+            error,
+            reply,
+        })
+        .await
+    }
+
+    pub async fn upgrade_ws_session_close(
+        &self,
+        id: i64,
+        close_code: u16,
+        close_reason: Option<String>,
+    ) -> Result<(), String> {
+        self.send_job(|reply| writer::WriteJob::UpgradeWsSessionClose {
+            id,
+            close_code,
+            close_reason,
+            reply,
+        })
+        .await
+    }
+
+    pub async fn update_ws_frame(
+        &self,
+        id: i64,
+        payload: Option<Vec<u8>>,
+        set_intercepted: bool,
+        set_modified: bool,
+        set_dropped: bool,
+        truncated: Option<bool>,
+    ) -> Result<(), String> {
+        self.send_job(|reply| writer::WriteJob::UpdateWsFrame {
+            id,
+            payload,
+            set_intercepted,
+            set_modified,
+            set_dropped,
+            truncated,
+            reply,
+        })
+        .await
+    }
+
+    #[allow(dead_code)]
+    pub async fn delete_ws_sessions(&self, ids: Vec<i64>) -> Result<i64, String> {
+        self.send_job(|reply| writer::WriteJob::DeleteWsSessions { ids, reply })
+            .await
+    }
+
+    pub async fn clear_websocket(&self) -> Result<(), String> {
+        self.send_job(|reply| writer::WriteJob::ClearWebsocket { reply })
+            .await
+    }
+
+    pub async fn list_websocket_sessions(
+        &self,
+        limit: i64,
+        offset: i64,
+    ) -> Result<Vec<WsSessionDto>, String> {
+        self.read(move |connection| queries::list_websocket_sessions(connection, limit, offset))
+            .await
+    }
+
+    pub async fn list_websocket_frames(
+        &self,
+        session_id: i64,
+        direction: Option<String>,
+        frame_type: Option<String>,
+        limit: i64,
+        offset: i64,
+    ) -> Result<Vec<WsFrameDto>, String> {
+        self.read(move |connection| {
+            queries::list_websocket_frames(
+                connection,
+                &queries::WsFrameFilter {
+                    session_id,
+                    direction: direction.as_deref(),
+                    frame_type: frame_type.as_deref(),
+                    limit,
+                    offset,
+                },
+            )
+        })
+        .await
+    }
+
+    pub async fn list_websocket_frame_feed(
+        &self,
+        direction: Option<String>,
+        frame_type: Option<String>,
+        session_id: Option<i64>,
+        search: Option<String>,
+        limit: i64,
+        offset: i64,
+    ) -> Result<crate::dto::WsFrameFeedPageDto, String> {
+        self.read(move |connection| {
+            queries::list_websocket_frame_feed(
+                connection,
+                &queries::WsFrameFeedFilter {
+                    direction: direction.as_deref(),
+                    frame_type: frame_type.as_deref(),
+                    session_id,
+                    search: search.as_deref(),
+                    limit,
+                    offset,
+                },
+            )
+        })
+        .await
+    }
+
+    pub async fn get_websocket_frame(&self, id: i64) -> Result<Option<WsFrameDetailDto>, String> {
+        self.read(move |connection| queries::get_websocket_frame(connection, id))
+            .await
+    }
+
+    pub async fn websocket_stats(&self) -> Result<WsStatsDto, String> {
+        self.read(queries::websocket_stats).await
+    }
 }
 
 fn configure(connection: &Connection) -> Result<(), String> {
@@ -240,85 +389,5 @@ fn open_read(path: &Path) -> Result<Connection, String> {
 }
 
 #[cfg(test)]
-mod tests {
-    use std::collections::HashMap;
-
-    use super::*;
-
-    fn sample_request() -> RequestInsert {
-        RequestInsert {
-            project_id: 1,
-            method: "POST".to_string(),
-            url: "https://example.com/api".to_string(),
-            host: "example.com".to_string(),
-            path: "/api".to_string(),
-            query: Some("a=1".to_string()),
-            headers: HashMap::from([("Content-Type".to_string(), "application/json".to_string())]),
-            body: br#"{"hello":"world"}"#.to_vec(),
-            content_type: Some("application/json".to_string()),
-            timestamp: "2026-10-25T12:00:00.000Z".to_string(),
-            port: 443,
-            ip_address: Some("127.0.0.1".to_string()),
-            is_tls: true,
-            has_params: true,
-            has_body_params: false,
-            listen_port: Some(8888),
-            is_modified: false,
-            file_extension: None,
-            user_agent: Some("test-agent".to_string()),
-            referrer: None,
-            start_time: Some("2026-10-25T12:00:00.000Z".to_string()),
-            end_time: Some("2026-10-25T12:00:01.000Z".to_string()),
-            page_title: None,
-            note: None,
-            color: None,
-        }
-    }
-
-    #[tokio::test]
-    async fn stores_reads_updates_and_deletes_requests() {
-        let temp = tempfile::tempdir().unwrap();
-        let db = Db::new(temp.path().join("data").join("dingdong.db")).unwrap();
-
-        let (request_id, sequence) = db.insert_request(sample_request()).await.unwrap();
-        assert_eq!(sequence, 1);
-        db.insert_response(ResponseInsert {
-            request_id,
-            status_code: 201,
-            status: "Created".to_string(),
-            headers: HashMap::new(),
-            body: b"created".to_vec(),
-            content_type: Some("text/plain".to_string()),
-            size: 7,
-            duration: 42,
-            timestamp: "2026-10-25T12:00:01.000Z".to_string(),
-        })
-        .await
-        .unwrap();
-
-        let list = db.get_requests(100, 0).await.unwrap();
-        assert_eq!(list.len(), 1);
-        assert_eq!(list[0].status_code, 201);
-        assert_eq!(list[0].body, "");
-
-        let detail = db.get_request(request_id).await.unwrap().unwrap();
-        assert_eq!(detail.request.status_code, 201);
-        assert_eq!(detail.response.unwrap().body, "Y3JlYXRlZA==");
-
-        db.update_metadata(
-            request_id,
-            Some("note".to_string()),
-            Some("red".to_string()),
-        )
-        .await
-        .unwrap();
-        let detail = db.get_request(request_id).await.unwrap().unwrap();
-        assert_eq!(detail.request.note.as_deref(), Some("note"));
-        assert_eq!(detail.request.color.as_deref(), Some("red"));
-
-        assert_eq!(db.statistics().await.unwrap().total_requests, 1);
-        assert_eq!(db.request_count().await.unwrap(), 1);
-        db.delete_request(request_id).await.unwrap();
-        assert_eq!(db.request_count().await.unwrap(), 0);
-    }
-}
+#[path = "tests.rs"]
+mod tests;

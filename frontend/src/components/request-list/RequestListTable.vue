@@ -42,14 +42,9 @@
     </template>
 
     <template #cell-statusCode="{ record }">
-      <span v-if="record" class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium"
-            :class="{
-              'bg-green-100 text-green-800': (record?.statusCode || 0) >= 200 && (record?.statusCode || 0) < 300,
-              'bg-yellow-100 text-yellow-800': (record?.statusCode || 0) >= 300 && (record?.statusCode || 0) < 400,
-              'bg-red-100 text-red-800': (record?.statusCode || 0) >= 400,
-              'bg-gray-100 text-gray-800': !record?.statusCode
-            }">
-        {{ record?.statusCode || '-' }}
+      <span v-if="record" class="inline-flex items-center gap-1">
+        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium" :class="{ 'bg-green-100 text-green-800': (record?.statusCode || 0) >= 200 && (record?.statusCode || 0) < 300, 'bg-yellow-100 text-yellow-800': (record?.statusCode || 0) >= 300 && (record?.statusCode || 0) < 400, 'bg-red-100 text-red-800': (record?.statusCode || 0) >= 400, 'bg-gray-100 text-gray-800': !record?.statusCode }">{{ record?.statusCode || '-' }}</span>
+        <span v-if="record?.statusCode === 101" class="inline-flex items-center rounded bg-violet-100 px-1 py-0.5 text-[9px] font-bold text-violet-700" title="WebSocket 握手：帧请在 WebSocket历史 标签页查看">WS</span>
       </span>
     </template>
 

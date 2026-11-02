@@ -54,13 +54,24 @@
               >
                 <div class="item-header">
                   <span class="method-badge" :class="getMethodClass(request.method)">
-                    {{ request.method }}
+                    <template v-if="isWsEntry(request)">
+                      WS {{ request.direction === 'c2s' ? '↑' : '↓' }}
+                    </template>
+                    <template v-else>{{ request.method }}</template>
+                  </span>
+                  <span v-if="isWsEntry(request)" class="frame-type-chip">
+                    {{ request.frameType === 'binary' ? 'BINARY' : 'TEXT' }}
                   </span>
                   <RiEditLine v-if="request.is_modified" size="12" class="text-orange-500 ml-1" title="已修改" />
                 </div>
-                
-                <div class="item-url" :title="request.url">
-                  {{ request.url }}
+
+                <div class="item-url" :title="isWsEntry(request) ? (request.body || request.url) : request.url">
+                  <template v-if="isWsEntry(request)">
+                    {{ request.frameType === 'binary'
+                      ? `${Math.floor(((request.body?.length ?? 0) * 3) / 4)} 字节`
+                      : (request.body || request.url) }}
+                  </template>
+                  <template v-else>{{ request.url }}</template>
                 </div>
                 
                 <div class="item-footer">
@@ -123,6 +134,7 @@
   <RequestModificationModal
     :visible="showModificationModal"
     :request-id="selectedRequestForModification"
+    :kind="selectedModificationKind"
     @close="closeModificationModal"
     @forward="handleModalForward"
   />
@@ -150,6 +162,7 @@ const {
   showRulesModal,
   showModificationModal,
   selectedRequestForModification,
+  selectedModificationKind,
   interceptRules,
   interceptQueue,
   globalSettings,
@@ -157,6 +170,7 @@ const {
   toggleIntercept,
   selectRequest,
   modifyRequest,
+  isWsEntry,
   forwardRequest,
   dropRequest,
   forwardAll,

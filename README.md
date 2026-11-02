@@ -6,7 +6,7 @@
 - 前端：Vue 3 + TypeScript + Vite + Tailwind CSS
 - 平台：Linux（实测打包 `.deb`）；Windows/macOS 代码已按平台实现，未产出安装包
 
-当前版本 **1.9.0**（2026-11-02）。
+当前版本 **1.10.0**（2026-11-03）。
 
 ## 功能
 
@@ -31,6 +31,9 @@
   系统剪贴板）、大窗口表格概览（自带搜索过滤、列配置、序号列/多选开关、全屏切换、
   分页与本页导出/截图）；报文区可截图当前正文可视区
 - 拦截队列：Forward / Drop / Modify 请求与响应，30 秒未处理自动放行
+- WebSocket 抓包与拦截：握手（升级 GET + 合成 101）入 HTTP 历史，全帧（text/binary/
+  ping/pong/close）入库；历史面板按会话/方向/类型筛选，binary 以 Hex 查看；文本/二进制
+  数据帧可 Forward / Drop / Modify（30s 超时）、控制帧始终直通
 - 重放：在十六进制视图中双击字节可直接修改报文（二进制正文按原始字节保留），
   重发选中的请求并保存重放历史；当前没有新建或导入请求的界面
 - 站点地图：「目标 → 站点地图」按域名/目录聚合全量历史，节点请求列表可打开报文详情
@@ -147,7 +150,7 @@ dpkg-deb -x frontend/src-tauri/target/release/bundle/deb/Dingdong_*_amd64.deb /t
 | `DINGDONG_AUTOSTART_INTERCEPT=1` | 启动后自动开启拦截 |
 | `DINGDONG_WEB_DEBUG=1` | 仅 debug 构建启用本机浏览器调试桥 |
 | `DINGDONG_WEB_DEBUG_PORT=1421` | 覆盖调试桥默认端口，仅绑定 loopback |
-| `DINGDONG_UPSTREAM_CA` | 为代理上游 TLS 追加信任的 CA 文件；不影响重放使用的独立 `reqwest` 客户端 |
+| `DINGDONG_UPSTREAM_CA` | 为代理上游 TLS 追加信任的 CA 文件（HTTP 与 wss 共用）；不影响重放使用的独立 `reqwest` 客户端 |
 | `RUST_LOG` | 调整后端日志级别（默认 info；DEBUG/TRACE 需下调才进入日志系统） |
 
 旧库导入仅在目标数据库不存在时执行一次；源库只读。导入时只复制 `data/goditing.db`、
@@ -235,7 +238,9 @@ make bench-shop-quick ARGS="--display :2"  # 电商靶站冒烟
 
 ## 已知限制
 
-- WebSocket：前端面板为 mock，后端抓包未实现。
+- WebSocket：抓包、历史与数据帧拦截已实现；Ping/Pong/Close 控制帧不可拦截，超过 8 MiB
+  的帧不进入拦截队列，超过 1 MiB 的帧入库只保留前 1 MiB（标记 truncated）；不支持
+  permessage-deflate 协商（代理会剥离扩展头）。
 - 重放：支持在十六进制视图中按字节编辑已捕获报文并重发（包括二进制正文）；没有新建、导入
   请求的界面，批量重放/session 未实现。
 - 项目管理 CRUD、HAR/`.pproj` 导入导出未实现；设置页只有证书管理与日志设置接通真实 IPC，

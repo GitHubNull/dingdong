@@ -8,6 +8,9 @@ pub(crate) mod params;
 mod plugin_bridge;
 mod skip;
 mod upstream;
+pub(crate) mod ws_frame;
+pub(crate) mod ws_handler;
+pub(crate) mod ws_session;
 
 pub use config::{ListenerInput, ProxyConfigStore};
 pub use manager::{ProxyManager, ProxyRuntimeStatus};

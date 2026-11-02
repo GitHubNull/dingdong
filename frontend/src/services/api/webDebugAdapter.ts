@@ -19,7 +19,7 @@ import {
   type SiteMapRequest
 } from './sitemapTypes'
 import { WebDebugTransport } from './webDebugTransport'
-import { LogWebDebugBase } from './logWebDebugBase'
+import { WsWebDebugBase } from './wsWebDebugBase'
 
 const EVENT_MAP: Record<string, string> = {
   'request:captured': 'requestCaptured',
@@ -30,14 +30,21 @@ const EVENT_MAP: Record<string, string> = {
   'request:updated': 'requestUpdated',
   'plugin:statusChanged': 'pluginStatusChanged',
   'plugin:output': 'pluginOutput',
-  'plugin:finding': 'pluginFinding'
+  'plugin:finding': 'pluginFinding',
+  'websocket:sessionCaptured': 'websocketSessionCaptured',
+  'websocket:frameCaptured': 'websocketFrameCaptured',
+  'websocket:sessionClosed': 'websocketSessionClosed'
 }
 
-export class WebDebugAdapter extends LogWebDebugBase implements CommunicationAdapter {
+export class WebDebugAdapter extends WsWebDebugBase implements CommunicationAdapter {
   private readonly transport: WebDebugTransport
   private readonly eventListeners = new Map<string, Function[]>()
 
   protected pluginTransport(): WebDebugTransport {
+    return this.transport
+  }
+
+  wsTransport(): WebDebugTransport {
     return this.transport
   }
 

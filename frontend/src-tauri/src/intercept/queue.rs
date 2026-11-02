@@ -8,8 +8,10 @@ use tokio::sync::oneshot;
 
 use crate::events;
 
-use super::rules::{any_rule_matches, InterceptRule};
-use super::types::{InterceptAction, InterceptView, ModifiedRequest, ModifiedResponse};
+use super::rules::{any_rule_matches, any_ws_rule_matches, InterceptRule};
+use super::types::{
+    InterceptAction, InterceptView, ModifiedFrame, ModifiedRequest, ModifiedResponse,
+};
 
 type EmitEvent = Arc<dyn Fn(&'static str, Value) + Send + Sync>;
 
@@ -27,6 +29,7 @@ struct PendingIntercept {
     action: Mutex<Option<oneshot::Sender<InterceptAction>>>,
     modified_request: Mutex<Option<ModifiedRequest>>,
     modified_response: Mutex<Option<ModifiedResponse>>,
+    modified_frame: Mutex<Option<ModifiedFrame>>,
 }
 
 impl InterceptState {
@@ -75,6 +78,14 @@ impl InterceptState {
         any_rule_matches(&rules, method, url, host, content_type)
     }
 
+    pub fn matches_ws(&self, url: &str, host: &str, frame_type: &str, direction: &str) -> bool {
+        if !self.is_enabled() {
+            return false;
+        }
+        let rules = self.rules.read().unwrap();
+        any_ws_rule_matches(&rules, url, host, frame_type, direction)
+    }
+
     pub fn enqueue(&self, mut view: InterceptView) -> (String, oneshot::Receiver<InterceptAction>) {
         let seq = self.next_id.fetch_add(1, Ordering::SeqCst);
         let id = format!("intercept-{seq}");
@@ -88,6 +99,7 @@ impl InterceptState {
             action: Mutex::new(Some(action_tx)),
             modified_request: Mutex::new(None),
             modified_response: Mutex::new(None),
+            modified_frame: Mutex::new(None),
         });
         self.queue.lock().unwrap().insert(id.clone(), pending);
         tracing::info!(request_id = %id, method = %method, url = %url, "intercepted request queued");
@@ -112,6 +124,7 @@ impl InterceptState {
             .ok_or_else(|| format!("intercepted request {id} not found"))?;
         let request = pending.modified_request.lock().unwrap().clone();
         let response = pending.modified_response.lock().unwrap().clone();
+        let frame = pending.modified_frame.lock().unwrap().clone();
         let sender = pending
             .action
             .lock()
@@ -122,6 +135,7 @@ impl InterceptState {
             action: "forward".to_string(),
             modified_request: request,
             modified_response: response,
+            modified_frame: frame,
         });
         tracing::info!(request_id = %id, "intercepted request forwarded");
         self.emit_queue();
@@ -173,6 +187,20 @@ impl InterceptState {
             .get(id)
             .cloned()
             .ok_or_else(|| format!("intercepted request {id} not found"))?;
+
+        if pending.view.lock().unwrap().kind == "websocket" {
+            let frame_value = payload
+                .get("modified_frame")
+                .or_else(|| payload.get("modifiedFrame"))
+                .cloned()
+                .ok_or_else(|| "missing modified_frame for websocket entry".to_string())?;
+            let frame: ModifiedFrame = serde_json::from_value(frame_value)
+                .map_err(|error| format!("invalid frame modifications: {error}"))?;
+            *pending.modified_frame.lock().unwrap() = Some(frame.clone());
+            pending.view.lock().unwrap().mark_frame_modified(&frame);
+            self.emit_queue();
+            return Ok(());
+        }
 
         let request_value = payload
             .get("modified_request")
@@ -229,11 +257,13 @@ impl InterceptState {
         for item in pending {
             let request = item.modified_request.lock().unwrap().clone();
             let response = item.modified_response.lock().unwrap().clone();
+            let frame = item.modified_frame.lock().unwrap().clone();
             if let Some(sender) = item.action.lock().unwrap().take() {
                 let _ = sender.send(InterceptAction {
                     action: "forward".to_string(),
                     modified_request: request,
                     modified_response: response,
+                    modified_frame: frame,
                 });
             }
         }
@@ -251,87 +281,5 @@ impl InterceptState {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
-
-    fn sample_view() -> InterceptView {
-        InterceptView {
-            id: String::new(),
-            method: "GET".to_string(),
-            url: "http://example.com/".to_string(),
-            host: "example.com".to_string(),
-            path: "/".to_string(),
-            headers: HashMap::new(),
-            body: String::new(),
-            request_body: String::new(),
-            content_type: String::new(),
-            timestamp: "2026-10-25T12:00:00.000Z".to_string(),
-            date_time: "2026-10-25T12:00:00.000Z".to_string(),
-            is_modified: false,
-            is_modified_camel: false,
-            intercepted: true,
-            target_port: 80,
-            has_params: false,
-            has_params_camel: false,
-            is_tls: false,
-            data_sequence: 0,
-            status_code: 0,
-            response_length: 0,
-            duration: 0,
-            modified_request: None,
-            modified_response: None,
-            decoded_body_base64: None,
-            decoded_by: Vec::new(),
-            body_decoded: false,
-        }
-    }
-
-    #[tokio::test]
-    async fn modifies_then_forwards_a_queued_request() {
-        let state = InterceptState::with_emitter(Arc::new(|_, _| {}));
-        state.set_enabled(true);
-        assert!(state.matches("GET", "http://example.com/", "example.com", ""));
-
-        let (id, receiver) = state.enqueue(sample_view());
-        assert_eq!(state.queue().len(), 1);
-
-        state
-            .modify(&id, json!({ "method": "POST", "body": "changed" }))
-            .unwrap();
-        let queued = state.queue();
-        assert!(queued[0].is_modified);
-        assert_eq!(queued[0].body, "changed");
-
-        state.forward(&id).unwrap();
-        let action = receiver.await.unwrap();
-        assert_eq!(action.action, "forward");
-        let modifications = action.modified_request.unwrap();
-        assert_eq!(modifications.method.as_deref(), Some("POST"));
-        assert!(state.queue().is_empty());
-    }
-
-    #[tokio::test]
-    async fn disabling_releases_all_waiters() {
-        let state = InterceptState::with_emitter(Arc::new(|_, _| {}));
-        state.set_enabled(true);
-        let (_, receiver) = state.enqueue(sample_view());
-        state.set_enabled(false);
-
-        let action = receiver.await.unwrap();
-        assert_eq!(action.action, "forward");
-        assert!(state.queue().is_empty());
-        assert!(!state.matches("GET", "http://example.com/", "example.com", ""));
-    }
-
-    #[tokio::test]
-    async fn drops_a_queued_request() {
-        let state = InterceptState::with_emitter(Arc::new(|_, _| {}));
-        state.set_enabled(true);
-        let (id, receiver) = state.enqueue(sample_view());
-        state.drop_request(&id).unwrap();
-        let action = receiver.await.unwrap();
-        assert_eq!(action.action, "drop");
-        assert!(state.queue().is_empty());
-    }
-}
+#[path = "queue/tests.rs"]
+mod tests;

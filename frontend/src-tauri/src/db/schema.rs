@@ -171,6 +171,54 @@ CREATE TABLE IF NOT EXISTS app_logs (
 CREATE INDEX IF NOT EXISTS idx_app_logs_id ON app_logs(id);
 CREATE INDEX IF NOT EXISTS idx_app_logs_ts_ms ON app_logs(ts_ms);
 CREATE INDEX IF NOT EXISTS idx_app_logs_level ON app_logs(level);
+
+CREATE TABLE IF NOT EXISTS websocket_sessions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    request_id INTEGER,
+    project_id INTEGER NOT NULL DEFAULT 1,
+    url TEXT NOT NULL,
+    host TEXT NOT NULL,
+    path TEXT NOT NULL,
+    is_tls BOOLEAN DEFAULT 0,
+    client_addr TEXT,
+    listen_port INTEGER,
+    status TEXT DEFAULT 'open',
+    close_code INTEGER,
+    close_reason TEXT,
+    frame_count_c2s INTEGER DEFAULT 0,
+    frame_count_s2c INTEGER DEFAULT 0,
+    byte_count_c2s INTEGER DEFAULT 0,
+    byte_count_s2c INTEGER DEFAULT 0,
+    started_at DATETIME NOT NULL,
+    ended_at DATETIME,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (request_id) REFERENCES requests(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS websocket_frames (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id INTEGER NOT NULL,
+    direction TEXT NOT NULL,
+    frame_type TEXT NOT NULL,
+    payload BLOB,
+    size INTEGER NOT NULL,
+    is_intercepted BOOLEAN DEFAULT 0,
+    is_modified BOOLEAN DEFAULT 0,
+    is_dropped BOOLEAN DEFAULT 0,
+    truncated BOOLEAN DEFAULT 0,
+    timestamp DATETIME NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (session_id) REFERENCES websocket_sessions(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_ws_sessions_started_at ON websocket_sessions(started_at);
+CREATE INDEX IF NOT EXISTS idx_ws_sessions_host ON websocket_sessions(host);
+CREATE INDEX IF NOT EXISTS idx_ws_sessions_status ON websocket_sessions(status);
+CREATE INDEX IF NOT EXISTS idx_ws_sessions_request_id ON websocket_sessions(request_id);
+CREATE INDEX IF NOT EXISTS idx_ws_frames_session ON websocket_frames(session_id, id);
+CREATE INDEX IF NOT EXISTS idx_ws_frames_timestamp ON websocket_frames(timestamp);
 "#;
 
 const REQUEST_ADDITIVE_COLUMNS: &[(&str, &str)] = &[

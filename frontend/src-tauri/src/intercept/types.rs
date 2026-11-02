@@ -32,11 +32,20 @@ pub struct ModifiedResponse {
     pub content_type: Option<String>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct ModifiedFrame {
+    #[serde(default)]
+    pub text: Option<String>,
+    #[serde(default, rename = "payloadBase64", alias = "payload_base64")]
+    pub payload_base64: Option<String>,
+}
+
 #[derive(Debug, Clone)]
 pub struct InterceptAction {
     pub action: String,
     pub modified_request: Option<ModifiedRequest>,
     pub modified_response: Option<ModifiedResponse>,
+    pub modified_frame: Option<ModifiedFrame>,
 }
 
 impl InterceptAction {
@@ -45,6 +54,7 @@ impl InterceptAction {
             action: "forward".to_string(),
             modified_request: None,
             modified_response: None,
+            modified_frame: None,
         }
     }
 
@@ -53,6 +63,7 @@ impl InterceptAction {
             action: "drop".to_string(),
             modified_request: None,
             modified_response: None,
+            modified_frame: None,
         }
     }
 }
@@ -70,6 +81,16 @@ pub struct InterceptView {
     pub request_body: String,
     #[serde(rename = "contentType")]
     pub content_type: String,
+    #[serde(default)]
+    pub kind: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub direction: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub frame_type: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub session_id: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub frame_id: Option<i64>,
     pub timestamp: String,
     #[serde(rename = "dateTime")]
     pub date_time: String,
@@ -102,6 +123,19 @@ pub struct InterceptView {
 }
 
 impl InterceptView {
+    pub fn mark_frame_modified(&mut self, frame: &ModifiedFrame) {
+        if let Some(text) = &frame.text {
+            self.body = text.clone();
+            self.request_body = text.clone();
+        }
+        if let Some(payload) = &frame.payload_base64 {
+            self.body = payload.clone();
+            self.request_body = payload.clone();
+        }
+        self.is_modified = true;
+        self.is_modified_camel = true;
+    }
+
     pub fn mark_modified(&mut self, request: &ModifiedRequest, response: Option<ModifiedResponse>) {
         if let Some(method) = &request.method {
             self.method = method.clone();

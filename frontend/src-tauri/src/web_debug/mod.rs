@@ -61,6 +61,9 @@ fn generate_token() -> String {
 }
 
 fn bootstrap_config_path() -> PathBuf {
+    if let Some(path) = std::env::var_os("DINGDONG_WEB_DEBUG_CONFIG") {
+        return PathBuf::from(path);
+    }
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("target")
         .join("dingdong-web-debug.json")

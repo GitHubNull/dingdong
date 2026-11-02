@@ -268,24 +268,31 @@ impl ProxyManager {
         }
 
         let authority = CaAuthority::new(self.inner.cert.ca_pem(), self.inner.cert.key_pem())?;
+        let ws_sessions = super::ws_handler::WsSessionRegistry::new();
+        let provider = hudsucker::rustls::crypto::ring::default_provider();
+        let upstream = super::upstream::connectors(provider)?;
         let mut prepared = Vec::with_capacity(bound.len());
         for (listener_config, listener, actual_port) in bound {
-            let handler = CaptureHandler::new(Arc::new(CaptureState {
+            let capture_state = Arc::new(CaptureState {
                 db: self.inner.db.clone(),
                 emit: Arc::clone(&self.inner.emit),
                 cert: Arc::clone(&self.inner.cert),
                 intercept: Arc::clone(&self.inner.intercept),
                 plugins: Arc::clone(&self.inner.plugins),
                 proxy_port: actual_port,
-            }));
-            let provider = hudsucker::rustls::crypto::ring::default_provider();
-            let connector = super::upstream::connector(provider)?;
+                ws_sessions: ws_sessions.clone(),
+                ws_intercept_wait: super::ws_handler::DEFAULT_WS_INTERCEPT_WAIT,
+            });
+            let handler = CaptureHandler::new(Arc::clone(&capture_state));
+            let ws_handler = super::ws_handler::WsCaptureHandler::new(capture_state);
             let (shutdown_tx, shutdown_rx) = oneshot::channel();
             let proxy = Proxy::builder()
                 .with_listener(listener)
                 .with_ca(authority.clone())
-                .with_http_connector(connector)
+                .with_http_connector(upstream.http.clone())
                 .with_http_handler(handler)
+                .with_websocket_handler(ws_handler)
+                .with_websocket_connector(upstream.websocket.clone())
                 .with_graceful_shutdown(async move {
                     let _ = shutdown_rx.await;
                 })
@@ -384,3 +391,6 @@ fn rollback_message(action: &str, error: &str, rollback_error: Option<&str>) -> 
 mod tests;
 #[cfg(test)]
 mod tests_plugin;
+#[cfg(test)]
+#[path = "manager/tests_ws/mod.rs"]
+mod tests_ws;

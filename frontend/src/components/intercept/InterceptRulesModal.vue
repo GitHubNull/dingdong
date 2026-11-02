@@ -91,6 +91,24 @@
                       <option value="exact">精确匹配</option>
                     </select>
                   </div>
+
+                  <div class="config-row">
+                    <label class="config-label">帧类型:</label>
+                    <select v-model="rule.frameType" class="config-select" @change="updateRule(index)">
+                      <option value="">任意（HTTP 与 WS）</option>
+                      <option value="text">WS 文本帧</option>
+                      <option value="binary">WS 二进制帧</option>
+                    </select>
+                  </div>
+
+                  <div class="config-row">
+                    <label class="config-label">WS 方向:</label>
+                    <select v-model="rule.direction" class="config-select" @change="updateRule(index)">
+                      <option value="">任意方向</option>
+                      <option value="c2s">发送（客户端→服务端）</option>
+                      <option value="s2c">接收（服务端→客户端）</option>
+                    </select>
+                  </div>
                 </div>
                 
                 <!-- 操作按钮 -->
@@ -118,6 +136,9 @@
         <!-- 全局设置 -->
         <div class="global-settings">
           <h4 class="section-title">全局设置</h4>
+          <p class="ws-note">
+            WebSocket 控制帧（Ping/Pong/Close）始终直通，不参与拦截；仅文本/二进制数据帧可被拦截。
+          </p>
           
           <div class="setting-item">
             <label class="setting-label">
@@ -195,6 +216,10 @@ interface InterceptRule {
   matchType: 'wildcard' | 'regex' | 'exact'
   enabled: boolean
   lastMatch?: Date
+  /** WS 帧类型筛选：text / binary，空 = 任意 */
+  frameType?: string
+  /** WS 方向筛选：c2s / s2c，空 = 任意 */
+  direction?: string
 }
 
 // 全局设置接口
@@ -251,7 +276,9 @@ const addNewRule = () => {
     method: '',
     contentType: '',
     matchType: 'wildcard',
-    enabled: true
+    enabled: true,
+    frameType: '',
+    direction: ''
   }
   rules.value.push(newRule)
 }
@@ -289,7 +316,15 @@ const getRuleDescription = (rule: InterceptRule): string => {
   if (rule.contentType) {
     desc += ` | 类型: ${rule.contentType}`
   }
-  
+
+  if (rule.frameType) {
+    desc += ` | WS帧: ${rule.frameType === 'binary' ? '二进制' : '文本'}`
+  }
+
+  if (rule.direction) {
+    desc += ` | 方向: ${rule.direction === 'c2s' ? '发送' : '接收'}`
+  }
+
   return desc
 }
 

@@ -80,6 +80,8 @@ func onRequest(req *Request, scope string, chain *ChainInfo) *RequestMod {
         intercept: Arc::new(InterceptState::without_events()),
         plugins,
         proxy_port,
+        ws_sessions: crate::proxy::ws_handler::WsSessionRegistry::new(),
+        ws_intercept_wait: crate::proxy::ws_handler::DEFAULT_WS_INTERCEPT_WAIT,
     });
     let (shutdown_tx, shutdown_rx) = tokio::sync::oneshot::channel();
     let provider = hudsucker::rustls::crypto::ring::default_provider();

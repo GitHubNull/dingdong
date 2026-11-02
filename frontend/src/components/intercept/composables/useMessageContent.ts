@@ -10,6 +10,31 @@ export interface InterceptedRequest {
   headers: Record<string, string>
   body?: string
   requestBody?: string
+  kind?: string
+  direction?: string
+  frameType?: string
+}
+
+const WS_DIRECTION_LABEL: Record<string, string> = {
+  c2s: '发送 ↑',
+  s2c: '接收 ↓'
+}
+
+const isWsFrame = (request: InterceptedRequest): boolean => request.kind === 'websocket'
+
+/** WS 帧条目渲染为帧布局；binary 帧 body 为 Base64。 */
+const buildWsFrameContent = (request: InterceptedRequest, newline: string): string => {
+  const direction = WS_DIRECTION_LABEL[request.direction || ''] || 'WS 帧'
+  const frameType = request.frameType === 'binary' ? 'BINARY' : 'TEXT'
+  let content = `WS ${direction} | ${frameType} | ${request.url}${newline}${newline}`
+  const body = request.body || request.requestBody || ''
+  if (request.frameType === 'binary') {
+    const bytes = body.length > 0 ? Math.floor((body.length * 3) / 4) : 0
+    content += `[二进制帧 ${bytes} 字节，Base64]${newline}${body}`
+  } else {
+    content += body
+  }
+  return content
 }
 
 export function useMessageContent(
@@ -19,6 +44,10 @@ export function useMessageContent(
   const getPrettyContent = (): string => {
     const request = getRequest()
     if (!request) return ''
+
+    if (isWsFrame(request)) {
+      return buildWsFrameContent(request, '\n')
+    }
 
     // 构建完整的 HTTP 请求格式
     let content = `${request.method} ${request.url} HTTP/1.1\n`
@@ -49,6 +78,10 @@ export function useMessageContent(
   const getRawContent = (): string => {
     const request = getRequest()
     if (!request) return ''
+
+    if (isWsFrame(request)) {
+      return buildWsFrameContent(request, '\r\n')
+    }
 
     // 原始 HTTP 请求格式
     let content = `${request.method} ${request.url} HTTP/1.1\r\n`

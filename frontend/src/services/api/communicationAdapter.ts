@@ -9,6 +9,7 @@ import type {
 } from './apiTypes'
 import type { SiteMapHost, SiteMapRequest } from './sitemapTypes'
 import type { LogPage, LogQueryParams, LogRecordingStatus, LogSettings } from './logTypes'
+import type { WebSocketMessage, WsFrameFeedPage, WsFrameFeedQuery, WsSession, WsStats } from './wsTypes'
 import type {
   PluginInfo,
   PluginOutputPage,
@@ -109,6 +110,14 @@ export interface CommunicationAdapter {
   listSiteMap?(): Promise<SiteMapHost[]>
 
   listSiteMapRequests?(host: string, pathPrefix?: string, limit?: number): Promise<SiteMapRequest[]>
+
+  // WebSocket 抓包历史（可选实现）
+  getWebsocketSessions?(limit?: number, offset?: number): Promise<WsSession[]>
+  getWebsocketFrames?(sessionId: number, direction?: string, frameType?: string, limit?: number, offset?: number): Promise<WebSocketMessage[]>
+  getWebsocketFrameFeed?(query: WsFrameFeedQuery): Promise<WsFrameFeedPage>
+  getWebsocketFrame?(id: number): Promise<WebSocketMessage | null>
+  getWebsocketStats?(): Promise<WsStats>
+  clearWebsocketHistory?(): Promise<void>
 
   // 日志（可选实现）
   getLogSettings?(): Promise<LogSettings>

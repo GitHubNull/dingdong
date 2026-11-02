@@ -345,8 +345,16 @@ mod tests {
                 640_000,
             )
             .unwrap();
-        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
-        assert_eq!(service.status().await.last_log_id, 1);
+        // submit_logs 只入队单写线程，固定 sleep 在高并发测试负载下不稳定，改为轮询等待。
+        let mut last_log_id = 0;
+        for _ in 0..100 {
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+            last_log_id = service.status().await.last_log_id;
+            if last_log_id == 1 {
+                break;
+            }
+        }
+        assert_eq!(last_log_id, 1);
     }
 
     #[test]

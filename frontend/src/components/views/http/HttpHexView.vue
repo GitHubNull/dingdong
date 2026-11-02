@@ -83,7 +83,7 @@ import { buildHexModelFromBytes, type HexLine } from './composables/useHexDump'
 import {
   byteIndexFromColumn, hexCharacterForByte, normalizeByteRange, selectionForLine, type HexRegion
 } from './composables/hexSelection'
-import { highlightHexRegion } from './composables/hexSearch'
+import { hexByteCustomSearch, highlightHexRegion } from './composables/hexSearch'
 import {
   ASCII_HEADER, indexAtPosition, measureHexColumns, metricSpan, type CellMetric
 } from './composables/hexMetrics'
@@ -149,7 +149,7 @@ const {
   handleSearch,
   findNext,
   findPrevious
-} = useTextSearch(() => hexModel.value.searchText, optionsRef, { advanceOnEmptyRegexMatch: true })
+} = useTextSearch(() => hexModel.value.searchText, optionsRef, { advanceOnEmptyRegexMatch: true, customSearch: (query) => hexByteCustomSearch(hexModel.value, query) })
 
 const renderedLines = computed(() => hexModel.value.lines.map(line => ({
   line,

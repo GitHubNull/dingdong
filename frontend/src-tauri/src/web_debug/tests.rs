@@ -57,6 +57,12 @@ fn command_surface_is_explicit() {
     assert!(commands::is_supported("set_filter_script_enabled"));
     assert!(commands::is_supported("list_site_map"));
     assert!(commands::is_supported("list_site_map_requests"));
+    assert!(commands::is_supported("get_websocket_sessions"));
+    assert!(commands::is_supported("get_websocket_frames"));
+    assert!(commands::is_supported("list_websocket_frame_feed"));
+    assert!(commands::is_supported("get_websocket_frame"));
+    assert!(commands::is_supported("get_websocket_stats"));
+    assert!(commands::is_supported("clear_websocket_history"));
     assert!(!commands::is_supported("save_file_dialog"));
     assert!(!commands::is_supported("arbitrary_rust_call"));
 }

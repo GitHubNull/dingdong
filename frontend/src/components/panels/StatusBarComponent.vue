@@ -18,6 +18,9 @@
 
       <!-- HTTP 统计 -->
       <HttpStatsDisplay />
+
+      <!-- WebSocket 统计 -->
+      <WsStatsDisplay />
     </div>
 
     <div class="status-side">
@@ -39,6 +42,7 @@
 import { RiArrowLeftSLine, RiArrowRightSLine } from '@remixicon/vue'
 import ProxyListenerControl from '@/components/status/ProxyListenerControl.vue'
 import HttpStatsDisplay from '@/components/status/HttpStatsDisplay.vue'
+import WsStatsDisplay from '@/components/status/WsStatsDisplay.vue'
 
 interface Props {
   westOpen: boolean

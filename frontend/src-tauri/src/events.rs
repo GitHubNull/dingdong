@@ -14,6 +14,9 @@ pub const PLUGIN_STATUS_CHANGED: &str = "plugin:statusChanged";
 pub const PLUGIN_OUTPUT: &str = "plugin:output";
 pub const PLUGIN_FINDING: &str = "plugin:finding";
 pub const REQUEST_UPDATED: &str = "request:updated";
+pub const WEBSOCKET_SESSION_CAPTURED: &str = "websocket:sessionCaptured";
+pub const WEBSOCKET_FRAME_CAPTURED: &str = "websocket:frameCaptured";
+pub const WEBSOCKET_SESSION_CLOSED: &str = "websocket:sessionClosed";
 
 pub type EventSink = Arc<dyn Fn(&'static str, Value) + Send + Sync>;
 

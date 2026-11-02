@@ -64,6 +64,12 @@ pub fn is_supported(name: &str) -> bool {
             | "get_log_settings"
             | "get_log_recording_status"
             | "get_logs"
+            | "get_websocket_sessions"
+            | "get_websocket_frames"
+            | "list_websocket_frame_feed"
+            | "get_websocket_frame"
+            | "get_websocket_stats"
+            | "clear_websocket_history"
     )
 }
 
@@ -148,6 +154,44 @@ pub async fn dispatch(app: AppHandle, name: &str, args: Value) -> Result<Value, 
             )
             .await?,
         ),
+        "get_websocket_sessions" => serialize(
+            commands::websocket::get_websocket_sessions(
+                state,
+                parse(&args, "limit")?,
+                parse(&args, "offset")?,
+            )
+            .await?,
+        ),
+        "get_websocket_frames" => serialize(
+            commands::websocket::get_websocket_frames(
+                state,
+                parse(&args, "session_id")?,
+                optional(&args, "direction")?,
+                optional(&args, "frame_type")?,
+                parse(&args, "limit")?,
+                parse(&args, "offset")?,
+            )
+            .await?,
+        ),
+        "list_websocket_frame_feed" => serialize(
+            commands::websocket::list_websocket_frame_feed(
+                state,
+                optional(&args, "direction")?,
+                optional(&args, "frame_type")?,
+                optional(&args, "session_id")?,
+                optional(&args, "search")?,
+                parse(&args, "limit")?,
+                parse(&args, "offset")?,
+            )
+            .await?,
+        ),
+        "get_websocket_frame" => {
+            serialize(commands::websocket::get_websocket_frame(state, parse(&args, "id")?).await?)
+        }
+        "get_websocket_stats" => serialize(commands::websocket::get_websocket_stats(state).await?),
+        "clear_websocket_history" => {
+            serialize(commands::websocket::clear_websocket_history(state).await?)
+        }
         "list_site_map" => serialize(commands::sitemap::list_site_map(state).await?),
         "list_site_map_requests" => serialize(
             commands::sitemap::list_site_map_requests(

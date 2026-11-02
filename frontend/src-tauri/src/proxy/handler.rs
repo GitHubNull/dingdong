@@ -33,6 +33,8 @@ pub struct CaptureState {
     pub intercept: Arc<InterceptState>,
     pub plugins: Arc<PluginRuntime>,
     pub proxy_port: u16,
+    pub ws_sessions: super::ws_handler::WsSessionRegistry,
+    pub ws_intercept_wait: Duration,
 }
 
 #[derive(Clone)]
@@ -68,7 +70,7 @@ impl HttpHandler for CaptureHandler {
             return request.into();
         }
         if skip::is_websocket_upgrade(&request) {
-            return request.into();
+            return super::ws_handler::capture_handshake(&self.state, context, request).await;
         }
         if let Some(response) = cert_page::intercept_cert_page(
             &request,

@@ -10,6 +10,10 @@ export interface InterceptRule {
   matchType: 'wildcard' | 'regex' | 'exact'
   enabled: boolean
   lastMatch?: Date
+  /** WS 帧规则：帧类型（text/binary，空=任意） */
+  frameType?: string
+  /** WS 帧规则：方向（c2s/s2c，空=任意） */
+  direction?: string
 }
 
 export interface GlobalSettings {
@@ -27,6 +31,14 @@ export interface InterceptedRequest {
   body?: string
   requestBody?: string
   is_modified?: boolean
+  /** "websocket" 表示 WS 帧条目，缺省为 HTTP */
+  kind?: string
+  /** WS 帧方向：c2s（发送）/ s2c（接收） */
+  direction?: string
+  /** WS 帧类型：text / binary */
+  frameType?: string
+  sessionId?: number
+  frameId?: number
 }
 
 /** 拦截开关、队列、规则与转发/丢弃动作。 */
@@ -38,6 +50,7 @@ export function useInterceptQueue() {
   const showRulesModal = ref(false)
   const showModificationModal = ref(false)
   const selectedRequestForModification = ref('')
+  const selectedModificationKind = ref<'http' | 'websocket'>('http')
 
   const interceptRules = ref<InterceptRule[]>([])
   const interceptQueue = ref<InterceptedRequest[]>([])
@@ -69,9 +82,14 @@ export function useInterceptQueue() {
   }
 
   const modifyRequest = (requestId: string) => {
+    const item = interceptQueue.value.find(req => req.id === requestId)
+    selectedModificationKind.value = item?.kind === 'websocket' ? 'websocket' : 'http'
     selectedRequestForModification.value = requestId
     showModificationModal.value = true
   }
+
+  const isWsEntry = (request: InterceptedRequest): boolean =>
+    request.kind === 'websocket'
 
   const forwardRequest = async (requestId: string) => {
     try {
@@ -146,6 +164,7 @@ export function useInterceptQueue() {
   const closeModificationModal = () => {
     showModificationModal.value = false
     selectedRequestForModification.value = ''
+    selectedModificationKind.value = 'http'
   }
 
   const handleModalForward = (id: string, action: 'forward' | 'forward_modified' | 'drop') => {
@@ -183,7 +202,8 @@ export function useInterceptQueue() {
       'DELETE': 'method-delete',
       'PATCH': 'method-patch',
       'HEAD': 'method-head',
-      'OPTIONS': 'method-options'
+      'OPTIONS': 'method-options',
+      'WS': 'method-ws'
     }
     return classes[method] || 'method-default'
   }
@@ -200,7 +220,12 @@ export function useInterceptQueue() {
     headers: item.headers || {},
     body: item.requestBody ?? item.body,
     requestBody: item.requestBody ?? item.body,
-    is_modified: item.is_modified
+    is_modified: item.is_modified,
+    kind: item.kind,
+    direction: item.direction,
+    frameType: item.frame_type ?? item.frameType,
+    sessionId: item.session_id ?? item.sessionId,
+    frameId: item.frame_id ?? item.frameId
   })
 
   const handleQueueUpdated = (queue: any[]) => {
@@ -239,6 +264,7 @@ export function useInterceptQueue() {
     showRulesModal,
     showModificationModal,
     selectedRequestForModification,
+    selectedModificationKind,
     interceptRules,
     interceptQueue,
     globalSettings,
@@ -246,6 +272,7 @@ export function useInterceptQueue() {
     toggleIntercept,
     selectRequest,
     modifyRequest,
+    isWsEntry,
     forwardRequest,
     dropRequest,
     forwardAll,

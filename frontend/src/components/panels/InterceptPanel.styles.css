@@ -79,6 +79,14 @@
   @apply bg-gray-100 text-gray-800;
 }
 
+.method-ws {
+  @apply bg-purple-100 text-purple-800;
+}
+
+.frame-type-chip {
+  @apply px-1.5 py-0.5 text-xs font-semibold rounded bg-purple-50 text-purple-600;
+}
+
 .item-url {
   @apply text-sm text-gray-900 mb-2 truncate;
 }

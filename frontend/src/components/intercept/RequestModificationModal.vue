@@ -12,7 +12,13 @@
       </div>
       
       <div class="modal-body">
+        <WsFrameEditor
+          v-if="kind === 'websocket'"
+          :request-id="requestId"
+          @forward="handleForward"
+        />
         <InterceptEditor
+          v-else
           :request-id="requestId"
           @forward="handleForward"
           @close="closeModal"
@@ -25,12 +31,14 @@
 <script setup lang="ts">
 import { watch, onUnmounted } from 'vue'
 import InterceptEditor from './InterceptEditor.vue'
+import WsFrameEditor from './WsFrameEditor.vue'
 import { RiEditLine, RiCloseLine } from '@remixicon/vue'
 
 // Props
 const props = defineProps<{
   visible: boolean
   requestId: string
+  kind?: 'http' | 'websocket'
 }>()
 
 // Emits

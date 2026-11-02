@@ -1,4 +1,4 @@
-.PHONY: help dev dev-frontend build test clean install lint fmt type-check check-size verify bench bench-quick bench-shop bench-shop-quick
+.PHONY: help dev dev-frontend build test clean install lint fmt type-check check-size verify bench bench-quick bench-shop bench-shop-quick ws-e2e-build ws-e2e
 
 # Default target
 help:
@@ -18,6 +18,8 @@ help:
 	@echo "  make bench-quick  - Run a short proxy benchmark smoke test"
 	@echo "  make bench-shop   - Run 3-run benchmark against perf-shop e-commerce target"
 	@echo "  make bench-shop-quick - Short perf-shop benchmark smoke test"
+	@echo "  make ws-e2e-build - Build debug app, perf-shop and ws-probe for WS E2E"
+	@echo "  make ws-e2e       - Run WebSocket E2E against the real shop target (needs DISPLAY)"
 
 install:
 	@echo "Installing dependencies..."
@@ -74,3 +76,14 @@ bench-shop:
 
 bench-shop-quick:
 	node scripts/bench-shop.mjs --runs 1 --duration 5 --warmup 2 --baseline-duration 3 $(ARGS)
+
+ws-e2e-build:
+	@echo "Building WebSocket E2E binaries..."
+	cd frontend && pnpm build
+	cd frontend/src-tauri && cargo build
+	cd tools/perf-shop/frontend && pnpm build
+	cargo build --release --manifest-path tools/perf-shop/server/Cargo.toml --bin dingdong-perf-shop --bin ws-probe
+
+ws-e2e:
+	@if [ -z "$$DISPLAY" ]; then echo "ws-e2e 需要 DISPLAY（桌面会话）"; exit 3; fi
+	node scripts/ws-e2e.mjs $(ARGS)

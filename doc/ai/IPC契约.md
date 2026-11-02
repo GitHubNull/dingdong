@@ -2,7 +2,7 @@
 
 本文件是 Tauri 命令、事件与浏览器调试桥白名单的**唯一完整表**。其他文档只引用计数。
 
-## 1. 命令（66 个）
+## 1. 命令（72 个）
 
 Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 camelCase 互转。
 注册位置：`frontend/src-tauri/src/lib.rs` 的 `invoke_handler`。
@@ -21,6 +21,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | 插件（14） | `list_plugins`、`add_plugin`、`remove_plugin`、`set_plugin_enabled`、`set_plugin_priority`、`reload_plugin`、`get_plugin_output`、`clear_plugin_output`、`get_plugin_source`、`get_plugin_config`、`set_plugin_config`、`call_plugin_action`、`get_plugin_ui`、`run_plugin_passive` |
 | 日志（6） | `get_log_settings`、`save_log_settings`、`set_log_recording`、`get_log_recording_status`、`get_logs`、`clear_logs` |
 | 证书（2） | `get_ca_certificate_info`、`install_ca_certificate` |
+| WebSocket（6） | `get_websocket_sessions`、`get_websocket_frames`、`list_websocket_frame_feed`、`get_websocket_frame`、`get_websocket_stats`、`clear_websocket_history` |
 
 约定：
 
@@ -30,10 +31,12 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 - 跨 IPC body 一律 Base64；响应按 `Content-Encoding` 解压后再 Base64。
 - `get_system_info` 的 memory/runtime/capture 指标是占位零值；状态栏统计来自前端缓存。
 - 拦截规则 `set_intercept_rules` 仅写内存；前端目前未调用/未持久化。
+- WebSocket：`list_websocket_frame_feed` 跨会话扁平帧列表（JOIN 会话取 url/host/TLS/端口，支持方向/类型/会话/URL 搜索与分页，返回 `{rows,total}`）；两处列表都不读 payload，详情才经 `get_websocket_frame`
+  取回（text 为明文、binary 为 Base64）；WS 会话/帧入库有 1 MiB 截断标记 `truncated`。
 - 查询上限：`get_replay_history` 默认 100、最大 1000；`list_site_map_requests` 默认 100、
   最大 5000；`get_logs` 默认 500、最大 10,000。前端历史列表初始加载 1000、内存上限 2000。
 
-## 2. 事件（9 个）
+## 2. 事件（12 个）
 
 常量在 `frontend/src-tauri/src/events.rs`。payload 为平铺 DTO，前端 adapter 解包
 `event.payload`；必要时兼容 `payload.request`。
@@ -49,6 +52,9 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | `plugin:statusChanged` | `{id, status, error?}` | `status`：`stopped` / `starting` / `running` / `error` |
 | `plugin:output` | `{id, entry:{seq,ts,stream,level,message}}` | 插件输出/错误流 |
 | `plugin:finding` | `{pluginId, requestId, severity, title, detail}` | passive 分析发现；前端目前只存内存，无列表 UI |
+| `websocket:sessionCaptured` | `WsSessionDto` | WS 握手预注册会话（先于任何帧事件） |
+| `websocket:frameCaptured` | `WsFrameDto`（无 payload，含 `preview`） | 数据帧入库后发出；Ping/Pong/Close 也入库并广播 |
+| `websocket:sessionClosed` | `{id, status, closeCode?, closeReason?, endedAt?}` | 会话关闭（正常/异常） |
 
 前端行为：
 
@@ -65,12 +71,12 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | 监听 | `127.0.0.1:1421`（`DINGDONG_WEB_DEBUG_PORT` 可覆盖） |
 | HTTP | `POST /invoke`，body `{name,args}`；Bearer token |
 | WebSocket | `/events`，首帧 `{type:"auth",token}`，5s 内完成 |
-| token | 32 字节随机 URL-safe Base64，写入 gitignore 的 `src-tauri/target/dingdong-web-debug.json`（0600）；Vite dev server 经 `/__dingdong_debug__/config` 同源提供 |
+| token | 32 字节随机 URL-safe Base64，写入 gitignore 的 `src-tauri/target/dingdong-web-debug.json`（0600）；`DINGDONG_WEB_DEBUG_CONFIG` 可覆盖路径（`make ws-e2e` 用于隔离，避免覆盖 dev 实例）；Vite dev server 经 `/__dingdong_debug__/config` 同源提供 |
 | 校验 | 严格校验 loopback Host 与 Vite Origin（`http://localhost:1420` / `http://127.0.0.1:1420`）；不使用通配 CORS 或 cookie |
 | WS 首帧 | 鉴权成功后发送 `debug:ready` 与代理/拦截状态快照 |
-| 白名单 | **57** 个命令 |
-| 事件转发 | **仅 5 个**：`request:captured`、`response:captured`、`proxy:statusChanged`、`intercept:statusChanged`、`intercept:queueUpdated` |
-| 前端 | `webDebugAdapter` 映射全部 9 个事件名，但桥只推送上述 5 个；断线重连后请求 store 重新加载历史，修改类命令不自动重试 |
+| 白名单 | **63** 个命令 |
+| 事件转发 | **仅 8 个**：`request:captured`、`response:captured`、`proxy:statusChanged`、`intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、`websocket:frameCaptured`、`websocket:sessionClosed` |
+| 前端 | `webDebugAdapter` 映射全部 12 个事件名，但桥只推送上述 8 个；断线重连后请求 store 重新加载历史，修改类命令不自动重试 |
 
 白名单排除的 9 个命令：
 
@@ -78,7 +84,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 `get_request_count`、`set_intercept_rules`、`save_log_settings`、`set_log_recording`、
 `clear_logs`。
 
-日志类命令在桥中为**只读**；插件命令（含 add/remove/config/action）在 57 个白名单内。
+日志类命令在桥中为**只读**；插件命令（含 add/remove/config/action）在 63 个白名单内。
 调试桥只用于开发期浏览器 UI 调试，不得当作生产数据 API，也不得把 8888 代理端口当 UI API。
 
 ## 4. 契约变更流程

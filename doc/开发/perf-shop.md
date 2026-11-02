@@ -66,7 +66,28 @@ google-chrome --proxy-server=http://127.0.0.1:8899 \
 检查叮咚历史：首页 HTML、hashed JS/CSS、商品图/横幅、`/api/products` 等请求应全部出现；
 `/api/nope` 应显示 JSON 404。
 
-## 4. 开发（前后端分离）
+## 4. WebSocket 场景（0.3.0）
+
+靶站 0.3.0 新增 WebSocket 能力：
+
+- 页面：`/live`（订单/库存推送、客服聊天、二进制图流）、`/ws-lab`（Echo、大帧、关闭码、
+  服务端统计）。
+- 端点：`/api/ws/echo`、`/live`、`/support`、`/large`、`/close`、`/stats`；详细参数与限额见
+  子模块 [`docs/WS.md`](../../tools/perf-shop/docs/WS.md) 与
+  [`docs/API.md`](../../tools/perf-shop/docs/API.md)。
+- `ws-probe`：支持 HTTP 代理 CONNECT、ws/wss、自定义 CA、文本/二进制/大帧/Ping/扩展头/
+  关闭码，输出 JSON 供自动化断言。
+- 经叮咚抓 wss 时，`DINGDONG_UPSTREAM_CA` 同时作用于 HTTP 与 WS 上游。
+
+自动化验收（需 DISPLAY，不在 `make verify`）：
+
+```bash
+make ws-e2e-build
+make ws-e2e                 # 完整 42 项断言
+make ws-e2e ARGS="--skip-timeout"   # 跳过 30s 自动放行场景
+```
+
+## 5. 开发（前后端分离）
 
 ```bash
 cd tools/perf-shop
@@ -77,7 +98,7 @@ make dev-web      # Vite 5174，/api 代理到 18080
 
 生产必须使用 `make build` 后的 `frontend/dist`，由 Axum 托管。
 
-## 5. 验证
+## 6. 验证
 
 ```bash
 cd tools/perf-shop
@@ -89,7 +110,7 @@ make certs         # 仅重新生成本地 CA/证书
 （总量 ≤10MB、单文件 ≤2MB）。子模块不在主仓 `make check-size` 扫描范围内，需在子目录
 单独执行。
 
-## 6. 已知限制
+## 7. 已知限制
 
 - 无登录、真实支付、库存扣减、后台管理、SSR。
 - 订单使用单连接 SQLite，适合演示/抓包，不针对高并发下单优化。
@@ -100,5 +121,6 @@ make certs         # 仅重新生成本地 CA/证书
 
 详细说明见子模块 [`tools/perf-shop/README.md`](../../tools/perf-shop/README.md) 与子模块
 自有的 [`docs/API.md`](../../tools/perf-shop/docs/API.md)、
+[`docs/WS.md`](../../tools/perf-shop/docs/WS.md)、
 [`docs/TLS.md`](../../tools/perf-shop/docs/TLS.md)、
 [`docs/ASSETS.md`](../../tools/perf-shop/docs/ASSETS.md)（注意与主仓 `doc/` 区分）。

@@ -36,17 +36,17 @@
 | 路径 | 职责 |
 |---|---|
 | `frontend/src/` | Vue 业务实现 |
-| `frontend/src/components/` | 布局、请求列表、详情、拦截、重放、设置、目标域、日志、插件与 `ui/` 基础控件 |
+| `frontend/src/components/` | 布局、请求列表、详情、拦截、重放、设置、目标域、日志、插件、WebSocket 帧表与 `ui/` 基础控件 |
 | `frontend/src/composables/` | 过滤、选择、长按、远程过滤、报文查看、Toast 等组合式逻辑 |
-| `frontend/src/stores/` | 请求列表、事件批处理、统计与筛选、Scope、日志、插件等状态 |
+| `frontend/src/stores/` | 请求列表、事件批处理、统计与筛选、Scope、日志、插件、WebSocket 会话/帧等状态 |
 | `frontend/src/services/api/` | 通信层：Tauri/开发 Web adapter、`ipcApiService`、类型与映射 |
 | `frontend/src/services/api.ts` | 通信层统一导出（barrel） |
 | `frontend/src/utils/` | 报文格式化、表格/报文截图、导出、过滤配置、旧键迁移 |
 | `frontend/src/router/`、`views/` | 单页入口与主视图 |
 | `frontend/src/types/` | 历史遗留类型定义，业务代码不再新增引用 |
 | `frontend/src-tauri/` | Rust 后端、Tauri 配置、capabilities、图标 |
-| `frontend/src-tauri/src/commands/` | Tauri 命令（代理/请求/拦截/重放/证书/系统/文件/过滤/Scope/站点地图/日志/插件） |
-| `frontend/src-tauri/src/proxy/` | hudsucker MITM、CA authority、捕获 handler、跳过规则、上游 TLS |
+| `frontend/src-tauri/src/commands/` | Tauri 命令（代理/请求/拦截/重放/证书/系统/文件/过滤/Scope/站点地图/日志/插件/WebSocket） |
+| `frontend/src-tauri/src/proxy/` | hudsucker MITM、CA authority、捕获 handler、WS 握手/帧捕获与拦截仲裁（`ws_handler.rs`）、跳过规则、上游 TLS |
 | `frontend/src-tauri/src/intercept/` | 内存队列、规则匹配、拦截 DTO |
 | `frontend/src-tauri/src/replay/` | 重放执行与历史 |
 | `frontend/src-tauri/src/filter/` | 候选 ID 高级搜索、Scope 与 Go 过滤编排 |
@@ -54,7 +54,7 @@
 | `frontend/src-tauri/src/scope/` | 目标域模型、存储、匹配与 DNS 缓存 |
 | `frontend/src-tauri/src/plugin/` | 插件清单/存储、Go 脚手架、长驻宿主、链执行、被动分析 |
 | `frontend/src-tauri/src/logging/` | tracing 捕获 Layer、录制 worker、滚动文件 sink、`log-settings.json` |
-| `frontend/src-tauri/src/db/` | schema、单写线程、`queries/`、时间归一化、旧库导入 |
+| `frontend/src-tauri/src/db/` | schema（含 `websocket_sessions`/`websocket_frames`）、单写线程、`queries/`、时间归一化、旧库导入 |
 | `frontend/src-tauri/src/cert/` | CA 加载/生成、信息、Linux/macOS/Windows 安装 |
 | `frontend/src-tauri/src/dto/`、`utils/` | IPC 返回结构与内部工具 |
 | `frontend/src-tauri/src/web_debug/` | 仅 debug 构建的本机浏览器调试桥 |
@@ -67,7 +67,7 @@
 | `doc/performance/` | 性能报告存档（保持，不随文档重构移动） |
 | `doc/legacy/` | 迁移前历史资料，冻结，不作为实现依据 |
 | `doc/img/` | 历史截图/设计图，仅服务 legacy 文档；不参与扫描 |
-| `tools/perf-shop/` | 性能测试电商靶站（独立 git 子模块） |
+| `tools/perf-shop/` | 性能测试电商靶站（独立 git 子模块，0.3.0 含 WebSocket 场景/实验室/`ws-probe`） |
 
 前端分层（单向依赖）：
 
@@ -100,6 +100,8 @@ make bench         # 合成代理吞吐基准（3 runs，需 DISPLAY）
 make bench-quick   # 合成基准冒烟（需 DISPLAY）
 make bench-shop    # 电商靶站基准，按阈值判定（需 DISPLAY）
 make bench-shop-quick  # 电商靶站冒烟（需 DISPLAY）
+make ws-e2e-build  # 构建 debug 叮咚 + 靶站 release + ws-probe（WS 验收前置）
+make ws-e2e        # 真实靶站 + 真实叮咚 + 调试桥的 WS 端到端验收（需 DISPLAY，不在 verify）
 make clean         # 清理 target 与 dist
 ```
 
@@ -135,8 +137,10 @@ cd frontend/src-tauri && cargo test
 `DINGDONG_AUTOSTART_INTERCEPT=1` 自动开启拦截。默认监听 `0.0.0.0:8888`，可配置多条监听地址。
 `DINGDONG_WEB_DEBUG=1` 仅在 debug 构建启用浏览器调试桥；`DINGDONG_WEB_DEBUG_PORT`
 覆盖默认 **1421**，服务只绑定 loopback，release 设置这些变量无效。
-`DINGDONG_UPSTREAM_CA` 为代理上游 TLS 追加信任的 CA 文件，不影响 replay 的独立 `reqwest`
-客户端；`RUST_LOG` 控制后端日志级别（默认 info）。
+`DINGDONG_WEB_DEBUG_CONFIG` 可覆盖 bootstrap token 文件路径（仅无 UI 的自动化验收使用，
+避免覆盖正在运行的 dev 实例 token）。
+`DINGDONG_UPSTREAM_CA` 为代理上游 TLS 追加信任的 CA 文件（HTTP 与 wss 共用同一根证书配置），
+不影响 replay 的独立 `reqwest` 客户端；`RUST_LOG` 控制后端日志级别（默认 info）。
 
 启动时若新库不存在，会依次查找 `DINGDONG_LEGACY_DIR`、同级旧品牌目录
 `com.goditing.desktop`、当前目录/可执行文件祖先中的 `data/goditing.db`，只读复制数据库与
@@ -155,7 +159,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
               │        └─ 命中拦截规则 ──▶ 内存队列 ──▶ UI Forward / Drop / Modify（30s 超时）
               │
               └─ Tauri events ──▶ tauriAdapter ──▶ stores ──▶ UI
-                         └─▶ debug-only broadcast ──▶ webDebugAdapter（仅 5 个事件）
+                         └─▶ debug-only broadcast ──▶ webDebugAdapter（仅 8 个事件）
 ```
 
 - 抓包 `request:captured` / `response:captured` 事件**不携带 body**；列表查询也不读 body，
@@ -174,6 +178,11 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   `plugin:finding`。
 - 前端请求事件 50ms 批量合并；响应事件可能早于批次到达，store 会暂存并在入表时合并。
   初始加载 1000 条，内存上限 2000 条，表格分页 50/100/200/500。
+- WebSocket 历史为 Burp 风格跨会话扁平帧表（`list_websocket_frame_feed`，10 列 + 方向/类型/会话/URL
+  过滤 + 分页），默认上下布局、可切左右/标签页；实时帧经事件在首页置顶追加。
+  详情按内容自动判定视图（可打印文本→原始/美化/十六进制，不可打印→仅十六进制），
+  内置查找：文本高亮跳转，十六进制支持字节序列搜索（`48 65` / `4865` / `0x48 0x65`，
+  不跨行）。
 - 应用日志：tracing 事件经自定义 Layer（跳过 `dingdong_lib::logging*` 防递归）进有界
   channel（16,384），LogService worker 按录制开关门控、攒批（512 条/250ms）后经
   `Db::submit_logs` 走单写线程批量事务写 `app_logs`（每 64 批做容量治理，上限默认 64 万条），
@@ -187,12 +196,22 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   tab 激活或点刷新时拉取，无后台定时任务；右表单击行经报文详情弹窗查看完整报文。
 - 代理启用 hudsucker `http2`，客户端与上游连接均可协商 HTTP/2；自定义 upstream connector
   同时启用 HTTP/1.1 + HTTP/2；请求/响应全量缓冲，无流式/正文大小上限。
-- 当前 IPC 契约共 **66 个命令、9 个事件**；浏览器调试桥白名单 **57 个命令**（排除
+- WebSocket：握手（升级 GET + 合成 101 响应）入 HTTP 历史；全帧捕获入库
+  `websocket_sessions` / `websocket_frames`（1 MiB 截断标记，列表不读 payload）；
+  Ping/Pong/Close 控制帧永不拦截、始终直通（挂起期间继续转发保活）；
+  文本/二进制数据帧可进统一拦截队列做 Forward/Drop/Modify（30s 超时自动放行），
+  修改经 `modified_frame`（text 明文 / payloadBase64）提交；WS 条目 `kind=websocket`。
+  WS 上游与 HTTP 共用同一根证书配置，`DINGDONG_UPSTREAM_CA` 对 wss 生效。
+- 测试靶标：`tools/perf-shop` 0.3.0 提供 `/api/ws/{echo,live,support,large,close,stats}`
+  与「实时中心」「WS 实验室」页面；`ws-probe` 支持代理 CONNECT/ws/wss/自定义 CA。
+  `make ws-e2e` 用真实靶站 + debug 叮咚 + 调试桥跑 42 项断言（不在 `make verify`）。
+- 当前 IPC 契约共 **72 个命令、12 个事件**；浏览器调试桥白名单 **63 个命令**（排除
   `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
   `get_request_count`、`set_intercept_rules` 及日志写类命令 `save_log_settings`、
   `set_log_recording`、`clear_logs`——日志桥接为只读）。
-- 调试桥只转发 **5 个事件**：`request:captured`、`response:captured`、`proxy:statusChanged`、
-  `intercept:statusChanged`、`intercept:queueUpdated`；插件/日志事件不会到浏览器。
+- 调试桥只转发 **8 个事件**：`request:captured`、`response:captured`、`proxy:statusChanged`、
+  `intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、
+  `websocket:frameCaptured`、`websocket:sessionClosed`；插件/日志事件不会到浏览器。
 - 完整命令/事件表见 [`doc/ai/IPC契约.md`](doc/ai/IPC契约.md)。
 
 ## 6. 硬约束
@@ -266,11 +285,22 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 21 | 认为日志始终入库 | 录制关闭期间日志被丢弃，不补写 |
 | 22 | 移动 `doc/` 后忘记门禁配置 | 同步 `scripts/file-length-limits.json` 与所有文档索引 |
 | 23 | 按 RSA 假设实现证书逻辑 | 新 CA 为 ECDSA P-256；仅复用已有旧 RSA 根 CA |
-| 24 | 认为调试桥会推送全部事件 | 只转发 5 个事件；插件/日志事件不到浏览器 |
+| 24 | 认为调试桥会推送全部事件 | 只转发 8 个事件；插件/日志事件不到浏览器 |
+| 29 | 以为 WS 101 响应会经过 `handle_response` | hudsucker 分流 WS 后 101 不经过响应处理器，握手捕获时合成 101 入库 |
+| 30 | 想拦截 Ping/Pong/Close 控制帧 | 控制帧硬编码直通（保活设计）；只有文本/二进制数据帧进拦截队列 |
+| 31 | 拦截挂起期间停止读流等待裁决 | 等待裁决时须继续读流：Ping 立即转发、数据帧进 backlog，否则自动 pong 不刷出、连接断开 |
+| 32 | 拦截队列快照里的 WS 帧 body 当明文 | WS binary 帧 body 是 Base64（`content_type=application/octet-stream`）；text 帧为明文 |
+| 33 | 让客户端与上游端到端协商 WS 扩展 | `capture_handshake` 剥掉 `Sec-WebSocket-Extensions`：中间 tungstenite 不支持 permessage-deflate，协商出压缩帧会报 `Reserved bits are non-zero` 断流（Burp 同款取舍） |
+| 34 | 把 `Sending after closing is not allowed` 当连接故障 | 双向共享 tungstenite 状态机，一方收到 Close 后另一方向的竞争写入会报此错；应视为良性跳过该帧继续读流，让收到 Close 的方向写入关闭码（晚到的关闭码会覆盖错误终结） |
+| 35 | 认为状态栏 WS 统计会自动跟库对齐 | 帧数由 `frameCaptured` 本地累加，会话总数/活跃数只在 `init`/刷新时取 DB 快照；会话事件须本地增减（`websocket.ts` 已处理） |
 | 25 | 认为设置页都已接后端 | 只有证书管理、日志设置真实；代理仅 localStorage；其余 4 页占位 |
 | 26 | 认为 passive findings 有 UI | 后端/API 有，前端只存内存最近 200 条，无列表 |
 | 27 | 认为重放页头部按钮会发送 | 头部“重放请求”只打印日志；真正发送在重放工具栏 |
 | 28 | 认为上游只支持 HTTP/1.1 | hudsucker 启用 `http2`，客户端与上游均可协商 H2；仍全量缓冲 |
+| 36 | 以为 `DINGDONG_UPSTREAM_CA` 只影响 HTTP 上游 | 现同时用于 wss；新增/替换上游 connector 时必须同时挂 `.with_websocket_connector()` |
+| 37 | 拦截开启时只 Forward c2s，忽略回显 | 服务端 s2c 回显也是数据帧，会再次进入拦截队列；测试/操作需两个方向都处理 |
+| 38 | 用 release 二进制或靶站 CA 跑 `make ws-e2e` | 调试桥仅 debug 构建；经代理时 `ws-probe --ca` 应指叮咚 MITM CA，而不是靶站 CA |
+| 39 | 删除/改名前端模块后 dev 窗口弹 Vite `ENOENT ... .vue` 覆盖层 | Tauri WebKit 持久磁盘缓存（`app_data_dir/WebKitCache`）会复用旧模块图：停 dev、删除该缓存目录与 `frontend/node_modules/.vite`、重启 `make dev` |
 
 ## 9. 变更工作流
 
@@ -321,25 +351,30 @@ cd frontend && pnpm tauri build --bundles deb   # 涉及打包/后端改动时
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.9.0**（2026-11-02）。Rust 测试 **167** 项；前端 vitest **187** 个有效用例
-  （30 个 spec，167 个 `it` + 4 个 `it.each` 展开 20 例）。
-- 已实现：MITM 抓包与多监听、历史/详情四视图、表格工具、高级过滤/Scope/Go 脚本、拦截队列、
-  重放/Hex 编辑/响应对比、证书管理、站点地图、Go 插件系统（7 钩子/插件页/配置/UI）、
-  日志页与日志设置、旧库/CA 导入、开发浏览器调试桥。
+- 版本 **1.10.0**（2026-11-03）。Rust 测试 **194** 项（150 `#[test]` + 44 `#[tokio::test]`）；
+  前端 vitest **214** 个有效用例（34 个 spec）；靶站 cargo test **15** 项。
+- 已实现：MITM 抓包与多监听、历史/详情四视图、表格工具、高级过滤/Scope/Go 脚本、拦截队列
+  （含 WS 帧 Forward/Drop/Modify/30s）、重放/Hex 编辑/响应对比、证书管理、站点地图、
+  Go 插件系统（7 钩子/插件页/配置/UI）、日志页与日志设置、WebSocket 抓包与历史面板、
+  旧库/CA 导入、开发浏览器调试桥。
+- WebSocket 验证：12 项无头 E2E（握手/帧/截断/拦截/超时/backlog/扩展剥离/并发）纳入
+  `cargo test`；`make ws-e2e` 真实靶站 42 项断言（含 wss、双向 Modify、扩展头和实时推送）。
+  `tools/perf-shop` 0.3.0 的 WS 场景仅面向本机、无鉴权，不得公网暴露。
 - 设置页：证书管理、日志设置接真实 IPC；代理设置只写 localStorage（真实监听配置在状态栏）；
   界面/性能/安全/高级 4 页占位；设置页底部保存只写 localStorage。
-- 拦截：队列/编辑/30s 自动放行真实；规则保存命令只写内存，前端规则弹窗只改本地、未调用
-  后端，默认全拦截；规则不持久化。
+- 拦截：队列/编辑/30s 自动放行真实（HTTP 与 WS 数据帧同队列）；规则保存命令只写内存，
+  前端规则弹窗只改本地、未调用后端，默认全拦截；规则不持久化；WS 控制帧（Ping/Pong/Close）
+  永不拦截。
 - 重放：发送/历史/Hex 编辑/二进制正文/响应对比真实；历史删除/清空仅前端；页面头部
   “重放请求”按钮是 no-op，真正发送在重放工具栏；无批量/session、新建/导入。
 - 插件：导入/启停/优先级/重载/配置/UI/输出/错误真实；passive findings 无前端列表；
   导入记录 SHA-256 但加载/启动不校验；非沙箱。
 - 日志：录制/实时刷新/搜索/导出/滚动文件真实；录制关闭期间日志丢弃；DEBUG/TRACE 需
   `RUST_LOG`；导出上限 5 万行；搜索扫描上限 10 万条。
-- Mock/占位：WebSocket 历史面板、项目管理 CRUD/导入导出、帮助/关于、通用工具栏若干入口、
+- Mock/占位：项目管理 CRUD/导入导出、帮助/关于、通用工具栏若干入口、
   `ToolsPanel`/`ToolbarPanel`（未挂载）；状态栏内存/时间指标未接入，现有统计来自前端缓存；
   `get_system_info` 的 memory/runtime/capture 返回占位零值。
-- 未实现：WebSocket 抓包、批量重放/session、HAR/`.pproj` 导入导出、项目 CRUD、请求/响应
+- 未实现：批量重放/session、HAR/`.pproj` 导入导出、项目 CRUD、请求/响应
   保留策略、上游代理配置、正文大小上限/流式转发。
 - 平台：上游/客户端均可协商 HTTP/2；Windows/macOS 证书安装代码已实现但未真机验证；
   当前只交付 Linux `.deb`。
@@ -362,8 +397,8 @@ cd frontend && pnpm tauri build --bundles deb   # 涉及打包/后端改动时
 | `doc/ai/架构与数据流.md` | 运行时架构、抓包/拦截/重放/插件/日志数据流 |
 | `doc/ai/后端模块.md` | 后端逐模块职责、关键文件、不变量 |
 | `doc/ai/前端模块.md` | 六模块、stores、composables、adapter 链、占位组件 |
-| `doc/ai/IPC契约.md` | 66 命令、9 事件、调试桥 57 白名单与 5 转发事件 |
-| `doc/ai/数据与配置.md` | 7 表/索引、启动维护、数据路径、config 文件、环境变量 |
+| `doc/ai/IPC契约.md` | 71 命令、12 事件、调试桥 62 白名单与 8 转发事件 |
+| `doc/ai/数据与配置.md` | 9 表/索引、启动维护、数据路径、config 文件、环境变量 |
 | `doc/ai/过滤与目标域.md` | 高级过滤、Scope/DNS、Go 脚本契约与限额 |
 | `doc/ai/插件系统.md` | 插件 manifest、7 钩子、优先级链、协议、限额 |
 | `doc/ai/日志系统.md` | tracing→worker→DB/文件、录制语义、查询/导出上限 |

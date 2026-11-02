@@ -17,6 +17,8 @@ export interface TextSearchConfig {
   fallbackToPlainOnRegexError?: boolean
   /** 正则匹配到空串时推进 lastIndex，避免死循环（Raw 视图行为） */
   advanceOnEmptyRegexMatch?: boolean
+  /** 自定义匹配（如十六进制字节模式）：返回 null 表示回退默认字面搜索 */
+  customSearch?: (query: string) => TextSearchResult[] | null
 }
 
 export function escapeHtml(text: string): string {
@@ -141,7 +143,8 @@ export function useTextSearch(
           if (!regex.global) break
         }
       } else {
-        results = findPlainMatches(content, searchText, currentOptions.caseSensitive)
+        const custom = config.customSearch?.(searchText)
+        results = custom ?? findPlainMatches(content, searchText, currentOptions.caseSensitive)
       }
     } catch (error) {
       if (config.fallbackToPlainOnRegexError) {

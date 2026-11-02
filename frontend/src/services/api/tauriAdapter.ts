@@ -11,20 +11,21 @@ import type {
 import type { SiteMapHost, SiteMapRequest } from './sitemapTypes'
 import { tauriApi } from './tauriApi'
 import { filterTauriApi } from './filterTauriApi'
-import { LogAdapterBase } from './logAdapterBase'
+import { WsAdapterBase } from './wsAdapterBase'
+import { wsTauriApi } from './wsTauriApi'
 import { dispatchAdapterCall } from './adapterDispatch'
 import { logger } from '../../utils/logger'
-
 /**
  * Tauri 适配器 - 使用 Tauri invoke/event 与 Rust 后端通信
  */
-export class TauriAdapter extends LogAdapterBase implements CommunicationAdapter {
+export class TauriAdapter extends WsAdapterBase implements CommunicationAdapter {
   private connected = false
   private eventListeners: Map<string, Function[]> = new Map()
 
   async connect(): Promise<void> {
     this.connected = true
     await tauriApi.initialize()
+    await wsTauriApi.initialize()
     logger.info('Tauri adapter connected')
   }
 
@@ -263,6 +264,15 @@ export class TauriAdapter extends LogAdapterBase implements CommunicationAdapter
         break
       case 'pluginFinding':
         tauriApi.onPluginFinding((data: any) => callback(data))
+        break
+      case 'websocketSessionCaptured':
+        wsTauriApi.onSessionCaptured((data: any) => callback(data))
+        break
+      case 'websocketFrameCaptured':
+        wsTauriApi.onFrameCaptured((data: any) => callback(data))
+        break
+      case 'websocketSessionClosed':
+        wsTauriApi.onSessionClosed((data: any) => callback(data))
         break
     }
   }

@@ -1,5 +1,5 @@
 <template>
-  <div class="find-bar">
+  <div class="find-bar" :class="{ 'no-top-border': !topBorder }">
     <div class="gear-wrapper">
       <button
         class="bar-btn"
@@ -21,11 +21,13 @@
             />
             <span>{{ item.label }}</span>
           </label>
-          <div class="menu-divider"></div>
-          <button class="menu-item" @click="openFontSettings">
-            <RiFontSize size="14" />
-            字体设置…
-          </button>
+          <template v-if="showFontSettings">
+            <div class="menu-divider"></div>
+            <button class="menu-item" @click="openFontSettings">
+              <RiFontSize size="14" />
+              字体设置…
+            </button>
+          </template>
         </div>
       </template>
     </div>
@@ -35,7 +37,7 @@
       <input
         :value="modelValue"
         :disabled="disabled"
-        placeholder="搜索内容…"
+        :placeholder="placeholder"
         class="search-input"
         @input="onInput"
         @keyup.enter="emit('next')"
@@ -93,9 +95,17 @@ interface Props {
   resultCount: number
   currentIndex: number
   disabled?: boolean
+  showFontSettings?: boolean
+  topBorder?: boolean
+  placeholder?: string
 }
 
-const props = withDefaults(defineProps<Props>(), { disabled: false })
+const props = withDefaults(defineProps<Props>(), {
+  disabled: false,
+  showFontSettings: true,
+  topBorder: true,
+  placeholder: '搜索内容…'
+})
 
 const emit = defineEmits<{
   'update:modelValue': [value: string]
@@ -135,6 +145,10 @@ const openFontSettings = () => {
 <style scoped>
 .find-bar {
   @apply flex items-center gap-2 px-3 py-1.5 border-t border-slate-200 bg-slate-50 flex-shrink-0;
+}
+
+.find-bar.no-top-border {
+  @apply border-t-0;
 }
 
 .gear-wrapper {

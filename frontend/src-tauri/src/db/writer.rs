@@ -1,10 +1,20 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-use chrono::{SecondsFormat, Utc};
 use rusqlite::{params, Connection};
 use tokio::sync::{mpsc, oneshot};
 use tracing::{error, warn};
+
+mod http_writer;
+mod replay_writer;
+mod ws_writer;
+
+pub use http_writer::{insert_request, insert_response};
+pub use replay_writer::{insert_replay, update_metadata};
+pub use ws_writer::{
+    close_ws_session, insert_ws_frame, insert_ws_session, update_ws_frame,
+    upgrade_ws_session_close, WsFrameInsert, WsSessionInsert,
+};
 
 type Reply<T> = oneshot::Sender<Result<T, String>>;
 
@@ -80,6 +90,43 @@ pub enum WriteJob {
         data: Box<RequestInsert>,
         reply: Reply<(i64, i64)>,
     },
+    InsertWsSession {
+        data: Box<WsSessionInsert>,
+        reply: Reply<i64>,
+    },
+    InsertWsFrame {
+        data: Box<WsFrameInsert>,
+        reply: Reply<i64>,
+    },
+    CloseWsSession {
+        id: i64,
+        close_code: Option<u16>,
+        close_reason: Option<String>,
+        error: bool,
+        reply: Reply<()>,
+    },
+    UpgradeWsSessionClose {
+        id: i64,
+        close_code: u16,
+        close_reason: Option<String>,
+        reply: Reply<()>,
+    },
+    UpdateWsFrame {
+        id: i64,
+        payload: Option<Vec<u8>>,
+        set_intercepted: bool,
+        set_modified: bool,
+        set_dropped: bool,
+        truncated: Option<bool>,
+        reply: Reply<()>,
+    },
+    DeleteWsSessions {
+        ids: Vec<i64>,
+        reply: Reply<i64>,
+    },
+    ClearWebsocket {
+        reply: Reply<()>,
+    },
     InsertResponse {
         data: Box<ResponseInsert>,
         reply: Reply<i64>,
@@ -141,6 +188,75 @@ pub fn run(path: PathBuf, mut receiver: mpsc::Receiver<WriteJob>) {
             }
             WriteJob::InsertResponse { data, reply } => {
                 let result = insert_response(&connection, &data);
+                let _ = reply.send(result);
+            }
+            WriteJob::InsertWsSession { data, reply } => {
+                let result = insert_ws_session(&connection, &data);
+                let _ = reply.send(result);
+            }
+            WriteJob::InsertWsFrame { data, reply } => {
+                let result = insert_ws_frame(&connection, &data);
+                let _ = reply.send(result);
+            }
+            WriteJob::CloseWsSession {
+                id,
+                close_code,
+                close_reason,
+                error,
+                reply,
+            } => {
+                let result = close_ws_session(&connection, id, close_code, close_reason, error);
+                let _ = reply.send(result);
+            }
+            WriteJob::UpgradeWsSessionClose {
+                id,
+                close_code,
+                close_reason,
+                reply,
+            } => {
+                let result = upgrade_ws_session_close(&connection, id, close_code, close_reason);
+                let _ = reply.send(result);
+            }
+            WriteJob::UpdateWsFrame {
+                id,
+                payload,
+                set_intercepted,
+                set_modified,
+                set_dropped,
+                truncated,
+                reply,
+            } => {
+                let result = update_ws_frame(
+                    &connection,
+                    id,
+                    payload,
+                    set_intercepted,
+                    set_modified,
+                    set_dropped,
+                    truncated,
+                );
+                let _ = reply.send(result);
+            }
+            WriteJob::DeleteWsSessions { ids, reply } => {
+                let mut deleted = 0;
+                for id in ids {
+                    match connection
+                        .execute("DELETE FROM websocket_sessions WHERE id = ?", params![id])
+                    {
+                        Ok(count) => deleted += count as i64,
+                        Err(error) => warn!(%error, id, "failed to delete websocket session"),
+                    }
+                }
+                let _ = reply.send(Ok(deleted));
+            }
+            WriteJob::ClearWebsocket { reply } => {
+                let result = connection
+                    .execute_batch(
+                        "DELETE FROM websocket_frames;
+                         DELETE FROM websocket_sessions;
+                         DELETE FROM sqlite_sequence WHERE name IN ('websocket_sessions', 'websocket_frames');",
+                    )
+                    .map_err(|error| error.to_string());
                 let _ = reply.send(result);
             }
             WriteJob::InsertReplay { data, reply } => {
@@ -214,174 +330,4 @@ fn open_writer(path: &PathBuf) -> Result<Connection, String> {
         )
         .map_err(|error| error.to_string())?;
     Ok(connection)
-}
-
-fn insert_request(
-    connection: &Connection,
-    data: &RequestInsert,
-    sequence: i64,
-) -> Result<i64, String> {
-    let timestamp = if data.timestamp.is_empty() {
-        Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true)
-    } else {
-        data.timestamp.clone()
-    };
-    let headers = serde_json::to_string(&data.headers).unwrap_or_else(|_| "{}".to_string());
-
-    connection
-        .execute(
-            "INSERT INTO requests (
-                project_id, sequence_number, method, url, host, path, query, headers, body, content_type,
-                note, color, display_index, port, ip_address, is_tls, has_params, has_body_params,
-                listen_port, is_modified, file_extension, page_title, user_agent, referrer, start_time,
-                end_time, data_sequence, status_code, date_time, response_length, timestamp, created_at,
-                updated_at
-             ) VALUES (
-                ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10,
-                ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18,
-                ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26,
-                ?27, 0, ?28, 0, ?28, ?28, ?28
-             )",
-            params![
-                data.project_id,
-                sequence,
-                data.method.as_str(),
-                data.url.as_str(),
-                data.host.as_str(),
-                data.path.as_str(),
-                data.query.as_deref(),
-                headers.as_str(),
-                data.body.as_slice(),
-                data.content_type.as_deref(),
-                data.note.as_deref(),
-                data.color.as_deref(),
-                sequence,
-                data.port,
-                data.ip_address.as_deref(),
-                data.is_tls,
-                data.has_params,
-                data.has_body_params,
-                data.listen_port,
-                data.is_modified,
-                data.file_extension.as_deref(),
-                data.page_title.as_deref(),
-                data.user_agent.as_deref(),
-                data.referrer.as_deref(),
-                data.start_time.as_deref(),
-                data.end_time.as_deref(),
-                sequence,
-                timestamp.as_str(),
-            ],
-        )
-        .map_err(|error| format!("failed to insert request: {error}"))?;
-    Ok(connection.last_insert_rowid())
-}
-
-fn insert_response(connection: &Connection, data: &ResponseInsert) -> Result<i64, String> {
-    let timestamp = if data.timestamp.is_empty() {
-        Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true)
-    } else {
-        data.timestamp.clone()
-    };
-    let headers = serde_json::to_string(&data.headers).unwrap_or_else(|_| "{}".to_string());
-
-    connection
-        .execute(
-            "INSERT INTO responses (
-                request_id, status_code, status, headers, body, content_type,
-                size, duration, timestamp, created_at, updated_at
-             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9, ?9)",
-            params![
-                data.request_id,
-                data.status_code,
-                data.status.as_str(),
-                headers.as_str(),
-                data.body.as_slice(),
-                data.content_type.as_deref(),
-                data.size,
-                data.duration,
-                timestamp.as_str(),
-            ],
-        )
-        .map_err(|error| format!("failed to insert response: {error}"))?;
-    let id = connection.last_insert_rowid();
-    connection
-        .execute(
-            "UPDATE requests SET status_code = ?, response_length = ?, updated_at = ? WHERE id = ?",
-            params![
-                data.status_code,
-                data.size,
-                timestamp.as_str(),
-                data.request_id
-            ],
-        )
-        .map_err(|error| format!("failed to update request response metadata: {error}"))?;
-    Ok(id)
-}
-
-fn insert_replay(connection: &Connection, data: &ReplayRecordInsert) -> Result<i64, String> {
-    let headers = serde_json::to_string(&data.headers).unwrap_or_else(|_| "{}".to_string());
-    connection
-        .execute(
-            "INSERT INTO replay_records (
-                project_id, original_request_id, method, url, host, path, query, headers, body,
-                replay_count, concurrency, delay, timeout, executed_at, duration, status_code,
-                response_size, response_body, success, error_message, created_at, updated_at
-             ) VALUES (
-                ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9,
-                ?10, ?11, ?12, ?13, ?14, ?15, ?16,
-                ?17, ?18, ?19, ?20, ?14, ?14
-             )",
-            params![
-                data.project_id,
-                data.original_request_id,
-                data.method.as_str(),
-                data.url.as_str(),
-                data.host.as_str(),
-                data.path.as_str(),
-                data.query.as_deref(),
-                headers.as_str(),
-                data.body.as_slice(),
-                data.replay_count,
-                data.concurrency,
-                data.delay,
-                data.timeout,
-                data.executed_at.as_str(),
-                data.duration,
-                data.status_code,
-                data.response_size,
-                data.response_body.as_slice(),
-                data.success,
-                data.error_message.as_deref(),
-            ],
-        )
-        .map_err(|error| format!("failed to insert replay record: {error}"))?;
-    Ok(connection.last_insert_rowid())
-}
-
-fn update_metadata(
-    connection: &Connection,
-    id: i64,
-    note: Option<String>,
-    color: Option<String>,
-) -> Result<(), String> {
-    let updated_at = Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true);
-    if let Some(note) = note {
-        connection
-            .execute(
-                "UPDATE requests SET note = ?, updated_at = ? WHERE id = ?",
-                params![note.as_str(), updated_at.as_str(), id],
-            )
-            .map_err(|error| error.to_string())?;
-    }
-    if let Some(color) = color {
-        let value = if color.is_empty() { None } else { Some(color) };
-        connection
-            .execute(
-                "UPDATE requests SET color = ?, updated_at = ? WHERE id = ?",
-                params![value.as_deref(), updated_at.as_str(), id],
-            )
-            .map_err(|error| error.to_string())?;
-    }
-    Ok(())
 }

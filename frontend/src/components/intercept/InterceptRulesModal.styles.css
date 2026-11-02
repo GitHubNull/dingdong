@@ -117,6 +117,10 @@
   @apply border-t border-gray-200 pt-6 space-y-4;
 }
 
+.ws-note {
+  @apply text-xs text-gray-500 -mt-2;
+}
+
 .setting-item {
   @apply space-y-2;
 }
