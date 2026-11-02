@@ -11,14 +11,14 @@ import type {
 import type { SiteMapHost, SiteMapRequest } from './sitemapTypes'
 import { tauriApi } from './tauriApi'
 import { filterTauriApi } from './filterTauriApi'
-import { PluginAdapterBase } from './pluginAdapterBase'
+import { LogAdapterBase } from './logAdapterBase'
 import { dispatchAdapterCall } from './adapterDispatch'
 import { logger } from '../../utils/logger'
 
 /**
  * Tauri 适配器 - 使用 Tauri invoke/event 与 Rust 后端通信
  */
-export class TauriAdapter extends PluginAdapterBase implements CommunicationAdapter {
+export class TauriAdapter extends LogAdapterBase implements CommunicationAdapter {
   private connected = false
   private eventListeners: Map<string, Function[]> = new Map()
 

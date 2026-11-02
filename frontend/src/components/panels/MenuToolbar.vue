@@ -64,6 +64,7 @@ import { computed } from 'vue'
 import {
   RiArrowLeftRightLine,
   RiFocus3Line,
+  RiFileTextLine,
   RiRefreshLine,
   RiSettings3Line,
   RiPuzzleLine,
@@ -112,6 +113,11 @@ const mainMenus = computed<MenuItem[]>(() => [
     icon: 'RiFocus3Line'
   },
   {
+    name: 'log',
+    title: '日志',
+    icon: 'RiFileTextLine'
+  },
+  {
     name: 'plugins',
     title: '插件',
     icon: 'RiPuzzleLine'
@@ -134,6 +140,7 @@ const toolMenus = computed<MenuItem[]>(() => [
 const iconComponents = {
   'RiArrowLeftRightLine': RiArrowLeftRightLine,
   'RiFocus3Line': RiFocus3Line,
+  'RiFileTextLine': RiFileTextLine,
   'RiRefreshLine': RiRefreshLine,
   'RiSettings3Line': RiSettings3Line,
   'RiPuzzleLine': RiPuzzleLine,
@@ -188,7 +195,7 @@ const openHelp = () => {
 
 const openAbout = () => {
   console.log('显示关于信息')
-  alert('叮咚 HTTP代理抓包工具 v1.8.0\n\n一款专业的网络抓包和调试工具')
+  alert('叮咚 HTTP代理抓包工具 v1.9.0\n\n一款专业的网络抓包和调试工具')
 }
 
 const toggleFullscreen = () => {

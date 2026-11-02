@@ -63,6 +63,11 @@
             <TargetModule />
           </template>
 
+          <!-- 日志功能卡片 -->
+          <template #log>
+            <LogModule />
+          </template>
+
           <!-- 重放功能卡片 -->
           <template #repeater>
             <RepeaterModule :received-requests="repeaterRequests" />
@@ -97,6 +102,7 @@ import CollapsibleSidebar from './CollapsibleSidebar.vue'
 import ProxyModule from '@/components/modules/ProxyModule.vue'
 import TargetModule from '@/components/modules/TargetModule.vue'
 import RepeaterModule from '@/components/modules/RepeaterModule.vue'
+import LogModule from '@/components/modules/LogModule.vue'
 import SettingsModule from '@/components/modules/SettingsModule.vue'
 import PluginsModule from '@/components/modules/PluginsModule.vue'
 import type { RequestItem } from '@/services/api'
@@ -144,6 +150,7 @@ const menuCards = computed(() => [
   { name: 'proxy', title: '代理', icon: 'fas fa-exchange-alt' },
   { name: 'repeater', title: '重放', icon: 'fas fa-redo' },
   { name: 'target', title: '目标' },
+  { name: 'log', title: '日志', icon: 'fas fa-file-alt' },
   { name: 'plugins', title: '插件' },
   { name: 'settings', title: '设置', icon: 'fas fa-cog' }
 ])

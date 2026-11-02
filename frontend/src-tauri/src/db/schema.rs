@@ -159,6 +159,18 @@ CREATE INDEX IF NOT EXISTS idx_replay_records_success ON replay_records(success)
 CREATE INDEX IF NOT EXISTS idx_replay_sessions_project_id ON replay_sessions(project_id);
 CREATE INDEX IF NOT EXISTS idx_replay_sessions_status ON replay_sessions(status);
 CREATE INDEX IF NOT EXISTS idx_replay_sessions_created_at ON replay_sessions(created_at);
+
+CREATE TABLE IF NOT EXISTS app_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts_ms INTEGER NOT NULL,
+    level TEXT NOT NULL,
+    target TEXT NOT NULL DEFAULT '',
+    message TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_app_logs_id ON app_logs(id);
+CREATE INDEX IF NOT EXISTS idx_app_logs_ts_ms ON app_logs(ts_ms);
+CREATE INDEX IF NOT EXISTS idx_app_logs_level ON app_logs(level);
 "#;
 
 const REQUEST_ADDITIVE_COLUMNS: &[(&str, &str)] = &[

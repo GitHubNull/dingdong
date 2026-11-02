@@ -72,7 +72,8 @@ components ──▶ composables ──▶ services / stores                │
 
 - SQLite（`rusqlite` bundled），WAL，单写线程 + 有界队列；读连接独立。
 - schema 集中在 `db/schema.rs`：`projects`、`sessions`、`requests`、`responses`、
-  `replay_records`、`replay_sessions` 及索引。
+  `replay_records`、`replay_sessions`、`app_logs` 及索引（`app_logs` 存 `ts_ms` epoch
+  毫秒，不进入时间戳归一化清单）。
 - 启动维护顺序固定为：
   1. `CREATE TABLE/INDEX IF NOT EXISTS`；
   2. `ensure_columns`：只对 `requests` 用 `PRAGMA table_info` 补齐缺失列；
@@ -160,13 +161,34 @@ components ──▶ composables ──▶ services / stores                │
 - 插件是受信任本地代码、非沙箱；插件 UI iframe 无 allow-same-origin。
 - 开发文档见 [PLUGIN_DEVELOPMENT.md](PLUGIN_DEVELOPMENT.md)。
 
+### 5.3 应用日志系统
+
+- 捕获：`logging/layer.rs` 的 tracing Layer（`registry()` 组合 fmt stderr + EnvFilter +
+  自定义 Layer）把事件经 `OnceLock` 全局有界 channel（16k）发给 worker；target 以
+  `dingdong_lib::logging` 开头的事件跳过（防递归），队列满丢弃并计数。
+- 录制：`logging/worker.rs` 的 `LogService`（挂在 `AppState.logging`）按录制开关门控，
+  攒批 512 条或 250ms 后经 `Db::submit_logs`（fire-and-forget，不占写队列槽位回复）走单写
+  线程批量事务写 `app_logs`；每 64 批按 `db_limit`（默认 64 万）删除最旧记录。录制状态
+  （开关/开始时间/时长）持久化在 `config/log-recording.json`，重启恢复；`tokio::select!`
+  的 deadline 分支到时自动停止。可同时写滚动文件（`logs/` 或配置目录，按天/按小时/
+  不滚动，文件名前缀与日期格式可配）。
+- 查询：`get_logs` 按索引裁剪（`after_id`/级别/时间范围）后 Rust 侧 regex 过滤
+  （大小写敏感可选、普通模式自动转义，扫描上限 10 万候选），返回结构化
+  `{id, tsMs, time, level, target, message}`（`time` 按用户格式串预渲染，默认
+  `2026-11-02 08:30:00.12345` 本地时区，`%.5f` 为自实现展开）。
+- 前端「日志」页（与代理/重放/目标同级）500ms 轮询增量拉取，支持搜索（大小写敏感/
+  正则开关）、级别多选过滤、时间范围弹层、token 级语法高亮、行号开关（默认开）、
+  自动滚底、导出 .log/.csv（分页拉取，上限 5 万行）；配置在「设置 → 日志设置」
+  （`config/log-settings.json`）。无新增事件。
+
 ## 6. IPC 契约
 
-命令（Tauri `invoke`，Rust 侧 snake_case），共 **60 个**：
+命令（Tauri `invoke`，Rust 侧 snake_case），共 **66 个**：
 
 | 领域 | 命令 |
 |---|---|
 | 代理 | `start_proxy`、`stop_proxy`、`get_proxy_status`、`restart_proxy`、`get_proxy_config`、`save_proxy_listeners` |
+| 日志 | `get_log_settings`、`save_log_settings`、`set_log_recording`、`get_log_recording_status`、`get_logs`、`clear_logs` |
 | 请求 | `get_requests`、`get_request`、`delete_request`、`delete_requests`、`clear_requests`、`get_request_count`、`update_request_metadata`、`get_statistics` |
 | 站点地图 | `list_site_map`（按 host/path 聚合，不读 body）、`list_site_map_requests`（host + 可选 path 前缀，≤5000 条） |
 | 拦截 | `enable_intercept`、`disable_intercept`、`get_intercept_status`、`forward_intercepted_request`、`drop_intercepted_request`、`modify_intercepted_request`、`get_intercept_queue`、`get_intercept_rules`、`set_intercept_rules` |
@@ -207,10 +229,11 @@ Blob 下载与 `navigator.clipboard`。
 
 - 启动：`DINGDONG_WEB_DEBUG=1 make dev`；`web_debug` 模块受
   `#[cfg(debug_assertions)]` 保护，release 不包含路由、监听器或 token 生成逻辑。
-- `POST http://127.0.0.1:1421/invoke` 接收 `{name,args}`，仅白名单调用 **54 个**命令，
-  直接复用 command 函数和 DTO；未知命令拒绝。未进入白名单的 6 个命令是
+- `POST http://127.0.0.1:1421/invoke` 接收 `{name,args}`，仅白名单调用 **57 个**命令，
+  直接复用 command 函数和 DTO；未知命令拒绝。未进入白名单的 9 个命令是
   `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
-  `get_request_count`、`set_intercept_rules`。
+  `get_request_count`、`set_intercept_rules` 及日志写类命令 `save_log_settings`、
+  `set_log_recording`、`clear_logs`（日志桥接只读）。
 - `GET /events` 升级为 WebSocket。debug 模块用 `AppHandle::listen` 订阅全部 9 类事件，
   经有界 broadcast 扇出到每个浏览器连接，原 Tauri `emit` 与桌面窗口不受影响。
 - 每次启动生成 256 位随机 token，写入 gitignore 的

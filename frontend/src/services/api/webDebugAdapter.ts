@@ -19,7 +19,7 @@ import {
   type SiteMapRequest
 } from './sitemapTypes'
 import { WebDebugTransport } from './webDebugTransport'
-import { PluginWebDebugBase } from './pluginWebDebugBase'
+import { LogWebDebugBase } from './logWebDebugBase'
 
 const EVENT_MAP: Record<string, string> = {
   'request:captured': 'requestCaptured',
@@ -33,7 +33,7 @@ const EVENT_MAP: Record<string, string> = {
   'plugin:finding': 'pluginFinding'
 }
 
-export class WebDebugAdapter extends PluginWebDebugBase implements CommunicationAdapter {
+export class WebDebugAdapter extends LogWebDebugBase implements CommunicationAdapter {
   private readonly transport: WebDebugTransport
   private readonly eventListeners = new Map<string, Function[]>()
 

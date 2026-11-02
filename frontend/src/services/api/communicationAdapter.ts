@@ -8,6 +8,7 @@ import type {
   ScopeConfig
 } from './apiTypes'
 import type { SiteMapHost, SiteMapRequest } from './sitemapTypes'
+import type { LogPage, LogQueryParams, LogRecordingStatus, LogSettings } from './logTypes'
 import type {
   PluginInfo,
   PluginOutputPage,
@@ -108,7 +109,15 @@ export interface CommunicationAdapter {
   listSiteMap?(): Promise<SiteMapHost[]>
 
   listSiteMapRequests?(host: string, pathPrefix?: string, limit?: number): Promise<SiteMapRequest[]>
-  
+
+  // 日志（可选实现）
+  getLogSettings?(): Promise<LogSettings>
+  saveLogSettings?(settings: Partial<LogSettings>): Promise<LogSettings>
+  setLogRecording?(recording: boolean, durationMinutes: number | null): Promise<LogRecordingStatus>
+  getLogRecordingStatus?(): Promise<LogRecordingStatus>
+  getLogs?(params: LogQueryParams): Promise<LogPage>
+  clearLogs?(): Promise<void>
+
   // 事件监听
   on(event: string, callback: Function): void
   off(event: string, callback?: Function): void

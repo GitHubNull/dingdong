@@ -6,12 +6,14 @@ use rusqlite::{Connection, OpenFlags};
 use tokio::sync::{mpsc, oneshot};
 
 pub mod import;
+pub mod log_writer;
 pub mod queries;
 pub mod schema;
 pub mod time;
 mod writer;
 
 pub use import::StorageLayout;
+pub use log_writer::LogInsert;
 pub use writer::{ReplayRecordInsert, RequestInsert, ResponseInsert};
 
 use crate::dto::{
@@ -193,6 +195,27 @@ impl Db {
             queries::list_site_map_requests(connection, &host, path_prefix.as_deref(), limit)
         })
         .await
+    }
+
+    pub fn submit_logs(&self, logs: Vec<LogInsert>, db_limit: i64) -> Result<(), String> {
+        self.inner
+            .writer_tx
+            .try_send(writer::WriteJob::InsertLogs { logs, db_limit })
+            .map_err(|_| "storage writer queue full".to_string())
+    }
+
+    pub async fn clear_logs(&self) -> Result<(), String> {
+        self.send_job(|reply| writer::WriteJob::ClearLogs { reply })
+            .await
+    }
+
+    pub async fn query_logs(&self, query: queries::LogQuery) -> Result<queries::LogPage, String> {
+        self.read(move |connection| queries::query_logs(connection, &query))
+            .await
+    }
+
+    pub async fn last_log_id(&self) -> Result<i64, String> {
+        self.read(queries::last_log_id).await
     }
 }
 

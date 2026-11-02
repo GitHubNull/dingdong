@@ -51,6 +51,7 @@
 | `frontend/src-tauri/src/filter_script/` | Go 编译缓存、分批执行与脚本库 |
 | `frontend/src-tauri/src/scope/` | 目标域模型、存储、匹配与 DNS 缓存 |
 | `frontend/src-tauri/src/plugin/` | 插件系统：清单/存储、Go 脚手架、长驻宿主、链执行、被动分析 |
+| `frontend/src-tauri/src/logging/` | 应用日志：tracing 捕获 Layer、录制 worker、滚动文件 sink、`log-settings.json` |
 | `frontend/src-tauri/src/db/` | schema、单写线程、`queries/`、时间归一化、旧库导入 |
 | `frontend/src-tauri/src/cert/` | CA 加载/生成、信息、Linux/macOS/Windows 安装 |
 | `frontend/src-tauri/src/dto/`、`utils/` | IPC 返回结构与内部工具 |
@@ -116,7 +117,8 @@ cd frontend/src-tauri && cargo test
 | 脚本编译缓存 | `app_data_dir()/config/filter-script-cache/` |
 | 插件 | `app_data_dir()/config/plugins.json` 与 `config/plugins/<id>/`（含 config.json） |
 | 插件编译缓存 | `app_data_dir()/config/plugin-cache/` |
-| 日志 | stderr（开发时在终端查看）；`logs/` 目录会创建但当前未写入 |
+| 日志配置 | `app_data_dir()/config/log-settings.json`（文件 sink/滚动/时间格式/DB 上限）与 `config/log-recording.json`（录制开关与时长，重启恢复） |
+| 应用日志 | stderr（开发时在终端查看）+ SQLite `app_logs` 表（录制开启时异步批量写入）；启用文件 sink 后滚动写入 `logs/` |
 
 环境变量：`DINGDONG_DATA_DIR` 覆盖数据目录；`DINGDONG_LEGACY_DIR` 指定旧库导入来源；
 `DINGDONG_AUTOSTART_PROXY=1` 用于无 UI 验收，配 `DINGDONG_PROXY_PORT=8899` 时临时只监听
@@ -162,9 +164,17 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   `plugin:finding`。
 - 前端请求事件 50ms 批量合并；响应事件可能早于批次到达，store 会暂存并在入表时合并。
   初始加载 1000 条，内存上限 2000 条，表格分页 50/100/200/500。
-- 当前 IPC 契约共 **60 个命令、9 个事件**；浏览器调试桥白名单 **54 个命令**（排除
+- 应用日志：tracing 事件经自定义 Layer（跳过 `dingdong_lib::logging*` 防递归）进有界
+  channel，LogService worker 按录制开关门控、攒批（512 条/250ms）后经 `Db::submit_logs`
+  走单写线程批量事务写 `app_logs`（每 64 批做容量治理，上限默认 64 万条），可同时滚动写
+  文件（`logs/`，按天/按小时/不滚动）。录制状态持久化重启恢复；时长到时自动停止。
+  「日志」页 500ms 轮询 `get_logs(after_id)` 增量刷新（无新增事件），支持级别/时间范围/
+  大小写敏感/正则过滤（Rust 侧 regex 扫描，上限 10 万候选）、token 级语法高亮、行号开关、
+  导出 .log/.csv（上限 5 万行）。配置在「设置 → 日志设置」：`log-settings.json`。
+- 当前 IPC 契约共 **66 个命令、9 个事件**；浏览器调试桥白名单 **57 个命令**（排除
   `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
-  `get_request_count`、`set_intercept_rules`）。
+  `get_request_count`、`set_intercept_rules` 及日志写类命令 `save_log_settings`、
+  `set_log_recording`、`clear_logs`——日志桥接为只读）。
 - 站点地图：「目标 → 站点地图」按需经 `list_site_map` / `list_site_map_requests` 从全量
   历史聚合（只查 host/path 等元数据，不读 body），前端构建 域名→目录→URL 树；
   tab 激活或点刷新时拉取，无后台定时任务；右表单击行经报文详情弹窗查看完整报文。
@@ -234,7 +244,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 17 | 在已删除的生成绑定目录里找 API | API 在 `frontend/src/services/api/tauriApi.ts` |
 | 18 | 把重放器当完整请求编辑器 | 仅支持 Hex 字节编辑；没有新建/导入或表单编辑 |
 | 19 | 认为拦截规则保存已持久化 | 保存命令目前只写内存，前端未落盘/未重启恢复 |
-| 20 | 用 `logs/` 找运行日志 | 日志写 stderr；`logs/` 目录会创建但未使用 |
+| 20 | 用 `logs/` 找运行日志 | 只有启用文件 sink（设置→日志设置）才滚动写 `logs/`；否则看 stderr 或日志页 |
 | 21 | 移动 `doc/` 后忘记门禁配置 | 同步 `scripts/file-length-limits.json` |
 | 22 | 按 RSA 假设实现证书逻辑 | 新 CA 为 ECDSA P-256；仅复用已有旧 RSA 根 CA |
 
@@ -243,7 +253,9 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 ### 新增或修改 Tauri 命令
 1. 在 `frontend/src-tauri/src/commands/` 实现并注册到 `lib.rs` 的 `invoke_handler`。
 2. 在 `dto/` 定义返回结构（`serde::Serialize`，字段命名与前端约定一致）。
-3. 在 `frontend/src/services/api/tauriApi.ts` 增加封装。
+3. 在 `frontend/src/services/api/tauriApi.ts` 增加封装（该文件贴 350 行上限时，仿
+   `filterTauriApi.ts` + `logTauriApi.ts` 先例：新建特性 API 文件 + `logAdapterBase`/
+   `logWebDebugBase`/`logIpcBase` 基类链，只改三个类的 extends 子句）。
 4. 在 `tauriAdapter.ts` / `ipcApiService.ts` 暴露方法；必要时更新 `CommunicationAdapter`。
 5. 更新 `doc/ARCHITECTURE_SUMMARY.md` 的命令表与命令计数。
 
@@ -274,13 +286,16 @@ cd frontend && pnpm tauri build --bundles deb   # 涉及打包/后端改动时
 
 ## 10. 现状与已知缺口
 
-- Rust 测试 118 项：schema/导入、时间戳、列表不含 body、详情解压、CA 签发、代理 HTTP E2E、
+- Rust 测试 167 项：schema/导入、时间戳、列表不含 body、详情解压、CA 签发、代理 HTTP E2E、
   多监听启动/绑定回滚/配置保存回滚、拦截队列、重放与二进制 body 解码、二进制导出写盘、参数识别、
-  Scope 匹配与 DNS 缓存、Go 脚本协议/执行/取消、脚本库唯一启停、按需正文搜索与异步过滤。
-- 前端 vitest 151 项：监听配置校验与事件合并、长按手势、调试桥适配层、表格导出列/格式化/文件名、
+  Scope 匹配与 DNS 缓存、Go 脚本协议/执行/取消、脚本库唯一启停、按需正文搜索与异步过滤、
+  日志设置校验/回退/时间格式展开、滚动文件 sink、app_logs 查询（级别/时间/搜索/正则/truncated）、
+  容量治理、录制状态持久化。
+- 前端 vitest 187 项：监听配置校验与事件合并、长按手势、调试桥适配层、表格导出列/格式化/文件名、
   截图目标与 data URL 解码、报文截图滚动偏移、高级过滤互斥投影与谓词、Go 字段补全、
   异步过滤候选收敛、目标域规则校验、过滤状态跨模块恢复、Hex 字节模型/列几何/选择映射/搜索裁剪、
-  报文原始字节解析与编辑回写、Minimap 采样与导航、二进制重放映射。
+  报文原始字节解析与编辑回写、Minimap 采样与导航、二进制重放映射、日志高亮 tokenizer 与
+  搜索编译、日志 store 轮询合并/过滤参数、日志导出 .log/.csv 拼接转义。
 - 表格工具：页脚导出当前页 XLSX（全部或选中行）、当前页表格截图（另存/剪贴板）、
   头部「弹窗查看表格」（自带搜索过滤、列配置、序号列/多选开关、全屏切换与分页，页脚可导出
   本页全部或选中行并截图，点击行仅同步选中、需点关闭按钮退出）；
@@ -296,9 +311,14 @@ cd frontend && pnpm tauri build --bundles deb   # 涉及打包/后端改动时
 - 高级过滤、目标域与 Go 脚本过滤已按 §5 落地；Go 脚本限制：源码 128 KiB、编译 60s、运行 15s、
   每批 100 条 / 32 MiB body、单流输出 1 MiB、脚本库 256 条 / 32 MiB、编译/运行并发 1、
   `GOPROXY=off` / `GOTOOLCHAIN=local`、目标 `go 1.20`。
-- 设置页只有证书管理接通真实 IPC（信息、下载页、安装）；代理设置只写 localStorage，其余 4 页
-  为占位。项目 CRUD/导入导出是 prompt/alert/localStorage 的 mock。拦截规则保存仅写内存，
+- 设置页接通真实 IPC 的是证书管理（信息、下载页、安装）与日志设置（`log-settings.json`，
+  含文件 sink 开关/目录/文件名/日期格式/滚动方式/时间格式/DB 上限）；代理设置只写 localStorage，
+  其余 4 页为占位。项目 CRUD/导入导出是 prompt/alert/localStorage 的 mock。拦截规则保存仅写内存，
   前端未持久化。WebSocket 面板为 mock，后端未实现。帮助菜单链接占位。
+- 日志系统已落地（§5）：「日志」页录制开关 + 时长自动停止 + 实时刷新；搜索（大小写敏感/
+  正则）/级别过滤/时间范围；token 级高亮；行号开关；导出 .log/.csv；落 SQLite + 可选滚动
+  文件。已知限制：DEBUG/TRACE 需 `RUST_LOG` 下调才进入日志系统（默认 info）；浏览器调试桥
+  日志命令只读；导出上限 5 万行；搜索扫描上限 10 万候选；录制关闭期间的日志被丢弃不补写。
 - 功能缺口：WebSocket 抓包、项目管理 CRUD、HAR/`.pproj` 导入导出、批量重放/session。
 - 上游仅 HTTP/1.1；请求/响应全量缓冲；Windows/macOS 证书安装未真机验证；仅交付 Linux `.deb`。
 - 顶部状态栏不展示内存/时间指标（内存采样未接入，后续按需加回）。

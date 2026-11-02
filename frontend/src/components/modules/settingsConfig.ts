@@ -70,6 +70,16 @@ export interface AdvancedSettingsData {
   customHeaders: string[]
 }
 
+export interface LoggingSettingsData {
+  fileEnabled: boolean
+  fileDir: string
+  filePrefix: string
+  fileDateFormat: string
+  fileRotation: string
+  timeFormat: string
+  dbLimit: number
+}
+
 export interface SettingsState {
   proxy: ProxySettingsData
   certificate: CertificateSettingsData
@@ -77,6 +87,7 @@ export interface SettingsState {
   performance: PerformanceSettingsData
   security: SecuritySettingsData
   advanced: AdvancedSettingsData
+  logging: LoggingSettingsData
 }
 
 export type SettingKey = keyof SettingsState
@@ -97,6 +108,7 @@ export const SETTING_GROUPS: SettingGroup[] = [
     items: [
       { name: 'performance', title: '性能优化', icon: 'fas fa-tachometer-alt', component: 'PerformanceSettings' },
       { name: 'security', title: '安全设置', icon: 'fas fa-shield-alt', component: 'SecuritySettings' },
+      { name: 'logging', title: '日志设置', icon: 'fas fa-file-alt', component: 'LoggingSettings' },
       { name: 'advanced', title: '高级选项', icon: 'fas fa-cogs', component: 'AdvancedSettings' }
     ]
   }
@@ -151,5 +163,14 @@ export const createDefaultSettings = (): SettingsState => ({
     enableMetrics: true,
     metricsPort: 9090,
     customHeaders: []
+  },
+  logging: {
+    fileEnabled: false,
+    fileDir: '',
+    filePrefix: 'dingdong',
+    fileDateFormat: '%Y-%m-%d',
+    fileRotation: 'daily',
+    timeFormat: '%Y-%m-%d %H:%M:%S.%.5f',
+    dbLimit: 640_000
   }
 })

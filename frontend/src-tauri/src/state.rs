@@ -8,6 +8,7 @@ use crate::events;
 use crate::filter::FilterService;
 use crate::filter_script::{GoScriptRunner, ScriptLibraryStore};
 use crate::intercept::InterceptState;
+use crate::logging::{LogConfigStore, LogService};
 use crate::plugin::PluginRuntime;
 use crate::proxy::{ProxyConfigStore, ProxyManager};
 use crate::replay::ReplayService;
@@ -24,6 +25,7 @@ pub struct AppState {
     pub scripts: Arc<ScriptLibraryStore>,
     pub plugins: Arc<PluginRuntime>,
     pub scope_evaluator: Arc<ScopeEvaluator>,
+    pub logging: Arc<LogService>,
 }
 
 impl AppState {
@@ -63,6 +65,16 @@ impl AppState {
             go_runner,
         ));
         let scripts = Arc::new(ScriptLibraryStore::new(&layout.config_dir)?);
+        let log_store = Arc::new(LogConfigStore::load(
+            layout.config_dir.join("log-settings.json"),
+        ));
+        let logging = Arc::new(LogService::new(
+            db.clone(),
+            log_store,
+            layout.log_dir.clone(),
+            layout.config_dir.join("log-recording.json"),
+            crate::logging::init(),
+        ));
 
         Ok(Self {
             db,
@@ -75,6 +87,7 @@ impl AppState {
             scripts,
             plugins,
             scope_evaluator,
+            logging,
         })
     }
 }

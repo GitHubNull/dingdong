@@ -7,6 +7,7 @@ mod events;
 mod filter;
 mod filter_script;
 mod intercept;
+mod logging;
 mod plugin;
 mod proxy;
 mod replay;
@@ -17,11 +18,9 @@ mod utils;
 mod web_debug;
 
 use tauri::Manager;
-use tracing_subscriber::EnvFilter;
 
 pub fn run() {
-    let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
-    let _ = tracing_subscriber::fmt().with_env_filter(filter).try_init();
+    logging::register_subscriber();
 
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -32,7 +31,9 @@ pub fn run() {
                 state::AppState::initialize(app.handle()).map_err(std::io::Error::other)?;
             let proxy = app_state.proxy.clone();
             let intercept = app_state.intercept.clone();
+            let logging = app_state.logging.clone();
             app.manage(app_state);
+            tauri::async_runtime::spawn(logging.run());
 
             #[cfg(debug_assertions)]
             if std::env::var("DINGDONG_WEB_DEBUG").ok().as_deref() == Some("1") {
@@ -123,6 +124,12 @@ pub fn run() {
             commands::plugins::run_plugin_passive,
             commands::sitemap::list_site_map,
             commands::sitemap::list_site_map_requests,
+            commands::logs::get_log_settings,
+            commands::logs::save_log_settings,
+            commands::logs::set_log_recording,
+            commands::logs::get_log_recording_status,
+            commands::logs::get_logs,
+            commands::logs::clear_logs,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Dingdong");

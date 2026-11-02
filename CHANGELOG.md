@@ -5,6 +5,8 @@
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-11-02
+
 ### Added
 
 - 插件系统（参考 Burp Suite Extender）：Go 子进程插件，钩子覆盖 `preSend`/`postReceive`
@@ -19,12 +21,27 @@
 - IPC 新增 14 个插件命令与 4 个事件（`plugin:statusChanged`、`plugin:output`、
   `plugin:finding`、`request:updated`）；调试桥白名单 40→54。
 - 插件开发文档 `doc/PLUGIN_DEVELOPMENT.md`。
+- 应用日志系统：自定义 `tracing` 层捕获全量日志事件（info 默认，容量 16384 溢出计
+  dropped），录制 worker 攒批（512 条 / 250ms）后异步双写——SQLite `app_logs` 单写线程
+  批量事务插入、每 64 批按上限（默认 64 万条）滚动清理，另可按需滚动写文件
+  （不滚动 / 按天 / 按小时）。录制支持不限时或 5/10/30/60 分钟自动停止（默认 10 分钟），
+  状态持久化。
+- 新增「日志」顶级页面：录制开关 + 时长倒计时、实时刷新（500ms 增量拉取）、搜索
+  （大小写敏感 / 正则开关）、级别 chips 过滤、时间范围高级搜索、语法高亮（时间 /
+  级别 / target / URL / 数字 / 引词 / 搜索命中）、行号开关（默认开）、导出
+  （.log 文本 / .csv，上限 5 万行）与清空。
+- 「设置 → 日志设置」子页：文件开关、目录、文件名前缀与日期格式、滚动方式、时间格式
+  （默认 `%Y-%m-%d %H:%M:%S.%.5f` 本地时区毫秒）、DB 条数上限，经 `config/log-settings.json`
+  持久化并热生效。
+- IPC 新增 6 个日志命令（`get_log_settings` / `save_log_settings` /
+  `set_log_recording` / `get_log_recording_status` / `get_logs` / `clear_logs`）；
+  调试桥白名单 54→57（仅只读日志命令）。
 
 ### Changed
 
 - `filter_script/build.rs::ensure_binary` 泛化为接收渲染后源码与缓存盐，插件与过滤脚本
   共享同一编译缓存底座；旧过滤脚本缓存键变化，首次升级后自动重编一次。
-- 契约计数更新：命令 46→60、事件 5→9。
+- 契约计数更新：命令 46→66、事件 5→9、调试桥白名单 40→57。
 
 ## [1.8.0] - 2026-11-01
 

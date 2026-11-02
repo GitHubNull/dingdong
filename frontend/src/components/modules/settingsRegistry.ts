@@ -4,9 +4,11 @@ import UISettings from '@/components/settings/UISettings.vue'
 import PerformanceSettings from '@/components/settings/PerformanceSettings.vue'
 import SecuritySettings from '@/components/settings/SecuritySettings.vue'
 import AdvancedSettings from '@/components/settings/AdvancedSettings.vue'
+import LoggingSettings from '@/components/settings/LoggingSettings.vue'
 import {
   RiSettings3Line,
   RiArrowLeftRightLine,
+  RiFileTextLine,
   RiShieldCheckLine,
   RiPaletteLine,
   RiSpeedLine,
@@ -22,7 +24,8 @@ const iconComponents: Record<string, Component> = {
   'fas fa-tachometer-alt': RiSpeedLine,
   'fas fa-shield-alt': RiShieldCheckLine,
   'fas fa-cogs': RiToolsLine,
-  'fas fa-cog': RiSettings3Line
+  'fas fa-cog': RiSettings3Line,
+  'fas fa-file-alt': RiFileTextLine
 }
 
 export const getIconComponent = (iconName: string): Component => {
@@ -36,7 +39,8 @@ const settingsComponents: Record<string, Component> = {
   UISettings,
   PerformanceSettings,
   SecuritySettings,
-  AdvancedSettings
+  AdvancedSettings,
+  LoggingSettings
 }
 
 export const getSettingsComponent = (componentName: string): Component => {

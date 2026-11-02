@@ -105,6 +105,13 @@ pub enum WriteJob {
         color: Option<String>,
         reply: Reply<()>,
     },
+    InsertLogs {
+        logs: Vec<crate::db::log_writer::LogInsert>,
+        db_limit: i64,
+    },
+    ClearLogs {
+        reply: Reply<()>,
+    },
 }
 
 pub fn run(path: PathBuf, mut receiver: mpsc::Receiver<WriteJob>) {
@@ -122,6 +129,7 @@ pub fn run(path: PathBuf, mut receiver: mpsc::Receiver<WriteJob>) {
             |row| row.get(0),
         )
         .unwrap_or(0);
+    let mut log_batches: u32 = 0;
 
     while let Some(job) = receiver.blocking_recv() {
         match job {
@@ -176,6 +184,19 @@ pub fn run(path: PathBuf, mut receiver: mpsc::Receiver<WriteJob>) {
                 reply,
             } => {
                 let result = update_metadata(&connection, id, note, color);
+                let _ = reply.send(result);
+            }
+            WriteJob::InsertLogs { logs, db_limit } => {
+                if crate::db::log_writer::insert_logs(&connection, &logs).is_ok() {
+                    log_batches += 1;
+                    if log_batches >= 64 {
+                        log_batches = 0;
+                        let _ = crate::db::log_writer::trim_to_limit(&connection, db_limit);
+                    }
+                }
+            }
+            WriteJob::ClearLogs { reply } => {
+                let result = crate::db::log_writer::clear_logs(&connection);
                 let _ = reply.send(result);
             }
         }

@@ -61,6 +61,9 @@ pub fn is_supported(name: &str) -> bool {
             | "call_plugin_action"
             | "get_plugin_ui"
             | "run_plugin_passive"
+            | "get_log_settings"
+            | "get_log_recording_status"
+            | "get_logs"
     )
 }
 
@@ -272,6 +275,11 @@ pub async fn dispatch(app: AppHandle, name: &str, args: Value) -> Result<Value, 
             commands::plugins::run_plugin_passive(state, parse(&args, "id")?, parse(&args, "ids")?)
                 .await?,
         ),
+        "get_log_settings" => serialize(commands::logs::get_log_settings(state).await?),
+        "get_log_recording_status" => {
+            serialize(commands::logs::get_log_recording_status(state).await?)
+        }
+        "get_logs" => serialize(commands::logs::get_logs(state, parse(&args, "input")?).await?),
         _ => Err(format!("unsupported web debug command: {name}")),
     }
 }
