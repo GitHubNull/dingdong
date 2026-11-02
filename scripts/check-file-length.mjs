@@ -60,18 +60,23 @@ const files = config.scan.flatMap((target) => walk(path.join(root, target)))
 for (const file of files) {
   const relativePath = path.relative(root, file)
   const extension = path.extname(file).toLowerCase()
+
+  if (extension === '.md') {
+    const markdown = fs.readFileSync(file, 'utf8')
+    const markdownLines = countLines(markdown)
+    if (markdownLines > config.markdownMax) {
+      const message = `${relativePath}: ${markdownLines}/${config.markdownMax} (Markdown advisory)`
+      if (config.markdownBlocking) failures.push(message)
+      else warnings.push(message)
+    }
+    continue
+  }
+
   const limit = limitFor(file)
   if (!limit) continue
 
   const source = fs.readFileSync(file, 'utf8')
   const lines = countLines(source)
-
-  if (extension === '.md') {
-    if (lines > config.markdownMax) {
-      warnings.push(`${relativePath}: ${lines}/${config.markdownMax} (Markdown advisory)`)
-    }
-    continue
-  }
 
   const scriptLines = extension === '.vue' ? blockLines(source, 'script') : 0
   const styleLines = extension === '.vue' ? blockLines(source, 'style') : 0

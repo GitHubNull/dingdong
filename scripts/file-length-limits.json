@@ -34,6 +34,7 @@
     "/icons/",
     "wailsjs",
     "doc/img",
+    "doc/legacy",
     "pnpm-lock.yaml",
     "Cargo.lock",
     "package.json.md5",

@@ -1,7 +1,8 @@
 # AGENTS.md
 
 本文件是本仓库面向所有 AI 编码代理（Claude Code、Qoder、Codex、Cursor 等）的唯一权威说明。
-事实优先级：**代码 > 本文件 > README.md > doc/**。发现本文件与代码不一致时，以代码为准，并顺手修正本文件。
+事实优先级：**代码 > 本文件 > `doc/ai/` > `README.md` > `doc/开发/` > `doc/使用/`**。
+发现本文件与代码不一致时，以代码为准，并顺手修正本文件。
 
 ## 1. 项目定位
 
@@ -17,7 +18,7 @@
 | 层 | 选型 |
 |---|---|
 | 桌面框架 | Tauri v2（声明 2.11.5，锁定 2.12.5） |
-| 后端 | Rust 1.97.1 已验证，依赖实际要求 ≥1.86；MITM 代理 `hudsucker 0.25` |
+| 后端 | Rust 1.97.1 已验证，依赖实际要求 ≥1.86；MITM 代理 `hudsucker 0.25`（启用 `http2`） |
 | 前端 | Vue 3（下界 3.3.4，锁定 3.5.44）、TypeScript ~5.1.6、Vite 4.5.14 |
 | UI | Tailwind CSS 3.4.17（原子化，不依赖组件库） |
 | 状态 | 业务 store 为普通 `reactive` / `ref` 模块；Pinia 2.3.1 仅遗留代码使用 |
@@ -25,6 +26,7 @@
 | 存储 | SQLite，`rusqlite` bundled + WAL，单写线程 |
 | TLS | `rustls` + `rcgen`（复用已有根 CA；新生成 CA 为 ECDSA P-256，按域名签发 ECDSA 叶证书） |
 | 重放 | `reqwest`（rustls，不自动解压，30s 超时） |
+| 插件/脚本 | Go 子进程（Go 1.20+，仅标准库；`GOPROXY=off` / `GOTOOLCHAIN=local`） |
 
 `frontend/src-tauri/Cargo.toml` 的 `rust-version = "1.77"` 是历史字段，与 `hudsucker 0.25`
 要求的 ≥1.86 不一致；不要据此降低构建工具链，改动该字段需单独立项。
@@ -34,31 +36,38 @@
 | 路径 | 职责 |
 |---|---|
 | `frontend/src/` | Vue 业务实现 |
-| `frontend/src/components/` | 布局、请求列表、详情、拦截、重放、设置、目标域与 `ui/` 基础控件 |
+| `frontend/src/components/` | 布局、请求列表、详情、拦截、重放、设置、目标域、日志、插件与 `ui/` 基础控件 |
 | `frontend/src/composables/` | 过滤、选择、长按、远程过滤、报文查看、Toast 等组合式逻辑 |
-| `frontend/src/stores/` | 请求列表、事件批处理、统计与筛选状态 |
+| `frontend/src/stores/` | 请求列表、事件批处理、统计与筛选、Scope、日志、插件等状态 |
 | `frontend/src/services/api/` | 通信层：Tauri/开发 Web adapter、`ipcApiService`、类型与映射 |
 | `frontend/src/services/api.ts` | 通信层统一导出（barrel） |
 | `frontend/src/utils/` | 报文格式化、表格/报文截图、导出、过滤配置、旧键迁移 |
 | `frontend/src/router/`、`views/` | 单页入口与主视图 |
 | `frontend/src/types/` | 历史遗留类型定义，业务代码不再新增引用 |
 | `frontend/src-tauri/` | Rust 后端、Tauri 配置、capabilities、图标 |
-| `frontend/src-tauri/src/commands/` | Tauri 命令（代理/请求/拦截/重放/证书/系统/文件/过滤/Scope） |
-| `frontend/src-tauri/src/proxy/` | hudsucker MITM、CA authority、捕获 handler、跳过规则 |
+| `frontend/src-tauri/src/commands/` | Tauri 命令（代理/请求/拦截/重放/证书/系统/文件/过滤/Scope/站点地图/日志/插件） |
+| `frontend/src-tauri/src/proxy/` | hudsucker MITM、CA authority、捕获 handler、跳过规则、上游 TLS |
 | `frontend/src-tauri/src/intercept/` | 内存队列、规则匹配、拦截 DTO |
 | `frontend/src-tauri/src/replay/` | 重放执行与历史 |
 | `frontend/src-tauri/src/filter/` | 候选 ID 高级搜索、Scope 与 Go 过滤编排 |
 | `frontend/src-tauri/src/filter_script/` | Go 编译缓存、分批执行与脚本库 |
 | `frontend/src-tauri/src/scope/` | 目标域模型、存储、匹配与 DNS 缓存 |
-| `frontend/src-tauri/src/plugin/` | 插件系统：清单/存储、Go 脚手架、长驻宿主、链执行、被动分析 |
-| `frontend/src-tauri/src/logging/` | 应用日志：tracing 捕获 Layer、录制 worker、滚动文件 sink、`log-settings.json` |
+| `frontend/src-tauri/src/plugin/` | 插件清单/存储、Go 脚手架、长驻宿主、链执行、被动分析 |
+| `frontend/src-tauri/src/logging/` | tracing 捕获 Layer、录制 worker、滚动文件 sink、`log-settings.json` |
 | `frontend/src-tauri/src/db/` | schema、单写线程、`queries/`、时间归一化、旧库导入 |
 | `frontend/src-tauri/src/cert/` | CA 加载/生成、信息、Linux/macOS/Windows 安装 |
 | `frontend/src-tauri/src/dto/`、`utils/` | IPC 返回结构与内部工具 |
 | `frontend/src-tauri/src/web_debug/` | 仅 debug 构建的本机浏览器调试桥 |
 | `frontend/src-tauri/src/events.rs`、`state.rs`、`error.rs` | 事件常量、共享状态、错误类型 |
-| `scripts/check-file-length.mjs` | 单文件行数门禁 |
-| `doc/legacy/` | 迁移前历史资料，仅供行为参考 |
+| `scripts/` | 行数门禁、性能基准与阈值 |
+| `doc/README.md` | 文档中心（AI / 开发者 / 使用者三层导航） |
+| `doc/ai/` | AI 编码代理参考：架构、模块、IPC、数据、功能状态、专题 |
+| `doc/开发/` | 人类开发者：快速开始、架构导读、前后端/插件开发、测试与基准、路线图 |
+| `doc/使用/` | 人类使用者：安装、证书、抓包、拦截、重放、过滤、插件、日志、设置、FAQ |
+| `doc/performance/` | 性能报告存档（保持，不随文档重构移动） |
+| `doc/legacy/` | 迁移前历史资料，冻结，不作为实现依据 |
+| `doc/img/` | 历史截图/设计图，仅服务 legacy 文档；不参与扫描 |
+| `tools/perf-shop/` | 性能测试电商靶站（独立 git 子模块） |
 
 前端分层（单向依赖）：
 
@@ -81,7 +90,7 @@ make dev           # pnpm tauri dev（窗口 + Vite 热更新）
 make dev-frontend  # 仅前端 Vite dev server（无后端）
 # DINGDONG_WEB_DEBUG=1 make dev：额外启用本机浏览器完整调试桥（127.0.0.1:1421）
 make build         # pnpm tauri build --bundles deb
-make test          # cargo test + vitest（无测试文件时通过）
+make test          # cargo test + vitest run（无测试文件时通过）
 make lint          # cargo fmt --check + clippy -D warnings + eslint
 make fmt           # cargo fmt（写回格式）
 make type-check    # vue-tsc --noEmit
@@ -112,13 +121,13 @@ cd frontend/src-tauri && cargo test
 | SQLite | Tauri `app_data_dir()/data/dingdong.db`（Linux 默认 `~/.local/share/com.dingdong.desktop/data/`） |
 | 根 CA | `app_data_dir()/certs/ca.crt`、`ca.key` |
 | 监听配置 | `app_data_dir()/config/proxy.json`（多条 `{host,port}`，桌面端与浏览器调试桥共享） |
-| 目标域 | `app_data_dir()/config/scope.json`（只影响历史过滤与脚本 `InScope`） |
+| 目标域 | `app_data_dir()/config/scope.json`（只影响历史过滤、脚本与插件 passive 的 `InScope`） |
 | 脚本库 | `app_data_dir()/config/request-filter-scripts.json` |
 | 脚本编译缓存 | `app_data_dir()/config/filter-script-cache/` |
 | 插件 | `app_data_dir()/config/plugins.json` 与 `config/plugins/<id>/`（含 config.json） |
 | 插件编译缓存 | `app_data_dir()/config/plugin-cache/` |
-| 日志配置 | `app_data_dir()/config/log-settings.json`（文件 sink/滚动/时间格式/DB 上限）与 `config/log-recording.json`（录制开关与时长，重启恢复） |
-| 应用日志 | stderr（开发时在终端查看）+ SQLite `app_logs` 表（录制开启时异步批量写入）；启用文件 sink 后滚动写入 `logs/` |
+| 日志配置 | `app_data_dir()/config/log-settings.json` 与 `config/log-recording.json` |
+| 应用日志 | stderr（开发时终端）+ SQLite `app_logs`（录制开启时批量写入）；启用文件 sink 后滚动写 `logs/` |
 
 环境变量：`DINGDONG_DATA_DIR` 覆盖数据目录；`DINGDONG_LEGACY_DIR` 指定旧库导入来源；
 `DINGDONG_AUTOSTART_PROXY=1` 用于无 UI 验收，配 `DINGDONG_PROXY_PORT=8899` 时临时只监听
@@ -127,7 +136,7 @@ cd frontend/src-tauri && cargo test
 `DINGDONG_WEB_DEBUG=1` 仅在 debug 构建启用浏览器调试桥；`DINGDONG_WEB_DEBUG_PORT`
 覆盖默认 **1421**，服务只绑定 loopback，release 设置这些变量无效。
 `DINGDONG_UPSTREAM_CA` 为代理上游 TLS 追加信任的 CA 文件，不影响 replay 的独立 `reqwest`
-客户端；`RUST_LOG` 控制后端日志级别。
+客户端；`RUST_LOG` 控制后端日志级别（默认 info）。
 
 启动时若新库不存在，会依次查找 `DINGDONG_LEGACY_DIR`、同级旧品牌目录
 `com.goditing.desktop`、当前目录/可执行文件祖先中的 `data/goditing.db`，只读复制数据库与
@@ -140,12 +149,13 @@ cd frontend/src-tauri && cargo test
 Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
               │
               ├─ CaptureHandler ──▶ SQLite（单写线程）
-              │        │  （拦截块后挂插件 preSend/postReceive 链，fail-open；写库后异步 annotate 打标）
+              │        │  （拦截块后挂插件 preSend/postReceive 链，fail-open；
+              │        │    写库后异步 annotate 打标）
               │        │
               │        └─ 命中拦截规则 ──▶ 内存队列 ──▶ UI Forward / Drop / Modify（30s 超时）
               │
               └─ Tauri events ──▶ tauriAdapter ──▶ stores ──▶ UI
-                         └─▶ debug-only broadcast ──▶ webDebugAdapter（开发浏览器）
+                         └─▶ debug-only broadcast ──▶ webDebugAdapter（仅 5 个事件）
 ```
 
 - 抓包 `request:captured` / `response:captured` 事件**不携带 body**；列表查询也不读 body，
@@ -155,9 +165,9 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   状态码分组在两种模式下都继续 AND。设置模式由前端执行元数据条件，再经 `filter_requests` 对
   当前已加载候选 IDs 异步执行正文搜索和 Scope；Go 模式只执行当前脚本，全停时零 IPC 直接通过。
   后端只返回匹配/失败 IDs，只有正文搜索或 Go 启用时才批量读 body。
-- Scope 由「目标 → 目标域」显式保存，exclude 优先，只影响历史过滤和脚本 `InScope`；
-  Go 是受信任本地脚本而非沙箱，按源码哈希缓存并分批执行，不引入 Go 应用后端。编辑器使用
-  CodeMirror 6，脚本库最多一条 enabled、允许全停；瞬态/未保存脚本 Apply 时清空库启用选择。
+- Scope 由「目标 → 目标域」显式保存，exclude 优先，只影响历史过滤和脚本/插件 passive 的
+  `InScope`；Go 是受信任本地脚本而非沙箱，按源码哈希缓存并分批执行，不引入 Go 应用后端。
+  编辑器使用 CodeMirror 6，脚本库最多一条 enabled、允许全停；瞬态/未保存脚本 Apply 时清空库启用选择。
 - 事件：`request:captured`、`response:captured`、`proxy:statusChanged`
   （`{running, port, listeners:[{host,port,running}]}`）、`intercept:statusChanged`、
   `intercept:queueUpdated`、`request:updated`、`plugin:statusChanged`、`plugin:output`、
@@ -165,20 +175,25 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 - 前端请求事件 50ms 批量合并；响应事件可能早于批次到达，store 会暂存并在入表时合并。
   初始加载 1000 条，内存上限 2000 条，表格分页 50/100/200/500。
 - 应用日志：tracing 事件经自定义 Layer（跳过 `dingdong_lib::logging*` 防递归）进有界
-  channel，LogService worker 按录制开关门控、攒批（512 条/250ms）后经 `Db::submit_logs`
-  走单写线程批量事务写 `app_logs`（每 64 批做容量治理，上限默认 64 万条），可同时滚动写
-  文件（`logs/`，按天/按小时/不滚动）。录制状态持久化重启恢复；时长到时自动停止。
-  「日志」页 500ms 轮询 `get_logs(after_id)` 增量刷新（无新增事件），支持级别/时间范围/
-  大小写敏感/正则过滤（Rust 侧 regex 扫描，上限 10 万候选）、token 级语法高亮、行号开关、
-  导出 .log/.csv（上限 5 万行）。配置在「设置 → 日志设置」：`log-settings.json`。
+  channel（16,384），LogService worker 按录制开关门控、攒批（512 条/250ms）后经
+  `Db::submit_logs` 走单写线程批量事务写 `app_logs`（每 64 批做容量治理，上限默认 64 万条），
+  可同时滚动写文件（`logs/`，按天/按小时/不滚动）。录制状态持久化重启恢复；时长到时自动停止。
+  **录制关闭期间的日志丢弃，不补写、不入库、不写文件。**
+- 插件：Go 子进程长驻，7 钩子按（priority, name）链式执行；实时钩子 200ms/链 1s，fail-open；
+  encode 失败中止 replay/Forward；passive 分批 100 条 / 32 MiB / 15s。前端 passive findings
+  只存内存，无列表 UI。
+- 站点地图：「目标 → 站点地图」按需经 `list_site_map` / `list_site_map_requests` 从全量
+  历史聚合（只查 host/path 等元数据，不读 body），前端构建 域名→目录→URL 树；
+  tab 激活或点刷新时拉取，无后台定时任务；右表单击行经报文详情弹窗查看完整报文。
+- 代理启用 hudsucker `http2`，客户端与上游连接均可协商 HTTP/2；自定义 upstream connector
+  同时启用 HTTP/1.1 + HTTP/2；请求/响应全量缓冲，无流式/正文大小上限。
 - 当前 IPC 契约共 **66 个命令、9 个事件**；浏览器调试桥白名单 **57 个命令**（排除
   `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
   `get_request_count`、`set_intercept_rules` 及日志写类命令 `save_log_settings`、
   `set_log_recording`、`clear_logs`——日志桥接为只读）。
-- 站点地图：「目标 → 站点地图」按需经 `list_site_map` / `list_site_map_requests` 从全量
-  历史聚合（只查 host/path 等元数据，不读 body），前端构建 域名→目录→URL 树；
-  tab 激活或点刷新时拉取，无后台定时任务；右表单击行经报文详情弹窗查看完整报文。
-- 完整命令/事件表见 [doc/ARCHITECTURE_SUMMARY.md](doc/ARCHITECTURE_SUMMARY.md)。
+- 调试桥只转发 **5 个事件**：`request:captured`、`response:captured`、`proxy:statusChanged`、
+  `intercept:statusChanged`、`intercept:queueUpdated`；插件/日志事件不会到浏览器。
+- 完整命令/事件表见 [`doc/ai/IPC契约.md`](doc/ai/IPC契约.md)。
 
 ## 6. 硬约束
 
@@ -199,13 +214,16 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 13. 旧库导入只在目标 DB 不存在时执行；源库只读，禁止修改 `data/`、`certs/` 中的旧文件。
 14. 代码规模：全局 **≤500 行/文件**；Rust ≤400、TS/JS ≤350、Vue ≤400（`<script setup>` ≤200、
     `<style>` ≤250）、CSS ≤400、SQL/配置 ≤300；源码超限必须拆分；Markdown 超过 500 行仅
-    `make check-size` 警告、不阻断（`file-length-limits.json` 中 `markdownBlocking: false`）；
+    `make check-size` 警告、不阻断（`doc/legacy`、`doc/img` 不扫描）；
     `file-length-baseline.json` 必须为空。
 15. 修改后必须通过 `make verify`；打包变更还必须通过 `make build`。
 16. 浏览器调试桥只能放在 `#[cfg(debug_assertions)]` 的 `web_debug` 模块，绑定 loopback，
     保留随机 token 与 Host/Origin 校验；不得把 8888 代理端口当作 UI 数据 API，release 不得监听。
-17. 现行文档统一放在根目录 `doc/`；移动或改名该目录必须同步
-    `scripts/file-length-limits.json` 的 `scan` / `exclude`，否则行数门禁会漏扫。
+17. 现行文档统一放在根目录 `doc/`；`doc/legacy/` 冻结不编辑；移动/改名 `doc/` 或子目录必须
+    同步 `scripts/file-length-limits.json` 的 `scan` / `exclude` 与所有文档索引，否则行数门禁
+    会漏扫。
+18. Go 脚本与插件是**受信任本地代码，不是沙箱**；不得在文档/UI 中宣称隔离，也不得运行
+    不可信来源。
 
 ## 7. 数据库
 
@@ -243,10 +261,16 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 16 | 修改前后端契约只改一侧 | 同步 `tauriApi`、adapter、DTO、事件与文档 |
 | 17 | 在已删除的生成绑定目录里找 API | API 在 `frontend/src/services/api/tauriApi.ts` |
 | 18 | 把重放器当完整请求编辑器 | 仅支持 Hex 字节编辑；没有新建/导入或表单编辑 |
-| 19 | 认为拦截规则保存已持久化 | 保存命令目前只写内存，前端未落盘/未重启恢复 |
-| 20 | 用 `logs/` 找运行日志 | 只有启用文件 sink（设置→日志设置）才滚动写 `logs/`；否则看 stderr 或日志页 |
-| 21 | 移动 `doc/` 后忘记门禁配置 | 同步 `scripts/file-length-limits.json` |
-| 22 | 按 RSA 假设实现证书逻辑 | 新 CA 为 ECDSA P-256；仅复用已有旧 RSA 根 CA |
+| 19 | 认为拦截规则保存已生效/持久化 | 保存命令只写内存；前端规则弹窗只改本地，未调用后端；默认全拦截，重启丢失 |
+| 20 | 用 `logs/` 找运行日志 | 只有启用文件 sink 且录制开启才写 `logs/`；否则看 stderr 或日志页 |
+| 21 | 认为日志始终入库 | 录制关闭期间日志被丢弃，不补写 |
+| 22 | 移动 `doc/` 后忘记门禁配置 | 同步 `scripts/file-length-limits.json` 与所有文档索引 |
+| 23 | 按 RSA 假设实现证书逻辑 | 新 CA 为 ECDSA P-256；仅复用已有旧 RSA 根 CA |
+| 24 | 认为调试桥会推送全部事件 | 只转发 5 个事件；插件/日志事件不到浏览器 |
+| 25 | 认为设置页都已接后端 | 只有证书管理、日志设置真实；代理仅 localStorage；其余 4 页占位 |
+| 26 | 认为 passive findings 有 UI | 后端/API 有，前端只存内存最近 200 条，无列表 |
+| 27 | 认为重放页头部按钮会发送 | 头部“重放请求”只打印日志；真正发送在重放工具栏 |
+| 28 | 认为上游只支持 HTTP/1.1 | hudsucker 启用 `http2`，客户端与上游均可协商 H2；仍全量缓冲 |
 
 ## 9. 变更工作流
 
@@ -254,78 +278,76 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 1. 在 `frontend/src-tauri/src/commands/` 实现并注册到 `lib.rs` 的 `invoke_handler`。
 2. 在 `dto/` 定义返回结构（`serde::Serialize`，字段命名与前端约定一致）。
 3. 在 `frontend/src/services/api/tauriApi.ts` 增加封装（该文件贴 350 行上限时，仿
-   `filterTauriApi.ts` + `logTauriApi.ts` 先例：新建特性 API 文件 + `logAdapterBase`/
-   `logWebDebugBase`/`logIpcBase` 基类链，只改三个类的 extends 子句）。
+   `filterTauriApi.ts` / `logTauriApi.ts` / `pluginTauriApi.ts` 先例：新建特性 API 文件 +
+   基类链，只改三个 adapter 类的 extends 子句）。
 4. 在 `tauriAdapter.ts` / `ipcApiService.ts` 暴露方法；必要时更新 `CommunicationAdapter`。
-5. 更新 `doc/ARCHITECTURE_SUMMARY.md` 的命令表与命令计数。
+5. 如需调试桥，更新 `web_debug/commands.rs` 白名单与 `web_debug/tests.rs`。
+6. 更新 [`doc/ai/IPC契约.md`](doc/ai/IPC契约.md) 的命令表与计数、本文件计数；能力变化同步
+   [`doc/ai/功能状态.md`](doc/ai/功能状态.md)。
 
 ### 新增事件
 1. 在 `events.rs` 加常量，后端 `app.emit(...)`。
 2. `tauriApi.ts` 增加 `listen` 订阅并解包 `event.payload`。
-3. adapter 注册回调，store/composable 消费。
-4. 更新事件表、事件计数与文档。
+3. adapter 注册回调，store/composable 消费；如需调试桥，加入 `web_debug/server.rs`
+   的 `EVENT_NAMES`。
+4. 更新 IPC 事件表、事件计数与文档。
 
 ### 新增前端组件
 1. 按 `components/` 子目录职责放置。
 2. 图标走 `@remixicon/vue` 按需导入；旧 `fas fa-*` 走 `fasIconMap.ts`。
 3. 类型从 `@/services/api` 取；状态放 store，逻辑抽 composable，样式用 Tailwind。
 4. 新文件立即满足行数门禁。
+5. 更新 [`doc/ai/前端模块.md`](doc/ai/前端模块.md)；占位/mock 在功能状态中标注。
 
 ### 新增数据库字段或表
 1. 改 `db/schema.rs` 与相关 INSERT/SELECT。
 2. 同步 `RequestInsert`/`ResponseInsert`、查询映射、DTO、前端 `RequestItem`。
 3. 补 Rust 测试（schema/查询/导入）。
+4. 更新 [`doc/ai/数据与配置.md`](doc/ai/数据与配置.md)。
+
+### 新增文档
+1. 放到 `doc/ai/`、`doc/开发/` 或 `doc/使用/` 对应层级；不要在根目录新增散落文档。
+2. 更新 [`doc/README.md`](doc/README.md)、[`doc/ai/README.md`](doc/ai/README.md) 与本文件 §11。
+3. 同一条事实只在一个文件展开，其他文件链接。
 
 ### 提交前自检
 ```bash
 cd frontend/src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 cd frontend && pnpm run type-check && pnpm run lint
 make check-size
+make verify
 cd frontend && pnpm tauri build --bundles deb   # 涉及打包/后端改动时
 ```
 
 ## 10. 现状与已知缺口
 
-- Rust 测试 167 项：schema/导入、时间戳、列表不含 body、详情解压、CA 签发、代理 HTTP E2E、
-  多监听启动/绑定回滚/配置保存回滚、拦截队列、重放与二进制 body 解码、二进制导出写盘、参数识别、
-  Scope 匹配与 DNS 缓存、Go 脚本协议/执行/取消、脚本库唯一启停、按需正文搜索与异步过滤、
-  日志设置校验/回退/时间格式展开、滚动文件 sink、app_logs 查询（级别/时间/搜索/正则/truncated）、
-  容量治理、录制状态持久化。
-- 前端 vitest 187 项：监听配置校验与事件合并、长按手势、调试桥适配层、表格导出列/格式化/文件名、
-  截图目标与 data URL 解码、报文截图滚动偏移、高级过滤互斥投影与谓词、Go 字段补全、
-  异步过滤候选收敛、目标域规则校验、过滤状态跨模块恢复、Hex 字节模型/列几何/选择映射/搜索裁剪、
-  报文原始字节解析与编辑回写、Minimap 采样与导航、二进制重放映射、日志高亮 tokenizer 与
-  搜索编译、日志 store 轮询合并/过滤参数、日志导出 .log/.csv 拼接转义。
-- 表格工具：页脚导出当前页 XLSX（全部或选中行）、当前页表格截图（另存/剪贴板）、
-  头部「弹窗查看表格」（自带搜索过滤、列配置、序号列/多选开关、全屏切换与分页，页脚可导出
-  本页全部或选中行并截图，点击行仅同步选中、需点关闭按钮退出）；
-  历史表格双击行打开「HTTP 报文详情」弹窗（复用主详情区全部布局与功能，支持全屏，遮罩/ESC/
-  内容点击均不关闭；独显弹窗内双击同样生效）；报文区可截图当前正文可视区（含行号与滚动位置，
-  另存或复制剪贴板，渲染视图禁用）；顶部主标签栏使用紧凑高度；
-  桌面端依赖 `tauri-plugin-clipboard-manager`（能力
-  `clipboard-manager:allow-write-image`）与 `write_binary_file` 命令。
-- 重放：后端 `reqwest` 重发并保存记录/响应（30s 超时）；前端可在 Hex 视图双击字节编辑请求/响应，
-  编辑会同步更新主详情、详情弹窗与重放器内容；二进制正文经 `requestBodyBase64` /
-  `responseBodyBase64` 与 `body_base64` 保留原始字节；没有新建/导入请求界面，右上角
-  「重放请求」按钮目前只打印日志。
-- 高级过滤、目标域与 Go 脚本过滤已按 §5 落地；Go 脚本限制：源码 128 KiB、编译 60s、运行 15s、
-  每批 100 条 / 32 MiB body、单流输出 1 MiB、脚本库 256 条 / 32 MiB、编译/运行并发 1、
-  `GOPROXY=off` / `GOTOOLCHAIN=local`、目标 `go 1.20`。
-- 设置页接通真实 IPC 的是证书管理（信息、下载页、安装）与日志设置（`log-settings.json`，
-  含文件 sink 开关/目录/文件名/日期格式/滚动方式/时间格式/DB 上限）；代理设置只写 localStorage，
-  其余 4 页为占位。项目 CRUD/导入导出是 prompt/alert/localStorage 的 mock。拦截规则保存仅写内存，
-  前端未持久化。WebSocket 面板为 mock，后端未实现。帮助菜单链接占位。
-- 日志系统已落地（§5）：「日志」页录制开关 + 时长自动停止 + 实时刷新；搜索（大小写敏感/
-  正则）/级别过滤/时间范围；token 级高亮；行号开关；导出 .log/.csv；落 SQLite + 可选滚动
-  文件。已知限制：DEBUG/TRACE 需 `RUST_LOG` 下调才进入日志系统（默认 info）；浏览器调试桥
-  日志命令只读；导出上限 5 万行；搜索扫描上限 10 万候选；录制关闭期间的日志被丢弃不补写。
-- 功能缺口：WebSocket 抓包、项目管理 CRUD、HAR/`.pproj` 导入导出、批量重放/session。
-- 上游仅 HTTP/1.1；请求/响应全量缓冲；Windows/macOS 证书安装未真机验证；仅交付 Linux `.deb`。
-- 顶部状态栏不展示内存/时间指标（内存采样未接入，后续按需加回）。
+- 版本 **1.9.0**（2026-11-02）。Rust 测试 **167** 项；前端 vitest **187** 个有效用例
+  （30 个 spec，167 个 `it` + 4 个 `it.each` 展开 20 例）。
+- 已实现：MITM 抓包与多监听、历史/详情四视图、表格工具、高级过滤/Scope/Go 脚本、拦截队列、
+  重放/Hex 编辑/响应对比、证书管理、站点地图、Go 插件系统（7 钩子/插件页/配置/UI）、
+  日志页与日志设置、旧库/CA 导入、开发浏览器调试桥。
+- 设置页：证书管理、日志设置接真实 IPC；代理设置只写 localStorage（真实监听配置在状态栏）；
+  界面/性能/安全/高级 4 页占位；设置页底部保存只写 localStorage。
+- 拦截：队列/编辑/30s 自动放行真实；规则保存命令只写内存，前端规则弹窗只改本地、未调用
+  后端，默认全拦截；规则不持久化。
+- 重放：发送/历史/Hex 编辑/二进制正文/响应对比真实；历史删除/清空仅前端；页面头部
+  “重放请求”按钮是 no-op，真正发送在重放工具栏；无批量/session、新建/导入。
+- 插件：导入/启停/优先级/重载/配置/UI/输出/错误真实；passive findings 无前端列表；
+  导入记录 SHA-256 但加载/启动不校验；非沙箱。
+- 日志：录制/实时刷新/搜索/导出/滚动文件真实；录制关闭期间日志丢弃；DEBUG/TRACE 需
+  `RUST_LOG`；导出上限 5 万行；搜索扫描上限 10 万条。
+- Mock/占位：WebSocket 历史面板、项目管理 CRUD/导入导出、帮助/关于、通用工具栏若干入口、
+  `ToolsPanel`/`ToolbarPanel`（未挂载）；状态栏内存/时间指标未接入，现有统计来自前端缓存；
+  `get_system_info` 的 memory/runtime/capture 返回占位零值。
+- 未实现：WebSocket 抓包、批量重放/session、HAR/`.pproj` 导入导出、项目 CRUD、请求/响应
+  保留策略、上游代理配置、正文大小上限/流式转发。
+- 平台：上游/客户端均可协商 HTTP/2；Windows/macOS 证书安装代码已实现但未真机验证；
+  当前只交付 Linux `.deb`。
 - `Cargo.toml` 的 `rust-version = "1.77"` 与实际依赖要求（≥1.86）不一致，当前按 Rust 1.97.1
   验证；修正字段需单独评审。
 - 迁移前的历史资料在 `doc/legacy/`，不得作为当前实现依据。legacy、性能报告存档与 CHANGELOG
   旧条目中的 `docs/` 路径是历史记录，保持原样。
+- 完整功能矩阵见 [`doc/ai/功能状态.md`](doc/ai/功能状态.md)。
 
 ## 11. 文档索引
 
@@ -334,12 +356,44 @@ cd frontend && pnpm tauri build --bundles deb   # 涉及打包/后端改动时
 | `AGENTS.md` | 本文件，agent 权威说明 |
 | `README.md` | 面向使用者：功能、安装、证书、数据路径、已知限制 |
 | `CHANGELOG.md` | 版本历史 |
-| `doc/QUICK_START.md` | 快速上手、无 UI 验收与 FAQ |
-| `doc/ARCHITECTURE_SUMMARY.md` | 架构、模块、IPC 契约、性能设计 |
-| `doc/PLUGIN_DEVELOPMENT.md` | 插件开发：manifest、Go 钩子 API、优先级链、前端接口、限额 |
-| `doc/development-roadmap.md` | 版本能力时间线与后续方向 |
-| `doc/PERF_SHOP.md` | perf-shop 电商靶站使用说明（性能测试用） |
+| `doc/README.md` | 文档中心：AI/开发者/使用者三层导航与维护约定 |
+| `doc/ai/README.md` | AI 参考入口、阅读顺序、事实登记表 |
+| `doc/ai/项目概览.md` | 定位、版本、技术栈、仓库地图、模块清单 |
+| `doc/ai/架构与数据流.md` | 运行时架构、抓包/拦截/重放/插件/日志数据流 |
+| `doc/ai/后端模块.md` | 后端逐模块职责、关键文件、不变量 |
+| `doc/ai/前端模块.md` | 六模块、stores、composables、adapter 链、占位组件 |
+| `doc/ai/IPC契约.md` | 66 命令、9 事件、调试桥 57 白名单与 5 转发事件 |
+| `doc/ai/数据与配置.md` | 7 表/索引、启动维护、数据路径、config 文件、环境变量 |
+| `doc/ai/过滤与目标域.md` | 高级过滤、Scope/DNS、Go 脚本契约与限额 |
+| `doc/ai/插件系统.md` | 插件 manifest、7 钩子、优先级链、协议、限额 |
+| `doc/ai/日志系统.md` | tracing→worker→DB/文件、录制语义、查询/导出上限 |
+| `doc/ai/功能状态.md` | 真实/部分/占位/未实现矩阵（验收单一事实源） |
+| `doc/ai/构建测试与门禁.md` | Make 命令、测试、行数门禁、构建、基准 |
+| `doc/ai/扩展工作流.md` | 新增命令/事件/组件/DB 字段/插件的步骤 |
+| `doc/开发/README.md` | 人类开发者入口与文档地图 |
+| `doc/开发/快速开始.md` | 环境、构建、运行、调试桥、首次抓包、验收 |
+| `doc/开发/架构导读.md` | 叙述式架构与设计取舍 |
+| `doc/开发/前端开发.md` | 前端分层、store、adapter、约定、常见坑 |
+| `doc/开发/后端开发.md` | 后端模块、命令、DB、代理、证书、事件、测试 |
+| `doc/开发/插件开发.md` | 插件教程、示例、decode/encode、UI、调试 |
+| `doc/开发/测试与质量.md` | 两套测试、门禁、基线、MSRV |
+| `doc/开发/性能基准.md` | 合成基准与 bench-shop 口径、阈值、报告 |
+| `doc/开发/perf-shop.md` | perf-shop 电商靶站完整说明 |
+| `doc/开发/路线图.md` | 1.0–1.9 时间线、缺口、后续候选 |
+| `doc/使用/README.md` | 用户手册入口、界面地图、安全边界 |
+| `doc/使用/快速开始.md` | 安装、监听、CA、代理、首次抓包、重放 |
+| `doc/使用/证书安装.md` | 下载页、Linux/NSS/Firefox、macOS/Windows、curl |
+| `doc/使用/抓包与历史.md` | 多监听、历史表、详情四视图、导出/截图、站点地图 |
+| `doc/使用/拦截.md` | 规则、队列、Forward/Drop/Modify、30s、规则限制 |
+| `doc/使用/重放.md` | 发送、Hex 编辑、历史、响应对比、限制 |
+| `doc/使用/过滤与目标域.md` | 快速/高级过滤、Go 脚本库、Scope 语义 |
+| `doc/使用/插件.md` | 导入/启停/优先级/配置/页面/输出/安全 |
+| `doc/使用/日志.md` | 录制、搜索/级别/时间、导出/清空、录制门控 |
+| `doc/使用/设置.md` | 逐页真实状态（真实/localStorage/占位） |
+| `doc/使用/数据与路径.md` | 数据/证书/config/logs 路径、环境变量、备份迁移 |
+| `doc/使用/常见问题.md` | CA、端口、日志为空、Go/插件编译、Mock 项 |
 | `doc/performance/` | 代理性能基线报告存档 |
 | `doc/legacy/` | 迁移前历史资料（仅供行为参考，索引见 `doc/legacy/README.md`） |
+| `doc/img/` | 历史截图/设计图，仅服务 legacy 文档 |
 
 根目录文档目录已由 `docs/` 更名为 `doc/`；历史归档中的 `docs/` 引用不再改写。

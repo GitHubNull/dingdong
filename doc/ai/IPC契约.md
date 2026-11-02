@@ -1,0 +1,94 @@
+# IPC 契约
+
+本文件是 Tauri 命令、事件与浏览器调试桥白名单的**唯一完整表**。其他文档只引用计数。
+
+## 1. 命令（66 个）
+
+Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 camelCase 互转。
+注册位置：`frontend/src-tauri/src/lib.rs` 的 `invoke_handler`。
+
+| 领域 | 命令 |
+|---|---|
+| 系统/文件（7） | `get_app_version`、`get_system_info`、`open_url`、`open_file_dialog`、`save_file_dialog`、`write_binary_file`、`read_clipboard_text` |
+| 请求（8） | `get_requests`、`get_request`、`delete_request`、`delete_requests`、`clear_requests`、`get_request_count`、`update_request_metadata`、`get_statistics` |
+| 代理（6） | `start_proxy`、`stop_proxy`、`get_proxy_status`、`restart_proxy`、`get_proxy_config`、`save_proxy_listeners` |
+| 拦截（9） | `enable_intercept`、`disable_intercept`、`get_intercept_status`、`get_intercept_queue`、`forward_intercepted_request`、`drop_intercepted_request`、`modify_intercepted_request`、`get_intercept_rules`、`set_intercept_rules` |
+| 重放（2） | `replay_request`、`get_replay_history` |
+| 过滤（2） | `filter_requests`、`cancel_request_filter` |
+| 脚本库（5） | `get_filter_script_library`、`upsert_filter_script`、`set_filter_script_enabled`、`delete_filter_script`、`load_filter_script_file` |
+| 目标域（3） | `get_scope`、`save_scope`、`load_scope_file` |
+| 站点地图（2） | `list_site_map`、`list_site_map_requests` |
+| 插件（14） | `list_plugins`、`add_plugin`、`remove_plugin`、`set_plugin_enabled`、`set_plugin_priority`、`reload_plugin`、`get_plugin_output`、`clear_plugin_output`、`get_plugin_source`、`get_plugin_config`、`set_plugin_config`、`call_plugin_action`、`get_plugin_ui`、`run_plugin_passive` |
+| 日志（6） | `get_log_settings`、`save_log_settings`、`set_log_recording`、`get_log_recording_status`、`get_logs`、`clear_logs` |
+| 证书（2） | `get_ca_certificate_info`、`install_ca_certificate` |
+
+约定：
+
+- 文件选择：`open_file_dialog` / `save_file_dialog` 可选 `filters`。
+- 二进制写盘：`write_binary_file(path, data_base64)`，上限 64 MiB。
+- 列表查询只返回元数据，不读 body；详情才读 body。
+- 跨 IPC body 一律 Base64；响应按 `Content-Encoding` 解压后再 Base64。
+- `get_system_info` 的 memory/runtime/capture 指标是占位零值；状态栏统计来自前端缓存。
+- 拦截规则 `set_intercept_rules` 仅写内存；前端目前未调用/未持久化。
+- 查询上限：`get_replay_history` 默认 100、最大 1000；`list_site_map_requests` 默认 100、
+  最大 5000；`get_logs` 默认 500、最大 10,000。前端历史列表初始加载 1000、内存上限 2000。
+
+## 2. 事件（9 个）
+
+常量在 `frontend/src-tauri/src/events.rs`。payload 为平铺 DTO，前端 adapter 解包
+`event.payload`；必要时兼容 `payload.request`。
+
+| 事件 | payload | 说明 |
+|---|---|---|
+| `request:captured` | `RequestDto`（平铺，`body` 恒为空串） | 请求入库后发出 |
+| `response:captured` | `ResponseDto`（平铺，`body` 恒为空串） | 响应处理/入库后发出 |
+| `proxy:statusChanged` | `{running, port, listeners:[{host,port,running}]}` | 代理启停/监听变化；`port` 为首个监听端口，停止为 0 |
+| `intercept:statusChanged` | `{enabled}` | 拦截开关 |
+| `intercept:queueUpdated` | `InterceptView[]` | 队列快照，携带 `body` / `requestBody` 与解码字段 |
+| `request:updated` | `{id, note, color}` | 插件 annotate 打标后行刷新 |
+| `plugin:statusChanged` | `{id, status, error?}` | `status`：`stopped` / `starting` / `running` / `error` |
+| `plugin:output` | `{id, entry:{seq,ts,stream,level,message}}` | 插件输出/错误流 |
+| `plugin:finding` | `{pluginId, requestId, severity, title, detail}` | passive 分析发现；前端目前只存内存，无列表 UI |
+
+前端行为：
+
+- 请求事件 50ms 批量合并；响应事件早于批次到达时进 pending，入表时合并。
+- 初始加载 1000 条，内存上限 2000，分页 50/100/200/500。
+- 日志页无事件，500ms 轮询 `get_logs(after_id)`。
+
+## 3. 浏览器调试桥
+
+仅 debug 构建、仅 `DINGDONG_WEB_DEBUG=1` 时启动；release 不编译、不监听。
+
+| 项 | 事实 |
+|---|---|
+| 监听 | `127.0.0.1:1421`（`DINGDONG_WEB_DEBUG_PORT` 可覆盖） |
+| HTTP | `POST /invoke`，body `{name,args}`；Bearer token |
+| WebSocket | `/events`，首帧 `{type:"auth",token}`，5s 内完成 |
+| token | 32 字节随机 URL-safe Base64，写入 gitignore 的 `src-tauri/target/dingdong-web-debug.json`（0600）；Vite dev server 经 `/__dingdong_debug__/config` 同源提供 |
+| 校验 | 严格校验 loopback Host 与 Vite Origin（`http://localhost:1420` / `http://127.0.0.1:1420`）；不使用通配 CORS 或 cookie |
+| WS 首帧 | 鉴权成功后发送 `debug:ready` 与代理/拦截状态快照 |
+| 白名单 | **57** 个命令 |
+| 事件转发 | **仅 5 个**：`request:captured`、`response:captured`、`proxy:statusChanged`、`intercept:statusChanged`、`intercept:queueUpdated` |
+| 前端 | `webDebugAdapter` 映射全部 9 个事件名，但桥只推送上述 5 个；断线重连后请求 store 重新加载历史，修改类命令不自动重试 |
+
+白名单排除的 9 个命令：
+
+`get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
+`get_request_count`、`set_intercept_rules`、`save_log_settings`、`set_log_recording`、
+`clear_logs`。
+
+日志类命令在桥中为**只读**；插件命令（含 add/remove/config/action）在 57 个白名单内。
+调试桥只用于开发期浏览器 UI 调试，不得当作生产数据 API，也不得把 8888 代理端口当 UI API。
+
+## 4. 契约变更流程
+
+新增/修改命令或事件时，必须同步：
+
+1. Rust 命令实现与 `lib.rs` 注册 / `events.rs` 常量与 emit。
+2. `dto/` 结构与前端类型。
+3. `tauriApi.ts`、adapter、`ipcApiService.ts`。
+4. 本文件的命令/事件表与计数、根 `AGENTS.md` 计数、`doc/ai/功能状态.md`（如涉及能力变化）。
+5. 调试桥白名单（如新命令需要桥接）与 `web_debug/tests.rs`。
+
+详细步骤见[扩展工作流](扩展工作流.md)。

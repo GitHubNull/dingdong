@@ -4,10 +4,10 @@
       <header class="card-title">存储目标</header>
       <div class="row">
         <span class="row-label">记录到数据库</span>
-        <span class="row-hint">应用日志始终异步写入 SQLite（app_logs 表）</span>
+        <span class="row-hint">录制开启时异步写入 SQLite（app_logs 表）；录制关闭期间的日志不会入库</span>
       </div>
       <div class="row">
-        <span class="row-label">同时记录到文件</span>
+        <span class="row-label">同时写入滚动文件（录制期间）</span>
         <GSwitch v-model="form.fileEnabled" size="small" />
       </div>
       <div v-if="form.fileEnabled" class="indent">
@@ -16,7 +16,7 @@
           <GInput
             v-model="form.fileDir"
             size="sm"
-            placeholder="绝对路径，留空使用默认目录（数据目录/logs）"
+            placeholder="绝对路径，如 /var/log/dingdong（启用文件时必填）"
           />
         </div>
         <div class="grid-2">

@@ -2,11 +2,11 @@
 
 跨平台 HTTP(S) 代理抓包、拦截与重放的安全测试桌面工具，面向**已获授权**的目标使用。
 
-- 后端：Tauri v2 + Rust（MITM 代理、SQLite、拦截、重放）
+- 后端：Tauri v2 + Rust（MITM 代理、SQLite、拦截、重放、插件、日志）
 - 前端：Vue 3 + TypeScript + Vite + Tailwind CSS
 - 平台：Linux（实测打包 `.deb`）；Windows/macOS 代码已按平台实现，未产出安装包
 
-当前版本 1.8.0。
+当前版本 **1.9.0**（2026-11-02）。
 
 ## 功能
 
@@ -22,12 +22,18 @@
   Port / File 高级规则；Scope 只影响历史过滤与脚本 `InScope`
 - Go 脚本过滤与脚本库：`func matches(item *HistoryItem) bool`，CodeMirror 6 高亮与
   `HistoryItem` 字段补全，单条快速启用（允许全停）、编译缓存、超时、取消与失败重试
+- Go 子进程插件系统：`preSend`/`postReceive` 代理改写、`decode`/`encode` 加解密回路、
+  `annotate` 打标、`lifecycle`、`passive` 被动分析；插件页支持启停/优先级/重载/配置表单/
+  沙箱插件页面/输出与错误
+- 应用日志系统：录制开关与时长、实时刷新、搜索/级别/时间过滤、语法高亮、行号、
+  导出 `.log`/`.csv`；录制开启时写 SQLite `app_logs` 与可选滚动文件
 - 表格工具：当前页导出 XLSX（全部或选中行）、当前页表格截图（另存 PNG / 复制到
   系统剪贴板）、大窗口表格概览（自带搜索过滤、列配置、序号列/多选开关、全屏切换、
   分页与本页导出/截图）；报文区可截图当前正文可视区
 - 拦截队列：Forward / Drop / Modify 请求与响应，30 秒未处理自动放行
 - 重放：在十六进制视图中双击字节可直接修改报文（二进制正文按原始字节保留），
   重发选中的请求并保存重放历史；当前没有新建或导入请求的界面
+- 站点地图：「目标 → 站点地图」按域名/目录聚合全量历史，节点请求列表可打开报文详情
 - 证书管理：查看 CA 信息、浏览器下载页（`http://dingdong/`）、一键安装到系统/NSS
   信任存储
 - 顶部状态栏控制代理启停与监听配置；左右侧栏、顶部状态栏均可完全收放
@@ -39,14 +45,14 @@
 | 层 | 选型 |
 |---|---|
 | 桌面框架 | Tauri v2（声明 2.11.5，锁定 2.12.5） |
-| 后端 | Rust 1.97.1 已验证（依赖要求实际 ≥1.86），MITM 代理 `hudsucker 0.25` |
+| 后端 | Rust 1.97.1 已验证（依赖要求实际 ≥1.86），MITM 代理 `hudsucker 0.25`（启用 `http2`） |
 | 前端 | Vue 3（下界 3.3.4，锁定 3.5.44）、TypeScript ~5.1.6、Vite 4.5.14 |
 | UI | Tailwind CSS 3.4.17（原子化，不依赖组件库） |
 | 状态 | 业务 store 为轻量 `reactive` / `ref` 模块；Pinia 2.3.1 仅遗留代码使用 |
 | 图标 | `@remixicon/vue`（业务组件按需直接导入） |
 | 存储 | SQLite（`rusqlite` bundled，WAL，单写线程） |
 | TLS | `rustls` + `rcgen`（复用已有根 CA；新建根 CA 为 ECDSA P-256，叶证书 ECDSA） |
-| 重放 | `reqwest`（rustls，不自动解压） |
+| 重放 | `reqwest`（rustls，不自动解压，30s 超时） |
 
 ## 构建与运行
 
@@ -54,7 +60,7 @@
 
 - Rust 1.86+（已在 1.97.1 验证）、Node 18+、pnpm 10
 - webkit2gtk-4.1 / libsoup-3 / GTK3 开发库
-- Go 1.20+（仅使用 Go 脚本过滤时需要；脚本只用标准库，构建与运行均禁止联网拉取依赖）
+- Go 1.20+（使用 Go 脚本过滤或 Go 插件时需要；只用标准库，构建与运行均禁止联网拉取依赖）
 
 ```bash
 make install                 # pnpm install + cargo fetch
@@ -69,6 +75,8 @@ DINGDONG_WEB_DEBUG=1 make dev
 # 浏览器打开 http://localhost:1420，调试桥监听 127.0.0.1:1421
 # DINGDONG_WEB_DEBUG_PORT 可覆盖调试桥端口；release 构建设置无效
 ```
+
+调试桥命令白名单 57 个、只转发 5 个事件（抓包、响应、代理状态、拦截状态、拦截队列）。
 
 产物：`frontend/src-tauri/target/release/bundle/deb/Dingdong_*_amd64.deb`
 （文件名含版本号，以 `frontend/src-tauri/tauri.conf.json` 为准）。
@@ -105,7 +113,10 @@ dpkg-deb -x frontend/src-tauri/target/release/bundle/deb/Dingdong_*_amd64.deb /t
 6. 底部进入「目标 → 目标域」，维护 Include/Exclude 与高级规则并显式保存。Scope 只用于历史
    in-scope 过滤和脚本 `InScope`，不会阻止抓包、拦截或重放。
 7. 需要篡改时打开「拦截」开关，命中请求会进入队列；可转发原始、转发修改或丢弃。
+   当前版本规则弹窗只保存在界面本地，开启拦截实际拦截全部请求；规则不持久化。
 8. 右键请求选择「发送到重放器」，在「重放」页把选中请求原样发送，查看响应与重放历史。
+9. 需要扩展能力时打开「插件」页，导入 Go 插件并启用；插件是受信任本地代码，不是沙箱。
+10. 需要查看应用运行日志时打开「日志」页，开启录制；录制关闭期间日志不会入库/写文件。
 
 > Linux 上双击 `.crt` 只会打开查看器，不会导入信任存储，请使用应用内一键安装。
 > Firefox 使用独立证书库，需要在浏览器设置中手动导入。
@@ -120,7 +131,10 @@ dpkg-deb -x frontend/src-tauri/target/release/bundle/deb/Dingdong_*_amd64.deb /t
 | 目标域 | `app_data_dir()/config/scope.json` |
 | 脚本库 | `app_data_dir()/config/request-filter-scripts.json` |
 | 脚本编译缓存 | `app_data_dir()/config/filter-script-cache/` |
-| 日志 | stderr（开发时在终端查看；`logs/` 目录会创建但当前未写入） |
+| 插件 | `app_data_dir()/config/plugins.json` 与 `config/plugins/<id>/`（含 `config.json`） |
+| 插件编译缓存 | `app_data_dir()/config/plugin-cache/` |
+| 日志设置/录制 | `app_data_dir()/config/log-settings.json`、`log-recording.json` |
+| 应用日志 | 录制开启时写 SQLite `app_logs`；启用文件 sink 后滚动写 `logs/`（或配置目录） |
 
 环境变量：
 
@@ -134,7 +148,7 @@ dpkg-deb -x frontend/src-tauri/target/release/bundle/deb/Dingdong_*_amd64.deb /t
 | `DINGDONG_WEB_DEBUG=1` | 仅 debug 构建启用本机浏览器调试桥 |
 | `DINGDONG_WEB_DEBUG_PORT=1421` | 覆盖调试桥默认端口，仅绑定 loopback |
 | `DINGDONG_UPSTREAM_CA` | 为代理上游 TLS 追加信任的 CA 文件；不影响重放使用的独立 `reqwest` 客户端 |
-| `RUST_LOG` | 调整后端日志级别 |
+| `RUST_LOG` | 调整后端日志级别（默认 info；DEBUG/TRACE 需下调才进入日志系统） |
 
 旧库导入仅在目标数据库不存在时执行一次；源库只读。导入时只复制 `data/goditing.db`、
 `certs/ca.crt` 与 `certs/ca.key`，不复制其余配置。每次启动都会执行 schema 补列、Body 参数
@@ -147,23 +161,25 @@ dpkg-deb -x frontend/src-tauri/target/release/bundle/deb/Dingdong_*_amd64.deb /t
 ```
 frontend/
 ├─ src/                         # Vue 3 前端
-│  ├─ components/               # 布局、请求列表、详情、拦截、重放、设置、目标域、基础控件 ui/
+│  ├─ components/               # 布局、请求列表、详情、拦截、重放、设置、目标、日志、插件、ui/
 │  ├─ composables/              # 过滤、选择、长按、报文查看、Toast 等组合式逻辑
-│  ├─ services/api/             # tauriApi / tauriAdapter / webDebugAdapter / ipcApiService
+│  ├─ services/api/             # tauriApi / adapters / ipcApiService / 类型与映射
 │  ├─ services/api.ts           # 前端通信层统一导出
-│  ├─ stores/                   # 请求列表、事件批处理、统计与筛选状态
+│  ├─ stores/                   # 请求列表、事件批处理、统计、筛选、Scope、日志、插件
 │  ├─ utils/                    # 报文格式化、导出/截图、过滤配置、旧键迁移
 │  ├─ router/ views/            # 单页入口与主视图
 │  └─ types/                    # 历史遗留类型定义（业务类型从 @/services/api 导入）
 └─ src-tauri/
    ├─ src/
-   │  ├─ commands/              # Tauri 命令（代理/请求/拦截/重放/证书/系统/文件/过滤/Scope）
-   │  ├─ proxy/                 # hudsucker MITM、CA authority、handler
+   │  ├─ commands/              # Tauri 命令（代理/请求/拦截/重放/证书/系统/文件/过滤/Scope/站点地图/日志/插件）
+   │  ├─ proxy/                 # hudsucker MITM、CA authority、handler、上游 TLS
    │  ├─ intercept/             # 队列、规则、DTO
    │  ├─ replay/                # 重放执行与历史
    │  ├─ filter/                # 候选 ID 高级搜索、Scope 与 Go 过滤编排
    │  ├─ filter_script/         # Go 编译缓存、分批执行与脚本库
    │  ├─ scope/                 # 目标域模型、存储、匹配与 DNS 缓存
+   │  ├─ plugin/                # 插件清单/存储、Go 脚手架、长驻宿主、链执行、被动分析
+   │  ├─ logging/               # tracing 捕获 Layer、录制 worker、滚动文件 sink
    │  ├─ db/                    # schema、单写线程、queries/、时间归一化、旧库导入
    │  ├─ cert/                  # CA 加载/生成、证书信息、平台安装
    │  ├─ dto/ utils/            # IPC 返回结构与内部工具
@@ -184,7 +200,10 @@ make check-size    # 单文件行数门禁
 make verify        # type-check + lint + check-size + test
 ```
 
-代码规模硬上限（源码文件）：全局 **500 行/文件**；Rust ≤400、TS/JS ≤350、Vue ≤400（`<script setup>` ≤200、`<style>` ≤250）、CSS ≤400、SQL/配置 ≤300。源码超限必须拆分；Markdown 超过 500 行仅触发 `make check-size` 警告，不阻断构建。`scripts/file-length-baseline.json` 必须保持为空。
+代码规模硬上限（源码文件）：全局 **500 行/文件**；Rust ≤400、TS/JS ≤350、Vue ≤400
+（`<script setup>` ≤200、`<style>` ≤250）、CSS ≤400、SQL/配置 ≤300。源码超限必须拆分；
+Markdown 超过 500 行仅触发 `make check-size` 警告，不阻断构建。
+`scripts/file-length-baseline.json` 必须保持为空。
 
 应用图标源文件为 `frontend/src-tauri/icons/source.svg`，修改后重新生成平台图标：
 
@@ -219,11 +238,12 @@ make bench-shop-quick ARGS="--display :2"  # 电商靶站冒烟
 - WebSocket：前端面板为 mock，后端抓包未实现。
 - 重放：支持在十六进制视图中按字节编辑已捕获报文并重发（包括二进制正文）；没有新建、导入
   请求的界面，批量重放/session 未实现。
-- 项目管理 CRUD、HAR/`.pproj` 导入导出未实现；设置页只有证书管理接通真实 IPC，代理设置仅写
-  localStorage，其余页面为占位；拦截规则的保存接口目前只写内存、前端未持久化。
-- 帮助菜单与证书管理快捷入口为占位。
+- 项目管理 CRUD、HAR/`.pproj` 导入导出未实现；设置页只有证书管理与日志设置接通真实 IPC，
+  代理设置仅写 localStorage，界面/性能/安全/高级为占位；拦截规则弹窗不发送到后端且不持久化。
+- 帮助菜单、关于、部分通用工具栏入口为占位。
 - 高级过滤只覆盖当前已加载历史，不是全库分页查询；Go 脚本受信任且非沙箱。
-- 上游连接强制 HTTP/1.1（客户端到代理可使用 HTTP/2），请求/响应全量缓冲后转发。
+- 代理启用 hudsucker `http2`，客户端与上游连接均可协商 HTTP/2；请求/响应仍全量缓冲后转发，
+  无流式/正文大小上限。
 - Windows/macOS 证书安装代码已实现但未在真机验证；当前只交付 Linux `.deb`。
 - 顶部状态栏暂不显示内存/时间指标（内存采样未接入，后续按需加回）。
 - `Cargo.toml` 的 `rust-version = "1.77"` 与实际依赖要求（≥1.86）不一致，构建前请使用
@@ -232,11 +252,10 @@ make bench-shop-quick ARGS="--display :2"  # 电商靶站冒烟
 ## 文档
 
 - [AGENTS.md](AGENTS.md)：仓库权威说明、目录地图、硬约束、变更流程
-- [doc/ARCHITECTURE_SUMMARY.md](doc/ARCHITECTURE_SUMMARY.md)：架构与数据流
-- [doc/PLUGIN_DEVELOPMENT.md](doc/PLUGIN_DEVELOPMENT.md)：插件开发指南（钩子/优先级链/前端接口/示例）
-- [doc/QUICK_START.md](doc/QUICK_START.md)：开发与验收快速上手
-- [doc/development-roadmap.md](doc/development-roadmap.md)：当前能力与后续路线
-- [doc/PERF_SHOP.md](doc/PERF_SHOP.md)：perf-shop 电商靶站使用说明（性能测试用）
+- [doc/README.md](doc/README.md)：文档中心（按 AI / 开发者 / 使用者导航）
+- [doc/ai/](doc/ai/README.md)：AI 编码代理参考（架构、IPC、数据、功能状态、专题）
+- [doc/开发/](doc/开发/README.md)：人类开发者文档（快速开始、架构导读、前后端/插件开发、测试与基准）
+- [doc/使用/](doc/使用/README.md)：人类使用者手册（安装、证书、抓包、拦截、重放、过滤、插件、日志、FAQ）
 - [doc/performance/](doc/performance/)：代理性能基线报告存档
 - [CHANGELOG.md](CHANGELOG.md)：版本历史
 - [doc/legacy/](doc/legacy/)：迁移前历史资料（仅供参考，索引见 [doc/legacy/README.md](doc/legacy/README.md)）

@@ -5,6 +5,14 @@
 
 ## [Unreleased]
 
+### Changed
+
+- 文档重构：`doc/` 拆分为 `ai/`（AI 编码代理参考）、`开发/`（人类开发者）与 `使用/`
+  （人类使用者）三层；迁移并删除 5 份旧现行文档，统一命令/事件/限额/功能状态的单一事实源，
+  校正版本、调试桥事件、上游 HTTP/2、设置页真实范围与日志录制语义等过期描述。
+- 修复日志设置页两处与后端行为不符的提示文案；修复 `check-size` 中失效的 Markdown
+  行数检查（超过 500 行仅告警，`doc/legacy` 不扫描）。
+
 ## [1.9.0] - 2026-11-02
 
 ### Added
@@ -20,7 +28,7 @@
   `encode` 链加密回写，失败则中止，不会把明文发出。
 - IPC 新增 14 个插件命令与 4 个事件（`plugin:statusChanged`、`plugin:output`、
   `plugin:finding`、`request:updated`）；调试桥白名单 40→54。
-- 插件开发文档 `doc/PLUGIN_DEVELOPMENT.md`。
+- 插件开发文档 `doc/开发/插件开发.md`。
 - 应用日志系统：自定义 `tracing` 层捕获全量日志事件（info 默认，容量 16384 溢出计
   dropped），录制 worker 攒批（512 条 / 250ms）后异步双写——SQLite `app_logs` 单写线程
   批量事务插入、每 64 批按上限（默认 64 万条）滚动清理，另可按需滚动写文件
@@ -265,7 +273,8 @@
 - 移除旧 Go/Wails 后端，Rust/Tauri 为唯一实现。
 - 清理遗留 IPC 与前端无用代码。
 
-[Unreleased]: https://github.com/GitHubNull/dingdong/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/GitHubNull/dingdong/compare/v1.9.0...HEAD
+[1.9.0]: https://github.com/GitHubNull/dingdong/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/GitHubNull/dingdong/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/GitHubNull/dingdong/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/GitHubNull/dingdong/compare/v1.5.0...v1.6.0
