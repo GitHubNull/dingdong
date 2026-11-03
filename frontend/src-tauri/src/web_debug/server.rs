@@ -24,7 +24,7 @@ use tokio::{net::TcpListener, sync::broadcast, time::timeout};
 use super::commands;
 use crate::events;
 
-const EVENT_NAMES: [&str; 8] = [
+const EVENT_NAMES: [&str; 9] = [
     events::REQUEST_CAPTURED,
     events::RESPONSE_CAPTURED,
     events::PROXY_STATUS_CHANGED,
@@ -33,6 +33,7 @@ const EVENT_NAMES: [&str; 8] = [
     events::WEBSOCKET_SESSION_CAPTURED,
     events::WEBSOCKET_FRAME_CAPTURED,
     events::WEBSOCKET_SESSION_CLOSED,
+    events::TRAFFIC_ENTRY_PROMOTED,
 ];
 
 struct DebugState {

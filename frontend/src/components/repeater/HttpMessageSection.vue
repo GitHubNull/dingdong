@@ -132,7 +132,7 @@
           ref="textViewRef"
           :content="generateContent()"
           :bytes="rawMessage.bytes"
-          editable
+          :editable="!readonly"
           :font-settings="fontSettings"
           :show-line-numbers="showLineNumbers"
           :search-query="searchQuery"
@@ -166,7 +166,7 @@
       :options="searchOptions"
       :result-count="resultCount"
       :current-index="currentIndex"
-      :disabled="!message || isRender"
+      :disabled="isRender"
       @update:options="searchOptions = $event"
       @prev="onPrev"
       @next="onNext"
@@ -219,10 +219,12 @@ interface Props {
   displayMode: DisplayMode
   fontSettings: FontSettings
   showSendToRepeater?: boolean
+  readonly?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  showSendToRepeater: false
+  showSendToRepeater: false,
+  readonly: false
 })
 
 const emit = defineEmits<{

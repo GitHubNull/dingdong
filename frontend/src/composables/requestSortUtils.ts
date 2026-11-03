@@ -19,6 +19,10 @@ export function sortRequests(requests: RequestItem[], sortConfig: SortConfig): R
         aValue = a.method || ''
         bValue = b.method || ''
         break
+      case 'source':
+        aValue = a.source || 'proxy'
+        bValue = b.source || 'proxy'
+        break
       case 'url':
         aValue = formatRequestUrl(a, 1000)
         bValue = formatRequestUrl(b, 1000)

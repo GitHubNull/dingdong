@@ -4,6 +4,7 @@ export type ResponseFilter = 'any' | 'present' | 'missing'
 export type TriStateFilter = 'any' | 'yes' | 'no'
 export type MimeSource = 'either' | 'request' | 'response'
 export type AdvancedFilterMode = 'settings' | 'script'
+export type RequestSourceFilter = '' | 'proxy' | 'websocket'
 
 export interface AdvancedSearchFields {
   url: boolean
@@ -38,6 +39,8 @@ export interface FilterConfig {
   host: string
   /** 状态码过滤 */
   statusCode: string
+  /** 来源工具过滤（代理 / WebSocket） */
+  source: RequestSourceFilter
   /** 时间范围过滤 */
   timeRange?: {
     start?: Date

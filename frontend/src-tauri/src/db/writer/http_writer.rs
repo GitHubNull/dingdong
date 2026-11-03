@@ -22,12 +22,12 @@ pub fn insert_request(
                 note, color, display_index, port, ip_address, is_tls, has_params, has_body_params,
                 listen_port, is_modified, file_extension, page_title, user_agent, referrer, start_time,
                 end_time, data_sequence, status_code, date_time, response_length, timestamp, created_at,
-                updated_at
+                updated_at, source, logger_captured
              ) VALUES (
                 ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10,
                 ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18,
                 ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26,
-                ?27, 0, ?28, 0, ?28, ?28, ?28
+                ?27, 0, ?28, 0, ?28, ?28, ?28, ?29, ?30
              )",
             params![
                 data.project_id,
@@ -58,6 +58,8 @@ pub fn insert_request(
                 data.end_time.as_deref(),
                 sequence,
                 timestamp.as_str(),
+                data.source.as_str(),
+                data.logger_captured,
             ],
         )
         .map_err(|error| format!("failed to insert request: {error}"))?;
@@ -92,9 +94,14 @@ pub fn insert_response(connection: &Connection, data: &ResponseInsert) -> Result
         )
         .map_err(|error| format!("failed to insert response: {error}"))?;
     let id = connection.last_insert_rowid();
+    let sql = if data.promote_logger {
+        "UPDATE requests SET status_code = ?, response_length = ?, updated_at = ?, logger_captured = 1 WHERE id = ?"
+    } else {
+        "UPDATE requests SET status_code = ?, response_length = ?, updated_at = ? WHERE id = ?"
+    };
     connection
         .execute(
-            "UPDATE requests SET status_code = ?, response_length = ?, updated_at = ? WHERE id = ?",
+            sql,
             params![
                 data.status_code,
                 data.size,

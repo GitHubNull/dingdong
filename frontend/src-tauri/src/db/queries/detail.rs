@@ -13,7 +13,7 @@ SELECT
     content_type, note, color, data_sequence, port, status_code, date_time,
     response_length, has_params, has_body_params, listen_port, is_modified, is_tls,
     file_extension, user_agent, ip_address, start_time, end_time, page_title, referrer,
-    timestamp, created_at, updated_at
+    timestamp, created_at, updated_at, source, logger_captured
 FROM requests WHERE id = ?
 "#;
 
@@ -119,6 +119,8 @@ fn map_request(row: &Row<'_>) -> rusqlite::Result<RequestDto> {
         timestamp: fallback(timestamp.clone(), &created_at),
         created_at: fallback(created_at, &updated_at),
         updated_at,
+        source: get_string(row, 33),
+        logger_captured: get_bool(row, 34),
     })
 }
 

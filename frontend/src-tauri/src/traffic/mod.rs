@@ -1,0 +1,63 @@
+mod config;
+mod evaluate;
+mod store;
+#[cfg(test)]
+mod tests;
+
+use std::path::PathBuf;
+
+pub use config::TrafficConfig;
+pub use evaluate::{CaptureDecision, CaptureFilterSnapshot, RequestFacts, ResponseFacts};
+
+use evaluate::{request_matches, response_matches};
+
+pub struct TrafficService {
+    store: store::TrafficStore,
+}
+
+impl TrafficService {
+    pub fn load(path: impl Into<PathBuf>) -> Self {
+        Self {
+            store: store::TrafficStore::load(path),
+        }
+    }
+
+    pub fn config(&self) -> TrafficConfig {
+        self.store.config()
+    }
+
+    pub fn save_config(&self, config: TrafficConfig) -> Result<TrafficConfig, String> {
+        self.store.replace(config.clone())?;
+        Ok(self.store.config())
+    }
+
+    pub fn set_recording(&self, recording: bool) -> Result<TrafficConfig, String> {
+        let mut config = self.store.config();
+        config.recording = recording;
+        self.store.replace(config)?;
+        Ok(self.store.config())
+    }
+
+    pub fn evaluate_request(&self, request: &RequestFacts<'_>) -> CaptureDecision {
+        let config = self.store.config();
+        if !config.recording || !request_matches(&config.filter, request) {
+            return CaptureDecision::Discard;
+        }
+        if config.filter.needs_response() {
+            CaptureDecision::Pending(Box::new(CaptureFilterSnapshot {
+                filter: config.filter,
+                source: request.source.to_string(),
+                request_content_type: request.content_type.map(str::to_string),
+            }))
+        } else {
+            CaptureDecision::IncludeNow
+        }
+    }
+
+    pub fn evaluate_response(
+        snapshot: &CaptureFilterSnapshot,
+        response: &ResponseFacts<'_>,
+    ) -> bool {
+        response_matches(snapshot, response)
+    }
+}

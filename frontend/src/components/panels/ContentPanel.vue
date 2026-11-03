@@ -19,6 +19,7 @@
         :view-mode="viewMode"
         :font-settings="fontSettings"
         show-send-to-repeater
+        :readonly="readonly"
         @copy="handleCopy"
         @download="handleDownload"
         @open-font-settings="showFontSettings = true"
@@ -50,9 +51,12 @@ import { parseMessageBytes } from '../repeater/composables/messageBytes'
 // Props
 interface Props {
   selectedRequest?: RequestItem | null
+  readonly?: boolean
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  readonly: false
+})
 const emit = defineEmits<{
   'send-to-repeater': [requests: RequestItem[]]
   'update-request': [request: RequestItem]
@@ -98,13 +102,13 @@ const handleSendToRepeater = (request: RequestItem) => {
 }
 
 const handleRequestBytes = (bytes: Uint8Array) => {
-  if (!props.selectedRequest) return
+  if (props.readonly || !props.selectedRequest) return
   const updated = parseMessageBytes(props.selectedRequest, 'request', bytes)
   if (updated) emit('update-request', updated)
 }
 
 const handleResponseBytes = (bytes: Uint8Array) => {
-  if (!props.selectedRequest) return
+  if (props.readonly || !props.selectedRequest) return
   const updated = parseMessageBytes(props.selectedRequest, 'response', bytes)
   if (updated) emit('update-request', updated)
 }

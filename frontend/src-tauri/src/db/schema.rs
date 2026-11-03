@@ -62,6 +62,8 @@ CREATE TABLE IF NOT EXISTS requests (
     status_code INTEGER DEFAULT NULL,
     date_time DATETIME DEFAULT NULL,
     response_length INTEGER DEFAULT 0,
+    source TEXT NOT NULL DEFAULT 'proxy',
+    logger_captured BOOLEAN NOT NULL DEFAULT 0,
     FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 );
 
@@ -243,12 +245,19 @@ const REQUEST_ADDITIVE_COLUMNS: &[(&str, &str)] = &[
     ("status_code", "INTEGER DEFAULT NULL"),
     ("date_time", "DATETIME DEFAULT NULL"),
     ("response_length", "INTEGER DEFAULT 0"),
+    ("source", "TEXT NOT NULL DEFAULT 'proxy'"),
+    ("logger_captured", "BOOLEAN NOT NULL DEFAULT 0"),
 ];
 
 pub fn initialize(conn: &Connection) -> Result<(), String> {
     conn.execute_batch(SCHEMA_SQL)
         .map_err(|error| format!("failed to initialize schema: {error}"))?;
     ensure_columns(conn)?;
+    conn.execute_batch(
+        "CREATE INDEX IF NOT EXISTS idx_requests_logger_captured
+         ON requests(logger_captured, id) WHERE logger_captured = 1;",
+    )
+    .map_err(|error| format!("failed to create traffic index: {error}"))?;
     params_backfill::backfill(conn)?;
     backfill(conn)?;
     seed_default_project(conn)?;

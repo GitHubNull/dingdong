@@ -1,10 +1,17 @@
 import { ref } from 'vue'
 import { REQUEST_COLUMNS, REQUIRED_COLUMNS } from '../config/columnDefinitions'
 
-const VISIBLE_COLUMNS_KEY = 'requestList.visibleColumns'
-const COLUMN_ORDER_KEY = 'requestList.columnOrder'
+const DEFAULT_STORAGE_PREFIX = 'requestList.'
 
-export function useRequestListColumns() {
+export interface RequestListColumnOptions {
+  storagePrefix?: string
+  defaultVisible?: Record<string, boolean>
+}
+
+export function useRequestListColumns(options: RequestListColumnOptions = {}) {
+  const storagePrefix = options.storagePrefix ?? DEFAULT_STORAGE_PREFIX
+  const visibleColumnsKey = `${storagePrefix}visibleColumns`
+  const columnOrderKey = `${storagePrefix}columnOrder`
   // 列配置 - 使用新的20字段定义，默认显示所有字段
   const localColumnWidths = ref<Record<string, number>>({})
   const localVisibleColumns = ref<Record<string, boolean>>({})
@@ -14,8 +21,8 @@ export function useRequestListColumns() {
   const loadColumnConfiguration = () => {
     try {
       // 从 localStorage 加载列配置
-      const savedVisibleColumns = localStorage.getItem(VISIBLE_COLUMNS_KEY)
-      const savedColumnOrder = localStorage.getItem(COLUMN_ORDER_KEY)
+      const savedVisibleColumns = localStorage.getItem(visibleColumnsKey)
+      const savedColumnOrder = localStorage.getItem(columnOrderKey)
 
       if (savedVisibleColumns) {
         const parsed = JSON.parse(savedVisibleColumns)
@@ -35,7 +42,8 @@ export function useRequestListColumns() {
 
       // 如果 localStorage 中没有配置，使用列的默认可见性设置
       if (localVisibleColumns.value[col.key] === undefined) {
-        localVisibleColumns.value[col.key] = col.defaultVisible ?? true
+        localVisibleColumns.value[col.key] =
+          options.defaultVisible?.[col.key] ?? col.defaultVisible ?? true
       }
     })
 
@@ -70,7 +78,7 @@ export function useRequestListColumns() {
     tableRefreshKey.value++
     // 保存到 localStorage
     try {
-      localStorage.setItem(VISIBLE_COLUMNS_KEY, JSON.stringify(safeVisibleColumns))
+      localStorage.setItem(visibleColumnsKey, JSON.stringify(safeVisibleColumns))
     } catch (error) {
       console.warn('保存列可见性失败:', error)
     }
@@ -85,7 +93,7 @@ export function useRequestListColumns() {
 
     // 持久化保存列顺序到 localStorage
     try {
-      localStorage.setItem(COLUMN_ORDER_KEY, JSON.stringify(newOrder))
+      localStorage.setItem(columnOrderKey, JSON.stringify(newOrder))
     } catch (error) {
       console.warn('保存列顺序失败:', error)
     }

@@ -4,7 +4,7 @@ use crate::dto::RequestDto;
 
 use super::common::{get_bool, get_i64, get_opt_string, get_string, headers_from_json};
 
-const LIST_SQL: &str = r#"
+const LIST_SELECT: &str = r#"
 SELECT
     r.id,
     r.project_id,
@@ -38,15 +38,17 @@ SELECT
     r.timestamp,
     r.created_at,
     r.updated_at,
-    resp.id IS NOT NULL
+    resp.id IS NOT NULL,
+    r.source,
+    r.logger_captured
 FROM requests r
 LEFT JOIN responses resp ON resp.id = (
     SELECT id FROM responses WHERE request_id = r.id ORDER BY id DESC LIMIT 1
 )
-WHERE r.project_id = 1
-ORDER BY COALESCE(r.timestamp, r.created_at) DESC, r.id DESC
-LIMIT ? OFFSET ?
 "#;
+
+const LIST_ORDER: &str =
+    "ORDER BY COALESCE(r.timestamp, r.created_at) DESC, r.id DESC LIMIT ? OFFSET ?";
 
 pub fn list_requests(
     connection: &Connection,
@@ -55,8 +57,9 @@ pub fn list_requests(
 ) -> Result<Vec<RequestDto>, String> {
     let limit = if limit <= 0 { 100 } else { limit.min(5000) };
     let offset = offset.max(0);
+    let sql = format!("{LIST_SELECT} WHERE r.project_id = 1 {LIST_ORDER}");
     let mut statement = connection
-        .prepare(LIST_SQL)
+        .prepare(&sql)
         .map_err(|error| error.to_string())?;
     let rows = statement
         .query_map(params![limit, offset], map_row)
@@ -64,6 +67,40 @@ pub fn list_requests(
 
     rows.collect::<Result<Vec<_>, _>>()
         .map_err(|error| error.to_string())
+}
+
+pub fn list_traffic_requests(
+    connection: &Connection,
+    before_id: Option<i64>,
+    limit: i64,
+) -> Result<(Vec<RequestDto>, i64, bool), String> {
+    let limit = if limit <= 0 { 200 } else { limit.clamp(1, 500) };
+    let sql = format!(
+        "{LIST_SELECT} WHERE r.project_id = 1 AND r.logger_captured = 1
+         AND (?1 IS NULL OR r.id < ?1)
+         ORDER BY r.id DESC LIMIT ?2"
+    );
+    let mut statement = connection
+        .prepare(&sql)
+        .map_err(|error| error.to_string())?;
+    let rows = statement
+        .query_map(params![before_id, limit + 1], map_row)
+        .map_err(|error| error.to_string())?;
+    let mut items = rows
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|error| error.to_string())?;
+    let has_more = items.len() as i64 > limit;
+    if has_more {
+        items.truncate(limit as usize);
+    }
+    let total = connection
+        .query_row(
+            "SELECT COUNT(*) FROM requests WHERE project_id = 1 AND logger_captured = 1",
+            [],
+            |row| row.get::<_, i64>(0),
+        )
+        .map_err(|error| error.to_string())?;
+    Ok((items, total, has_more))
 }
 
 fn map_row(row: &Row<'_>) -> rusqlite::Result<RequestDto> {
@@ -112,6 +149,8 @@ fn map_row(row: &Row<'_>) -> rusqlite::Result<RequestDto> {
         timestamp: fallback(timestamp.clone(), &created_at),
         created_at: fallback(created_at, &updated_at),
         updated_at,
+        source: get_string(row, 33),
+        logger_captured: get_bool(row, 34),
     })
 }
 

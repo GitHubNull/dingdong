@@ -10,6 +10,7 @@ import type {
 import type { SiteMapHost, SiteMapRequest } from './sitemapTypes'
 import type { LogPage, LogQueryParams, LogRecordingStatus, LogSettings } from './logTypes'
 import type { WebSocketMessage, WsFrameFeedPage, WsFrameFeedQuery, WsSession, WsStats } from './wsTypes'
+import type { TrafficConfig, TrafficPage } from './trafficTypes'
 import type {
   PluginInfo,
   PluginOutputPage,
@@ -126,6 +127,14 @@ export interface CommunicationAdapter {
   getLogRecordingStatus?(): Promise<LogRecordingStatus>
   getLogs?(params: LogQueryParams): Promise<LogPage>
   clearLogs?(): Promise<void>
+
+  // 流量日志（可选实现）
+  getTrafficConfig?(): Promise<TrafficConfig>
+  saveTrafficConfig?(config: TrafficConfig): Promise<TrafficConfig>
+  setTrafficRecording?(recording: boolean): Promise<TrafficConfig>
+  getTrafficRequests?(beforeId?: number | null, limit?: number): Promise<TrafficPage>
+  removeTrafficEntries?(ids: string[]): Promise<number>
+  clearTraffic?(): Promise<number>
 
   // 事件监听
   on(event: string, callback: Function): void

@@ -154,6 +154,10 @@ export function filterRequests(requests: RequestItem[], filters: FilterConfig): 
     result = result.filter(request => request.method === filters.method)
   }
 
+  if (filters.source) {
+    result = result.filter(request => (request.source || 'proxy') === filters.source)
+  }
+
   if (filters.host.trim()) {
     const hostTerm = filters.host.toLowerCase().trim()
     result = result.filter(request => (request.host?.toLowerCase() || '').includes(hostTerm))

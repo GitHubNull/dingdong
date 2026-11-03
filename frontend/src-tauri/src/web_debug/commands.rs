@@ -70,6 +70,8 @@ pub fn is_supported(name: &str) -> bool {
             | "get_websocket_frame"
             | "get_websocket_stats"
             | "clear_websocket_history"
+            | "get_traffic_config"
+            | "get_traffic_requests"
     )
 }
 
@@ -324,6 +326,15 @@ pub async fn dispatch(app: AppHandle, name: &str, args: Value) -> Result<Value, 
             serialize(commands::logs::get_log_recording_status(state).await?)
         }
         "get_logs" => serialize(commands::logs::get_logs(state, parse(&args, "input")?).await?),
+        "get_traffic_config" => serialize(commands::traffic::get_traffic_config(state)),
+        "get_traffic_requests" => serialize(
+            commands::traffic::get_traffic_requests(
+                state,
+                optional(&args, "before_id")?,
+                optional(&args, "limit")?,
+            )
+            .await?,
+        ),
         _ => Err(format!("unsupported web debug command: {name}")),
     }
 }

@@ -26,6 +26,7 @@ export function getActiveFilterChips(filters: FilterConfig): ActiveFilterChip[] 
   }
   add(!!filters.search.trim(), 'search', `快速搜索：${filters.search}`)
   add(!!filters.method, 'method', `方法：${filters.method}`)
+  add(!!filters.source, 'source', `工具：${filters.source === 'websocket' ? 'WebSocket' : '代理'}`)
   add(!!filters.host.trim(), 'host', `主机：${filters.host}`)
   add(!!filters.statusCode, 'statusCode', `状态码分组：${filters.statusCode}`)
   add(!!filters.contentType.trim(), 'contentType', `Content-Type：${filters.contentType}`)

@@ -11,7 +11,10 @@ import AdvancedSearchFilterForm from './AdvancedSearchFilterForm.vue'
 import GoScriptFilterEditor from './GoScriptFilterEditor.vue'
 import { createDefaultFilterConfig, normalizeFilterConfig, validateFilterConfig } from './filterFormUtils'
 
-const props = defineProps<{ modelValue: boolean; filters: FilterConfig }>()
+const props = withDefaults(
+  defineProps<{ modelValue: boolean; filters: FilterConfig; title?: string }>(),
+  { title: '高级过滤' }
+)
 const emit = defineEmits<{
   'update:modelValue': [value: boolean]
   apply: [filters: FilterConfig]
@@ -75,7 +78,7 @@ watch(() => props.modelValue, open => {
 </script>
 
 <template>
-  <GModal :model-value="modelValue" title="高级过滤" size="xlarge" :mask-closable="false" compact
+  <GModal :model-value="modelValue" :title="title" size="xlarge" :mask-closable="false" compact
     body-class="g-modal__body--flush bg-gray-50" @update:model-value="!$event && close()">
     <div class="advanced-filter-content">
       <GTabs v-model="activeTab" :tabs="tabs" compact class="advanced-filter-tabs" />

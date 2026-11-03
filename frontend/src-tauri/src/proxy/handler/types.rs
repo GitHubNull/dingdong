@@ -1,0 +1,32 @@
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use crate::cert::CertManager;
+use crate::db::Db;
+use crate::dto::RequestDto;
+use crate::events::EventSink;
+use crate::intercept::{InterceptState, ModifiedResponse};
+use crate::plugin::{PluginRuntime, RequestHook};
+use crate::traffic::{CaptureFilterSnapshot, TrafficService};
+
+pub struct CaptureState {
+    pub db: Db,
+    pub emit: EventSink,
+    pub cert: Arc<CertManager>,
+    pub intercept: Arc<InterceptState>,
+    pub plugins: Arc<PluginRuntime>,
+    pub traffic: Arc<TrafficService>,
+    pub proxy_port: u16,
+    pub ws_sessions: super::super::ws_handler::WsSessionRegistry,
+    pub ws_intercept_wait: Duration,
+}
+
+#[derive(Clone)]
+pub struct Pending {
+    pub request_id: i64,
+    pub start: Instant,
+    pub modified_response: Option<ModifiedResponse>,
+    pub request_view: RequestHook,
+    pub request_dto: RequestDto,
+    pub traffic_pending: Option<CaptureFilterSnapshot>,
+}

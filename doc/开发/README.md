@@ -47,12 +47,12 @@ make fmt           # cargo fmt
 
 ```
 frontend/src/                 Vue 3 前端
-  components/                 布局、请求列表、详情、拦截、重放、设置、目标、日志、插件
+  components/                 布局、请求列表、详情、拦截、重放、设置、目标、日志、插件、流量日志
   composables/                过滤、选择、长按、报文查看、Toast
-  stores/                     请求、事件批处理、统计、筛选、Scope、日志、插件
+  stores/                     请求、事件批处理、统计、筛选、Scope、日志、插件、流量日志
   services/api/               adapter 链与 IPC 封装
 frontend/src-tauri/src/       Rust 后端
-  commands/                   66 个 Tauri 命令
+  commands/                   78 个 Tauri 命令
   proxy/ intercept/ replay/   MITM、拦截、重放
   filter/ filter_script/     高级过滤与 Go 脚本
   scope/ plugin/ logging/    目标域、插件、日志

@@ -6,7 +6,7 @@
 - 前端：Vue 3 + TypeScript + Vite + Tailwind CSS
 - 平台：Linux（实测打包 `.deb`）；Windows/macOS 代码已按平台实现，未产出安装包
 
-当前版本 **1.10.0**（2026-11-03）。
+当前版本 **1.11.0**（2026-11-03）。
 
 ## 功能
 
@@ -34,6 +34,8 @@
 - WebSocket 抓包与拦截：握手（升级 GET + 合成 101）入 HTTP 历史，全帧（text/binary/
   ping/pong/close）入库；历史面板按会话/方向/类型筛选，binary 以 Hex 查看；文本/二进制
   数据帧可 Forward / Drop / Modify（30s 超时）、控制帧始终直通
+- 流量日志：对标 Burp Logger 的只读页面，捕获过滤器（请求/响应两阶段）与显示过滤器
+  （设置 / Go 脚本），报文查找、加载更早、导出/截图，可单条或批量发送到重放器
 - 重放：在十六进制视图中双击字节可直接修改报文（二进制正文按原始字节保留），
   重发选中的请求并保存重放历史；当前没有新建或导入请求的界面
 - 站点地图：「目标 → 站点地图」按域名/目录聚合全量历史，节点请求列表可打开报文详情
@@ -79,7 +81,8 @@ DINGDONG_WEB_DEBUG=1 make dev
 # DINGDONG_WEB_DEBUG_PORT 可覆盖调试桥端口；release 构建设置无效
 ```
 
-调试桥命令白名单 57 个、只转发 5 个事件（抓包、响应、代理状态、拦截状态、拦截队列）。
+调试桥命令白名单 65 个、只转发 9 个事件（抓包、响应、代理/拦截状态、拦截队列、WS 会话/帧、
+流量日志提升）。
 
 产物：`frontend/src-tauri/target/release/bundle/deb/Dingdong_*_amd64.deb`
 （文件名含版本号，以 `frontend/src-tauri/tauri.conf.json` 为准）。
@@ -132,6 +135,7 @@ dpkg-deb -x frontend/src-tauri/target/release/bundle/deb/Dingdong_*_amd64.deb /t
 | 根 CA | `app_data_dir()/certs/ca.crt`、`ca.key` |
 | 监听配置 | `app_data_dir()/config/proxy.json`（多条监听地址/端口） |
 | 目标域 | `app_data_dir()/config/scope.json` |
+| 流量日志 | `app_data_dir()/config/traffic.json`（录制开关 + 捕获过滤器） |
 | 脚本库 | `app_data_dir()/config/request-filter-scripts.json` |
 | 脚本编译缓存 | `app_data_dir()/config/filter-script-cache/` |
 | 插件 | `app_data_dir()/config/plugins.json` 与 `config/plugins/<id>/`（含 `config.json`） |

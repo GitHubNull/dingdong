@@ -45,6 +45,8 @@ pub struct RequestInsert {
     pub page_title: Option<String>,
     pub note: Option<String>,
     pub color: Option<String>,
+    pub source: String,
+    pub logger_captured: bool,
 }
 
 #[derive(Debug)]
@@ -58,6 +60,7 @@ pub struct ResponseInsert {
     pub size: i64,
     pub duration: i64,
     pub timestamp: String,
+    pub promote_logger: bool,
 }
 
 #[derive(Debug)]
@@ -151,6 +154,13 @@ pub enum WriteJob {
         note: Option<String>,
         color: Option<String>,
         reply: Reply<()>,
+    },
+    RemoveTrafficEntries {
+        ids: Vec<i64>,
+        reply: Reply<i64>,
+    },
+    ClearTraffic {
+        reply: Reply<i64>,
     },
     InsertLogs {
         logs: Vec<crate::db::log_writer::LogInsert>,
@@ -300,6 +310,29 @@ pub fn run(path: PathBuf, mut receiver: mpsc::Receiver<WriteJob>) {
                 reply,
             } => {
                 let result = update_metadata(&connection, id, note, color);
+                let _ = reply.send(result);
+            }
+            WriteJob::RemoveTrafficEntries { ids, reply } => {
+                let mut updated = 0;
+                for id in ids {
+                    match connection.execute(
+                        "UPDATE requests SET logger_captured = 0 WHERE id = ? AND logger_captured = 1",
+                        params![id],
+                    ) {
+                        Ok(count) => updated += count as i64,
+                        Err(error) => warn!(%error, id, "failed to remove traffic entry"),
+                    }
+                }
+                let _ = reply.send(Ok(updated));
+            }
+            WriteJob::ClearTraffic { reply } => {
+                let result = connection
+                    .execute(
+                        "UPDATE requests SET logger_captured = 0 WHERE logger_captured = 1",
+                        [],
+                    )
+                    .map(|count| count as i64)
+                    .map_err(|error| error.to_string());
                 let _ = reply.send(result);
             }
             WriteJob::InsertLogs { logs, db_limit } => {

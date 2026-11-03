@@ -1,0 +1,257 @@
+<template>
+  <div class="traffic-list-panel">
+    <RequestListFilters
+      :filters="filters"
+      :filtered-count="sortedAndFilteredRequests.length"
+      :total-count="requestsData.length"
+      advanced-title="显示过滤器"
+      @update:filters="updateFilters"
+      @reset-filters="resetFilters"
+    />
+
+    <div class="load-more-bar">
+      <template v-if="trafficStore.hasMore.value">
+        <GButton
+          variant="secondary"
+          size="xs"
+          :loading="trafficStore.loadingMore.value"
+          @click="loadEarlier"
+        >
+          加载更早记录
+        </GButton>
+        <span class="text-xs text-gray-500">已加载 {{ requestsData.length }} 条</span>
+      </template>
+      <span v-else-if="trafficStore.initialized.value" class="text-xs text-gray-400">
+        已加载全部 {{ requestsData.length }} 条
+      </span>
+    </div>
+
+    <div v-if="selectedIds.size" class="selection-bar">
+      <span class="text-xs font-medium text-gray-700">已选 {{ selectedIds.size }} 项</span>
+      <GButton
+        v-for="target in sendTargets"
+        :key="target.id"
+        variant="secondary"
+        size="xs"
+        :title="target.title"
+        @click="sendSelected(target)"
+      >
+        {{ target.label }}
+      </GButton>
+      <GButton variant="secondary" size="xs" title="仅从流量日志移除，不删除 HTTP 历史" @click="removeSelected">
+        从日志移除
+      </GButton>
+    </div>
+
+    <div class="flex-1 min-h-0">
+      <div v-if="trafficStore.initialized.value && requestsData.length === 0" class="empty-hint">
+        <RiFileList3Line size="20" />
+        <span>暂无流量日志。开启代理并访问目标后，符合捕获过滤器的请求会出现在这里。</span>
+      </div>
+      <div v-else ref="tableRootRef" class="h-full min-h-0">
+        <RequestListTable
+          :key="tableRefreshKey"
+          :requests="orderedAndPaginatedRequests"
+          :selected-ids="selectedIds"
+          :current-selected-id="currentSelectedId ?? null"
+          :sort-column="sortConfig.column"
+          :sort-direction="sortConfig.direction"
+          :column-widths="localColumnWidths"
+          :visible-columns="localVisibleColumns"
+          :show-columns="true"
+          :select-all-state="selectAllState"
+          :is-indeterminate="isIndeterminate"
+          :page-size="pageSize"
+          :current-page="currentPage"
+          :column-order="columnOrder"
+          :show-header-actions="false"
+          compact-actions
+          readonly
+          @selection-change="handleSelectionChange"
+          @clear-selection="selectedIds = new Set()"
+          @row-click="handleRowClick"
+          @sort-change="handleTableSort"
+          @column-resize="handleColumnResize"
+          @column-reorder="handleColumnReorder"
+          @open-column-config="showColumnConfig = true"
+        />
+      </div>
+    </div>
+
+    <RequestListFooter
+      :exporting="exporting"
+      :capturing="capturing"
+      :selected-on-page-count="selectedOnPageCount"
+      :page-rows-count="orderedAndPaginatedRequests.length"
+      :current-page="currentPage"
+      :page-size="pageSize"
+      :total="sortedAndFilteredRequests.length"
+      :updating="remoteFilter.updating.value"
+      :unevaluated-count="remoteFilter.unevaluatedCount.value"
+      :failed-count="remoteFilter.failedCount.value"
+      :error="remoteFilter.error.value"
+      :warnings="remoteFilter.warnings.value"
+      @export="exportCurrentPage"
+      @save-screenshot="saveScreenshot"
+      @copy-screenshot="copyScreenshot"
+      @page-change="handlePageChange"
+      @page-size-change="handlePageSizeChange"
+      @retry="remoteFilter.retry"
+    />
+
+    <ColumnConfigModal
+      :show="showColumnConfig"
+      :visible-columns="localVisibleColumns"
+      :column-order="columnOrder"
+      @close="showColumnConfig = false"
+      @update:visible-columns="updateVisibleColumns"
+    />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { RiFileList3Line } from '@remixicon/vue'
+import type { RequestItem } from '@/services/api'
+import { trafficStore } from '@/stores/traffic'
+import { trafficFilterStore } from '@/stores/trafficFilters'
+import { useRequestFiltering } from '@/composables/useRequestFiltering'
+import { useRequestListPaging } from '../request-list/composables/useRequestListPaging'
+import { useRequestListColumns } from '../request-list/composables/useRequestListColumns'
+import { useRequestListExport } from '../request-list/composables/useRequestListExport'
+import RequestListFilters from '../request-list/RequestListFilters.vue'
+import RequestListTable from '../request-list/RequestListTable.vue'
+import RequestListFooter from '../request-list/RequestListFooter.vue'
+import ColumnConfigModal from '../request-list/config/ColumnConfigModal.vue'
+import type { TrafficSendTarget } from './sendTargets'
+import GButton from '@/components/ui/basic/GButton.vue'
+
+interface Props {
+  currentSelectedId?: string | null
+  sendTargets: TrafficSendTarget[]
+}
+
+withDefaults(defineProps<Props>(), {
+  currentSelectedId: null,
+  sendTargets: () => []
+})
+
+const emit = defineEmits<{
+  'request-select': [request: RequestItem]
+}>()
+
+const requestsData = computed(() => trafficStore.items.value)
+
+const {
+  filters,
+  sortConfig,
+  sortedAndFilteredRequests,
+  remoteFilter,
+  resetFilters
+} = useRequestFiltering(requestsData, {
+  initialFilters: trafficFilterStore.takeInitial()
+})
+
+watch(filters, (value) => trafficFilterStore.remember(value), { deep: true })
+
+const {
+  pageSize,
+  currentPage,
+  orderedAndPaginatedRequests,
+  updateFilters,
+  handlePageChange,
+  handlePageSizeChange
+} = useRequestListPaging(sortedAndFilteredRequests, filters, 100)
+
+const {
+  localColumnWidths,
+  localVisibleColumns,
+  columnOrder,
+  tableRefreshKey,
+  handleColumnResize,
+  updateVisibleColumns,
+  handleColumnReorder
+} = useRequestListColumns({
+  storagePrefix: 'trafficList.',
+  defaultVisible: { source: true }
+})
+
+const selectedIds = ref<Set<string>>(new Set())
+const showColumnConfig = ref(false)
+
+const selectAllState = computed(() => {
+  const rows = orderedAndPaginatedRequests.value
+  if (rows.length === 0) return false
+  return rows.every((row) => selectedIds.value.has(String(row.id)))
+})
+
+const isIndeterminate = computed(() => {
+  const rows = orderedAndPaginatedRequests.value
+  if (rows.length === 0) return false
+  const count = rows.filter((row) => selectedIds.value.has(String(row.id))).length
+  return count > 0 && count < rows.length
+})
+
+const selectedItems = computed(() =>
+  sortedAndFilteredRequests.value.filter((item) => selectedIds.value.has(String(item.id)))
+)
+
+function handleSelectionChange(ids: string[]): void {
+  selectedIds.value = new Set(ids)
+}
+
+function handleRowClick(request: RequestItem): void {
+  emit('request-select', request)
+}
+
+function handleTableSort(sortKey: string, sortOrder: 'asc' | 'desc' | null): void {
+  sortConfig.value = { column: sortKey, direction: sortOrder ?? 'desc' }
+}
+
+function sendSelected(target: TrafficSendTarget): void {
+  if (selectedItems.value.length === 0) return
+  target.send(selectedItems.value)
+}
+
+async function removeSelected(): Promise<void> {
+  if (selectedIds.value.size === 0) return
+  const ids = [...selectedIds.value]
+  selectedIds.value = new Set()
+  await trafficStore.removeEntries(ids)
+}
+
+async function loadEarlier(): Promise<void> {
+  await trafficStore.loadEarlier()
+}
+
+const tableRootRef = ref<HTMLElement | null>(null)
+const {
+  exporting,
+  capturing,
+  selectedOnPageCount,
+  exportCurrentPage,
+  saveScreenshot,
+  copyScreenshot
+} = useRequestListExport({
+  pageRows: orderedAndPaginatedRequests,
+  selectedIds,
+  visibleColumns: localVisibleColumns,
+  columnOrder,
+  tableRootRef
+})
+</script>
+
+<style scoped>
+.traffic-list-panel {
+  @apply flex h-full min-h-0 flex-col bg-white;
+}
+.load-more-bar {
+  @apply flex shrink-0 items-center gap-2 border-b border-gray-100 bg-gray-50 px-2 py-1;
+}
+.selection-bar {
+  @apply flex shrink-0 flex-wrap items-center gap-2 border-b border-blue-100 bg-blue-50 px-2 py-1;
+}
+.empty-hint {
+  @apply flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-sm text-gray-400;
+}
+</style>

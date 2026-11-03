@@ -29,7 +29,7 @@
     </template>
 
     <div class="relative h-full min-h-0">
-      <ContentPanel :selected-request="detail" @update-request="detail = $event" />
+      <ContentPanel :selected-request="detail" :readonly="readonly" @update-request="detail = $event" />
       <div
         v-if="loading"
         class="absolute inset-0 flex items-center justify-center bg-white/70"
@@ -52,9 +52,12 @@ import ContentPanel from '../panels/ContentPanel.vue'
 interface Props {
   modelValue: boolean
   request: RequestItem | null
+  readonly?: boolean
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  readonly: false
+})
 
 const emit = defineEmits<{
   'update:modelValue': [value: boolean]

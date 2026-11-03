@@ -13,6 +13,7 @@ use crate::plugin::PluginRuntime;
 use crate::proxy::{ProxyConfigStore, ProxyManager};
 use crate::replay::ReplayService;
 use crate::scope::{ScopeEvaluator, ScopeStore};
+use crate::traffic::TrafficService;
 
 pub struct AppState {
     pub db: Db,
@@ -26,6 +27,7 @@ pub struct AppState {
     pub plugins: Arc<PluginRuntime>,
     pub scope_evaluator: Arc<ScopeEvaluator>,
     pub logging: Arc<LogService>,
+    pub traffic: Arc<TrafficService>,
 }
 
 impl AppState {
@@ -44,12 +46,14 @@ impl AppState {
             &layout.config_dir,
             events::app_event_sink(app.clone()),
         )?);
+        let traffic = Arc::new(TrafficService::load(layout.config_dir.join("traffic.json")));
         let proxy = ProxyManager::new(
             db.clone(),
             Arc::clone(&cert),
             events::app_event_sink(app.clone()),
             Arc::clone(&intercept),
             Arc::clone(&plugins),
+            Arc::clone(&traffic),
             Arc::new(ProxyConfigStore::load(layout.config_dir.join("proxy.json"))),
         );
         let replay = Arc::new(ReplayService::new(db.clone(), Arc::clone(&plugins)));
@@ -88,6 +92,7 @@ impl AppState {
             plugins,
             scope_evaluator,
             logging,
+            traffic,
         })
     }
 }

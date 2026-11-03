@@ -11,10 +11,10 @@ import type {
   ScopeConfig
 } from './apiTypes'
 import type { SiteMapHost, SiteMapRequest } from './sitemapTypes'
-import { WsIpcApiBase } from './wsIpcBase'
+import { TrafficIpcApiBase } from './trafficIpcBase'
 import { logger } from '../../utils/logger'
 
-export class IPCApiService extends WsIpcApiBase {
+export class IPCApiService extends TrafficIpcApiBase {
   private adapter = createCommunicationAdapter()
 
   constructor() {

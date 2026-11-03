@@ -23,6 +23,8 @@ async fn handshake_is_captured_as_http_101() {
     assert_eq!(detail.request.method, "GET");
     assert!(detail.request.url.starts_with("http://127.0.0.1:"));
     assert!(detail.request.url.ends_with("/echo"));
+    assert_eq!(detail.request.source, "websocket");
+    assert!(detail.request.logger_captured);
     assert_eq!(detail.response.unwrap().status_code, 101);
 }
 

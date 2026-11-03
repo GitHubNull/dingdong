@@ -38,6 +38,8 @@ pub struct RequestDto {
     pub timestamp: String,
     pub created_at: String,
     pub updated_at: String,
+    pub source: String,
+    pub logger_captured: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]

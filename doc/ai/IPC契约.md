@@ -2,7 +2,7 @@
 
 本文件是 Tauri 命令、事件与浏览器调试桥白名单的**唯一完整表**。其他文档只引用计数。
 
-## 1. 命令（72 个）
+## 1. 命令（78 个）
 
 Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 camelCase 互转。
 注册位置：`frontend/src-tauri/src/lib.rs` 的 `invoke_handler`。
@@ -20,6 +20,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | 站点地图（2） | `list_site_map`、`list_site_map_requests` |
 | 插件（14） | `list_plugins`、`add_plugin`、`remove_plugin`、`set_plugin_enabled`、`set_plugin_priority`、`reload_plugin`、`get_plugin_output`、`clear_plugin_output`、`get_plugin_source`、`get_plugin_config`、`set_plugin_config`、`call_plugin_action`、`get_plugin_ui`、`run_plugin_passive` |
 | 日志（6） | `get_log_settings`、`save_log_settings`、`set_log_recording`、`get_log_recording_status`、`get_logs`、`clear_logs` |
+| 流量日志（6） | `get_traffic_config`、`save_traffic_config`、`set_traffic_recording`、`get_traffic_requests`、`remove_traffic_entries`、`clear_traffic` |
 | 证书（2） | `get_ca_certificate_info`、`install_ca_certificate` |
 | WebSocket（6） | `get_websocket_sessions`、`get_websocket_frames`、`list_websocket_frame_feed`、`get_websocket_frame`、`get_websocket_stats`、`clear_websocket_history` |
 
@@ -33,10 +34,13 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 - 拦截规则 `set_intercept_rules` 仅写内存；前端目前未调用/未持久化。
 - WebSocket：`list_websocket_frame_feed` 跨会话扁平帧列表（JOIN 会话取 url/host/TLS/端口，支持方向/类型/会话/URL 搜索与分页，返回 `{rows,total}`）；两处列表都不读 payload，详情才经 `get_websocket_frame`
   取回（text 为明文、binary 为 Base64）；WS 会话/帧入库有 1 MiB 截断标记 `truncated`。
+- 流量日志：`get_traffic_requests(before_id?, limit?)` 用 keyset 分页（按 id 倒序，默认 200、
+  最大 500），返回 `{items, total, hasMore}`（camelCase）；`save_traffic_config` 校验失败返回
+  可读错误；清空/移除只把 `logger_captured` 置 0，不删除 HTTP 历史。
 - 查询上限：`get_replay_history` 默认 100、最大 1000；`list_site_map_requests` 默认 100、
   最大 5000；`get_logs` 默认 500、最大 10,000。前端历史列表初始加载 1000、内存上限 2000。
 
-## 2. 事件（12 个）
+## 2. 事件（13 个）
 
 常量在 `frontend/src-tauri/src/events.rs`。payload 为平铺 DTO，前端 adapter 解包
 `event.payload`；必要时兼容 `payload.request`。
@@ -55,11 +59,14 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | `websocket:sessionCaptured` | `WsSessionDto` | WS 握手预注册会话（先于任何帧事件） |
 | `websocket:frameCaptured` | `WsFrameDto`（无 payload，含 `preview`） | 数据帧入库后发出；Ping/Pong/Close 也入库并广播 |
 | `websocket:sessionClosed` | `{id, status, closeCode?, closeReason?, endedAt?}` | 会话关闭（正常/异常） |
+| `traffic:entryPromoted` | `RequestDto`（平铺，`logger_captured=true`） | 响应阶段通过捕获过滤器、写库成功后发出；前端置顶合并 |
 
 前端行为：
 
 - 请求事件 50ms 批量合并；响应事件早于批次到达时进 pending，入表时合并。
 - 初始加载 1000 条，内存上限 2000，分页 50/100/200/500。
+- 流量日志：初始 200 条，`loadEarlier` 按尾部 id 继续向前翻页；提升/捕获事件按 id 去重，
+  内存上限 5000 条（超出丢最旧，游标独立可再加载）。
 - 日志页无事件，500ms 轮询 `get_logs(after_id)`。
 
 ## 3. 浏览器调试桥
@@ -74,17 +81,19 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | token | 32 字节随机 URL-safe Base64，写入 gitignore 的 `src-tauri/target/dingdong-web-debug.json`（0600）；`DINGDONG_WEB_DEBUG_CONFIG` 可覆盖路径（`make ws-e2e` 用于隔离，避免覆盖 dev 实例）；Vite dev server 经 `/__dingdong_debug__/config` 同源提供 |
 | 校验 | 严格校验 loopback Host 与 Vite Origin（`http://localhost:1420` / `http://127.0.0.1:1420`）；不使用通配 CORS 或 cookie |
 | WS 首帧 | 鉴权成功后发送 `debug:ready` 与代理/拦截状态快照 |
-| 白名单 | **63** 个命令 |
-| 事件转发 | **仅 8 个**：`request:captured`、`response:captured`、`proxy:statusChanged`、`intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、`websocket:frameCaptured`、`websocket:sessionClosed` |
-| 前端 | `webDebugAdapter` 映射全部 12 个事件名，但桥只推送上述 8 个；断线重连后请求 store 重新加载历史，修改类命令不自动重试 |
+| 白名单 | **65** 个命令 |
+| 事件转发 | **仅 9 个**：`request:captured`、`response:captured`、`proxy:statusChanged`、`intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、`websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted` |
+| 前端 | `webDebugAdapter` 映射全部 13 个事件名，但桥只推送上述 9 个；断线重连后请求 store 重新加载历史，修改类命令不自动重试 |
 
-白名单排除的 9 个命令：
+白名单排除的 13 个命令：
 
 `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
 `get_request_count`、`set_intercept_rules`、`save_log_settings`、`set_log_recording`、
-`clear_logs`。
+`clear_logs`、`save_traffic_config`、`set_traffic_recording`、`remove_traffic_entries`、
+`clear_traffic`。
 
-日志类命令在桥中为**只读**；插件命令（含 add/remove/config/action）在 63 个白名单内。
+日志与流量日志写类命令在桥中为**只读**（流量日志仅放行 `get_traffic_config`、
+`get_traffic_requests`）；插件命令（含 add/remove/config/action）在 65 个白名单内。
 调试桥只用于开发期浏览器 UI 调试，不得当作生产数据 API，也不得把 8888 代理端口当 UI API。
 
 ## 4. 契约变更流程

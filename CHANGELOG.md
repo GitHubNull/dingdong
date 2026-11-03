@@ -5,6 +5,27 @@
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-11-03
+
+### Added
+
+- 流量日志（对标 Burp Suite Logger）：新增与「代理」「目标」「设置」同级的一级页面，
+  只读请求列表 + 报文查看器（原始/美化/十六进制/渲染、底部查找栏、左右/上下/标签页布局）。
+  空数据或未选中行时查看器仍显示占位，查找栏可提前配置；报文与 Hex 均不可编辑。
+- 捕获过滤器：来源、方法、Host 包含/排除、路径正则包含/排除、文件扩展名、仅含参数、
+  请求正文、状态码表达式、MIME、响应正文、仅要响应等设置模式条件；请求阶段判定
+  `Discard` / `IncludeNow`，响应条件挂起为 `Pending` 并在响应写库后提升；配置原子持久化到
+  `config/traffic.json`。
+- 显示过滤器：复用高级过滤管线（过滤设置 + Go 脚本），新增「工具」来源条件与可排序列，
+  过滤器状态跨模块切换恢复；列表支持 keyset「加载更早记录」、导出/截图，以及单条/批量
+  「发送到重放器」（分发目标注册表可扩展）。
+- 数据库 `requests` 新增 `source`（proxy/websocket）与 `logger_captured` 列及部分索引；
+  清空/移除只清标记，不删除 HTTP 历史。旧库启动自动补列，历史记录默认不回填。
+- IPC 新增 6 个命令（`get_traffic_config`、`save_traffic_config`、`set_traffic_recording`、
+  `get_traffic_requests`、`remove_traffic_entries`、`clear_traffic`）与 1 个事件
+  `traffic:entryPromoted`；调试桥白名单 63→65、转发事件 8→9（写类命令仅桌面窗口可用）。
+- 前端测试新增流量 store 合并/分页/去重/提升、配置归一化与来源过滤等 21 个用例。
+
 ## [1.10.0] - 2026-11-03
 
 ### Added

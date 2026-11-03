@@ -34,7 +34,7 @@
       />
       <GButton variant="secondary" size="sm" @click="showAdvanced = true">
         <template #icon><RiFilterLine size="14" /></template>
-        高级过滤
+        {{ advancedTitle }}
         <span v-if="activeCount" class="rounded-full bg-blue-100 px-1.5 text-xs text-blue-700">{{ activeCount }}</span>
       </GButton>
       <GButton variant="icon" size="sm" icon-only title="重置过滤器" aria-label="重置过滤器" @click="emit('reset-filters')">
@@ -45,7 +45,7 @@
 
     <ActiveFilterChips v-if="activeCount" :filters="filters" @update:filters="update" />
 
-    <AdvancedFilterModal v-model="showAdvanced" :filters="filters" @apply="update" />
+    <AdvancedFilterModal v-model="showAdvanced" :filters="filters" :title="advancedTitle" @apply="update" />
   </div>
 </template>
 
@@ -70,7 +70,10 @@ const statusOptions = [
   ['200', '200 OK'], ['404', '404 Not Found'], ['500', '500 Internal Server Error']
 ].map(([value, label]) => ({ label, value }))
 
-const props = defineProps<{ filters: FilterConfig; filteredCount: number; totalCount: number }>()
+const props = withDefaults(
+  defineProps<{ filters: FilterConfig; filteredCount: number; totalCount: number; advancedTitle?: string }>(),
+  { advancedTitle: '高级过滤' }
+)
 const emit = defineEmits<{
   'update:filters': [filters: Partial<FilterConfig>]
   'reset-filters': []

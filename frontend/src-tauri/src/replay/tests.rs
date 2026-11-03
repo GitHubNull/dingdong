@@ -67,6 +67,8 @@ async fn replays_and_persists_history() {
         page_title: None,
         note: None,
         color: None,
+        source: "proxy".to_string(),
+        logger_captured: false,
     })
     .await
     .unwrap();

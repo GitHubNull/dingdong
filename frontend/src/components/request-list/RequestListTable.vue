@@ -214,7 +214,7 @@
     </template>
   </GTable>
 
-  <RequestDetailModal v-model="showDetail" :request="detailRequest" />
+  <RequestDetailModal v-model="showDetail" :request="detailRequest" :readonly="readonly" />
   </div>
 </template>
 
@@ -260,6 +260,7 @@ interface Props {
   columnOrder?: string[]
   showHeaderActions?: boolean
   compactActions?: boolean
+  readonly?: boolean
 }
 
 interface Emits {
@@ -290,7 +291,8 @@ const props = withDefaults(defineProps<Props>(), {
   currentPage: 1,
   columnOrder: () => REQUEST_COLUMNS.map(col => col.key),
   showHeaderActions: true,
-  compactActions: false
+  compactActions: false,
+  readonly: false
 })
 
 const emit = defineEmits<Emits>()

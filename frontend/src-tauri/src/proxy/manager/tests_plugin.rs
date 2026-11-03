@@ -10,8 +10,9 @@ use crate::db::Db;
 use crate::events::EventSink;
 use crate::intercept::InterceptState;
 use crate::plugin::PluginRuntime;
+use crate::proxy::authority::CaAuthority;
 use crate::proxy::handler::{CaptureHandler, CaptureState};
-use crate::proxy::manager::CaAuthority;
+use crate::traffic::TrafficService;
 
 #[tokio::test]
 async fn plugin_pre_send_modifies_proxied_request() {
@@ -79,6 +80,9 @@ func onRequest(req *Request, scope string, chain *ChainInfo) *RequestMod {
         cert: Arc::clone(&cert),
         intercept: Arc::new(InterceptState::without_events()),
         plugins,
+        traffic: Arc::new(TrafficService::load(
+            temp.path().join("config").join("traffic.json"),
+        )),
         proxy_port,
         ws_sessions: crate::proxy::ws_handler::WsSessionRegistry::new(),
         ws_intercept_wait: crate::proxy::ws_handler::DEFAULT_WS_INTERCEPT_WAIT,

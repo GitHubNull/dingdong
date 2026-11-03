@@ -1,26 +1,23 @@
 use std::net::IpAddr;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
 
-use chrono::{SecondsFormat, Utc};
-use hudsucker::Proxy;
 use serde::Serialize;
-use tokio::net::TcpListener;
 use tokio::sync::{oneshot, Mutex};
 use tokio::task::JoinHandle;
-use tracing::{error, info, warn};
+use tracing::info;
 
 use crate::cert::CertManager;
 use crate::db::Db;
 use crate::events::{self, EventSink};
 use crate::intercept::InterceptState;
 use crate::plugin::PluginRuntime;
+use crate::traffic::TrafficService;
 
-use super::authority::CaAuthority;
 use super::config::{
     self, ListenerConfig, ListenerInput, ProxyConfig, ProxyConfigStore, DEFAULT_HOST,
 };
-use super::handler::{CaptureHandler, CaptureState};
+
+mod lifecycle;
 
 #[derive(Clone)]
 pub struct ProxyManager {
@@ -33,6 +30,7 @@ struct Inner {
     emit: EventSink,
     intercept: Arc<InterceptState>,
     plugins: Arc<PluginRuntime>,
+    traffic: Arc<TrafficService>,
     config: Arc<ProxyConfigStore>,
     runtime: Mutex<Runtime>,
     lifecycle: Mutex<()>,
@@ -74,6 +72,7 @@ impl ProxyManager {
         emit: EventSink,
         intercept: Arc<InterceptState>,
         plugins: Arc<PluginRuntime>,
+        traffic: Arc<TrafficService>,
         config: Arc<ProxyConfigStore>,
     ) -> Self {
         Self {
@@ -83,6 +82,7 @@ impl ProxyManager {
                 emit,
                 intercept,
                 plugins,
+                traffic,
                 config,
                 runtime: Mutex::new(Runtime::default()),
                 lifecycle: Mutex::new(()),
@@ -245,115 +245,6 @@ impl ProxyManager {
             "proxy restarted"
         );
         Ok(status)
-    }
-
-    async fn start_internal(&self, listeners: &[ListenerConfig]) -> Result<(), String> {
-        if listeners.is_empty() {
-            return Err("至少需要一个监听地址".to_string());
-        }
-
-        let mut bound = Vec::with_capacity(listeners.len());
-        for listener_config in listeners {
-            let address = listener_config.socket_addr();
-            let listener = TcpListener::bind(address)
-                .await
-                .map_err(|error| format!("监听 {} 失败: {error}", listener_config.display()))?;
-            let actual_port = listener
-                .local_addr()
-                .map_err(|error| {
-                    format!("读取监听地址 {} 失败: {error}", listener_config.display())
-                })?
-                .port();
-            bound.push((listener_config.clone(), listener, actual_port));
-        }
-
-        let authority = CaAuthority::new(self.inner.cert.ca_pem(), self.inner.cert.key_pem())?;
-        let ws_sessions = super::ws_handler::WsSessionRegistry::new();
-        let provider = hudsucker::rustls::crypto::ring::default_provider();
-        let upstream = super::upstream::connectors(provider)?;
-        let mut prepared = Vec::with_capacity(bound.len());
-        for (listener_config, listener, actual_port) in bound {
-            let capture_state = Arc::new(CaptureState {
-                db: self.inner.db.clone(),
-                emit: Arc::clone(&self.inner.emit),
-                cert: Arc::clone(&self.inner.cert),
-                intercept: Arc::clone(&self.inner.intercept),
-                plugins: Arc::clone(&self.inner.plugins),
-                proxy_port: actual_port,
-                ws_sessions: ws_sessions.clone(),
-                ws_intercept_wait: super::ws_handler::DEFAULT_WS_INTERCEPT_WAIT,
-            });
-            let handler = CaptureHandler::new(Arc::clone(&capture_state));
-            let ws_handler = super::ws_handler::WsCaptureHandler::new(capture_state);
-            let (shutdown_tx, shutdown_rx) = oneshot::channel();
-            let proxy = Proxy::builder()
-                .with_listener(listener)
-                .with_ca(authority.clone())
-                .with_http_connector(upstream.http.clone())
-                .with_http_handler(handler)
-                .with_websocket_handler(ws_handler)
-                .with_websocket_connector(upstream.websocket.clone())
-                .with_graceful_shutdown(async move {
-                    let _ = shutdown_rx.await;
-                })
-                .build()
-                .map_err(|error| format!("failed to build proxy: {error}"))?;
-            prepared.push((listener_config, actual_port, shutdown_tx, proxy));
-        }
-
-        let mut runtimes = Vec::with_capacity(prepared.len());
-        for (listener_config, actual_port, shutdown, proxy) in prepared {
-            let task = tokio::spawn(async move {
-                if let Err(error) = proxy.start().await {
-                    error!(%error, port = actual_port, "proxy listener stopped with error");
-                }
-            });
-            runtimes.push(ListenerRuntime {
-                config: listener_config,
-                actual_port,
-                shutdown,
-                task,
-            });
-        }
-
-        let mut runtime = self.inner.runtime.lock().await;
-        runtime.started_at = Some(Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true));
-        runtime.listeners = runtimes;
-        Ok(())
-    }
-
-    async fn stop_internal(&self) -> bool {
-        let listeners = {
-            let mut runtime = self.inner.runtime.lock().await;
-            runtime.started_at = None;
-            std::mem::take(&mut runtime.listeners)
-        };
-        if listeners.is_empty() {
-            return false;
-        }
-
-        let deadline = Instant::now() + Duration::from_secs(3);
-        let mut tasks = Vec::with_capacity(listeners.len());
-        for listener in listeners {
-            let _ = listener.shutdown.send(());
-            tasks.push(listener.task);
-        }
-        for mut task in tasks {
-            let remaining = deadline.saturating_duration_since(Instant::now());
-            if remaining.is_zero() {
-                task.abort();
-                continue;
-            }
-            match tokio::time::timeout(remaining, &mut task).await {
-                Ok(Err(error)) => warn!(%error, "proxy listener join failed"),
-                Ok(Ok(())) => {}
-                Err(_) => {
-                    warn!("proxy listener did not stop within deadline; aborting task");
-                    task.abort();
-                }
-            }
-        }
-        true
     }
 
     fn emit_status(&self, status: &ProxyRuntimeStatus) {

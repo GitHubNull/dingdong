@@ -65,6 +65,7 @@ import {
   RiArrowLeftRightLine,
   RiFocus3Line,
   RiFileTextLine,
+  RiFileList3Line,
   RiRefreshLine,
   RiSettings3Line,
   RiPuzzleLine,
@@ -101,6 +102,11 @@ const mainMenus = computed<MenuItem[]>(() => [
     name: 'proxy', 
     title: '代理',
     icon: 'RiArrowLeftRightLine'
+  },
+  {
+    name: 'traffic',
+    title: '流量日志',
+    icon: 'RiFileList3Line'
   },
   {
     name: 'repeater',
@@ -141,6 +147,7 @@ const iconComponents = {
   'RiArrowLeftRightLine': RiArrowLeftRightLine,
   'RiFocus3Line': RiFocus3Line,
   'RiFileTextLine': RiFileTextLine,
+  'RiFileList3Line': RiFileList3Line,
   'RiRefreshLine': RiRefreshLine,
   'RiSettings3Line': RiSettings3Line,
   'RiPuzzleLine': RiPuzzleLine,

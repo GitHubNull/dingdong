@@ -13,6 +13,7 @@ mod proxy;
 mod replay;
 mod scope;
 mod state;
+mod traffic;
 mod utils;
 #[cfg(debug_assertions)]
 mod web_debug;
@@ -136,6 +137,12 @@ pub fn run() {
             commands::logs::get_log_recording_status,
             commands::logs::get_logs,
             commands::logs::clear_logs,
+            commands::traffic::get_traffic_config,
+            commands::traffic::save_traffic_config,
+            commands::traffic::set_traffic_recording,
+            commands::traffic::get_traffic_requests,
+            commands::traffic::remove_traffic_entries,
+            commands::traffic::clear_traffic,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Dingdong");

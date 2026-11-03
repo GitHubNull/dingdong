@@ -58,6 +58,11 @@
             <ProxyModule @send-to-repeater="handleSendToRepeater" />
           </template>
 
+          <!-- 流量日志卡片 -->
+          <template #traffic>
+            <TrafficModule @send-to-repeater="handleSendToRepeater" />
+          </template>
+
           <!-- 目标功能卡片 -->
           <template #target>
             <TargetModule />
@@ -100,6 +105,7 @@ import CommonToolbar from '@/components/panels/CommonToolbar.vue'
 import MenuToolbar from '@/components/panels/MenuToolbar.vue'
 import CollapsibleSidebar from './CollapsibleSidebar.vue'
 import ProxyModule from '@/components/modules/ProxyModule.vue'
+import TrafficModule from '@/components/modules/TrafficModule.vue'
 import TargetModule from '@/components/modules/TargetModule.vue'
 import RepeaterModule from '@/components/modules/RepeaterModule.vue'
 import LogModule from '@/components/modules/LogModule.vue'
@@ -148,6 +154,7 @@ const statusCollapsed = ref(false)
 // 菜单卡片配置
 const menuCards = computed(() => [
   { name: 'proxy', title: '代理', icon: 'fas fa-exchange-alt' },
+  { name: 'traffic', title: '流量日志' },
   { name: 'repeater', title: '重放', icon: 'fas fa-redo' },
   { name: 'target', title: '目标' },
   { name: 'log', title: '日志', icon: 'fas fa-file-alt' },

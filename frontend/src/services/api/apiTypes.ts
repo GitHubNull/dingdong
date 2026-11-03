@@ -48,6 +48,8 @@ export interface RequestItem {
   comment?: string
   intercepted?: boolean
   notes?: string
+  source?: string
+  loggerCaptured?: boolean
 }
 
 export interface ModifiedRequest {

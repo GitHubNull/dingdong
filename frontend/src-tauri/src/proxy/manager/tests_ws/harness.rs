@@ -22,6 +22,7 @@ use crate::plugin::PluginRuntime;
 use crate::proxy::handler::{CaptureHandler, CaptureState};
 use crate::proxy::upstream;
 use crate::proxy::ws_handler::{WsCaptureHandler, WsSessionRegistry};
+use crate::traffic::TrafficService;
 
 use crate::proxy::authority::CaAuthority;
 
@@ -62,6 +63,9 @@ pub async fn start_harness(ws_intercept_wait: Duration, intercept_enabled: bool)
         cert: Arc::clone(&cert),
         intercept: Arc::clone(&intercept),
         plugins,
+        traffic: Arc::new(TrafficService::load(
+            temp.path().join("config").join("traffic.json"),
+        )),
         proxy_port,
         ws_sessions: WsSessionRegistry::new(),
         ws_intercept_wait,

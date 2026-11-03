@@ -10,6 +10,7 @@ pub mod log_writer;
 pub mod queries;
 pub mod schema;
 pub mod time;
+mod traffic_store;
 mod writer;
 
 pub use import::StorageLayout;

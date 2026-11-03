@@ -43,6 +43,7 @@
             v-model:display-mode="requestDisplayMode"
             @update-bytes="emit('update-request-bytes', $event)"
             :font-settings="fontSettings"
+            :readonly="readonly"
             :show-send-to-repeater="showSendToRepeater"
             @copy="handleCopyRequest"
             @download="handleDownloadRequest"
@@ -58,6 +59,7 @@
             v-model:display-mode="responseDisplayMode"
             @update-bytes="emit('update-response-bytes', $event)"
             :font-settings="fontSettings"
+            :readonly="readonly"
             @copy="handleCopyResponse"
             @download="handleDownloadResponse"
             @open-font-settings="emit('open-font-settings')"
@@ -85,6 +87,7 @@
             v-model:display-mode="requestDisplayMode"
             @update-bytes="emit('update-request-bytes', $event)"
             :font-settings="fontSettings"
+            :readonly="readonly"
             :show-send-to-repeater="showSendToRepeater"
             @copy="handleCopyRequest"
             @download="handleDownloadRequest"
@@ -118,6 +121,7 @@
             v-model:display-mode="responseDisplayMode"
             @update-bytes="emit('update-response-bytes', $event)"
             :font-settings="fontSettings"
+            :readonly="readonly"
             @copy="handleCopyResponse"
             @download="handleDownloadResponse"
             @open-font-settings="emit('open-font-settings')"
@@ -145,6 +149,7 @@
             v-model:display-mode="requestDisplayMode"
             @update-bytes="emit('update-request-bytes', $event)"
             :font-settings="fontSettings"
+            :readonly="readonly"
             :show-send-to-repeater="showSendToRepeater"
             @copy="handleCopyRequest"
             @download="handleDownloadRequest"
@@ -178,6 +183,7 @@
             v-model:display-mode="responseDisplayMode"
             @update-bytes="emit('update-response-bytes', $event)"
             :font-settings="fontSettings"
+            :readonly="readonly"
             @copy="handleCopyResponse"
             @download="handleDownloadResponse"
             @open-font-settings="emit('open-font-settings')"
@@ -209,6 +215,7 @@ interface Props {
     lineHeight: number
   }
   showSendToRepeater?: boolean
+  readonly?: boolean
 }
 
 interface Emits {
@@ -222,7 +229,8 @@ interface Emits {
 
 const props = withDefaults(defineProps<Props>(), {
   viewMode: 'tabs',
-  showSendToRepeater: false
+  showSendToRepeater: false,
+  readonly: false
 })
 const emit = defineEmits<Emits>()
 

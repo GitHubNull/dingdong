@@ -10,4 +10,5 @@ pub mod requests;
 pub mod scope;
 pub mod sitemap;
 pub mod system;
+pub mod traffic;
 pub mod websocket;

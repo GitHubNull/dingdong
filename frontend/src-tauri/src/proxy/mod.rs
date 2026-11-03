@@ -7,6 +7,7 @@ mod meta;
 pub(crate) mod params;
 mod plugin_bridge;
 mod skip;
+mod traffic_bridge;
 mod upstream;
 pub(crate) mod ws_frame;
 pub(crate) mod ws_handler;

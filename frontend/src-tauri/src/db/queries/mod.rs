@@ -10,7 +10,7 @@ mod websocket;
 
 pub use detail::get_request;
 pub use filter::{get_filter_records, FilterRecord};
-pub use list::list_requests;
+pub use list::{list_requests, list_traffic_requests};
 pub use logs::{last_log_id, query_logs, LogPage, LogQuery};
 pub use replay::list_replay_history;
 pub use sitemap::{list_site_map, list_site_map_requests};

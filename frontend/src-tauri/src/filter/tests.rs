@@ -70,6 +70,8 @@ async fn insert(db: &Db, url: &str, body: &[u8]) -> i64 {
         page_title: None,
         note: None,
         color: None,
+        source: "proxy".to_string(),
+        logger_captured: false,
     })
     .await
     .unwrap()
@@ -87,6 +89,7 @@ async fn respond(db: &Db, request_id: i64, status_code: i64) {
         size: 0,
         duration: 1,
         timestamp: "2026-10-31T12:00:01.000Z".to_string(),
+        promote_logger: false,
     })
     .await
     .unwrap();

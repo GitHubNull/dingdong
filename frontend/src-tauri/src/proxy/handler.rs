@@ -1,3 +1,5 @@
+mod types;
+
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -9,12 +11,11 @@ use hudsucker::hyper::{Method, Request, Response, StatusCode};
 use hudsucker::{Body, HttpContext, HttpHandler, RequestOrResponse};
 use tracing::warn;
 
-use crate::cert::CertManager;
-use crate::db::{Db, RequestInsert, ResponseInsert};
+use crate::db::{RequestInsert, ResponseInsert};
 use crate::dto::{RequestDto, ResponseDto};
-use crate::events::{self, EventSink};
-use crate::intercept::{InterceptAction, InterceptState, ModifiedResponse};
-use crate::plugin::{HookKind, HookScope, PluginRuntime, RequestHook, WireHook};
+use crate::events;
+use crate::intercept::InterceptAction;
+use crate::plugin::{HookKind, HookScope, WireHook};
 use crate::utils::http_decode::header_value;
 
 use super::cert_page;
@@ -25,25 +26,9 @@ use super::meta::{
 use super::params;
 use super::plugin_bridge;
 use super::skip;
-
-pub struct CaptureState {
-    pub db: Db,
-    pub emit: EventSink,
-    pub cert: Arc<CertManager>,
-    pub intercept: Arc<InterceptState>,
-    pub plugins: Arc<PluginRuntime>,
-    pub proxy_port: u16,
-    pub ws_sessions: super::ws_handler::WsSessionRegistry,
-    pub ws_intercept_wait: Duration,
-}
-
-#[derive(Clone)]
-struct Pending {
-    request_id: i64,
-    start: Instant,
-    modified_response: Option<ModifiedResponse>,
-    request_view: RequestHook,
-}
+use super::traffic_bridge;
+pub(crate) use types::CaptureState;
+use types::Pending;
 
 #[derive(Clone)]
 pub struct CaptureHandler {
@@ -194,7 +179,7 @@ impl HttpHandler for CaptureHandler {
         let user_agent = non_empty(header_value(&headers, "user-agent"));
         let referrer = non_empty(header_value(&headers, "referer"));
         let timestamp = now();
-        let data = RequestInsert {
+        let mut data = RequestInsert {
             project_id: 1,
             method: parts.method.as_str().to_string(),
             url: meta.url.clone(),
@@ -220,7 +205,13 @@ impl HttpHandler for CaptureHandler {
             page_title: None,
             note: None,
             color: None,
+            source: "proxy".to_string(),
+            logger_captured: false,
         };
+
+        let (logger_captured, traffic_pending) =
+            traffic_bridge::decide_request(&self.state.traffic, &data);
+        data.logger_captured = logger_captured;
 
         match self.state.db.insert_request(data.clone()).await {
             Ok((request_id, sequence)) => {
@@ -247,6 +238,8 @@ impl HttpHandler for CaptureHandler {
                     start: started,
                     modified_response,
                     request_view: view,
+                    request_dto: dto,
+                    traffic_pending,
                 });
             }
             Err(error) => warn!(%error, "failed to persist proxied request"),
@@ -319,6 +312,13 @@ impl HttpHandler for CaptureHandler {
         let duration = pending.start.elapsed().as_millis() as i64;
         let timestamp = now();
         let request_id = pending.request_id;
+        let promote_logger = traffic_bridge::should_promote(
+            pending.traffic_pending.as_ref(),
+            status_code,
+            content_type.as_deref(),
+            &headers,
+            &collected,
+        );
 
         let data = ResponseInsert {
             request_id,
@@ -330,10 +330,12 @@ impl HttpHandler for CaptureHandler {
             size,
             duration,
             timestamp: timestamp.clone(),
+            promote_logger,
         };
 
         let db = self.state.db.clone();
         let emit = Arc::clone(&self.state.emit);
+        let promoted_dto = pending.request_dto;
         let response_view = plugin_bridge::response_hook(
             parts.status.as_u16(),
             &headers,
@@ -351,6 +353,13 @@ impl HttpHandler for CaptureHandler {
         tokio::spawn(async move {
             match db.insert_response(data).await {
                 Ok(response_id) => {
+                    if promote_logger {
+                        let promoted =
+                            traffic_bridge::promoted_dto(&promoted_dto, status_code, size);
+                        if let Ok(payload) = serde_json::to_value(&promoted) {
+                            emit(events::TRAFFIC_ENTRY_PROMOTED, payload);
+                        }
+                    }
                     let dto = ResponseDto {
                         id: response_id,
                         request_id,

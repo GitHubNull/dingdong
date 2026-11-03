@@ -29,6 +29,8 @@ fn sample_request() -> RequestInsert {
         page_title: None,
         note: None,
         color: None,
+        source: "proxy".to_string(),
+        logger_captured: false,
     }
 }
 
@@ -197,6 +199,7 @@ async fn stores_reads_updates_and_deletes_requests() {
         size: 7,
         duration: 42,
         timestamp: "2026-10-25T12:00:01.000Z".to_string(),
+        promote_logger: false,
     })
     .await
     .unwrap();
@@ -225,4 +228,82 @@ async fn stores_reads_updates_and_deletes_requests() {
     assert_eq!(db.request_count().await.unwrap(), 1);
     db.delete_request(request_id).await.unwrap();
     assert_eq!(db.request_count().await.unwrap(), 0);
+}
+
+fn response_for(request_id: i64, promote_logger: bool) -> ResponseInsert {
+    ResponseInsert {
+        request_id,
+        status_code: 200,
+        status: "200 OK".to_string(),
+        headers: HashMap::new(),
+        body: b"ok".to_vec(),
+        content_type: Some("text/plain".to_string()),
+        size: 2,
+        duration: 5,
+        timestamp: "2026-10-25T12:00:01.000Z".to_string(),
+        promote_logger,
+    }
+}
+
+#[tokio::test]
+async fn traffic_entries_paginate_promote_and_clear() {
+    let temp = tempfile::tempdir().unwrap();
+    let db = Db::new(temp.path().join("data").join("dingdong.db")).unwrap();
+
+    let mut captured = sample_request();
+    captured.url = "https://example.com/captured".to_string();
+    captured.logger_captured = true;
+    let (captured_id, _) = db.insert_request(captured).await.unwrap();
+
+    let mut pending = sample_request();
+    pending.url = "https://example.com/pending".to_string();
+    pending.source = "websocket".to_string();
+    let (pending_id, _) = db.insert_request(pending).await.unwrap();
+    db.insert_response(response_for(pending_id, true))
+        .await
+        .unwrap();
+
+    let mut ignored = sample_request();
+    ignored.url = "https://example.com/ignored".to_string();
+    let (ignored_id, _) = db.insert_request(ignored).await.unwrap();
+    db.insert_response(response_for(ignored_id, false))
+        .await
+        .unwrap();
+
+    let (items, total, has_more) = db.list_traffic_requests(None, 200).await.unwrap();
+    assert_eq!(total, 2);
+    assert_eq!(items.len(), 2);
+    assert_eq!(items[0].id, pending_id);
+    assert!(items[0].logger_captured);
+    assert_eq!(items[0].source, "websocket");
+    assert_eq!(items[0].status_code, 200);
+    assert_eq!(items[1].id, captured_id);
+    assert!(!has_more);
+
+    let (items, total, has_more) = db.list_traffic_requests(None, 1).await.unwrap();
+    assert_eq!(total, 2);
+    assert_eq!(items.len(), 1);
+    assert!(has_more);
+    let (items, _, has_more) = db.list_traffic_requests(Some(pending_id), 1).await.unwrap();
+    assert_eq!(items.len(), 1);
+    assert_eq!(items[0].id, captured_id);
+    assert!(!has_more);
+
+    assert_eq!(
+        db.remove_traffic_entries(vec![captured_id]).await.unwrap(),
+        1
+    );
+    let (items, total, _) = db.list_traffic_requests(None, 200).await.unwrap();
+    assert_eq!(total, 1);
+    assert_eq!(items[0].id, pending_id);
+
+    assert_eq!(db.clear_traffic().await.unwrap(), 1);
+    let (items, total, _) = db.list_traffic_requests(None, 200).await.unwrap();
+    assert!(items.is_empty());
+    assert_eq!(total, 0);
+
+    // 清空只清除日志标记，HTTP 历史仍然完整。
+    assert_eq!(db.request_count().await.unwrap(), 3);
+    let detail = db.get_request(pending_id).await.unwrap().unwrap();
+    assert!(!detail.request.logger_captured);
 }

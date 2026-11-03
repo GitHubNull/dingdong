@@ -227,6 +227,17 @@ describe('listener and remote filter boundaries', () => {
     })).toEqual(['local'])
   })
 
+  it('filters by traffic source and keeps the condition in script mode', () => {
+    const requests = [
+      makeRequest({ id: 'default' }),
+      makeRequest({ id: 'proxy', source: 'proxy' }),
+      makeRequest({ id: 'websocket', source: 'websocket' })
+    ]
+    expect(filterIds(requests, { source: '' })).toEqual(['default', 'proxy', 'websocket'])
+    expect(filterIds(requests, { source: 'proxy' })).toEqual(['default', 'proxy'])
+    expect(filterIds(requests, { source: 'websocket', advancedMode: 'script' })).toEqual(['websocket'])
+  })
+
   it('ignores settings metadata in script mode but preserves quick conditions', () => {
     const requests = [
       makeRequest({ id: 'match', method: 'POST', hasResponse: false }),

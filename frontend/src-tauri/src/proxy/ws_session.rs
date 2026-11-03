@@ -9,9 +9,10 @@ use tracing::warn;
 use crate::db::{RequestInsert, ResponseInsert, WsSessionInsert};
 use crate::dto::{RequestDto, ResponseDto, WsSessionDto};
 use crate::events;
+use crate::traffic::{CaptureDecision, RequestFacts, ResponseFacts, TrafficService};
 
 use super::handler::CaptureState;
-use super::meta::{headers_to_map, now, request_dto, request_meta};
+use super::meta::{headers_to_map, now, request_dto, request_meta, traffic_path};
 
 #[derive(Clone, Default)]
 pub struct WsSessionRegistry {
@@ -277,7 +278,38 @@ pub async fn capture_handshake(
     let timestamp = now();
     let is_tls = meta.scheme.eq_ignore_ascii_case("https");
     let content_type = crate::utils::http_decode::header_value(&headers, "content-type");
+    let content_type = crate::proxy::meta::non_empty(content_type);
     let user_agent = crate::utils::http_decode::header_value(&headers, "user-agent");
+    let extension = crate::proxy::meta::file_extension(&meta.path);
+    let synthetic_headers = HashMap::from([
+        ("connection".to_string(), "upgrade".to_string()),
+        ("upgrade".to_string(), "websocket".to_string()),
+    ]);
+    // 握手在捕获时即已知合成的 101 响应，响应依赖条件一次性判定，不走 Pending。
+    let logger_captured = match state.traffic.evaluate_request(&RequestFacts {
+        source: "websocket",
+        method: "GET",
+        host: &meta.host,
+        path: &traffic_path(&meta.path, meta.query.as_deref()),
+        extension: extension.as_deref(),
+        has_params: meta.query.is_some(),
+        has_body_params: false,
+        content_type: content_type.as_deref(),
+        headers: &headers,
+        body: &[],
+    }) {
+        CaptureDecision::Discard => false,
+        CaptureDecision::IncludeNow => true,
+        CaptureDecision::Pending(snapshot) => TrafficService::evaluate_response(
+            &snapshot,
+            &ResponseFacts {
+                status_code: 101,
+                content_type: None,
+                headers: &synthetic_headers,
+                body: &[],
+            },
+        ),
+    };
     let data = RequestInsert {
         project_id: 1,
         method: "GET".to_string(),
@@ -287,7 +319,7 @@ pub async fn capture_handshake(
         query: meta.query.clone(),
         headers: headers.clone(),
         body: Vec::new(),
-        content_type: crate::proxy::meta::non_empty(content_type),
+        content_type,
         timestamp: timestamp.clone(),
         port: i64::from(meta.port),
         listen_port: Some(i64::from(state.proxy_port)),
@@ -296,7 +328,7 @@ pub async fn capture_handshake(
         has_params: meta.query.is_some(),
         has_body_params: false,
         is_modified: false,
-        file_extension: crate::proxy::meta::file_extension(&meta.path),
+        file_extension: extension,
         user_agent: crate::proxy::meta::non_empty(user_agent),
         referrer: None,
         start_time: Some(timestamp.clone()),
@@ -304,6 +336,8 @@ pub async fn capture_handshake(
         page_title: None,
         note: None,
         color: None,
+        source: "websocket".to_string(),
+        logger_captured,
     };
 
     let mut request_id = None;
@@ -314,15 +348,13 @@ pub async fn capture_handshake(
                 request_id: id,
                 status_code: 101,
                 status: "101 Switching Protocols".to_string(),
-                headers: HashMap::from([
-                    ("connection".to_string(), "upgrade".to_string()),
-                    ("upgrade".to_string(), "websocket".to_string()),
-                ]),
+                headers: synthetic_headers,
                 body: Vec::new(),
                 content_type: None,
                 size: 0,
                 duration: 0,
                 timestamp: timestamp.clone(),
+                promote_logger: false,
             };
             if let Err(error) = state.db.insert_response(response).await {
                 warn!(%error, "failed to persist synthesized websocket handshake response");

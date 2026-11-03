@@ -19,6 +19,7 @@ export function createDefaultFilterConfig(): FilterConfig {
     method: '',
     host: '',
     statusCode: '',
+    source: '',
     contentType: '',
     timeRange: undefined,
     sizeRange: undefined,
@@ -98,6 +99,7 @@ export function projectEffectiveFilterConfig(filters: FilterConfig): FilterConfi
     method: normalized.method,
     host: normalized.host,
     statusCode: normalized.statusCode,
+    source: normalized.source,
     advancedMode: 'script',
     script: normalized.script
   })

@@ -15,9 +15,10 @@ use crate::events::EventSink;
 use crate::intercept::InterceptState;
 use crate::proxy::config::{ListenerConfig, ListenerInput, ProxyConfigStore};
 use crate::proxy::manager::ProxyManager;
+use crate::traffic::TrafficService;
 
-use super::CaAuthority;
 use crate::plugin::PluginRuntime;
+use crate::proxy::authority::CaAuthority;
 use crate::proxy::handler::{CaptureHandler, CaptureState};
 
 fn localhost() -> IpAddr {
@@ -37,7 +38,24 @@ fn test_manager(temp: &TempDir) -> ProxyManager {
     let config = Arc::new(ProxyConfigStore::load(
         temp.path().join("config").join("proxy.json"),
     ));
-    ProxyManager::new(db, cert, emit, intercept, test_plugins(temp), config)
+    let traffic = Arc::new(TrafficService::load(
+        temp.path().join("config").join("traffic.json"),
+    ));
+    ProxyManager::new(
+        db,
+        cert,
+        emit,
+        intercept,
+        test_plugins(temp),
+        traffic,
+        config,
+    )
+}
+
+fn test_traffic(temp: &TempDir) -> Arc<TrafficService> {
+    Arc::new(TrafficService::load(
+        temp.path().join("config").join("traffic.json"),
+    ))
 }
 
 async fn free_port() -> u16 {
@@ -76,12 +94,17 @@ async fn captures_http_request_and_response_into_database() {
 
     let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
     let proxy_port = listener.local_addr().unwrap().port();
+    let traffic = test_traffic(&temp);
+    let mut traffic_config = traffic.config();
+    traffic_config.filter.status_expression = "200-299".to_string();
+    traffic.save_config(traffic_config).unwrap();
     let state = Arc::new(CaptureState {
         db: db.clone(),
         emit,
         cert: Arc::clone(&cert),
         intercept: Arc::new(InterceptState::without_events()),
         plugins: test_plugins(&temp),
+        traffic,
         proxy_port,
         ws_sessions: crate::proxy::ws_handler::WsSessionRegistry::new(),
         ws_intercept_wait: crate::proxy::ws_handler::DEFAULT_WS_INTERCEPT_WAIT,
@@ -133,6 +156,11 @@ async fn captures_http_request_and_response_into_database() {
 
     let detail = captured.expect("captured request with response");
     assert_eq!(detail.request.method, "GET");
+    assert_eq!(detail.request.source, "proxy");
+    assert!(
+        detail.request.logger_captured,
+        "response-dependent filter should promote the entry"
+    );
     assert!(detail.request.url.contains("/e2e?x=1"));
     assert_eq!(detail.request.host, "127.0.0.1");
     assert_eq!(detail.request.path, "/e2e");
@@ -144,9 +172,20 @@ async fn captures_http_request_and_response_into_database() {
     assert_eq!(response.content_type, "text/plain");
     assert_eq!(STANDARD.decode(response.body).unwrap(), b"proxy-e2e");
 
+    for _ in 0..100 {
+        if events
+            .lock()
+            .unwrap()
+            .contains(&"traffic:entryPromoted".to_string())
+        {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
     let names = events.lock().unwrap().clone();
     assert!(names.contains(&"request:captured".to_string()));
     assert!(names.contains(&"response:captured".to_string()));
+    assert!(names.contains(&"traffic:entryPromoted".to_string()));
 
     let _ = shutdown_tx.send(());
     let _ = tokio::time::timeout(Duration::from_secs(3), proxy_task).await;

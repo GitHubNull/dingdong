@@ -81,5 +81,7 @@ export function convertToRequestItem(req: any): RequestItem {
     responseBodyBase64: (decodedResponseBody ?? response?.body) || undefined,
     bodyDecoded: Boolean(decodedRequestBody || decodedResponseBody),
     decodedBy: req?.decodedBy ?? undefined,
+    source: base.source ?? req?.source ?? 'proxy',
+    loggerCaptured: base.logger_captured ?? base.loggerCaptured ?? false,
   }
 }

@@ -36,16 +36,17 @@
 | 路径 | 职责 |
 |---|---|
 | `frontend/src/` | Vue 业务实现 |
-| `frontend/src/components/` | 布局、请求列表、详情、拦截、重放、设置、目标域、日志、插件、WebSocket 帧表与 `ui/` 基础控件 |
+| `frontend/src/components/` | 布局、请求列表、详情、拦截、重放、设置、目标域、日志、插件、流量日志、WebSocket 帧表与 `ui/` 基础控件 |
+| `frontend/src/components/traffic/` | 流量日志工具条、只读列表、捕获过滤器表单与分发目标注册表 |
 | `frontend/src/composables/` | 过滤、选择、长按、远程过滤、报文查看、Toast 等组合式逻辑 |
-| `frontend/src/stores/` | 请求列表、事件批处理、统计与筛选、Scope、日志、插件、WebSocket 会话/帧等状态 |
+| `frontend/src/stores/` | 请求列表、事件批处理、统计与筛选、Scope、日志、插件、流量日志、WebSocket 会话/帧等状态 |
 | `frontend/src/services/api/` | 通信层：Tauri/开发 Web adapter、`ipcApiService`、类型与映射 |
 | `frontend/src/services/api.ts` | 通信层统一导出（barrel） |
 | `frontend/src/utils/` | 报文格式化、表格/报文截图、导出、过滤配置、旧键迁移 |
 | `frontend/src/router/`、`views/` | 单页入口与主视图 |
 | `frontend/src/types/` | 历史遗留类型定义，业务代码不再新增引用 |
 | `frontend/src-tauri/` | Rust 后端、Tauri 配置、capabilities、图标 |
-| `frontend/src-tauri/src/commands/` | Tauri 命令（代理/请求/拦截/重放/证书/系统/文件/过滤/Scope/站点地图/日志/插件/WebSocket） |
+| `frontend/src-tauri/src/commands/` | Tauri 命令（代理/请求/拦截/重放/证书/系统/文件/过滤/Scope/站点地图/日志/插件/流量日志/WebSocket） |
 | `frontend/src-tauri/src/proxy/` | hudsucker MITM、CA authority、捕获 handler、WS 握手/帧捕获与拦截仲裁（`ws_handler.rs`）、跳过规则、上游 TLS |
 | `frontend/src-tauri/src/intercept/` | 内存队列、规则匹配、拦截 DTO |
 | `frontend/src-tauri/src/replay/` | 重放执行与历史 |
@@ -54,6 +55,7 @@
 | `frontend/src-tauri/src/scope/` | 目标域模型、存储、匹配与 DNS 缓存 |
 | `frontend/src-tauri/src/plugin/` | 插件清单/存储、Go 脚手架、长驻宿主、链执行、被动分析 |
 | `frontend/src-tauri/src/logging/` | tracing 捕获 Layer、录制 worker、滚动文件 sink、`log-settings.json` |
+| `frontend/src-tauri/src/traffic/` | 流量日志配置、捕获过滤器、两阶段判定与 `traffic.json` 存储 |
 | `frontend/src-tauri/src/db/` | schema（含 `websocket_sessions`/`websocket_frames`）、单写线程、`queries/`、时间归一化、旧库导入 |
 | `frontend/src-tauri/src/cert/` | CA 加载/生成、信息、Linux/macOS/Windows 安装 |
 | `frontend/src-tauri/src/dto/`、`utils/` | IPC 返回结构与内部工具 |
@@ -124,6 +126,7 @@ cd frontend/src-tauri && cargo test
 | 根 CA | `app_data_dir()/certs/ca.crt`、`ca.key` |
 | 监听配置 | `app_data_dir()/config/proxy.json`（多条 `{host,port}`，桌面端与浏览器调试桥共享） |
 | 目标域 | `app_data_dir()/config/scope.json`（只影响历史过滤、脚本与插件 passive 的 `InScope`） |
+| 流量日志配置 | `app_data_dir()/config/traffic.json`（录制开关 + 捕获过滤器，原子写回） |
 | 脚本库 | `app_data_dir()/config/request-filter-scripts.json` |
 | 脚本编译缓存 | `app_data_dir()/config/filter-script-cache/` |
 | 插件 | `app_data_dir()/config/plugins.json` 与 `config/plugins/<id>/`（含 config.json） |
@@ -159,7 +162,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
               │        └─ 命中拦截规则 ──▶ 内存队列 ──▶ UI Forward / Drop / Modify（30s 超时）
               │
               └─ Tauri events ──▶ tauriAdapter ──▶ stores ──▶ UI
-                         └─▶ debug-only broadcast ──▶ webDebugAdapter（仅 8 个事件）
+                         └─▶ debug-only broadcast ──▶ webDebugAdapter（仅 9 个事件）
 ```
 
 - 抓包 `request:captured` / `response:captured` 事件**不携带 body**；列表查询也不读 body，
@@ -175,7 +178,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 - 事件：`request:captured`、`response:captured`、`proxy:statusChanged`
   （`{running, port, listeners:[{host,port,running}]}`）、`intercept:statusChanged`、
   `intercept:queueUpdated`、`request:updated`、`plugin:statusChanged`、`plugin:output`、
-  `plugin:finding`。
+  `plugin:finding`、`traffic:entryPromoted`。
 - 前端请求事件 50ms 批量合并；响应事件可能早于批次到达，store 会暂存并在入表时合并。
   初始加载 1000 条，内存上限 2000 条，表格分页 50/100/200/500。
 - WebSocket 历史为 Burp 风格跨会话扁平帧表（`list_websocket_frame_feed`，10 列 + 方向/类型/会话/URL
@@ -188,6 +191,13 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   `Db::submit_logs` 走单写线程批量事务写 `app_logs`（每 64 批做容量治理，上限默认 64 万条），
   可同时滚动写文件（`logs/`，按天/按小时/不滚动）。录制状态持久化重启恢复；时长到时自动停止。
   **录制关闭期间的日志丢弃，不补写、不入库、不写文件。**
+- 流量日志（Logger）：`requests.source`（`proxy` / `websocket`）与 `logger_captured` 标记
+  Logger 成员；页面只读、按 keyset 分页（`before_id`）读取已标记条目，可发送到重放器。
+  捕获过滤器在请求阶段判定：仅请求条件的立即标记（IncludeNow）；含状态码/MIME/响应正文等
+  响应条件时挂起（Pending，携带请求时过滤器快照），响应写库成功后提升并发
+  `traffic:entryPromoted`；请求条件不满足直接丢弃。清空/移除只把标记置 0，不删除 HTTP 历史。
+  v1 来源为代理 HTTP 与 WS 握手；捕获过滤器仅设置模式（显示过滤器支持设置 + Go 脚本）；
+  无 Burp 式容量上限与正文截断。
 - 插件：Go 子进程长驻，7 钩子按（priority, name）链式执行；实时钩子 200ms/链 1s，fail-open；
   encode 失败中止 replay/Forward；passive 分批 100 条 / 32 MiB / 15s。前端 passive findings
   只存内存，无列表 UI。
@@ -205,13 +215,16 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 - 测试靶标：`tools/perf-shop` 0.3.0 提供 `/api/ws/{echo,live,support,large,close,stats}`
   与「实时中心」「WS 实验室」页面；`ws-probe` 支持代理 CONNECT/ws/wss/自定义 CA。
   `make ws-e2e` 用真实靶站 + debug 叮咚 + 调试桥跑 42 项断言（不在 `make verify`）。
-- 当前 IPC 契约共 **72 个命令、12 个事件**；浏览器调试桥白名单 **63 个命令**（排除
+- 当前 IPC 契约共 **78 个命令、13 个事件**；浏览器调试桥白名单 **65 个命令**（排除
   `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
-  `get_request_count`、`set_intercept_rules` 及日志写类命令 `save_log_settings`、
-  `set_log_recording`、`clear_logs`——日志桥接为只读）。
-- 调试桥只转发 **8 个事件**：`request:captured`、`response:captured`、`proxy:statusChanged`、
+  `get_request_count`、`set_intercept_rules`、日志写类命令 `save_log_settings`、
+  `set_log_recording`、`clear_logs`，以及流量日志写类命令 `save_traffic_config`、
+  `set_traffic_recording`、`remove_traffic_entries`、`clear_traffic`——日志与流量日志
+  桥接均为只读）。
+- 调试桥只转发 **9 个事件**：`request:captured`、`response:captured`、`proxy:statusChanged`、
   `intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、
-  `websocket:frameCaptured`、`websocket:sessionClosed`；插件/日志事件不会到浏览器。
+  `websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`；
+  插件/日志事件不会到浏览器。
 - 完整命令/事件表见 [`doc/ai/IPC契约.md`](doc/ai/IPC契约.md)。
 
 ## 6. 硬约束
@@ -285,7 +298,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 21 | 认为日志始终入库 | 录制关闭期间日志被丢弃，不补写 |
 | 22 | 移动 `doc/` 后忘记门禁配置 | 同步 `scripts/file-length-limits.json` 与所有文档索引 |
 | 23 | 按 RSA 假设实现证书逻辑 | 新 CA 为 ECDSA P-256；仅复用已有旧 RSA 根 CA |
-| 24 | 认为调试桥会推送全部事件 | 只转发 8 个事件；插件/日志事件不到浏览器 |
+| 24 | 认为调试桥会推送全部事件 | 只转发 9 个事件；插件/日志事件不到浏览器 |
 | 29 | 以为 WS 101 响应会经过 `handle_response` | hudsucker 分流 WS 后 101 不经过响应处理器，握手捕获时合成 101 入库 |
 | 30 | 想拦截 Ping/Pong/Close 控制帧 | 控制帧硬编码直通（保活设计）；只有文本/二进制数据帧进拦截队列 |
 | 31 | 拦截挂起期间停止读流等待裁决 | 等待裁决时须继续读流：Ping 立即转发、数据帧进 backlog，否则自动 pong 不刷出、连接断开 |
@@ -301,6 +314,9 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 37 | 拦截开启时只 Forward c2s，忽略回显 | 服务端 s2c 回显也是数据帧，会再次进入拦截队列；测试/操作需两个方向都处理 |
 | 38 | 用 release 二进制或靶站 CA 跑 `make ws-e2e` | 调试桥仅 debug 构建；经代理时 `ws-probe --ca` 应指叮咚 MITM CA，而不是靶站 CA |
 | 39 | 删除/改名前端模块后 dev 窗口弹 Vite `ENOENT ... .vue` 覆盖层 | Tauri WebKit 持久磁盘缓存（`app_data_dir/WebKitCache`）会复用旧模块图：停 dev、删除该缓存目录与 `frontend/node_modules/.vite`、重启 `make dev` |
+| 40 | 以为清空流量日志会删除 HTTP 历史 | 清空/移除只把 `logger_captured` 置 0；HTTP 历史、站点地图与 Scope 不受影响 |
+| 41 | 把流量日志字段都当 camelCase | `RequestDto` 是 snake_case（`source`/`logger_captured`）；`TrafficConfig`、`TrafficPageDto` 是 camelCase |
+| 42 | 认为捕获过滤器会回评历史或中途改配置立即生效 | 只对保存后的新流量生效；Pending 使用请求时的过滤器快照，清空后仍在途的响应可能重新提升 |
 
 ## 9. 变更工作流
 
@@ -351,12 +367,15 @@ cd frontend && pnpm tauri build --bundles deb   # 涉及打包/后端改动时
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.10.0**（2026-11-03）。Rust 测试 **194** 项（150 `#[test]` + 44 `#[tokio::test]`）；
-  前端 vitest **214** 个有效用例（34 个 spec）；靶站 cargo test **15** 项。
+- 版本 **1.11.0**（2026-11-03）。Rust 测试 **210** 项（165 `#[test]` + 45 `#[tokio::test]`）；
+  前端 vitest **235** 个有效用例（36 个 spec）；靶站 cargo test **15** 项。
 - 已实现：MITM 抓包与多监听、历史/详情四视图、表格工具、高级过滤/Scope/Go 脚本、拦截队列
   （含 WS 帧 Forward/Drop/Modify/30s）、重放/Hex 编辑/响应对比、证书管理、站点地图、
   Go 插件系统（7 钩子/插件页/配置/UI）、日志页与日志设置、WebSocket 抓包与历史面板、
-  旧库/CA 导入、开发浏览器调试桥。
+  流量日志（只读、捕获/显示过滤器、发送到重放）、旧库/CA 导入、开发浏览器调试桥。
+- 流量日志：只读（报文查看器与 Hex 不可编辑，空态仍显示查看器与可用查找栏）；来源为代理
+  HTTP 与 WS 握手；捕获过滤器仅设置模式，显示过滤器支持设置 + Go 脚本；清空/移除只清标记；
+  无 Burp 式 100MB 容量上限与 1MB 正文截断；显示过滤器只作用于已加载条目。
 - WebSocket 验证：12 项无头 E2E（握手/帧/截断/拦截/超时/backlog/扩展剥离/并发）纳入
   `cargo test`；`make ws-e2e` 真实靶站 42 项断言（含 wss、双向 Modify、扩展头和实时推送）。
   `tools/perf-shop` 0.3.0 的 WS 场景仅面向本机、无鉴权，不得公网暴露。
@@ -396,8 +415,8 @@ cd frontend && pnpm tauri build --bundles deb   # 涉及打包/后端改动时
 | `doc/ai/项目概览.md` | 定位、版本、技术栈、仓库地图、模块清单 |
 | `doc/ai/架构与数据流.md` | 运行时架构、抓包/拦截/重放/插件/日志数据流 |
 | `doc/ai/后端模块.md` | 后端逐模块职责、关键文件、不变量 |
-| `doc/ai/前端模块.md` | 六模块、stores、composables、adapter 链、占位组件 |
-| `doc/ai/IPC契约.md` | 71 命令、12 事件、调试桥 62 白名单与 8 转发事件 |
+| `doc/ai/前端模块.md` | 七模块、stores、composables、adapter 链、占位组件 |
+| `doc/ai/IPC契约.md` | 78 命令、13 事件、调试桥 65 白名单与 9 转发事件 |
 | `doc/ai/数据与配置.md` | 9 表/索引、启动维护、数据路径、config 文件、环境变量 |
 | `doc/ai/过滤与目标域.md` | 高级过滤、Scope/DNS、Go 脚本契约与限额 |
 | `doc/ai/插件系统.md` | 插件 manifest、7 钩子、优先级链、协议、限额 |
@@ -421,6 +440,7 @@ cd frontend && pnpm tauri build --bundles deb   # 涉及打包/后端改动时
 | `doc/使用/抓包与历史.md` | 多监听、历史表、详情四视图、导出/截图、站点地图 |
 | `doc/使用/拦截.md` | 规则、队列、Forward/Drop/Modify、30s、规则限制 |
 | `doc/使用/重放.md` | 发送、Hex 编辑、历史、响应对比、限制 |
+| `doc/使用/流量日志.md` | 只读查看、捕获/显示过滤器、发送到重放 |
 | `doc/使用/过滤与目标域.md` | 快速/高级过滤、Go 脚本库、Scope 语义 |
 | `doc/使用/插件.md` | 导入/启停/优先级/配置/页面/输出/安全 |
 | `doc/使用/日志.md` | 录制、搜索/级别/时间、导出/清空、录制门控 |

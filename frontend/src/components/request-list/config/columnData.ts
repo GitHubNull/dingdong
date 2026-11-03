@@ -138,6 +138,20 @@ export const REQUEST_COLUMNS: ColumnDefinition[] = [
     priority: 'important'
   },
   { 
+    key: 'source', 
+    label: '工具', 
+    width: 90, 
+    minWidth: 60, 
+    compactWidth: 70,
+    className: 'source-cell', 
+    sortable: true, 
+    resizable: true, 
+    visibility: 'compact',
+    description: '记录来源工具（proxy 代理 / websocket 握手）',
+    defaultVisible: false,
+    priority: 'secondary'
+  },
+  { 
     key: 'isTLS', 
     label: 'TLS', 
     width: 60, 

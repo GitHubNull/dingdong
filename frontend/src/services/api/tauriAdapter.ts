@@ -11,20 +11,23 @@ import type {
 import type { SiteMapHost, SiteMapRequest } from './sitemapTypes'
 import { tauriApi } from './tauriApi'
 import { filterTauriApi } from './filterTauriApi'
-import { WsAdapterBase } from './wsAdapterBase'
+import { TrafficAdapterBase } from './trafficAdapterBase'
+import { trafficTauriApi } from './trafficTauriApi'
 import { wsTauriApi } from './wsTauriApi'
+import { bindTauriEvent } from './tauriEventBindings'
 import { dispatchAdapterCall } from './adapterDispatch'
 import { logger } from '../../utils/logger'
 /**
  * Tauri 适配器 - 使用 Tauri invoke/event 与 Rust 后端通信
  */
-export class TauriAdapter extends WsAdapterBase implements CommunicationAdapter {
+export class TauriAdapter extends TrafficAdapterBase implements CommunicationAdapter {
   private connected = false
   private eventListeners: Map<string, Function[]> = new Map()
 
   async connect(): Promise<void> {
     this.connected = true
     await tauriApi.initialize()
+    await trafficTauriApi.initialize()
     await wsTauriApi.initialize()
     logger.info('Tauri adapter connected')
   }
@@ -237,44 +240,7 @@ export class TauriAdapter extends WsAdapterBase implements CommunicationAdapter 
     }
     this.eventListeners.get(event)!.push(callback)
 
-    switch (event) {
-      case 'requestCaptured':
-        tauriApi.onRequestCaptured((data: any) => callback(data))
-        break
-      case 'responseCaptured':
-        tauriApi.onResponseCaptured((data: any) => callback(data))
-        break
-      case 'proxyStatus':
-        tauriApi.onProxyStatusChanged((data: any) => callback(data))
-        break
-      case 'interceptStatusChanged':
-        tauriApi.onInterceptStatusChanged((data: any) => callback(data))
-        break
-      case 'interceptQueueUpdated':
-        tauriApi.onInterceptQueueUpdated((data: any) => callback(data))
-        break
-      case 'requestUpdated':
-        tauriApi.onRequestUpdated((data: any) => callback(data))
-        break
-      case 'pluginStatusChanged':
-        tauriApi.onPluginStatusChanged((data: any) => callback(data))
-        break
-      case 'pluginOutput':
-        tauriApi.onPluginOutput((data: any) => callback(data))
-        break
-      case 'pluginFinding':
-        tauriApi.onPluginFinding((data: any) => callback(data))
-        break
-      case 'websocketSessionCaptured':
-        wsTauriApi.onSessionCaptured((data: any) => callback(data))
-        break
-      case 'websocketFrameCaptured':
-        wsTauriApi.onFrameCaptured((data: any) => callback(data))
-        break
-      case 'websocketSessionClosed':
-        wsTauriApi.onSessionClosed((data: any) => callback(data))
-        break
-    }
+    bindTauriEvent(event, (data: any) => callback(data))
   }
 
   off(event: string, callback?: Function): void {

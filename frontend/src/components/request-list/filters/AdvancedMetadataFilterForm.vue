@@ -36,6 +36,9 @@ const statusOptions = [
   ['', '所有状态'], ['200-299', '2xx 成功'], ['300-399', '3xx 重定向'],
   ['400-499', '4xx 客户端错误'], ['500-599', '5xx 服务器错误']
 ].map(([value, label]) => ({ value, label }))
+const sourceOptions = [
+  { value: '', label: '全部工具' }, { value: 'proxy', label: '代理' }, { value: 'websocket', label: 'WebSocket' }
+]
 const responseOptions = [
   { value: 'any', label: '不限' }, { value: 'present', label: '有响应' }, { value: 'missing', label: '无响应' }
 ]
@@ -87,6 +90,8 @@ function toggleValue(key: 'mimeTypes' | 'colors', value: string, checked: boolea
           @update:model-value="update({ search: $event })" />
         <GSelect :model-value="modelValue.method" label="HTTP 方法" :options="methodOptions"
           @update:model-value="update({ method: String($event) })" />
+        <GSelect :model-value="modelValue.source" label="工具" :options="sourceOptions"
+          @update:model-value="update({ source: $event as FilterConfig['source'] })" />
         <GInput :model-value="modelValue.host" label="主机名" placeholder="example.com"
           @update:model-value="update({ host: $event })" />
         <GSelect :model-value="modelValue.statusCode" label="状态码分组" :options="statusOptions"

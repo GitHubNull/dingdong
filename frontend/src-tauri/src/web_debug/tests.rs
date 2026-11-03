@@ -63,6 +63,12 @@ fn command_surface_is_explicit() {
     assert!(commands::is_supported("get_websocket_frame"));
     assert!(commands::is_supported("get_websocket_stats"));
     assert!(commands::is_supported("clear_websocket_history"));
+    assert!(commands::is_supported("get_traffic_config"));
+    assert!(commands::is_supported("get_traffic_requests"));
+    assert!(!commands::is_supported("save_traffic_config"));
+    assert!(!commands::is_supported("set_traffic_recording"));
+    assert!(!commands::is_supported("remove_traffic_entries"));
+    assert!(!commands::is_supported("clear_traffic"));
     assert!(!commands::is_supported("save_file_dialog"));
     assert!(!commands::is_supported("arbitrary_rust_call"));
 }
