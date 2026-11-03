@@ -2,7 +2,9 @@ use rusqlite::{params, Connection, Row};
 
 use crate::dto::RequestDto;
 
-use super::common::{get_bool, get_i64, get_opt_string, get_string, headers_from_json};
+use super::common::{
+    get_bool, get_i64, get_opt_string, get_string, headers_from_json, REPLAY_EXCLUSION,
+};
 
 const LIST_SELECT: &str = r#"
 SELECT
@@ -57,7 +59,7 @@ pub fn list_requests(
 ) -> Result<Vec<RequestDto>, String> {
     let limit = if limit <= 0 { 100 } else { limit.min(5000) };
     let offset = offset.max(0);
-    let sql = format!("{LIST_SELECT} WHERE r.project_id = 1 {LIST_ORDER}");
+    let sql = format!("{LIST_SELECT} WHERE r.project_id = 1 AND r.{REPLAY_EXCLUSION} {LIST_ORDER}");
     let mut statement = connection
         .prepare(&sql)
         .map_err(|error| error.to_string())?;

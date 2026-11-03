@@ -74,7 +74,7 @@ fn paused_recording_discards_requests() {
 fn filters_source_method_host_and_path() {
     let (_temp, service) = service_in_temp();
     let mut config = TrafficConfig::default();
-    config.filter.source = "websocket".to_string();
+    config.filter.source = "replay".to_string();
     config.filter.methods = vec!["POST".to_string()];
     config.filter.host_include = "example".to_string();
     config.filter.path_include = "^/api/".to_string();
@@ -83,7 +83,7 @@ fn filters_source_method_host_and_path() {
     let headers = HashMap::new();
     let mut request = facts(&headers, b"");
     assert_eq!(service.evaluate_request(&request), CaptureDecision::Discard);
-    request.source = "websocket";
+    request.source = "replay";
     assert_eq!(service.evaluate_request(&request), CaptureDecision::Discard);
     request.method = "POST";
     assert_eq!(
@@ -95,6 +95,49 @@ fn filters_source_method_host_and_path() {
     request.host = "example.com";
     request.path = "/static/app.js";
     assert_eq!(service.evaluate_request(&request), CaptureDecision::Discard);
+}
+
+#[test]
+fn filters_plugin_source_by_prefix_and_name() {
+    let (_temp, service) = service_in_temp();
+    let mut config = TrafficConfig::default();
+    config.filter.source = "plugin".to_string();
+    service.save_config(config).unwrap();
+
+    let headers = HashMap::new();
+    let mut request = facts(&headers, b"");
+    request.source = "plugin:scanner";
+    assert_eq!(
+        service.evaluate_request(&request),
+        CaptureDecision::IncludeNow
+    );
+    request.source = "proxy";
+    assert_eq!(service.evaluate_request(&request), CaptureDecision::Discard);
+
+    let mut config = service.config();
+    config.filter.plugin_name = "Scanner".to_string();
+    service.save_config(config).unwrap();
+    request.source = "plugin:scanner";
+    assert_eq!(
+        service.evaluate_request(&request),
+        CaptureDecision::IncludeNow
+    );
+    request.source = "plugin:other";
+    assert_eq!(service.evaluate_request(&request), CaptureDecision::Discard);
+}
+
+#[test]
+fn normalizes_legacy_websocket_source() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("traffic.json");
+    std::fs::write(
+        &path,
+        r#"{"version":1,"recording":true,"filter":{"source":"websocket"}}"#,
+    )
+    .unwrap();
+    let service = TrafficService::load(path);
+    assert_eq!(service.config().filter.source, "proxy");
+    assert!(service.store.load_warning().is_none());
 }
 
 #[test]
@@ -287,8 +330,14 @@ fn rejects_invalid_config() {
     let (_temp, service) = service_in_temp();
 
     let mut config = TrafficConfig::default();
-    config.filter.source = "replay".to_string();
+    config.filter.source = "scanner".to_string();
     assert!(service.save_config(config).is_err());
+
+    for source in ["proxy", "replay", "plugin"] {
+        let mut config = TrafficConfig::default();
+        config.filter.source = source.to_string();
+        assert!(service.save_config(config).is_ok());
+    }
 
     let mut config = TrafficConfig::default();
     config.filter.path_include = "(".to_string();

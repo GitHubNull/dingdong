@@ -172,7 +172,7 @@ const {
   updateVisibleColumns,
   handleColumnReorder
 } = useRequestListColumns({
-  storagePrefix: 'trafficList.',
+  storagePrefix: 'trafficListShot.',
   defaultVisible: { source: true }
 })
 

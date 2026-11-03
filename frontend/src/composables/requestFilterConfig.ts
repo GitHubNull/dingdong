@@ -2,6 +2,7 @@ import type {
   AdvancedSearchConfig,
   AdvancedSearchFields,
   FilterConfig,
+  RequestSourceFilter,
   ScriptFilterConfig
 } from './requestFilterTypes'
 
@@ -20,6 +21,7 @@ export function createDefaultFilterConfig(): FilterConfig {
     host: '',
     statusCode: '',
     source: '',
+    pluginName: '',
     contentType: '',
     timeRange: undefined,
     sizeRange: undefined,
@@ -60,9 +62,12 @@ export function createDefaultFilterConfig(): FilterConfig {
 export function normalizeFilterConfig(config: FilterConfigInput = {}): FilterConfig {
   const defaults = createDefaultFilterConfig()
   const { advancedSearch, script, ...rest } = config
+  const legacySource = rest.source === ('websocket' as RequestSourceFilter) ? '' : rest.source
   return {
     ...defaults,
     ...rest,
+    source: legacySource ?? defaults.source,
+    pluginName: typeof rest.pluginName === 'string' ? rest.pluginName.trim() : defaults.pluginName,
     advancedMode: config.advancedMode ?? (script?.enabled ? 'script' : 'settings'),
     timeRange: config.timeRange ? { ...config.timeRange } : undefined,
     sizeRange: config.sizeRange ? { ...config.sizeRange } : undefined,
@@ -100,6 +105,7 @@ export function projectEffectiveFilterConfig(filters: FilterConfig): FilterConfi
     host: normalized.host,
     statusCode: normalized.statusCode,
     source: normalized.source,
+    pluginName: normalized.pluginName,
     advancedMode: 'script',
     script: normalized.script
   })

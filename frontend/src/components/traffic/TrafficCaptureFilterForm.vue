@@ -14,6 +14,15 @@
           @update:model-value="update({ source: String($event) as CaptureFilter['source'] })"
         />
       </label>
+      <label v-if="filter.source === 'plugin'" class="field">
+        <span>插件名称</span>
+        <GInput
+          :model-value="filter.pluginName"
+          size="sm"
+          placeholder="留空匹配全部插件流量"
+          @update:model-value="update({ pluginName: $event })"
+        />
+      </label>
       <label class="field">
         <span>状态码表达式</span>
         <GInput
@@ -148,8 +157,9 @@ const emit = defineEmits<{ 'update:filter': [filter: CaptureFilter] }>()
 const methods = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS']
 const sourceOptions = [
   { label: '全部来源', value: '' },
-  { label: '仅代理', value: 'proxy' },
-  { label: '仅 WebSocket', value: 'websocket' }
+  { label: '仅代理（含 WebSocket 握手）', value: 'proxy' },
+  { label: '仅重放', value: 'replay' },
+  { label: '仅插件', value: 'plugin' }
 ]
 
 const extensionText = computed(() => props.filter.extensions.join(', '))

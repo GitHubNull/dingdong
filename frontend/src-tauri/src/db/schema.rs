@@ -260,6 +260,7 @@ pub fn initialize(conn: &Connection) -> Result<(), String> {
     .map_err(|error| format!("failed to create traffic index: {error}"))?;
     params_backfill::backfill(conn)?;
     backfill(conn)?;
+    merge_legacy_sources(conn)?;
     seed_default_project(conn)?;
     Ok(())
 }
@@ -314,6 +315,25 @@ WHERE response_length IS NULL OR response_length = 0;
 "#,
     )
     .map_err(|error| format!("failed to backfill requests: {error}"))
+}
+
+fn merge_legacy_sources(conn: &Connection) -> Result<(), String> {
+    let has_legacy: bool = conn
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM requests WHERE source = 'websocket')",
+            [],
+            |row| row.get(0),
+        )
+        .map_err(|error| format!("failed to check legacy sources: {error}"))?;
+    if !has_legacy {
+        return Ok(());
+    }
+    conn.execute(
+        "UPDATE requests SET source = 'proxy' WHERE source = 'websocket'",
+        [],
+    )
+    .map_err(|error| format!("failed to merge legacy sources: {error}"))?;
+    Ok(())
 }
 
 fn seed_default_project(conn: &Connection) -> Result<(), String> {

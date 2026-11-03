@@ -74,7 +74,7 @@ pub fn parse_status_ranges(expression: &str) -> Result<Vec<NumericRange>, String
 }
 
 pub fn request_matches(filter: &CaptureFilter, request: &RequestFacts<'_>) -> bool {
-    source_matches(&filter.source, request.source)
+    source_matches(&filter.source, &filter.plugin_name, request.source)
         && methods_match(&filter.methods, request.method)
         && host_matches(&filter.host_include, &filter.host_exclude, request.host)
         && path_matches(&filter.path_include, &filter.path_exclude, request.path)
@@ -99,8 +99,18 @@ pub fn response_matches(snapshot: &CaptureFilterSnapshot, response: &ResponseFac
         )
 }
 
-fn source_matches(configured: &str, actual: &str) -> bool {
-    configured.is_empty() || configured == actual
+fn source_matches(configured: &str, plugin_name: &str, actual: &str) -> bool {
+    if configured.is_empty() {
+        return true;
+    }
+    if configured == "plugin" {
+        let Some(name) = actual.strip_prefix("plugin:") else {
+            return false;
+        };
+        let wanted = plugin_name.trim();
+        return wanted.is_empty() || wanted.eq_ignore_ascii_case(name);
+    }
+    configured == actual
 }
 
 fn methods_match(configured: &[String], method: &str) -> bool {

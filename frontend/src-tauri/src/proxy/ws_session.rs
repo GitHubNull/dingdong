@@ -286,8 +286,9 @@ pub async fn capture_handshake(
         ("upgrade".to_string(), "websocket".to_string()),
     ]);
     // 握手在捕获时即已知合成的 101 响应，响应依赖条件一次性判定，不走 Pending。
+    // 来源归并到 proxy（代理模块涵盖 HTTP 与 WebSocket 历史），WS 身份由 kind 列承载。
     let logger_captured = match state.traffic.evaluate_request(&RequestFacts {
-        source: "websocket",
+        source: "proxy",
         method: "GET",
         host: &meta.host,
         path: &traffic_path(&meta.path, meta.query.as_deref()),
@@ -336,7 +337,7 @@ pub async fn capture_handshake(
         page_title: None,
         note: None,
         color: None,
-        source: "websocket".to_string(),
+        source: "proxy".to_string(),
         logger_captured,
     };
 

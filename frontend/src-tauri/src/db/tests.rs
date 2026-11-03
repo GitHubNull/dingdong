@@ -230,6 +230,55 @@ async fn stores_reads_updates_and_deletes_requests() {
     assert_eq!(db.request_count().await.unwrap(), 0);
 }
 
+#[tokio::test]
+async fn main_list_and_counts_exclude_replay_sources() {
+    let temp = tempfile::tempdir().unwrap();
+    let db = Db::new(temp.path().join("data").join("dingdong.db")).unwrap();
+
+    let mut proxied = sample_request();
+    proxied.url = "https://example.com/proxied".to_string();
+    let (proxied_id, _) = db.insert_request(proxied).await.unwrap();
+
+    let mut replayed = sample_request();
+    replayed.url = "https://example.com/replayed".to_string();
+    replayed.source = "replay".to_string();
+    replayed.logger_captured = true;
+    let (replayed_id, _) = db.insert_request(replayed).await.unwrap();
+
+    let items = db.get_requests(10, 0).await.unwrap();
+    assert_eq!(items.len(), 1);
+    assert_eq!(items[0].id, proxied_id);
+    assert_eq!(db.request_count().await.unwrap(), 1);
+    assert_eq!(db.statistics().await.unwrap().total_requests, 1);
+
+    // 详情仍可按 ID 查询（流量日志详情依赖它）
+    let detail = db.get_request(replayed_id).await.unwrap().unwrap();
+    assert_eq!(detail.request.source, "replay");
+    // 流量日志列表仍包含重放条目
+    let (traffic, total, _) = db.list_traffic_requests(None, 10).await.unwrap();
+    assert_eq!(total, 1);
+    assert_eq!(traffic[0].id, replayed_id);
+}
+
+#[tokio::test]
+async fn startup_merges_legacy_websocket_sources() {
+    let temp = tempfile::tempdir().unwrap();
+    let db = Db::new(temp.path().join("data").join("dingdong.db")).unwrap();
+    let mut legacy = sample_request();
+    legacy.url = "https://example.com/ws-handshake".to_string();
+    legacy.source = "websocket".to_string();
+    let (legacy_id, _) = db.insert_request(legacy).await.unwrap();
+
+    // 再次 initialize 模拟重启维护（merge_legacy_sources 在启动时执行）
+    let connection =
+        rusqlite::Connection::open(temp.path().join("data").join("dingdong.db")).unwrap();
+    crate::db::schema::initialize(&connection).unwrap();
+    drop(connection);
+
+    let detail = db.get_request(legacy_id).await.unwrap().unwrap();
+    assert_eq!(detail.request.source, "proxy");
+}
+
 fn response_for(request_id: i64, promote_logger: bool) -> ResponseInsert {
     ResponseInsert {
         request_id,
@@ -257,7 +306,7 @@ async fn traffic_entries_paginate_promote_and_clear() {
 
     let mut pending = sample_request();
     pending.url = "https://example.com/pending".to_string();
-    pending.source = "websocket".to_string();
+    pending.source = "replay".to_string();
     let (pending_id, _) = db.insert_request(pending).await.unwrap();
     db.insert_response(response_for(pending_id, true))
         .await
@@ -275,7 +324,7 @@ async fn traffic_entries_paginate_promote_and_clear() {
     assert_eq!(items.len(), 2);
     assert_eq!(items[0].id, pending_id);
     assert!(items[0].logger_captured);
-    assert_eq!(items[0].source, "websocket");
+    assert_eq!(items[0].source, "replay");
     assert_eq!(items[0].status_code, 200);
     assert_eq!(items[1].id, captured_id);
     assert!(!has_more);
@@ -302,8 +351,8 @@ async fn traffic_entries_paginate_promote_and_clear() {
     assert!(items.is_empty());
     assert_eq!(total, 0);
 
-    // 清空只清除日志标记，HTTP 历史仍然完整。
-    assert_eq!(db.request_count().await.unwrap(), 3);
+    // 清空只清除日志标记，数据仍然完整；主列表计数排除 replay 来源（2 = 代理 + 忽略条目）。
+    assert_eq!(db.request_count().await.unwrap(), 2);
     let detail = db.get_request(pending_id).await.unwrap().unwrap();
     assert!(!detail.request.logger_captured);
 }

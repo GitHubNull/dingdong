@@ -56,7 +56,12 @@ impl AppState {
             Arc::clone(&traffic),
             Arc::new(ProxyConfigStore::load(layout.config_dir.join("proxy.json"))),
         );
-        let replay = Arc::new(ReplayService::new(db.clone(), Arc::clone(&plugins)));
+        let replay = Arc::new(ReplayService::new(
+            db.clone(),
+            Arc::clone(&plugins),
+            Arc::clone(&traffic),
+            events::app_event_sink(app.clone()),
+        ));
         let scope = Arc::new(ScopeStore::load(layout.config_dir.join("scope.json")));
         let scope_evaluator = Arc::new(ScopeEvaluator::new());
         let go_runner = Arc::new(GoScriptRunner::new(

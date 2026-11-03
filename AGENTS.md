@@ -191,13 +191,18 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   `Db::submit_logs` 走单写线程批量事务写 `app_logs`（每 64 批做容量治理，上限默认 64 万条），
   可同时滚动写文件（`logs/`，按天/按小时/不滚动）。录制状态持久化重启恢复；时长到时自动停止。
   **录制关闭期间的日志丢弃，不补写、不入库、不写文件。**
-- 流量日志（Logger）：`requests.source`（`proxy` / `websocket`）与 `logger_captured` 标记
-  Logger 成员；页面只读、按 keyset 分页（`before_id`）读取已标记条目，可发送到重放器。
-  捕获过滤器在请求阶段判定：仅请求条件的立即标记（IncludeNow）；含状态码/MIME/响应正文等
-  响应条件时挂起（Pending，携带请求时过滤器快照），响应写库成功后提升并发
-  `traffic:entryPromoted`；请求条件不满足直接丢弃。清空/移除只把标记置 0，不删除 HTTP 历史。
-  v1 来源为代理 HTTP 与 WS 握手；捕获过滤器仅设置模式（显示过滤器支持设置 + Go 脚本）；
-  无 Burp 式容量上限与正文截断。
+- 流量日志（Logger）：`requests.source` 与 `logger_captured` 标记 Logger 成员；页面只读、
+  按 keyset 分页（`before_id`）读取已标记条目，可发送到重放器。来源三值：`proxy`
+  （代理 HTTP 与 WS 握手，WS 身份由 kind 列承载，旧 `websocket` 值启动时一次性回填）、
+  `replay`（重放结果经 `replay/logger.rs` 写入，只进流量日志——主列表/站点地图/统计查询
+  排除且不发 captured 事件，Pending 提升仍发 `traffic:entryPromoted`）、
+  `plugin:<名称>`（插件请求经代理时携带 `X-Dingdong-Plugin` 头，代理在拦截/判定/入库前
+  剥头并归因，大小写不敏感，名称 trim/去控制字符/截 64）。捕获过滤器在请求阶段判定：
+  仅请求条件的立即标记（IncludeNow）；含状态码/MIME/响应正文等响应条件时挂起（Pending，
+  携带请求时过滤器快照），响应写库成功后提升并发 `traffic:entryPromoted`；请求条件不满足
+  直接丢弃。来源条件支持 代理/重放/插件 三选项 + 插件名称精确匹配（忽略大小写）。
+  清空/移除只把标记置 0，不删除 HTTP 历史。捕获过滤器仅设置模式（显示过滤器支持
+  设置 + Go 脚本）；无 Burp 式容量上限与正文截断。
 - 插件：Go 子进程长驻，7 钩子按（priority, name）链式执行；实时钩子 200ms/链 1s，fail-open；
   encode 失败中止 replay/Forward；passive 分批 100 条 / 32 MiB / 15s。前端 passive findings
   只存内存，无列表 UI。
@@ -317,6 +322,9 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 40 | 以为清空流量日志会删除 HTTP 历史 | 清空/移除只把 `logger_captured` 置 0；HTTP 历史、站点地图与 Scope 不受影响 |
 | 41 | 把流量日志字段都当 camelCase | `RequestDto` 是 snake_case（`source`/`logger_captured`）；`TrafficConfig`、`TrafficPageDto` 是 camelCase |
 | 42 | 认为捕获过滤器会回评历史或中途改配置立即生效 | 只对保存后的新流量生效；Pending 使用请求时的过滤器快照，清空后仍在途的响应可能重新提升 |
+| 43 | 以为 `requests.source` 还区分 `websocket` | 已归并：`proxy` 涵盖 HTTP 与 WS 握手（WS 身份看 kind 列），旧数据启动时回填；过滤器只提供 代理/重放/插件 三选项 |
+| 44 | 在拦截/判定/入库之后再处理 `X-Dingdong-Plugin` 头 | 必须在 `handle_request` 入口（headers_to_map 后立即）剥头并归因，否则历史/上游会带上该头、重放历史时会被错误归因 |
+| 45 | 以为重放流量会出现在主 HTTP 历史 | `source='replay'` 被主列表/站点地图/统计查询排除、不发 captured 事件，只经 `logger_captured` 进流量日志；详情 `get_request` 仍可按 ID 查 |
 
 ## 9. 变更工作流
 
@@ -367,15 +375,17 @@ cd frontend && pnpm tauri build --bundles deb   # 涉及打包/后端改动时
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.11.0**（2026-11-03）。Rust 测试 **210** 项（165 `#[test]` + 45 `#[tokio::test]`）；
-  前端 vitest **235** 个有效用例（36 个 spec）；靶站 cargo test **15** 项。
+- 版本 **1.12.0**（2026-11-03）。Rust 测试 **222** 项（172 `#[test]` + 50 `#[tokio::test]`）；
+  前端 vitest **240** 个有效用例（37 个 spec）；靶站 cargo test **15** 项。
 - 已实现：MITM 抓包与多监听、历史/详情四视图、表格工具、高级过滤/Scope/Go 脚本、拦截队列
   （含 WS 帧 Forward/Drop/Modify/30s）、重放/Hex 编辑/响应对比、证书管理、站点地图、
   Go 插件系统（7 钩子/插件页/配置/UI）、日志页与日志设置、WebSocket 抓包与历史面板、
-  流量日志（只读、捕获/显示过滤器、发送到重放）、旧库/CA 导入、开发浏览器调试桥。
-- 流量日志：只读（报文查看器与 Hex 不可编辑，空态仍显示查看器与可用查找栏）；来源为代理
-  HTTP 与 WS 握手；捕获过滤器仅设置模式，显示过滤器支持设置 + Go 脚本；清空/移除只清标记；
-  无 Burp 式 100MB 容量上限与 1MB 正文截断；显示过滤器只作用于已加载条目。
+  流量日志（只读、捕获/显示过滤器、来源三值、发送到重放）、旧库/CA 导入、开发浏览器调试桥。
+- 流量日志：只读（报文查看器与 Hex 不可编辑，空态仍显示查看器与可用查找栏）；来源为
+  代理（HTTP + WS 握手）/ 重放（只进流量日志，主列表/站点地图/统计排除）/ 插件
+  （`X-Dingdong-Plugin` 头归因）；捕获过滤器的来源条件支持插件名精确匹配，仅设置模式，
+  显示过滤器支持设置 + Go 脚本；清空/移除只清标记；无 Burp 式 100MB 容量上限与 1MB
+  正文截断；显示过滤器只作用于已加载条目。
 - WebSocket 验证：12 项无头 E2E（握手/帧/截断/拦截/超时/backlog/扩展剥离/并发）纳入
   `cargo test`；`make ws-e2e` 真实靶站 42 项断言（含 wss、双向 Modify、扩展头和实时推送）。
   `tools/perf-shop` 0.3.0 的 WS 场景仅面向本机、无鉴权，不得公网暴露。

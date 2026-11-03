@@ -155,7 +155,15 @@ export function filterRequests(requests: RequestItem[], filters: FilterConfig): 
   }
 
   if (filters.source) {
-    result = result.filter(request => (request.source || 'proxy') === filters.source)
+    const pluginName = filters.pluginName.trim().toLowerCase()
+    result = result.filter(request => {
+      const source = request.source || 'proxy'
+      if (filters.source === 'plugin') {
+        if (!source.toLowerCase().startsWith('plugin:')) return false
+        return !pluginName || source.slice('plugin:'.length).toLowerCase() === pluginName
+      }
+      return source === filters.source
+    })
   }
 
   if (filters.host.trim()) {

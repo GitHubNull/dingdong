@@ -4,6 +4,9 @@ use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
 use rusqlite::Row;
 
+/// 重放流量只进流量日志，主列表/统计/站点地图查询统一排除。
+pub const REPLAY_EXCLUSION: &str = "source != 'replay'";
+
 pub fn headers_from_json(value: Option<String>) -> HashMap<String, String> {
     value
         .and_then(|text| serde_json::from_str(&text).ok())

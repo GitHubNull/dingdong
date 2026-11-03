@@ -11,6 +11,17 @@ fn test_plugins(root: &std::path::Path) -> Arc<crate::plugin::PluginRuntime> {
     Arc::new(crate::plugin::PluginRuntime::new(&root.join("config"), sink).unwrap())
 }
 
+fn test_service(root: &std::path::Path, db: Db) -> ReplayService {
+    ReplayService::new(
+        db,
+        test_plugins(root),
+        Arc::new(crate::traffic::TrafficService::load(
+            root.join("traffic.json"),
+        )),
+        Arc::new(|_: &'static str, _: serde_json::Value| {}),
+    )
+}
+
 #[test]
 fn decodes_base64_replay_body() {
     assert_eq!(
@@ -73,7 +84,7 @@ async fn replays_and_persists_history() {
     .await
     .unwrap();
 
-    let service = ReplayService::new(db.clone(), test_plugins(temp.path()));
+    let service = test_service(temp.path(), db.clone());
     let result = service
         .replay(json!({
             "method": "GET",

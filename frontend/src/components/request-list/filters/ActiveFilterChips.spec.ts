@@ -43,6 +43,15 @@ describe('ActiveFilterChips summaries', () => {
     expect(getActiveFilterChips(filters).map(chip => chip.key)).toEqual(['search', 'script'])
   })
 
+  it('summarizes source with friendly labels and plugin name', () => {
+    expect(getActiveFilterChips(normalizeFilterConfig({ source: 'replay' }))[0]?.label).toBe('来源：重放')
+    expect(getActiveFilterChips(normalizeFilterConfig({ source: 'proxy' }))[0]?.label).toBe('来源：代理')
+    const plugin = normalizeFilterConfig({ source: 'plugin', pluginName: 'scanner' })
+    expect(getActiveFilterChips(plugin)[0]?.label).toBe('来源：插件（scanner）')
+    const anyPlugin = normalizeFilterConfig({ source: 'plugin' })
+    expect(getActiveFilterChips(anyPlugin)[0]?.label).toBe('来源：插件')
+  })
+
   it('clears each summarized condition without mutating the active configuration', () => {
     const filters = normalizeFilterConfig({
       search: 'api', mimeTypes: ['xml'], customMime: 'json', mimeSource: 'request',

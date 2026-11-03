@@ -3,26 +3,39 @@ use std::time::{Duration, Instant};
 
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
-use chrono::{SecondsFormat, Utc};
 use reqwest::header::{HeaderName, HeaderValue, USER_AGENT};
 use reqwest::{Client, Method, Url};
 use serde_json::{json, Value};
 
 use crate::db::{Db, ReplayRecordInsert};
 use crate::dto::ReplayRecordDto;
+use crate::events::EventSink;
 use crate::plugin::{HookKind, HookScope, PluginRuntime, WireHook};
 use crate::proxy::{request_hook, response_hook};
+use crate::traffic::TrafficService;
 use crate::utils::http_decode::{decode_body, header_value};
 use std::sync::Arc;
+
+mod logger;
+mod parse;
+
+use parse::{now, parse_headers, replay_body_bytes, response_headers_to_map};
 
 pub struct ReplayService {
     db: Db,
     client: Client,
     plugins: Arc<PluginRuntime>,
+    traffic: Arc<TrafficService>,
+    emit: EventSink,
 }
 
 impl ReplayService {
-    pub fn new(db: Db, plugins: Arc<PluginRuntime>) -> Self {
+    pub fn new(
+        db: Db,
+        plugins: Arc<PluginRuntime>,
+        traffic: Arc<TrafficService>,
+        emit: EventSink,
+    ) -> Self {
         let client = Client::builder()
             .timeout(Duration::from_secs(30))
             .build()
@@ -31,6 +44,8 @@ impl ReplayService {
             db,
             client,
             plugins,
+            traffic,
+            emit,
         }
     }
 
@@ -212,6 +227,29 @@ impl ReplayService {
                 let response_body_raw = STANDARD.encode(&raw_body);
                 let response_size = raw_body.len() as i64;
 
+                logger::record_traffic(
+                    &self.db,
+                    &self.traffic,
+                    &self.emit,
+                    &logger::facts(
+                        method_text,
+                        url_text,
+                        &host,
+                        &path,
+                        &query,
+                        &headers,
+                        &body_bytes,
+                        &url,
+                    ),
+                    Some(logger::outcome(
+                        duration,
+                        status_code,
+                        &status_text,
+                        &response_headers,
+                        &raw_body,
+                    )),
+                )
+                .await;
                 let record = ReplayRecordInsert {
                     project_id: 1,
                     original_request_id,
@@ -277,6 +315,23 @@ impl ReplayService {
                 }))
             }
             Err(error) => {
+                logger::record_traffic(
+                    &self.db,
+                    &self.traffic,
+                    &self.emit,
+                    &logger::facts(
+                        method_text,
+                        url_text,
+                        &host,
+                        &path,
+                        &query,
+                        &headers,
+                        &body_bytes,
+                        &url,
+                    ),
+                    None,
+                )
+                .await;
                 let _ = self
                     .db
                     .insert_replay(ReplayRecordInsert {
@@ -310,53 +365,6 @@ impl ReplayService {
     pub async fn history(&self, limit: i64, offset: i64) -> Result<Vec<ReplayRecordDto>, String> {
         self.db.get_replay_history(limit, offset).await
     }
-}
-
-fn replay_body_bytes(request_data: &Value) -> Result<Vec<u8>, String> {
-    match request_data.get("body_base64").and_then(Value::as_str) {
-        Some(encoded) => STANDARD
-            .decode(encoded)
-            .map_err(|error| format!("invalid replay body_base64: {error}")),
-        None => Ok(request_data
-            .get("body")
-            .and_then(Value::as_str)
-            .unwrap_or_default()
-            .as_bytes()
-            .to_vec()),
-    }
-}
-
-fn parse_headers(value: Option<&Value>) -> HashMap<String, String> {
-    let Some(value) = value else {
-        return HashMap::new();
-    };
-    if let Ok(map) = serde_json::from_value::<HashMap<String, String>>(value.clone()) {
-        return map;
-    }
-    if let Some(text) = value.as_str() {
-        if let Ok(map) = serde_json::from_str::<HashMap<String, String>>(text) {
-            return map;
-        }
-    }
-    HashMap::new()
-}
-
-fn response_headers_to_map(headers: &reqwest::header::HeaderMap) -> HashMap<String, String> {
-    let mut map = HashMap::new();
-    for (name, value) in headers {
-        let value = value.to_str().unwrap_or_default();
-        map.entry(name.as_str().to_string())
-            .and_modify(|existing: &mut String| {
-                existing.push_str(", ");
-                existing.push_str(value);
-            })
-            .or_insert_with(|| value.to_string());
-    }
-    map
-}
-
-fn now() -> String {
-    Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true)
 }
 
 #[cfg(test)]

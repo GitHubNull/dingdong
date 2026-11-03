@@ -231,11 +231,17 @@ describe('listener and remote filter boundaries', () => {
     const requests = [
       makeRequest({ id: 'default' }),
       makeRequest({ id: 'proxy', source: 'proxy' }),
-      makeRequest({ id: 'websocket', source: 'websocket' })
+      makeRequest({ id: 'replay', source: 'replay' }),
+      makeRequest({ id: 'plugin-a', source: 'plugin:scanner' }),
+      makeRequest({ id: 'plugin-b', source: 'plugin:fuzzer' })
     ]
-    expect(filterIds(requests, { source: '' })).toEqual(['default', 'proxy', 'websocket'])
+    expect(filterIds(requests, { source: '' })).toEqual(['default', 'proxy', 'replay', 'plugin-a', 'plugin-b'])
     expect(filterIds(requests, { source: 'proxy' })).toEqual(['default', 'proxy'])
-    expect(filterIds(requests, { source: 'websocket', advancedMode: 'script' })).toEqual(['websocket'])
+    expect(filterIds(requests, { source: 'replay', advancedMode: 'script' })).toEqual(['replay'])
+    expect(filterIds(requests, { source: 'plugin' })).toEqual(['plugin-a', 'plugin-b'])
+    expect(filterIds(requests, { source: 'plugin', pluginName: 'scanner' })).toEqual(['plugin-a'])
+    expect(filterIds(requests, { source: 'plugin', pluginName: 'SCANNER' })).toEqual(['plugin-a'])
+    expect(filterIds(requests, { source: 'plugin', pluginName: 'missing' })).toEqual([])
   })
 
   it('ignores settings metadata in script mode but preserves quick conditions', () => {

@@ -13,7 +13,7 @@ SELECT
     SUM(CASE WHEN status_code >= 200 AND status_code < 300 THEN 1 ELSE 0 END) AS ok_count,
     SUM(CASE WHEN status_code >= 400 THEN 1 ELSE 0 END) AS error_count
 FROM requests
-WHERE project_id = 1
+WHERE project_id = 1 AND source != 'replay'
 GROUP BY host
 ORDER BY host
 "#;
@@ -25,7 +25,7 @@ SELECT
     SUM(CASE WHEN status_code >= 200 AND status_code < 300 THEN 1 ELSE 0 END) AS ok_count,
     SUM(CASE WHEN status_code >= 400 THEN 1 ELSE 0 END) AS error_count
 FROM requests
-WHERE project_id = 1 AND host = ?
+WHERE project_id = 1 AND host = ? AND source != 'replay'
 GROUP BY path
 ORDER BY path
 "#;
@@ -41,7 +41,7 @@ SELECT
     COALESCE(content_type, ''),
     COALESCE(timestamp, created_at)
 FROM requests
-WHERE project_id = 1 AND host = ? AND (? IS NULL OR path LIKE ? || '%')
+WHERE project_id = 1 AND host = ? AND source != 'replay' AND (? IS NULL OR path LIKE ? || '%')
 ORDER BY COALESCE(timestamp, created_at) DESC, id DESC
 LIMIT ?
 "#;
@@ -179,6 +179,26 @@ mod tests {
         assert_eq!(other.ok_count, 0);
         assert_eq!(other.error_count, 0);
         assert_eq!(other.paths.len(), 1);
+    }
+
+    #[test]
+    fn excludes_replay_sourced_requests() {
+        let connection = test_connection();
+        insert_request(&connection, "example.com", "/api/users", Some(200));
+        connection
+            .execute(
+                "INSERT INTO requests (project_id, method, url, host, path, timestamp, port, is_tls, status_code, source)
+                 VALUES (1, 'GET', 'https://example.com/replay', 'example.com', '/replay', '2026-10-25T12:00:00.000Z', 443, 1, 200, 'replay')",
+                [],
+            )
+            .unwrap();
+
+        let site_map = list_site_map(&connection).unwrap();
+        assert_eq!(site_map.len(), 1);
+        assert_eq!(site_map[0].request_count, 1);
+        let requests = list_site_map_requests(&connection, "example.com", None, 100).unwrap();
+        assert_eq!(requests.len(), 1);
+        assert!(requests.iter().all(|r| r.path != "/replay"));
     }
 
     #[test]

@@ -6,6 +6,7 @@ mod manager;
 mod meta;
 pub(crate) mod params;
 mod plugin_bridge;
+mod plugin_source;
 mod skip;
 mod traffic_bridge;
 mod upstream;
@@ -15,4 +16,6 @@ pub(crate) mod ws_session;
 
 pub use config::{ListenerInput, ProxyConfigStore};
 pub use manager::{ProxyManager, ProxyRuntimeStatus};
+pub(crate) use meta::{file_extension, non_empty, now, request_dto};
 pub(crate) use plugin_bridge::{encode_for_intercept, request_hook, response_hook};
+pub(crate) use traffic_bridge::{decide_request, promoted_dto, should_promote};

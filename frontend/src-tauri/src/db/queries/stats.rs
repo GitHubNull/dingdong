@@ -2,10 +2,20 @@ use rusqlite::Connection;
 
 use crate::dto::Statistics;
 
+use super::common::REPLAY_EXCLUSION;
+
+pub fn request_count(connection: &Connection) -> Result<i64, String> {
+    connection
+        .query_row(
+            &format!("SELECT COUNT(*) FROM requests WHERE {REPLAY_EXCLUSION}"),
+            [],
+            |row| row.get(0),
+        )
+        .map_err(|error| error.to_string())
+}
+
 pub fn statistics(connection: &Connection) -> Result<Statistics, String> {
-    let total_requests: i64 = connection
-        .query_row("SELECT COUNT(*) FROM requests", [], |row| row.get(0))
-        .unwrap_or(0);
+    let total_requests: i64 = request_count(connection).unwrap_or(0);
     let successes: i64 = connection
         .query_row(
             "SELECT COUNT(*) FROM responses WHERE status_code BETWEEN 200 AND 399",

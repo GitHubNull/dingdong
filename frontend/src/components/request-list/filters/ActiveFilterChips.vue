@@ -9,6 +9,7 @@ export interface ActiveFilterChip {
 
 const triStateLabels = { any: '不限', yes: '是', no: '否' }
 const responseLabels = { any: '不限', present: '有响应', missing: '无响应' }
+const sourceLabels: Partial<Record<FilterConfig['source'], string>> = { proxy: '代理', replay: '重放', plugin: '插件' }
 const fieldLabels = {
   url: 'URL', requestHeaders: '请求头', responseHeaders: '响应头',
   requestBody: '请求正文', responseBody: '响应正文', note: '备注'
@@ -16,6 +17,12 @@ const fieldLabels = {
 
 function formatTime(value?: Date): string {
   return value && !Number.isNaN(value.getTime()) ? value.toLocaleString('zh-CN', { hour12: false }) : '不限'
+}
+
+function formatSourceChip(filters: FilterConfig): string {
+  const name = filters.pluginName.trim()
+  const suffix = filters.source === 'plugin' && name ? `（${name}）` : ''
+  return `来源：${sourceLabels[filters.source] ?? filters.source}${suffix}`
 }
 
 export function getActiveFilterChips(filters: FilterConfig): ActiveFilterChip[] {
@@ -26,7 +33,7 @@ export function getActiveFilterChips(filters: FilterConfig): ActiveFilterChip[] 
   }
   add(!!filters.search.trim(), 'search', `快速搜索：${filters.search}`)
   add(!!filters.method, 'method', `方法：${filters.method}`)
-  add(!!filters.source, 'source', `工具：${filters.source === 'websocket' ? 'WebSocket' : '代理'}`)
+  add(!!filters.source, 'source', formatSourceChip(filters))
   add(!!filters.host.trim(), 'host', `主机：${filters.host}`)
   add(!!filters.statusCode, 'statusCode', `状态码分组：${filters.statusCode}`)
   add(!!filters.contentType.trim(), 'contentType', `Content-Type：${filters.contentType}`)

@@ -25,6 +25,7 @@ use super::meta::{
 };
 use super::params;
 use super::plugin_bridge;
+use super::plugin_source;
 use super::skip;
 use super::traffic_bridge;
 pub(crate) use types::CaptureState;
@@ -85,6 +86,10 @@ impl HttpHandler for CaptureHandler {
         };
 
         let mut headers = headers_to_map(&parts.headers);
+        let plugin_source = plugin_source::extract_plugin_source(&mut headers);
+        parts.headers.remove(header::HeaderName::from_static(
+            plugin_source::PLUGIN_SOURCE_HEADER,
+        ));
         let mut meta = request_meta(&parts, &headers);
         let mut is_modified = false;
         let mut modified_response = None;
@@ -205,7 +210,7 @@ impl HttpHandler for CaptureHandler {
             page_title: None,
             note: None,
             color: None,
-            source: "proxy".to_string(),
+            source: plugin_source.unwrap_or_else(|| "proxy".to_string()),
             logger_captured: false,
         };
 

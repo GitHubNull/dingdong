@@ -173,12 +173,7 @@ impl Db {
     }
 
     pub async fn request_count(&self) -> Result<i64, String> {
-        self.read(|connection| {
-            connection
-                .query_row("SELECT COUNT(*) FROM requests", [], |row| row.get(0))
-                .map_err(|error| error.to_string())
-        })
-        .await
+        self.read(queries::request_count).await
     }
 
     pub async fn statistics(&self) -> Result<Statistics, String> {

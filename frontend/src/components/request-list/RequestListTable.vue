@@ -114,6 +114,9 @@
       </span>
     </template>
 
+    <template #cell-source="{ record }">
+      <span v-if="record" class="block truncate text-xs text-gray-600" :title="record?.source">{{ formatSource(record?.source) }}</span>
+    </template>
 
     <template #cell-ipAddress="{ record }">
       <span v-if="record" class="block truncate text-sm font-mono text-gray-700" :title="record?.ipAddress">
@@ -238,6 +241,7 @@ import {
   type WidthMode
 } from './config/columnDefinitions'
 import { formatFileSize } from '../../utils/request-utils'
+import { formatSource } from '../../utils/sourceLabel'
 // 移除了单独的cell组件导入，现在使用GTable的slot系统
 import GButton from '../ui/basic/GButton.vue'
 import GTable from '../ui/display/GTable.vue'

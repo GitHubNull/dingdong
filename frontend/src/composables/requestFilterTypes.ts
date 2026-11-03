@@ -4,7 +4,7 @@ export type ResponseFilter = 'any' | 'present' | 'missing'
 export type TriStateFilter = 'any' | 'yes' | 'no'
 export type MimeSource = 'either' | 'request' | 'response'
 export type AdvancedFilterMode = 'settings' | 'script'
-export type RequestSourceFilter = '' | 'proxy' | 'websocket'
+export type RequestSourceFilter = '' | 'proxy' | 'replay' | 'plugin'
 
 export interface AdvancedSearchFields {
   url: boolean
@@ -39,8 +39,10 @@ export interface FilterConfig {
   host: string
   /** 状态码过滤 */
   statusCode: string
-  /** 来源工具过滤（代理 / WebSocket） */
+  /** 来源过滤（代理 / 重放 / 插件） */
   source: RequestSourceFilter
+  /** 来源为 plugin 时的插件名称精确匹配（留空匹配全部插件流量） */
+  pluginName: string
   /** 时间范围过滤 */
   timeRange?: {
     start?: Date

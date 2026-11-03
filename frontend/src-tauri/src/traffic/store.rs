@@ -84,10 +84,13 @@ fn load_from_disk(path: &Path) -> (TrafficConfig, Option<String>) {
         }
     };
     match serde_json::from_slice::<TrafficConfig>(&bytes) {
-        Ok(config) => match config.validate() {
-            Ok(()) => (config, None),
-            Err(error) => (TrafficConfig::default(), Some(error)),
-        },
+        Ok(config) => {
+            let config = config.normalize_legacy();
+            match config.validate() {
+                Ok(()) => (config, None),
+                Err(error) => (TrafficConfig::default(), Some(error)),
+            }
+        }
         Err(error) => (
             TrafficConfig::default(),
             Some(format!("解析 {} 失败: {error}", path.display())),

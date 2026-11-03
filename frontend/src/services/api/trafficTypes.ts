@@ -1,12 +1,14 @@
 import type { RequestItem } from './apiTypes'
 import { convertToRequestItem } from './requestItemMapper'
 
-export type TrafficSource = '' | 'proxy' | 'websocket'
+export type TrafficSource = '' | 'proxy' | 'replay' | 'plugin'
 
 export const TRAFFIC_CONFIG_VERSION = 1
 
 export interface CaptureFilter {
   source: TrafficSource
+  /** 来源为 plugin 时的插件名称精确匹配（留空匹配全部插件流量） */
+  pluginName: string
   methods: string[]
   hostInclude: string
   hostExclude: string
@@ -36,6 +38,7 @@ export interface TrafficPage {
 export function defaultCaptureFilter(): CaptureFilter {
   return {
     source: '',
+    pluginName: '',
     methods: [],
     hostInclude: '',
     hostExclude: '',
@@ -73,9 +76,11 @@ function stringList(value: unknown): string[] {
 
 export function normalizeCaptureFilter(raw: any): CaptureFilter {
   const fallback = defaultCaptureFilter()
-  const source = raw?.source
+  const source = raw?.source === 'websocket' ? 'proxy' : raw?.source
   return {
-    source: source === 'proxy' || source === 'websocket' ? source : fallback.source,
+    source:
+      source === 'proxy' || source === 'replay' || source === 'plugin' ? source : fallback.source,
+    pluginName: text(raw?.pluginName).trim(),
     methods: stringList(raw?.methods).map((method) => method.toUpperCase()),
     hostInclude: text(raw?.hostInclude),
     hostExclude: text(raw?.hostExclude),

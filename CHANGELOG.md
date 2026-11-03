@@ -5,6 +5,24 @@
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-11-03
+
+### Added
+
+- 流量日志「来源」字段：原「工具」列更名「来源」并友好渲染（代理 / 重放 / 插件:<名称>），
+  `requests.source` 归并为三值——`proxy`（代理 HTTP 与 WebSocket 握手，旧 `websocket` 值
+  启动时自动回填）、`replay`（重放结果写入 requests 表，只进流量日志：主 HTTP 历史、
+  站点地图与统计排除，不发 captured 事件，Pending 提升仍实时推送）、`plugin:<名称>`
+  （插件请求经代理携带 `X-Dingdong-Plugin` 头，代理在拦截/判定/入库前剥头并归因）。
+- 捕获过滤器与显示过滤器的「来源」条件扩展为 代理/重放/插件 三选项，选「插件」时可
+  再填插件名称精确匹配（忽略大小写）；旧配置与旧持久化数据中的 `websocket` 值自动
+  归一为「代理」。
+
+### Changed
+
+- 重放执行结果除原有 `replay_records` 历史外，同步以 `source='replay'` 写入 `requests`
+  表并走捕获过滤器两阶段判定；失败（无响应）的重放也保留请求记录。
+
 ## [1.11.0] - 2026-11-03
 
 ### Added
@@ -437,7 +455,10 @@
 - 移除旧 Go/Wails 后端，Rust/Tauri 为唯一实现。
 - 清理遗留 IPC 与前端无用代码。
 
-[Unreleased]: https://github.com/GitHubNull/dingdong/compare/v1.9.0...HEAD
+[Unreleased]: https://github.com/GitHubNull/dingdong/compare/v1.12.0...HEAD
+[1.12.0]: https://github.com/GitHubNull/dingdong/compare/v1.11.0...v1.12.0
+[1.11.0]: https://github.com/GitHubNull/dingdong/compare/v1.10.0...v1.11.0
+[1.10.0]: https://github.com/GitHubNull/dingdong/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/GitHubNull/dingdong/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/GitHubNull/dingdong/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/GitHubNull/dingdong/compare/v1.6.0...v1.7.0
