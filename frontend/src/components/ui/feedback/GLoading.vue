@@ -57,7 +57,7 @@ const props = withDefaults(defineProps<LoadingProps>(), {
   size: 'medium',
   spinnerType: 'circle',
   background: 'rgba(255, 255, 255, 0.9)',
-  zIndex: 1000
+  zIndex: 4000
 })
 
 const emit = defineEmits<{

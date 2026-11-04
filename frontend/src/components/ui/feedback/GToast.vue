@@ -75,7 +75,7 @@ defineExpose({
 
 <style scoped>
 .toast-container {
-  @apply fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none;
+  @apply fixed top-4 right-4 z-[3000] flex flex-col gap-2 pointer-events-none;
   max-width: 420px;
 }
 

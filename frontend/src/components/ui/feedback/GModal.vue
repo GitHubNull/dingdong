@@ -160,7 +160,7 @@ defineExpose({ handleBodyScroll })
 
 <style scoped>
 .g-modal-overlay {
-  @apply fixed inset-0 z-50 bg-black bg-opacity-50 backdrop-blur-sm;
+  @apply fixed inset-0 z-[2000] bg-black bg-opacity-50 backdrop-blur-sm;
 }
 
 .g-modal-container {

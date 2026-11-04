@@ -176,7 +176,7 @@ const containerStyle = computed(() => {
 
 <style scoped>
 .g-message-container {
-  @apply fixed left-1/2 transform -translate-x-1/2 z-50 pointer-events-none;
+  @apply fixed left-1/2 transform -translate-x-1/2 z-[3000] pointer-events-none;
   top: v-bind('containerStyle.top');
 }
 

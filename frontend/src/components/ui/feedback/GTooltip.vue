@@ -58,7 +58,7 @@ let hideTimer: number | null = null
 const tooltipClasses = computed(() => {
   const baseClasses = [
     'g-tooltip__popup',
-    'fixed z-50 px-2 py-1 text-sm text-white bg-gray-900 rounded shadow-lg max-w-xs'
+    'fixed z-[2500] px-2 py-1 text-sm text-white bg-gray-900 rounded shadow-lg max-w-xs'
   ]
 
   return baseClasses.join(' ')

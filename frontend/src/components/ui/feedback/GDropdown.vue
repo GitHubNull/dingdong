@@ -59,7 +59,7 @@ let closeTimer: number | null = null
 const dropdownClasses = computed(() => {
   const baseClasses = [
     'g-dropdown__menu',
-    'absolute z-50 bg-white border border-gray-200 rounded-lg shadow-lg py-1 min-w-[160px]'
+    'absolute z-[2500] bg-white border border-gray-200 rounded-lg shadow-lg py-1 min-w-[160px]'
   ]
 
   // Placement classes

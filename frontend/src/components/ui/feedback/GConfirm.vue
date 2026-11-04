@@ -218,7 +218,7 @@ defineExpose({
 
 <style scoped>
 .g-confirm {
-  @apply fixed inset-0 z-50 flex items-center justify-center p-4;
+  @apply fixed inset-0 z-[2000] flex items-center justify-center p-4;
 }
 
 .g-confirm__overlay {
