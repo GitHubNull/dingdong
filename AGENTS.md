@@ -378,14 +378,21 @@ cd frontend && pnpm tauri build --bundles deb   # 涉及打包/后端改动时
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.13.0**（2026-11-04）。Rust 测试 **261** 项；前端 vitest **267** 个有效用例（41 个 spec）；靶站 cargo test **15** 项。
+- 版本 **1.14.0**（2026-11-04）。Rust 测试 **261** 项；前端 vitest **367** 个有效用例（47 个 spec）；靶站 cargo test **15** 项。
 - 已实现：MITM 抓包与多监听、历史/详情四视图、表格工具、高级过滤/Scope/Go 脚本、拦截队列
   （含 WS 帧 Forward/Drop/Modify/30s）、重放/Hex 编辑/响应对比、证书管理、站点地图、
   Go 插件系统（7 钩子/插件页/配置/UI）、日志页与日志设置、WebSocket 抓包与历史面板、
   流量日志（只读、捕获/显示过滤器、来源三值、发送到重放）、入侵器（Intruder，全量对标
   Burp：4 攻击类型、§ 位置、7 种 payload + processing + 字符级 URL 编码、Resource pool
   三模式延迟/自动节流/池预设、九段 Settings、重试/baseline/auto-pause/重定向策略/攻击级
-  HTTP Client、Grep 逐规则结果列与列显示配置）、旧库/CA 导入、开发浏览器调试桥。
+  HTTP Client、Grep 逐规则结果列与列显示配置）、编解码器（Decoder，对标 Burp 并增强：
+  Base64/Base64URL、URL 全/组件、HTML 实体、Hex、Unicode 转义、QP、Gzip/Zlib/Deflate、
+  JWT 解析、MD5/SHA-1/256/384/512/CRC32、可视化转换链、智能识别链、历史记录、
+  「发送到编解码器」联动，纯前端零 IPC）、旧库/CA 导入、开发浏览器调试桥。
+- 编解码器：中间态为 文本/字节 二态（`utils/codec/types.ts`），字节按 UTF-8 解释失败
+  时保留字节态走 Hex 视图；算法全部 throw 由 store 逐步捕获显示；输入计算 300ms 防抖；
+  历史仅存内存（上限 50）；「发送到编解码器」按钮在 `HttpMessageSection.vue` 工具栏
+  （流量详情与重放器共用组件），经 `decoderStore.sendToDecoder` 切页。
 - 入侵器：位置是字段内 UTF-8 字节偏移（`method`/`url`/`body`/`header:<Name>`），后端按
   变体从后往前 splice；4 攻击类型（Sniper/Battering ram/Pitchfork/Cluster bomb）由
   `VariantIter` 惰性展开；payload 单集上限 2 万、总攻击上限 20 万（前后端同逻辑校验）；

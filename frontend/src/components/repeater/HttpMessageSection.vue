@@ -34,6 +34,15 @@
         >
           <RiSendPlaneLine size="14" />
         </button>
+        <button
+          class="action-btn"
+          :disabled="!message"
+          @click="sendToDecoder"
+          title="发送到编解码器"
+          aria-label="发送到编解码器"
+        >
+          <RiBracesLine size="14" />
+        </button>
         <GDropdown placement="bottom-end" :disabled="captureDisabled">
           <template #trigger>
             <button
@@ -179,10 +188,11 @@
 import { computed, ref, watch } from 'vue'
 import {
   RiFileCopyLine, RiDownloadLine, RiListOrdered, RiQuillPenLine, RiFileTextLine, RiInboxLine,
-  RiScreenshotLine, RiSendPlaneLine
+  RiScreenshotLine, RiSendPlaneLine, RiBracesLine
 } from '@remixicon/vue'
 import type { RequestItem } from '../../services/api'
 import { getMethodClass, getStatusClass } from '../../utils/request-utils'
+import { decoderStore } from '@/stores/decoder'
 import { useMessageContent } from './composables/useMessageContent'
 import { buildMessageBytes } from './composables/messageBytes'
 import { useMessageScreenshot } from './composables/useMessageScreenshot'
@@ -277,6 +287,11 @@ const displayTabs = computed<Array<{ value: DisplayMode; label: string }>>(() =>
 const copyContent = () => {
   if (!props.message) return
   emit('copy', generateContent())
+}
+
+const sendToDecoder = () => {
+  if (!props.message) return
+  decoderStore.sendToDecoder(generateContent())
 }
 
 const downloadContent = () => {

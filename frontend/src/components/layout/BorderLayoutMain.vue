@@ -83,6 +83,11 @@
             <IntruderModule />
           </template>
 
+          <!-- 编解码器卡片 -->
+          <template #decoder>
+            <DecoderModule />
+          </template>
+
           <!-- 设置功能卡片 -->
           <template #settings>
             <SettingsModule />
@@ -114,6 +119,7 @@ import TrafficModule from '@/components/modules/TrafficModule.vue'
 import TargetModule from '@/components/modules/TargetModule.vue'
 import RepeaterModule from '@/components/modules/RepeaterModule.vue'
 import IntruderModule from '@/components/modules/IntruderModule.vue'
+import DecoderModule from '@/components/modules/DecoderModule.vue'
 import LogModule from '@/components/modules/LogModule.vue'
 import SettingsModule from '@/components/modules/SettingsModule.vue'
 import PluginsModule from '@/components/modules/PluginsModule.vue'
@@ -163,6 +169,7 @@ const menuCards = computed(() => [
   { name: 'traffic', title: '流量日志' },
   { name: 'repeater', title: '重放', icon: 'fas fa-redo' },
   { name: 'intruder', title: '入侵器' },
+  { name: 'decoder', title: '编解码' },
   { name: 'target', title: '目标' },
   { name: 'log', title: '日志', icon: 'fas fa-file-alt' },
   { name: 'plugins', title: '插件' },

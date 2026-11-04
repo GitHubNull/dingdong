@@ -68,6 +68,7 @@ import {
   RiFileList3Line,
   RiRefreshLine,
   RiCrosshairLine,
+  RiBracesLine,
   RiSettings3Line,
   RiPuzzleLine,
   RiQuestionLine,
@@ -120,6 +121,11 @@ const mainMenus = computed<MenuItem[]>(() => [
     icon: 'RiCrosshairLine'
   },
   {
+    name: 'decoder',
+    title: '编解码',
+    icon: 'RiBracesLine'
+  },
+  {
     name: 'target',
     title: '目标',
     icon: 'RiFocus3Line'
@@ -156,6 +162,7 @@ const iconComponents = {
   'RiFileList3Line': RiFileList3Line,
   'RiRefreshLine': RiRefreshLine,
   'RiCrosshairLine': RiCrosshairLine,
+  'RiBracesLine': RiBracesLine,
   'RiSettings3Line': RiSettings3Line,
   'RiPuzzleLine': RiPuzzleLine,
   'RiQuestionLine': RiQuestionLine,

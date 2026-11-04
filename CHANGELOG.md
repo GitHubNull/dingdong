@@ -5,6 +5,28 @@
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-11-04
+
+### Added
+
+- 编解码器（对标 Burp Suite Decoder 并增强）：与「重放」「设置」同级的一级页面
+  （底部菜单「入侵器」之后新增入口），纯前端实现、零 IPC 改动。三栏流水线布局——
+  左输入（Text/Hex 模式切换、文件导入、复制、清空）｜中转换链（每步可视化卡片，
+  可上移/下移/删除，输出含文本/字节徽标与预览，错误步骤红标阻断后续）｜右输出
+  （文本/Hex 视图，Hex 为 hexdump 格式，超 64KB 截断提示，复制/导出）。
+- 编解码算法：Base64 / Base64URL、URL 全编码（Burp 式）/ URL 组件编码、HTML 实体
+  （命名 + 数字）、Hex、Unicode 转义（\uXXXX，兼容 \xXX）、Quoted-Printable、
+  Gzip / Zlib / Deflate（pako）；哈希 MD5 / SHA-1 / SHA-256 / SHA-384 / SHA-512
+  （@noble/hashes 1.x）/ CRC32；JWT 解析（Header/Payload 美化 JSON、Signature、
+  exp 过期红/绿徽标）。
+- 智能识别链：自动检测编码格式（JWT > gzip/zlib 魔数 > QP > URL > Unicode 转义 >
+  HTML 实体 > Base64）并迭代解码至稳定（上限 8 层），识别结果实例化为可见可编辑的
+  转换链——对比 Burp Smart decode 的黑盒单次解码。
+- 转换历史记录（内存，上限 50 条，去重），点击恢复输入与转换链；输入计算 300ms
+  防抖，避免哈希/解压随击键重算。
+- 「发送到编解码器」联动：报文查看器（流量详情/重放器共用组件）工具栏一键把当前
+  报文送入编解码器并自动切换页面。
+
 ## [1.13.0] - 2026-11-04
 
 ### Added
@@ -490,7 +512,9 @@
 - 移除旧 Go/Wails 后端，Rust/Tauri 为唯一实现。
 - 清理遗留 IPC 与前端无用代码。
 
-[Unreleased]: https://github.com/GitHubNull/dingdong/compare/v1.12.0...HEAD
+[Unreleased]: https://github.com/GitHubNull/dingdong/compare/v1.14.0...HEAD
+[1.14.0]: https://github.com/GitHubNull/dingdong/compare/v1.13.0...v1.14.0
+[1.13.0]: https://github.com/GitHubNull/dingdong/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/GitHubNull/dingdong/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/GitHubNull/dingdong/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/GitHubNull/dingdong/compare/v1.9.0...v1.10.0

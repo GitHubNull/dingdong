@@ -1,0 +1,329 @@
+<!--
+  转换链栏：步骤卡片可视化、添加步骤（按类别分组）、智能识别
+-->
+<template>
+  <div class="pipeline-panel">
+    <div class="panel-header">
+      <span class="panel-title">转换链</span>
+      <span v-if="decoderStore.steps.value.length" class="panel-stats">
+        {{ decoderStore.steps.value.length }} 步
+      </span>
+      <div class="panel-actions">
+        <button
+          type="button"
+          class="smart-btn"
+          title="自动识别编码并生成转换链"
+          :disabled="!canRun"
+          @click="onSmart"
+        >
+          <RiFlashlightLine size="14" />
+          <span>智能识别</span>
+        </button>
+        <button
+          type="button"
+          class="icon-btn"
+          title="清空转换链"
+          aria-label="清空转换链"
+          :disabled="decoderStore.steps.value.length === 0"
+          @click="decoderStore.clearSteps()"
+        >
+          <RiCloseLine size="14" />
+        </button>
+      </div>
+    </div>
+
+    <div class="step-list">
+      <div v-if="decoderStore.steps.value.length === 0" class="empty-hint">
+        <RiFlowChart size="24" />
+        <p>点击底部「添加步骤」构建转换链</p>
+        <p class="empty-sub">或直接使用「智能识别」自动检测编码</p>
+      </div>
+
+      <div
+        v-for="(stepId, index) in decoderStore.steps.value"
+        :key="`${index}-${stepId}`"
+        class="step-card"
+      >
+        <div class="step-head">
+          <span class="step-index">{{ index + 1 }}</span>
+          <span class="cat-chip" :class="categoryOf(stepId)">{{ categoryLabelOf(stepId) }}</span>
+          <span class="step-label">{{ labelOf(stepId) }}</span>
+          <div class="step-btns">
+            <button type="button" class="mini-btn" title="上移" aria-label="上移"
+                    :disabled="index === 0" @click="decoderStore.moveStep(index, -1)">
+              <RiArrowUpLine size="12" />
+            </button>
+            <button type="button" class="mini-btn" title="下移" aria-label="下移"
+                    :disabled="index === decoderStore.steps.value.length - 1"
+                    @click="decoderStore.moveStep(index, 1)">
+              <RiArrowDownLine size="12" />
+            </button>
+            <button type="button" class="mini-btn danger" title="删除" aria-label="删除"
+                    @click="decoderStore.removeStep(index)">
+              <RiCloseLine size="12" />
+            </button>
+          </div>
+        </div>
+        <div class="step-result" :class="{ error: isError(index) }">
+          <template v-if="resultOf(index) === null">
+            <span class="result-muted">被前置错误阻断</span>
+          </template>
+          <template v-else-if="!resultOf(index)!.ok">
+            <RiErrorWarningLine size="12" />
+            <span class="result-error">{{ errorOf(index) }}</span>
+          </template>
+          <template v-else>
+            <span class="kind-badge" :class="kindOf(index)">{{ kindLabelOf(index) }}</span>
+            <span class="result-preview">{{ previewOf(index) }}</span>
+          </template>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-footer">
+      <GDropdown placement="top-start">
+        <template #trigger>
+          <button type="button" class="add-btn" :disabled="!canRun">
+            <RiAddLine size="14" />
+            <span>添加步骤</span>
+          </button>
+        </template>
+        <div class="step-menu">
+          <template v-for="group in groupedSteps" :key="group.category">
+            <div class="menu-group-title">{{ group.label }}</div>
+            <GDropdownItem
+              v-for="step in group.steps"
+              :key="step.id"
+              @click="decoderStore.addStep(step.id)"
+            >
+              {{ step.label }}
+            </GDropdownItem>
+          </template>
+        </div>
+      </GDropdown>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+import {
+  RiFlashlightLine, RiCloseLine, RiAddLine, RiArrowUpLine, RiArrowDownLine,
+  RiErrorWarningLine, RiFlowChart
+} from '@remixicon/vue'
+import GDropdown from '@/components/ui/feedback/GDropdown.vue'
+import GDropdownItem from '@/components/ui/feedback/GDropdownItem.vue'
+import { decoderStore } from '@/stores/decoder'
+import { codecSteps, getStep, CATEGORY_LABELS, dataPreview, type CodecCategory } from '@/utils/codec'
+import { useToast } from '@/composables/useToast'
+
+const { success: toastSuccess, warning: toastWarning } = useToast()
+
+const canRun = computed(() => decoderStore.parsedInput.value.ok)
+
+const groupedSteps = computed(() => {
+  const order: CodecCategory[] = ['encode', 'decode', 'hash', 'parse']
+  return order.map(category => ({
+    category,
+    label: CATEGORY_LABELS[category],
+    steps: codecSteps.filter(step => step.category === category)
+  }))
+})
+
+function labelOf(id: string): string {
+  return getStep(id)?.label ?? id
+}
+
+function categoryOf(id: string): string {
+  return getStep(id)?.category ?? 'parse'
+}
+
+function categoryLabelOf(id: string): string {
+  const cat = getStep(id)?.category
+  return cat ? CATEGORY_LABELS[cat] : '?'
+}
+
+function resultOf(index: number) {
+  return decoderStore.stepResults.value[index] ?? null
+}
+
+function isError(index: number): boolean {
+  const r = resultOf(index)
+  return r !== null && !r.ok
+}
+
+function errorOf(index: number): string {
+  const r = resultOf(index)
+  return r && !r.ok ? r.error : ''
+}
+
+function kindOf(index: number): string {
+  const r = resultOf(index)
+  return r && r.ok ? r.data.kind : 'text'
+}
+
+function kindLabelOf(index: number): string {
+  return kindOf(index) === 'bytes' ? '字节' : '文本'
+}
+
+function previewOf(index: number): string {
+  const r = resultOf(index)
+  if (!r || !r.ok) return ''
+  const text = dataPreview(r.data, 120)
+  return text || '（空）'
+}
+
+function onSmart(): void {
+  const detected = decoderStore.applySmart()
+  if (detected.length === 0) {
+    toastWarning('未识别到已知编码格式')
+  } else {
+    toastSuccess(`已识别 ${detected.length} 层编码`)
+  }
+}
+</script>
+
+<style scoped>
+.pipeline-panel {
+  @apply flex flex-col h-full min-h-0;
+}
+
+.panel-header {
+  @apply flex items-center gap-2 px-3 py-2 border-b border-gray-200 bg-white;
+}
+
+.panel-title {
+  @apply text-xs font-semibold text-gray-700;
+}
+
+.panel-stats {
+  @apply text-xs text-gray-400;
+}
+
+.panel-actions {
+  @apply flex items-center gap-1 ml-auto;
+}
+
+.smart-btn {
+  @apply flex items-center gap-1 px-2 py-0.5 text-xs text-white bg-blue-600 rounded
+         hover:bg-blue-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed;
+}
+
+.icon-btn {
+  @apply flex h-6 w-6 items-center justify-center text-gray-500 border border-transparent rounded
+         hover:text-gray-800 hover:bg-gray-100 transition-colors
+         disabled:opacity-40 disabled:cursor-not-allowed;
+}
+
+.step-list {
+  @apply flex-1 min-h-0 overflow-y-auto p-2 space-y-2;
+}
+
+.empty-hint {
+  @apply flex flex-col items-center justify-center gap-1 pt-16 text-gray-400 text-xs;
+}
+
+.empty-hint p {
+  @apply m-0;
+}
+
+.empty-sub {
+  @apply text-gray-300;
+}
+
+.step-card {
+  @apply bg-white border border-gray-200 rounded-lg;
+}
+
+.step-head {
+  @apply flex items-center gap-1.5 px-2 py-1.5 border-b border-gray-100;
+}
+
+.step-index {
+  @apply flex h-4 w-4 items-center justify-center text-[10px] font-semibold text-gray-500 bg-gray-100 rounded-full;
+}
+
+.cat-chip {
+  @apply px-1.5 py-0.5 text-[10px] font-medium rounded;
+}
+
+.cat-chip.encode {
+  @apply text-sky-700 bg-sky-50;
+}
+
+.cat-chip.decode {
+  @apply text-emerald-700 bg-emerald-50;
+}
+
+.cat-chip.hash {
+  @apply text-amber-700 bg-amber-50;
+}
+
+.cat-chip.parse {
+  @apply text-violet-700 bg-violet-50;
+}
+
+.step-label {
+  @apply text-xs font-medium text-gray-800 truncate;
+}
+
+.step-btns {
+  @apply flex items-center gap-0.5 ml-auto;
+}
+
+.mini-btn {
+  @apply flex h-5 w-5 items-center justify-center text-gray-400 rounded
+         hover:text-gray-700 hover:bg-gray-100 transition-colors
+         disabled:opacity-30 disabled:cursor-not-allowed;
+}
+
+.mini-btn.danger:hover {
+  @apply text-red-600 bg-red-50;
+}
+
+.step-result {
+  @apply flex items-center gap-1.5 px-2 py-1.5 text-xs text-gray-600;
+}
+
+.step-result.error {
+  @apply text-red-700;
+}
+
+.result-muted {
+  @apply text-gray-300;
+}
+
+.result-error {
+  @apply break-all;
+}
+
+.kind-badge {
+  @apply flex-none px-1.5 py-0.5 text-[10px] font-medium rounded bg-gray-100 text-gray-600;
+}
+
+.kind-badge.bytes {
+  @apply bg-amber-50 text-amber-700;
+}
+
+.result-preview {
+  @apply truncate font-mono text-[11px] text-gray-500;
+}
+
+.panel-footer {
+  @apply px-2 py-2 border-t border-gray-200 bg-white;
+}
+
+.add-btn {
+  @apply flex w-full items-center justify-center gap-1 px-2 py-1.5 text-xs font-medium text-blue-600
+         border border-dashed border-blue-300 rounded-lg bg-blue-50/50
+         hover:bg-blue-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed;
+}
+
+.step-menu {
+  @apply max-h-80 overflow-y-auto;
+}
+
+.menu-group-title {
+  @apply sticky top-0 px-4 py-1 text-[10px] font-semibold text-gray-400 bg-gray-50;
+}
+</style>
