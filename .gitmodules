@@ -2,3 +2,6 @@
 	path = tools/perf-shop
 	url = https://github.com/GitHubNull/dingdong-perf-shop.git
 	branch = main
+[submodule "mobile/dingdong-mobile"]
+	path = mobile/dingdong-mobile
+	url = https://github.com/GitHubNull/dingdong-mobile.git

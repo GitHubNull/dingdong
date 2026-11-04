@@ -72,6 +72,7 @@
 | `doc/legacy/` | 迁移前历史资料，冻结，不作为实现依据 |
 | `doc/img/` | 历史截图/设计图，仅服务 legacy 文档；不参与扫描 |
 | `tools/perf-shop/` | 性能测试电商靶站（独立 git 子模块，0.3.0 含 WebSocket 场景/实验室/`ws-probe`） |
+| `mobile/dingdong-mobile/` | 叮咚移动端 Flutter 客户端（独立 git 子模块，仓库 `GitHubNull/dingdong-mobile`）：扫码代理配置、CA 下载/指纹校验/安装引导、VPN 隧道状态机；业务逻辑在 `lib/core`（平台无关），平台适配在 `lib/platform`；VPN 抓包转发（VpnService + tun2socks）为阶段 3，尚未实现 |
 
 前端分层（单向依赖）：
 
