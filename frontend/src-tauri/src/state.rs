@@ -10,6 +10,7 @@ use crate::filter_script::{GoScriptRunner, ScriptLibraryStore};
 use crate::intercept::InterceptState;
 use crate::intruder::IntruderRunner;
 use crate::logging::{LogConfigStore, LogService};
+use crate::mobile::MobileService;
 use crate::plugin::PluginRuntime;
 use crate::proxy::{ProxyConfigStore, ProxyManager};
 use crate::replay::ReplayService;
@@ -30,6 +31,7 @@ pub struct AppState {
     pub scope_evaluator: Arc<ScopeEvaluator>,
     pub logging: Arc<LogService>,
     pub traffic: Arc<TrafficService>,
+    pub mobile: MobileService,
 }
 
 impl AppState {
@@ -71,6 +73,7 @@ impl AppState {
             events::app_event_sink(app.clone()),
         ));
         let scope_evaluator = Arc::new(ScopeEvaluator::new());
+        let mobile = MobileService::new(Arc::clone(&cert));
         let go_runner = Arc::new(GoScriptRunner::new(
             layout.config_dir.join("filter-script-cache"),
         ));
@@ -106,6 +109,7 @@ impl AppState {
             scope_evaluator,
             logging,
             traffic,
+            mobile,
         })
     }
 }

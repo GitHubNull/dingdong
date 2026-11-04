@@ -20,6 +20,7 @@ import {
 } from './sitemapTypes'
 import { WebDebugTransport } from './webDebugTransport'
 import { IntruderWebDebugBase } from './intruderWebDebugBase'
+import { normalizeProxyQrPayload, type ProxyQrPayload } from './mobileTypes'
 
 const EVENT_MAP: Record<string, string> = {
   'request:captured': 'requestCaptured',
@@ -220,6 +221,18 @@ export class WebDebugAdapter extends IntruderWebDebugBase implements Communicati
 
   getSystemInfo(): Promise<any> {
     return this.transport.invoke('get_system_info')
+  }
+
+  getLanAddresses(): Promise<string[]> {
+    return this.transport.invoke('get_lan_addresses')
+  }
+
+  async getProxyQrPayload(): Promise<ProxyQrPayload> {
+    return normalizeProxyQrPayload(await this.transport.invoke('get_proxy_qr_payload'))
+  }
+
+  getCaPem(): Promise<string> {
+    return this.transport.invoke('get_ca_pem')
   }
 
   openUrl(url: string): Promise<void> {

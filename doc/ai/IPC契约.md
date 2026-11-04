@@ -2,7 +2,7 @@
 
 本文件是 Tauri 命令、事件与浏览器调试桥白名单的**唯一完整表**。其他文档只引用计数。
 
-## 1. 命令（83 个）
+## 1. 命令（86 个）
 
 Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 camelCase 互转。
 注册位置：`frontend/src-tauri/src/lib.rs` 的 `invoke_handler`。
@@ -23,6 +23,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | 日志（6） | `get_log_settings`、`save_log_settings`、`set_log_recording`、`get_log_recording_status`、`get_logs`、`clear_logs` |
 | 流量日志（6） | `get_traffic_config`、`save_traffic_config`、`set_traffic_recording`、`get_traffic_requests`、`remove_traffic_entries`、`clear_traffic` |
 | 证书（2） | `get_ca_certificate_info`、`install_ca_certificate` |
+| 移动端（3） | `get_lan_addresses`、`get_proxy_qr_payload`、`get_ca_pem` |
 | WebSocket（6） | `get_websocket_sessions`、`get_websocket_frames`、`list_websocket_frame_feed`、`get_websocket_frame`、`get_websocket_stats`、`clear_websocket_history` |
 
 约定：
@@ -67,6 +68,12 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 - 入侵器 `IntruderResultRow` 扩展（均可选/可跳过序列化）：`payload_hits:[bool]`、
   `is_baseline`、`request_base64`（`store_requests` 开启时含原始请求报文）、
   `auto_pause`。
+- 移动端：`get_proxy_qr_payload` 返回 `{url, ips, port, running, caUrl, caPort, fp}`（camelCase）；
+  `url` 为 `dingdong-proxy://v1/connect?h=<ip>&p=<port>&ca=<http://ip:port/ca.crt>&fp=<sha256>`
+  连接串（`fp` 为根 CA DER SHA-256 冒号分隔大写十六进制，与 `get_ca_certificate_info` 的
+  `sha256` 一致）；后端负责 `0.0.0.0`→局域网 IP 换算，回环监听时 `url` 为 null。
+  调用即启动 CA 下发端点（默认 17890、被占自动换临时端口、仅 `GET /ca.crt`、TTL 30s
+  自动停止），弹窗打开期间前端周期调用保活。
 - 查询上限：`get_replay_history` 默认 100、最大 1000；`list_site_map_requests` 默认 100、
   最大 5000；`get_logs` 默认 500、最大 10,000。前端历史列表初始加载 1000、内存上限 2000。
 
@@ -113,7 +120,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | token | 32 字节随机 URL-safe Base64，写入 gitignore 的 `src-tauri/target/dingdong-web-debug.json`（0600）；`DINGDONG_WEB_DEBUG_CONFIG` 可覆盖路径（`make ws-e2e` 用于隔离，避免覆盖 dev 实例）；Vite dev server 经 `/__dingdong_debug__/config` 同源提供 |
 | 校验 | 严格校验 loopback Host 与 Vite Origin（`http://localhost:1420` / `http://127.0.0.1:1420`）；不使用通配 CORS 或 cookie |
 | WS 首帧 | 鉴权成功后发送 `debug:ready` 与代理/拦截状态快照 |
-| 白名单 | **70** 个命令 |
+| 白名单 | **73** 个命令 |
 | 事件转发 | **仅 11 个**：`request:captured`、`response:captured`、`proxy:statusChanged`、`intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、`websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、`intruder:progress`、`intruder:finished` |
 | 前端 | `webDebugAdapter` 映射全部 13 个事件名，但桥只推送上述 11 个；断线重连后请求 store 重新加载历史，修改类命令不自动重试 |
 
@@ -125,7 +132,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 `clear_traffic`。
 
 日志与流量日志写类命令在桥中为**只读**（流量日志仅放行 `get_traffic_config`、
-`get_traffic_requests`）；插件命令（含 add/remove/config/action）在 70 个白名单内。
+`get_traffic_requests`）；插件命令（含 add/remove/config/action）在 73 个白名单内。
 入侵器 4 个命令全量放行；`intruder:progress` / `intruder:finished` 已加入 11 个转发事件
 （只读转发，progress 高频且 payload 较大，浏览器端带宽与内存自担）。
 调试桥只用于开发期浏览器 UI 调试，不得当作生产数据 API，也不得把 8888 代理端口当 UI API。

@@ -14,6 +14,8 @@
     </div>
 
     <div class="status-center">
+      <MobileQrButton />
+
       <ProxyListenerControl />
 
       <!-- HTTP 统计 -->
@@ -41,6 +43,7 @@
 <script setup lang="ts">
 import { RiArrowLeftSLine, RiArrowRightSLine } from '@remixicon/vue'
 import ProxyListenerControl from '@/components/status/ProxyListenerControl.vue'
+import MobileQrButton from '@/components/status/MobileQrButton.vue'
 import HttpStatsDisplay from '@/components/status/HttpStatsDisplay.vue'
 import WsStatsDisplay from '@/components/status/WsStatsDisplay.vue'
 

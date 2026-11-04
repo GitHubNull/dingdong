@@ -1,6 +1,6 @@
 [package]
 name = "dingdong"
-version = "1.14.0"
+version = "1.15.0"
 description = "Dingdong HTTP(S) proxy capture and replay security testing tool"
 authors = ["Dingdong Team"]
 edition = "2021"
@@ -46,6 +46,7 @@ brotli = "8"
 zstd = "0.13"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+local-ip-address = "0.6"
 
 [dev-dependencies]
 tempfile = "3"

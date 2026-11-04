@@ -11,6 +11,7 @@ import type { SiteMapHost, SiteMapRequest } from './sitemapTypes'
 import type { LogPage, LogQueryParams, LogRecordingStatus, LogSettings } from './logTypes'
 import type { WebSocketMessage, WsFrameFeedPage, WsFrameFeedQuery, WsSession, WsStats } from './wsTypes'
 import type { TrafficConfig, TrafficPage } from './trafficTypes'
+import type { ProxyQrPayload } from './mobileTypes'
 import type { IntruderRunConfig } from './intruderTypes'
 import type {
   PluginInfo,
@@ -174,4 +175,9 @@ export interface CommunicationAdapter {
   getCACertificateInfo?(): Promise<any>
   installCACertificate?(): Promise<any>
   openUrl?(url: string): Promise<void>
+
+  // 移动端扫码配置（可选实现）
+  getLanAddresses?(): Promise<string[]>
+  getProxyQrPayload?(): Promise<ProxyQrPayload>
+  getCaPem?(): Promise<string>
 }

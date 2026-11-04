@@ -77,6 +77,9 @@ pub fn is_supported(name: &str) -> bool {
             | "clear_websocket_history"
             | "get_traffic_config"
             | "get_traffic_requests"
+            | "get_lan_addresses"
+            | "get_proxy_qr_payload"
+            | "get_ca_pem"
     )
 }
 
@@ -357,6 +360,9 @@ pub async fn dispatch(app: AppHandle, name: &str, args: Value) -> Result<Value, 
             )
             .await?,
         ),
+        "get_lan_addresses" => serialize(commands::mobile::get_lan_addresses(state).await?),
+        "get_proxy_qr_payload" => serialize(commands::mobile::get_proxy_qr_payload(state).await?),
+        "get_ca_pem" => serialize(commands::mobile::get_ca_pem(state).await?),
         _ => Err(format!("unsupported web debug command: {name}")),
     }
 }

@@ -14,6 +14,7 @@ import { filterTauriApi } from './filterTauriApi'
 import { IntruderAdapterBase } from './intruderAdapterBase'
 import { intruderTauriApi } from './intruderTauriApi'
 import { trafficTauriApi } from './trafficTauriApi'
+import { mobileTauriApi } from './mobileTauriApi'
 import { wsTauriApi } from './wsTauriApi'
 import { bindTauriEvent } from './tauriEventBindings'
 import { dispatchAdapterCall } from './adapterDispatch'
@@ -310,6 +311,18 @@ export class TauriAdapter extends IntruderAdapterBase implements CommunicationAd
 
   async getSystemInfo(): Promise<any> {
     return tauriApi.getSystemInfo()
+  }
+
+  async getLanAddresses(): Promise<string[]> {
+    return mobileTauriApi.getLanAddresses()
+  }
+
+  getProxyQrPayload() {
+    return mobileTauriApi.getProxyQrPayload()
+  }
+
+  getCaPem(): Promise<string> {
+    return mobileTauriApi.getCaPem()
   }
 
   async backupData(_path?: string): Promise<any> {

@@ -2,6 +2,7 @@ mod cert;
 pub mod intruder;
 pub mod intruder_settings;
 mod log;
+mod mobile;
 mod replay;
 mod request;
 mod sitemap;
@@ -22,6 +23,7 @@ pub use intruder_settings::{
 pub use log::{
     LogEntryDto, LogPageDto, LogQueryInput, LogRecordingStatusDto, LogSettingsDto, LogSettingsInput,
 };
+pub use mobile::ProxyQrPayload;
 pub use replay::ReplayRecordDto;
 pub use request::{RequestDto, RequestWithResponse, ResponseDto};
 pub use sitemap::{SiteMapHostDto, SiteMapPathDto, SiteMapRequestDto};

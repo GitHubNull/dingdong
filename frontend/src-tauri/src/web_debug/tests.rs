@@ -65,6 +65,9 @@ fn command_surface_is_explicit() {
     assert!(commands::is_supported("clear_websocket_history"));
     assert!(commands::is_supported("get_traffic_config"));
     assert!(commands::is_supported("get_traffic_requests"));
+    assert!(commands::is_supported("get_lan_addresses"));
+    assert!(commands::is_supported("get_proxy_qr_payload"));
+    assert!(commands::is_supported("get_ca_pem"));
     assert!(!commands::is_supported("save_traffic_config"));
     assert!(!commands::is_supported("set_traffic_recording"));
     assert!(!commands::is_supported("remove_traffic_entries"));

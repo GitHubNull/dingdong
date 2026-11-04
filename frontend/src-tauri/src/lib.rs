@@ -9,6 +9,7 @@ mod filter_script;
 mod intercept;
 mod intruder;
 mod logging;
+mod mobile;
 mod plugin;
 mod proxy;
 mod replay;
@@ -143,6 +144,9 @@ pub fn run() {
             commands::logs::get_log_recording_status,
             commands::logs::get_logs,
             commands::logs::clear_logs,
+            commands::mobile::get_lan_addresses,
+            commands::mobile::get_proxy_qr_payload,
+            commands::mobile::get_ca_pem,
             commands::traffic::get_traffic_config,
             commands::traffic::save_traffic_config,
             commands::traffic::set_traffic_recording,

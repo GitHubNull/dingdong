@@ -1,6 +1,6 @@
 {
   "name": "dingdong-frontend",
-  "version": "1.14.0",
+  "version": "1.15.0",
   "type": "module",
   "description": "HTTP(S)+WebSocket proxy capture and replay security testing tool frontend",
   "scripts": {
@@ -28,6 +28,7 @@
     "html-to-image": "^1.11.13",
     "pako": "^2.1.0",
     "pinia": "^2.1.6",
+    "qrcode": "^1.5.4",
     "split.js": "^1.6.5",
     "vue": "^3.3.4",
     "vue-router": "^4.2.4",
@@ -40,6 +41,7 @@
     "@tailwindcss/typography": "^0.5.16",
     "@tauri-apps/cli": "^2.12.1",
     "@types/node": "^20.5.0",
+    "@types/qrcode": "^1.5.6",
     "@typescript-eslint/eslint-plugin": "^6.4.0",
     "@typescript-eslint/parser": "^6.4.0",
     "@vitejs/plugin-vue": "^4.3.4",

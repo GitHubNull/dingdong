@@ -11,10 +11,10 @@ import type {
   ScopeConfig
 } from './apiTypes'
 import type { SiteMapHost, SiteMapRequest } from './sitemapTypes'
-import { IntruderIpcApiBase } from './intruderIpcBase'
+import { MobileIpcApiBase } from './mobileIpcBase'
 import { logger } from '../../utils/logger'
 
-export class IPCApiService extends IntruderIpcApiBase {
+export class IPCApiService extends MobileIpcApiBase {
   private adapter = createCommunicationAdapter()
 
   constructor() {
