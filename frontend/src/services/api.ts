@@ -4,3 +4,4 @@ export * from './api/pluginTypes'
 export { ipcApiService, ipcApiService as apiService } from './api/ipcApiService'
 export * from './api/wsTypes'
 export * from './api/trafficTypes'
+export * from "./api/intruderTypes"

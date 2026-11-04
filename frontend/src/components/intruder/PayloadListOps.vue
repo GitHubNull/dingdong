@@ -1,0 +1,117 @@
+<template>
+  <div class="list-ops">
+    <button type="button" class="mini-btn" :disabled="running" @click="paste">
+      <RiClipboardLine size="12" />Paste
+    </button>
+    <button type="button" class="mini-btn" :disabled="running" @click="load">
+      <RiFolderOpenLine size="12" />Load…
+    </button>
+    <button
+      type="button"
+      class="mini-btn"
+      :disabled="running || items.length === 0"
+      @click="emit('update:items', [])"
+    >
+      Clear
+    </button>
+    <button type="button" class="mini-btn" :disabled="running" @click="addItem">
+      <RiAddLine size="12" />Add
+    </button>
+    <button
+      type="button"
+      class="mini-btn"
+      title="移除重复项（保留首次出现顺序）"
+      :disabled="running"
+      @click="dedup"
+    >
+      <RiFilterLine size="12" />Dedup
+    </button>
+    <span v-if="hint" class="ops-hint">{{ hint }}</span>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import { RiAddLine, RiClipboardLine, RiFilterLine, RiFolderOpenLine } from '@remixicon/vue'
+
+import { ipcApiService } from '@/services/api'
+
+import { dedupeStrings } from './payloadGenerators'
+
+interface Props {
+  items: string[]
+  running: boolean
+}
+
+const props = defineProps<Props>()
+
+const emit = defineEmits<{
+  'update:items': [value: string[]]
+}>()
+
+const hint = ref('')
+
+function splitLines(text: string): string[] {
+  return text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+}
+
+async function paste() {
+  try {
+    const text = await ipcApiService.readClipboardText()
+    const lines = splitLines(text)
+    if (!lines.length) {
+      hint.value = '剪贴板没有可追加的行'
+      return
+    }
+    hint.value = ''
+    emit('update:items', [...props.items, ...lines])
+  } catch (cause) {
+    hint.value = cause instanceof Error ? cause.message : String(cause)
+  }
+}
+
+async function load() {
+  try {
+    const path = await ipcApiService.openFileDialog([{ name: '文本文件', extensions: ['txt', 'lst', 'csv'] }])
+    if (!path) return
+    const base64 = await ipcApiService.readTextFile(path)
+    const lines = splitLines(atob(base64))
+    if (!lines.length) {
+      hint.value = '文件没有可加载的行'
+      return
+    }
+    hint.value = ''
+    emit('update:items', lines)
+  } catch (cause) {
+    hint.value = cause instanceof Error ? cause.message : String(cause)
+  }
+}
+
+function addItem() {
+  emit('update:items', [...props.items, ''])
+}
+
+function dedup() {
+  const deduped = dedupeStrings(props.items.filter((item) => item.trim() !== ''))
+  hint.value = deduped.length === props.items.length ? '没有重复项' : ''
+  emit('update:items', deduped)
+}
+</script>
+
+<style scoped>
+.list-ops {
+  @apply flex items-center gap-1 flex-wrap;
+}
+
+.mini-btn {
+  @apply inline-flex items-center gap-0.5 text-xs px-1.5 py-0.5 rounded border border-gray-300
+         text-gray-600 bg-white hover:bg-gray-50 disabled:opacity-50;
+}
+
+.ops-hint {
+  @apply text-xs text-amber-600;
+}
+</style>

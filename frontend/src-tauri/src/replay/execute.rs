@@ -1,0 +1,290 @@
+use std::collections::HashMap;
+use std::time::Instant;
+
+use reqwest::header::{HeaderName, HeaderValue, USER_AGENT};
+use reqwest::{Client, Method, Url};
+use serde_json::Value;
+
+use crate::plugin::{HookKind, HookScope, WireHook};
+use crate::proxy::{request_hook, response_hook};
+use crate::utils::http_decode::{decode_body, header_value};
+
+use super::parse::{parse_headers, replay_body_bytes};
+use super::{ExecuteFailure, ExecutedExchange, ReplayService};
+
+fn failure(
+    message: String,
+    started: Instant,
+    method: &str,
+    url: &str,
+    headers: &HashMap<String, String>,
+    body: &[u8],
+) -> ExecuteFailure {
+    ExecuteFailure {
+        message,
+        duration_ms: started.elapsed().as_millis() as i64,
+        method: method.to_string(),
+        url: url.to_string(),
+        headers: headers.clone(),
+        body: body.to_vec(),
+    }
+}
+
+impl ReplayService {
+    /// 纯执行内核：构造请求 → 插件链 → 发送 → 解码，不写库、不记流量日志。
+    /// 入侵器（Intruder）批量攻击逐变体复用本内核。
+    pub(crate) async fn execute(
+        &self,
+        request_data: &Value,
+    ) -> Result<ExecutedExchange, ExecuteFailure> {
+        self.execute_with(&self.client, request_data).await
+    }
+
+    /// execute 的可注入 Client 变体：入侵器按攻击自建 Client（连接池/重定向策略），
+    /// replay 路径恒走 `execute`，行为与旧实现一致。
+    pub(crate) async fn execute_with(
+        &self,
+        client: &Client,
+        request_data: &Value,
+    ) -> Result<ExecutedExchange, ExecuteFailure> {
+        let started = Instant::now();
+        let method_text = request_data
+            .get("method")
+            .and_then(Value::as_str)
+            .unwrap_or("GET");
+        let url_text = request_data
+            .get("url")
+            .and_then(Value::as_str)
+            .ok_or_else(|| {
+                failure(
+                    "replay request is missing url".to_string(),
+                    started,
+                    method_text,
+                    "",
+                    &HashMap::new(),
+                    &[],
+                )
+            })?;
+        let body_bytes = replay_body_bytes(request_data).map_err(|error| {
+            failure(error, started, method_text, url_text, &HashMap::new(), &[])
+        })?;
+        let request_headers = parse_headers(request_data.get("headers"));
+
+        let mut headers = HashMap::new();
+        for (name, value) in &request_headers {
+            if name.eq_ignore_ascii_case("host")
+                || name.eq_ignore_ascii_case("content-length")
+                || name.eq_ignore_ascii_case("transfer-encoding")
+            {
+                continue;
+            }
+            headers.insert(name.clone(), value.clone());
+        }
+        if !headers
+            .keys()
+            .any(|name| name.eq_ignore_ascii_case("user-agent"))
+        {
+            headers.insert(
+                "User-Agent".to_string(),
+                "Dingdong-Proxy-Replay/1.0".to_string(),
+            );
+        }
+
+        let body_decoded = request_data
+            .get("bodyDecoded")
+            .or_else(|| request_data.get("body_decoded"))
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        let mut hook = request_hook(
+            method_text,
+            url_text,
+            &headers,
+            &body_bytes,
+            header_value(&headers, "content-type"),
+        );
+        if body_decoded {
+            if !self.plugins.has_hook(HookKind::Encode, None) {
+                return Err(failure(
+                    "重放正文是解码后的明文，但没有启用的 encode 插件可以加密回去".to_string(),
+                    started,
+                    method_text,
+                    url_text,
+                    &headers,
+                    &body_bytes,
+                ));
+            }
+            let result = self
+                .plugins
+                .run_request_chain(HookKind::Encode, WireHook::EncodeRequest, None, hook, true)
+                .await;
+            if let Some(error) = result.errors.first() {
+                return Err(failure(
+                    format!("插件加密失败，重放已中止: {error}"),
+                    started,
+                    method_text,
+                    url_text,
+                    &headers,
+                    &body_bytes,
+                ));
+            }
+            hook = result.value;
+        }
+        if self
+            .plugins
+            .has_hook(HookKind::PreSend, Some(HookScope::Replay))
+        {
+            hook = self
+                .plugins
+                .run_request_chain(
+                    HookKind::PreSend,
+                    WireHook::PreSend,
+                    Some(HookScope::Replay),
+                    hook,
+                    true,
+                )
+                .await
+                .value;
+        }
+
+        let hook_headers: HashMap<String, String> = hook
+            .headers
+            .iter()
+            .map(|(name, value)| (name.clone(), value.clone()))
+            .collect();
+        let method = Method::from_bytes(hook.method.as_bytes()).map_err(|error| {
+            failure(
+                format!("invalid replay method: {error}"),
+                started,
+                &hook.method,
+                &hook.url,
+                &hook_headers,
+                &hook.body,
+            )
+        })?;
+        let url = Url::parse(&hook.url).map_err(|error| {
+            failure(
+                format!("invalid replay url: {error}"),
+                started,
+                &hook.method,
+                &hook.url,
+                &hook_headers,
+                &hook.body,
+            )
+        })?;
+        let headers: HashMap<String, String> = hook
+            .headers
+            .iter()
+            .map(|(name, value)| (name.clone(), value.clone()))
+            .collect();
+        let body_bytes = hook.body.clone();
+        let method_text = hook.method.clone();
+        let url_text = hook.url.clone();
+
+        let mut builder = client.request(method, url.clone());
+        let mut header_map = reqwest::header::HeaderMap::new();
+        for (name, value) in &headers {
+            let Ok(name) = HeaderName::from_bytes(name.as_bytes()) else {
+                continue;
+            };
+            let Ok(value) = HeaderValue::from_str(value) else {
+                continue;
+            };
+            header_map.insert(name, value);
+        }
+        if !header_map.contains_key(USER_AGENT) {
+            header_map.insert(
+                USER_AGENT,
+                HeaderValue::from_static("Dingdong-Proxy-Replay/1.0"),
+            );
+        }
+        builder = builder.headers(header_map);
+        if !body_bytes.is_empty() {
+            builder = builder.body(body_bytes.clone());
+        }
+
+        let response = builder.send().await.map_err(|error| {
+            failure(
+                format!("重放请求失败: {error}"),
+                started,
+                &method_text,
+                &url_text,
+                &headers,
+                &body_bytes,
+            )
+        })?;
+        let duration_ms = started.elapsed().as_millis() as i64;
+
+        let status = response.status();
+        let mut status_code = i64::from(status.as_u16());
+        let mut status_text = status
+            .canonical_reason()
+            .map(|reason| format!("{} {}", status.as_u16(), reason))
+            .unwrap_or_else(|| status.as_u16().to_string());
+        let mut response_headers = super::parse::response_headers_to_map(response.headers());
+        let raw_body = response
+            .bytes()
+            .await
+            .map_err(|error| {
+                failure(
+                    format!("failed to read replay response: {error}"),
+                    started,
+                    &method_text,
+                    &url_text,
+                    &headers,
+                    &body_bytes,
+                )
+            })?
+            .to_vec();
+        let encoding = header_value(&response_headers, "content-encoding");
+        let mut decoded = decode_body(&raw_body, &encoding);
+        if self
+            .plugins
+            .has_hook(HookKind::PostReceive, Some(HookScope::Replay))
+        {
+            let input = response_hook(
+                status.as_u16(),
+                &response_headers,
+                &decoded,
+                header_value(&response_headers, "content-type"),
+            );
+            let result = self
+                .plugins
+                .run_response_chain(
+                    HookKind::PostReceive,
+                    WireHook::PostReceive,
+                    Some(HookScope::Replay),
+                    hook,
+                    input,
+                    true,
+                )
+                .await;
+            if result.changed {
+                let value = result.value;
+                status_code = i64::from(value.status_code);
+                status_text = value.status_code.to_string();
+                response_headers = value
+                    .headers
+                    .iter()
+                    .map(|(name, value)| (name.clone(), value.clone()))
+                    .collect();
+                decoded = value.body;
+            }
+        }
+
+        Ok(ExecutedExchange {
+            method: method_text,
+            url: url_text,
+            host: url.host_str().unwrap_or_default().to_string(),
+            path: url.path().to_string(),
+            query: url.query().map(str::to_string),
+            headers,
+            body: body_bytes,
+            status_code,
+            status_text,
+            response_headers,
+            decoded_body: decoded,
+            raw_body,
+            duration_ms,
+        })
+    }
+}

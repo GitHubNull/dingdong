@@ -37,8 +37,13 @@ pub fn is_supported(name: &str) -> bool {
             | "open_url"
             | "open_file_dialog"
             | "read_clipboard_text"
+            | "read_text_file"
             | "filter_requests"
             | "cancel_request_filter"
+            | "intruder_run"
+            | "intruder_pause"
+            | "intruder_resume"
+            | "intruder_stop"
             | "get_scope"
             | "save_scope"
             | "load_scope_file"
@@ -217,6 +222,7 @@ pub async fn dispatch(app: AppHandle, name: &str, args: Value) -> Result<Value, 
             commands::system::open_file_dialog(app.clone(), optional(&args, "filters")?).await?,
         ),
         "read_clipboard_text" => serialize(commands::system::read_clipboard_text(app.clone())?),
+        "read_text_file" => serialize(commands::system::read_text_file(parse(&args, "path")?)?),
         "filter_requests" => serialize(
             commands::filter::filter_requests(
                 state,
@@ -228,6 +234,22 @@ pub async fn dispatch(app: AppHandle, name: &str, args: Value) -> Result<Value, 
         ),
         "cancel_request_filter" => {
             commands::filter::cancel_request_filter(state, parse(&args, "operation_id")?)?;
+            Ok(Value::Null)
+        }
+        "intruder_run" => {
+            commands::intruder::intruder_run(state, parse(&args, "config")?).await?;
+            Ok(Value::Null)
+        }
+        "intruder_pause" => {
+            commands::intruder::intruder_pause(state, parse(&args, "attack_id")?).await?;
+            Ok(Value::Null)
+        }
+        "intruder_resume" => {
+            commands::intruder::intruder_resume(state, parse(&args, "attack_id")?).await?;
+            Ok(Value::Null)
+        }
+        "intruder_stop" => {
+            commands::intruder::intruder_stop(state, parse(&args, "attack_id")?).await?;
             Ok(Value::Null)
         }
         "get_scope" => serialize(commands::scope::get_scope(state)?),

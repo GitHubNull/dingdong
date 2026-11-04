@@ -9,6 +9,7 @@ use tokio::sync::oneshot;
 use crate::{dto::SystemInfo, error::AppResult};
 
 const MAX_BINARY_PAYLOAD: usize = 64 * 1024 * 1024;
+const MAX_TEXT_FILE_BYTES: usize = 4 * 1024 * 1024;
 
 #[derive(Debug, Deserialize)]
 pub struct FileFilterInput {
@@ -125,6 +126,18 @@ fn apply_file_filters<R: tauri::Runtime>(
 }
 
 #[tauri::command]
+pub fn read_text_file(path: String) -> AppResult<String> {
+    if path.trim().is_empty() {
+        return Err("读取路径为空".to_string());
+    }
+    let bytes = std::fs::read(&path).map_err(|error| format!("读取文件失败: {error}"))?;
+    if bytes.len() > MAX_TEXT_FILE_BYTES {
+        return Err("文件超过 4MB 上限".to_string());
+    }
+    Ok(STANDARD.encode(&bytes))
+}
+
+#[tauri::command]
 pub fn write_binary_file(path: String, data_base64: String) -> AppResult<()> {
     let bytes = decode_base64_payload(&data_base64)?;
     write_bytes(&path, &bytes)
@@ -176,5 +189,19 @@ mod tests {
     #[test]
     fn rejects_empty_path() {
         assert!(write_bytes("   ", b"payload").is_err());
+    }
+
+    #[test]
+    fn read_text_file_round_trips_base64() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let path = dir.path().join("payloads.txt");
+        std::fs::write(&path, "line1\nline2\n").expect("write file");
+        let encoded = read_text_file(path.display().to_string()).expect("read file");
+        assert_eq!(STANDARD.decode(encoded).expect("decode"), b"line1\nline2\n");
+    }
+
+    #[test]
+    fn read_text_file_rejects_empty_path() {
+        assert!(read_text_file("  ".to_string()).is_err());
     }
 }

@@ -67,6 +67,7 @@ import {
   RiFileTextLine,
   RiFileList3Line,
   RiRefreshLine,
+  RiCrosshairLine,
   RiSettings3Line,
   RiPuzzleLine,
   RiQuestionLine,
@@ -114,6 +115,11 @@ const mainMenus = computed<MenuItem[]>(() => [
     icon: 'RiRefreshLine'
   },
   {
+    name: 'intruder',
+    title: '入侵器',
+    icon: 'RiCrosshairLine'
+  },
+  {
     name: 'target',
     title: '目标',
     icon: 'RiFocus3Line'
@@ -149,6 +155,7 @@ const iconComponents = {
   'RiFileTextLine': RiFileTextLine,
   'RiFileList3Line': RiFileList3Line,
   'RiRefreshLine': RiRefreshLine,
+  'RiCrosshairLine': RiCrosshairLine,
   'RiSettings3Line': RiSettings3Line,
   'RiPuzzleLine': RiPuzzleLine,
   'RiQuestionLine': RiQuestionLine,

@@ -5,6 +5,41 @@
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-11-04
+
+### Added
+
+- 入侵器（对标 Burp Suite Intruder）：与「重放」「设置」同级的一级页面（底部菜单
+  「重放」之后新增入口），Burp 式布局——左侧请求编辑器 + 攻击结果上下排布，右侧
+  竖排 tab（Payloads / Resource pool / Settings）。支持 4 种攻击类型
+  （Sniper / Battering ram / Pitchfork / Cluster bomb）、§ 位置标记
+  （Auto § / Clear § / Add §，字段内 UTF-8 字节偏移）、7 种 payload 类型与
+  processing 规则（含启用开关与上下移排序）、Payload encoding 字符级 URL 编码、
+  Simple list 列表操作（Paste / Load… / Clear / Add / Dedup）。
+- 入侵器 Resource pool：并发 1-32、延迟三模式（Fixed / Random / Increment + 步长）、
+  Automatic throttling（命中状态码自动加倍延迟）、本地池预设（新建/编辑/应用）。
+- 入侵器 Settings 对标 Burp 九段：Request headers、Error handling（网络错误重试
+  N 次 + 间隔）、Attack results（Store requests/responses、baseline 对照请求）、
+  Auto-pause（appears/missing 表达式命中自动暂停，可继续）、Grep-Match
+  （Simple/Regex + 大小写 + 排除响应头，结果表逐规则列）、Grep-Extract
+  （捕获组 + 最大长度 + 规则排序）、Grep-Payloads（payload 反射标记）、
+  Redirections（Never / On-site / In-scope / Always）、HTTP（连接复用 / 偏好 HTTP/2）。
+  攻击级 reqwest Client（重放共享内核零行为变化），in-scope 重定向接目标域求值。
+- 入侵器结果表：Grep 逐规则 boolean 列、payload 反射列、列显示配置（localStorage
+  持久化）、baseline 行高亮、自动暂停行 ⚑ 标记；详情面板请求/响应分段（请求视图
+  依赖 Store requests）。
+- 新 IPC 命令 `read_text_file`（读文本文件返回 Base64，上限 4MB，供 payload/表达式
+  Load… 使用）：IPC 契约 82→83 命令，调试桥白名单 69→70；调试桥转发事件 9→11
+  （新增 `intruder:progress` / `intruder:finished` 只读转发）。
+- 后端 runner 目录化拆分（`intruder/runner/{mod,attack,row,grep,http}.rs`）；
+  旧版配置 JSON 经 serde 默认值兼容（回归测试覆盖）。
+
+### Notes
+
+- 已知简化（详见 `doc/ai/功能状态.md`）：Redirections「Process cookies」为契约占位
+  （依赖请求头显式 Cookie）；`update_content_length` 为契约占位（reqwest 自动重算）；
+  「Prefer HTTP/2」使用默认 ALPN 近似；DoS mode / Store full payloads 不实现。
+
 ## [1.12.0] - 2026-11-03
 
 ### Added

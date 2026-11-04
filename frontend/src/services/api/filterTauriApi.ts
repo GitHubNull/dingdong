@@ -59,5 +59,9 @@ export const filterTauriApi = {
 
   readClipboardText(): Promise<string> {
     return invoke('read_clipboard_text')
+  },
+
+  readTextFile(path: string): Promise<string> {
+    return invoke('read_text_file', { path })
   }
 }

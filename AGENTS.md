@@ -38,6 +38,7 @@
 | `frontend/src/` | Vue 业务实现 |
 | `frontend/src/components/` | 布局、请求列表、详情、拦截、重放、设置、目标域、日志、插件、流量日志、WebSocket 帧表与 `ui/` 基础控件 |
 | `frontend/src/components/traffic/` | 流量日志工具条、只读列表、捕获过滤器表单与分发目标注册表 |
+| `frontend/src/components/intruder/` | 入侵器：§ 模板编辑器、位置工具条、payload 配置、结果表/详情/控制条 |
 | `frontend/src/composables/` | 过滤、选择、长按、远程过滤、报文查看、Toast 等组合式逻辑 |
 | `frontend/src/stores/` | 请求列表、事件批处理、统计与筛选、Scope、日志、插件、流量日志、WebSocket 会话/帧等状态 |
 | `frontend/src/services/api/` | 通信层：Tauri/开发 Web adapter、`ipcApiService`、类型与映射 |
@@ -56,6 +57,7 @@
 | `frontend/src-tauri/src/plugin/` | 插件清单/存储、Go 脚手架、长驻宿主、链执行、被动分析 |
 | `frontend/src-tauri/src/logging/` | tracing 捕获 Layer、录制 worker、滚动文件 sink、`log-settings.json` |
 | `frontend/src-tauri/src/traffic/` | 流量日志配置、捕获过滤器、两阶段判定与 `traffic.json` 存储 |
+| `frontend/src-tauri/src/intruder/` | 入侵器：payload 展开/变体迭代/runner/变体应用；复用 replay 执行内核 |
 | `frontend/src-tauri/src/db/` | schema（含 `websocket_sessions`/`websocket_frames`）、单写线程、`queries/`、时间归一化、旧库导入 |
 | `frontend/src-tauri/src/cert/` | CA 加载/生成、信息、Linux/macOS/Windows 安装 |
 | `frontend/src-tauri/src/dto/`、`utils/` | IPC 返回结构与内部工具 |
@@ -162,7 +164,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
               │        └─ 命中拦截规则 ──▶ 内存队列 ──▶ UI Forward / Drop / Modify（30s 超时）
               │
               └─ Tauri events ──▶ tauriAdapter ──▶ stores ──▶ UI
-                         └─▶ debug-only broadcast ──▶ webDebugAdapter（仅 9 个事件）
+                         └─▶ debug-only broadcast ──▶ webDebugAdapter（仅 11 个事件）
 ```
 
 - 抓包 `request:captured` / `response:captured` 事件**不携带 body**；列表查询也不读 body，
@@ -220,16 +222,17 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 - 测试靶标：`tools/perf-shop` 0.3.0 提供 `/api/ws/{echo,live,support,large,close,stats}`
   与「实时中心」「WS 实验室」页面；`ws-probe` 支持代理 CONNECT/ws/wss/自定义 CA。
   `make ws-e2e` 用真实靶站 + debug 叮咚 + 调试桥跑 42 项断言（不在 `make verify`）。
-- 当前 IPC 契约共 **78 个命令、13 个事件**；浏览器调试桥白名单 **65 个命令**（排除
+- 当前 IPC 契约共 **83 个命令、15 个事件**；浏览器调试桥白名单 **70 个命令**（排除
   `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
   `get_request_count`、`set_intercept_rules`、日志写类命令 `save_log_settings`、
   `set_log_recording`、`clear_logs`，以及流量日志写类命令 `save_traffic_config`、
   `set_traffic_recording`、`remove_traffic_entries`、`clear_traffic`——日志与流量日志
   桥接均为只读）。
-- 调试桥只转发 **9 个事件**：`request:captured`、`response:captured`、`proxy:statusChanged`、
+- 调试桥只转发 **11 个事件**：`request:captured`、`response:captured`、`proxy:statusChanged`、
   `intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、
-  `websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`；
-  插件/日志事件不会到浏览器。
+  `websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、
+  `intruder:progress`、`intruder:finished`（入侵器事件为只读转发；progress 高频且
+  payload 较大，浏览器端带宽与内存自担）；插件/日志事件不会到浏览器。
 - 完整命令/事件表见 [`doc/ai/IPC契约.md`](doc/ai/IPC契约.md)。
 
 ## 6. 硬约束
@@ -303,7 +306,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 21 | 认为日志始终入库 | 录制关闭期间日志被丢弃，不补写 |
 | 22 | 移动 `doc/` 后忘记门禁配置 | 同步 `scripts/file-length-limits.json` 与所有文档索引 |
 | 23 | 按 RSA 假设实现证书逻辑 | 新 CA 为 ECDSA P-256；仅复用已有旧 RSA 根 CA |
-| 24 | 认为调试桥会推送全部事件 | 只转发 9 个事件；插件/日志事件不到浏览器 |
+| 24 | 认为调试桥会推送全部事件 | 只转发 11 个事件；插件/日志事件不到浏览器 |
 | 29 | 以为 WS 101 响应会经过 `handle_response` | hudsucker 分流 WS 后 101 不经过响应处理器，握手捕获时合成 101 入库 |
 | 30 | 想拦截 Ping/Pong/Close 控制帧 | 控制帧硬编码直通（保活设计）；只有文本/二进制数据帧进拦截队列 |
 | 31 | 拦截挂起期间停止读流等待裁决 | 等待裁决时须继续读流：Ping 立即转发、数据帧进 backlog，否则自动 pong 不刷出、连接断开 |
@@ -375,12 +378,23 @@ cd frontend && pnpm tauri build --bundles deb   # 涉及打包/后端改动时
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.12.0**（2026-11-03）。Rust 测试 **222** 项（172 `#[test]` + 50 `#[tokio::test]`）；
-  前端 vitest **240** 个有效用例（37 个 spec）；靶站 cargo test **15** 项。
+- 版本 **1.13.0**（2026-11-04）。Rust 测试 **261** 项；前端 vitest **267** 个有效用例（41 个 spec）；靶站 cargo test **15** 项。
 - 已实现：MITM 抓包与多监听、历史/详情四视图、表格工具、高级过滤/Scope/Go 脚本、拦截队列
   （含 WS 帧 Forward/Drop/Modify/30s）、重放/Hex 编辑/响应对比、证书管理、站点地图、
   Go 插件系统（7 钩子/插件页/配置/UI）、日志页与日志设置、WebSocket 抓包与历史面板、
-  流量日志（只读、捕获/显示过滤器、来源三值、发送到重放）、旧库/CA 导入、开发浏览器调试桥。
+  流量日志（只读、捕获/显示过滤器、来源三值、发送到重放）、入侵器（Intruder，全量对标
+  Burp：4 攻击类型、§ 位置、7 种 payload + processing + 字符级 URL 编码、Resource pool
+  三模式延迟/自动节流/池预设、九段 Settings、重试/baseline/auto-pause/重定向策略/攻击级
+  HTTP Client、Grep 逐规则结果列与列显示配置）、旧库/CA 导入、开发浏览器调试桥。
+- 入侵器：位置是字段内 UTF-8 字节偏移（`method`/`url`/`body`/`header:<Name>`），后端按
+  变体从后往前 splice；4 攻击类型（Sniper/Battering ram/Pitchfork/Cluster bomb）由
+  `VariantIter` 惰性展开；payload 单集上限 2 万、总攻击上限 20 万（前后端同逻辑校验）；
+  执行复用 replay 共享内核（`replay/execute.rs` 的 `execute_with`，不写库不记流量），
+  攻击启动时按 Settings 自建 reqwest Client（连接复用/重定向策略/HTTP 版本近似），
+  网络错误按 Error handling 重试，baseline 请求先行（index=0），auto-pause 命中行推送后
+  攻击挂起可继续；进度经 `intruder:progress` 聚合事件（50ms/20 条）推送，结果仅前端内存
+  （窗口 5000 条）；旧版配置 JSON 经 serde 默认值兼容。已知简化见
+  [`doc/ai/功能状态.md`](doc/ai/功能状态.md)。
 - 流量日志：只读（报文查看器与 Hex 不可编辑，空态仍显示查看器与可用查找栏）；来源为
   代理（HTTP + WS 握手）/ 重放（只进流量日志，主列表/站点地图/统计排除）/ 插件
   （`X-Dingdong-Plugin` 头归因）；捕获过滤器的来源条件支持插件名精确匹配，仅设置模式，
@@ -426,7 +440,7 @@ cd frontend && pnpm tauri build --bundles deb   # 涉及打包/后端改动时
 | `doc/ai/架构与数据流.md` | 运行时架构、抓包/拦截/重放/插件/日志数据流 |
 | `doc/ai/后端模块.md` | 后端逐模块职责、关键文件、不变量 |
 | `doc/ai/前端模块.md` | 七模块、stores、composables、adapter 链、占位组件 |
-| `doc/ai/IPC契约.md` | 78 命令、13 事件、调试桥 65 白名单与 9 转发事件 |
+| `doc/ai/IPC契约.md` | 83 命令、15 事件、调试桥 70 白名单与 11 转发事件 |
 | `doc/ai/数据与配置.md` | 9 表/索引、启动维护、数据路径、config 文件、环境变量 |
 | `doc/ai/过滤与目标域.md` | 高级过滤、Scope/DNS、Go 脚本契约与限额 |
 | `doc/ai/插件系统.md` | 插件 manifest、7 钩子、优先级链、协议、限额 |

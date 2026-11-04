@@ -11,10 +11,10 @@ import type {
   ScopeConfig
 } from './apiTypes'
 import type { SiteMapHost, SiteMapRequest } from './sitemapTypes'
-import { TrafficIpcApiBase } from './trafficIpcBase'
+import { IntruderIpcApiBase } from './intruderIpcBase'
 import { logger } from '../../utils/logger'
 
-export class IPCApiService extends TrafficIpcApiBase {
+export class IPCApiService extends IntruderIpcApiBase {
   private adapter = createCommunicationAdapter()
 
   constructor() {
@@ -181,6 +181,11 @@ export class IPCApiService extends TrafficIpcApiBase {
 
   async readClipboardText(): Promise<string> {
     return this.call('system.readClipboardText', () => this.adapter.readClipboardText())
+  }
+
+  /** 读取文本文件内容（Base64，上限 4MB），供 payload 列表/表达式 Load 使用。 */
+  async readTextFile(path: string): Promise<string> {
+    return this.call('system.readTextFile', () => this.adapter.readTextFile(path))
   }
 
   async openFileDialog(filters?: FileFilter[]): Promise<string> {

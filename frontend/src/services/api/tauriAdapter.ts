@@ -11,7 +11,8 @@ import type {
 import type { SiteMapHost, SiteMapRequest } from './sitemapTypes'
 import { tauriApi } from './tauriApi'
 import { filterTauriApi } from './filterTauriApi'
-import { TrafficAdapterBase } from './trafficAdapterBase'
+import { IntruderAdapterBase } from './intruderAdapterBase'
+import { intruderTauriApi } from './intruderTauriApi'
 import { trafficTauriApi } from './trafficTauriApi'
 import { wsTauriApi } from './wsTauriApi'
 import { bindTauriEvent } from './tauriEventBindings'
@@ -20,7 +21,7 @@ import { logger } from '../../utils/logger'
 /**
  * Tauri 适配器 - 使用 Tauri invoke/event 与 Rust 后端通信
  */
-export class TauriAdapter extends TrafficAdapterBase implements CommunicationAdapter {
+export class TauriAdapter extends IntruderAdapterBase implements CommunicationAdapter {
   private connected = false
   private eventListeners: Map<string, Function[]> = new Map()
 
@@ -28,6 +29,7 @@ export class TauriAdapter extends TrafficAdapterBase implements CommunicationAda
     this.connected = true
     await tauriApi.initialize()
     await trafficTauriApi.initialize()
+    await intruderTauriApi.initialize()
     await wsTauriApi.initialize()
     logger.info('Tauri adapter connected')
   }
@@ -128,6 +130,10 @@ export class TauriAdapter extends TrafficAdapterBase implements CommunicationAda
 
   async readClipboardText(): Promise<string> {
     return filterTauriApi.readClipboardText()
+  }
+
+  async readTextFile(path: string): Promise<string> {
+    return filterTauriApi.readTextFile(path)
   }
 
   async enableIntercept(): Promise<any> {

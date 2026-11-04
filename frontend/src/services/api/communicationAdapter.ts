@@ -11,6 +11,7 @@ import type { SiteMapHost, SiteMapRequest } from './sitemapTypes'
 import type { LogPage, LogQueryParams, LogRecordingStatus, LogSettings } from './logTypes'
 import type { WebSocketMessage, WsFrameFeedPage, WsFrameFeedQuery, WsSession, WsStats } from './wsTypes'
 import type { TrafficConfig, TrafficPage } from './trafficTypes'
+import type { IntruderRunConfig } from './intruderTypes'
 import type {
   PluginInfo,
   PluginOutputPage,
@@ -58,6 +59,7 @@ export interface CommunicationAdapter {
   deleteFilterScript(id: string): Promise<boolean>
   loadFilterScriptFile(path: string): Promise<FilterScript>
   readClipboardText(): Promise<string>
+  readTextFile(path: string): Promise<string>
   
   // 拦截控制
   enableIntercept(): Promise<any>
@@ -85,6 +87,12 @@ export interface CommunicationAdapter {
   // 重放功能
   replayRequest(request: any, config?: any): Promise<any>
   replayRequestWithConfig(request: any, config: any): Promise<any>
+
+  // 入侵器（批量变体攻击）
+  intruderRun(config: IntruderRunConfig): Promise<void>
+  intruderPause(attackId: string): Promise<void>
+  intruderResume(attackId: string): Promise<void>
+  intruderStop(attackId: string): Promise<void>
   
   // 拦截状态和批量操作
   getInterceptStatus(): Promise<{ enabled: boolean }>

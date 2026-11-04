@@ -78,6 +78,11 @@
             <RepeaterModule :received-requests="repeaterRequests" />
           </template>
 
+          <!-- 入侵器卡片 -->
+          <template #intruder>
+            <IntruderModule />
+          </template>
+
           <!-- 设置功能卡片 -->
           <template #settings>
             <SettingsModule />
@@ -108,6 +113,7 @@ import ProxyModule from '@/components/modules/ProxyModule.vue'
 import TrafficModule from '@/components/modules/TrafficModule.vue'
 import TargetModule from '@/components/modules/TargetModule.vue'
 import RepeaterModule from '@/components/modules/RepeaterModule.vue'
+import IntruderModule from '@/components/modules/IntruderModule.vue'
 import LogModule from '@/components/modules/LogModule.vue'
 import SettingsModule from '@/components/modules/SettingsModule.vue'
 import PluginsModule from '@/components/modules/PluginsModule.vue'
@@ -156,6 +162,7 @@ const menuCards = computed(() => [
   { name: 'proxy', title: '代理', icon: 'fas fa-exchange-alt' },
   { name: 'traffic', title: '流量日志' },
   { name: 'repeater', title: '重放', icon: 'fas fa-redo' },
+  { name: 'intruder', title: '入侵器' },
   { name: 'target', title: '目标' },
   { name: 'log', title: '日志', icon: 'fas fa-file-alt' },
   { name: 'plugins', title: '插件' },

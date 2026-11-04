@@ -1,4 +1,6 @@
 mod cert;
+pub mod intruder;
+pub mod intruder_settings;
 mod log;
 mod replay;
 mod request;
@@ -8,6 +10,15 @@ mod traffic;
 mod websocket;
 
 pub use cert::{CertInfo, InstallResult};
+pub use intruder::{
+    AttackType, DelayMode, GrepConfig, GrepExtractRule, IntruderBaseRequest, IntruderPosition,
+    IntruderResultRow, IntruderRunConfig, PayloadKind, PayloadSetConfig, ProcessingRule,
+    ProcessingRuleType, MAX_ATTACK_REQUESTS, MAX_PAYLOAD_SET_SIZE,
+};
+pub use intruder_settings::{
+    AutoPauseConfig, AutoPauseMode, GrepPayloadsConfig, HttpConfig, MatchKind, RedirectPolicyKind,
+    RedirectsConfig,
+};
 pub use log::{
     LogEntryDto, LogPageDto, LogQueryInput, LogRecordingStatusDto, LogSettingsDto, LogSettingsInput,
 };

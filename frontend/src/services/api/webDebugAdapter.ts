@@ -19,7 +19,7 @@ import {
   type SiteMapRequest
 } from './sitemapTypes'
 import { WebDebugTransport } from './webDebugTransport'
-import { TrafficWebDebugBase } from './trafficWebDebugBase'
+import { IntruderWebDebugBase } from './intruderWebDebugBase'
 
 const EVENT_MAP: Record<string, string> = {
   'request:captured': 'requestCaptured',
@@ -37,7 +37,7 @@ const EVENT_MAP: Record<string, string> = {
   'traffic:entryPromoted': 'trafficEntryPromoted'
 }
 
-export class WebDebugAdapter extends TrafficWebDebugBase implements CommunicationAdapter {
+export class WebDebugAdapter extends IntruderWebDebugBase implements CommunicationAdapter {
   private readonly transport: WebDebugTransport
   private readonly eventListeners = new Map<string, Function[]>()
 
@@ -169,6 +169,10 @@ export class WebDebugAdapter extends TrafficWebDebugBase implements Communicatio
 
   readClipboardText(): Promise<string> {
     return this.transport.invoke('read_clipboard_text')
+  }
+
+  readTextFile(path: string): Promise<string> {
+    return this.transport.invoke('read_text_file', { path })
   }
 
   async openFile(options?: { filters?: FileFilter[] }): Promise<string[]> {

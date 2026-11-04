@@ -69,6 +69,17 @@ fn command_surface_is_explicit() {
     assert!(!commands::is_supported("set_traffic_recording"));
     assert!(!commands::is_supported("remove_traffic_entries"));
     assert!(!commands::is_supported("clear_traffic"));
+    assert!(commands::is_supported("intruder_run"));
+    assert!(commands::is_supported("intruder_pause"));
+    assert!(commands::is_supported("intruder_resume"));
+    assert!(commands::is_supported("intruder_stop"));
     assert!(!commands::is_supported("save_file_dialog"));
     assert!(!commands::is_supported("arbitrary_rust_call"));
+}
+
+#[test]
+fn event_bridge_forwards_intruder_events() {
+    assert!(server::EVENT_NAMES.contains(&crate::events::INTRUDER_PROGRESS));
+    assert!(server::EVENT_NAMES.contains(&crate::events::INTRUDER_FINISHED));
+    assert_eq!(server::EVENT_NAMES.len(), 11);
 }

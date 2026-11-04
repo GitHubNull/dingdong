@@ -2,13 +2,11 @@ use super::advanced::{
     match_host, non_host_matches, parse_host_pattern, validate_advanced, Target,
 };
 use super::error::ScopeError;
-#[cfg(test)]
 use super::model::ScopeConfig;
 use super::model::ScopeRule;
 
 /// Matches without performing DNS. A domain URL matched against an advanced IP
 /// rule returns `ScopeError::DnsRequired`; use `ScopeEvaluator` in that case.
-#[cfg(test)]
 pub fn is_in_scope(config: &ScopeConfig, url: &str) -> Result<bool, ScopeError> {
     config.validate()?;
     let target = Target::parse(url)?;

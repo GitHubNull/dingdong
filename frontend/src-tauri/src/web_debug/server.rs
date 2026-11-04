@@ -24,7 +24,7 @@ use tokio::{net::TcpListener, sync::broadcast, time::timeout};
 use super::commands;
 use crate::events;
 
-const EVENT_NAMES: [&str; 9] = [
+pub(crate) const EVENT_NAMES: [&str; 11] = [
     events::REQUEST_CAPTURED,
     events::RESPONSE_CAPTURED,
     events::PROXY_STATUS_CHANGED,
@@ -34,6 +34,9 @@ const EVENT_NAMES: [&str; 9] = [
     events::WEBSOCKET_FRAME_CAPTURED,
     events::WEBSOCKET_SESSION_CLOSED,
     events::TRAFFIC_ENTRY_PROMOTED,
+    // 入侵器事件为只读转发；progress 高频且 payload 较大，浏览器端带宽与内存自担
+    events::INTRUDER_PROGRESS,
+    events::INTRUDER_FINISHED,
 ];
 
 struct DebugState {

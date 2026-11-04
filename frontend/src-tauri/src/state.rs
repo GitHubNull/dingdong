@@ -8,6 +8,7 @@ use crate::events;
 use crate::filter::FilterService;
 use crate::filter_script::{GoScriptRunner, ScriptLibraryStore};
 use crate::intercept::InterceptState;
+use crate::intruder::IntruderRunner;
 use crate::logging::{LogConfigStore, LogService};
 use crate::plugin::PluginRuntime;
 use crate::proxy::{ProxyConfigStore, ProxyManager};
@@ -21,6 +22,7 @@ pub struct AppState {
     pub proxy: ProxyManager,
     pub intercept: Arc<InterceptState>,
     pub replay: Arc<ReplayService>,
+    pub intruder: Arc<IntruderRunner>,
     pub scope: Arc<ScopeStore>,
     pub filter: Arc<FilterService>,
     pub scripts: Arc<ScriptLibraryStore>,
@@ -63,6 +65,11 @@ impl AppState {
             events::app_event_sink(app.clone()),
         ));
         let scope = Arc::new(ScopeStore::load(layout.config_dir.join("scope.json")));
+        let intruder = Arc::new(IntruderRunner::new(
+            Arc::clone(&replay),
+            Arc::clone(&scope),
+            events::app_event_sink(app.clone()),
+        ));
         let scope_evaluator = Arc::new(ScopeEvaluator::new());
         let go_runner = Arc::new(GoScriptRunner::new(
             layout.config_dir.join("filter-script-cache"),
@@ -91,6 +98,7 @@ impl AppState {
             proxy,
             intercept,
             replay,
+            intruder,
             scope,
             filter,
             scripts,

@@ -2,18 +2,19 @@
 
 本文件是 Tauri 命令、事件与浏览器调试桥白名单的**唯一完整表**。其他文档只引用计数。
 
-## 1. 命令（78 个）
+## 1. 命令（83 个）
 
 Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 camelCase 互转。
 注册位置：`frontend/src-tauri/src/lib.rs` 的 `invoke_handler`。
 
 | 领域 | 命令 |
 |---|---|
-| 系统/文件（7） | `get_app_version`、`get_system_info`、`open_url`、`open_file_dialog`、`save_file_dialog`、`write_binary_file`、`read_clipboard_text` |
+| 系统/文件（8） | `get_app_version`、`get_system_info`、`open_url`、`open_file_dialog`、`save_file_dialog`、`write_binary_file`、`read_clipboard_text`、`read_text_file` |
 | 请求（8） | `get_requests`、`get_request`、`delete_request`、`delete_requests`、`clear_requests`、`get_request_count`、`update_request_metadata`、`get_statistics` |
 | 代理（6） | `start_proxy`、`stop_proxy`、`get_proxy_status`、`restart_proxy`、`get_proxy_config`、`save_proxy_listeners` |
 | 拦截（9） | `enable_intercept`、`disable_intercept`、`get_intercept_status`、`get_intercept_queue`、`forward_intercepted_request`、`drop_intercepted_request`、`modify_intercepted_request`、`get_intercept_rules`、`set_intercept_rules` |
 | 重放（2） | `replay_request`、`get_replay_history` |
+| 入侵器（4） | `intruder_run`、`intruder_pause`、`intruder_resume`、`intruder_stop` |
 | 过滤（2） | `filter_requests`、`cancel_request_filter` |
 | 脚本库（5） | `get_filter_script_library`、`upsert_filter_script`、`set_filter_script_enabled`、`delete_filter_script`、`load_filter_script_file` |
 | 目标域（3） | `get_scope`、`save_scope`、`load_scope_file` |
@@ -28,6 +29,8 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 
 - 文件选择：`open_file_dialog` / `save_file_dialog` 可选 `filters`。
 - 二进制写盘：`write_binary_file(path, data_base64)`，上限 64 MiB。
+- 文本读盘：`read_text_file(path)` 返回 Base64（上限 4 MiB），供 payload 列表 /
+  表达式编辑器的 Load… 使用；不在 `open_file_dialog` 内自动联动。
 - 列表查询只返回元数据，不读 body；详情才读 body。
 - 跨 IPC body 一律 Base64；响应按 `Content-Encoding` 解压后再 Base64。
 - `get_system_info` 的 memory/runtime/capture 指标是占位零值；状态栏统计来自前端缓存。
@@ -37,10 +40,37 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 - 流量日志：`get_traffic_requests(before_id?, limit?)` 用 keyset 分页（按 id 倒序，默认 200、
   最大 500），返回 `{items, total, hasMore}`（camelCase）；`save_traffic_config` 校验失败返回
   可读错误；清空/移除只把 `logger_captured` 置 0，不删除 HTTP 历史。
+- 入侵器：位置为字段内 UTF-8 字节偏移（`method` / `url` / `body` / `header:<Name>`），
+  payload 集单集上限 20,000、总攻击上限 200,000，超限 `intruder_run` 返回可读错误；
+  攻击经 replay 共享内核（`execute_with`）发请求，不写重放历史、不写流量日志，结果仅内存。
+- 入侵器 `IntruderRunConfig`（serde 默认值保旧 JSON 兼容）：
+  - `resource_pool`：`concurrency`、`delay_ms`、
+    `delay_mode`（`fixed` / `random` / `increment`）、`increment_step_ms`、
+    `auto_throttle`、`throttle_statuses:[u16]`；
+  - `payload_sets[]`：`url_encode_chars`（字符级百分号编码，processing 之后应用）；
+    `processing[]` 规则带 `enabled`（默认 true，false 跳过）；
+  - `grep`：`match_type`（`simpleString` / `regex`）、`case_sensitive`、
+    `exclude_http_headers`、`max_capture_length`；
+  - `request_headers`：`update_content_length`（契约占位，reqwest 自动重算）、
+    `set_connection`（注入 `Connection: close`）；
+  - `error_handling`：`retries`（默认 3）、`retry_pause_ms`（默认 2000，仅网络错误重试）；
+  - `attack_results`：`store_requests`、`store_responses`、`baseline`（默认 true，先发
+    未修改对照请求，index=0）；
+  - `auto_pause`：`enabled`、`mode`（`appears` / `missing`）、`expressions`、
+    `match_type`、`case_sensitive`；命中行 `auto_pause=true` 且攻击挂起，可 resume 继续；
+  - `grep_payloads`：`enabled`、`case_sensitive`、`exclude_http_headers`、
+    `match_pre_url_encoded`（false 时按 `url_encode_chars` 编码后再匹配）；
+  - `redirects`：`policy`（`never` / `onSite` / `inScope` / `always`，
+    inScope 用目标域求值、失败按不在域内）、`process_cookies`（契约占位）；
+  - `http`：`override`、`reuse_http1_connections`（false → 每请求新连接）、
+    `prefer_http2`（默认 ALPN 近似）。
+- 入侵器 `IntruderResultRow` 扩展（均可选/可跳过序列化）：`payload_hits:[bool]`、
+  `is_baseline`、`request_base64`（`store_requests` 开启时含原始请求报文）、
+  `auto_pause`。
 - 查询上限：`get_replay_history` 默认 100、最大 1000；`list_site_map_requests` 默认 100、
   最大 5000；`get_logs` 默认 500、最大 10,000。前端历史列表初始加载 1000、内存上限 2000。
 
-## 2. 事件（13 个）
+## 2. 事件（15 个）
 
 常量在 `frontend/src-tauri/src/events.rs`。payload 为平铺 DTO，前端 adapter 解包
 `event.payload`；必要时兼容 `payload.request`。
@@ -60,6 +90,8 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | `websocket:frameCaptured` | `WsFrameDto`（无 payload，含 `preview`） | 数据帧入库后发出；Ping/Pong/Close 也入库并广播 |
 | `websocket:sessionClosed` | `{id, status, closeCode?, closeReason?, endedAt?}` | 会话关闭（正常/异常） |
 | `traffic:entryPromoted` | `RequestDto`（平铺，`logger_captured=true`） | 响应阶段通过捕获过滤器、写库成功后发出；前端置顶合并 |
+| `intruder:progress` | `{attackId, done, total, results:[IntruderResultRow]}` | 入侵器批量攻击进度；runner 每 50ms 或满 20 条聚合发一次 |
+| `intruder:finished` | `{attackId, reason, total, errorCount}` | 攻击结束；`reason`：`completed` / `stopped` |
 
 前端行为：
 
@@ -81,9 +113,9 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | token | 32 字节随机 URL-safe Base64，写入 gitignore 的 `src-tauri/target/dingdong-web-debug.json`（0600）；`DINGDONG_WEB_DEBUG_CONFIG` 可覆盖路径（`make ws-e2e` 用于隔离，避免覆盖 dev 实例）；Vite dev server 经 `/__dingdong_debug__/config` 同源提供 |
 | 校验 | 严格校验 loopback Host 与 Vite Origin（`http://localhost:1420` / `http://127.0.0.1:1420`）；不使用通配 CORS 或 cookie |
 | WS 首帧 | 鉴权成功后发送 `debug:ready` 与代理/拦截状态快照 |
-| 白名单 | **65** 个命令 |
-| 事件转发 | **仅 9 个**：`request:captured`、`response:captured`、`proxy:statusChanged`、`intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、`websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted` |
-| 前端 | `webDebugAdapter` 映射全部 13 个事件名，但桥只推送上述 9 个；断线重连后请求 store 重新加载历史，修改类命令不自动重试 |
+| 白名单 | **70** 个命令 |
+| 事件转发 | **仅 11 个**：`request:captured`、`response:captured`、`proxy:statusChanged`、`intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、`websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、`intruder:progress`、`intruder:finished` |
+| 前端 | `webDebugAdapter` 映射全部 13 个事件名，但桥只推送上述 11 个；断线重连后请求 store 重新加载历史，修改类命令不自动重试 |
 
 白名单排除的 13 个命令：
 
@@ -93,7 +125,9 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 `clear_traffic`。
 
 日志与流量日志写类命令在桥中为**只读**（流量日志仅放行 `get_traffic_config`、
-`get_traffic_requests`）；插件命令（含 add/remove/config/action）在 65 个白名单内。
+`get_traffic_requests`）；插件命令（含 add/remove/config/action）在 70 个白名单内。
+入侵器 4 个命令全量放行；`intruder:progress` / `intruder:finished` 已加入 11 个转发事件
+（只读转发，progress 高频且 payload 较大，浏览器端带宽与内存自担）。
 调试桥只用于开发期浏览器 UI 调试，不得当作生产数据 API，也不得把 8888 代理端口当 UI API。
 
 ## 4. 契约变更流程

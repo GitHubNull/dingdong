@@ -18,6 +18,8 @@ pub const WEBSOCKET_SESSION_CAPTURED: &str = "websocket:sessionCaptured";
 pub const WEBSOCKET_FRAME_CAPTURED: &str = "websocket:frameCaptured";
 pub const WEBSOCKET_SESSION_CLOSED: &str = "websocket:sessionClosed";
 pub const TRAFFIC_ENTRY_PROMOTED: &str = "traffic:entryPromoted";
+pub const INTRUDER_PROGRESS: &str = "intruder:progress";
+pub const INTRUDER_FINISHED: &str = "intruder:finished";
 
 pub type EventSink = Arc<dyn Fn(&'static str, Value) + Send + Sync>;
 

@@ -1,6 +1,7 @@
 import { tauriApi } from './tauriApi'
 import { wsTauriApi } from './wsTauriApi'
 import { trafficTauriApi } from './trafficTauriApi'
+import { intruderTauriApi } from './intruderTauriApi'
 
 type EventCallback = (data: any) => void
 
@@ -17,7 +18,9 @@ const EVENT_BINDERS: Record<string, (callback: EventCallback) => void> = {
   websocketSessionCaptured: (callback) => wsTauriApi.onSessionCaptured(callback),
   websocketFrameCaptured: (callback) => wsTauriApi.onFrameCaptured(callback),
   websocketSessionClosed: (callback) => wsTauriApi.onSessionClosed(callback),
-  trafficEntryPromoted: (callback) => trafficTauriApi.onEntryPromoted(callback)
+  trafficEntryPromoted: (callback) => trafficTauriApi.onEntryPromoted(callback),
+  intruderProgress: (callback) => intruderTauriApi.onProgress(callback),
+  intruderFinished: (callback) => intruderTauriApi.onFinished(callback)
 }
 
 export function bindTauriEvent(event: string, callback: EventCallback): void {

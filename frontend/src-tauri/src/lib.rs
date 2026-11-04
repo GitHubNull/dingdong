@@ -7,6 +7,7 @@ mod events;
 mod filter;
 mod filter_script;
 mod intercept;
+mod intruder;
 mod logging;
 mod plugin;
 mod proxy;
@@ -72,6 +73,7 @@ pub fn run() {
             commands::system::save_file_dialog,
             commands::system::write_binary_file,
             commands::system::read_clipboard_text,
+            commands::system::read_text_file,
             commands::filter::filter_requests,
             commands::filter::cancel_request_filter,
             commands::scope::get_scope,
@@ -109,6 +111,10 @@ pub fn run() {
             commands::intercept::set_intercept_rules,
             commands::replay::replay_request,
             commands::replay::get_replay_history,
+            commands::intruder::intruder_run,
+            commands::intruder::intruder_pause,
+            commands::intruder::intruder_resume,
+            commands::intruder::intruder_stop,
             commands::plugins::list_plugins,
             commands::plugins::add_plugin,
             commands::plugins::remove_plugin,
