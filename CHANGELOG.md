@@ -5,6 +5,19 @@
 
 ## [Unreleased]
 
+### Added
+
+- 移动客户端（子模块 `mobile/dingdong-mobile`）阶段 3：VPN 抓包转发真机验收通过。
+  `VpnService` 建 tun → gomobile AAR 同进程 mihomo（`tools/core-aar`，gVisor 栈）→
+  HTTP CONNECT → 桌面代理，手机浏览器 HTTPS 经 MITM 解密后进入桌面历史；连接页显示
+  运行时长与上行/下行统计。外部二进制 exec 方案因 Android `Runtime.exec` 清扫子进程
+  fd 而证伪。
+
+### Fixed
+
+- 移动端扫码局域网地址选路：过滤 docker/veth/br-/virbr/vmnet/vboxnet 虚拟网卡，
+  物理网卡（en*/eth*/wl*）优先、隧道网卡靠后，避免二维码把容器地址发给手机。
+
 ## [1.15.0] - 2026-11-04
 
 ### Added

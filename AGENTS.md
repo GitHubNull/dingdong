@@ -72,7 +72,7 @@
 | `doc/legacy/` | 迁移前历史资料，冻结，不作为实现依据 |
 | `doc/img/` | 历史截图/设计图，仅服务 legacy 文档；不参与扫描 |
 | `tools/perf-shop/` | 性能测试电商靶站（独立 git 子模块，0.3.0 含 WebSocket 场景/实验室/`ws-probe`） |
-| `mobile/dingdong-mobile/` | 叮咚移动端 Flutter 客户端（独立 git 子模块，仓库 `GitHubNull/dingdong-mobile`）：扫码代理配置、CA 下载/指纹校验/安装引导、VPN 隧道状态机；业务逻辑在 `lib/core`（平台无关），平台适配在 `lib/platform`；VPN 抓包转发（VpnService + tun2socks）为阶段 3，尚未实现 |
+| `mobile/dingdong-mobile/` | 叮咚移动端 Flutter 客户端（独立 git 子模块，仓库 `GitHubNull/dingdong-mobile`）：扫码代理配置、CA 下载/指纹校验/安装引导、VPN 隧道（已验收）；业务逻辑在 `lib/core`（平台无关），平台适配在 `lib/platform`；隧道核心 mihomo 经 gomobile AAR（`tools/core-aar/`，产物 `android/app/libs/mobilecore.aar`）同进程嵌入，VpnService tun fd 直传 `sing_tun` gVisor 栈转发到桌面代理 |
 
 前端分层（单向依赖）：
 
@@ -391,8 +391,19 @@ cd frontend && pnpm tauri build --bundles deb   # 涉及打包/后端改动时
   JWT 解析、MD5/SHA-1/256/384/512/CRC32、可视化转换链、智能识别链、历史记录、
   「发送到编解码器」联动，纯前端零 IPC）、移动端扫码代理配置（状态栏手机按钮 +
   `dingdong-proxy://` 二维码 + CA 局域网下发端点 17890 + 3 个 IPC，移动客户端
-  App 规划为子模块 `mobile/dingdong-mobile`，Flutter、Android 优先）、旧库/CA 导入、
-  开发浏览器调试桥。
+  App 为子模块 `mobile/dingdong-mobile`，Flutter、Android 优先，阶段 3 VPN 抓包
+  转发已真机验收）、旧库/CA 导入、开发浏览器调试桥。
+- 移动端 VPN 抓包转发（阶段 3，2026-11-05 真机验收）：VpnService 建 tun
+  （`10.10.10.1/30`，路由 `0.0.0.0/0`）→ gomobile AAR 同进程 mihomo → `sing_tun`
+  gVisor 栈 → HTTP CONNECT → 桌面代理。mihomo 以 fake-ip DNS（`198.18.0.1/16` +
+  `dns-hijack any:53`）解析、`MATCH,all` 全量走 `dingdong` HTTP 代理；就绪以
+  loopback `127.0.0.1:19090/version` 由 Go 侧 `Mobilecore.healthy()` 判定（Java 侧
+  loopback 探测在 ColorOS 上被 VPN 路由层干扰）；回环豁免用
+  `addDisallowedApplication` + `dialer.DefaultSocketHook→VpnService.protect` 双保险；
+  核心构建标签 `-tags "cmfa with_gvisor"`（见 `tools/build_tunnel_core.sh`）。
+  外部二进制 exec 方案已证伪（Android `Runtime.exec` 清扫子进程 fd，tun fd 无法传递）。
+  已知限制：UDP/QUIC 不转发（浏览器回落 TCP）、仅 IPv4 路由、用户区 CA 仅能被信任
+  用户证书的 App 接受。
 - 移动端扫码配置：二维码协议 `dingdong-proxy://v1/connect?h=<ip>&p=<port>&ca=<url>&fp=<sha256>`
   （`fp` 为根 CA DER SHA-256 冒号分隔大写，与 `get_ca_certificate_info` 的 `sha256` 一致；
   不内嵌 PEM）；CA 端点仅 `GET /ca.crt`、TTL 30s、弹窗 20s 保活；`0.0.0.0`→局域网 IP

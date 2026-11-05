@@ -77,21 +77,48 @@ impl MobileService {
     }
 }
 
-/// 收集局域网地址：过滤回环/未指定/IPv6 链路本地，IPv4 私网在前、其余在后。
+/// 收集局域网地址：过滤回环/未指定/IPv6 链路本地/虚拟容器网卡，
+/// 物理网卡优先、隧道靠后，IPv4 私网优先。
 fn lan_ip_addrs() -> Vec<IpAddr> {
-    let mut ips: Vec<IpAddr> = local_ip_address::list_afinet_netifas()
+    let mut rows: Vec<(String, IpAddr)> = local_ip_address::list_afinet_netifas()
         .map(|interfaces| {
             interfaces
                 .into_iter()
-                .map(|(_, ip)| ip)
-                .filter(|ip| !ip.is_loopback() && !ip.is_unspecified())
-                .filter(|ip| !is_ipv6_link_local(ip))
+                .filter(|(name, ip)| {
+                    !ip.is_loopback()
+                        && !ip.is_unspecified()
+                        && !is_ipv6_link_local(ip)
+                        && !is_virtual_interface(name)
+                })
                 .collect()
         })
         .unwrap_or_default();
-    ips.sort_by_key(|ip| (ip_rank(ip), ip.to_string()));
-    ips.dedup();
-    ips
+    rows.sort_by_key(|(name, ip)| (iface_rank(name), ip_rank(ip), ip.to_string()));
+    rows.dedup_by_key(|(_, ip)| *ip);
+    rows.into_iter().map(|(_, ip)| ip).collect()
+}
+
+/// docker/网桥/虚拟机网卡不出现在扫码候选里。
+fn is_virtual_interface(name: &str) -> bool {
+    let n = name.to_ascii_lowercase();
+    n.starts_with("docker")
+        || n.starts_with("veth")
+        || n.starts_with("br-")
+        || n.starts_with("virbr")
+        || n.starts_with("vmnet")
+        || n.starts_with("vboxnet")
+}
+
+/// 物理网卡（en*/eth*/wl*）优先，未知次之，隧道（wg*/tun*/tailscale）靠后。
+fn iface_rank(name: &str) -> u8 {
+    let n = name.to_ascii_lowercase();
+    if n.starts_with("en") || n.starts_with("eth") || n.starts_with("wl") {
+        0
+    } else if n.starts_with("wg") || n.starts_with("tun") || n.starts_with("tailscale") {
+        2
+    } else {
+        1
+    }
 }
 
 fn is_ipv6_link_local(ip: &IpAddr) -> bool {
@@ -172,5 +199,25 @@ mod tests {
     fn ipv6_display_is_bracketed() {
         assert_eq!(display_ip(&"fd00::1".parse().unwrap()), "[fd00::1]");
         assert_eq!(display_ip(&"192.168.1.5".parse().unwrap()), "192.168.1.5");
+    }
+
+    #[test]
+    fn virtual_interfaces_are_filtered() {
+        assert!(is_virtual_interface("docker0"));
+        assert!(is_virtual_interface("veth3f2a1b"));
+        assert!(is_virtual_interface("br-0a1b2c"));
+        assert!(is_virtual_interface("virbr0"));
+        assert!(!is_virtual_interface("enp2s0"));
+        assert!(!is_virtual_interface("wlan0"));
+        assert!(!is_virtual_interface("wg0"));
+    }
+
+    #[test]
+    fn physical_interfaces_rank_first() {
+        assert_eq!(iface_rank("enp2s0"), 0);
+        assert_eq!(iface_rank("eth0"), 0);
+        assert_eq!(iface_rank("wlan0"), 0);
+        assert_eq!(iface_rank("wg0"), 2);
+        assert_eq!(iface_rank("tun0"), 2);
     }
 }
