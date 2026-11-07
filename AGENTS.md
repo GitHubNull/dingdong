@@ -111,8 +111,8 @@ make clean         # 清理 target 与 dist
 ```
 
 GitHub 自动发版：推送语义化版本 tag（`v*`，支持 `-beta` 等 prerelease）触发
-`.github/workflows/release.yml`，自动构建桌面三平台 + Android/iOS 并发 GitHub Release；
-tag 规则、Secrets、成本与已知限制见
+`.github/workflows/release.yml`，自动构建桌面三平台 + Android/iOS + perf-shop 靶场
+（压缩包 + GHCR 镜像）并发 GitHub Release；tag 规则、Secrets、成本与已知限制见
 [`doc/ai/构建测试与门禁.md`](doc/ai/构建测试与门禁.md) §8。
 
 底层等价命令：

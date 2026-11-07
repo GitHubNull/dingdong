@@ -110,7 +110,30 @@ make certs         # 仅重新生成本地 CA/证书
 （总量 ≤10MB、单文件 ≤2MB）。子模块不在主仓 `make check-size` 扫描范围内，需在子目录
 单独执行。
 
-## 7. 已知限制
+## 7. Docker 部署与 Release 产物
+
+主仓推 `v*` tag 发版时同步发布靶场（同一 GitHub Release）：
+
+- 压缩包：`Dingdong-PerfShop-<tag>-linux-x86_64.tar.gz` / `-windows-x64.zip`
+  （两个可执行 + `dist/` + `README-RUN.md`，裸机解包即用；证书/DB 首启自举）
+- Docker 镜像：`ghcr.io/githubnull/dingdong-perf-shop:<完整tag>`（**私有包**，拉取需
+  `docker login ghcr.io`，PAT 含 `read:packages`）；仅稳定版额外打 `X.Y.Z` / `X.Y` /
+  `latest`，prerelease 只打完整 tag
+- `docker-compose.yml` 资产（由子模块 `deploy/docker-compose.yml` 注入当次 tag 生成）与
+  `<tag>-image-digest.txt`（`image@sha256:...` 可追溯）
+
+```bash
+PERFSHOP_TAG=v1.16.2 docker compose up -d      # 端口 18080，命名卷持久化 runtime/
+curl -k https://127.0.0.1:18080/api/health
+```
+
+镜像多阶段构建：node 构建 `frontend/dist`（不入库）→ rust:1-slim-bookworm 编二进制
+（`rusqlite` bundled 需 GCC）→ debian:bookworm-slim 运行时（非 root `shop` 用户、
+`/app/runtime` 卷、内置健康检查）。CI job `range-linux` / `range-windows` /
+`range-docker` 与发版其他 job 并行，CI 经 `PERFSHOP_DEPLOY_KEY`（该子模块的只读 deploy
+key）拉取子模块，详见[构建测试与门禁 §8](../ai/构建测试与门禁.md)。
+
+## 8. 已知限制
 
 - 无登录、真实支付、库存扣减、后台管理、SSR。
 - 订单使用单连接 SQLite，适合演示/抓包，不针对高并发下单优化。

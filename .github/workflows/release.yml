@@ -293,14 +293,208 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: ios, path: dist/*, if-no-files-found: error }
 
+  range-linux:
+    needs: guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ needs.guard.outputs.tag }}' }
+      - name: 配置 deploy key 并拉取 dingdong-perf-shop 子模块（仅此一路径，不拉 mobile）
+        env: { PERFSHOP_DEPLOY_KEY: '${{ secrets.PERFSHOP_DEPLOY_KEY }}' }
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$PERFSHOP_DEPLOY_KEY" > ~/.ssh/dingdong_perfshop_ed25519
+          chmod 600 ~/.ssh/dingdong_perfshop_ed25519
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' >> ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/dingdong_perfshop_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+          git submodule init
+          git config --local submodule.tools/perf-shop.url "git@github.com:GitHubNull/dingdong-perf-shop.git"
+          git submodule update --depth 1 tools/perf-shop
+      - uses: pnpm/action-setup@v4
+        with: { version: '${{ env.PNPM_VERSION }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: pnpm, cache-dependency-path: tools/perf-shop/frontend/pnpm-lock.yaml }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: tools/perf-shop/server }
+      - name: 构建前端 dist
+        working-directory: tools/perf-shop/frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+      - name: 构建二进制（dingdong-perf-shop + ws-probe）
+        run: cargo build --release --manifest-path tools/perf-shop/server/Cargo.toml --bin dingdong-perf-shop --bin ws-probe
+      - name: 打包 tar.gz
+        env: { TAG: '${{ needs.guard.outputs.tag }}' }
+        run: |
+          set -euo pipefail
+          PKG="dingdong-perf-shop-${TAG}-linux-x86_64"
+          mkdir -p "pkg/${PKG}/dist" dist
+          cp tools/perf-shop/server/target/release/dingdong-perf-shop \
+             tools/perf-shop/server/target/release/ws-probe "pkg/${PKG}/"
+          cp -r tools/perf-shop/frontend/dist/. "pkg/${PKG}/dist/"
+          cp tools/perf-shop/deploy/README-RUN.md "pkg/${PKG}/README-RUN.md"
+          tar -czf "dist/Dingdong-PerfShop-${TAG}-linux-x86_64.tar.gz" -C pkg "${PKG}"
+          tar -tzf "dist/Dingdong-PerfShop-${TAG}-linux-x86_64.tar.gz" | head -5
+      - uses: actions/upload-artifact@v4
+        with: { name: perf-shop-linux, path: dist/*, if-no-files-found: error }
+
+  range-windows:
+    needs: guard
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ needs.guard.outputs.tag }}' }
+      - name: 配置 deploy key 并拉取 dingdong-perf-shop 子模块（同 range-linux）
+        env: { PERFSHOP_DEPLOY_KEY: '${{ secrets.PERFSHOP_DEPLOY_KEY }}' }
+        shell: bash
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$PERFSHOP_DEPLOY_KEY" > ~/.ssh/dingdong_perfshop_ed25519
+          chmod 600 ~/.ssh/dingdong_perfshop_ed25519
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' >> ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/dingdong_perfshop_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+          git submodule init
+          git config --local submodule.tools/perf-shop.url "git@github.com:GitHubNull/dingdong-perf-shop.git"
+          git submodule update --depth 1 tools/perf-shop
+      - uses: pnpm/action-setup@v4
+        with: { version: '${{ env.PNPM_VERSION }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: pnpm, cache-dependency-path: tools/perf-shop/frontend/pnpm-lock.yaml }
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: x86_64-pc-windows-msvc }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: tools/perf-shop/server }
+      - name: 构建前端 dist + 二进制
+        working-directory: tools/perf-shop/frontend
+        shell: bash
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+          cargo build --release --manifest-path ../server/Cargo.toml --bin dingdong-perf-shop --bin ws-probe
+      - name: 打包 zip
+        shell: pwsh
+        env: { TAG: '${{ needs.guard.outputs.tag }}' }
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pkg = "dingdong-perf-shop-$env:TAG-windows-x64"
+          New-Item -ItemType Directory -Force -Path "pkg/$pkg/dist", "dist" | Out-Null
+          Copy-Item tools/perf-shop/server/target/release/dingdong-perf-shop.exe -Destination "pkg/$pkg/"
+          Copy-Item tools/perf-shop/server/target/release/ws-probe.exe -Destination "pkg/$pkg/"
+          Copy-Item -Recurse -Force tools/perf-shop/frontend/dist/. "pkg/$pkg/dist/"
+          Copy-Item tools/perf-shop/deploy/README-RUN.md -Destination "pkg/$pkg/README-RUN.md"
+          Compress-Archive -Path "pkg/$pkg" -DestinationPath "dist/Dingdong-PerfShop-$env:TAG-windows-x64.zip"
+      - uses: actions/upload-artifact@v4
+        with: { name: perf-shop-windows, path: dist/*, if-no-files-found: error }
+
+  range-docker:
+    needs: guard
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ needs.guard.outputs.tag }}' }
+      - name: 配置 deploy key 并拉取 dingdong-perf-shop 子模块（构建上下文）
+        env: { PERFSHOP_DEPLOY_KEY: '${{ secrets.PERFSHOP_DEPLOY_KEY }}' }
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$PERFSHOP_DEPLOY_KEY" > ~/.ssh/dingdong_perfshop_ed25519
+          chmod 600 ~/.ssh/dingdong_perfshop_ed25519
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' >> ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/dingdong_perfshop_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+          git submodule init
+          git config --local submodule.tools/perf-shop.url "git@github.com:GitHubNull/dingdong-perf-shop.git"
+          git submodule update --depth 1 tools/perf-shop
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: imagetags
+        env:
+          TAG: '${{ needs.guard.outputs.tag }}'
+          PRERELEASE: '${{ needs.guard.outputs.is_prerelease }}'
+        run: |
+          set -euo pipefail
+          IMAGE="ghcr.io/$(printf '%s' "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')/dingdong-perf-shop"
+          if [ "$PRERELEASE" != "true" ]; then
+            V="${TAG#v}"; MAJOR="${V%%.*}"; MINOR="${V%.*}"
+            TAGS="${IMAGE}:${TAG}
+          ${IMAGE}:${V}
+          ${IMAGE}:${MINOR}
+          ${IMAGE}:${MAJOR}
+          ${IMAGE}:latest"
+          else
+            TAGS="${IMAGE}:${TAG}"
+          fi
+          {
+            echo "image=${IMAGE}"
+            echo "tags<<TAGSEOF"
+            printf '%s\n' "${TAGS}"
+            echo "TAGSEOF"
+          } >> "$GITHUB_OUTPUT"
+      - id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: tools/perf-shop
+          file: tools/perf-shop/Dockerfile
+          push: true
+          tags: ${{ steps.imagetags.outputs.tags }}
+          labels: |
+            org.opencontainers.image.title=dingdong-perf-shop
+            org.opencontainers.image.version=${{ needs.guard.outputs.tag }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: 冒烟验证（按 digest 拉起探活）
+        env:
+          IMAGE: '${{ steps.imagetags.outputs.image }}'
+          DIGEST: '${{ steps.build.outputs.digest }}'
+        run: |
+          set -euo pipefail
+          docker run -d --name shop-smoke -p 18081:18080 -e SHOP_SCHEME=http "${IMAGE}@${DIGEST}"
+          ok=""
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18081/api/health; then ok=1; break; fi
+            sleep 2
+          done
+          if [ -z "$ok" ]; then
+            docker logs shop-smoke
+            docker rm -f shop-smoke
+            exit 1
+          fi
+          docker rm -f shop-smoke
+      - name: 收集产物（digest 记录 + compose 模板）
+        env:
+          IMAGE: '${{ steps.imagetags.outputs.image }}'
+          DIGEST: '${{ steps.build.outputs.digest }}'
+          TAG: '${{ needs.guard.outputs.tag }}'
+        run: |
+          mkdir -p dist
+          printf '%s@%s\n' "${IMAGE}" "${DIGEST}" > "dist/Dingdong-PerfShop-${TAG}-image-digest.txt"
+          cp tools/perf-shop/deploy/docker-compose.yml dist/docker-compose.template.yml
+      - uses: actions/upload-artifact@v4
+        with: { name: perf-shop-docker, path: dist/*, if-no-files-found: error }
+
   release:
-    needs: [guard, desktop-linux, desktop-windows, desktop-macos, android, ios]
+    needs: [guard, desktop-linux, desktop-windows, desktop-macos, android, ios,
+            range-linux, range-windows, range-docker]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0, ref: '${{ needs.guard.outputs.tag }}' }
       - uses: actions/download-artifact@v4
         with: { path: dist, merge-multiple: true }
+      - name: 生成 docker-compose 资产（注入当前 tag）
+        env: { TAG: '${{ needs.guard.outputs.tag }}' }
+        run: |
+          sed "s|PERFSHOP_TAG:-latest|PERFSHOP_TAG:-${TAG}|" dist/docker-compose.template.yml > dist/docker-compose.yml
+          rm dist/docker-compose.template.yml
+          grep -n 'image:' dist/docker-compose.yml
       - name: 生成 SHA256SUMS（不含自身）
         working-directory: dist
         run: find . -maxdepth 1 -type f ! -name 'SHA256SUMS' -print0 | xargs -0 sha256sum > SHA256SUMS
