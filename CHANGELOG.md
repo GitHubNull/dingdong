@@ -10,9 +10,14 @@
 - 目录结构重构：桌面源码统一迁入根目录 `src/`——Vue 前端 `frontend/` → `src/frontend/`，
   Rust/Tauri 后端 `frontend/src-tauri/` → `src/backend/`，移动端子模块
   `mobile/dingdong-mobile` → `src/mobile`；`tools/perf-shop`、`scripts/`、
-  `doc/`、`design/`、`.github/` 保持在根目录。`make` 命令入口不变；从 `src/frontend`
+  `doc/`、`.github/` 保持在根目录。`make` 命令入口不变；从 `src/frontend`
   直接运行 Tauri CLI 需带 `TAURI_APP_PATH=../backend`（Makefile 与 CI 已内置）。
   同步更新 Makefile、release 工作流、行数门禁扫描路径与全部文档中的路径引用。
+
+### Removed
+
+- 删除根目录 `design/ui-prototype/`（早期静态 HTML/CSS/JS 界面原型）：实现早已迁入
+  `src/frontend`，原型不参与构建、测试与文档导航，仅作为历史包袱保留。
 
 ### Fixed
 
