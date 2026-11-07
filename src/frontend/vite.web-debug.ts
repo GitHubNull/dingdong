@@ -2,7 +2,7 @@ import { readFileSync } from 'fs'
 import { resolve } from 'path'
 import type { Plugin } from 'vite'
 
-const configPath = resolve(__dirname, 'src-tauri/target/dingdong-web-debug.json')
+const configPath = resolve(__dirname, '../backend/target/dingdong-web-debug.json')
 
 export function webDebugBootstrap(): Plugin {
   return {

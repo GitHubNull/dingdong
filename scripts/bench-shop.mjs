@@ -20,7 +20,7 @@ import { writeJson } from './bench/report.mjs'
 import { workloadSummary } from './bench/shop/endpoints.mjs'
 
 const DEFAULTS = {
-  app: 'frontend/src-tauri/target/release/dingdong',
+  app: 'src/backend/target/release/dingdong',
   concurrency: 64,
   duration: 15,
   warmup: 3,

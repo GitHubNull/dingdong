@@ -1,6 +1,6 @@
 /**
  * 入侵器（Intruder）IPC 契约类型。
- * 与 frontend/src-tauri/src/dto/intruder.rs 保持镜像（camelCase 对齐 serde rename_all）。
+ * 与 src/backend/src/dto/intruder.rs 保持镜像（camelCase 对齐 serde rename_all）。
  */
 
 export type AttackType = 'sniper' | 'batteringRam' | 'pitchfork' | 'clusterBomb'

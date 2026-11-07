@@ -9,16 +9,15 @@ logs/
 *.sqlite3
 
 # Frontend
-frontend/node_modules/
-frontend/dist/
-frontend/dist-electron/
-frontend/.vite/
+src/frontend/node_modules/
+src/frontend/dist/
+src/frontend/.vite/
 node_modules/
 dist/
 
 # Tauri / Rust
-frontend/src-tauri/target/
-frontend/src-tauri/gen/
+src/backend/target/
+src/backend/gen/
 
 # Test / tooling output
 *.log

@@ -8,7 +8,7 @@ const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url))
 export const REPO_ROOT = path.resolve(SCRIPT_DIR, '../..')
 
 export const DEFAULTS = {
-  app: path.join(REPO_ROOT, 'frontend/src-tauri/target/release/dingdong'),
+  app: path.join(REPO_ROOT, 'src/backend/target/release/dingdong'),
   proxyPort: 0,
   originPort: 0,
   duration: 15,

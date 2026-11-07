@@ -21,43 +21,44 @@ help:
 	@echo "  make ws-e2e-build - Build debug app, perf-shop and ws-probe for WS E2E"
 	@echo "  make ws-e2e       - Run WebSocket E2E against the real shop target (needs DISPLAY)"
 
+# Tauri CLI 默认只识别 frontend 同级的 src-tauri；后端位于 src/backend，须经 TAURI_APP_PATH 显式定位。
 install:
 	@echo "Installing dependencies..."
-	cd frontend && pnpm install
-	cd frontend/src-tauri && cargo fetch
+	cd src/frontend && pnpm install
+	cd src/backend && cargo fetch
 
 dev:
 	@echo "Starting Tauri development mode..."
-	cd frontend && pnpm tauri dev
+	cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri dev
 
 dev-frontend:
 	@echo "Starting frontend dev server only..."
-	cd frontend && pnpm run dev
+	cd src/frontend && pnpm run dev
 
 build:
 	@echo "Building Tauri Linux package..."
-	cd frontend && pnpm tauri build --bundles deb
+	cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb
 
 test:
 	@echo "Running tests..."
-	cd frontend/src-tauri && cargo test
-	cd frontend && pnpm exec vitest run --passWithNoTests
+	cd src/backend && cargo test
+	cd src/frontend && pnpm exec vitest run --passWithNoTests
 
 clean:
 	@echo "Cleaning build artifacts..."
-	rm -rf frontend/src-tauri/target frontend/dist
+	rm -rf src/backend/target src/frontend/dist
 
 lint:
 	@echo "Running linters..."
-	cd frontend/src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings
-	cd frontend && pnpm run lint
+	cd src/backend && cargo fmt --check && cargo clippy --all-targets -- -D warnings
+	cd src/frontend && pnpm run lint
 
 fmt:
-	cd frontend/src-tauri && cargo fmt
+	cd src/backend && cargo fmt
 
 type-check:
 	@echo "Running type checks..."
-	cd frontend && pnpm run type-check
+	cd src/frontend && pnpm run type-check
 
 check-size:
 	node scripts/check-file-length.mjs
@@ -79,8 +80,8 @@ bench-shop-quick:
 
 ws-e2e-build:
 	@echo "Building WebSocket E2E binaries..."
-	cd frontend && pnpm build
-	cd frontend/src-tauri && cargo build
+	cd src/frontend && pnpm build
+	cd src/backend && cargo build
 	cd tools/perf-shop/frontend && pnpm build
 	cargo build --release --manifest-path tools/perf-shop/server/Cargo.toml --bin dingdong-perf-shop --bin ws-probe
 

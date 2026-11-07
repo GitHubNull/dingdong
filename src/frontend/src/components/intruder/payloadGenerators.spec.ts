@@ -5,7 +5,7 @@ import { variantCount } from '@/services/api'
 
 import { applyProcessing, applyUrlEncoding, dedupeStrings, estimateSetSize, previewSet } from './payloadGenerators'
 
-// 与 src-tauri/src/intruder/payload.rs、variants.rs 单测保持同表的 parity 期望。
+// 与 src/backend/src/intruder/payload.rs、variants.rs 单测保持同表的 parity 期望。
 function set(kind: PayloadSetConfig['kind'], config: Record<string, unknown>): PayloadSetConfig {
   return { kind, config, processing: [] }
 }
