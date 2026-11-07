@@ -99,6 +99,53 @@ function items(config: Record<string, unknown>): string[] {
   return Array.isArray(value) ? value.filter((item) => typeof item === 'string') : []
 }
 
+/** 与 Rust expand_character_substitution 对齐：按顺序替换，区分大小写。 */
+function substitutionPairs(config: Record<string, unknown>): Array<[string, string]> {
+  const value = config.pairs
+  if (!Array.isArray(value)) return []
+  const pairs: Array<[string, string]> = []
+  for (const pair of value) {
+    if (Array.isArray(pair) && pair.length === 2) {
+      pairs.push([String(pair[0]), String(pair[1])])
+    }
+  }
+  return pairs
+}
+
+/** 与 Rust expand_case_modification 对齐（properName 以非字母数字为词边界）。 */
+function convertCase(item: string, mode: string): string {
+  switch (mode) {
+    case 'lower':
+      return item.toLowerCase()
+    case 'upper':
+      return item.toUpperCase()
+    case 'properName': {
+      let boundary = true
+      let out = ''
+      for (const ch of item) {
+        if (/[\p{L}\p{N}]/u.test(ch)) {
+          const converted = boundary ? ch.toUpperCase() : ch.toLowerCase()
+          out += [...converted][0] ?? ch
+          boundary = false
+        } else {
+          out += ch
+          boundary = true
+        }
+      }
+      return out
+    }
+    case 'alternateCase':
+      return [...item]
+        .map((ch, index) => {
+          const converted = index % 2 === 0 ? ch.toLowerCase() : ch.toUpperCase()
+          return [...converted][0] ?? ch
+        })
+        .join('')
+    default:
+      return item
+  }
+}
+
 function formatDate(date: Date, format: string): string {
   const pad = (value: number) => String(value).padStart(2, '0')
   return format.replace(/%(.)/g, (_all, ch: string) => {
@@ -128,10 +175,22 @@ function* generate(set: PayloadSetConfig, limit: number): Generator<string> {
   const config = set.config
   switch (set.kind) {
     case 'simpleList':
-    case 'caseModification':
-    case 'characterSubstitution':
       for (const item of items(config)) yield item
       break
+    case 'caseModification': {
+      const mode = str(config, 'mode', 'lower')
+      for (const item of items(config)) yield convertCase(item, mode)
+      break
+    }
+    case 'characterSubstitution': {
+      const pairs = substitutionPairs(config)
+      for (const item of items(config)) {
+        let value = item
+        for (const [from, to] of pairs) value = value.split(from).join(to)
+        yield value
+      }
+      break
+    }
     case 'nullPayloads': {
       const count = Math.min(Math.max(0, num(config, 'count', 1)), limit)
       for (let i = 0; i < count; i++) yield ''

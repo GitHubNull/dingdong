@@ -5,7 +5,12 @@
 
 export type AttackType = 'sniper' | 'batteringRam' | 'pitchfork' | 'clusterBomb'
 
-export type PositionField = 'method' | 'url' | 'body' | `header:${string}`
+export type PositionField =
+  | 'raw'
+  | 'method'
+  | 'url'
+  | 'body'
+  | `header:${string}`
 
 /** 位置 = 结构化字段内的相对偏移（字符/字节偏移，后端按从后往前顺序 splice） */
 export interface IntruderPosition {
@@ -214,6 +219,8 @@ export interface IntruderRunConfig {
   attackId: string
   attackType: AttackType
   baseRequest: IntruderBaseRequest
+  /** 干净模板文本（无 §）；存在时位置走 raw 模板字节路径 */
+  templateText?: string
   positions: IntruderPosition[]
   payloadSets: PayloadSetConfig[]
   resourcePool: ResourcePool

@@ -19,6 +19,7 @@
         :view-mode="viewMode"
         :font-settings="fontSettings"
         show-send-to-repeater
+        show-send-to-intruder
         :readonly="readonly"
         @copy="handleCopy"
         @download="handleDownload"

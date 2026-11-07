@@ -80,7 +80,7 @@
 
           <!-- 入侵器卡片 -->
           <template #intruder>
-            <IntruderModule />
+            <IntruderModule @send-to-repeater="handleSendToRepeater" />
           </template>
 
           <!-- 编解码器卡片 -->

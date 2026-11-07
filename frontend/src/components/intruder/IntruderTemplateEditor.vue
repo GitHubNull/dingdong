@@ -1,22 +1,30 @@
 <template>
   <div class="template-editor">
-    <div class="editor-backdrop" ref="backdropRef" aria-hidden="true">
-      <pre class="whitespace-pre-wrap"><span
-        v-for="(segment, index) in highlightSegments"
-        :key="index"
-        :class="segment.marker ? `marker marker-${segment.positionIndex % 8}` : null"
-      >{{ segment.text }}</span></pre>
+    <div class="editor-gutter" aria-hidden="true" :style="{ width: gutterWidth }">
+      <div class="gutter-lines" :style="{ transform: `translateY(${-gutterOffset}px)` }">
+        <div v-for="line in lineCount" :key="line">{{ line }}</div>
+      </div>
     </div>
-    <textarea
-      ref="textareaRef"
-      class="editor-input"
-      :value="text"
-      :readonly="readonly"
-      spellcheck="false"
-      wrap="soft"
-      @input="handleInput"
-      @scroll="syncScroll"
-    ></textarea>
+
+    <div class="editor-body">
+      <div class="editor-backdrop" ref="backdropRef" aria-hidden="true">
+        <pre class="whitespace-pre"><span
+          v-for="(segment, index) in highlightSegments"
+          :key="index"
+          :class="segment.marker ? `marker marker-${segment.positionIndex % 8}` : null"
+        >{{ segment.text }}</span></pre>
+      </div>
+      <textarea
+        ref="textareaRef"
+        class="editor-input"
+        :value="text"
+        :readonly="readonly"
+        spellcheck="false"
+        wrap="off"
+        @input="handleInput"
+        @scroll="syncScroll"
+      ></textarea>
+    </div>
   </div>
 </template>
 
@@ -41,6 +49,13 @@ const emit = defineEmits<{
 
 const textareaRef = ref<HTMLTextAreaElement>()
 const backdropRef = ref<HTMLElement>()
+const gutterOffset = ref(0)
+
+const lineCount = computed(() => props.text.split('\n').length)
+const gutterWidth = computed(() => {
+  const digits = String(lineCount.value).length
+  return `${Math.max(36, digits * 8 + 18)}px`
+})
 
 interface Segment {
   text: string
@@ -82,6 +97,7 @@ const syncScroll = () => {
   if (!textarea || !backdrop) return
   backdrop.scrollTop = textarea.scrollTop
   backdrop.scrollLeft = textarea.scrollLeft
+  gutterOffset.value = textarea.scrollTop
 }
 
 function getSelection(): { start: number; end: number } | null {
@@ -90,12 +106,52 @@ function getSelection(): { start: number; end: number } | null {
   return { start: textarea.selectionStart, end: textarea.selectionEnd }
 }
 
-defineExpose({ getSelection })
+function setSelection(start: number, end: number): void {
+  const textarea = textareaRef.value
+  if (!textarea) return
+  textarea.focus()
+  textarea.setSelectionRange(start, end)
+}
+
+function focus(): void {
+  textareaRef.value?.focus()
+}
+
+function resetScroll(): void {
+  const textarea = textareaRef.value
+  if (!textarea) return
+  textarea.scrollTop = 0
+  textarea.scrollLeft = 0
+  syncScroll()
+}
+
+defineExpose({ getSelection, setSelection, focus, resetScroll })
 </script>
 
 <style scoped>
 .template-editor {
-  @apply relative flex-1 min-h-0 overflow-hidden bg-white;
+  @apply relative flex flex-1 min-h-0 overflow-hidden bg-white;
+}
+
+.editor-gutter {
+  @apply shrink-0 overflow-hidden bg-gray-50 border-r border-gray-200;
+}
+
+.gutter-lines {
+  @apply text-right text-gray-400 select-none;
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  padding-top: 8px;
+  will-change: transform;
+}
+
+.gutter-lines > div {
+  padding-right: 6px;
+}
+
+.editor-body {
+  @apply relative flex-1 min-w-0;
 }
 
 .editor-backdrop,
@@ -112,7 +168,9 @@ defineExpose({ getSelection })
 }
 
 .editor-backdrop pre {
-  @apply m-0 whitespace-pre-wrap;
+  @apply m-0 whitespace-pre;
+  width: max-content;
+  min-width: 100%;
 }
 
 .editor-input {

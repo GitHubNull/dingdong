@@ -1,15 +1,16 @@
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 import { ipcApiService } from '@/services/api'
-import type { IntruderFinishedPayload, IntruderResultRow } from '@/services/api'
-import { MAX_RESULT_ROWS } from '@/services/api'
+import type { IntruderFinishedPayload } from '@/services/api'
+
+import { intruderRunsStore } from './intruderRuns'
+import type { IntruderRun, RegisterRunInput } from './intruderRunModel'
 
 /**
- * 入侵器攻击状态（内存态，关应用即丢）。
- * 事件订阅仅注册一次，按 attackId 过滤归属当前攻击。
+ * 入侵器运行态 + run 事件门面：全局单攻击；事件按 attackId 归属已注册 run。
+ * run/报文仅内存，重启清空。
  */
 
-const results = ref<IntruderResultRow[]>([])
 const running = ref(false)
 const paused = ref(false)
 const autoPaused = ref(false)
@@ -19,24 +20,36 @@ const total = ref(0)
 const errorCount = ref(0)
 const finishReason = ref<string | null>(null)
 
+const activeRun = computed<IntruderRun | null>(() =>
+  attackId.value ? intruderRunsStore.findRun(attackId.value) ?? null : null
+)
+
 let listenersRegistered = false
 
 function ensureListeners(): void {
   if (listenersRegistered) return
   listenersRegistered = true
   ipcApiService.onIntruderProgress((payload) => {
-    if (!payload || payload.attackId !== attackId.value) return
+    if (!payload || !intruderRunsStore.findRun(payload.attackId)) return
+    intruderRunsStore.appendRows(payload.attackId, payload.results ?? [])
+    intruderRunsStore.updateProgress(payload.attackId, payload.done, payload.total)
+    if (payload.attackId !== attackId.value) return
     done.value = payload.done
     total.value = payload.total
-    appendResults(payload.results ?? [])
-    // auto-pause 命中行：后端已挂起攻击，前端同步暂停态
     if ((payload.results ?? []).some((row) => row.autoPause)) {
       paused.value = true
       autoPaused.value = true
     }
   })
   ipcApiService.onIntruderFinished((payload: IntruderFinishedPayload) => {
-    if (!payload || payload.attackId !== attackId.value) return
+    if (!payload || !intruderRunsStore.findRun(payload.attackId)) return
+    intruderRunsStore.finishRun(
+      payload.attackId,
+      payload.reason,
+      payload.total,
+      payload.errorCount
+    )
+    if (payload.attackId !== attackId.value) return
     running.value = false
     paused.value = false
     autoPaused.value = false
@@ -46,24 +59,29 @@ function ensureListeners(): void {
   })
 }
 
-function appendResults(rows: IntruderResultRow[]): void {
-  if (!rows.length) return
-  const merged = [...results.value, ...rows]
-  results.value =
-    merged.length > MAX_RESULT_ROWS ? merged.slice(merged.length - MAX_RESULT_ROWS) : merged
-}
-
-function begin(id: string, estimateTotal: number): void {
+function begin(input: RegisterRunInput): IntruderRun {
   ensureListeners()
-  attackId.value = id
-  results.value = []
-  done.value = 0
-  total.value = estimateTotal
-  errorCount.value = 0
-  finishReason.value = null
+  const run = intruderRunsStore.registerRun(input)
+  attackId.value = input.attackId
   running.value = true
   paused.value = false
   autoPaused.value = false
+  done.value = 0
+  total.value = input.total
+  errorCount.value = 0
+  finishReason.value = null
+  intruderRunsStore.selectRun(input.attackId)
+  return run
+}
+
+function failStart(failedAttackId: string): void {
+  intruderRunsStore.discardRun(failedAttackId)
+  if (attackId.value !== failedAttackId) return
+  running.value = false
+  paused.value = false
+  autoPaused.value = false
+  attackId.value = null
+  finishReason.value = 'error'
 }
 
 function setPaused(value: boolean): void {
@@ -76,25 +94,29 @@ async function stop(): Promise<void> {
   await ipcApiService.intruderStop(attackId.value)
 }
 
-function clearResults(): void {
-  results.value = []
-  done.value = 0
-  errorCount.value = 0
-  finishReason.value = null
+function clearRunsForTarget(targetId: string): boolean {
+  return intruderRunsStore.clearRunsForTarget(targetId)
+}
+
+function dropRun(runId: string): boolean {
+  return intruderRunsStore.removeRun(runId)
 }
 
 export const intruderStore = {
-  results,
+  ...intruderRunsStore,
   running,
   paused,
   autoPaused,
   attackId,
+  activeRun,
   done,
   total,
   errorCount,
   finishReason,
   begin,
+  failStart,
   setPaused,
   stop,
-  clearResults
+  clearRunsForTarget,
+  dropRun
 }

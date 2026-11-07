@@ -43,6 +43,7 @@ pub(crate) mod tests {
                 body: String::new(),
                 body_base64: None,
             },
+            template_text: None,
             positions: Vec::new(),
             payload_sets: sets,
             resource_pool: ResourcePool {

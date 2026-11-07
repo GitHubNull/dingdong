@@ -76,6 +76,33 @@ pub(super) fn apply_variant(
     }))
 }
 
+/// 按 raw 位置替换干净模板中的任意字节，再解析为执行请求。
+pub(super) fn apply_variant_raw(
+    template: &str,
+    positions: &[IntruderPosition],
+    variant: &[(usize, String)],
+) -> Result<Value, String> {
+    let mut edits: Vec<(usize, usize, &str)> = Vec::with_capacity(variant.len());
+    for (position_index, value) in variant {
+        let position = positions
+            .get(*position_index)
+            .ok_or_else(|| "位置下标越界".to_string())?;
+        if position.field != "raw" {
+            return Err("raw 模板模式只接受 raw 位置".to_string());
+        }
+        edits.push((position.start, position.end, value.as_str()));
+    }
+    edits.sort_by_key(|edit| std::cmp::Reverse(edit.0));
+    let mut bytes = template.as_bytes().to_vec();
+    for (start, end, value) in edits {
+        bytes = splice_bytes(&bytes, start, end, value.as_bytes())?;
+    }
+    let text = String::from_utf8(bytes).map_err(|_| "替换结果不是合法 UTF-8 文本".to_string())?;
+    let parsed =
+        super::raw_template::parse(&text).map_err(|error| format!("模板解析失败: {error}"))?;
+    Ok(super::raw_template::to_execution_json(&parsed, false))
+}
+
 fn splice_str(
     original: &str,
     start: usize,

@@ -21,13 +21,17 @@
           <RiSendPlaneLine size="14" />
           发送到重放器
         </button>
+        <button class="action-btn intruder-btn" type="button" @click="$emit('send-to-intruder')">
+          <RiCrosshairLine size="14" />
+          发送到入侵器
+        </button>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { RiDeleteBinLine, RiSendPlaneLine } from '@remixicon/vue'
+import { RiCrosshairLine, RiDeleteBinLine, RiSendPlaneLine } from '@remixicon/vue'
 
 interface Props {
   selectedCount: number
@@ -36,6 +40,7 @@ interface Props {
 interface Emits {
   (e: 'bulk-delete'): void
   (e: 'send-to-repeater'): void
+  (e: 'send-to-intruder'): void
 }
 
 defineProps<Props>()

@@ -8,7 +8,7 @@
         @click="handleOverlayClick"
       >
         <div class="g-modal-container">
-          <div :class="modalClasses" @click.stop>
+          <div :class="modalClasses" :style="modalStyle" @click.stop>
             <!-- Header -->
             <div v-if="$slots.header || title || closable" class="g-modal__header">
               <div class="g-modal__title">
@@ -95,28 +95,25 @@ const modalClasses = computed(() => {
     fullscreen: 'w-full h-full max-w-none rounded-none'
   }
 
-  // Width/Height override
-  if (props.width || props.height) {
-    const customClasses = []
-    if (props.width) {
-      const width = typeof props.width === 'number' ? `${props.width}px` : props.width
-      customClasses.push(`w-[${width}]`)
+  const classes = [...baseClasses]
+  if (!props.width && !props.height) {
+    classes.push(sizeClasses[props.size])
+    if (props.size === 'fullscreen') {
+      classes.push('g-modal--fullscreen')
     }
-    if (props.height) {
-      const height = typeof props.height === 'number' ? `${props.height}px` : props.height
-      customClasses.push(`h-[${height}]`)
-    }
-    return [...baseClasses, ...customClasses].join(' ')
-  }
-
-  const classes = [
-    ...baseClasses,
-    sizeClasses[props.size]
-  ]
-  if (props.size === 'fullscreen') {
-    classes.push('g-modal--fullscreen')
   }
   return classes.join(' ')
+})
+
+// 运行时动态宽高必须用内联样式；动态拼接的 Tailwind 任意值类不会被编译
+const modalStyle = computed(() => {
+  const style: Record<string, string> = {}
+  if (props.width) {
+    style.width = typeof props.width === 'number' ? `${props.width}px` : props.width
+    style.maxWidth = '95vw'
+  }
+  if (props.height) style.height = typeof props.height === 'number' ? `${props.height}px` : props.height
+  return style
 })
 
 const handleClose = () => {

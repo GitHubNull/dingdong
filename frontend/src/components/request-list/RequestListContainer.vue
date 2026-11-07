@@ -10,6 +10,7 @@
       :selected-count="selectedIds.size"
       @bulk-delete="showDeleteConfirm = true"
       @send-to-repeater="sendToRepeater"
+      @send-to-intruder="handleBatchSendToIntruder"
     />
 
     <!-- 过滤器 -->
@@ -84,6 +85,7 @@
       :selected-count="selectedIds.size"
       :is-multi-selection="selectedIds.size > 1"
       @send-to-repeater="handleSendToRepeater"
+      @send-to-intruder="handleSendToIntruder"
       @copy-request="copyRequest"
       @copy-url="copyUrl"
       @copy-curl="copyCurl"
@@ -95,6 +97,7 @@
       @set-color="handleSetColor"
       @delete="handleDeleteFromMenu"
       @batch-send-to-repeater="handleBatchSendToRepeater"
+      @batch-send-to-intruder="handleBatchSendToIntruder"
       @batch-delete="showDeleteConfirm = true"
       @batch-copy-urls="batchCopyUrls"
       @batch-copy-paths="batchCopyPaths"
@@ -153,6 +156,7 @@ import { computed, ref, watch } from 'vue'
 import type { RequestItem } from '../../services/api'
 import { requestsStore } from '../../stores/requests'
 import { requestListFilterStore } from '../../stores/requestListFilters'
+import { intruderTargetsStore } from '../../stores/intruderTargets'
 import { useRequestFiltering } from '../../composables/useRequestFiltering'
 import { useRequestListSelectionWiring } from './composables/useRequestListSelectionWiring'
 import { useRequestListPaging } from './composables/useRequestListPaging'
@@ -238,11 +242,14 @@ const {
   handleRowClick,
   sendToRepeater,
   handleSendToRepeater,
-  handleBatchSendToRepeater
+  handleBatchSendToRepeater,
+  handleSendToIntruder,
+  handleBatchSendToIntruder
 } = useRequestListSelectionWiring({
   requests: sortedAndFilteredRequests,
   onRequestSelect: request => emit('request-select', request),
-  onSendToRepeater: requests => emit('send-to-repeater', requests)
+  onSendToRepeater: requests => emit('send-to-repeater', requests),
+  onSendToIntruder: requests => { if (requests.length) void intruderTargetsStore.addTargets(requests) }
 })
 
 // 表格勾选列同步到选择集合

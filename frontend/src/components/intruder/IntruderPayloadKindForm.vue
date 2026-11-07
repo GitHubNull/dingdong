@@ -1,82 +1,53 @@
 <template>
   <div class="kind-form">
-    <div v-if="kind === 'simpleList' || kind === 'caseModification'" class="field">
-      <label class="field-label">列表（每行一条）</label>
-      <textarea
-        class="field-textarea"
-        rows="4"
-        :value="lineItems"
-        :disabled="disabled"
-        @input="updateLineItems"
-      ></textarea>
-    </div>
-
-    <div v-if="kind === 'caseModification'" class="field-row">
-      <label class="field-label">方式</label>
-      <select class="field-input" :value="str('mode', 'lower')" :disabled="disabled" @change="set('mode', ($event.target as HTMLSelectElement).value)">
-        <option value="lower">转小写</option>
-        <option value="upper">转大写</option>
-        <option value="properName">词首大写</option>
-        <option value="alternateCase">交替大小写</option>
-      </select>
-    </div>
-
-    <div v-if="kind === 'characterSubstitution'" class="field">
-      <label class="field-label">替换对（每行 原字符:新字符）</label>
-      <textarea
-        class="field-textarea"
-        rows="3"
-        :value="pairsText"
-        :disabled="disabled"
-        @input="updatePairs"
-      ></textarea>
-    </div>
+    <p v-if="kind === 'simpleList'" class="hint">在下方列表中添加 payload；空行会被忽略。</p>
+    <p v-else-if="kind === 'caseModification'" class="hint">对下方列表中的每个值做大小写变换，条数不变。</p>
+    <p v-else-if="kind === 'characterSubstitution'" class="hint">
+      基础值在下方列表编辑，替换对在其下方配置；每个值输出一条结果。
+    </p>
 
     <template v-if="kind === 'numbers'">
       <div class="field-grid">
-        <label class="field-label">从 <input class="field-input w-20" type="number" :value="num('from', 0)" :disabled="disabled" @input="setNum('from', $event)" /></label>
-        <label class="field-label">到 <input class="field-input w-20" type="number" :value="num('to', 100)" :disabled="disabled" @input="setNum('to', $event)" /></label>
-        <label class="field-label">步进 <input class="field-input w-16" type="number" :value="num('step', 1)" :disabled="disabled" @input="setNum('step', $event)" /></label>
-        <label class="field-label">格式
-          <select class="field-input" :value="str('format', 'decimal')" :disabled="disabled" @change="set('format', ($event.target as HTMLSelectElement).value)">
-            <option value="decimal">十进制</option>
-            <option value="hex">十六进制</option>
-          </select>
-        </label>
+        <GInput label="从" size="sm" type="number" class="w-24" :model-value="String(num('from', 0))" :disabled="disabled" @update:model-value="setNum('from', $event)" />
+        <GInput label="到" size="sm" type="number" class="w-24" :model-value="String(num('to', 100))" :disabled="disabled" @update:model-value="setNum('to', $event)" />
+        <GInput label="步进" size="sm" type="number" class="w-20" :model-value="String(num('step', 1))" :disabled="disabled" @update:model-value="setNum('step', $event)" />
+        <GSelect label="格式" size="small" class="w-28" :model-value="str('format', 'decimal')" :options="numberFormats" :disabled="disabled" @update:model-value="set('format', $event)" />
       </div>
+      <p class="hint">生成 from..to（含端点）；步进不能为 0，方向须与起止一致。</p>
     </template>
 
     <template v-if="kind === 'dates'">
       <div class="field-grid">
-        <label class="field-label">从 <input class="field-input w-32" :value="str('from', '')" placeholder="2026-01-01" :disabled="disabled" @input="set('from', ($event.target as HTMLInputElement).value)" /></label>
-        <label class="field-label">到 <input class="field-input w-32" :value="str('to', '')" placeholder="2026-12-31" :disabled="disabled" @input="set('to', ($event.target as HTMLInputElement).value)" /></label>
-        <label class="field-label">步进 <input class="field-input w-14" type="number" :value="num('stepAmount', 1)" :disabled="disabled" @input="setNum('stepAmount', $event)" /></label>
-        <label class="field-label">单位
-          <select class="field-input" :value="str('stepUnit', 'days')" :disabled="disabled" @change="set('stepUnit', ($event.target as HTMLSelectElement).value)">
-            <option value="minutes">分钟</option>
-            <option value="hours">小时</option>
-            <option value="days">天</option>
-          </select>
-        </label>
+        <GInput label="从" size="sm" class="w-32" placeholder="YYYY-MM-DD" :model-value="str('from', '')" :disabled="disabled" @update:model-value="set('from', $event)" />
+        <GInput label="到" size="sm" class="w-32" placeholder="YYYY-MM-DD" :model-value="str('to', '')" :disabled="disabled" @update:model-value="set('to', $event)" />
+        <GInput label="步进" size="sm" type="number" class="w-20" :model-value="String(num('stepAmount', 1))" :disabled="disabled" @update:model-value="setNum('stepAmount', $event)" />
+        <GSelect label="单位" size="small" class="w-24" :model-value="str('stepUnit', 'days')" :options="dateUnits" :disabled="disabled" @update:model-value="set('stepUnit', $event)" />
+        <GInput label="输出格式" size="sm" class="w-32" :model-value="str('format', '%Y-%m-%d')" :disabled="disabled" @update:model-value="set('format', $event)" />
       </div>
-      <div class="field-row">
-        <label class="field-label">格式 <input class="field-input w-32" :value="str('format', '%Y-%m-%d')" :disabled="disabled" @input="set('format', ($event.target as HTMLInputElement).value)" /></label>
-      </div>
+      <p class="hint">日期支持 YYYY-MM-DD；输出格式使用 strftime（如 %Y-%m-%d）。</p>
     </template>
 
     <template v-if="kind === 'bruteForcer'">
-      <div class="field-row">
-        <label class="field-label">字符集 <input class="field-input flex-1" :value="str('charset', 'abcdefghijklmnopqrstuvwxyz')" :disabled="disabled" @input="set('charset', ($event.target as HTMLInputElement).value)" /></label>
-      </div>
+      <GInput label="字符集" size="sm" :model-value="str('charset', '')" :disabled="disabled" @update:model-value="set('charset', $event)" />
       <div class="field-grid">
-        <label class="field-label">最短 <input class="field-input w-14" type="number" min="1" :value="num('minLength', 1)" :disabled="disabled" @input="setNum('minLength', $event)" /></label>
-        <label class="field-label">最长 <input class="field-input w-14" type="number" min="1" :value="num('maxLength', 2)" :disabled="disabled" @input="setNum('maxLength', $event)" /></label>
+        <GInput label="最短长度" size="sm" type="number" :min="1" class="w-24" :model-value="String(num('minLength', 1))" :disabled="disabled" @update:model-value="setNum('minLength', $event)" />
+        <GInput label="最长长度" size="sm" type="number" :min="1" class="w-24" :model-value="String(num('maxLength', 2))" :disabled="disabled" @update:model-value="setNum('maxLength', $event)" />
       </div>
+      <p class="hint">按字符集穷举指定长度范围；总条数受单集上限 {{ MAX_PAYLOAD_SET_SIZE.toLocaleString() }} 条约束。</p>
     </template>
 
-    <div v-if="kind === 'nullPayloads'" class="field-row">
-      <label class="field-label">次数 <input class="field-input w-20" type="number" min="1" :value="num('count', 1)" :disabled="disabled" @input="setNum('count', $event)" /></label>
-    </div>
+    <template v-if="kind === 'nullPayloads'">
+      <div class="field-grid">
+        <GInput label="次数" size="sm" type="number" :min="1" class="w-24" :model-value="String(num('count', 1))" :disabled="disabled" @update:model-value="setNum('count', $event)" />
+      </div>
+      <p class="hint">重复发送空 payload 指定次数（用于检测空值处理）。</p>
+    </template>
+
+    <template v-if="kind === 'caseModification'">
+      <GSelect label="变换方式" size="small" class="w-44" :model-value="str('mode', 'lower')" :options="caseModes" :disabled="disabled" @update:model-value="set('mode', $event)" />
+    </template>
+
+    <p v-if="warning" class="warning">{{ warning }}</p>
   </div>
 </template>
 
@@ -84,91 +55,107 @@
 import { computed } from 'vue'
 
 import type { PayloadKind } from '@/services/api'
+import { MAX_PAYLOAD_SET_SIZE } from '@/services/api'
+import GInput from '@/components/ui/basic/GInput.vue'
+import GSelect from '@/components/ui/basic/GSelect.vue'
 
-interface Props {
-  kind: PayloadKind
-  config: Record<string, unknown>
-  disabled?: boolean
-}
-
-const props = withDefaults(defineProps<Props>(), {
-  disabled: false
-})
+const props = withDefaults(
+  defineProps<{
+    kind: PayloadKind
+    config: Record<string, unknown>
+    disabled?: boolean
+  }>(),
+  { disabled: false }
+)
 
 const emit = defineEmits<{
   'update:config': [value: Record<string, unknown>]
 }>()
 
-const str = (key: string, fallback: string) =>
-  typeof props.config[key] === 'string' ? (props.config[key] as string) : fallback
-const num = (key: string, fallback: number) =>
-  typeof props.config[key] === 'number' ? (props.config[key] as number) : fallback
+const numberFormats = [
+  { label: '十进制', value: 'decimal' },
+  { label: '十六进制', value: 'hex' }
+]
+const dateUnits = [
+  { label: '分钟', value: 'minutes' },
+  { label: '小时', value: 'hours' },
+  { label: '天', value: 'days' }
+]
+const caseModes = [
+  { label: '转小写', value: 'lower' },
+  { label: '转大写', value: 'upper' },
+  { label: '词首大写', value: 'properName' },
+  { label: '交替大小写', value: 'alternateCase' }
+]
 
-function set(key: string, value: unknown) {
+function str(key: string, fallback: string): string {
+  return typeof props.config[key] === 'string' ? (props.config[key] as string) : fallback
+}
+
+function num(key: string, fallback: number): number {
+  return typeof props.config[key] === 'number' ? (props.config[key] as number) : fallback
+}
+
+function set(key: string, value: unknown): void {
   emit('update:config', { ...props.config, [key]: value })
 }
 
-function setNum(key: string, event: Event) {
-  const value = Number((event.target as HTMLInputElement).value)
-  if (Number.isFinite(value)) set(key, value)
+function setNum(key: string, value: string | number): void {
+  const numeric = Number(value)
+  if (Number.isFinite(numeric)) set(key, Math.trunc(numeric))
 }
 
-const lineItems = computed(() => {
-  const value = props.config.items
-  return Array.isArray(value) ? (value as string[]).join('\n') : ''
+const warning = computed(() => {
+  switch (props.kind) {
+    case 'numbers': {
+      const from = num('from', 0)
+      const to = num('to', 0)
+      const step = num('step', 1)
+      if (step === 0) return '步进不能为 0。'
+      if ((to >= from && step < 0) || (to < from && step > 0)) {
+        return '步进方向与起止范围不一致，预览为空。'
+      }
+      return ''
+    }
+    case 'dates': {
+      const from = Date.parse(str('from', ''))
+      const to = Date.parse(str('to', ''))
+      if (Number.isNaN(from) || Number.isNaN(to)) return '日期无法解析，请使用 YYYY-MM-DD。'
+      if (to < from) return '结束日期早于开始日期，预览为空。'
+      return ''
+    }
+    case 'bruteForcer': {
+      if (!str('charset', '')) return '字符集不能为空。'
+      if (num('minLength', 1) > num('maxLength', 1)) return '最短长度不能大于最长长度。'
+      return ''
+    }
+    case 'nullPayloads':
+      return num('count', 1) < 1 ? '次数至少为 1。' : ''
+    default:
+      return ''
+  }
 })
-
-function updateLineItems(event: Event) {
-  const lines = (event.target as HTMLTextAreaElement).value
-    .split('\n')
-    .filter((line, index, all) => line.trim() !== '' || index === all.length - 1)
-  set('items', lines.map((line) => line.trim()).filter((line) => line !== ''))
-}
-
-const pairsText = computed(() => {
-  const value = props.config.pairs
-  if (!Array.isArray(value)) return ''
-  return (value as Array<[string, string]>)
-    .map((pair) => `${pair[0]}:${pair[1]}`)
-    .join('\n')
-})
-
-function updatePairs(event: Event) {
-  const pairs = (event.target as HTMLTextAreaElement).value
-    .split('\n')
-    .map((line) => line.split(':'))
-    .filter((parts) => parts.length === 2 && parts[0] !== '')
-    .map((parts) => [parts[0], parts[1]] as [string, string])
-  set('pairs', pairs)
-}
 </script>
 
 <style scoped>
 .kind-form {
-  @apply flex flex-col gap-2;
-}
-
-.field {
   @apply flex flex-col gap-1;
 }
 
-.field-row {
-  @apply flex items-center gap-2;
-}
-
 .field-grid {
-  @apply flex items-center gap-3 flex-wrap;
+  @apply flex flex-wrap items-end gap-2;
 }
 
-.field-label {
-  @apply text-xs text-gray-500 flex items-center gap-1 whitespace-nowrap;
+:deep(.g-input__label),
+:deep(.g-select__label) {
+  @apply text-[11px] font-normal text-gray-500;
 }
 
-.field-input {
-  @apply text-xs border border-gray-300 rounded px-1.5 py-1 bg-white text-gray-700;
+.hint {
+  @apply text-[11px] text-gray-400;
 }
 
-.field-textarea {
-  @apply text-xs border border-gray-300 rounded px-1.5 py-1 bg-white text-gray-700 font-mono resize-y;
+.warning {
+  @apply text-xs text-amber-600;
 }
 </style>

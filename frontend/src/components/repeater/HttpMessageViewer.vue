@@ -45,6 +45,7 @@
             :font-settings="fontSettings"
             :readonly="readonly"
             :show-send-to-repeater="showSendToRepeater"
+            :show-send-to-intruder="showSendToIntruder"
             @copy="handleCopyRequest"
             @download="handleDownloadRequest"
             @open-font-settings="emit('open-font-settings')"
@@ -89,6 +90,7 @@
             :font-settings="fontSettings"
             :readonly="readonly"
             :show-send-to-repeater="showSendToRepeater"
+            :show-send-to-intruder="showSendToIntruder"
             @copy="handleCopyRequest"
             @download="handleDownloadRequest"
             @open-font-settings="emit('open-font-settings')"
@@ -151,6 +153,7 @@
             :font-settings="fontSettings"
             :readonly="readonly"
             :show-send-to-repeater="showSendToRepeater"
+            :show-send-to-intruder="showSendToIntruder"
             @copy="handleCopyRequest"
             @download="handleDownloadRequest"
             @open-font-settings="emit('open-font-settings')"
@@ -215,6 +218,7 @@ interface Props {
     lineHeight: number
   }
   showSendToRepeater?: boolean
+  showSendToIntruder?: boolean
   readonly?: boolean
 }
 
@@ -230,6 +234,7 @@ interface Emits {
 const props = withDefaults(defineProps<Props>(), {
   viewMode: 'tabs',
   showSendToRepeater: false,
+  showSendToIntruder: false,
   readonly: false
 })
 const emit = defineEmits<Emits>()

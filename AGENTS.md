@@ -38,7 +38,7 @@
 | `frontend/src/` | Vue 业务实现 |
 | `frontend/src/components/` | 布局、请求列表、详情、拦截、重放、设置、目标域、日志、插件、流量日志、WebSocket 帧表与 `ui/` 基础控件 |
 | `frontend/src/components/traffic/` | 流量日志工具条、只读列表、捕获过滤器表单与分发目标注册表 |
-| `frontend/src/components/intruder/` | 入侵器：§ 模板编辑器、位置工具条、payload 配置、结果表/详情/控制条 |
+| `frontend/src/components/intruder/` | 入侵器工作台：紧凑目标过滤条与目标表、攻击记录（每次攻击配置 run 列表 + 模板/类型/载荷摘要快照）、行号 § 模板编辑器（任意选区）、攻击报文全屏弹窗（结果表 + 报文详情）、配置弹窗（载荷：配置目标下拉 + 条目列表/增改弹窗 + 逐条预览；资源池：预设表格 + 启用开关 + 双击编辑弹窗；设置） |
 | `frontend/src/composables/` | 过滤、选择、长按、远程过滤、报文查看、Toast 等组合式逻辑 |
 | `frontend/src/stores/` | 请求列表、事件批处理、统计与筛选、Scope、日志、插件、流量日志、WebSocket 会话/帧等状态 |
 | `frontend/src/services/api/` | 通信层：Tauri/开发 Web adapter、`ipcApiService`、类型与映射 |
@@ -336,6 +336,14 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 44 | 在拦截/判定/入库之后再处理 `X-Dingdong-Plugin` 头 | 必须在 `handle_request` 入口（headers_to_map 后立即）剥头并归因，否则历史/上游会带上该头、重放历史时会被错误归因 |
 | 45 | 以为重放流量会出现在主 HTTP 历史 | `source='replay'` 被主列表/站点地图/统计查询排除、不发 captured 事件，只经 `logger_captured` 进流量日志；进入流量日志的条目实时经 `traffic:entryPromoted` 推送流量日志页；详情 `get_request` 仍可按 ID 查 |
 | 46 | 给 Android 显式设 `minSdk = 23` 求 Android 6 支持 | Flutter 3.47 最低支持 API 24，`MinSdkVersionMigration` 每次构建把 16-23 的显式值回写为默认；Android 6 登记为已知限制，不要绕过该迁移 |
+| 47 | 分割线拖拽把每次 mousemove 的累计 delta 再加到当前百分比（越拖越快） | 用 `components/layout/composables/useResizableLayout.ts` 的「按下基线 + delta」算法；`ResizableSplitter` 提供 `resize-start`/`resize-end` |
+| 48 | 给 `GModal` 传 `:width`/`:height` 却仍按 `size` 显示 | 运行时拼接的 Tailwind 任意值类不会被编译；`GModal` 已改为内联样式，不要再拼 `w-[...]` |
+| 49 | 以为 § 位置仍是字段内偏移 | 现为**干净模板 UTF-8 字节偏移**（`field:"raw"`）+ `templateText`；不得与字段位置混用；后端 raw splice 后重新解析请求 |
+| 50 | 用 `stripMarkers` 删除所有 § | 只成对 § 是位置，未成对 § 按字面保留；仅「Clear §」删除全部 § |
+| 51 | 行号编辑器保留软换行 | 行号 gutter 必须配 `wrap="off"`（逻辑行=视觉行），只同步 scrollTop；横向滚动不同步 gutter |
+| 52 | 删除攻击目标只删目标 | 目标级联删除其内存 runs/rows；有记录时确认；运行中禁止删除 |
+| 53 | 全屏弹窗的关闭 X 放在右上角（与原生窗口关闭按钮同列，仅隔约 40px） | 全屏弹窗隐藏 GModal 自带 X（`:closable="false"`），关闭改放头部左侧带文字按钮（如攻击报文弹窗）；误点原生 X 会直接退出整个程序 |
+| 54 | 在 GModal 里再开 GModal，内层按 Esc 会把外层一起关掉 | 内层弹窗用 `useNestedModalGuard` 计数，外层 GModal 绑定 `:close-on-escape="!nestedOpen"`（攻击配置弹窗做法） |
 
 ## 9. 变更工作流
 
@@ -386,7 +394,7 @@ cd frontend && pnpm tauri build --bundles deb   # 涉及打包/后端改动时
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.16.1**（2026-11-07）。Rust 测试 **277** 项；前端 vitest **369** 个有效用例（47 个 spec）；靶站 cargo test **15** 项。
+- 版本 **1.17.0**（2026-11-07）。Rust 测试 **303** 项；前端 vitest **439** 个有效用例（57 个 spec）；靶站 cargo test **15** 项。
 - 已实现：MITM 抓包与多监听、历史/详情四视图、表格工具、高级过滤/Scope/Go 脚本、拦截队列
   （含 WS 帧 Forward/Drop/Modify/30s）、重放/Hex 编辑/响应对比、证书管理、站点地图、
   Go 插件系统（7 钩子/插件页/配置/UI）、日志页与日志设置、WebSocket 抓包与历史面板、
@@ -428,15 +436,23 @@ cd frontend && pnpm tauri build --bundles deb   # 涉及打包/后端改动时
   时保留字节态走 Hex 视图；算法全部 throw 由 store 逐步捕获显示；输入计算 300ms 防抖；
   历史仅存内存（上限 50）；「发送到编解码器」按钮在 `HttpMessageSection.vue` 工具栏
   （流量详情与重放器共用组件），经 `decoderStore.sendToDecoder` 切页。
-- 入侵器：位置是字段内 UTF-8 字节偏移（`method`/`url`/`body`/`header:<Name>`），后端按
-  变体从后往前 splice；4 攻击类型（Sniper/Battering ram/Pitchfork/Cluster bomb）由
-  `VariantIter` 惰性展开；payload 单集上限 2 万、总攻击上限 20 万（前后端同逻辑校验）；
-  执行复用 replay 共享内核（`replay/execute.rs` 的 `execute_with`，不写库不记流量），
-  攻击启动时按 Settings 自建 reqwest Client（连接复用/重定向策略/HTTP 版本近似），
-  网络错误按 Error handling 重试，baseline 请求先行（index=0），auto-pause 命中行推送后
-  攻击挂起可继续；进度经 `intruder:progress` 聚合事件（50ms/20 条）推送，结果仅前端内存
-  （窗口 5000 条）；旧版配置 JSON 经 serde 默认值兼容。已知简化见
-  [`doc/ai/功能状态.md`](doc/ai/功能状态.md)。
+- 入侵器：三级模型「攻击目标 → 每次攻击配置（run）→ 该次报文」。左上目标表（紧凑单行过滤条、
+  无复选框；删除目标级联删除其内存 runs/rows，有记录时确认），左下攻击记录 = 每次攻击配置
+  （runNo 每目标递增不回收；模板/攻击类型/载荷摘要/Grep 列名快照；运行中显示进度），右侧目标
+  模板编辑或 run 模板快照；载荷/资源池/设置收进配置弹窗。载荷用配置目标下拉选集（不再用集标签页），
+  条目为虚拟滚动列表、添加/双击编辑均走弹窗（Paste/Load/Dedup/Clear 保留），预览为逐条整体面板
+  （处理/编码前后对照、前 200 条）；资源池预设为表格，行内开关互斥表示当前生效池（打开即应用、
+  关闭取消关联），单击行看详情、双击弹窗编辑；当前攻击区只读。位置 = 模板文本成对 §，发送**干净
+  模板 `templateText` + raw UTF-8 字节位置**；后端按原始模板字节从后往前 splice 后重新解析请求
+  （method/url/header 名/值/body 任意选区；未成对 § 按字面），baseline 也从模板解析；单变体
+  破坏结构 → 错误行继续。编辑器带行号 gutter（`wrap="off"`），支持任意选区 Add §。攻击开始
+  自动弹出全屏报文弹窗（结果表 + 报文详情，关闭不停止，可从记录行重开）；run/报文仅内存
+  （5000 行 + 32M 字符预算，run 元数据保留、报文裁剪标记），重启清空。4 攻击类型
+  （Sniper/Battering ram/Pitchfork/Cluster bomb）由 `VariantIter` 惰性展开；payload 单集上限
+  2 万、总攻击上限 20 万（前后端同逻辑校验）；执行复用 replay 共享内核（不写库不记流量）；
+  进度经 `intruder:progress` 聚合事件（50ms/20 条）推送。「发送到入侵器」入口：HTTP 历史工具栏/
+  右键、流量日志分发目标、流量与重放报文工具栏（直连 `intruderTargetsStore`，经
+  `getRequestDetail` 补全正文后去重）。已知简化见 [`doc/ai/功能状态.md`](doc/ai/功能状态.md)。
 - 流量日志：只读（报文查看器与 Hex 不可编辑，空态仍显示查看器与可用查找栏）；来源为
   代理（HTTP + WS 握手）/ 重放（只进流量日志，主列表/站点地图/统计排除）/ 插件
   （`X-Dingdong-Plugin` 头归因）；捕获过滤器的来源条件支持插件名精确匹配，仅设置模式，

@@ -35,7 +35,9 @@ const EVENT_MAP: Record<string, string> = {
   'websocket:sessionCaptured': 'websocketSessionCaptured',
   'websocket:frameCaptured': 'websocketFrameCaptured',
   'websocket:sessionClosed': 'websocketSessionClosed',
-  'traffic:entryPromoted': 'trafficEntryPromoted'
+  'traffic:entryPromoted': 'trafficEntryPromoted',
+  'intruder:progress': 'intruderProgress',
+  'intruder:finished': 'intruderFinished'
 }
 
 export class WebDebugAdapter extends IntruderWebDebugBase implements CommunicationAdapter {

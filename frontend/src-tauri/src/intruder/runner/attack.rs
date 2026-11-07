@@ -13,6 +13,7 @@ use tokio::time::{interval, sleep, Instant, MissedTickBehavior};
 
 use crate::dto::{DelayMode, IntruderBaseRequest, IntruderResultRow, IntruderRunConfig};
 use crate::events::EventSink;
+use crate::intruder::raw_template;
 use crate::intruder::variant_apply;
 use crate::intruder::variants::VariantIter;
 use crate::replay::ReplayService;
@@ -65,10 +66,16 @@ pub(crate) async fn run_attack(
         let operation = Arc::clone(&operation);
         tauri::async_runtime::spawn(async move {
             let set_connection = config.request_headers.set_connection;
+            let raw_template_text = config.template_text.clone();
 
             if config.attack_results.baseline {
                 let index = 0usize;
-                match baseline_request(&config.base_request, set_connection) {
+                let baseline = match raw_template_text.as_deref() {
+                    Some(template) => raw_template::parse(template)
+                        .map(|parsed| raw_template::to_execution_json(&parsed, set_connection)),
+                    None => baseline_request(&config.base_request, set_connection),
+                };
+                match baseline {
                     Ok(request_data) => {
                         let Ok(permit) = semaphore.clone().acquire_owned().await else {
                             return;
@@ -126,7 +133,13 @@ pub(crate) async fn run_attack(
                     .collect();
                 let tx = tx.clone();
                 let index = variant_index + offset;
-                match variant_apply::apply_variant(&base, &positions, &variant) {
+                let applied = match raw_template_text.as_deref() {
+                    Some(template) => {
+                        variant_apply::apply_variant_raw(template, &positions, &variant)
+                    }
+                    None => variant_apply::apply_variant(&base, &positions, &variant),
+                };
+                match applied {
                     Ok(mut request_data) => {
                         if set_connection {
                             inject_connection_close(&mut request_data);

@@ -1,30 +1,24 @@
-import { computed, ref, watch } from 'vue'
+import { computed, watch } from 'vue'
 
 import type {
   AttackType,
   IntruderBaseRequest,
-  IntruderPosition,
-  PayloadSetConfig,
-  ResourcePool
+  PayloadSetConfig
 } from '@/services/api'
+import { intruderTargetsStore } from '@/stores/intruderTargets'
 
 import {
-  autoPositions,
+  clearMarkers,
   markersFromText,
   parseTemplate,
-  positionFromSelection,
-  renderTemplate
+  positionLabels as labelsFromMarked
 } from '@/components/intruder/templateMarkers'
-
-const STORAGE_KEY = 'dingdong_intruder_state_v2'
-const LEGACY_STORAGE_KEY = 'dingdong_intruder_state'
-
-interface PersistedState {
-  attackType: AttackType
-  templateText: string
-  payloadSets: PayloadSetConfig[]
-  resourcePool: ResourcePool
-}
+import {
+  addMarkAtSelection,
+  autoMarkTemplate,
+  type AddMarkResult,
+  type AutoMarkResult
+} from '@/components/intruder/templateEditing'
 
 const DEFAULT_SET: PayloadSetConfig = {
   kind: 'simpleList',
@@ -32,96 +26,86 @@ const DEFAULT_SET: PayloadSetConfig = {
   processing: []
 }
 
-function loadPersisted(): Partial<PersistedState> {
-  try {
-    const raw =
-      localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_STORAGE_KEY)
-    return raw ? (JSON.parse(raw) as Partial<PersistedState>) : {}
-  } catch {
-    return {}
-  }
-}
-
-const persisted = loadPersisted()
-
-const attackType = ref<AttackType>(persisted.attackType ?? 'sniper')
-const templateText = ref<string>(
-  persisted.templateText ??
-    renderTemplate(
-      {
-        method: 'GET',
-        url: 'https://target.example/?q=test',
-        headers: { 'User-Agent': 'Dingdong-Intruder/1.0' },
-        body: ''
-      },
-      []
-    ).text
-)
-const payloadSets = ref<PayloadSetConfig[]>(persisted.payloadSets ?? [DEFAULT_SET])
-const resourcePool = ref<ResourcePool>(
-  persisted.resourcePool ?? { concurrency: 4, delayMs: 0, delayMode: 'fixed' }
-)
-
-const parsed = computed(() => parseTemplate(templateText.value))
-const positions = computed<IntruderPosition[]>(() => parsed.value.positions)
-const markers = computed(() => markersFromText(templateText.value))
-const baseRequest = computed<IntruderBaseRequest>(() => parsed.value.request)
-
-const multiSet = computed(
-  () => attackType.value === 'pitchfork' || attackType.value === 'clusterBomb'
-)
-const setCount = computed(() => (multiSet.value ? Math.max(positions.value.length, 0) : 1))
-
-watch(
-  [attackType, templateText, payloadSets, resourcePool],
-  () => {
-    const state: PersistedState = {
-      attackType: attackType.value,
-      templateText: templateText.value,
-      payloadSets: payloadSets.value,
-      resourcePool: resourcePool.value
-    }
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
-    } catch {
-      // 存储满时忽略持久化失败
-    }
-  },
-  { deep: true }
-)
-
-watch(setCount, (count) => {
-  const sets = payloadSets.value.slice(0, Math.max(count, 1))
-  while (sets.length < Math.max(count, 1)) sets.push({ ...DEFAULT_SET })
-  payloadSets.value = sets
-})
-
-function setRequest(request: IntruderBaseRequest): void {
-  const positions = autoPositions(request)
-  templateText.value = renderTemplate(request, positions).text
-}
-
-function setTemplate(text: string): void {
-  templateText.value = text
-}
-
-function autoMark(): void {
-  templateText.value = renderTemplate(baseRequest.value, autoPositions(baseRequest.value)).text
-}
-
-function clearMarks(): void {
-  templateText.value = renderTemplate(baseRequest.value, []).text
-}
-
-function addMark(selection: { start: number; end: number } | null): boolean {
-  if (!selection) return false
-  const position = positionFromSelection(templateText.value, selection.start, selection.end)
-  if (!position) return false
-  templateText.value = renderTemplate(baseRequest.value, [...positions.value, position]).text
-  return true
-}
-
+/**
+ * 选中目标的派生状态门面：模板/类型/载荷集读写都落到 intruderTargetsStore。
+ * 位置模型为「成对 § + 干净模板 raw 字节偏移」，切换目标不丢配置。
+ */
 export function useIntruderState() {
+  const target = intruderTargetsStore.selectedTarget
+  const resourcePool = intruderTargetsStore.resourcePool
+
+  const templateText = computed<string>({
+    get: () => target.value?.templateText ?? '',
+    set: (text) => {
+      if (target.value) intruderTargetsStore.setTemplate(target.value.id, text)
+    }
+  })
+
+  const attackType = computed<AttackType>({
+    get: () => target.value?.attackType ?? 'sniper',
+    set: (type) => {
+      if (target.value) intruderTargetsStore.setAttackType(target.value.id, type)
+    }
+  })
+
+  const payloadSets = computed<PayloadSetConfig[]>({
+    get: () => target.value?.payloadSets ?? [],
+    set: (sets) => {
+      if (target.value) intruderTargetsStore.setPayloadSets(target.value.id, sets)
+    }
+  })
+
+  const parsed = computed(() => parseTemplate(templateText.value))
+  const positions = computed(() => parsed.value.positions)
+  const markers = computed(() => markersFromText(templateText.value))
+  const baseRequest = computed<IntruderBaseRequest>(() => parsed.value.request)
+  const cleanTemplate = computed(() => parsed.value.cleanText)
+  const templateErrors = computed(() => parsed.value.errors)
+  const positionLabels = computed(() => labelsFromMarked(templateText.value))
+
+  const multiSet = computed(
+    () => attackType.value === 'pitchfork' || attackType.value === 'clusterBomb'
+  )
+  const setCount = computed(() => (multiSet.value ? Math.max(positions.value.length, 0) : 1))
+
+  watch(
+    [() => target.value?.id, attackType, setCount],
+    () => {
+      const active = target.value
+      if (!active) return
+      const count = Math.max(setCount.value, 1)
+      if (active.payloadSets.length === count) return
+      const sets = active.payloadSets.slice(0, count)
+      while (sets.length < count) sets.push({ ...DEFAULT_SET })
+      intruderTargetsStore.setPayloadSets(active.id, sets)
+    },
+    { immediate: true }
+  )
+
+  function setTemplate(text: string): void {
+    templateText.value = text
+  }
+
+  function autoMark(): AutoMarkResult {
+    if (!target.value) return { text: templateText.value, added: 0 }
+    const result = autoMarkTemplate(templateText.value)
+    if (result.error) return result
+    if (result.text !== templateText.value) templateText.value = result.text
+    return result
+  }
+
+  function clearMarks(): void {
+    if (!target.value) return
+    templateText.value = clearMarkers(templateText.value)
+  }
+
+  function addMark(selection: { start: number; end: number } | null): AddMarkResult {
+    if (!selection || !target.value) return { ok: false, reason: 'empty' }
+    const result = addMarkAtSelection(templateText.value, selection.start, selection.end)
+    if (result.ok) templateText.value = result.text
+    return result
+  }
+
   return {
     attackType,
     templateText,
@@ -130,9 +114,11 @@ export function useIntruderState() {
     positions,
     markers,
     baseRequest,
+    cleanTemplate,
+    templateErrors,
+    positionLabels,
     setCount,
     multiSet,
-    setRequest,
     setTemplate,
     autoMark,
     clearMarks,
