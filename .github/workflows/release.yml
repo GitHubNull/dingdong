@@ -165,11 +165,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { ref: '${{ needs.guard.outputs.tag }}' }
-      - name: PAT 拉取 dingdong-mobile 子模块（仅此一路径，不拉 perf-shop）
-        env: { SUBMODULES_PAT: '${{ secrets.SUBMODULES_PAT }}' }
+      - name: 配置 deploy key 并拉取 dingdong-mobile 子模块（仅此一路径，不拉 perf-shop）
+        env: { MOBILE_DEPLOY_KEY: '${{ secrets.MOBILE_DEPLOY_KEY }}' }
         run: |
-          git config --local url."https://x-access-token:${SUBMODULES_PAT}@github.com/GitHubNull/dingdong-mobile.git".insteadOf \
-            "https://github.com/GitHubNull/dingdong-mobile.git"
+          mkdir -p ~/.ssh
+          printf '%s\n' "$MOBILE_DEPLOY_KEY" > ~/.ssh/dingdong_mobile_ed25519
+          chmod 600 ~/.ssh/dingdong_mobile_ed25519
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
+          git config --local core.sshCommand "ssh -i ~/.ssh/dingdong_mobile_ed25519 -IdentitiesOnly=yes"
+          git config --local url."git@github.com:".insteadOf "https://github.com/"
           git submodule update --init --depth 1 mobile/dingdong-mobile
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
@@ -241,11 +245,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { ref: '${{ needs.guard.outputs.tag }}' }
-      - name: PAT 拉取 dingdong-mobile 子模块（同 android job）
-        env: { SUBMODULES_PAT: '${{ secrets.SUBMODULES_PAT }}' }
+      - name: 配置 deploy key 并拉取 dingdong-mobile 子模块（同 android job）
+        env: { MOBILE_DEPLOY_KEY: '${{ secrets.MOBILE_DEPLOY_KEY }}' }
         run: |
-          git config --local url."https://x-access-token:${SUBMODULES_PAT}@github.com/GitHubNull/dingdong-mobile.git".insteadOf \
-            "https://github.com/GitHubNull/dingdong-mobile.git"
+          mkdir -p ~/.ssh
+          printf '%s\n' "$MOBILE_DEPLOY_KEY" > ~/.ssh/dingdong_mobile_ed25519
+          chmod 600 ~/.ssh/dingdong_mobile_ed25519
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
+          git config --local core.sshCommand "ssh -i ~/.ssh/dingdong_mobile_ed25519 -IdentitiesOnly=yes"
+          git config --local url."git@github.com:".insteadOf "https://github.com/"
           git submodule update --init --depth 1 mobile/dingdong-mobile
       - uses: subosito/flutter-action@v2
         with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
