@@ -401,7 +401,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.17.0**（2026-11-07）。Rust 测试 **303** 项；前端 vitest **439** 个有效用例（57 个 spec）；靶站 cargo test **15** 项。
+- 版本 **1.17.1**（2026-11-07）。Rust 测试 **303** 项；前端 vitest **439** 个有效用例（57 个 spec）；靶站 cargo test **15** 项。
 - 已实现：MITM 抓包与多监听、历史/详情四视图、表格工具、高级过滤/Scope/Go 脚本、拦截队列
   （含 WS 帧 Forward/Drop/Modify/30s）、重放/Hex 编辑/响应对比、证书管理、站点地图、
   Go 插件系统（7 钩子/插件页/配置/UI）、日志页与日志设置、WebSocket 抓包与历史面板、
