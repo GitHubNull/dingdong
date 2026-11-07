@@ -171,10 +171,11 @@ jobs:
           mkdir -p ~/.ssh
           printf '%s\n' "$MOBILE_DEPLOY_KEY" > ~/.ssh/dingdong_mobile_ed25519
           chmod 600 ~/.ssh/dingdong_mobile_ed25519
-          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
-          git config --local core.sshCommand "ssh -i ~/.ssh/dingdong_mobile_ed25519 -IdentitiesOnly=yes"
-          git config --local url."git@github.com:".insteadOf "https://github.com/"
-          git submodule update --init --depth 1 mobile/dingdong-mobile
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' >> ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/dingdong_mobile_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+          git submodule init
+          git config --local submodule.mobile/dingdong-mobile.url "git@github.com:GitHubNull/dingdong-mobile.git"
+          git submodule update --depth 1 mobile/dingdong-mobile
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: actions/setup-go@v5
@@ -251,10 +252,11 @@ jobs:
           mkdir -p ~/.ssh
           printf '%s\n' "$MOBILE_DEPLOY_KEY" > ~/.ssh/dingdong_mobile_ed25519
           chmod 600 ~/.ssh/dingdong_mobile_ed25519
-          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
-          git config --local core.sshCommand "ssh -i ~/.ssh/dingdong_mobile_ed25519 -IdentitiesOnly=yes"
-          git config --local url."git@github.com:".insteadOf "https://github.com/"
-          git submodule update --init --depth 1 mobile/dingdong-mobile
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' >> ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/dingdong_mobile_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+          git submodule init
+          git config --local submodule.mobile/dingdong-mobile.url "git@github.com:GitHubNull/dingdong-mobile.git"
+          git submodule update --depth 1 mobile/dingdong-mobile
       - uses: subosito/flutter-action@v2
         with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
       - name: Pods 缓存
