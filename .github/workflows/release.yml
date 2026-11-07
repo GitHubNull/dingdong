@@ -335,7 +335,7 @@ jobs:
           cp -r tools/perf-shop/frontend/dist/. "pkg/${PKG}/dist/"
           cp tools/perf-shop/deploy/README-RUN.md "pkg/${PKG}/README-RUN.md"
           tar -czf "dist/Dingdong-PerfShop-${TAG}-linux-x86_64.tar.gz" -C pkg "${PKG}"
-          tar -tzf "dist/Dingdong-PerfShop-${TAG}-linux-x86_64.tar.gz" | head -5
+          tar -tzf "dist/Dingdong-PerfShop-${TAG}-linux-x86_64.tar.gz" > /dev/null
       - uses: actions/upload-artifact@v4
         with: { name: perf-shop-linux, path: dist/*, if-no-files-found: error }
 
