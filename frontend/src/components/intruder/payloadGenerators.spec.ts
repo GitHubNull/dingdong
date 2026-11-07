@@ -44,6 +44,36 @@ describe('estimateSetSize parity（对齐 Rust expand_set 条数）', () => {
   })
 })
 
+describe('caseModification / characterSubstitution parity（对齐 Rust expand_kind）', () => {
+  it('caseModification 四种模式', () => {
+    expect(previewSet(set('caseModification', { items: ['Admin User'], mode: 'lower' })).items).toEqual([
+      'admin user'
+    ])
+    expect(previewSet(set('caseModification', { items: ['Admin User'], mode: 'upper' })).items).toEqual([
+      'ADMIN USER'
+    ])
+    expect(
+      previewSet(set('caseModification', { items: ['admin user', 'foo_bar'], mode: 'properName' })).items
+    ).toEqual(['Admin User', 'Foo_Bar'])
+    expect(previewSet(set('caseModification', { items: ['abcd'], mode: 'alternateCase' })).items).toEqual([
+      'aBcD'
+    ])
+  })
+
+  it('characterSubstitution 按顺序替换', () => {
+    expect(
+      previewSet(
+        set('characterSubstitution', { items: ['password'], pairs: [['a', '4'], ['o', '0']] })
+      ).items
+    ).toEqual(['p4ssw0rd'])
+    expect(
+      previewSet(
+        set('characterSubstitution', { items: ['aaa'], pairs: [['aa', 'b'], ['b', 'c']] })
+      ).items
+    ).toEqual(['ca'])
+  })
+})
+
 describe('applyProcessing parity（对齐 Rust apply_processing）', () => {
   it('规则链顺序执行', () => {
     const result = applyProcessing(

@@ -1,11 +1,11 @@
 /* 入侵器 Settings 子组件共享样式（非 scoped，类名带 intr- 前缀避免污染） */
 
 .intr-settings-body {
-  @apply flex-1 min-h-0 overflow-auto flex flex-col gap-4 px-3 py-3;
+  @apply flex-1 min-h-0 overflow-auto flex flex-col gap-2 px-2 py-1.5;
 }
 
 .intr-setting-section {
-  @apply flex flex-col gap-1.5 pb-3 border-b border-gray-100;
+  @apply flex flex-col gap-1 pb-2 border-b border-gray-100;
 }
 
 .intr-setting-section:last-child {

@@ -42,52 +42,57 @@
       <div class="spacer" :style="{ height: totalHeight + 'px' }">
         <div class="window" :style="{ transform: `translateY(${offsetY}px)` }">
           <button
-            v-for="row in visibleRows"
-            :key="row.index"
+            v-for="item in visibleRows"
+            :key="item.abs"
             type="button"
             class="table-row grid-row"
-            :class="{ selected: row.index === selectedIndex, error: !!row.error, baseline: !!row.isBaseline }"
+            :class="{
+              selected: item.abs === selectedAbs,
+              error: !!item.row.error,
+              baseline: !!item.row.isBaseline
+            }"
             :style="{ gridTemplateColumns }"
-            @click="emit('select', row)"
+            @click="emit('select', item.abs)"
           >
             <template v-for="column in visibleColumns" :key="column.key">
               <span v-if="column.kind === 'index'" class="td">
-                {{ row.index }}<span v-if="row.autoPause" class="auto-pause-flag" title="此行触发自动暂停">⚑</span>
+                {{ item.row.index }}<span v-if="item.row.autoPause" class="auto-pause-flag" title="此行触发自动暂停">⚑</span>
               </span>
-              <span v-else-if="column.kind === 'payloads'" class="td payload-col" :title="row.payloads.join(' / ')">
-                <span v-for="(payload, i) in row.payloads" :key="i" class="payload-chip">
+              <span v-else-if="column.kind === 'payloads'" class="td payload-col" :title="item.row.payloads.join(' / ')">
+                <span v-for="(payload, i) in item.row.payloads" :key="i" class="payload-chip">
                   {{ payload === '' ? '∅' : payload }}
                 </span>
-                <span v-if="!row.payloads.length" class="text-gray-300">基线</span>
+                <span v-if="!item.row.payloads.length" class="text-gray-300">基线</span>
               </span>
-              <span v-else-if="column.kind === 'status'" class="td" :class="statusClass(row)">
-                {{ row.error ? '—' : row.statusCode }}
+              <span v-else-if="column.kind === 'status'" class="td" :class="statusClass(item.row)">
+                {{ item.row.error ? '—' : item.row.statusCode }}
               </span>
-              <span v-else-if="column.kind === 'length'" class="td mono">{{ row.error ? '—' : formatLength(row.length) }}</span>
-              <span v-else-if="column.kind === 'duration'" class="td mono">{{ row.durationMs }}ms</span>
-              <span v-else-if="column.kind === 'match'" class="td" :class="row.matches[column.matchIndex!] ? 'match-yes' : 'text-gray-300'">
-                {{ row.matches[column.matchIndex!] ? '✓' : '—' }}
+              <span v-else-if="column.kind === 'length'" class="td mono">{{ item.row.error ? '—' : formatLength(item.row.length) }}</span>
+              <span v-else-if="column.kind === 'duration'" class="td mono">{{ item.row.durationMs }}ms</span>
+              <span v-else-if="column.kind === 'match'" class="td" :class="item.row.matches[column.matchIndex!] ? 'match-yes' : 'text-gray-300'">
+                {{ item.row.matches[column.matchIndex!] ? '✓' : '—' }}
               </span>
               <span v-else-if="column.kind === 'hits'" class="td">
-                <span v-if="row.payloadHits?.some(Boolean)" class="match-yes">
-                  ✓{{ row.payloadHits.filter(Boolean).length }}
+                <span v-if="item.row.payloadHits?.some(Boolean)" class="match-yes">
+                  ✓{{ item.row.payloadHits.filter(Boolean).length }}
                 </span>
                 <span v-else class="text-gray-300">—</span>
               </span>
-              <span v-else-if="column.kind === 'extract'" class="td extract-col mono" :title="row.extracts[column.extractIndex!]">
-                {{ row.extracts[column.extractIndex!] || '—' }}
+              <span v-else-if="column.kind === 'extract'" class="td extract-col mono" :title="item.row.extracts[column.extractIndex!]">
+                {{ item.row.extracts[column.extractIndex!] || '—' }}
               </span>
-              <span v-else class="td error-cell" :title="row.error ?? ''">{{ shortError(row.error) }}</span>
+              <span v-else class="td error-cell" :title="item.row.error ?? ''">{{ shortError(item.row.error) }}</span>
             </template>
           </button>
         </div>
       </div>
+      <div v-if="!indices.length" class="empty">{{ emptyText || '暂无攻击记录' }}</div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RiSettings3Line } from '@remixicon/vue'
 
 import type { IntruderResultRow } from '@/services/api'
@@ -96,17 +101,21 @@ import { useVirtualRows } from './useVirtualRows'
 import { useIntruderColumns, type SortKey } from './useIntruderColumns'
 
 interface Props {
-  results: IntruderResultRow[]
+  rows: IntruderResultRow[]
+  indices: number[]
+  baseIndex: number
   extractNames: string[]
   matchNames: string[]
   showPayloadHits: boolean
-  selectedIndex: number | null
+  selectedAbs: number | null
+  running: boolean
+  emptyText?: string
 }
 
 const props = defineProps<Props>()
 
 const emit = defineEmits<{
-  select: [row: IntruderResultRow]
+  select: [abs: number]
 }>()
 
 const ROW_HEIGHT = 26
@@ -137,9 +146,27 @@ onMounted(() => document.addEventListener('click', closeColumnMenu))
 onBeforeUnmount(() => document.removeEventListener('click', closeColumnMenu))
 
 const bodyRef = ref<HTMLElement>()
-const { startIndex, endIndex, totalHeight, offsetY, onScroll } = useVirtualRows(
-  computed(() => props.results.length),
-  bodyRef
+const {
+  startIndex,
+  endIndex,
+  totalHeight,
+  offsetY,
+  onScroll,
+  following,
+  scrollToBottom,
+  measure
+} = useVirtualRows(computed(() => props.indices.length), bodyRef)
+
+onMounted(() => {
+  measure()
+  if (props.running) nextTick(scrollToBottom)
+})
+
+watch(
+  () => props.indices.length,
+  () => {
+    if (props.running && following.value) nextTick(scrollToBottom)
+  }
 )
 
 const sortKey = ref<SortKey>('index')
@@ -154,16 +181,30 @@ function toggleSort(key: SortKey) {
   }
 }
 
-const visibleRows = computed(() => {
-  const sorted = props.results.slice()
-  if (sortKey.value !== 'index') {
-    const key = sortKey.value
-    sorted.sort((a, b) => (a[key] - b[key]) * (sortAsc.value ? 1 : -1))
-  } else if (!sortAsc.value) {
-    sorted.reverse()
+const sortedIndices = computed(() => {
+  const indices = props.indices.slice()
+  if (sortKey.value === 'index') {
+    indices.sort(
+      (left, right) =>
+        (props.rows[left].index - props.rows[right].index) * (sortAsc.value ? 1 : -1)
+    )
+    return indices
   }
-  return sorted.slice(startIndex.value, endIndex.value)
+  const key = sortKey.value
+  indices.sort((left, right) => {
+    const a = props.rows[left][key]
+    const b = props.rows[right][key]
+    return (Number(a) - Number(b)) * (sortAsc.value ? 1 : -1)
+  })
+  return indices
 })
+
+const visibleRows = computed(() =>
+  sortedIndices.value.slice(startIndex.value, endIndex.value).map((index) => ({
+    abs: props.baseIndex + index,
+    row: props.rows[index]
+  }))
+)
 
 function statusClass(row: IntruderResultRow): string {
   if (row.error) return 'text-gray-400'
@@ -202,7 +243,7 @@ function shortError(error?: string): string {
 }
 
 .th {
-  @apply px-2 py-1.5 text-left font-medium whitespace-nowrap overflow-hidden text-ellipsis;
+  @apply px-2 py-1 text-left font-medium whitespace-nowrap overflow-hidden text-ellipsis;
 }
 
 .th.sortable {
@@ -246,7 +287,7 @@ function shortError(error?: string): string {
 }
 
 .table-body {
-  @apply flex-1 min-h-0 overflow-auto;
+  @apply flex-1 min-h-0 overflow-auto relative;
 }
 
 .spacer {
@@ -294,5 +335,9 @@ function shortError(error?: string): string {
 
 .mono {
   font-family: 'JetBrains Mono', Consolas, monospace;
+}
+
+.empty {
+  @apply absolute inset-0 flex items-center justify-center text-xs text-gray-400 pointer-events-none;
 }
 </style>

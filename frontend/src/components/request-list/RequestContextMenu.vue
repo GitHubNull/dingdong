@@ -21,6 +21,11 @@
         批量发送到重放器
       </div>
 
+      <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleBatchSendToIntruder">
+        <RiCrosshairLine size="14" />
+        批量发送到入侵器
+      </div>
+
       <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleBatchExport">
         <RiDownloadLine size="14" />
         批量导出
@@ -98,6 +103,11 @@
     <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleSendToRepeater">
       <RiSendPlaneLine size="14" />
       发送到重放器
+    </div>
+
+    <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleSendToIntruder">
+      <RiCrosshairLine size="14" />
+      发送到入侵器
     </div>
 
     <!-- 复制选项子菜单 -->
@@ -217,7 +227,7 @@
 </template>
 
 <script setup lang="ts">
-import { RiSendPlaneLine, RiDownloadLine, RiFileCopyLine, RiArrowRightSLine, RiPaletteLine, RiDeleteBinLine, RiEditLine } from '@remixicon/vue'
+import { RiSendPlaneLine, RiDownloadLine, RiFileCopyLine, RiArrowRightSLine, RiPaletteLine, RiDeleteBinLine, RiEditLine, RiCrosshairLine } from '@remixicon/vue'
 import type { RequestItem } from '../../services/api'
 
 interface Props {
@@ -231,6 +241,7 @@ interface Props {
 
 interface Emits {
   (e: 'send-to-repeater', request: RequestItem): void
+  (e: 'send-to-intruder', request: RequestItem): void
   (e: 'copy-request', request: RequestItem): void
   (e: 'copy-url', request: RequestItem): void
   (e: 'copy-curl', request: RequestItem): void
@@ -243,6 +254,7 @@ interface Emits {
   (e: 'export', request: RequestItem): void
   (e: 'delete', request: RequestItem): void
   (e: 'batch-send-to-repeater'): void
+  (e: 'batch-send-to-intruder'): void
   (e: 'batch-export'): void
   (e: 'batch-delete'): void
   (e: 'batch-copy-urls'): void
@@ -257,6 +269,13 @@ const emit = defineEmits<Emits>()
 const handleSendToRepeater = () => {
   if (props.request) {
     emit('send-to-repeater', props.request)
+    emit('close')
+  }
+}
+
+const handleSendToIntruder = () => {
+  if (props.request) {
+    emit('send-to-intruder', props.request)
     emit('close')
   }
 }
@@ -342,6 +361,11 @@ const handleDownloadRawHttp = () => {
 // 批量操作处理方法
 const handleBatchSendToRepeater = () => {
   emit('batch-send-to-repeater')
+  emit('close')
+}
+
+const handleBatchSendToIntruder = () => {
+  emit('batch-send-to-intruder')
   emit('close')
 }
 

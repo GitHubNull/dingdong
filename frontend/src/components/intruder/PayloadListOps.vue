@@ -1,30 +1,37 @@
 <template>
   <div class="list-ops">
-    <button type="button" class="mini-btn" :disabled="running" @click="paste">
-      <RiClipboardLine size="12" />Paste
-    </button>
-    <button type="button" class="mini-btn" :disabled="running" @click="load">
-      <RiFolderOpenLine size="12" />Load…
-    </button>
     <button
       type="button"
       class="mini-btn"
-      :disabled="running || items.length === 0"
-      @click="emit('update:items', [])"
+      title="添加一条 payload（弹窗输入）"
+      :disabled="running"
+      @click="emit('add')"
     >
-      Clear
+      <RiAddLine size="12" />添加
     </button>
-    <button type="button" class="mini-btn" :disabled="running" @click="addItem">
-      <RiAddLine size="12" />Add
+    <button type="button" class="mini-btn" title="从剪贴板追加多行" :disabled="running" @click="paste">
+      <RiClipboardLine size="12" />粘贴
+    </button>
+    <button type="button" class="mini-btn" title="从文本文件导入" :disabled="running" @click="load">
+      <RiFolderOpenLine size="12" />导入
     </button>
     <button
       type="button"
       class="mini-btn"
       title="移除重复项（保留首次出现顺序）"
-      :disabled="running"
+      :disabled="running || items.length === 0"
       @click="dedup"
     >
-      <RiFilterLine size="12" />Dedup
+      <RiFilterLine size="12" />去重
+    </button>
+    <button
+      type="button"
+      class="mini-btn danger"
+      title="清空全部 payload"
+      :disabled="running || items.length === 0"
+      @click="emit('update:items', [])"
+    >
+      <RiDeleteBinLine size="12" />清空
     </button>
     <span v-if="hint" class="ops-hint">{{ hint }}</span>
   </div>
@@ -32,7 +39,13 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import { RiAddLine, RiClipboardLine, RiFilterLine, RiFolderOpenLine } from '@remixicon/vue'
+import {
+  RiAddLine,
+  RiClipboardLine,
+  RiDeleteBinLine,
+  RiFilterLine,
+  RiFolderOpenLine
+} from '@remixicon/vue'
 
 import { ipcApiService } from '@/services/api'
 
@@ -47,6 +60,7 @@ const props = defineProps<Props>()
 
 const emit = defineEmits<{
   'update:items': [value: string[]]
+  add: []
 }>()
 
 const hint = ref('')
@@ -90,10 +104,6 @@ async function load() {
   }
 }
 
-function addItem() {
-  emit('update:items', [...props.items, ''])
-}
-
 function dedup() {
   const deduped = dedupeStrings(props.items.filter((item) => item.trim() !== ''))
   hint.value = deduped.length === props.items.length ? '没有重复项' : ''
@@ -109,6 +119,10 @@ function dedup() {
 .mini-btn {
   @apply inline-flex items-center gap-0.5 text-xs px-1.5 py-0.5 rounded border border-gray-300
          text-gray-600 bg-white hover:bg-gray-50 disabled:opacity-50;
+}
+
+.mini-btn.danger {
+  @apply text-red-600 border-red-200 hover:bg-red-50;
 }
 
 .ops-hint {

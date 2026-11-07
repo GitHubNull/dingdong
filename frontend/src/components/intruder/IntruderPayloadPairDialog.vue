@@ -1,0 +1,121 @@
+<template>
+  <GModal
+    :model-value="modelValue"
+    :title="pair ? '编辑替换对' : '添加替换对'"
+    :width="440"
+    compact
+    @update:model-value="emit('update:modelValue', $event)"
+  >
+    <form id="intruder-payload-pair-form" ref="formRef" @submit.prevent="save">
+      <div class="pair-fields">
+        <GInput
+          label="原文本"
+          size="sm"
+          placeholder="例如 a"
+          :model-value="from"
+          :error="error"
+          @update:model-value="updateFrom"
+        />
+        <GInput
+          label="替换为"
+          size="sm"
+          placeholder="留空表示删除"
+          :model-value="to"
+          @update:model-value="to = $event"
+        />
+      </div>
+      <p class="hint">按顺序应用到每个 payload；区分大小写。替换为留空即删除原文本。</p>
+    </form>
+
+    <template #footer>
+      <button type="button" class="footer-btn" @click="emit('update:modelValue', false)">取消</button>
+      <button type="submit" form="intruder-payload-pair-form" class="footer-btn primary">保存</button>
+    </template>
+  </GModal>
+</template>
+
+<script setup lang="ts">
+import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+
+import GInput from '@/components/ui/basic/GInput.vue'
+import GModal from '@/components/ui/feedback/GModal.vue'
+
+import type { PayloadPair } from './payloadSetHelpers'
+import { useNestedModalGuard } from './useNestedModalGuard'
+
+const props = defineProps<{
+  modelValue: boolean
+  pair: PayloadPair | null
+}>()
+
+const emit = defineEmits<{
+  'update:modelValue': [value: boolean]
+  save: [pair: PayloadPair]
+}>()
+
+const { open, close } = useNestedModalGuard()
+onMounted(open)
+onUnmounted(close)
+
+const formRef = ref<HTMLFormElement>()
+const from = ref(props.pair?.[0] ?? '')
+const to = ref(props.pair?.[1] ?? '')
+const error = ref('')
+
+function focusFirst(): void {
+  nextTick(() => formRef.value?.querySelector('input')?.focus())
+}
+
+onMounted(focusFirst)
+
+watch(
+  () => props.pair,
+  (pair) => {
+    from.value = pair?.[0] ?? ''
+    to.value = pair?.[1] ?? ''
+    error.value = ''
+  }
+)
+
+watch(
+  () => props.modelValue,
+  (visible) => {
+    if (!visible) return
+    from.value = props.pair?.[0] ?? ''
+    to.value = props.pair?.[1] ?? ''
+    error.value = ''
+    focusFirst()
+  }
+)
+
+function updateFrom(value: string): void {
+  from.value = value
+  if (error.value) error.value = ''
+}
+
+function save(): void {
+  if (from.value === '') {
+    error.value = '原文本不能为空'
+    return
+  }
+  emit('save', [from.value, to.value])
+}
+</script>
+
+<style scoped>
+.pair-fields {
+  @apply grid grid-cols-2 gap-2;
+}
+
+.hint {
+  @apply mt-1 text-[11px] text-gray-400;
+}
+
+.footer-btn {
+  @apply px-3 py-1 rounded border border-gray-300 text-xs text-gray-600 bg-white hover:bg-gray-50;
+}
+
+.footer-btn.primary {
+  @apply border-blue-500 bg-blue-500 text-white hover:bg-blue-600;
+}
+</style>

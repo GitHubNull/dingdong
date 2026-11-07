@@ -41,10 +41,15 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 - 流量日志：`get_traffic_requests(before_id?, limit?)` 用 keyset 分页（按 id 倒序，默认 200、
   最大 500），返回 `{items, total, hasMore}`（camelCase）；`save_traffic_config` 校验失败返回
   可读错误；清空/移除只把 `logger_captured` 置 0，不删除 HTTP 历史。
-- 入侵器：位置为字段内 UTF-8 字节偏移（`method` / `url` / `body` / `header:<Name>`），
-  payload 集单集上限 20,000、总攻击上限 200,000，超限 `intruder_run` 返回可读错误；
-  攻击经 replay 共享内核（`execute_with`）发请求，不写重放历史、不写流量日志，结果仅内存。
+- 入侵器：位置为**干净模板的 UTF-8 字节偏移**（`field:"raw"`，需同时提供 `template_text`）；
+  后端按原始模板字节从后往前 splice 后重新解析 method/url/headers/body（任意选区；未成对 §
+  按字面），baseline 也从模板解析；单变体破坏结构 → 错误行继续。旧字段位置
+  （`method` / `url` / `body` / `header:<Name>`）保留兼容，不得与 raw 混用；`template_text`
+  缺省走旧路径。payload 集单集上限 20,000、总攻击上限 200,000，超限 `intruder_run` 返回可读
+  错误；攻击经 replay 共享内核（`execute_with`）发请求，不写重放历史、不写流量日志，结果仅内存。
 - 入侵器 `IntruderRunConfig`（serde 默认值保旧 JSON 兼容）：
+  - `template_text`：干净模板文本（无 §）；提供时 `positions[]` 必须全部为 `raw`；
+  - `positions[]`：raw 位置（干净模板 UTF-8 字节偏移 `start`/`end`）；
   - `resource_pool`：`concurrency`、`delay_ms`、
     `delay_mode`（`fixed` / `random` / `increment`）、`increment_step_ms`、
     `auto_throttle`、`throttle_statuses:[u16]`；

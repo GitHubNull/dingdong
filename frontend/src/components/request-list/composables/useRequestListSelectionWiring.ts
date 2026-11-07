@@ -6,6 +6,7 @@ interface RequestListSelectionWiringOptions {
   requests: ComputedRef<RequestItem[]>
   onRequestSelect: (request: RequestItem) => void
   onSendToRepeater: (requests: RequestItem[]) => void
+  onSendToIntruder: (requests: RequestItem[]) => void
 }
 
 export function useRequestListSelectionWiring(options: RequestListSelectionWiringOptions) {
@@ -42,6 +43,18 @@ export function useRequestListSelectionWiring(options: RequestListSelectionWirin
     sendToRepeater(selection.selectedItems.value)
   }
 
+  const sendToIntruder = (requests?: RequestItem[]) => {
+    options.onSendToIntruder(requests || selection.selectedItems.value)
+  }
+
+  const handleSendToIntruder = (request: RequestItem) => {
+    sendToIntruder([request])
+  }
+
+  const handleBatchSendToIntruder = () => {
+    sendToIntruder(selection.selectedItems.value)
+  }
+
   return {
     selectedIds: selection.selectedIds,
     currentSelectedId: selection.currentSelectedId,
@@ -55,6 +68,9 @@ export function useRequestListSelectionWiring(options: RequestListSelectionWirin
     handleRowClick,
     sendToRepeater,
     handleSendToRepeater,
-    handleBatchSendToRepeater
+    handleBatchSendToRepeater,
+    sendToIntruder,
+    handleSendToIntruder,
+    handleBatchSendToIntruder
   }
 }

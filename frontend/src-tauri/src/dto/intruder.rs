@@ -23,7 +23,8 @@ pub enum AttackType {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct IntruderPosition {
-    /// `method` | `url` | `body` | `header:<Name>`
+    /// `raw`（干净模板 UTF-8 字节偏移）| `method` | `url` | `body` | `header:<Name>`
+    /// `raw` 为当前前端使用的唯一位置模式；其余字段位置仅作旧配置兼容。
     pub field: String,
     pub start: usize,
     pub end: usize,
@@ -164,6 +165,9 @@ pub struct IntruderRunConfig {
     pub attack_id: String,
     pub attack_type: AttackType,
     pub base_request: IntruderBaseRequest,
+    /// 干净模板文本（无 §）；存在时位置走 raw 模板字节路径。
+    #[serde(default)]
+    pub template_text: Option<String>,
     pub positions: Vec<IntruderPosition>,
     pub payload_sets: Vec<PayloadSetConfig>,
     pub resource_pool: ResourcePool,

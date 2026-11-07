@@ -20,6 +20,7 @@
         :response="visibleResponse"
         :view-mode="viewMode"
         :font-settings="fontSettings"
+        show-send-to-intruder
         @copy="handleCopy"
         @download="handleDownload"
         @open-font-settings="showFontSettings = true"

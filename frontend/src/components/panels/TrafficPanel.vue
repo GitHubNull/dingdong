@@ -85,6 +85,7 @@ import ResizableSplitter from '@/components/layout/ResizableSplitter.vue'
 import GTabs from '@/components/ui/navigation/GTabs.vue'
 import { trafficSendTargets } from '@/components/traffic/sendTargets'
 import { trafficStore } from '@/stores/traffic'
+import { intruderTargetsStore } from '@/stores/intruderTargets'
 import { apiService, type RequestItem } from '@/services/api'
 
 type ViewMode = 'left-right' | 'top-bottom' | 'tabs'
@@ -115,7 +116,10 @@ const trafficTabs = computed(() => [
 
 const sendTargets = computed(() =>
   trafficSendTargets({
-    repeater: (requests) => emit('send-to-repeater', requests)
+    repeater: (requests) => emit('send-to-repeater', requests),
+    intruder: (requests) => {
+      void intruderTargetsStore.addTargets(requests)
+    }
   })
 )
 

@@ -2,8 +2,8 @@ import type { IntruderRunConfig } from './intruderTypes'
 import { TrafficWebDebugBase } from './trafficWebDebugBase'
 
 /**
- * 调试桥支持入侵器命令（白名单 69 项），但 intruder:progress / intruder:finished
- * 事件不在 9 个转发事件内，浏览器调试下结果表收不到实时进度。
+ * 调试桥支持入侵器命令；intruder:progress / intruder:finished 经服务端转发，
+ * 由 WebDebugAdapter 的 EVENT_MAP 映射到 intruderProgress/intruderFinished。
  */
 export abstract class IntruderWebDebugBase extends TrafficWebDebugBase {
   intruderRun(config: IntruderRunConfig): Promise<void> {

@@ -35,6 +35,16 @@
           <RiSendPlaneLine size="14" />
         </button>
         <button
+          v-if="showSendToIntruder && type === 'request'"
+          class="action-btn"
+          :disabled="!message"
+          @click="sendToIntruder"
+          title="发送到入侵器"
+          aria-label="发送到入侵器"
+        >
+          <RiCrosshairLine size="14" />
+        </button>
+        <button
           class="action-btn"
           :disabled="!message"
           @click="sendToDecoder"
@@ -188,11 +198,12 @@
 import { computed, ref, watch } from 'vue'
 import {
   RiFileCopyLine, RiDownloadLine, RiListOrdered, RiQuillPenLine, RiFileTextLine, RiInboxLine,
-  RiScreenshotLine, RiSendPlaneLine, RiBracesLine
+  RiScreenshotLine, RiSendPlaneLine, RiBracesLine, RiCrosshairLine
 } from '@remixicon/vue'
 import type { RequestItem } from '../../services/api'
 import { getMethodClass, getStatusClass } from '../../utils/request-utils'
 import { decoderStore } from '@/stores/decoder'
+import { intruderTargetsStore } from '@/stores/intruderTargets'
 import { useMessageContent } from './composables/useMessageContent'
 import { buildMessageBytes } from './composables/messageBytes'
 import { useMessageScreenshot } from './composables/useMessageScreenshot'
@@ -229,11 +240,13 @@ interface Props {
   displayMode: DisplayMode
   fontSettings: FontSettings
   showSendToRepeater?: boolean
+  showSendToIntruder?: boolean
   readonly?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   showSendToRepeater: false,
+  showSendToIntruder: false,
   readonly: false
 })
 
@@ -292,6 +305,11 @@ const copyContent = () => {
 const sendToDecoder = () => {
   if (!props.message) return
   decoderStore.sendToDecoder(generateContent())
+}
+
+const sendToIntruder = () => {
+  if (!props.message) return
+  void intruderTargetsStore.addTargets([props.message])
 }
 
 const downloadContent = () => {

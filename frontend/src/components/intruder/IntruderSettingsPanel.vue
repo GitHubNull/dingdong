@@ -1,9 +1,5 @@
 <template>
   <div class="settings-panel">
-    <div class="panel-header">
-      <span class="panel-title"><RiSettings3Line size="16" class="mr-1" />攻击设置</span>
-    </div>
-
     <div class="intr-settings-body">
       <RequestHeadersSettings :running="running" />
       <ErrorHandlingSettings :running="running" />
@@ -19,8 +15,6 @@
 </template>
 
 <script setup lang="ts">
-import { RiSettings3Line } from '@remixicon/vue'
-
 import AttackResultsSettings from '@/components/intruder/settings/AttackResultsSettings.vue'
 import AutoPauseSettings from '@/components/intruder/settings/AutoPauseSettings.vue'
 import ErrorHandlingSettings from '@/components/intruder/settings/ErrorHandlingSettings.vue'
@@ -37,14 +31,6 @@ defineProps<{ running: boolean }>()
 <style scoped>
 .settings-panel {
   @apply flex flex-col h-full min-h-0 bg-white;
-}
-
-.panel-header {
-  @apply flex items-center px-2 py-1.5 border-b border-gray-200 bg-gray-50;
-}
-
-.panel-title {
-  @apply flex items-center text-xs font-semibold text-gray-700;
 }
 </style>
 

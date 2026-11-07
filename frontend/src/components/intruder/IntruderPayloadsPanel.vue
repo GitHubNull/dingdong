@@ -1,75 +1,92 @@
 <template>
   <div class="payloads-panel">
-    <div class="panel-header">
-      <span class="panel-title"><RiListCheck2 size="16" class="mr-1" />Payloads</span>
-      <span class="total-estimate">预计请求 {{ estimatedTotal.toLocaleString() }} 次</span>
-    </div>
-
-    <div class="set-tabs">
-      <button
-        v-for="index in setCount"
-        :key="index"
-        type="button"
-        class="set-tab"
-        :class="{ active: activeTab === index - 1 }"
-        @click="activeTab = index - 1"
-      >
-        集 {{ index }}
-      </button>
+    <div class="panel-head">
+      <span class="field-label">配置目标</span>
+      <GSelect
+        size="small"
+        class="set-select"
+        :model-value="String(activeIndex)"
+        :options="setOptions"
+        :disabled="running"
+        @update:model-value="changeSet"
+      />
+      <span class="total-estimate">变体 {{ estimatedTotal.toLocaleString() }} 次</span>
     </div>
 
     <div v-if="currentSet" class="set-body">
-      <div class="field-row">
-        <label class="field-label">Payload position</label>
-        <span class="position-label">{{ positionLabel }}</span>
-      </div>
-
-      <div class="field-row">
-        <label class="field-label">类型</label>
-        <select class="field-input" :value="currentSet.kind" :disabled="running" @change="changeKind">
-          <option value="simpleList">Simple list（简单列表）</option>
-          <option value="numbers">Numbers（数字范围）</option>
-          <option value="dates">Dates（日期范围）</option>
-          <option value="bruteForcer">Brute forcer（暴力枚举）</option>
-          <option value="nullPayloads">Null payloads（空值）</option>
-          <option value="caseModification">Case modification（大小写变换）</option>
-          <option value="characterSubstitution">Character substitution（字符替换）</option>
-        </select>
-        <span class="set-size" :class="{ 'text-red-500': setSize > MAX_PAYLOAD_SET_SIZE }">
+      <div class="meta-row">
+        <span class="position-label" :title="positionLabel">{{ positionLabel }}</span>
+        <span class="set-size" :class="{ danger: setSize > MAX_PAYLOAD_SET_SIZE }">
           {{ setSize.toLocaleString() }} 条
+          <template v-if="setSize > MAX_PAYLOAD_SET_SIZE">
+            （超过上限 {{ MAX_PAYLOAD_SET_SIZE.toLocaleString() }}）
+          </template>
         </span>
       </div>
 
-      <PayloadListOps
-        v-if="hasItems"
-        :items="items"
-        :running="running"
-        @update:items="updateItems"
-      />
+      <div class="kind-row">
+        <span class="field-label">Payload 类型</span>
+        <GSelect
+          size="small"
+          class="kind-select"
+          :model-value="currentSet.kind"
+          :options="kindOptions"
+          :disabled="running"
+          @update:model-value="changeKind"
+        />
+      </div>
+
+      <template v-if="listKind">
+        <div class="list-head">
+          <span class="field-label">Payload 列表</span>
+          <PayloadListOps
+            :items="items"
+            :running="running"
+            @add="openAddItem"
+            @update:items="setItems"
+          />
+        </div>
+        <IntruderPayloadItemList
+          ref="itemListRef"
+          :items="items"
+          :running="running"
+          :selected-index="selectedItem"
+          @select="selectedItem = $event"
+          @edit="openEditItem"
+          @remove="removeItem"
+        />
+      </template>
 
       <IntruderPayloadKindForm
         :kind="currentSet.kind"
         :config="currentSet.config"
         :disabled="running"
-        @update:config="updateConfig"
+        @update:config="patchConfig"
+      />
+
+      <IntruderPayloadPairsEditor
+        v-if="currentSet.kind === 'characterSubstitution'"
+        :pairs="pairs"
+        :running="running"
+        @update:pairs="setPairs"
       />
 
       <div class="processing-block">
-        <div class="processing-header">
+        <div class="block-head">
           <span class="field-label">Payload processing（顺序执行）</span>
           <button type="button" class="mini-btn" :disabled="running" @click="addRule">
-            <RiAddLine size="12" />添加
+            <RiAddLine size="12" />添加规则
           </button>
         </div>
         <PayloadProcessingList
           :rules="currentSet.processing"
           :running="running"
-          @update:rules="updateProcessing"
+          @update:rules="setProcessing"
         />
       </div>
 
       <div class="encoding-block">
-        <label class="field-label">
+        <label class="encoding-toggle">
           <input
             type="checkbox"
             :checked="encodingEnabled"
@@ -78,29 +95,35 @@
           />
           Payload encoding：URL-encode these characters
         </label>
-        <input
+        <GInput
           v-if="encodingEnabled"
-          class="field-input encoding-input"
-          :value="currentSet.urlEncodeChars ?? DEFAULT_URL_ENCODE_CHARS"
+          size="sm"
+          class="encoding-input"
+          :model-value="currentSet.urlEncodeChars ?? DEFAULT_URL_ENCODE_CHARS"
           :disabled="running"
           placeholder="字符集"
-          @input="updateEncoding"
+          @update:model-value="updateEncoding"
         />
       </div>
 
-      <div class="preview-block">
-        <div class="field-label">预览（前 {{ preview.items.length }} 条）</div>
-        <pre class="preview-list">{{ previewText }}</pre>
-      </div>
+      <IntruderPayloadPreview :set="currentSet" />
     </div>
 
     <div v-else class="empty-hint">当前攻击类型需要 {{ setCount }} 个位置标记</div>
+
+    <IntruderPayloadItemDialog
+      v-if="itemDialogOpen"
+      v-model="itemDialogOpen"
+      :value="editingItemValue"
+      :editing="editingItemIndex !== null"
+      @save="saveItem"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import { RiAddLine, RiListCheck2 } from '@remixicon/vue'
+import { computed, nextTick, ref, watch } from 'vue'
+import { RiAddLine } from '@remixicon/vue'
 
 import type {
   AttackType,
@@ -109,11 +132,25 @@ import type {
   ProcessingRuleType
 } from '@/services/api'
 import { DEFAULT_URL_ENCODE_CHARS, MAX_PAYLOAD_SET_SIZE, variantCount } from '@/services/api'
+import GInput from '@/components/ui/basic/GInput.vue'
+import GSelect from '@/components/ui/basic/GSelect.vue'
 
+import IntruderPayloadItemDialog from './IntruderPayloadItemDialog.vue'
+import IntruderPayloadItemList from './IntruderPayloadItemList.vue'
 import IntruderPayloadKindForm from './IntruderPayloadKindForm.vue'
+import IntruderPayloadPairsEditor from './IntruderPayloadPairsEditor.vue'
+import IntruderPayloadPreview from './IntruderPayloadPreview.vue'
 import PayloadListOps from './PayloadListOps.vue'
 import PayloadProcessingList from './PayloadProcessingList.vue'
-import { applyProcessing, applyUrlEncoding, estimateSetSize, previewSet } from './payloadGenerators'
+import { estimateSetSize } from './payloadGenerators'
+import {
+  PAYLOAD_KIND_OPTIONS,
+  appendPayloadItem,
+  payloadSetOptions,
+  removePayloadItem,
+  replacePayloadItem
+} from './payloadSetHelpers'
+import { usePayloadSetEditor } from './usePayloadSetEditor'
 
 interface Props {
   sets: PayloadSetConfig[]
@@ -130,130 +167,119 @@ const emit = defineEmits<{
   'update:sets': [value: PayloadSetConfig[]]
 }>()
 
-const activeTab = ref(0)
+const {
+  activeIndex,
+  currentSet,
+  items,
+  pairs,
+  positionLabel,
+  patchConfig,
+  setKind,
+  setItems,
+  setPairs,
+  setProcessing,
+  setUrlEncodeChars
+} = usePayloadSetEditor({
+  getSets: () => props.sets,
+  getSetCount: () => props.setCount,
+  getAttackType: () => props.attackType,
+  getPositionLabels: () => props.positionLabels,
+  onChange: (sets) => emit('update:sets', sets)
+})
 
-watch(
-  () => props.setCount,
-  (count) => {
-    if (activeTab.value >= count) activeTab.value = Math.max(0, count - 1)
-  }
+const setOptions = computed(() =>
+  payloadSetOptions(props.sets, props.attackType, props.positionLabels)
 )
-
-const currentSet = computed(() => props.sets[activeTab.value] ?? null)
-
+const kindOptions = PAYLOAD_KIND_OPTIONS
 const setSize = computed(() => (currentSet.value ? estimateSetSize(currentSet.value) : 0))
-
 const estimatedTotal = computed(() =>
   variantCount(props.attackType, props.positionCount, props.sets.map(estimateSetSize))
 )
-
-const encodingEnabled = computed(() => currentSet.value?.urlEncodeChars !== undefined)
-
-const hasItems = computed(
+const listKind = computed(
   () =>
     currentSet.value?.kind === 'simpleList' ||
     currentSet.value?.kind === 'caseModification' ||
     currentSet.value?.kind === 'characterSubstitution'
 )
+const encodingEnabled = computed(() => currentSet.value?.urlEncodeChars !== undefined)
 
-const items = computed(() => {
-  const value = currentSet.value?.config.items
-  return Array.isArray(value) ? (value as string[]) : []
-})
-
-const positionLabel = computed(() => {
-  if (props.attackType === 'sniper' || props.attackType === 'batteringRam') {
-    const count = props.positionLabels.length
-    return count ? `全部 ${count} 个 §位置（${props.positionLabels.join('、')}）` : '无 §位置'
+const selectedItem = ref<number | null>(null)
+watch(
+  () => items.value.length,
+  (length) => {
+    if (selectedItem.value !== null && selectedItem.value >= length) {
+      selectedItem.value = length ? length - 1 : null
+    }
   }
-  const label = props.positionLabels[activeTab.value]
-  return label ? `§${label}§` : '无对应 §位置'
-})
-
-const preview = computed(() =>
-  currentSet.value ? previewSet(currentSet.value) : { items: [], total: 0, truncated: false }
 )
+const itemListRef = ref<InstanceType<typeof IntruderPayloadItemList>>()
+const itemDialogOpen = ref(false)
+const editingItemIndex = ref<number | null>(null)
+const editingItemValue = ref('')
 
-const previewText = computed(() => {
+function changeSet(value: string | number): void {
+  activeIndex.value = Number(value)
+  selectedItem.value = null
+}
+
+function changeKind(value: string | number): void {
+  setKind(value as PayloadKind)
+  selectedItem.value = null
+}
+
+function addRule(): void {
   const set = currentSet.value
-  if (!set) return ''
-  const lines = preview.value.items.map((item) =>
-    applyUrlEncoding(applyProcessing(item, set.processing), set.urlEncodeChars)
-  )
-  if (preview.value.truncated) lines.push(`… 共 ${preview.value.total.toLocaleString()} 条`)
-  return lines.join('\n') || '（无 payload）'
-})
-
-function replaceSet(index: number, set: PayloadSetConfig) {
-  const next = props.sets.slice()
-  next[index] = set
-  emit('update:sets', next)
+  if (!set) return
+  setProcessing([...set.processing, { type: 'prefix' as ProcessingRuleType, args: [''] }])
 }
 
-function changeKind(event: Event) {
-  if (!currentSet.value) return
-  const kind = (event.target as HTMLSelectElement).value as PayloadKind
-  replaceSet(activeTab.value, {
-    ...currentSet.value,
-    kind,
-    config: defaultConfig(kind)
-  })
+function toggleEncoding(event: Event): void {
+  const enabled = (event.target as HTMLInputElement).checked
+  setUrlEncodeChars(enabled ? DEFAULT_URL_ENCODE_CHARS : undefined)
 }
 
-function defaultConfig(kind: PayloadKind): Record<string, unknown> {
-  switch (kind) {
-    case 'simpleList':
-      return { items: ['test'] }
-    case 'numbers':
-      return { from: 0, to: 100, step: 1, format: 'decimal' }
-    case 'dates':
-      return { from: '2026-01-01', to: '2026-01-31', stepAmount: 1, stepUnit: 'days', format: '%Y-%m-%d' }
-    case 'bruteForcer':
-      return { charset: 'abcdefghijklmnopqrstuvwxyz', minLength: 1, maxLength: 2 }
-    case 'nullPayloads':
-      return { count: 1 }
-    case 'caseModification':
-      return { items: ['admin'], mode: 'lower' }
-    case 'characterSubstitution':
-      return { items: ['password'], pairs: [['a', '4'], ['e', '3']] }
+function updateEncoding(value: string): void {
+  setUrlEncodeChars(value)
+}
+
+function openAddItem(): void {
+  if (props.running) return
+  editingItemIndex.value = null
+  editingItemValue.value = ''
+  itemDialogOpen.value = true
+}
+
+function openEditItem(index: number): void {
+  if (props.running) return
+  editingItemIndex.value = index
+  editingItemValue.value = items.value[index] ?? ''
+  itemDialogOpen.value = true
+}
+
+async function saveItem(value: string): Promise<void> {
+  if (editingItemIndex.value === null) {
+    const next = appendPayloadItem(items.value, value)
+    setItems(next)
+    selectedItem.value = next.length - 1
+    itemDialogOpen.value = false
+    await nextTick()
+    itemListRef.value?.scrollToIndex(next.length - 1)
+  } else {
+    setItems(replacePayloadItem(items.value, editingItemIndex.value, value))
+    itemDialogOpen.value = false
   }
 }
 
-function updateConfig(config: Record<string, unknown>) {
-  if (currentSet.value) replaceSet(activeTab.value, { ...currentSet.value, config })
-}
-
-function updateItems(value: string[]) {
-  if (currentSet.value) updateConfig({ ...currentSet.value.config, items: value })
-}
-
-function addRule() {
-  if (!currentSet.value) return
-  replaceSet(activeTab.value, {
-    ...currentSet.value,
-    processing: [...currentSet.value.processing, { type: 'prefix' as ProcessingRuleType, args: [''] }]
-  })
-}
-
-function updateProcessing(processing: PayloadSetConfig['processing']) {
-  if (currentSet.value) replaceSet(activeTab.value, { ...currentSet.value, processing })
-}
-
-function toggleEncoding(event: Event) {
-  if (!currentSet.value) return
-  const enabled = (event.target as HTMLInputElement).checked
-  replaceSet(activeTab.value, {
-    ...currentSet.value,
-    urlEncodeChars: enabled ? DEFAULT_URL_ENCODE_CHARS : undefined
-  })
-}
-
-function updateEncoding(event: Event) {
-  if (!currentSet.value) return
-  replaceSet(activeTab.value, {
-    ...currentSet.value,
-    urlEncodeChars: (event.target as HTMLInputElement).value
-  })
+function removeItem(index: number): void {
+  if (props.running) return
+  const next = removePayloadItem(items.value, index)
+  setItems(next)
+  if (selectedItem.value === null) return
+  if (selectedItem.value === index) {
+    selectedItem.value = next.length ? Math.min(index, next.length - 1) : null
+  } else if (selectedItem.value > index) {
+    selectedItem.value -= 1
+  }
 }
 </script>
 
@@ -262,83 +288,74 @@ function updateEncoding(event: Event) {
   @apply flex flex-col h-full min-h-0 bg-white;
 }
 
-.panel-header {
-  @apply flex items-center justify-between px-2 py-1.5 border-b border-gray-200 bg-gray-50;
+.panel-head {
+  @apply flex items-center gap-2 px-2 pt-1.5;
 }
 
-.panel-title {
-  @apply flex items-center text-xs font-semibold text-gray-700;
+.set-select {
+  @apply w-[380px];
 }
 
 .total-estimate {
-  @apply text-xs text-gray-500;
-}
-
-.set-tabs {
-  @apply flex items-center gap-1 px-2 pt-1.5;
-}
-
-.set-tab {
-  @apply text-xs px-2 py-1 rounded-t border border-b-0 border-gray-300 bg-gray-100 text-gray-500;
-}
-
-.set-tab.active {
-  @apply bg-white text-blue-600 font-semibold;
+  @apply ml-auto text-xs text-gray-500;
 }
 
 .set-body {
-  @apply flex-1 min-h-0 overflow-auto flex flex-col gap-2 px-2 py-2 border-t border-gray-200;
+  @apply flex-1 min-h-0 overflow-auto flex flex-col gap-1.5 px-2 py-1.5 border-t border-gray-200;
 }
 
-.field-row {
+.meta-row {
+  @apply flex items-center justify-between gap-2 text-xs;
+}
+
+.position-label {
+  @apply text-blue-600 font-mono truncate;
+}
+
+.set-size {
+  @apply text-gray-400 whitespace-nowrap;
+}
+
+.set-size.danger {
+  @apply text-red-500;
+}
+
+.kind-row {
   @apply flex items-center gap-2;
 }
 
 .field-label {
-  @apply text-xs text-gray-500 whitespace-nowrap flex items-center gap-1.5;
+  @apply text-xs text-gray-500;
 }
 
-.field-input {
-  @apply text-xs border border-gray-300 rounded px-1.5 py-1 bg-white text-gray-700;
+.kind-select {
+  @apply w-56;
 }
 
-.position-label {
-  @apply text-xs text-blue-600 font-mono truncate;
+.list-head {
+  @apply flex items-center justify-between gap-2;
 }
 
-.set-size {
-  @apply text-xs text-gray-400 ml-auto;
-}
-
-.processing-block {
-  @apply flex flex-col gap-1;
-}
-
-.processing-header {
-  @apply flex items-center justify-between;
-}
-
+.processing-block,
 .encoding-block {
   @apply flex flex-col gap-1;
 }
 
+.block-head {
+  @apply flex items-center justify-between;
+}
+
+.encoding-toggle {
+  @apply text-xs text-gray-500 flex items-center gap-1.5;
+}
+
 .encoding-input {
-  @apply font-mono w-full;
+  @apply font-mono;
 }
 
 .mini-btn {
   @apply inline-flex items-center gap-0.5 text-xs px-1.5 py-0.5 rounded border border-gray-300
          text-gray-600 bg-white hover:bg-gray-50 disabled:opacity-50;
-}
-
-.preview-block {
-  @apply flex flex-col gap-1 min-h-0;
-}
-
-.preview-list {
-  @apply text-xs font-mono bg-gray-50 border border-gray-200 rounded p-1.5 m-0
-         overflow-auto whitespace-pre-wrap break-all;
-  max-height: 120px;
 }
 
 .empty-hint {

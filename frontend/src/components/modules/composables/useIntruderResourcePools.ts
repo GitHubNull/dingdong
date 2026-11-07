@@ -1,50 +1,45 @@
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import type { ResourcePool } from '@/services/api'
+import {
+  POOL_STORAGE_KEY,
+  defaultPoolPreset,
+  parsePoolStorage,
+  serializePoolStorage,
+  type PoolPreset
+} from '@/components/intruder/intruderPoolStorage'
 
-const STORAGE_KEY = 'dingdong_intruder_pools'
+export type { PoolPreset }
+export { defaultPoolPreset }
 
-export interface PoolPreset extends ResourcePool {
-  id: string
-  name: string
-}
-
-export function defaultPoolPreset(name = '默认池'): PoolPreset {
-  return {
-    id: '',
-    name,
-    concurrency: 4,
-    delayMs: 0,
-    delayMode: 'fixed',
-    incrementStepMs: 100,
-    autoThrottle: false,
-    throttleStatuses: [429, 503]
-  }
-}
-
-function loadPresets(): PoolPreset[] {
+function loadInitial() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return []
-    const parsed = JSON.parse(raw) as PoolPreset[]
-    if (!Array.isArray(parsed)) return []
-    return parsed.filter((preset) => preset && typeof preset.id === 'string' && preset.id)
+    return parsePoolStorage(localStorage.getItem(POOL_STORAGE_KEY))
   } catch {
-    return []
+    return parsePoolStorage(null)
   }
 }
 
-const presets = ref<PoolPreset[]>(loadPresets())
+const initial = loadInitial()
+const presets = ref<PoolPreset[]>(initial.presets)
+const activeId = ref<string | null>(initial.activeId)
 let seq = presets.value.reduce((max, preset) => {
   const numeric = Number(preset.id.replace(/\D/g, ''))
   return Number.isFinite(numeric) ? Math.max(max, numeric) : max
 }, 0)
 
 watch(
-  presets,
+  [presets, activeId],
   () => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(presets.value))
+      localStorage.setItem(
+        POOL_STORAGE_KEY,
+        serializePoolStorage({
+          version: 2,
+          activeId: activeId.value,
+          presets: presets.value
+        })
+      )
     } catch {
       // 存储满时忽略持久化失败
     }
@@ -78,6 +73,12 @@ function updatePreset(id: string, patch: Partial<PoolPreset>): void {
 
 function removePreset(id: string): void {
   presets.value = presets.value.filter((preset) => preset.id !== id)
+  if (activeId.value === id) activeId.value = null
+}
+
+/** 启用互斥：同一时刻最多一个预设作为当前攻击池。 */
+function setActive(id: string | null): void {
+  activeId.value = id && presets.value.some((preset) => preset.id === id) ? id : null
 }
 
 /** 将预设应用到攻击资源池配置（剥离 id，保持后端契约字段）。 */
@@ -93,6 +94,19 @@ function presetToPool(preset: PoolPreset): ResourcePool {
   }
 }
 
+const activePreset = computed(
+  () => presets.value.find((preset) => preset.id === activeId.value) ?? null
+)
+
 export function useIntruderResourcePools() {
-  return { presets, addPreset, updatePreset, removePreset, presetToPool }
+  return {
+    presets,
+    activeId,
+    activePreset,
+    setActive,
+    addPreset,
+    updatePreset,
+    removePreset,
+    presetToPool
+  }
 }

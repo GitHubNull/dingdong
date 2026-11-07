@@ -23,6 +23,7 @@ use crate::replay::ReplayService;
 use crate::scope::ScopeStore;
 
 use super::payload::expand_set;
+use super::raw_template;
 use super::variants::variant_count;
 
 pub(crate) use attack::run_attack;
@@ -86,10 +87,18 @@ impl IntruderRunner {
             .collect();
         let scope_cfg =
             (config.redirects.policy == RedirectPolicyKind::InScope).then(|| self.scope.snapshot());
+        let target_url = match config.template_text.as_deref() {
+            Some(template) => {
+                raw_template::parse(template)
+                    .map_err(|error| format!("模板解析失败: {error}"))?
+                    .url
+            }
+            None => config.base_request.url.clone(),
+        };
         let client = Arc::new(build_attack_client(
             &config.http,
             &config.redirects,
-            &config.base_request.url,
+            &target_url,
             scope_cfg.as_ref(),
         ));
         let total = variant_total + usize::from(config.attack_results.baseline);
@@ -201,19 +210,55 @@ pub(crate) fn validate_and_expand(config: &IntruderRunConfig) -> Result<Vec<Vec<
             config.positions.len()
         ));
     }
-    for position in &config.positions {
-        let valid = position.field == "method"
-            || position.field == "url"
-            || position.field == "body"
-            || position.field.starts_with("header:");
-        if !valid {
-            return Err(format!("未知的位置字段: {}", position.field));
+    if let Some(template) = config.template_text.as_deref() {
+        raw_template::parse(template).map_err(|error| format!("模板解析失败: {error}"))?;
+        let mut ranges: Vec<(usize, usize)> = Vec::with_capacity(config.positions.len());
+        for position in &config.positions {
+            if position.field != "raw" {
+                return Err(format!(
+                    "raw 模板模式下位置字段必须是 raw: {}",
+                    position.field
+                ));
+            }
+            if position.start > position.end || position.end > template.len() {
+                return Err(format!(
+                    "位置偏移无效: raw[{}..{}] / 模板长度 {}",
+                    position.start,
+                    position.end,
+                    template.len()
+                ));
+            }
+            if !template.is_char_boundary(position.start)
+                || !template.is_char_boundary(position.end)
+            {
+                return Err("位置偏移不在 UTF-8 字符边界".to_string());
+            }
+            ranges.push((position.start, position.end));
         }
-        if position.start > position.end {
-            return Err(format!(
-                "位置偏移无效: {}[{}..{}]",
-                position.field, position.start, position.end
-            ));
+        ranges.sort_unstable();
+        for pair in ranges.windows(2) {
+            if pair[1].0 < pair[0].1 {
+                return Err("位置区间重叠".to_string());
+            }
+        }
+    } else {
+        for position in &config.positions {
+            if position.field == "raw" {
+                return Err("raw 位置需要同时提供 templateText".to_string());
+            }
+            let valid = position.field == "method"
+                || position.field == "url"
+                || position.field == "body"
+                || position.field.starts_with("header:");
+            if !valid {
+                return Err(format!("未知的位置字段: {}", position.field));
+            }
+            if position.start > position.end {
+                return Err(format!(
+                    "位置偏移无效: {}[{}..{}]",
+                    position.field, position.start, position.end
+                ));
+            }
         }
     }
     config.payload_sets.iter().map(expand_set).collect()

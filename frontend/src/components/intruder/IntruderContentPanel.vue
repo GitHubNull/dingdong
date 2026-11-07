@@ -1,0 +1,61 @@
+<template>
+  <IntruderRunSnapshotPanel
+    v-if="selectedRun"
+    :run="selectedRun"
+    @open-run="emit('open-run', $event)"
+    @edit-template="emit('edit-target')"
+  />
+  <IntruderTargetEditorPanel
+    v-else-if="selectedTarget"
+    :state="state"
+    :running="running"
+    :running-target-id="runningTargetId"
+    :active-run-id="activeRunId"
+    @start="emit('start')"
+    @open-config="emit('open-config')"
+    @open-run="emit('open-run', $event)"
+  />
+  <div v-else class="empty">
+    <RiCrosshairLine size="26" />
+    <p>从 HTTP 历史 / 流量日志 / 报文详情发送请求到入侵器</p>
+    <p class="hint">选中目标后在此编辑 § 模板；选中攻击记录查看该次配置</p>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { RiCrosshairLine } from '@remixicon/vue'
+
+import { intruderStore } from '@/stores/intruder'
+import { intruderTargetsStore } from '@/stores/intruderTargets'
+import type { useIntruderState } from '@/components/modules/composables/useIntruderState'
+
+import IntruderRunSnapshotPanel from './IntruderRunSnapshotPanel.vue'
+import IntruderTargetEditorPanel from './IntruderTargetEditorPanel.vue'
+
+defineProps<{
+  state: ReturnType<typeof useIntruderState>
+  running: boolean
+  runningTargetId: string | null
+  activeRunId: string | null
+}>()
+
+const emit = defineEmits<{
+  start: []
+  'open-config': []
+  'open-run': [runId: string]
+  'edit-target': []
+}>()
+
+const selectedRun = intruderStore.selectedRun
+const selectedTarget = intruderTargetsStore.selectedTarget
+</script>
+
+<style scoped>
+.empty {
+  @apply h-full flex flex-col items-center justify-center gap-1 text-xs text-gray-400 p-4 bg-white;
+}
+
+.empty .hint {
+  @apply text-gray-300;
+}
+</style>

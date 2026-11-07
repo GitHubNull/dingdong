@@ -28,6 +28,8 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<{
   resize: [delta: number]
+  'resize-start': []
+  'resize-end': []
 }>()
 
 const isResizing = ref(false)
@@ -37,6 +39,7 @@ const startResize = (event: MouseEvent | TouchEvent) => {
 
   event.preventDefault()
   isResizing.value = true
+  emit('resize-start')
 
   const startX = 'touches' in event ? event.touches[0].clientX : event.clientX
   const startY = 'touches' in event ? event.touches[0].clientY : event.clientY
@@ -60,6 +63,7 @@ const startResize = (event: MouseEvent | TouchEvent) => {
     document.removeEventListener('touchend', handleEnd)
     document.body.style.cursor = ''
     document.body.style.userSelect = ''
+    emit('resize-end')
   }
 
   document.addEventListener('mousemove', handleMove)
