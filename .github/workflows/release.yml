@@ -186,6 +186,7 @@ jobs:
         with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
       - name: Android SDK 许可与 NDK
         run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
           yes | sdkmanager --licenses > /dev/null || true
           sdkmanager "ndk;${NDK_VERSION}" > /dev/null
       - name: AAR 缓存（core-aar 源码/构建脚本变化即重建）
@@ -223,7 +224,8 @@ jobs:
         env: { TAG: '${{ needs.guard.outputs.tag }}' }
         run: |
           V="${TAG#v}"
-          sed -i "s/^version: .*/version: ${V}+${GITHUB_RUN_NUMBER}/" pubspec.yaml
+          sed -i.bak "s/^version: .*/version: ${V}+${GITHUB_RUN_NUMBER}/" pubspec.yaml
+          rm -f pubspec.yaml.bak
           grep '^version:' pubspec.yaml
       - name: flutter pub get
         working-directory: mobile/dingdong-mobile
@@ -269,7 +271,9 @@ jobs:
         env: { TAG: '${{ needs.guard.outputs.tag }}' }
         run: |
           V="${TAG#v}"
-          sed -i "s/^version: .*/version: ${V}+${GITHUB_RUN_NUMBER}/" pubspec.yaml
+          sed -i.bak "s/^version: .*/version: ${V}+${GITHUB_RUN_NUMBER}/" pubspec.yaml
+          rm -f pubspec.yaml.bak
+          grep '^version:' pubspec.yaml
       - name: flutter pub get
         working-directory: mobile/dingdong-mobile
         run: flutter pub get
