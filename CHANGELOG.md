@@ -3,6 +3,20 @@
 本项目的所有显著变更记录在此文件。格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.16.1] - 2026-11-07
+
+### Fixed
+
+- 重放页「重放目标」只有 1 个时，点选该目标不再错误显示全部目标的重放历史。
+  移除「选中数 = 列表数即视为全选」的误判，历史始终按选中目标 id 的并集过滤；
+  全选时也不再展示无主/已删目标的历史记录（空态文案同步更新）。
+- 流量日志不实时刷新最新记录（记录已入库，页面看不到）：
+  - 重放条目进入流量日志时现在发 `traffic:entryPromoted`（IncludeNow 带响应、
+    Pending 提升、无响应的失败重放——`status_code=0` / `has_response=false` 与库内
+    一致）；仍不发 captured 事件，代理路径行为不变。
+  - 切回流量日志页时自动重拉最新 200 条（与工具栏刷新按钮同语义），修复此前
+    仅应用生命周期首次挂载拉取一次、切页不刷新的问题。
+
 ## [1.16.0] - 2026-11-07
 
 ### Added
@@ -24,6 +38,11 @@
   该算法取原始 DER 的 MD5 前 4 字节小端 hex，不做规范化。
 - 移动端自定义 App 图标：复用桌面品牌源图（`frontend/src-tauri/icons/source.svg`），
   flutter_launcher_icons 生成 Android adaptive（前景/背景分离）与 iOS 全套。
+- 移动客户端（子模块 `mobile/dingdong-mobile`）阶段 3：VPN 抓包转发真机验收通过。
+  `VpnService` 建 tun → gomobile AAR 同进程 mihomo（`tools/core-aar`，gVisor 栈）→
+  HTTP CONNECT → 桌面代理，手机浏览器 HTTPS 经 MITM 解密后进入桌面历史；连接页显示
+  运行时长与上行/下行统计。外部二进制 exec 方案因 Android `Runtime.exec` 清扫子进程
+  fd 而证伪。
 
 ### Fixed
 
@@ -46,19 +65,6 @@
   - 桌面 ADB 流程证书暂存改用扁平路径，避开移动端 root 流程遗留的 root 属主
     目录导致 `adb push` 权限拒绝。
   - 补回二维码弹窗「ADB 安装系统证书」按钮与结果/分步展示（此前被误删）。
-
-## [Unreleased]
-
-### Added
-
-- 移动客户端（子模块 `mobile/dingdong-mobile`）阶段 3：VPN 抓包转发真机验收通过。
-  `VpnService` 建 tun → gomobile AAR 同进程 mihomo（`tools/core-aar`，gVisor 栈）→
-  HTTP CONNECT → 桌面代理，手机浏览器 HTTPS 经 MITM 解密后进入桌面历史；连接页显示
-  运行时长与上行/下行统计。外部二进制 exec 方案因 Android `Runtime.exec` 清扫子进程
-  fd 而证伪。
-
-### Fixed
-
 - 移动端扫码局域网地址选路：过滤 docker/veth/br-/virbr/vmnet/vboxnet 虚拟网卡，
   物理网卡（en*/eth*/wl*）优先、隧道网卡靠后，避免二维码把容器地址发给手机。
 

@@ -13,8 +13,11 @@ const emit = defineEmits<{
 }>()
 
 onMounted(() => {
-  trafficStore.init().catch((error) => {
-    console.error('流量日志初始化失败:', error)
+  const load = trafficStore.initialized.value
+    ? trafficStore.refresh()
+    : trafficStore.init()
+  load.catch((error) => {
+    console.error('流量日志加载失败:', error)
   })
 })
 

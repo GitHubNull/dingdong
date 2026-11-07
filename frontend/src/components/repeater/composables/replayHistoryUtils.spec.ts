@@ -51,10 +51,20 @@ describe('replay history association', () => {
       { id: 'legacy' }
     ]
 
-    expect(scopeReplayHistory(history, [], false)).toEqual([])
-    expect(scopeReplayHistory(history, ['12'], false).map(item => item.id)).toEqual(['a'])
-    expect(scopeReplayHistory(history, ['12', '13'], false).map(item => item.id)).toEqual(['a', 'b'])
-    expect(scopeReplayHistory(history, [], true)).toEqual(history)
+    expect(scopeReplayHistory(history, [])).toEqual([])
+    expect(scopeReplayHistory(history, ['12']).map(item => item.id)).toEqual(['a'])
+    expect(scopeReplayHistory(history, ['12', '13']).map(item => item.id)).toEqual(['a', 'b'])
+    expect(scopeReplayHistory(history, ['12', '13', '14']).map(item => item.id)).toEqual(['a', 'b', 'c'])
+  })
+
+  it('scopes a sole-target selection to that target only (regression: no select-all fallback)', () => {
+    const history = [
+      { id: 'a', original_request_id: 12 },
+      { id: 'other', original_request_id: 13 },
+      { id: 'orphan' }
+    ]
+
+    expect(scopeReplayHistory(history, ['12']).map(item => item.id)).toEqual(['a'])
   })
 
   it('adds the backend association to newly completed history', () => {

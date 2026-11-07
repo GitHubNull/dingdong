@@ -125,7 +125,7 @@ const emptyDescription = computed(() => {
   if (props.history.length > 0) return '请调整搜索或过滤条件'
   return props.hasOriginalSelection
     ? '执行重放后，该请求的历史记录将显示在这里'
-    : '单击查看单条历史，多选查看并集，全选查看全部历史'
+    : '单击查看单条历史，多选/全选查看所选目标的历史并集'
 })
 
 const handleRowClick = (record: any) => emit('select', record)

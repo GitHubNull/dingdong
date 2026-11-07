@@ -198,7 +198,8 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   按 keyset 分页（`before_id`）读取已标记条目，可发送到重放器。来源三值：`proxy`
   （代理 HTTP 与 WS 握手，WS 身份由 kind 列承载，旧 `websocket` 值启动时一次性回填）、
   `replay`（重放结果经 `replay/logger.rs` 写入，只进流量日志——主列表/站点地图/统计查询
-  排除且不发 captured 事件，Pending 提升仍发 `traffic:entryPromoted`）、
+  排除且不发 captured 事件；进入流量日志的条目（IncludeNow 带响应、Pending 提升、
+  无响应的失败重放）发 `traffic:entryPromoted`）、
   `plugin:<名称>`（插件请求经代理时携带 `X-Dingdong-Plugin` 头，代理在拦截/判定/入库前
   剥头并归因，大小写不敏感，名称 trim/去控制字符/截 64）。捕获过滤器在请求阶段判定：
   仅请求条件的立即标记（IncludeNow）；含状态码/MIME/响应正文等响应条件时挂起（Pending，
@@ -328,7 +329,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 42 | 认为捕获过滤器会回评历史或中途改配置立即生效 | 只对保存后的新流量生效；Pending 使用请求时的过滤器快照，清空后仍在途的响应可能重新提升 |
 | 43 | 以为 `requests.source` 还区分 `websocket` | 已归并：`proxy` 涵盖 HTTP 与 WS 握手（WS 身份看 kind 列），旧数据启动时回填；过滤器只提供 代理/重放/插件 三选项 |
 | 44 | 在拦截/判定/入库之后再处理 `X-Dingdong-Plugin` 头 | 必须在 `handle_request` 入口（headers_to_map 后立即）剥头并归因，否则历史/上游会带上该头、重放历史时会被错误归因 |
-| 45 | 以为重放流量会出现在主 HTTP 历史 | `source='replay'` 被主列表/站点地图/统计查询排除、不发 captured 事件，只经 `logger_captured` 进流量日志；详情 `get_request` 仍可按 ID 查 |
+| 45 | 以为重放流量会出现在主 HTTP 历史 | `source='replay'` 被主列表/站点地图/统计查询排除、不发 captured 事件，只经 `logger_captured` 进流量日志；进入流量日志的条目实时经 `traffic:entryPromoted` 推送流量日志页；详情 `get_request` 仍可按 ID 查 |
 
 ## 9. 变更工作流
 
@@ -379,7 +380,7 @@ cd frontend && pnpm tauri build --bundles deb   # 涉及打包/后端改动时
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.16.0**（2026-11-07）。Rust 测试 **277** 项；前端 vitest **367** 个有效用例（47 个 spec）；靶站 cargo test **15** 项。
+- 版本 **1.16.1**（2026-11-07）。Rust 测试 **277** 项；前端 vitest **369** 个有效用例（47 个 spec）；靶站 cargo test **15** 项。
 - 已实现：MITM 抓包与多监听、历史/详情四视图、表格工具、高级过滤/Scope/Go 脚本、拦截队列
   （含 WS 帧 Forward/Drop/Modify/30s）、重放/Hex 编辑/响应对比、证书管理、站点地图、
   Go 插件系统（7 钩子/插件页/配置/UI）、日志页与日志设置、WebSocket 抓包与历史面板、

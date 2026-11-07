@@ -100,7 +100,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | `websocket:sessionCaptured` | `WsSessionDto` | WS 握手预注册会话（先于任何帧事件） |
 | `websocket:frameCaptured` | `WsFrameDto`（无 payload，含 `preview`） | 数据帧入库后发出；Ping/Pong/Close 也入库并广播 |
 | `websocket:sessionClosed` | `{id, status, closeCode?, closeReason?, endedAt?}` | 会话关闭（正常/异常） |
-| `traffic:entryPromoted` | `RequestDto`（平铺，`logger_captured=true`） | 响应阶段通过捕获过滤器、写库成功后发出；前端置顶合并 |
+| `traffic:entryPromoted` | `RequestDto`（平铺，`logger_captured=true`） | 代理：响应阶段通过捕获过滤器、写库成功后发出；重放：条目进入流量日志时发出（含失败重放，`status_code=0` / `has_response=false`）；前端置顶合并 |
 | `intruder:progress` | `{attackId, done, total, results:[IntruderResultRow]}` | 入侵器批量攻击进度；runner 每 50ms 或满 20 条聚合发一次 |
 | `intruder:finished` | `{attackId, reason, total, errorCount}` | 攻击结束；`reason`：`completed` / `stopped` |
 
@@ -109,7 +109,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 - 请求事件 50ms 批量合并；响应事件早于批次到达时进 pending，入表时合并。
 - 初始加载 1000 条，内存上限 2000，分页 50/100/200/500。
 - 流量日志：初始 200 条，`loadEarlier` 按尾部 id 继续向前翻页；提升/捕获事件按 id 去重，
-  内存上限 5000 条（超出丢最旧，游标独立可再加载）。
+  内存上限 5000 条（超出丢最旧，游标独立可再加载）；切回页面时 `refresh()` 整页重拉最新 200 条。
 - 日志页无事件，500ms 轮询 `get_logs(after_id)`。
 
 ## 3. 浏览器调试桥

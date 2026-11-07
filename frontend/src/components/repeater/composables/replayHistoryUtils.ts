@@ -11,11 +11,8 @@ export function getReplayOriginalRequestId(record: any): string | null {
 
 export function scopeReplayHistory(
   history: any[],
-  selectedIds: Iterable<string>,
-  showAll: boolean
+  selectedIds: Iterable<string>
 ): any[] {
-  if (showAll) return [...history]
-
   const ids = new Set([...selectedIds].map(String))
   if (ids.size === 0) return []
 

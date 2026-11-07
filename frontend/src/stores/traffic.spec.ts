@@ -126,6 +126,19 @@ describe('trafficStore', () => {
     expect(mocks.getTrafficRequests).toHaveBeenCalledTimes(1)
   })
 
+  it('refresh replaces loaded entries with the latest page', async () => {
+    await trafficStore.init()
+    trafficStore.items.value = [makeItem(30), makeItem(20), makeItem(10)]
+    mocks.getTrafficRequests.mockResolvedValue(page([makeItem(40), makeItem(30)], 5, true))
+
+    await trafficStore.refresh()
+
+    expect(mocks.getTrafficRequests).toHaveBeenLastCalledWith(null, TRAFFIC_PAGE_SIZE)
+    expect(trafficStore.items.value.map((item) => item.id)).toEqual(['40', '30'])
+    expect(trafficStore.total.value).toBe(5)
+    expect(trafficStore.hasMore.value).toBe(true)
+  })
+
   it('init surfaces errors and allows a retry', async () => {
     mocks.getTrafficConfig.mockRejectedValueOnce(new Error('boom'))
     await expect(trafficStore.init()).rejects.toThrow('boom')

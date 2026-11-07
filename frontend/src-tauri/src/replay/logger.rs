@@ -1,6 +1,7 @@
 //! 重放流量写入 requests 表：来源记为 `replay`，只进流量日志（主列表查询排除），
 //! 判定走与代理一致的捕获过滤器两阶段（IncludeNow / Pending / Discard）。
 //! 与代理不同：不发 request:captured / response:captured 事件。
+//! 条目进入流量日志（IncludeNow 带响应、Pending 提升、无响应的失败重放）时发 traffic:entryPromoted。
 
 use std::collections::HashMap;
 
@@ -130,6 +131,15 @@ pub async fn record_traffic(
     let dto = proxy::request_dto(&data, request_id, sequence);
 
     let Some(outcome) = outcome else {
+        // 失败重放无响应行，但条目已标记进流量日志，仍需发事件让前端实时可见
+        if data.logger_captured {
+            let mut promoted = proxy::promoted_dto(&dto, 0, 0);
+            // promoted_dto 恒置 has_response=true，须纠正为与库内一致
+            promoted.has_response = false;
+            if let Ok(payload) = serde_json::to_value(&promoted) {
+                emit(TRAFFIC_ENTRY_PROMOTED, payload);
+            }
+        }
         return;
     };
     let size = outcome.response_body.len() as i64;
@@ -154,7 +164,7 @@ pub async fn record_traffic(
     };
     match db.insert_response(response).await {
         Ok(_) => {
-            if promote_logger {
+            if promote_logger || data.logger_captured {
                 let promoted = proxy::promoted_dto(&dto, outcome.status_code, size);
                 if let Ok(payload) = serde_json::to_value(&promoted) {
                     emit(TRAFFIC_ENTRY_PROMOTED, payload);
@@ -180,13 +190,32 @@ mod tests {
 
     use crate::events::{REQUEST_CAPTURED, RESPONSE_CAPTURED};
 
-    fn counting_sink() -> (EventSink, Arc<Mutex<Vec<String>>>) {
-        let counter: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
+    type EventLog = Arc<Mutex<Vec<(String, serde_json::Value)>>>;
+
+    fn counting_sink() -> (EventSink, EventLog) {
+        let log: EventLog = Arc::new(Mutex::new(Vec::new()));
         let sink: EventSink = {
-            let counter = Arc::clone(&counter);
-            Arc::new(move |name, _| counter.lock().unwrap().push(name.to_string()))
+            let log = Arc::clone(&log);
+            Arc::new(move |name, payload| log.lock().unwrap().push((name.to_string(), payload)))
         };
-        (sink, counter)
+        (sink, log)
+    }
+
+    fn event_names(log: &EventLog) -> Vec<String> {
+        log.lock()
+            .unwrap()
+            .iter()
+            .map(|(name, _)| name.clone())
+            .collect()
+    }
+
+    fn promoted_payload(log: &EventLog) -> serde_json::Value {
+        log.lock()
+            .unwrap()
+            .iter()
+            .find(|(name, _)| name == TRAFFIC_ENTRY_PROMOTED)
+            .map(|(_, payload)| payload.clone())
+            .expect("traffic:entryPromoted should be emitted")
     }
 
     fn facts() -> ReplayTrafficFacts {
@@ -216,11 +245,11 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn records_replay_source_without_captured_events() {
+    async fn records_replay_source_and_emits_promoted_event() {
         let temp = tempfile::tempdir().unwrap();
         let db = Db::new(temp.path().join("data").join("dingdong.db")).unwrap();
         let traffic = TrafficService::load(temp.path().join("traffic.json"));
-        let (sink, counter) = counting_sink();
+        let (sink, log) = counting_sink();
 
         record_traffic(&db, &traffic, &sink, &facts(), Some(outcome())).await;
 
@@ -229,9 +258,15 @@ mod tests {
         assert_eq!(items[0].source, "replay");
         assert!(items[0].logger_captured);
         assert_eq!(items[0].status_code, 200);
-        let names = counter.lock().unwrap();
+        let names = event_names(&log);
         assert!(!names.iter().any(|name| *name == REQUEST_CAPTURED));
         assert!(!names.iter().any(|name| *name == RESPONSE_CAPTURED));
+        assert_eq!(names.len(), 1);
+        assert_eq!(names[0], TRAFFIC_ENTRY_PROMOTED);
+        let payload = promoted_payload(&log);
+        assert_eq!(payload["status_code"].as_i64(), Some(200));
+        assert_eq!(payload["has_response"].as_bool(), Some(true));
+        assert_eq!(payload["logger_captured"].as_bool(), Some(true));
     }
 
     #[tokio::test]
@@ -239,7 +274,7 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let db = Db::new(temp.path().join("data").join("dingdong.db")).unwrap();
         let traffic = TrafficService::load(temp.path().join("traffic.json"));
-        let (sink, _) = counting_sink();
+        let (sink, log) = counting_sink();
 
         record_traffic(&db, &traffic, &sink, &facts(), None).await;
 
@@ -247,6 +282,13 @@ mod tests {
         assert_eq!(total, 1);
         assert!(items[0].logger_captured);
         assert_eq!(items[0].status_code, 0);
+        let names = event_names(&log);
+        assert_eq!(names.len(), 1);
+        assert_eq!(names[0], TRAFFIC_ENTRY_PROMOTED);
+        let payload = promoted_payload(&log);
+        assert_eq!(payload["status_code"].as_i64(), Some(0));
+        assert_eq!(payload["has_response"].as_bool(), Some(false));
+        assert_eq!(payload["logger_captured"].as_bool(), Some(true));
     }
 
     #[tokio::test]
@@ -269,7 +311,7 @@ mod tests {
         traffic.save_config(config).unwrap();
         let (sink, counter) = counting_sink();
         record_traffic(&db, &traffic, &sink, &facts(), Some(outcome())).await;
-        let names = counter.lock().unwrap();
+        let names = event_names(&counter);
         assert_eq!(names.len(), 1);
         assert_eq!(names[0], TRAFFIC_ENTRY_PROMOTED);
     }

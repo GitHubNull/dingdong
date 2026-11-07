@@ -137,16 +137,9 @@ const {
 
 const selectedOriginalIds = ref<string[]>([])
 const hasOriginalSelection = computed(() => selectedOriginalIds.value.length > 0)
-const isAllOriginalsSelected = computed(() => {
-  const requests = originalRequests.value
-  return requests.length > 0
-    && selectedOriginalIds.value.length === requests.length
-    && requests.every(request => selectedOriginalIds.value.includes(String(request.id)))
-})
 const scopedReplayHistory = computed(() => scopeReplayHistory(
   replayHistory.value,
-  selectedOriginalIds.value,
-  isAllOriginalsSelected.value
+  selectedOriginalIds.value
 ))
 const handleOriginalMultiSelect = (requestIds: string[]) => {
   selectedOriginalIds.value = requestIds.map(String)
