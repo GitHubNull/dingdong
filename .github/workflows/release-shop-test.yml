@@ -47,10 +47,10 @@ jobs:
         run: |
           set -euo pipefail
           PKG="dingdong-perf-shop-${TAG}-linux-x86_64"
-          mkdir -p "pkg/${PKG}/dist" dist
+          mkdir -p "pkg/${PKG}/frontend/dist" dist
           cp tools/perf-shop/server/target/release/dingdong-perf-shop \
              tools/perf-shop/server/target/release/ws-probe "pkg/${PKG}/"
-          cp -r tools/perf-shop/frontend/dist/. "pkg/${PKG}/dist/"
+          cp -r tools/perf-shop/frontend/dist/. "pkg/${PKG}/frontend/dist/"
           cp tools/perf-shop/deploy/README-RUN.md "pkg/${PKG}/README-RUN.md"
           tar -czf "dist/Dingdong-PerfShop-${TAG}-linux-x86_64.tar.gz" -C pkg "${PKG}"
           tar -tzf "dist/Dingdong-PerfShop-${TAG}-linux-x86_64.tar.gz" > /dev/null
@@ -94,10 +94,10 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $pkg = "dingdong-perf-shop-$env:TAG-windows-x64"
-          New-Item -ItemType Directory -Force -Path "pkg/$pkg/dist", "dist" | Out-Null
+          New-Item -ItemType Directory -Force -Path "pkg/$pkg/frontend/dist", "dist" | Out-Null
           Copy-Item tools/perf-shop/server/target/release/dingdong-perf-shop.exe -Destination "pkg/$pkg/"
           Copy-Item tools/perf-shop/server/target/release/ws-probe.exe -Destination "pkg/$pkg/"
-          Copy-Item -Recurse -Force tools/perf-shop/frontend/dist/. "pkg/$pkg/dist/"
+          Copy-Item -Recurse -Force "tools/perf-shop/frontend/dist/*" "pkg/$pkg/frontend/dist/"
           Copy-Item tools/perf-shop/deploy/README-RUN.md -Destination "pkg/$pkg/README-RUN.md"
           Compress-Archive -Path "pkg/$pkg" -DestinationPath "dist/Dingdong-PerfShop-$env:TAG-windows-x64.zip"
       - uses: actions/upload-artifact@v4
