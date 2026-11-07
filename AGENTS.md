@@ -110,6 +110,11 @@ make ws-e2e        # 真实靶站 + 真实叮咚 + 调试桥的 WS 端到端验�
 make clean         # 清理 target 与 dist
 ```
 
+GitHub 自动发版：推送语义化版本 tag（`v*`，支持 `-beta` 等 prerelease）触发
+`.github/workflows/release.yml`，自动构建桌面三平台 + Android/iOS 并发 GitHub Release；
+tag 规则、Secrets、成本与已知限制见
+[`doc/ai/构建测试与门禁.md`](doc/ai/构建测试与门禁.md) §8。
+
 底层等价命令：
 
 ```bash
@@ -330,6 +335,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 43 | 以为 `requests.source` 还区分 `websocket` | 已归并：`proxy` 涵盖 HTTP 与 WS 握手（WS 身份看 kind 列），旧数据启动时回填；过滤器只提供 代理/重放/插件 三选项 |
 | 44 | 在拦截/判定/入库之后再处理 `X-Dingdong-Plugin` 头 | 必须在 `handle_request` 入口（headers_to_map 后立即）剥头并归因，否则历史/上游会带上该头、重放历史时会被错误归因 |
 | 45 | 以为重放流量会出现在主 HTTP 历史 | `source='replay'` 被主列表/站点地图/统计查询排除、不发 captured 事件，只经 `logger_captured` 进流量日志；进入流量日志的条目实时经 `traffic:entryPromoted` 推送流量日志页；详情 `get_request` 仍可按 ID 查 |
+| 46 | 给 Android 显式设 `minSdk = 23` 求 Android 6 支持 | Flutter 3.47 最低支持 API 24，`MinSdkVersionMigration` 每次构建把 16-23 的显式值回写为默认；Android 6 登记为已知限制，不要绕过该迁移 |
 
 ## 9. 变更工作流
 

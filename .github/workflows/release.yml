@@ -1,0 +1,306 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '已存在的版本 tag，如 v1.16.2-beta.1'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: '24'
+  PNPM_VERSION: '10'
+  GO_VERSION: '1.26.x'
+  FLUTTER_VERSION: '3.47.x'
+  NDK_VERSION: '28.2.13676358'
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      base_version: ${{ steps.meta.outputs.base_version }}
+      is_prerelease: ${{ steps.meta.outputs.is_prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - id: meta
+        env:
+          EVENT: ${{ github.event_name }}
+          DISPATCH_TAG: ${{ inputs.tag }}
+          REF_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          TAG="${DISPATCH_TAG:-$REF_TAG}"
+          SEMVER_RE='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-([0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*))?(\+([0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*))?$'
+          if ! [[ "$TAG" =~ $SEMVER_RE ]]; then
+            echo "::error::tag '${TAG}' 不符合语义化版本 vX.Y.Z[-PRERELEASE][+BUILD]"
+            exit 1
+          fi
+          if [[ "$EVENT" == "workflow_dispatch" ]]; then
+            git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null \
+              || { echo "::error::dispatch 指定的 tag ${TAG} 不存在"; exit 1; }
+          fi
+          V="${TAG#v}"
+          BASE="${V%%+*}"; BASE="${BASE%%-*}"
+          PR="false"; [[ "$V" == *"-"* ]] && PR="true"
+          {
+            echo "tag=$TAG"
+            echo "base_version=$BASE"
+            echo "is_prerelease=$PR"
+          } >> "$GITHUB_OUTPUT"
+
+  desktop-linux:
+    needs: guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ needs.guard.outputs.tag }}' }
+      - uses: pnpm/action-setup@v4
+        with: { version: '${{ env.PNPM_VERSION }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: pnpm, cache-dependency-path: frontend/pnpm-lock.yaml }
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: x86_64-unknown-linux-gnu }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: frontend/src-tauri }
+      - name: 安装 Tauri v2 系统依赖 + AppImage 运行库
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
+            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+          sudo apt-get install -y libfuse2 || sudo apt-get install -y libfuse2t64
+      - name: pnpm install
+        working-directory: frontend
+        run: pnpm install --frozen-lockfile
+      - name: 版本覆盖（包元数据取 base，prerelease 后缀只进文件名）
+        working-directory: frontend
+        env: { BASE_VERSION: '${{ needs.guard.outputs.base_version }}' }
+        run: printf '{"version":"%s"}\n' "$BASE_VERSION" > tauri.release.conf.json
+      - name: Tauri build（deb + AppImage）
+        working-directory: frontend
+        run: pnpm tauri build --bundles deb,appimage --config tauri.release.conf.json
+      - name: 收集产物
+        env: { TAG: '${{ needs.guard.outputs.tag }}' }
+        run: |
+          mkdir -p dist
+          cp frontend/src-tauri/target/release/bundle/deb/*.deb "dist/Dingdong-${TAG}-linux-amd64.deb"
+          cp frontend/src-tauri/target/release/bundle/appimage/*.AppImage "dist/Dingdong-${TAG}-linux-x86_64.AppImage"
+      - uses: actions/upload-artifact@v4
+        with: { name: desktop-linux, path: dist/*, if-no-files-found: error }
+
+  desktop-windows:
+    needs: guard
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ needs.guard.outputs.tag }}' }
+      - uses: pnpm/action-setup@v4
+        with: { version: '${{ env.PNPM_VERSION }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: pnpm, cache-dependency-path: frontend/pnpm-lock.yaml }
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: x86_64-pc-windows-msvc }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: frontend/src-tauri }
+      - name: 安装 + 版本覆盖 + 构建（NSIS）
+        working-directory: frontend
+        shell: bash
+        env: { BASE_VERSION: '${{ needs.guard.outputs.base_version }}' }
+        run: |
+          pnpm install --frozen-lockfile
+          printf '{"version":"%s"}\n' "$BASE_VERSION" > tauri.release.conf.json
+          pnpm tauri build --bundles nsis --config tauri.release.conf.json
+      - name: 收集产物
+        shell: bash
+        env: { TAG: '${{ needs.guard.outputs.tag }}' }
+        run: |
+          mkdir -p dist
+          cp frontend/src-tauri/target/release/bundle/nsis/*-setup.exe "dist/Dingdong-${TAG}-windows-x64-setup.exe"
+      - uses: actions/upload-artifact@v4
+        with: { name: desktop-windows, path: dist/*, if-no-files-found: error }
+
+  desktop-macos:
+    needs: guard
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ needs.guard.outputs.tag }}' }
+      - uses: pnpm/action-setup@v4
+        with: { version: '${{ env.PNPM_VERSION }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: pnpm, cache-dependency-path: frontend/pnpm-lock.yaml }
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: 'aarch64-apple-darwin,x86_64-apple-darwin' }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: frontend/src-tauri }
+      - name: 安装 + 版本覆盖 + 构建（universal DMG，未签名）
+        working-directory: frontend
+        env: { BASE_VERSION: '${{ needs.guard.outputs.base_version }}' }
+        run: |
+          pnpm install --frozen-lockfile
+          printf '{"version":"%s"}\n' "$BASE_VERSION" > tauri.release.conf.json
+          pnpm tauri build --target universal-apple-darwin --bundles dmg,app --config tauri.release.conf.json
+      - name: 收集产物
+        env: { TAG: '${{ needs.guard.outputs.tag }}' }
+        run: |
+          mkdir -p dist
+          cp frontend/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg "dist/Dingdong-${TAG}-macos-universal.dmg"
+      - uses: actions/upload-artifact@v4
+        with: { name: desktop-macos, path: dist/*, if-no-files-found: error }
+
+  android:
+    needs: guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ needs.guard.outputs.tag }}' }
+      - name: PAT 拉取 dingdong-mobile 子模块（仅此一路径，不拉 perf-shop）
+        env: { SUBMODULES_PAT: '${{ secrets.SUBMODULES_PAT }}' }
+        run: |
+          git config --local url."https://x-access-token:${SUBMODULES_PAT}@github.com/GitHubNull/dingdong-mobile.git".insteadOf \
+            "https://github.com/GitHubNull/dingdong-mobile.git"
+          git submodule update --init --depth 1 mobile/dingdong-mobile
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '${{ env.GO_VERSION }}'
+          cache-dependency-path: mobile/dingdong-mobile/tools/core-aar/go.sum
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
+      - name: Android SDK 许可与 NDK
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "ndk;${NDK_VERSION}" > /dev/null
+      - name: AAR 缓存（core-aar 源码/构建脚本变化即重建）
+        id: aar-cache
+        uses: actions/cache@v4
+        with:
+          path: mobile/dingdong-mobile/android/app/libs/mobilecore.aar
+          key: mobilecore-arm64-${{ hashFiles('mobile/dingdong-mobile/tools/core-aar/**', 'mobile/dingdong-mobile/tools/build_tunnel_core.sh') }}
+      - name: 构建 mobilecore.aar（缓存未命中时）
+        if: steps.aar-cache.outputs.cache-hit != 'true'
+        working-directory: mobile/dingdong-mobile
+        env:
+          GOPROXY: https://proxy.golang.org,direct
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/${{ env.NDK_VERSION }}
+        run: bash tools/build_tunnel_core.sh android/arm64
+      - name: 注入 release keystore（无 secrets 时回落 debug 签名）
+        working-directory: mobile/dingdong-mobile/android
+        env:
+          ANDROID_KEYSTORE_BASE64: '${{ secrets.ANDROID_KEYSTORE_BASE64 }}'
+          ANDROID_KEYSTORE_PASSWORD: '${{ secrets.ANDROID_KEYSTORE_PASSWORD }}'
+          ANDROID_KEY_PASSWORD: '${{ secrets.ANDROID_KEY_PASSWORD }}'
+          ANDROID_KEY_ALIAS: '${{ secrets.ANDROID_KEY_ALIAS }}'
+        run: |
+          if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > app/dingdong-release.keystore
+            printf 'storeFile=dingdong-release.keystore\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+              "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEY_ALIAS" "$ANDROID_KEY_PASSWORD" > key.properties
+            echo "使用正式 keystore 签名"
+          else
+            echo "::warning::未配置 keystore secrets，回落 debug 签名（仅供测试）"
+          fi
+      - name: 注入版本（完整 tag + run_number）
+        working-directory: mobile/dingdong-mobile
+        env: { TAG: '${{ needs.guard.outputs.tag }}' }
+        run: |
+          V="${TAG#v}"
+          sed -i "s/^version: .*/version: ${V}+${GITHUB_RUN_NUMBER}/" pubspec.yaml
+          grep '^version:' pubspec.yaml
+      - name: flutter pub get
+        working-directory: mobile/dingdong-mobile
+        run: flutter pub get
+      - name: flutter build apk
+        working-directory: mobile/dingdong-mobile
+        run: flutter build apk --release --target-platform android-arm64
+      - name: 收集产物
+        working-directory: mobile/dingdong-mobile
+        env: { TAG: '${{ needs.guard.outputs.tag }}' }
+        run: |
+          mkdir -p "${{ github.workspace }}/dist"
+          cp build/app/outputs/flutter-apk/app-release.apk "${{ github.workspace }}/dist/Dingdong-${TAG}-android-arm64.apk"
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: dist/*, if-no-files-found: error }
+
+  ios:
+    needs: guard
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ needs.guard.outputs.tag }}' }
+      - name: PAT 拉取 dingdong-mobile 子模块（同 android job）
+        env: { SUBMODULES_PAT: '${{ secrets.SUBMODULES_PAT }}' }
+        run: |
+          git config --local url."https://x-access-token:${SUBMODULES_PAT}@github.com/GitHubNull/dingdong-mobile.git".insteadOf \
+            "https://github.com/GitHubNull/dingdong-mobile.git"
+          git submodule update --init --depth 1 mobile/dingdong-mobile
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
+      - name: Pods 缓存
+        uses: actions/cache@v4
+        with:
+          path: mobile/dingdong-mobile/ios/Pods
+          key: pods-macos-${{ hashFiles('mobile/dingdong-mobile/ios/Podfile.lock') }}
+      - name: 注入版本（完整 tag + run_number）
+        working-directory: mobile/dingdong-mobile
+        env: { TAG: '${{ needs.guard.outputs.tag }}' }
+        run: |
+          V="${TAG#v}"
+          sed -i "s/^version: .*/version: ${V}+${GITHUB_RUN_NUMBER}/" pubspec.yaml
+      - name: flutter pub get
+        working-directory: mobile/dingdong-mobile
+        run: flutter pub get
+      - name: flutter build ios（Podfile 存在时自动 pod install；未签名）
+        working-directory: mobile/dingdong-mobile
+        run: flutter build ios --release --no-codesign
+      - name: 手工打 IPA
+        working-directory: mobile/dingdong-mobile
+        env: { TAG: '${{ needs.guard.outputs.tag }}' }
+        run: |
+          cd ios
+          rm -rf Payload && mkdir Payload
+          cp -R ../build/ios/iphoneos/Runner.app Payload/
+          zip -qry "Dingdong-${TAG}-ios-unsigned.ipa" Payload
+          mkdir -p "${{ github.workspace }}/dist"
+          cp "Dingdong-${TAG}-ios-unsigned.ipa" "${{ github.workspace }}/dist/"
+      - uses: actions/upload-artifact@v4
+        with: { name: ios, path: dist/*, if-no-files-found: error }
+
+  release:
+    needs: [guard, desktop-linux, desktop-windows, desktop-macos, android, ios]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, ref: '${{ needs.guard.outputs.tag }}' }
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - name: 生成 SHA256SUMS（不含自身）
+        working-directory: dist
+        run: find . -maxdepth 1 -type f ! -name 'SHA256SUMS' -print0 | xargs -0 sha256sum > SHA256SUMS
+      - name: 生成 Release Notes
+        run: |
+          bash .github/scripts/gen-release-notes.sh "${{ needs.guard.outputs.tag }}" > release_notes.md
+          cat release_notes.md
+      - name: 发布 GitHub Release
+        uses: softprops/action-gh-release@v2
+        env: { GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+        with:
+          tag_name: '${{ needs.guard.outputs.tag }}'
+          name: 'Dingdong ${{ needs.guard.outputs.tag }}'
+          body_path: release_notes.md
+          files: dist/*
+          prerelease: '${{ needs.guard.outputs.is_prerelease }}'
+          fail_on_unmatched_files: true
