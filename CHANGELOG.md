@@ -14,6 +14,13 @@
   直接运行 Tauri CLI 需带 `TAURI_APP_PATH=../backend`（Makefile 与 CI 已内置）。
   同步更新 Makefile、release 工作流、行数门禁扫描路径与全部文档中的路径引用。
 
+### Fixed
+
+- 移动端断开 VPN 抓包时进程崩溃（fdsan SIGABRT）：Go 核心裸关 Java 创建的带
+  fdsan tag 的 tun fd，fd 号被系统回收复用后触发 fdsan 校验失败、整个进程退出。
+  改为 Go 侧 `syscall.Dup` 出无 tag 的 fd 交 sing-tun 关闭、原 fd 由 Java 正常
+  close，双方各关各的号；Pixel 4 三周期「启动→断开」回归通过。
+
 ## [1.17.0] - 2026-11-07
 
 ### Added

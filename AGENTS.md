@@ -350,6 +350,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 52 | 删除攻击目标只删目标 | 目标级联删除其内存 runs/rows；有记录时确认；运行中禁止删除 |
 | 53 | 全屏弹窗的关闭 X 放在右上角（与原生窗口关闭按钮同列，仅隔约 40px） | 全屏弹窗隐藏 GModal 自带 X（`:closable="false"`），关闭改放头部左侧带文字按钮（如攻击报文弹窗）；误点原生 X 会直接退出整个程序 |
 | 54 | 在 GModal 里再开 GModal，内层按 Esc 会把外层一起关掉 | 内层弹窗用 `useNestedModalGuard` 计数，外层 GModal 绑定 `:close-on-escape="!nestedOpen"`（攻击配置弹窗做法） |
+| 55 | 把 Java 侧 tun fd 号直接交给 Go 核心，或在 Java/Kotlin 侧 dup 后交给它 | Go 运行时裸关带 fdsan tag 的 fd 会留下残标，该号被回收复用（如 Surface fence）后触发 SIGABRT 整进程崩溃；必须由 Go 侧 `syscall.Dup` 出无 tag fd 交 sing-tun（`mobilecore.Start` 已内置），原 fd 只由 Java close |
 
 ## 9. 变更工作流
 
