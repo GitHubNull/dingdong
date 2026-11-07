@@ -15,7 +15,7 @@ import { runInteractScenarios } from './ws-e2e/interact.mjs'
 import { runProtocolScenarios } from './ws-e2e/protocol.mjs'
 
 const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url))
-const APP_BINARY = path.join(REPO_ROOT, 'frontend/src-tauri/target/debug/dingdong')
+const APP_BINARY = path.join(REPO_ROOT, 'src/backend/target/debug/dingdong')
 const DEFAULT_OUT_DIR = path.join(REPO_ROOT, '.tmp/ws-e2e')
 
 function parseArgs(argv) {

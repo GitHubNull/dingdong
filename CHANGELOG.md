@@ -3,6 +3,29 @@
 本项目的所有显著变更记录在此文件。格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [未发布]
+
+### Changed
+
+- 目录结构重构：桌面源码统一迁入根目录 `src/`——Vue 前端 `frontend/` → `src/frontend/`，
+  Rust/Tauri 后端 `frontend/src-tauri/` → `src/backend/`，移动端子模块
+  `mobile/dingdong-mobile` → `src/mobile`；`tools/perf-shop`、`scripts/`、
+  `doc/`、`.github/` 保持在根目录。`make` 命令入口不变；从 `src/frontend`
+  直接运行 Tauri CLI 需带 `TAURI_APP_PATH=../backend`（Makefile 与 CI 已内置）。
+  同步更新 Makefile、release 工作流、行数门禁扫描路径与全部文档中的路径引用。
+
+### Removed
+
+- 删除根目录 `design/ui-prototype/`（早期静态 HTML/CSS/JS 界面原型）：实现早已迁入
+  `src/frontend`，原型不参与构建、测试与文档导航，仅作为历史包袱保留。
+
+### Fixed
+
+- 移动端断开 VPN 抓包时进程崩溃（fdsan SIGABRT）：Go 核心裸关 Java 创建的带
+  fdsan tag 的 tun fd，fd 号被系统回收复用后触发 fdsan 校验失败、整个进程退出。
+  改为 Go 侧 `syscall.Dup` 出无 tag 的 fd 交 sing-tun 关闭、原 fd 由 Java 正常
+  close，双方各关各的号；Pixel 4 三周期「启动→断开」回归通过。
+
 ## [1.17.0] - 2026-11-07
 
 ### Added

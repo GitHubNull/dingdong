@@ -84,18 +84,18 @@ DINGDONG_WEB_DEBUG=1 make dev
 调试桥命令白名单 70 个、只转发 11 个事件（抓包、响应、代理/拦截状态、拦截队列、WS 会话/帧、入侵器进度/结束、
 流量日志提升）。
 
-产物：`frontend/src-tauri/target/release/bundle/deb/Dingdong_*_amd64.deb`
-（文件名含版本号，以 `frontend/src-tauri/tauri.conf.json` 为准）。
+产物：`src/backend/target/release/bundle/deb/Dingdong_*_amd64.deb`
+（文件名含版本号，以 `src/backend/tauri.conf.json` 为准）。
 
 ```bash
-sudo dpkg -i frontend/src-tauri/target/release/bundle/deb/Dingdong_*_amd64.deb
+sudo dpkg -i src/backend/target/release/bundle/deb/Dingdong_*_amd64.deb
 dingdong
 ```
 
 也可直接解包运行：
 
 ```bash
-dpkg-deb -x frontend/src-tauri/target/release/bundle/deb/Dingdong_*_amd64.deb /tmp/dingdong
+dpkg-deb -x src/backend/target/release/bundle/deb/Dingdong_*_amd64.deb /tmp/dingdong
 /tmp/dingdong/usr/bin/dingdong
 ```
 
@@ -166,34 +166,34 @@ dpkg-deb -x frontend/src-tauri/target/release/bundle/deb/Dingdong_*_amd64.deb /t
 ## 项目结构
 
 ```
-frontend/
-├─ src/                         # Vue 3 前端
-│  ├─ components/               # 布局、请求列表、详情、拦截、重放、设置、目标、日志、插件、ui/
-│  ├─ composables/              # 过滤、选择、长按、报文查看、Toast 等组合式逻辑
-│  ├─ services/api/             # tauriApi / adapters / ipcApiService / 类型与映射
-│  ├─ services/api.ts           # 前端通信层统一导出
-│  ├─ stores/                   # 请求列表、事件批处理、统计、筛选、Scope、日志、插件
-│  ├─ utils/                    # 报文格式化、导出/截图、过滤配置、旧键迁移
-│  ├─ router/ views/            # 单页入口与主视图
-│  └─ types/                    # 历史遗留类型定义（业务类型从 @/services/api 导入）
-└─ src-tauri/
-   ├─ src/
-   │  ├─ commands/              # Tauri 命令（代理/请求/拦截/重放/证书/系统/文件/过滤/Scope/站点地图/日志/插件）
-   │  ├─ proxy/                 # hudsucker MITM、CA authority、handler、上游 TLS
-   │  ├─ intercept/             # 队列、规则、DTO
-   │  ├─ replay/                # 重放执行与历史
-   │  ├─ filter/                # 候选 ID 高级搜索、Scope 与 Go 过滤编排
-   │  ├─ filter_script/         # Go 编译缓存、分批执行与脚本库
-   │  ├─ scope/                 # 目标域模型、存储、匹配与 DNS 缓存
-   │  ├─ plugin/                # 插件清单/存储、Go 脚手架、长驻宿主、链执行、被动分析
-   │  ├─ logging/               # tracing 捕获 Layer、录制 worker、滚动文件 sink
-   │  ├─ db/                    # schema、单写线程、queries/、时间归一化、旧库导入
-   │  ├─ cert/                  # CA 加载/生成、证书信息、平台安装
-   │  ├─ dto/ utils/            # IPC 返回结构与内部工具
-   │  ├─ web_debug/             # 仅 debug 构建的本机浏览器调试桥
-   │  └─ events.rs state.rs error.rs lib.rs
-   ├─ capabilities/default.json
-   └─ tauri.conf.json
+src/
+├─ frontend/                    # Vue 3 前端（package.json、vite.config.ts、index.html）
+│  ├─ src/components/           # 布局、请求列表、详情、拦截、重放、设置、目标、日志、插件、ui/
+│  ├─ src/composables/          # 过滤、选择、长按、报文查看、Toast 等组合式逻辑
+│  ├─ src/services/api/         # tauriApi / adapters / ipcApiService / 类型与映射
+│  ├─ src/services/api.ts       # 前端通信层统一导出
+│  ├─ src/stores/               # 请求列表、事件批处理、统计、筛选、Scope、日志、插件
+│  ├─ src/utils/                # 报文格式化、导出/截图、过滤配置、旧键迁移
+│  ├─ src/router/ views/        # 单页入口与主视图
+│  └─ src/types/                # 历史遗留类型定义（业务类型从 @/services/api 导入）
+├─ backend/                     # Rust/Tauri 后端（Cargo.toml、tauri.conf.json、capabilities/、icons/）
+│  ├─ src/commands/             # Tauri 命令（代理/请求/拦截/重放/证书/系统/文件/过滤/Scope/站点地图/日志/插件）
+│  ├─ src/proxy/                # hudsucker MITM、CA authority、handler、上游 TLS
+│  ├─ src/intercept/            # 队列、规则、DTO
+│  ├─ src/replay/               # 重放执行与历史
+│  ├─ src/filter/               # 候选 ID 高级搜索、Scope 与 Go 过滤编排
+│  ├─ src/filter_script/        # Go 编译缓存、分批执行与脚本库
+│  ├─ src/scope/                # 目标域模型、存储、匹配与 DNS 缓存
+│  ├─ src/plugin/               # 插件清单/存储、Go 脚手架、长驻宿主、链执行、被动分析
+│  ├─ src/logging/              # tracing 捕获 Layer、录制 worker、滚动文件 sink
+│  ├─ src/db/                   # schema、单写线程、queries/、时间归一化、旧库导入
+│  ├─ src/cert/                 # CA 加载/生成、证书信息、平台安装
+│  ├─ src/dto/ utils/           # IPC 返回结构与内部工具
+│  ├─ src/web_debug/            # 仅 debug 构建的本机浏览器调试桥
+│  ├─ src/events.rs state.rs error.rs lib.rs
+│  ├─ capabilities/default.json
+│  └─ tauri.conf.json
+└─ mobile/                     # 移动端客户端子模块（Flutter，独立 git 仓库）
 ```
 
 ## 开发与质量门禁
@@ -212,12 +212,12 @@ make verify        # type-check + lint + check-size + test
 Markdown 超过 500 行仅触发 `make check-size` 警告，不阻断构建。
 `scripts/file-length-baseline.json` 必须保持为空。
 
-应用图标源文件为 `frontend/src-tauri/icons/source.svg`，修改后重新生成平台图标：
+应用图标源文件为 `src/backend/icons/source.svg`，修改后重新生成平台图标：
 
 ```bash
-cd frontend
-rsvg-convert -w 1024 -h 1024 src-tauri/icons/source.svg -o src-tauri/icons/source.png
-pnpm tauri icon src-tauri/icons/source.png
+cd src/frontend
+rsvg-convert -w 1024 -h 1024 ../backend/icons/source.svg -o ../backend/icons/source.png
+TAURI_APP_PATH=../backend pnpm tauri icon ../backend/icons/source.png
 ```
 
 ## 性能基准

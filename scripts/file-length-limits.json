@@ -21,8 +21,8 @@
   "markdownMax": 500,
   "markdownBlocking": false,
   "scan": [
-    "frontend/src",
-    "frontend/src-tauri",
+    "src/frontend/src",
+    "src/backend",
     "scripts",
     "doc"
   ],

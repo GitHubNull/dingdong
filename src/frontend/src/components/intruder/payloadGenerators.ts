@@ -1,5 +1,5 @@
 /**
- * 入侵器 payload 生成的 TS 镜像（与 src-tauri/src/intruder/payload.rs 语义对齐）。
+ * 入侵器 payload 生成的 TS 镜像（与 src/backend/src/intruder/payload.rs 语义对齐）。
  * 用于：攻击前数量预估（与 Rust variant_count 做 parity）、payload 预览。
  */
 

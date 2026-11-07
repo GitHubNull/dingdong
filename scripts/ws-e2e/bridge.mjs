@@ -10,7 +10,7 @@ const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url))
 export const REPO_ROOT = path.resolve(MODULE_DIR, '../..')
 export const TOKEN_PATH = path.join(
   REPO_ROOT,
-  'frontend/src-tauri/target/dingdong-web-debug.json'
+  'src/backend/target/dingdong-web-debug.json'
 )
 
 export function removeStaleToken(tokenPath = TOKEN_PATH) {

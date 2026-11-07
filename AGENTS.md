@@ -28,41 +28,43 @@
 | 重放 | `reqwest`（rustls，不自动解压，30s 超时） |
 | 插件/脚本 | Go 子进程（Go 1.20+，仅标准库；`GOPROXY=off` / `GOTOOLCHAIN=local`） |
 
-`frontend/src-tauri/Cargo.toml` 的 `rust-version = "1.77"` 是历史字段，与 `hudsucker 0.25`
+`src/backend/Cargo.toml` 的 `rust-version = "1.77"` 是历史字段，与 `hudsucker 0.25`
 要求的 ≥1.86 不一致；不要据此降低构建工具链，改动该字段需单独立项。
 
 ## 3. 仓库地图
 
 | 路径 | 职责 |
 |---|---|
-| `frontend/src/` | Vue 业务实现 |
-| `frontend/src/components/` | 布局、请求列表、详情、拦截、重放、设置、目标域、日志、插件、流量日志、WebSocket 帧表与 `ui/` 基础控件 |
-| `frontend/src/components/traffic/` | 流量日志工具条、只读列表、捕获过滤器表单与分发目标注册表 |
-| `frontend/src/components/intruder/` | 入侵器工作台：紧凑目标过滤条与目标表、攻击记录（每次攻击配置 run 列表 + 模板/类型/载荷摘要快照）、行号 § 模板编辑器（任意选区）、攻击报文全屏弹窗（结果表 + 报文详情）、配置弹窗（载荷：配置目标下拉 + 条目列表/增改弹窗 + 逐条预览；资源池：预设表格 + 启用开关 + 双击编辑弹窗；设置） |
-| `frontend/src/composables/` | 过滤、选择、长按、远程过滤、报文查看、Toast 等组合式逻辑 |
-| `frontend/src/stores/` | 请求列表、事件批处理、统计与筛选、Scope、日志、插件、流量日志、WebSocket 会话/帧等状态 |
-| `frontend/src/services/api/` | 通信层：Tauri/开发 Web adapter、`ipcApiService`、类型与映射 |
-| `frontend/src/services/api.ts` | 通信层统一导出（barrel） |
-| `frontend/src/utils/` | 报文格式化、表格/报文截图、导出、过滤配置、旧键迁移 |
-| `frontend/src/router/`、`views/` | 单页入口与主视图 |
-| `frontend/src/types/` | 历史遗留类型定义，业务代码不再新增引用 |
-| `frontend/src-tauri/` | Rust 后端、Tauri 配置、capabilities、图标 |
-| `frontend/src-tauri/src/commands/` | Tauri 命令（代理/请求/拦截/重放/证书/系统/文件/过滤/Scope/站点地图/日志/插件/流量日志/WebSocket） |
-| `frontend/src-tauri/src/proxy/` | hudsucker MITM、CA authority、捕获 handler、WS 握手/帧捕获与拦截仲裁（`ws_handler.rs`）、跳过规则、上游 TLS |
-| `frontend/src-tauri/src/intercept/` | 内存队列、规则匹配、拦截 DTO |
-| `frontend/src-tauri/src/replay/` | 重放执行与历史 |
-| `frontend/src-tauri/src/filter/` | 候选 ID 高级搜索、Scope 与 Go 过滤编排 |
-| `frontend/src-tauri/src/filter_script/` | Go 编译缓存、分批执行与脚本库 |
-| `frontend/src-tauri/src/scope/` | 目标域模型、存储、匹配与 DNS 缓存 |
-| `frontend/src-tauri/src/plugin/` | 插件清单/存储、Go 脚手架、长驻宿主、链执行、被动分析 |
-| `frontend/src-tauri/src/logging/` | tracing 捕获 Layer、录制 worker、滚动文件 sink、`log-settings.json` |
-| `frontend/src-tauri/src/traffic/` | 流量日志配置、捕获过滤器、两阶段判定与 `traffic.json` 存储 |
-| `frontend/src-tauri/src/intruder/` | 入侵器：payload 展开/变体迭代/runner/变体应用；复用 replay 执行内核 |
-| `frontend/src-tauri/src/db/` | schema（含 `websocket_sessions`/`websocket_frames`）、单写线程、`queries/`、时间归一化、旧库导入 |
-| `frontend/src-tauri/src/cert/` | CA 加载/生成、信息、Linux/macOS/Windows 安装 |
-| `frontend/src-tauri/src/dto/`、`utils/` | IPC 返回结构与内部工具 |
-| `frontend/src-tauri/src/web_debug/` | 仅 debug 构建的本机浏览器调试桥 |
-| `frontend/src-tauri/src/events.rs`、`state.rs`、`error.rs` | 事件常量、共享状态、错误类型 |
+| `src/` | 全部源码根：`frontend/`（Vue 前端）、`backend/`（Rust/Tauri 后端）、`mobile/`（移动端子模块） |
+| `src/frontend/` | Vue 3 前端项目根（package.json、vite.config.ts、tsconfig、index.html、public） |
+| `src/frontend/src/` | Vue 业务实现 |
+| `src/frontend/src/components/` | 布局、请求列表、详情、拦截、重放、设置、目标域、日志、插件、流量日志、WebSocket 帧表与 `ui/` 基础控件 |
+| `src/frontend/src/components/traffic/` | 流量日志工具条、只读列表、捕获过滤器表单与分发目标注册表 |
+| `src/frontend/src/components/intruder/` | 入侵器工作台：紧凑目标过滤条与目标表、攻击记录（每次攻击配置 run 列表 + 模板/类型/载荷摘要快照）、行号 § 模板编辑器（任意选区）、攻击报文全屏弹窗（结果表 + 报文详情）、配置弹窗（载荷：配置目标下拉 + 条目列表/增改弹窗 + 逐条预览；资源池：预设表格 + 启用开关 + 双击编辑弹窗；设置） |
+| `src/frontend/src/composables/` | 过滤、选择、长按、远程过滤、报文查看、Toast 等组合式逻辑 |
+| `src/frontend/src/stores/` | 请求列表、事件批处理、统计与筛选、Scope、日志、插件、流量日志、WebSocket 会话/帧等状态 |
+| `src/frontend/src/services/api/` | 通信层：Tauri/开发 Web adapter、`ipcApiService`、类型与映射 |
+| `src/frontend/src/services/api.ts` | 通信层统一导出（barrel） |
+| `src/frontend/src/utils/` | 报文格式化、表格/报文截图、导出、过滤配置、旧键迁移 |
+| `src/frontend/src/router/`、`views/` | 单页入口与主视图 |
+| `src/frontend/src/types/` | 历史遗留类型定义，业务代码不再新增引用 |
+| `src/backend/` | Rust 后端、Tauri 配置、capabilities、图标 |
+| `src/backend/src/commands/` | Tauri 命令（代理/请求/拦截/重放/证书/系统/文件/过滤/Scope/站点地图/日志/插件/流量日志/WebSocket） |
+| `src/backend/src/proxy/` | hudsucker MITM、CA authority、捕获 handler、WS 握手/帧捕获与拦截仲裁（`ws_handler.rs`）、跳过规则、上游 TLS |
+| `src/backend/src/intercept/` | 内存队列、规则匹配、拦截 DTO |
+| `src/backend/src/replay/` | 重放执行与历史 |
+| `src/backend/src/filter/` | 候选 ID 高级搜索、Scope 与 Go 过滤编排 |
+| `src/backend/src/filter_script/` | Go 编译缓存、分批执行与脚本库 |
+| `src/backend/src/scope/` | 目标域模型、存储、匹配与 DNS 缓存 |
+| `src/backend/src/plugin/` | 插件清单/存储、Go 脚手架、长驻宿主、链执行、被动分析 |
+| `src/backend/src/logging/` | tracing 捕获 Layer、录制 worker、滚动文件 sink、`log-settings.json` |
+| `src/backend/src/traffic/` | 流量日志配置、捕获过滤器、两阶段判定与 `traffic.json` 存储 |
+| `src/backend/src/intruder/` | 入侵器：payload 展开/变体迭代/runner/变体应用；复用 replay 执行内核 |
+| `src/backend/src/db/` | schema（含 `websocket_sessions`/`websocket_frames`）、单写线程、`queries/`、时间归一化、旧库导入 |
+| `src/backend/src/cert/` | CA 加载/生成、信息、Linux/macOS/Windows 安装 |
+| `src/backend/src/dto/`、`utils/` | IPC 返回结构与内部工具 |
+| `src/backend/src/web_debug/` | 仅 debug 构建的本机浏览器调试桥 |
+| `src/backend/src/events.rs`、`state.rs`、`error.rs` | 事件常量、共享状态、错误类型 |
 | `scripts/` | 行数门禁、性能基准与阈值 |
 | `doc/README.md` | 文档中心（AI / 开发者 / 使用者三层导航） |
 | `doc/ai/` | AI 编码代理参考：架构、模块、IPC、数据、功能状态、专题 |
@@ -72,7 +74,7 @@
 | `doc/legacy/` | 迁移前历史资料，冻结，不作为实现依据 |
 | `doc/img/` | 历史截图/设计图，仅服务 legacy 文档；不参与扫描 |
 | `tools/perf-shop/` | 性能测试电商靶站（独立 git 子模块，0.3.0 含 WebSocket 场景/实验室/`ws-probe`） |
-| `mobile/dingdong-mobile/` | 叮咚移动端 Flutter 客户端（独立 git 子模块，仓库 `GitHubNull/dingdong-mobile`）：扫码代理配置、CA 下载/指纹校验/安装引导、VPN 隧道（已验收）；业务逻辑在 `lib/core`（平台无关），平台适配在 `lib/platform`；隧道核心 mihomo 经 gomobile AAR（`tools/core-aar/`，产物 `android/app/libs/mobilecore.aar`）同进程嵌入，VpnService tun fd 直传 `sing_tun` gVisor 栈转发到桌面代理 |
+| `src/mobile/` | 叮咚移动端 Flutter 客户端（独立 git 子模块，仓库 `GitHubNull/dingdong-mobile`）：扫码代理配置、CA 下载/指纹校验/安装引导、VPN 隧道（已验收）；业务逻辑在 `lib/core`（平台无关），平台适配在 `lib/platform`；隧道核心 mihomo 经 gomobile AAR（`tools/core-aar/`，产物 `android/app/libs/mobilecore.aar`）同进程嵌入，VpnService tun fd 直传 `sing_tun` gVisor 栈转发到桌面代理 |
 
 前端分层（单向依赖）：
 
@@ -118,13 +120,17 @@ GitHub 自动发版：推送语义化版本 tag（`v*`，支持 `-beta` 等 prer
 底层等价命令：
 
 ```bash
-cd frontend && pnpm tauri dev
-cd frontend && pnpm tauri build --bundles deb
-cd frontend && pnpm run type-check
-cd frontend && pnpm run lint
-cd frontend/src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings
-cd frontend/src-tauri && cargo test
+cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri dev
+cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb
+cd src/frontend && pnpm run type-check
+cd src/frontend && pnpm run lint
+cd src/backend && cargo fmt --check && cargo clippy --all-targets -- -D warnings
+cd src/backend && cargo test
 ```
+
+> Tauri CLI（≥2.12）默认只按 `src-tauri` 约定发现后端目录；本仓库后端在 `src/backend`，
+> 直接调用 `pnpm tauri …` 必须带 `TAURI_APP_PATH=../backend`（在 `src/frontend` 下执行），
+> Makefile 与 CI 已内置该变量。
 
 运行时数据（均已 gitignore）：
 
@@ -156,7 +162,7 @@ cd frontend/src-tauri && cargo test
 启动时若新库不存在，会依次查找 `DINGDONG_LEGACY_DIR`、同级旧品牌目录
 `com.goditing.desktop`、当前目录/可执行文件祖先中的 `data/goditing.db`，只读复制数据库与
 `certs/ca.crt`、`certs/ca.key`（不复制其余配置）；浏览器 `localStorage` 的旧 `goditing_*`
-键由 `frontend/src/utils/legacyStorage.ts` 迁移。改品牌名或数据目录时不得删除这段兼容逻辑。
+键由 `src/frontend/src/utils/legacyStorage.ts` 迁移。改品牌名或数据目录时不得删除这段兼容逻辑。
 
 ## 5. 架构与数据流
 
@@ -244,12 +250,12 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 
 ## 6. 硬约束
 
-1. 后端只写 `frontend/src-tauri/`；仓库不存在 Go 后端，不得重新引入。
+1. 后端只写 `src/backend/`；仓库不存在 Go 后端，不得重新引入。
 2. 构建只用 Tauri（`pnpm tauri build` / `make build`）。
 3. 前端包管理只用 `pnpm`，不生成 `package-lock.json`、`yarn.lock`。
 4. 图标只用 `@remixicon/vue`，业务组件按需直接导入；旧 `fas fa-*` 图标经
-   `frontend/src/utils/fasIconMap.ts` 映射。`utils/iconUtils.ts` 当前无引用，不要新增依赖。
-5. `RequestItem` 等公共类型从 `@/services/api` 导入；`frontend/src/types` 是历史重复定义，
+   `src/frontend/src/utils/fasIconMap.ts` 映射。`utils/iconUtils.ts` 当前无引用，不要新增依赖。
+5. `RequestItem` 等公共类型从 `@/services/api` 导入；`src/frontend/src/types` 是历史重复定义，
    不要新增引用。
 6. 路径别名 `@` 指向 `src/`，改动同步 `vite.config.ts` 与 `tsconfig.json`。
 7. Vite `base` 必须保持 `'./'`。
@@ -274,7 +280,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 
 ## 7. 数据库
 
-- 最终 schema 集中在 `frontend/src-tauri/src/db/schema.rs`，不再使用独立迁移文件。
+- 最终 schema 集中在 `src/backend/src/db/schema.rs`，不再使用独立迁移文件。
 - 启动时 `CREATE TABLE/INDEX IF NOT EXISTS`，并按固定顺序维护：
   1. `ensure_columns`：只对 `requests` 用 `PRAGMA table_info` 补齐缺失列；
   2. Body 参数标记回填：每批 200 条处理旧数据；
@@ -306,7 +312,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 14 | v-model 对象双向 watch 回声 | 同步前做内容相等比较，相同则跳过 |
 | 15 | 用 Chrome dev 验证就认为 UI 完成 | 生产是 WebKitGTK，卡片切换/弹窗需在打包产物实测 |
 | 16 | 修改前后端契约只改一侧 | 同步 `tauriApi`、adapter、DTO、事件与文档 |
-| 17 | 在已删除的生成绑定目录里找 API | API 在 `frontend/src/services/api/tauriApi.ts` |
+| 17 | 在已删除的生成绑定目录里找 API | API 在 `src/frontend/src/services/api/tauriApi.ts` |
 | 18 | 把重放器当完整请求编辑器 | 仅支持 Hex 字节编辑；没有新建/导入或表单编辑 |
 | 19 | 认为拦截规则保存已生效/持久化 | 保存命令只写内存；前端规则弹窗只改本地，未调用后端；默认全拦截，重启丢失 |
 | 20 | 用 `logs/` 找运行日志 | 只有启用文件 sink 且录制开启才写 `logs/`；否则看 stderr 或日志页 |
@@ -328,7 +334,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 36 | 以为 `DINGDONG_UPSTREAM_CA` 只影响 HTTP 上游 | 现同时用于 wss；新增/替换上游 connector 时必须同时挂 `.with_websocket_connector()` |
 | 37 | 拦截开启时只 Forward c2s，忽略回显 | 服务端 s2c 回显也是数据帧，会再次进入拦截队列；测试/操作需两个方向都处理 |
 | 38 | 用 release 二进制或靶站 CA 跑 `make ws-e2e` | 调试桥仅 debug 构建；经代理时 `ws-probe --ca` 应指叮咚 MITM CA，而不是靶站 CA |
-| 39 | 删除/改名前端模块后 dev 窗口弹 Vite `ENOENT ... .vue` 覆盖层 | Tauri WebKit 持久磁盘缓存（`app_data_dir/WebKitCache`）会复用旧模块图：停 dev、删除该缓存目录与 `frontend/node_modules/.vite`、重启 `make dev` |
+| 39 | 删除/改名前端模块后 dev 窗口弹 Vite `ENOENT ... .vue` 覆盖层 | Tauri WebKit 持久磁盘缓存（`app_data_dir/WebKitCache`）会复用旧模块图：停 dev、删除该缓存目录与 `src/frontend/node_modules/.vite`、重启 `make dev`（目录大重构后首次启动同样可能触发） |
 | 40 | 以为清空流量日志会删除 HTTP 历史 | 清空/移除只把 `logger_captured` 置 0；HTTP 历史、站点地图与 Scope 不受影响 |
 | 41 | 把流量日志字段都当 camelCase | `RequestDto` 是 snake_case（`source`/`logger_captured`）；`TrafficConfig`、`TrafficPageDto` 是 camelCase |
 | 42 | 认为捕获过滤器会回评历史或中途改配置立即生效 | 只对保存后的新流量生效；Pending 使用请求时的过滤器快照，清空后仍在途的响应可能重新提升 |
@@ -344,13 +350,14 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 52 | 删除攻击目标只删目标 | 目标级联删除其内存 runs/rows；有记录时确认；运行中禁止删除 |
 | 53 | 全屏弹窗的关闭 X 放在右上角（与原生窗口关闭按钮同列，仅隔约 40px） | 全屏弹窗隐藏 GModal 自带 X（`:closable="false"`），关闭改放头部左侧带文字按钮（如攻击报文弹窗）；误点原生 X 会直接退出整个程序 |
 | 54 | 在 GModal 里再开 GModal，内层按 Esc 会把外层一起关掉 | 内层弹窗用 `useNestedModalGuard` 计数，外层 GModal 绑定 `:close-on-escape="!nestedOpen"`（攻击配置弹窗做法） |
+| 55 | 把 Java 侧 tun fd 号直接交给 Go 核心，或在 Java/Kotlin 侧 dup 后交给它 | Go 运行时裸关带 fdsan tag 的 fd 会留下残标，该号被回收复用（如 Surface fence）后触发 SIGABRT 整进程崩溃；必须由 Go 侧 `syscall.Dup` 出无 tag fd 交 sing-tun（`mobilecore.Start` 已内置），原 fd 只由 Java close |
 
 ## 9. 变更工作流
 
 ### 新增或修改 Tauri 命令
-1. 在 `frontend/src-tauri/src/commands/` 实现并注册到 `lib.rs` 的 `invoke_handler`。
+1. 在 `src/backend/src/commands/` 实现并注册到 `lib.rs` 的 `invoke_handler`。
 2. 在 `dto/` 定义返回结构（`serde::Serialize`，字段命名与前端约定一致）。
-3. 在 `frontend/src/services/api/tauriApi.ts` 增加封装（该文件贴 350 行上限时，仿
+3. 在 `src/frontend/src/services/api/tauriApi.ts` 增加封装（该文件贴 350 行上限时，仿
    `filterTauriApi.ts` / `logTauriApi.ts` / `pluginTauriApi.ts` 先例：新建特性 API 文件 +
    基类链，只改三个 adapter 类的 extends 子句）。
 4. 在 `tauriAdapter.ts` / `ipcApiService.ts` 暴露方法；必要时更新 `CommunicationAdapter`。
@@ -385,11 +392,11 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 
 ### 提交前自检
 ```bash
-cd frontend/src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
-cd frontend && pnpm run type-check && pnpm run lint
+cd src/backend && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
+cd src/frontend && pnpm run type-check && pnpm run lint
 make check-size
 make verify
-cd frontend && pnpm tauri build --bundles deb   # 涉及打包/后端改动时
+cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 涉及打包/后端改动时
 ```
 
 ## 10. 现状与已知缺口
@@ -406,7 +413,7 @@ cd frontend && pnpm tauri build --bundles deb   # 涉及打包/后端改动时
   JWT 解析、MD5/SHA-1/256/384/512/CRC32、可视化转换链、智能识别链、历史记录、
   「发送到编解码器」联动，纯前端零 IPC）、移动端扫码代理配置（状态栏手机按钮 +
   `dingdong-proxy://` 二维码 + CA 局域网下发端点 17890 + 3 个 IPC，移动客户端
-  App 为子模块 `mobile/dingdong-mobile`，Flutter、Android 优先，阶段 3 VPN 抓包
+  App 为子模块 `src/mobile`，Flutter、Android 优先，阶段 3 VPN 抓包
   转发已真机验收）、旧库/CA 导入、开发浏览器调试桥。
 - 移动端 VPN 抓包转发（阶段 3，2026-11-05 真机验收）：VpnService 建 tun
   （`10.10.10.1/30`，路由 `0.0.0.0/0`）→ gomobile AAR 同进程 mihomo → `sing_tun`
