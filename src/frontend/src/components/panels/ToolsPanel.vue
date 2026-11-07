@@ -91,7 +91,7 @@ const methodOptions = [
 ]
 
 // Emits
-const emit = defineEmits<{
+defineEmits<{
   filterChange: [filters: {
     url?: string
     method?: string

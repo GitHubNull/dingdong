@@ -5,7 +5,7 @@ import { intruderTauriApi } from './intruderTauriApi'
 
 type EventCallback = (data: any) => void
 
-const EVENT_BINDERS: Record<string, (callback: EventCallback) => void> = {
+const EVENT_BINDERS: Record<string, (_callback: EventCallback) => void> = {
   requestCaptured: (callback) => tauriApi.onRequestCaptured(callback),
   responseCaptured: (callback) => tauriApi.onResponseCaptured(callback),
   proxyStatus: (callback) => tauriApi.onProxyStatusChanged(callback),

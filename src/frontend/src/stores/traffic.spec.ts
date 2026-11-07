@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RequestItem } from '@/services/api'
 
 const mocks = vi.hoisted(() => {
-  const handlers: Record<string, (payload: any) => void> = {}
+  const handlers: Record<string, (_payload: any) => void> = {}
   return {
     handlers,
     onRequestCaptured: vi.fn((cb: (payload: any) => void) => {
