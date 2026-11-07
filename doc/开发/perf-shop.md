@@ -50,7 +50,7 @@ make run-perf-http # HTTP + perf
 ```bash
 DINGDONG_UPSTREAM_CA=/absolute/path/tools/perf-shop/runtime/certs/shop-ca.crt \
 DINGDONG_AUTOSTART_PROXY=1 DINGDONG_PROXY_PORT=8899 \
-  ./frontend/src-tauri/target/release/dingdong
+  ./src/backend/target/release/dingdong
 ```
 
 客户端仍需信任叮咚自己的 MITM CA（原有流程）。HTTP 模式不需要任何 CA。

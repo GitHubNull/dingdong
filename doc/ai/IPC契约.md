@@ -5,7 +5,7 @@
 ## 1. 命令（87 个）
 
 Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 camelCase 互转。
-注册位置：`frontend/src-tauri/src/lib.rs` 的 `invoke_handler`。
+注册位置：`src/backend/src/lib.rs` 的 `invoke_handler`。
 
 | 领域 | 命令 |
 |---|---|
@@ -88,7 +88,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 
 ## 2. 事件（15 个）
 
-常量在 `frontend/src-tauri/src/events.rs`。payload 为平铺 DTO，前端 adapter 解包
+常量在 `src/backend/src/events.rs`。payload 为平铺 DTO，前端 adapter 解包
 `event.payload`；必要时兼容 `payload.request`。
 
 | 事件 | payload | 说明 |
@@ -126,7 +126,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | 监听 | `127.0.0.1:1421`（`DINGDONG_WEB_DEBUG_PORT` 可覆盖） |
 | HTTP | `POST /invoke`，body `{name,args}`；Bearer token |
 | WebSocket | `/events`，首帧 `{type:"auth",token}`，5s 内完成 |
-| token | 32 字节随机 URL-safe Base64，写入 gitignore 的 `src-tauri/target/dingdong-web-debug.json`（0600）；`DINGDONG_WEB_DEBUG_CONFIG` 可覆盖路径（`make ws-e2e` 用于隔离，避免覆盖 dev 实例）；Vite dev server 经 `/__dingdong_debug__/config` 同源提供 |
+| token | 32 字节随机 URL-safe Base64，写入 gitignore 的 `src/backend/target/dingdong-web-debug.json`（0600）；`DINGDONG_WEB_DEBUG_CONFIG` 可覆盖路径（`make ws-e2e` 用于隔离，避免覆盖 dev 实例）；Vite dev server 经 `/__dingdong_debug__/config` 同源提供 |
 | 校验 | 严格校验 loopback Host 与 Vite Origin（`http://localhost:1420` / `http://127.0.0.1:1420`）；不使用通配 CORS 或 cookie |
 | WS 首帧 | 鉴权成功后发送 `debug:ready` 与代理/拦截状态快照 |
 | 白名单 | **73** 个命令 |
