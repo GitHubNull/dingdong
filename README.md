@@ -193,7 +193,7 @@ src/
 │  ├─ src/events.rs state.rs error.rs lib.rs
 │  ├─ capabilities/default.json
 │  └─ tauri.conf.json
-└─ mobile/dingdong-mobile/      # 移动端客户端子模块（Flutter）
+└─ mobile/                     # 移动端客户端子模块（Flutter，独立 git 仓库）
 ```
 
 ## 开发与质量门禁
