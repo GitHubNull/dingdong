@@ -223,12 +223,12 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 - 测试靶标：`tools/perf-shop` 0.3.0 提供 `/api/ws/{echo,live,support,large,close,stats}`
   与「实时中心」「WS 实验室」页面；`ws-probe` 支持代理 CONNECT/ws/wss/自定义 CA。
   `make ws-e2e` 用真实靶站 + debug 叮咚 + 调试桥跑 42 项断言（不在 `make verify`）。
-- 当前 IPC 契约共 **86 个命令、15 个事件**；浏览器调试桥白名单 **73 个命令**（排除
+- 当前 IPC 契约共 **87 个命令、15 个事件**；浏览器调试桥白名单 **73 个命令**（排除
   `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
   `get_request_count`、`set_intercept_rules`、日志写类命令 `save_log_settings`、
   `set_log_recording`、`clear_logs`，以及流量日志写类命令 `save_traffic_config`、
-  `set_traffic_recording`、`remove_traffic_entries`、`clear_traffic`——日志与流量日志
-  桥接均为只读）。
+  `set_traffic_recording`、`remove_traffic_entries`、`clear_traffic`、`mobile_adb_install_ca`
+  （写设备副作用）——日志与流量日志桥接均为只读）。
 - 调试桥只转发 **11 个事件**：`request:captured`、`response:captured`、`proxy:statusChanged`、
   `intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、
   `websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、
@@ -379,7 +379,7 @@ cd frontend && pnpm tauri build --bundles deb   # 涉及打包/后端改动时
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.15.0**（2026-11-04）。Rust 测试 **268** 项；前端 vitest **367** 个有效用例（47 个 spec）；靶站 cargo test **15** 项。
+- 版本 **1.16.0**（2026-11-07）。Rust 测试 **277** 项；前端 vitest **367** 个有效用例（47 个 spec）；靶站 cargo test **15** 项。
 - 已实现：MITM 抓包与多监听、历史/详情四视图、表格工具、高级过滤/Scope/Go 脚本、拦截队列
   （含 WS 帧 Forward/Drop/Modify/30s）、重放/Hex 编辑/响应对比、证书管理、站点地图、
   Go 插件系统（7 钩子/插件页/配置/UI）、日志页与日志设置、WebSocket 抓包与历史面板、
@@ -403,7 +403,16 @@ cd frontend && pnpm tauri build --bundles deb   # 涉及打包/后端改动时
   核心构建标签 `-tags "cmfa with_gvisor"`（见 `tools/build_tunnel_core.sh`）。
   外部二进制 exec 方案已证伪（Android `Runtime.exec` 清扫子进程 fd，tun fd 无法传递）。
   已知限制：UDP/QUIC 不转发（浏览器回落 TCP）、仅 IPv4 路由、用户区 CA 仅能被信任
-  用户证书的 App 接受。
+  用户证书的 App 接受。系统证书区支持三条路径：root 设备 App 内一键写入（remount
+  或 tmpfs overlay，`nsenter -t 1 -m --` 前缀挂载全局可见——toybox 会继续解析
+  命令行里的选项，必须 `--` 终止；overlay 不随重启持久；覆盖层内文件须
+  `chcon` 回 `system_file` 否则普通 App SELinux 读取被拒；直写可能落进遗留
+  overlay，persistent 按 `/proc/mounts` 实况判定）、桌面端
+  ADB 一键装（`mobile_adb_install_ca`，userdebug/Magisk 设备；Android 14+ 非 root
+  无 userdebug 则仍需用户区手动装）。系统区证书文件命名 `<subject_hash_old>.0`
+  （MD5 原始 DER，Rust `cert::subject_hash_old_pem` 与 Kotlin `SubjectHash` 双实现）。
+  双安装器已于 Pixel 4（Android 11 + Magisk v31.1）真机验收，七项真机修复见
+  CHANGELOG 1.16.0 Fixed。
 - 移动端扫码配置：二维码协议 `dingdong-proxy://v1/connect?h=<ip>&p=<port>&ca=<url>&fp=<sha256>`
   （`fp` 为根 CA DER SHA-256 冒号分隔大写，与 `get_ca_certificate_info` 的 `sha256` 一致；
   不内嵌 PEM）；CA 端点仅 `GET /ca.crt`、TTL 30s、弹窗 20s 保活；`0.0.0.0`→局域网 IP
@@ -466,7 +475,7 @@ cd frontend && pnpm tauri build --bundles deb   # 涉及打包/后端改动时
 | `doc/ai/架构与数据流.md` | 运行时架构、抓包/拦截/重放/插件/日志数据流 |
 | `doc/ai/后端模块.md` | 后端逐模块职责、关键文件、不变量 |
 | `doc/ai/前端模块.md` | 七模块、stores、composables、adapter 链、占位组件 |
-| `doc/ai/IPC契约.md` | 83 命令、15 事件、调试桥 70 白名单与 11 转发事件 |
+| `doc/ai/IPC契约.md` | 87 命令、15 事件、调试桥 73 白名单与 11 转发事件 |
 | `doc/ai/数据与配置.md` | 9 表/索引、启动维护、数据路径、config 文件、环境变量 |
 | `doc/ai/过滤与目标域.md` | 高级过滤、Scope/DNS、Go 脚本契约与限额 |
 | `doc/ai/插件系统.md` | 插件 manifest、7 钩子、优先级链、协议、限额 |

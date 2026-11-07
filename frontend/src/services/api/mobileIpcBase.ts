@@ -1,4 +1,4 @@
-import type { ProxyQrPayload } from './mobileTypes'
+import type { AdbInstallResult, ProxyQrPayload } from './mobileTypes'
 import { IntruderIpcApiBase } from './intruderIpcBase'
 
 export abstract class MobileIpcApiBase extends IntruderIpcApiBase {
@@ -12,6 +12,12 @@ export abstract class MobileIpcApiBase extends IntruderIpcApiBase {
 
   getCaPem(): Promise<string> {
     return this.ipcCall('mobile.caPem', () => this.mobileCall<string>('getCaPem'))
+  }
+
+  mobileAdbInstallCa(): Promise<AdbInstallResult> {
+    return this.ipcCall('mobile.adbInstallCa', () =>
+      this.mobileCall<AdbInstallResult>('mobileAdbInstallCa')
+    )
   }
 
   private mobileCall<T>(method: string, ...args: unknown[]): Promise<T> {

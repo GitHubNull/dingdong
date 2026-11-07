@@ -11,7 +11,7 @@ import type { SiteMapHost, SiteMapRequest } from './sitemapTypes'
 import type { LogPage, LogQueryParams, LogRecordingStatus, LogSettings } from './logTypes'
 import type { WebSocketMessage, WsFrameFeedPage, WsFrameFeedQuery, WsSession, WsStats } from './wsTypes'
 import type { TrafficConfig, TrafficPage } from './trafficTypes'
-import type { ProxyQrPayload } from './mobileTypes'
+import type { AdbInstallResult, ProxyQrPayload } from './mobileTypes'
 import type { IntruderRunConfig } from './intruderTypes'
 import type {
   PluginInfo,
@@ -180,4 +180,5 @@ export interface CommunicationAdapter {
   getLanAddresses?(): Promise<string[]>
   getProxyQrPayload?(): Promise<ProxyQrPayload>
   getCaPem?(): Promise<string>
+  mobileAdbInstallCa?(): Promise<AdbInstallResult>
 }

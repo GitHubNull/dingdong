@@ -15,6 +15,9 @@ mod install_linux;
 mod install_macos;
 #[cfg(target_os = "windows")]
 mod install_windows;
+mod subject_hash;
+
+pub use subject_hash::subject_hash_old_pem;
 
 #[allow(dead_code)]
 pub struct CertManager {

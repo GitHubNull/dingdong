@@ -3,6 +3,50 @@
 本项目的所有显著变更记录在此文件。格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.16.0] - 2026-11-07
+
+### Added
+
+- 移动端 CA 系统证书区安装（三条路径，对标 Reqable）：
+  - root 设备 App 内一键写入 `/system/etc/security/cacerts`：优先 remount 持久写入，
+    动态分区只读设备回退 tmpfs overlay（不随重启持久，界面明示并支持重跑）；
+    挂载统一加 `nsenter -t 1 -m` 前缀保证全局命名空间可见；分步执行日志回传。
+  - 桌面端 ADB 一键安装：状态栏二维码弹窗新增「ADB 安装系统证书到手机」，
+    自动发现设备、push 证书、Magisk（su）或 userdebug（adb root + remount）
+    双分支写入系统区并校验；新增 IPC 命令 `mobile_adb_install_ca`（契约 86→87，
+    默认不进调试桥白名单）。
+  - 用户区流程加强：Android 14+ 深链直达
+    `Settings$InstallCertificateFromStorage`（找不到时回退安全设置页）；
+    返回 App 自动重检安装状态。
+- `subject_hash_old` 双实现（系统证书区文件命名 `<hash>.0` 所需）：Rust
+  `cert::subject_hash_old_pem` 与 Kotlin `SubjectHash`，与 OpenSSL
+  `-subject_hash_old` 七组向量对拍一致（含大小写、填充、多值 RDN 对抗用例）；
+  该算法取原始 DER 的 MD5 前 4 字节小端 hex，不做规范化。
+- 移动端自定义 App 图标：复用桌面品牌源图（`frontend/src-tauri/icons/source.svg`），
+  flutter_launcher_icons 生成 Android adaptive（前景/背景分离）与 iOS 全套。
+
+### Fixed
+
+- MITM 叶证书有效期修复：rcgen `CertificateParams::default()` 默认 1975→4096
+  （2121 年），超过 Chrome 398 天上限导致 `ERR_CERT_VALIDITY_TOO_LONG`（桌面与
+  移动端 Chrome 均拒证）；改为签发时 now-5min → now+397 天。
+- 移动端 CA 系统区安装（App 内 root 一键 + 桌面 ADB 一键）真机验收修复
+  （Pixel 4 / Android 11 / Magisk v31.1 实测）：
+  - toybox `nsenter` 会在整条命令行继续解析选项，所有调用统一改为
+    `nsenter -t 1 -m -- <cmd>` 终止选项解析（此前 `mount -o rw,remount` 被误解析为
+    nsenter 选项而失败）。
+  - 可写重挂载返回 0 不代表可写（动态分区 dm-verity 仍只读）：直写失败现在正确
+    回退 tmpfs 覆盖层，不再中途报错退出。
+  - 覆盖层流程先备份原系统证书再挂载 tmpfs（此前顺序颠倒导致备份到空目录，
+    覆盖层里只剩新证书、原系统 CA 全部不可见）。
+  - tmpfs 覆盖层内文件带 `tmpfs` SELinux 标签导致普通 App 读取被拒：还原与写入后
+    统一 `chcon` 回 `u:object_r:system_file:s0`。
+  - 直写落进上次遗留的覆盖层时按 `/proc/mounts` 实况纠正「随重启保留」判定，
+    不再误报持久。
+  - 桌面 ADB 流程证书暂存改用扁平路径，避开移动端 root 流程遗留的 root 属主
+    目录导致 `adb push` 权限拒绝。
+  - 补回二维码弹窗「ADB 安装系统证书」按钮与结果/分步展示（此前被误删）。
+
 ## [Unreleased]
 
 ### Added
@@ -542,7 +586,9 @@
 - 移除旧 Go/Wails 后端，Rust/Tauri 为唯一实现。
 - 清理遗留 IPC 与前端无用代码。
 
-[Unreleased]: https://github.com/GitHubNull/dingdong/compare/v1.14.0...HEAD
+[Unreleased]: https://github.com/GitHubNull/dingdong/compare/v1.16.0...HEAD
+[1.16.0]: https://github.com/GitHubNull/dingdong/compare/v1.15.0...v1.16.0
+[1.15.0]: https://github.com/GitHubNull/dingdong/compare/v1.14.0...v1.15.0
 [1.14.0]: https://github.com/GitHubNull/dingdong/compare/v1.13.0...v1.14.0
 [1.13.0]: https://github.com/GitHubNull/dingdong/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/GitHubNull/dingdong/compare/v1.11.0...v1.12.0

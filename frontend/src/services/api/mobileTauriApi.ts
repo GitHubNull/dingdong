@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
-import { normalizeProxyQrPayload, type ProxyQrPayload } from './mobileTypes'
+import { normalizeAdbInstallResult, normalizeProxyQrPayload, type AdbInstallResult, type ProxyQrPayload } from './mobileTypes'
 
 export const mobileTauriApi = {
   getLanAddresses(): Promise<string[]> {
@@ -12,5 +12,9 @@ export const mobileTauriApi = {
 
   getCaPem(): Promise<string> {
     return invoke('get_ca_pem')
+  },
+
+  async mobileAdbInstallCa(): Promise<AdbInstallResult> {
+    return normalizeAdbInstallResult(await invoke('mobile_adb_install_ca'))
   }
 }

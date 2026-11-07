@@ -325,6 +325,10 @@ export class TauriAdapter extends IntruderAdapterBase implements CommunicationAd
     return mobileTauriApi.getCaPem()
   }
 
+  mobileAdbInstallCa() {
+    return mobileTauriApi.mobileAdbInstallCa()
+  }
+
   async backupData(_path?: string): Promise<any> {
     return { success: false }
   }

@@ -12,6 +12,7 @@ use rcgen::{
     CertificateParams, DistinguishedName, DnType, ExtendedKeyUsagePurpose, Issuer, KeyPair,
     KeyUsagePurpose, SanType,
 };
+use time::{Duration, OffsetDateTime};
 
 #[derive(Clone)]
 pub struct CaAuthority {
@@ -74,6 +75,11 @@ impl CertificateAuthority for CaAuthority {
 fn build_server_config(inner: &Inner, host: &str) -> Result<ServerConfig, String> {
     let leaf_key = KeyPair::generate().map_err(|error| error.to_string())?;
     let mut params = CertificateParams::default();
+    // rcgen 默认有效期 1975→4096 超过 Chrome 398 天上限（ERR_CERT_VALIDITY_TOO_LONG）；
+    // 取 now-5min → now+397 天，与主流 CA 签叶口径一致。
+    let now = OffsetDateTime::now_utc();
+    params.not_before = now - Duration::minutes(5);
+    params.not_after = now + Duration::days(397);
     let mut name = DistinguishedName::new();
     name.push(DnType::CommonName, host);
     params.distinguished_name = name;

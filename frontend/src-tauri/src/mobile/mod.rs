@@ -1,3 +1,4 @@
+pub mod adb_install;
 pub mod ca_server;
 
 use std::net::IpAddr;
@@ -30,6 +31,11 @@ impl MobileService {
 
     pub fn ca_pem(&self) -> String {
         self.cert.ca_pem().to_string()
+    }
+
+    /// 经 ADB 把根 CA 一键写入已连接手机的系统证书区（需 root 或 userdebug）。
+    pub async fn adb_install_ca(&self) -> adb_install::AdbInstallResult {
+        adb_install::install_ca_system(self.cert.ca_pem()).await
     }
 
     /// 构建二维码负载：确保 CA 端点运行、解析可用连接地址。

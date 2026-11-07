@@ -147,6 +147,7 @@ pub fn run() {
             commands::mobile::get_lan_addresses,
             commands::mobile::get_proxy_qr_payload,
             commands::mobile::get_ca_pem,
+            commands::mobile::mobile_adb_install_ca,
             commands::traffic::get_traffic_config,
             commands::traffic::save_traffic_config,
             commands::traffic::set_traffic_recording,

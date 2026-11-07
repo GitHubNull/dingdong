@@ -21,3 +21,34 @@ export function normalizeProxyQrPayload(raw: any): ProxyQrPayload {
     fp: typeof value.fp === 'string' ? value.fp : ''
   }
 }
+
+export interface AdbInstallStep {
+  name: string
+  command: string
+  ok: boolean
+  output: string
+}
+
+export interface AdbInstallResult {
+  success: boolean
+  persistent: boolean
+  message: string
+  steps: AdbInstallStep[]
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function normalizeAdbInstallResult(raw: any): AdbInstallResult {
+  const value = raw ?? {}
+  const steps = Array.isArray(value.steps) ? value.steps : []
+  return {
+    success: Boolean(value.success),
+    persistent: Boolean(value.persistent),
+    message: typeof value.message === 'string' ? value.message : '',
+    steps: steps.map((step: any) => ({
+      name: typeof step?.name === 'string' ? step.name : '',
+      command: typeof step?.command === 'string' ? step.command : '',
+      ok: Boolean(step?.ok),
+      output: typeof step?.output === 'string' ? step.output : ''
+    }))
+  }
+}

@@ -17,3 +17,10 @@ pub async fn get_proxy_qr_payload(state: State<'_, AppState>) -> Result<ProxyQrP
 pub async fn get_ca_pem(state: State<'_, AppState>) -> Result<String, String> {
     Ok(state.mobile.ca_pem())
 }
+
+#[tauri::command]
+pub async fn mobile_adb_install_ca(
+    state: State<'_, AppState>,
+) -> Result<crate::mobile::adb_install::AdbInstallResult, String> {
+    Ok(state.mobile.adb_install_ca().await)
+}

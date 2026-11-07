@@ -52,9 +52,46 @@
           </p>
         </div>
       </template>
+
+      <div v-if="adbResult" class="qr-modal__adb">
+        <p class="qr-modal__adb-msg" :class="adbResult.success ? 'qr-modal__adb-msg--ok' : 'qr-modal__adb-msg--err'">
+          {{ adbResult.message }}
+        </p>
+        <p v-if="adbResult.success && !adbResult.persistent" class="qr-modal__warning">
+          本次经覆盖层写入，重启手机后失效需重新执行；写入对已运行进程不可见，
+          重启设备后全 App 生效。
+        </p>
+        <details v-if="adbResult.steps.length" class="qr-modal__steps">
+          <summary>
+            步骤日志（{{ adbResult.steps.filter((s) => s.ok).length }}/{{ adbResult.steps.length }} 成功）
+          </summary>
+          <ul>
+            <li
+              v-for="(step, index) in adbResult.steps"
+              :key="index"
+              class="qr-modal__step"
+              :class="step.ok ? 'qr-modal__step--ok' : 'qr-modal__step--err'"
+            >
+              <span>{{ step.ok ? '✓' : '✗' }}</span>
+              <div>
+                <p>{{ step.name }}</p>
+                <p v-if="step.output" class="qr-modal__step-out">{{ step.output }}</p>
+              </div>
+            </li>
+          </ul>
+        </details>
+      </div>
     </div>
 
     <template #footer>
+      <button
+        type="button"
+        class="qr-modal__btn"
+        :disabled="adbRunning"
+        @click="adbInstall"
+      >
+        {{ adbRunning ? '安装中…' : 'ADB 安装系统证书' }}
+      </button>
       <button
         type="button"
         class="qr-modal__btn"
@@ -77,7 +114,7 @@ import GModal from '@/components/ui/feedback/GModal.vue'
 import { toast } from '@/composables/useToast'
 import { ipcApiService } from '@/services/api'
 import { proxyStore } from '@/stores/proxy'
-import type { ProxyQrPayload } from '@/services/api/mobileTypes'
+import type { AdbInstallResult, ProxyQrPayload } from '@/services/api/mobileTypes'
 
 const KEEPALIVE_MS = 20_000
 
@@ -169,6 +206,26 @@ async function copyUrl() {
   }
 }
 
+const adbRunning = ref(false)
+const adbResult = ref<AdbInstallResult | null>(null)
+
+async function adbInstall() {
+  if (adbRunning.value) return
+  adbRunning.value = true
+  try {
+    adbResult.value = await ipcApiService.mobileAdbInstallCa()
+  } catch (error) {
+    adbResult.value = {
+      success: false,
+      persistent: false,
+      message: error instanceof Error ? error.message : String(error),
+      steps: [],
+    }
+  } finally {
+    adbRunning.value = false
+  }
+}
+
 function handleModelUpdate(value: boolean) {
   emit('update:modelValue', value)
 }
@@ -234,6 +291,54 @@ function handleClose() {
 
 .qr-modal__link {
   @apply text-emerald-600 underline hover:text-emerald-700;
+}
+
+.qr-modal__adb {
+  @apply flex flex-col gap-2 rounded border border-gray-200 bg-gray-50 px-3 py-2;
+}
+
+.qr-modal__adb-msg {
+  @apply text-xs leading-5;
+}
+
+.qr-modal__adb-msg--ok {
+  @apply text-emerald-700;
+}
+
+.qr-modal__adb-msg--err {
+  @apply text-red-600;
+}
+
+.qr-modal__steps summary {
+  @apply cursor-pointer text-xs text-gray-500 hover:text-gray-700;
+}
+
+.qr-modal__steps ul {
+  @apply mt-1 flex flex-col gap-1;
+}
+
+.qr-modal__step {
+  @apply flex items-start gap-2 text-xs;
+}
+
+.qr-modal__step > span {
+  @apply shrink-0 font-mono;
+}
+
+.qr-modal__step--ok {
+  @apply text-gray-700;
+}
+
+.qr-modal__step--err {
+  @apply text-red-600;
+}
+
+.qr-modal__step-out {
+  @apply font-mono text-[11px] whitespace-pre-wrap break-all text-gray-500;
+}
+
+.qr-modal__step--err .qr-modal__step-out {
+  @apply text-red-500;
 }
 
 .qr-modal__btn {

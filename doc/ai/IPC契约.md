@@ -2,7 +2,7 @@
 
 本文件是 Tauri 命令、事件与浏览器调试桥白名单的**唯一完整表**。其他文档只引用计数。
 
-## 1. 命令（86 个）
+## 1. 命令（87 个）
 
 Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 camelCase 互转。
 注册位置：`frontend/src-tauri/src/lib.rs` 的 `invoke_handler`。
@@ -23,7 +23,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | 日志（6） | `get_log_settings`、`save_log_settings`、`set_log_recording`、`get_log_recording_status`、`get_logs`、`clear_logs` |
 | 流量日志（6） | `get_traffic_config`、`save_traffic_config`、`set_traffic_recording`、`get_traffic_requests`、`remove_traffic_entries`、`clear_traffic` |
 | 证书（2） | `get_ca_certificate_info`、`install_ca_certificate` |
-| 移动端（3） | `get_lan_addresses`、`get_proxy_qr_payload`、`get_ca_pem` |
+| 移动端（4） | `get_lan_addresses`、`get_proxy_qr_payload`、`get_ca_pem`、`mobile_adb_install_ca` |
 | WebSocket（6） | `get_websocket_sessions`、`get_websocket_frames`、`list_websocket_frame_feed`、`get_websocket_frame`、`get_websocket_stats`、`clear_websocket_history` |
 
 约定：
@@ -74,6 +74,10 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
   `sha256` 一致）；后端负责 `0.0.0.0`→局域网 IP 换算，回环监听时 `url` 为 null。
   调用即启动 CA 下发端点（默认 17890、被占自动换临时端口、仅 `GET /ca.crt`、TTL 30s
   自动停止），弹窗打开期间前端周期调用保活。
+- 移动端 `mobile_adb_install_ca`：经系统 PATH 上的 `adb` 把根 CA 一键写入已连接手机的
+  系统证书区（需 root 或 userdebug），同步返回 `{success, persistent, message, steps}`
+  （逐步命令与输出日志；`persistent=false` 表示 tmpfs 覆盖层写入、重启后失效）。
+  该命令不进浏览器调试桥白名单（写设备副作用）。
 - 查询上限：`get_replay_history` 默认 100、最大 1000；`list_site_map_requests` 默认 100、
   最大 5000；`get_logs` 默认 500、最大 10,000。前端历史列表初始加载 1000、内存上限 2000。
 
@@ -124,12 +128,12 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | 事件转发 | **仅 11 个**：`request:captured`、`response:captured`、`proxy:statusChanged`、`intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、`websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、`intruder:progress`、`intruder:finished` |
 | 前端 | `webDebugAdapter` 映射全部 13 个事件名，但桥只推送上述 11 个；断线重连后请求 store 重新加载历史，修改类命令不自动重试 |
 
-白名单排除的 13 个命令：
+白名单排除的 14 个命令：
 
 `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
 `get_request_count`、`set_intercept_rules`、`save_log_settings`、`set_log_recording`、
 `clear_logs`、`save_traffic_config`、`set_traffic_recording`、`remove_traffic_entries`、
-`clear_traffic`。
+`clear_traffic`、`mobile_adb_install_ca`（写设备副作用）。
 
 日志与流量日志写类命令在桥中为**只读**（流量日志仅放行 `get_traffic_config`、
 `get_traffic_requests`）；插件命令（含 add/remove/config/action）在 73 个白名单内。
