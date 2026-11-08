@@ -2,7 +2,7 @@
 
 本文件是 Tauri 命令、事件与浏览器调试桥白名单的**唯一完整表**。其他文档只引用计数。
 
-## 1. 命令（87 个）
+## 1. 命令（95 个）
 
 Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 camelCase 互转。
 注册位置：`src/backend/src/lib.rs` 的 `invoke_handler`。
@@ -25,6 +25,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | 证书（2） | `get_ca_certificate_info`、`install_ca_certificate` |
 | 移动端（4） | `get_lan_addresses`、`get_proxy_qr_payload`、`get_ca_pem`、`mobile_adb_install_ca` |
 | WebSocket（6） | `get_websocket_sessions`、`get_websocket_frames`、`list_websocket_frame_feed`、`get_websocket_frame`、`get_websocket_stats`、`clear_websocket_history` |
+| 网络设置（8） | `get_network_config`、`save_network_connections`、`save_network_http`、`save_network_tls`、`save_network_dns`、`respond_network_credentials`、`get_seen_server_certificates`、`get_seen_server_certificate` |
 
 约定：
 
@@ -83,10 +84,17 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
   系统证书区（需 root 或 userdebug），同步返回 `{success, persistent, message, steps}`
   （逐步命令与输出日志；`persistent=false` 表示 tmpfs 覆盖层写入、重启后失效）。
   该命令不进浏览器调试桥白名单（写设备副作用）。
+- 网络设置：`get_network_config` 返回整份 `config`（四节 camelCase）与逐条客户端证书
+  `clientCertStatuses`（alias/subject/issuer/keyAlgorithm/intermediateCas/error）；四个
+  `save_network_*` 为整节提交，返回 `{config, restarted}`——影响连接器的节在代理运行中会
+  试启新监听（失败回滚旧运行时并重启），`http` 的流式/重定向/100 项即时生效；保存成功后
+  重建重放客户端并广播 `network:configChanged`。`respond_network_credentials(challengeId,
+  reply?)` 应答凭据弹窗（reply 为 null=放弃；120s 无应答自动放行原 401）。
+  `get_seen_server_certificates` 返回内存中最多 500 条唯一服务器证书（重启清空）。
 - 查询上限：`get_replay_history` 默认 100、最大 1000；`list_site_map_requests` 默认 100、
   最大 5000；`get_logs` 默认 500、最大 10,000。前端历史列表初始加载 1000、内存上限 2000。
 
-## 2. 事件（15 个）
+## 2. 事件（19 个）
 
 常量在 `src/backend/src/events.rs`。payload 为平铺 DTO，前端 adapter 解包
 `event.payload`；必要时兼容 `payload.request`。
@@ -108,6 +116,10 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | `traffic:entryPromoted` | `RequestDto`（平铺，`logger_captured=true`） | 代理：响应阶段通过捕获过滤器、写库成功后发出；重放：条目进入流量日志时发出（含失败重放，`status_code=0` / `has_response=false`）；前端置顶合并 |
 | `intruder:progress` | `{attackId, done, total, results:[IntruderResultRow]}` | 入侵器批量攻击进度；runner 每 50ms 或满 20 条聚合发一次 |
 | `intruder:finished` | `{attackId, reason, total, errorCount}` | 攻击结束；`reason`：`completed` / `stopped` |
+| `network:credentialsRequired` | `{challengeId, host, authType, realm, scheme, authScope, timeoutMs}` | 平台认证失败且开启「提示凭据」；前端弹窗经 `respond_network_credentials` 应答（120s 超时） |
+| `network:configChanged` | `{section, restarted}` | 网络设置保存成功；`section`：`connections`/`http`/`tls`/`dns` |
+| `replay:streamChunk` | `{streamId, data}` | 流式重放正文分块（`data` 为 Base64）；命令返回 `{streaming:true, streamId, statusCode, status, headers}` 后逐块推送 |
+| `replay:streamEnd` | `{streamId, durationMs, truncated}` | 流式重放结束（先落库再发；`truncated` 表示超过 32 MiB 存储上限） |
 
 前端行为：
 
@@ -129,19 +141,22 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | token | 32 字节随机 URL-safe Base64，写入 gitignore 的 `src/backend/target/dingdong-web-debug.json`（0600）；`DINGDONG_WEB_DEBUG_CONFIG` 可覆盖路径（`make ws-e2e` 用于隔离，避免覆盖 dev 实例）；Vite dev server 经 `/__dingdong_debug__/config` 同源提供 |
 | 校验 | 严格校验 loopback Host 与 Vite Origin（`http://localhost:1420` / `http://127.0.0.1:1420`）；不使用通配 CORS 或 cookie |
 | WS 首帧 | 鉴权成功后发送 `debug:ready` 与代理/拦截状态快照 |
-| 白名单 | **73** 个命令 |
+| 白名单 | **76** 个命令 |
 | 事件转发 | **仅 11 个**：`request:captured`、`response:captured`、`proxy:statusChanged`、`intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、`websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、`intruder:progress`、`intruder:finished` |
 | 前端 | `webDebugAdapter` 映射全部 13 个事件名，但桥只推送上述 11 个；断线重连后请求 store 重新加载历史，修改类命令不自动重试 |
 
-白名单排除的 14 个命令：
+白名单排除的 16 个命令：
 
 `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
 `get_request_count`、`set_intercept_rules`、`save_log_settings`、`set_log_recording`、
 `clear_logs`、`save_traffic_config`、`set_traffic_recording`、`remove_traffic_entries`、
-`clear_traffic`、`mobile_adb_install_ca`（写设备副作用）。
+`clear_traffic`、`mobile_adb_install_ca`（写设备副作用）、`save_network_connections`、
+`save_network_http`、`save_network_tls`、`save_network_dns`、`respond_network_credentials`
+（网络设置写类与交互命令；只读放行 `get_network_config`、`get_seen_server_certificates`、
+`get_seen_server_certificate`）。
 
 日志与流量日志写类命令在桥中为**只读**（流量日志仅放行 `get_traffic_config`、
-`get_traffic_requests`）；插件命令（含 add/remove/config/action）在 73 个白名单内。
+`get_traffic_requests`）；插件命令（含 add/remove/config/action）在 76 个白名单内。
 入侵器 4 个命令全量放行；`intruder:progress` / `intruder:finished` 已加入 11 个转发事件
 （只读转发，progress 高频且 payload 较大，浏览器端带宽与内存自担）。
 调试桥只用于开发期浏览器 UI 调试，不得当作生产数据 API，也不得把 8888 代理端口当 UI API。

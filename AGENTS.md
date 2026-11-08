@@ -61,6 +61,7 @@
 | `src/backend/src/logging/` | tracing 捕获 Layer、录制 worker、滚动文件 sink、`log-settings.json` |
 | `src/backend/src/traffic/` | 流量日志配置、捕获过滤器、两阶段判定与 `traffic.json` 存储 |
 | `src/backend/src/intruder/` | 入侵器：payload 展开/变体迭代/runner/变体应用；复用 replay 执行内核 |
+| `src/backend/src/network/` | 网络设置（Burp Network 四页）：配置仓/校验/运行时快照、自定义连接器（SOCKS/链式代理/DNS 覆盖/超时）、TLS 工厂（版本/套件/客户端证书/证书记录）、认证引擎（Basic/Digest/NTLM）、HTTP 行为判定（流式/100/重定向类型） |
 | `src/backend/src/db/` | schema（含 `websocket_sessions`/`websocket_frames`）、单写线程、`queries/`、时间归一化、旧库导入 |
 | `src/backend/src/cert/` | CA 加载/生成、信息、Linux/macOS/Windows 安装 |
 | `src/backend/src/dto/`、`utils/` | IPC 返回结构与内部工具 |
@@ -140,6 +141,7 @@ cd src/backend && cargo test
 | SQLite | Tauri `app_data_dir()/data/dingdong.db`（Linux 默认 `~/.local/share/com.dingdong.desktop/data/`） |
 | 根 CA | `app_data_dir()/certs/ca.crt`、`ca.key` |
 | 监听配置 | `app_data_dir()/config/proxy.json`（多条 `{host,port}`，桌面端与浏览器调试桥共享） |
+| 网络设置 | `app_data_dir()/config/network.json`（Burp Network 四页全部配置，含上游代理/SOCKS/TLS/客户端证书/DNS 覆盖，原子写回） |
 | 目标域 | `app_data_dir()/config/scope.json`（只影响历史过滤、脚本与插件 passive 的 `InScope`） |
 | 流量日志配置 | `app_data_dir()/config/traffic.json`（录制开关 + 捕获过滤器，原子写回） |
 | 脚本库 | `app_data_dir()/config/request-filter-scripts.json` |
@@ -190,10 +192,13 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 - Scope 由「目标 → 目标域」显式保存，exclude 优先，只影响历史过滤和脚本/插件 passive 的
   `InScope`；Go 是受信任本地脚本而非沙箱，按源码哈希缓存并分批执行，不引入 Go 应用后端。
   编辑器使用 CodeMirror 6，脚本库最多一条 enabled、允许全停；瞬态/未保存脚本 Apply 时清空库启用选择。
-- 事件：`request:captured`、`response:captured`、`proxy:statusChanged`
+- 事件（19 个）：`request:captured`、`response:captured`、`proxy:statusChanged`
   （`{running, port, listeners:[{host,port,running}]}`）、`intercept:statusChanged`、
   `intercept:queueUpdated`、`request:updated`、`plugin:statusChanged`、`plugin:output`、
-  `plugin:finding`、`traffic:entryPromoted`。
+  `plugin:finding`、`traffic:entryPromoted`、`websocket:sessionCaptured`、
+  `websocket:frameCaptured`、`websocket:sessionClosed`、`intruder:progress`、
+  `intruder:finished`、`network:configChanged`、`network:credentialsRequired`、
+  `replay:streamChunk`、`replay:streamEnd`。
 - 前端请求事件 50ms 批量合并；响应事件可能早于批次到达，store 会暂存并在入表时合并。
   初始加载 1000 条，内存上限 2000 条，表格分页 50/100/200/500。
 - WebSocket 历史为 Burp 风格跨会话扁平帧表（`list_websocket_frame_feed`，10 列 + 方向/类型/会话/URL
@@ -226,7 +231,9 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   历史聚合（只查 host/path 等元数据，不读 body），前端构建 域名→目录→URL 树；
   tab 激活或点刷新时拉取，无后台定时任务；右表单击行经报文详情弹窗查看完整报文。
 - 代理启用 hudsucker `http2`，客户端与上游连接均可协商 HTTP/2；自定义 upstream connector
-  同时启用 HTTP/1.1 + HTTP/2；请求/响应全量缓冲，无流式/正文大小上限。
+  同时启用 HTTP/1.1 + HTTP/2。默认请求/响应全量缓冲；命中「HTTP → Streaming」规则的响应
+  改为 tee 流式直通（Open-ended 空闲超时终止；入库聚合上限 32 MiB，超出只截断存储不截断
+  转发），重放侧经 `replay:streamChunk/streamEnd` 实时回显。
 - WebSocket：握手（升级 GET + 合成 101 响应）入 HTTP 历史；全帧捕获入库
   `websocket_sessions` / `websocket_frames`（1 MiB 截断标记，列表不读 payload）；
   Ping/Pong/Close 控制帧永不拦截、始终直通（挂起期间继续转发保活）；
@@ -236,12 +243,14 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 - 测试靶标：`tools/perf-shop` 0.3.0 提供 `/api/ws/{echo,live,support,large,close,stats}`
   与「实时中心」「WS 实验室」页面；`ws-probe` 支持代理 CONNECT/ws/wss/自定义 CA。
   `make ws-e2e` 用真实靶站 + debug 叮咚 + 调试桥跑 42 项断言（不在 `make verify`）。
-- 当前 IPC 契约共 **87 个命令、15 个事件**；浏览器调试桥白名单 **73 个命令**（排除
+- 当前 IPC 契约共 **95 个命令、19 个事件**；浏览器调试桥白名单 **76 个命令**（排除
   `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
   `get_request_count`、`set_intercept_rules`、日志写类命令 `save_log_settings`、
   `set_log_recording`、`clear_logs`，以及流量日志写类命令 `save_traffic_config`、
   `set_traffic_recording`、`remove_traffic_entries`、`clear_traffic`、`mobile_adb_install_ca`
-  （写设备副作用）——日志与流量日志桥接均为只读）。
+  （写设备副作用），以及网络写类命令 `save_network_connections`、`save_network_http`、
+  `save_network_tls`、`save_network_dns`、`respond_network_credentials`
+  ——日志、流量日志与网络配置桥接均为只读）。
 - 调试桥只转发 **11 个事件**：`request:captured`、`response:captured`、`proxy:statusChanged`、
   `intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、
   `websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、
@@ -328,10 +337,10 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 33 | 让客户端与上游端到端协商 WS 扩展 | `capture_handshake` 剥掉 `Sec-WebSocket-Extensions`：中间 tungstenite 不支持 permessage-deflate，协商出压缩帧会报 `Reserved bits are non-zero` 断流（Burp 同款取舍） |
 | 34 | 把 `Sending after closing is not allowed` 当连接故障 | 双向共享 tungstenite 状态机，一方收到 Close 后另一方向的竞争写入会报此错；应视为良性跳过该帧继续读流，让收到 Close 的方向写入关闭码（晚到的关闭码会覆盖错误终结） |
 | 35 | 认为状态栏 WS 统计会自动跟库对齐 | 帧数由 `frameCaptured` 本地累加，会话总数/活跃数只在 `init`/刷新时取 DB 快照；会话事件须本地增减（`websocket.ts` 已处理） |
-| 25 | 认为设置页都已接后端 | 证书管理、日志设置、界面语言切换真实；代理仅 localStorage；性能/安全/高级 3 页占位 |
+| 25 | 认为设置页都已接后端 | 证书管理、日志设置、网络设置四页、界面语言切换真实；代理仅 localStorage；性能/安全/高级 3 页占位 |
 | 26 | 认为 passive findings 有 UI | 后端/API 有，前端只存内存最近 200 条，无列表 |
 | 27 | 认为重放页头部按钮会发送 | 头部“重放请求”只打印日志；真正发送在重放工具栏 |
-| 28 | 认为上游只支持 HTTP/1.1 | hudsucker 启用 `http2`，客户端与上游均可协商 H2；仍全量缓冲 |
+| 28 | 认为上游只支持 HTTP/1.1 | hudsucker 启用 `http2`，客户端与上游均可协商 H2；未命中流式规则的响应全量缓冲 |
 | 36 | 以为 `DINGDONG_UPSTREAM_CA` 只影响 HTTP 上游 | 现同时用于 wss；新增/替换上游 connector 时必须同时挂 `.with_websocket_connector()` |
 | 37 | 拦截开启时只 Forward c2s，忽略回显 | 服务端 s2c 回显也是数据帧，会再次进入拦截队列；测试/操作需两个方向都处理 |
 | 38 | 用 release 二进制或靶站 CA 跑 `make ws-e2e` | 调试桥仅 debug 构建；经代理时 `ws-probe --ca` 应指叮咚 MITM CA，而不是靶站 CA |
@@ -405,7 +414,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.17.1**（2026-11-07）。Rust 测试 **303** 项；前端 vitest **455** 个有效用例（61 个 spec 文件）；靶站 cargo test **15** 项。
+- 版本 **1.17.1**（2026-11-07）。Rust 测试 **419** 项；前端 vitest **455** 个有效用例（61 个 spec 文件）；靶站 cargo test **15** 项。
 - 已实现：MITM 抓包与多监听、历史/详情四视图、表格工具、高级过滤/Scope/Go 脚本、拦截队列
   （含 WS 帧 Forward/Drop/Modify/30s）、重放/Hex 编辑/响应对比、证书管理、站点地图、
   Go 插件系统（7 钩子/插件页/配置/UI）、日志页与日志设置、WebSocket 抓包与历史面板、
@@ -415,7 +424,10 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   HTTP Client、Grep 逐规则结果列与列显示配置）、编解码器（Decoder，对标 Burp 并增强：
   Base64/Base64URL、URL 全/组件、HTML 实体、Hex、Unicode 转义、QP、Gzip/Zlib/Deflate、
   JWT 解析、MD5/SHA-1/256/384/512/CRC32、可视化转换链、智能识别链、历史记录、
-  「发送到编解码器」联动，纯前端零 IPC）、移动端扫码代理配置（状态栏手机按钮 +
+  「发送到编解码器」联动，纯前端零 IPC）、网络设置（Burp Network 四页：连接/HTTP/TLS/DNS
+  ——上游代理规则与链式代理、SOCKS5、DNS 覆盖、超时、TLS 版本/套件/客户端证书/证书记录、
+  Basic/Digest/NTLM 平台认证与凭据弹窗、流式响应/100-Continue/重定向类型、HTTP/1 keep-alive
+  与 HTTP/2 偏好；作用于代理、重放与入侵器，保存试启失败回滚）、移动端扫码代理配置（状态栏手机按钮 +
   `dingdong-proxy://` 二维码 + CA 局域网下发端点 17890 + 3 个 IPC，移动客户端
   App 为子模块 `src/mobile`，Flutter、Android 优先，阶段 3 VPN 抓包
   转发已真机验收）、旧库/CA 导入、开发浏览器调试桥。
@@ -472,9 +484,15 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 - WebSocket 验证：12 项无头 E2E（握手/帧/截断/拦截/超时/backlog/扩展剥离/并发）纳入
   `cargo test`；`make ws-e2e` 真实靶站 42 项断言（含 wss、双向 Modify、扩展头和实时推送）。
   `tools/perf-shop` 0.3.0 的 WS 场景仅面向本机、无鉴权，不得公网暴露。
-- 设置页：证书管理、日志设置接真实 IPC；界面设置的语言切换真实（中/英，持久化
-  `dingdong_settings.ui.language`）；代理设置只写 localStorage（真实监听配置在状态栏）；
-  性能/安全/高级 3 页占位；设置页底部保存只写 localStorage。
+- 设置页：证书管理、日志设置、网络设置四页（连接/HTTP/TLS/DNS）接真实 IPC；界面设置的
+  语言切换真实（中/英，持久化 `dingdong_settings.ui.language`）；代理设置只写 localStorage
+  （真实监听配置在状态栏）；性能/安全/高级 3 页占位；设置页底部保存只写 localStorage。
+  网络设置页内保存（整节提交）→ 试启失败回滚 → 落盘 `config/network.json` → 重建代理/重放
+  客户端；平台认证挑战经 `network:credentialsRequired` 弹窗应答（120s 超时）。
+  已知限制（平台能力，非缺陷）：rustls 无 TLS1.0/1.1、弱套件与 unsafe 重协商；无 PKCS#11；
+  wss 上游不走链式代理/DNS 覆盖；SOCKS 仅 v5；重放/入侵器经上游代理仅 Basic；
+  SOCKS→HTTP 链式仅代理栈；「项目级 override」映射为全局；rustls `all` 与 `default`
+  套件集一致；无 PKCS#12 样本自动化测试。
 - 多语言：桌面 UI 全部界面文案经 vue-i18n（默认中文，设置 → 界面设置切换英文），词典按域
   分文件、deepMerge 组装，`locale.spec.ts` 保键位一致；原始报文/插件输出/后端错误不翻译。
   组件用 `useI18n()` 的 `t`，模块级代码（store/纯 utils/被 spec 直接调用的 composable）
@@ -493,7 +511,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   `ToolsPanel`/`ToolbarPanel`（未挂载）；状态栏内存/时间指标未接入，现有统计来自前端缓存；
   `get_system_info` 的 memory/runtime/capture 返回占位零值。
 - 未实现：批量重放/session、HAR/`.pproj` 导入导出、项目 CRUD、请求/响应
-  保留策略、上游代理配置、正文大小上限/流式转发。
+  保留策略、代理正文大小上限（流式存储聚合上限 32 MiB 除外）。
 - 平台：上游/客户端均可协商 HTTP/2；Windows/macOS 证书安装代码已实现但未真机验证；
   当前只交付 Linux `.deb`。
 - `Cargo.toml` 的 `rust-version = "1.77"` 与实际依赖要求（≥1.86）不一致，当前按 Rust 1.97.1
@@ -515,7 +533,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 | `doc/ai/架构与数据流.md` | 运行时架构、抓包/拦截/重放/插件/日志数据流 |
 | `doc/ai/后端模块.md` | 后端逐模块职责、关键文件、不变量 |
 | `doc/ai/前端模块.md` | 七模块、stores、composables、adapter 链、占位组件 |
-| `doc/ai/IPC契约.md` | 87 命令、15 事件、调试桥 73 白名单与 11 转发事件 |
+| `doc/ai/IPC契约.md` | 95 命令、19 事件、调试桥 76 白名单与 11 转发事件 |
 | `doc/ai/数据与配置.md` | 9 表/索引、启动维护、数据路径、config 文件、环境变量 |
 | `doc/ai/过滤与目标域.md` | 高级过滤、Scope/DNS、Go 脚本契约与限额 |
 | `doc/ai/插件系统.md` | 插件 manifest、7 钩子、优先级链、协议、限额 |

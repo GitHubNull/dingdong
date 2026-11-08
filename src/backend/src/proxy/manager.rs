@@ -10,7 +10,9 @@ use crate::cert::CertManager;
 use crate::db::Db;
 use crate::events::{self, EventSink};
 use crate::intercept::InterceptState;
+use crate::network::NetworkState;
 use crate::plugin::PluginRuntime;
+use crate::scope::ScopeStore;
 use crate::traffic::TrafficService;
 
 use super::config::{
@@ -31,6 +33,8 @@ struct Inner {
     intercept: Arc<InterceptState>,
     plugins: Arc<PluginRuntime>,
     traffic: Arc<TrafficService>,
+    network: Arc<NetworkState>,
+    scope: Arc<ScopeStore>,
     config: Arc<ProxyConfigStore>,
     runtime: Mutex<Runtime>,
     lifecycle: Mutex<()>,
@@ -65,25 +69,31 @@ pub struct ProxyRuntimeStatus {
     pub listeners: Vec<ListenerStatus>,
 }
 
+pub struct ProxyManagerDeps {
+    pub db: Db,
+    pub cert: Arc<CertManager>,
+    pub emit: EventSink,
+    pub intercept: Arc<InterceptState>,
+    pub plugins: Arc<PluginRuntime>,
+    pub traffic: Arc<TrafficService>,
+    pub network: Arc<NetworkState>,
+    pub scope: Arc<ScopeStore>,
+    pub config: Arc<ProxyConfigStore>,
+}
+
 impl ProxyManager {
-    pub fn new(
-        db: Db,
-        cert: Arc<CertManager>,
-        emit: EventSink,
-        intercept: Arc<InterceptState>,
-        plugins: Arc<PluginRuntime>,
-        traffic: Arc<TrafficService>,
-        config: Arc<ProxyConfigStore>,
-    ) -> Self {
+    pub fn new(deps: ProxyManagerDeps) -> Self {
         Self {
             inner: Arc::new(Inner {
-                db,
-                cert,
-                emit,
-                intercept,
-                plugins,
-                traffic,
-                config,
+                db: deps.db,
+                cert: deps.cert,
+                emit: deps.emit,
+                intercept: deps.intercept,
+                plugins: deps.plugins,
+                traffic: deps.traffic,
+                network: deps.network,
+                scope: deps.scope,
+                config: deps.config,
                 runtime: Mutex::new(Runtime::default()),
                 lifecycle: Mutex::new(()),
             }),
@@ -214,6 +224,36 @@ impl ProxyManager {
         Ok((status, restarted))
     }
 
+    /// 网络设置变更后按当前监听重建上游连接器（运行时快照由调用方先行替换）。
+    /// 监听未运行时为空操作；失败时监听处于停止状态，调用方恢复旧快照后再次调用本方法回滚。
+    pub async fn apply_network_restart(&self) -> Result<(), String> {
+        let _guard = self.inner.lifecycle.lock().await;
+        let listeners: Vec<ListenerConfig> = {
+            let runtime = self.inner.runtime.lock().await;
+            runtime
+                .listeners
+                .iter()
+                .map(|listener| listener.config.clone())
+                .collect()
+        };
+        if listeners.is_empty() {
+            return Ok(());
+        }
+        self.stop_internal().await;
+        self.start_internal(&listeners).await?;
+        let status = self.status().await;
+        self.emit_status(&status);
+        info!(
+            listeners = listeners.len(),
+            "proxy restarted for network settings"
+        );
+        Ok(())
+    }
+
+    pub async fn is_running(&self) -> bool {
+        !self.inner.runtime.lock().await.listeners.is_empty()
+    }
+
     async fn start(&self, listeners: Vec<ListenerConfig>) -> Result<ProxyRuntimeStatus, String> {
         let _guard = self.inner.lifecycle.lock().await;
         {
@@ -280,6 +320,10 @@ fn rollback_message(action: &str, error: &str, rollback_error: Option<&str>) -> 
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_auth;
+#[cfg(test)]
+mod tests_behavior;
 #[cfg(test)]
 mod tests_plugin;
 #[cfg(test)]

@@ -3,6 +3,23 @@
 本项目的所有显著变更记录在此文件。格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [Unreleased]
+
+### Added
+
+- 设置新增「网络」组四页（参照 Burp Suite Settings→Network）：连接（平台认证规则/
+  超时/上游 HTTP 代理/SOCKS5）、HTTP（重定向类型/流式响应/100-continue/HTTP1/HTTP2）、
+  TLS（Verify upstream TLS 默认关、版本与套件协商、会话恢复、SNI、PKCS#12/PEM 客户端证书、
+  已见服务器证书）、DNS（IP 版本偏好/解析覆盖）；配置存 `config/network.json`，作用于
+  代理上游、重放与入侵器。
+- 认证：Basic/Digest（RFC 7616）/NTLM v1&v2（含 SPNEGO）自动重试与凭据弹窗
+  （`network:credentialsRequired` / `respond_network_credentials`，120s 超时）。
+- 上游代理 CONNECT 隧道（Basic/NTLM 多轮）与 SOCKS5 拨号（域名/本地解析、绕过列表），
+  支持 DNS 覆盖、连接/空闲超时与 IP 版本偏好。
+- 流式响应直通（URL 前缀/高级 Scope；存储开关 tee 聚合 32MiB 后入库）。
+- 已知限制：rustls 无 TLS1.0/1.1、弱套件与 unsafe 重协商；客户端证书无 PKCS#11；
+  wss 上游不走链式代理/DNS 覆盖；重放/入侵器经上游代理仅 Basic（reqwest 限制）。
+
 ## [1.17.1] - 2026-11-07
 
 ### Changed

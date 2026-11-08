@@ -1,0 +1,279 @@
+//! 响应收尾：普通响应全量缓冲后走拦截/插件/入库；
+//! 流式响应直通（命中 URL 规则或高级 Scope），存储开关决定流结束后是否入库。
+
+use std::pin::Pin;
+use std::sync::Arc;
+use std::task::{Context, Poll};
+
+use futures_util::{Future, Stream};
+use http_body_util::{BodyExt, BodyStream};
+use hudsucker::hyper::header;
+use hudsucker::hyper::{Response, StatusCode};
+use hudsucker::Body;
+use tokio::sync::oneshot;
+use tracing::warn;
+
+use crate::db::ResponseInsert;
+use crate::dto::ResponseDto;
+use crate::events;
+use crate::plugin::{HookKind, HookScope, WireHook};
+
+use super::{plugin_bridge, traffic_bridge, types::CaptureState, types::Pending};
+use crate::proxy::meta::{
+    apply_response_modifications, error_response, headers_to_map, non_empty, now,
+};
+
+const STREAM_STORE_LIMIT: usize = 32 * 1024 * 1024;
+
+/// 响应收尾入口（handler 在认证重试后调用）。
+pub async fn finish_response(
+    state: Arc<CaptureState>,
+    pending: Pending,
+    response: Response<Body>,
+) -> Response<Body> {
+    if let Some(store) = state
+        .network_bridge
+        .streaming_plan(&pending.request_view.url)
+    {
+        return finish_streaming(state, pending, response, store).await;
+    }
+    finish_buffered(state, pending, response).await
+}
+
+async fn finish_buffered(
+    state: Arc<CaptureState>,
+    pending: Pending,
+    response: Response<Body>,
+) -> Response<Body> {
+    let (mut parts, body) = response.into_parts();
+    let mut collected = match body.collect().await {
+        Ok(collected) => collected.to_bytes().to_vec(),
+        Err(error) => {
+            warn!(%error, "failed to read proxied response body");
+            return error_response(StatusCode::BAD_GATEWAY);
+        }
+    };
+
+    if let Some(modifications) = pending.modified_response.as_ref() {
+        apply_response_modifications(&mut parts, &mut collected, modifications);
+    }
+
+    if state
+        .plugins
+        .has_hook(HookKind::PostReceive, Some(HookScope::Proxy))
+    {
+        let headers_now = headers_to_map(&parts.headers);
+        let input = plugin_bridge::response_hook(
+            parts.status.as_u16(),
+            &headers_now,
+            &collected,
+            crate::utils::http_decode::header_value(&headers_now, "content-type"),
+        );
+        let result = state
+            .plugins
+            .run_response_chain(
+                HookKind::PostReceive,
+                WireHook::PostReceive,
+                Some(HookScope::Proxy),
+                pending.request_view.clone(),
+                input,
+                true,
+            )
+            .await;
+        if result.changed {
+            plugin_bridge::apply_response_hook(&mut parts, &mut collected, &result.value);
+        }
+    }
+
+    persist_and_emit(&state, &pending, &parts.status, &parts.headers, &collected);
+    parts.headers.remove(header::TRANSFER_ENCODING);
+    Response::from_parts(parts, Body::from(collected))
+}
+
+async fn finish_streaming(
+    state: Arc<CaptureState>,
+    pending: Pending,
+    response: Response<Body>,
+    store: bool,
+) -> Response<Body> {
+    let (mut parts, body) = response.into_parts();
+    let status = parts.status;
+    let headers = parts.headers.clone();
+    let idle = state.network_bridge.open_ended_timeout();
+    let (sender, receiver) = oneshot::channel::<Vec<u8>>();
+    let stream = BodyStream::new(body);
+    let tapped = TeeStream {
+        inner: Box::pin(stream),
+        buffer: Vec::new(),
+        store,
+        notify: store.then_some(sender),
+        limit: STREAM_STORE_LIMIT,
+        idle,
+        sleep: idle.map(|duration| Box::pin(tokio::time::sleep(duration))),
+    };
+    if store {
+        let state_for_task = Arc::clone(&state);
+        let pending_for_task = pending.clone();
+        tokio::spawn(async move {
+            let Ok(collected) = receiver.await else {
+                return;
+            };
+            persist_and_emit(
+                &state_for_task,
+                &pending_for_task,
+                &status,
+                &headers,
+                &collected,
+            );
+        });
+    }
+    parts.headers.remove(header::TRANSFER_ENCODING);
+    Response::from_parts(parts, Body::from_stream(tapped))
+}
+
+fn persist_and_emit(
+    state: &CaptureState,
+    pending: &Pending,
+    status: &StatusCode,
+    header_map: &hudsucker::hyper::HeaderMap,
+    collected: &[u8],
+) {
+    let headers = headers_to_map(header_map);
+    let size = collected.len() as i64;
+    let status_code = i64::from(status.as_u16());
+    let status_text = status
+        .canonical_reason()
+        .map(|reason| format!("{} {}", status.as_u16(), reason))
+        .unwrap_or_else(|| status.as_u16().to_string());
+    let content_type = non_empty(crate::utils::http_decode::header_value(
+        &headers,
+        "content-type",
+    ));
+    let duration = pending.start.elapsed().as_millis() as i64;
+    let timestamp = now();
+    let request_id = pending.request_id;
+    let promote_logger = traffic_bridge::should_promote(
+        pending.traffic_pending.as_ref(),
+        status_code,
+        content_type.as_deref(),
+        &headers,
+        collected,
+    );
+    let data = ResponseInsert {
+        request_id,
+        status_code,
+        status: status_text.clone(),
+        headers: headers.clone(),
+        body: collected.to_vec(),
+        content_type: content_type.clone(),
+        size,
+        duration,
+        timestamp: timestamp.clone(),
+        promote_logger,
+    };
+    let db = state.db.clone();
+    let emit = Arc::clone(&state.emit);
+    let promoted_dto = pending.request_dto.clone();
+    let response_view = plugin_bridge::response_hook(
+        status.as_u16(),
+        &headers,
+        collected,
+        content_type.clone().unwrap_or_default(),
+    );
+    plugin_bridge::spawn_annotate_response(
+        &state.plugins,
+        &state.db,
+        &state.emit,
+        request_id,
+        pending.request_view.clone(),
+        response_view,
+    );
+    tokio::spawn(async move {
+        match db.insert_response(data).await {
+            Ok(response_id) => {
+                if promote_logger {
+                    let promoted = traffic_bridge::promoted_dto(&promoted_dto, status_code, size);
+                    if let Ok(payload) = serde_json::to_value(&promoted) {
+                        emit(events::TRAFFIC_ENTRY_PROMOTED, payload);
+                    }
+                }
+                let dto = ResponseDto {
+                    id: response_id,
+                    request_id,
+                    status_code,
+                    status: status_text,
+                    headers,
+                    body: String::new(),
+                    content_type: content_type.unwrap_or_default(),
+                    size,
+                    duration,
+                    timestamp: timestamp.clone(),
+                    created_at: timestamp.clone(),
+                    updated_at: timestamp,
+                };
+                if let Ok(payload) = serde_json::to_value(&dto) {
+                    emit(events::RESPONSE_CAPTURED, payload);
+                }
+            }
+            Err(error) => warn!(%error, "failed to persist proxied response"),
+        }
+    });
+}
+
+/// 边转发边聚合（store 时，上限 32 MiB）；按 Open-ended 空闲超时终止流，
+/// 流结束/出错/空闲超时都会通知后台入库（store 时）。
+struct TeeStream<S> {
+    inner: Pin<Box<S>>,
+    buffer: Vec<u8>,
+    store: bool,
+    notify: Option<oneshot::Sender<Vec<u8>>>,
+    limit: usize,
+    idle: Option<std::time::Duration>,
+    sleep: Option<Pin<Box<tokio::time::Sleep>>>,
+}
+
+impl<S, E> Stream for TeeStream<S>
+where
+    S: Stream<Item = Result<hudsucker::hyper::body::Frame<bytes::Bytes>, E>> + Unpin,
+{
+    type Item = Result<bytes::Bytes, E>;
+
+    fn poll_next(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
+        if let Some(sleep) = self.sleep.as_mut() {
+            if sleep.as_mut().poll(cx).is_ready() {
+                if let Some(sender) = self.notify.take() {
+                    let _ = sender.send(std::mem::take(&mut self.buffer));
+                }
+                self.sleep = None;
+                return Poll::Ready(None);
+            }
+        }
+        match self.inner.as_mut().poll_next(cx) {
+            Poll::Ready(Some(Ok(frame))) => {
+                let data = frame.into_data().unwrap_or_default();
+                if self.store && self.buffer.len() < self.limit {
+                    let remaining = self.limit - self.buffer.len();
+                    let take = data.len().min(remaining);
+                    self.buffer.extend_from_slice(&data[..take]);
+                }
+                if let Some(duration) = self.idle {
+                    self.sleep = Some(Box::pin(tokio::time::sleep(duration)));
+                }
+                Poll::Ready(Some(Ok(data)))
+            }
+            Poll::Ready(Some(Err(error))) => {
+                if let Some(sender) = self.notify.take() {
+                    let _ = sender.send(std::mem::take(&mut self.buffer));
+                }
+                Poll::Ready(Some(Err(error)))
+            }
+            Poll::Ready(None) => {
+                if let Some(sender) = self.notify.take() {
+                    let _ = sender.send(std::mem::take(&mut self.buffer));
+                }
+                Poll::Ready(None)
+            }
+            Poll::Pending => Poll::Pending,
+        }
+    }
+}

@@ -9,7 +9,8 @@
     "saveFailed": "Failed to save settings: {message}",
     "groups": {
       "basic": "General",
-      "advanced": "Advanced"
+      "advanced": "Advanced",
+      "network": "Network"
     },
     "items": {
       "proxy": "Proxy",
@@ -18,7 +19,11 @@
       "performance": "Performance",
       "security": "Security",
       "logging": "Logging",
-      "advanced": "Advanced"
+      "advanced": "Advanced",
+      "networkConnections": "Connections",
+      "networkHttp": "HTTP",
+      "networkTls": "TLS",
+      "networkDns": "DNS"
     },
     "ui": {
       "title": "Appearance",

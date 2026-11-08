@@ -20,7 +20,6 @@ use crate::events::EventSink;
 use crate::intercept::{InterceptState, InterceptView};
 use crate::plugin::PluginRuntime;
 use crate::proxy::handler::{CaptureHandler, CaptureState};
-use crate::proxy::upstream;
 use crate::proxy::ws_handler::{WsCaptureHandler, WsSessionRegistry};
 use crate::traffic::TrafficService;
 
@@ -59,6 +58,7 @@ pub async fn start_harness(ws_intercept_wait: Duration, intercept_enabled: bool)
     let proxy_port = listener.local_addr().unwrap().port();
     let state = Arc::new(CaptureState {
         db: db.clone(),
+        network_bridge: crate::proxy::handler::NetworkBridge::for_test(),
         emit,
         cert: Arc::clone(&cert),
         intercept: Arc::clone(&intercept),
@@ -72,9 +72,11 @@ pub async fn start_harness(ws_intercept_wait: Duration, intercept_enabled: bool)
     });
 
     let provider = hudsucker::rustls::crypto::ring::default_provider();
-    let tls_config =
-        upstream::client_config(hudsucker::rustls::crypto::ring::default_provider(), &[]).unwrap();
-    let ws_connector = upstream::websocket_connector(&tls_config);
+    let tls_runtime = crate::network::tls::TlsRuntime::build(
+        &crate::network::settings::NetworkSettings::default(),
+    )
+    .unwrap();
+    let ws_connector = hudsucker::tokio_tungstenite::Connector::Rustls(tls_runtime.base_config());
     let proxy = Proxy::builder()
         .with_listener(listener)
         .with_ca(authority)

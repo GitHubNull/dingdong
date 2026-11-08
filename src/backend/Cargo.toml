@@ -27,14 +27,14 @@ ipnet = "2"
 url = "2"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "net", "time", "io-util", "process"] }
 hudsucker = { version = "0.25", default-features = false, features = ["rustls-client", "http2"] }
-hyper-rustls = { version = "0.27", default-features = false, features = ["http1", "http2", "ring", "webpki-tokio"] }
 hyper-util = { version = "0.1", features = ["client-legacy"] }
+tower-service = "0.3"
 webpki-roots = "0.26"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 rustls-pemfile = "2"
 http = "1"
 http-body-util = "0.1"
-reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "socks", "stream"] }
 rusqlite = { version = "0.31", features = ["bundled", "backup"] }
 chrono = { version = "0.4", features = ["serde"] }
 rcgen = { version = "0.14", features = ["pem", "x509-parser"] }
@@ -49,6 +49,15 @@ zstd = "0.13"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
 local-ip-address = "0.6"
+tokio-socks = "0.5"
+tokio-rustls = "0.26"
+p12-keystore = "0.2"
+md4 = "0.10"
+des = "0.8"
+hmac = "0.12"
+cipher = "0.4"
+bytes = "1"
+futures-util = "0.3"
 
 [dev-dependencies]
 tempfile = "3"

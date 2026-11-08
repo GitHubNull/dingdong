@@ -85,22 +85,7 @@ impl IntruderRunner {
             .iter()
             .map(|set| set.url_encode_chars.clone())
             .collect();
-        let scope_cfg =
-            (config.redirects.policy == RedirectPolicyKind::InScope).then(|| self.scope.snapshot());
-        let target_url = match config.template_text.as_deref() {
-            Some(template) => {
-                raw_template::parse(template)
-                    .map_err(|error| format!("模板解析失败: {error}"))?
-                    .url
-            }
-            None => config.base_request.url.clone(),
-        };
-        let client = Arc::new(build_attack_client(
-            &config.http,
-            &config.redirects,
-            &target_url,
-            scope_cfg.as_ref(),
-        ));
+        let client = Arc::new(build_attack_client(&config.http, &config.redirects));
         let total = variant_total + usize::from(config.attack_results.baseline);
         let operation = Arc::new(Operation {
             pause: AtomicBool::new(false),
@@ -156,6 +141,12 @@ impl IntruderRunner {
             store_responses: config.attack_results.store_responses,
             retries: config.error_handling.retries,
             retry_pause: Duration::from_millis(config.error_handling.retry_pause_ms),
+            redirect_gate: crate::replay::redirect_gate::RedirectGate::for_intruder(
+                config.redirects.policy,
+                &config.base_request.url,
+                (config.redirects.policy == RedirectPolicyKind::InScope)
+                    .then(|| self.scope.snapshot()),
+            ),
         }))
     }
 

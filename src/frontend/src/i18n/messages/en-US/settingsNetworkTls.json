@@ -1,0 +1,108 @@
+{
+  "settings": {
+    "network": {
+      "tls": {
+        "negotiation": {
+          "title": "TLS negotiation",
+          "hint": "Controls TLS protocols and ciphers for outgoing connections (proxy upstream and replay). Misconfiguration may break outbound TLS.",
+          "trust": "TLS Trust",
+          "verify": "Verify upstream TLS",
+          "verifyOffHint": "When off, any upstream certificate (self-signed, expired, mismatched) is accepted, matching Burp defaults; use only against authorized targets.",
+          "verifyOnHint": "When on, certificates are strictly verified against system roots; set DINGDONG_UPSTREAM_CA to append a private CA bundle (PEM).",
+          "allSupported": "Use all supported protocols and ciphers",
+          "defaults": "Use default protocols and ciphers",
+          "custom": "Use custom protocols and ciphers",
+          "enableTls12": "TLS 1.2",
+          "enableTls13": "TLS 1.3",
+          "unsupportedVersions": "TLS 1.0/1.1 and weak ciphers are not supported by rustls",
+          "suites13": "TLS 1.3 cipher suites (empty = all)",
+          "suites12": "TLS 1.2 cipher suites (empty = all)",
+          "workarounds": "TLS Negotiation Workarounds",
+          "unsafeRenegotiation": "Allow unsafe renegotiation",
+          "unsafeHint": "rustls does not support renegotiation; this option is always off (registered platform limitation).",
+          "disableResume": "Disable TLS session resume",
+          "disableSni": "Disable SNI extension",
+          "disableSniHint": "Some legacy servers reject SNI; when disabled, outgoing TLS sends no server_name."
+        },
+        "clientCert": {
+          "title": "Client TLS certificates",
+          "hint": "Used when a destination host requests a client certificate. Multiple certificates with host patterns are supported; the first match wins. PKCS#12 / PEM files only (PKCS#11 hardware tokens are a registered platform limitation).",
+          "host": "Host",
+          "type": "Type",
+          "alias": "Alias",
+          "subject": "Subject",
+          "issuer": "Issuer",
+          "intermediateCas": "Intermediate CA",
+          "key": "Key",
+          "empty": "No client certificates configured",
+          "loadFailedInline": "Load failed: {message}",
+          "metadataPending": "Certificate metadata is shown after TLS runtime loads it"
+        },
+        "clientCertModal": {
+          "title": "Add client certificate",
+          "enable": "Enable this rule",
+          "host": "Destination host (wildcards * and ?)",
+          "hostPlaceholder": "e.g. *.internal.corp",
+          "certType": "Certificate type",
+          "certFile": "Certificate file",
+          "pathPlaceholder": "Absolute path",
+          "fileHint": "PKCS#12 (.p12/.pfx) or PEM (certificate + private key, .pem)",
+          "password": "Password (PKCS#12 password, optional)"
+        },
+        "serverCerts": {
+          "title": "Server TLS certificates",
+          "hint": "Unique TLS certificates received from web servers (deduplicated by leaf fingerprint, up to 500); double-click an item for full details.",
+          "host": "Host",
+          "name": "Name",
+          "issuer": "Issuer",
+          "firstSeen": "First seen",
+          "empty": "No server certificates observed yet (appear after HTTPS via the proxy)"
+        },
+        "certDetail": {
+          "title": "Server certificate details",
+          "host": "Host",
+          "name": "Name",
+          "issuer": "Issuer",
+          "serial": "Serial",
+          "validity": "Validity",
+          "keyAlgorithm": "Key algorithm",
+          "sans": "SAN",
+          "firstSeen": "First seen",
+          "chainItem": "Chain #{index}"
+        }
+      },
+      "dns": {
+        "ipVersion": {
+          "title": "Preferred IP version for DNS resolution",
+          "hint": "Choose whether DNS lookups prefer IPv4 or IPv6 addresses."
+        },
+        "overrides": {
+          "title": "Hostname resolution overrides",
+          "hint": "Map hostnames to IP addresses; only the dial address changes while TLS SNI and Host headers keep the original hostname. Applies to proxy upstream and replay.",
+          "hostname": "Hostname",
+          "ipAddress": "IP address",
+          "empty": "No resolution overrides configured"
+        },
+        "overrideModal": {
+          "titleAdd": "Add hostname resolution override",
+          "titleEdit": "Edit hostname resolution override",
+          "enable": "Enable this rule",
+          "hostname": "Hostname (wildcards are not supported)",
+          "hostnamePlaceholder": "e.g. api.example.com",
+          "ipAddress": "IP address (IPv4 or IPv6)",
+          "ipPlaceholder": "e.g. 192.168.1.10"
+        }
+      },
+      "cred": {
+        "title": "Platform authentication credentials",
+        "hint": "Destination {host} requires authentication ({authType}, realm \"{realm}\"). Enter credentials to retry; the request proceeds without authentication if no answer arrives within {seconds} seconds.",
+        "username": "Username",
+        "password": "Password",
+        "domain": "Domain (optional)",
+        "domainHostname": "Domain hostname (optional)",
+        "giveUp": "Give up",
+        "submit": "Submit and retry"
+      }
+    }
+  }
+}

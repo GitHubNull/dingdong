@@ -14,6 +14,14 @@ import type { TrafficConfig, TrafficPage } from './trafficTypes'
 import type { AdbInstallResult, ProxyQrPayload } from './mobileTypes'
 import type { IntruderRunConfig } from './intruderTypes'
 import type {
+  ConnectionsSection,
+  DnsSection,
+  HttpSection,
+  NetworkConfigDto,
+  NetworkSaveResult,
+  TlsSection
+} from './networkTypes'
+import type {
   PluginInfo,
   PluginOutputPage,
   PluginPassiveResult,
@@ -181,4 +189,14 @@ export interface CommunicationAdapter {
   getProxyQrPayload?(): Promise<ProxyQrPayload>
   getCaPem?(): Promise<string>
   mobileAdbInstallCa?(): Promise<AdbInstallResult>
+
+  // 网络设置（可选实现）
+  getNetworkConfig?(): Promise<NetworkConfigDto>
+  saveNetworkConnections?(connections: ConnectionsSection): Promise<NetworkSaveResult>
+  saveNetworkHttp?(http: HttpSection): Promise<NetworkSaveResult>
+  saveNetworkTls?(tls: TlsSection): Promise<NetworkSaveResult>
+  saveNetworkDns?(dns: DnsSection): Promise<NetworkSaveResult>
+  getSeenServerCertificates?(): Promise<import('./networkTypes').SeenCertSummary[]>
+  getSeenServerCertificate?(id: string): Promise<import('./networkTypes').SeenCertDetail>
+  respondNetworkCredentials?(challengeId: string, reply: Record<string, string> | null): Promise<void>
 }

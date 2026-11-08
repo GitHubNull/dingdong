@@ -302,11 +302,24 @@ pub(crate) mod tests {
         let sink: EventSink = Arc::new(|_: &'static str, _: Value| {});
         let plugins =
             Arc::new(crate::plugin::PluginRuntime::new(&temp.path().join("config"), sink).unwrap());
+        let network = Arc::new(
+            crate::network::NetworkState::new(
+                crate::network::NetworkConfigStore::load(
+                    temp.path().join("config").join("network.json"),
+                ),
+                Arc::new(|_: &'static str, _: Value| {}),
+            )
+            .unwrap(),
+        );
         Arc::new(ReplayService::new(
             db,
             plugins,
             Arc::new(crate::traffic::TrafficService::load(
                 temp.path().join("traffic.json"),
+            )),
+            network,
+            Arc::new(crate::scope::ScopeStore::load(
+                temp.path().join("config").join("scope.json"),
             )),
             Arc::new(|_: &'static str, _: Value| {}),
         ))

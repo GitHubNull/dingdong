@@ -41,15 +41,28 @@ fn test_manager(temp: &TempDir) -> ProxyManager {
     let traffic = Arc::new(TrafficService::load(
         temp.path().join("config").join("traffic.json"),
     ));
-    ProxyManager::new(
+    let network = Arc::new(
+        crate::network::NetworkState::new(
+            crate::network::NetworkConfigStore::load(
+                temp.path().join("config").join("network.json"),
+            ),
+            emit.clone(),
+        )
+        .unwrap(),
+    );
+    ProxyManager::new(crate::proxy::ProxyManagerDeps {
         db,
         cert,
         emit,
         intercept,
-        test_plugins(temp),
+        plugins: test_plugins(temp),
         traffic,
+        network,
+        scope: Arc::new(crate::scope::ScopeStore::load(
+            temp.path().join("config").join("scope.json"),
+        )),
         config,
-    )
+    })
 }
 
 fn test_traffic(temp: &TempDir) -> Arc<TrafficService> {
@@ -100,6 +113,7 @@ async fn captures_http_request_and_response_into_database() {
     traffic.save_config(traffic_config).unwrap();
     let state = Arc::new(CaptureState {
         db: db.clone(),
+        network_bridge: crate::proxy::handler::NetworkBridge::for_test(),
         emit,
         cert: Arc::clone(&cert),
         intercept: Arc::new(InterceptState::without_events()),

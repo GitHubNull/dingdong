@@ -36,12 +36,22 @@ impl ProxyManager {
 
         let authority = CaAuthority::new(self.inner.cert.ca_pem(), self.inner.cert.key_pem())?;
         let ws_sessions = crate::proxy::ws_handler::WsSessionRegistry::new();
-        let provider = hudsucker::rustls::crypto::ring::default_provider();
-        let upstream = crate::proxy::upstream::connectors(provider)?;
+        let network_runtime = self.inner.network.snapshot();
+        let upstream = crate::proxy::upstream::connectors(Arc::clone(&network_runtime));
+        let mut client_builder =
+            hyper_util::client::legacy::Builder::new(hyper_util::rt::TokioExecutor::new());
+        if !network_runtime.http1_keep_alive {
+            client_builder.pool_max_idle_per_host(0);
+        }
+        let network_bridge = Arc::new(crate::proxy::handler::NetworkBridge::new(
+            Arc::clone(&self.inner.network),
+            Arc::clone(&self.inner.scope),
+        ));
         let mut prepared = Vec::with_capacity(bound.len());
         for (listener_config, listener, actual_port) in bound {
             let capture_state = Arc::new(CaptureState {
                 db: self.inner.db.clone(),
+                network_bridge: Arc::clone(&network_bridge),
                 emit: Arc::clone(&self.inner.emit),
                 cert: Arc::clone(&self.inner.cert),
                 intercept: Arc::clone(&self.inner.intercept),
@@ -61,6 +71,7 @@ impl ProxyManager {
                 .with_http_handler(handler)
                 .with_websocket_handler(ws_handler)
                 .with_websocket_connector(upstream.websocket.clone())
+                .with_client(client_builder.clone())
                 .with_graceful_shutdown(async move {
                     let _ = shutdown_rx.await;
                 })

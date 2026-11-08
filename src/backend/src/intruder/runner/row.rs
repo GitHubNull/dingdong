@@ -30,6 +30,7 @@ pub(crate) struct RowSettings {
     pub(crate) store_responses: bool,
     pub(crate) retries: u32,
     pub(crate) retry_pause: Duration,
+    pub(crate) redirect_gate: crate::replay::redirect_gate::RedirectGate,
 }
 
 /// 执行单个变体请求并组装结果行。
@@ -46,7 +47,10 @@ pub(crate) async fn execute_row(
 ) -> IntruderResultRow {
     let mut attempt = 0u32;
     loop {
-        match replay.execute_with(&client, &request_data).await {
+        match replay
+            .execute_with(&client, &request_data, Some(&settings.redirect_gate))
+            .await
+        {
             Ok(exchange) => {
                 return build_row(
                     exchange,

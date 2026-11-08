@@ -50,6 +50,7 @@ import type { RequestItem } from '../../services/api'
 import { ipcApiService } from '../../services/api/ipcApiService'
 import { decodeResponseBody } from '../../utils/encoding'
 import { parseMessageBytes } from './composables/messageBytes'
+import { useReplayStream } from './composables/useReplayStream'
 import { useMessageTransfer } from '../../composables/useMessageTransfer'
 
 const { copyText, downloadText } = useMessageTransfer()
@@ -78,8 +79,14 @@ const currentResponse = ref<RequestItem | null>(null)
 // 重放结果优先于历史原始响应
 const visibleResponse = computed(() => currentResponse.value || props.selectedResponse || null)
 
+const { start: startReplayStream, cancel: cancelReplayStream } = useReplayStream(
+  currentResponse,
+  (value) => { isReplaying.value = value }
+)
+
 watch(() => props.selectedRequest, () => {
   currentResponse.value = null
+  cancelReplayStream()
 })
 
 const fontSettings = ref({
@@ -104,7 +111,20 @@ const handleSendRequest = async () => {
     }
     
     const result = await ipcApiService.replayRequestWithConfig(props.selectedRequest, replayConfig)
-    
+
+    // 流式响应：命令仅返回响应头，正文经事件增量推送（见 handleStreamChunk）
+    if (result && result.streaming) {
+      startReplayStream(String(result.streamId))
+      currentResponse.value = {
+        ...props.selectedRequest,
+        statusCode: result.statusCode || 0,
+        responseHeaders: result.headers || {},
+        responseBody: ''
+      }
+      emit('replay-completed', result)
+      return
+    }
+
     // 更新响应数据
     if (result && result.response) {
       const responseHeaders = result.response.headers || {}

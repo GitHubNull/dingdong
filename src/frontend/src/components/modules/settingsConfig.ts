@@ -90,6 +90,11 @@ export interface SettingsState {
   security: SecuritySettingsData
   advanced: AdvancedSettingsData
   logging: LoggingSettingsData
+  /** 网络设置四页经真实 IPC 自管状态，这里仅占位以满足设置模块的动态 v-model 绑定。 */
+  networkConnections: Record<string, never>
+  networkHttp: Record<string, never>
+  networkTls: Record<string, never>
+  networkDns: Record<string, never>
 }
 
 export type SettingKey = keyof SettingsState
@@ -102,6 +107,16 @@ export const SETTING_GROUPS: SettingGroup[] = [
       { name: 'proxy', title: 'settings.items.proxy', icon: 'fas fa-exchange-alt', component: 'ProxySettings' },
       { name: 'certificate', title: 'settings.items.certificate', icon: 'fas fa-certificate', component: 'CertificateSettings' },
       { name: 'ui', title: 'settings.items.ui', icon: 'fas fa-palette', component: 'UISettings' }
+    ]
+  },
+  {
+    name: 'network',
+    title: 'settings.groups.network',
+    items: [
+      { name: 'networkConnections', title: 'settings.items.networkConnections', icon: 'fas fa-network-wired', component: 'NetworkConnectionsSettings' },
+      { name: 'networkHttp', title: 'settings.items.networkHttp', icon: 'fas fa-globe', component: 'NetworkHttpSettings' },
+      { name: 'networkTls', title: 'settings.items.networkTls', icon: 'fas fa-lock', component: 'NetworkTlsSettings' },
+      { name: 'networkDns', title: 'settings.items.networkDns', icon: 'fas fa-server', component: 'NetworkDnsSettings' }
     ]
   },
   {
@@ -174,5 +189,9 @@ export const createDefaultSettings = (): SettingsState => ({
     fileRotation: 'daily',
     timeFormat: '%Y-%m-%d %H:%M:%S.%.5f',
     dbLimit: 640_000
-  }
+  },
+  networkConnections: {},
+  networkHttp: {},
+  networkTls: {},
+  networkDns: {}
 })

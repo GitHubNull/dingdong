@@ -1,8 +1,8 @@
 import { intruderTauriApi } from './intruderTauriApi'
 import type { IntruderRunConfig } from './intruderTypes'
-import { TrafficAdapterBase } from './trafficAdapterBase'
+import { NetworkAdapterBase } from './networkAdapterBase'
 
-export class IntruderAdapterBase extends TrafficAdapterBase {
+export class IntruderAdapterBase extends NetworkAdapterBase {
   intruderRun(config: IntruderRunConfig): Promise<void> {
     return intruderTauriApi.run(config)
   }

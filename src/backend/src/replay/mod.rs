@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use std::time::Duration;
+use std::sync::{Arc, RwLock};
 
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
@@ -9,13 +9,18 @@ use serde_json::{json, Value};
 use crate::db::{Db, ReplayRecordInsert};
 use crate::dto::ReplayRecordDto;
 use crate::events::EventSink;
+use crate::network::NetworkState;
 use crate::plugin::PluginRuntime;
+use crate::scope::ScopeStore;
 use crate::traffic::TrafficService;
-use std::sync::Arc;
 
+pub(crate) mod auth_bridge;
+pub(crate) mod client;
 pub(crate) mod execute;
 mod logger;
 pub(crate) mod parse;
+pub(crate) mod redirect_gate;
+mod streaming;
 
 use parse::now;
 
@@ -48,9 +53,12 @@ pub struct ExecuteFailure {
 
 pub struct ReplayService {
     db: Db,
-    client: Client,
+    client: RwLock<Arc<Client>>,
+    stream_client: RwLock<Arc<Client>>,
     plugins: Arc<PluginRuntime>,
     traffic: Arc<TrafficService>,
+    network: Arc<NetworkState>,
+    scope: Arc<ScopeStore>,
     emit: EventSink,
 }
 
@@ -59,22 +67,73 @@ impl ReplayService {
         db: Db,
         plugins: Arc<PluginRuntime>,
         traffic: Arc<TrafficService>,
+        network: Arc<NetworkState>,
+        scope: Arc<ScopeStore>,
         emit: EventSink,
     ) -> Self {
-        let client = Client::builder()
-            .timeout(Duration::from_secs(30))
-            .build()
+        let client = client::build_replay_client(network.snapshot())
             .expect("failed to build replay HTTP client");
+        let stream_client = client::build_stream_client(network.snapshot())
+            .expect("failed to build replay stream client");
         Self {
             db,
-            client,
+            client: RwLock::new(Arc::new(client)),
+            stream_client: RwLock::new(Arc::new(stream_client)),
             plugins,
             traffic,
+            network,
+            scope,
             emit,
         }
     }
 
+    /// 网络设置保存后重建 reqwest 客户端（下次请求生效）。
+    pub fn rebuild_client(&self) -> Result<(), String> {
+        let runtime = self.network.snapshot();
+        let client = client::build_replay_client(Arc::clone(&runtime))?;
+        let stream_client = client::build_stream_client(runtime)?;
+        *self
+            .client
+            .write()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Arc::new(client);
+        *self
+            .stream_client
+            .write()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Arc::new(stream_client);
+        Ok(())
+    }
+
+    fn stream_client(&self) -> Arc<Client> {
+        Arc::clone(
+            &self
+                .stream_client
+                .read()
+                .unwrap_or_else(|poisoned| poisoned.into_inner()),
+        )
+    }
+
+    fn client(&self) -> Arc<Client> {
+        Arc::clone(
+            &self
+                .client
+                .read()
+                .unwrap_or_else(|poisoned| poisoned.into_inner()),
+        )
+    }
+
     pub async fn replay(&self, request_data: Value) -> Result<Value, String> {
+        let streaming_url = request_data
+            .get("url")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        if !streaming_url.is_empty() {
+            let runtime = self.network.snapshot();
+            let scope = self.scope.snapshot();
+            if crate::network::http_behavior::is_streaming(&runtime.settings, &scope, streaming_url)
+            {
+                return self.replay_streaming(request_data).await;
+            }
+        }
         let original_request_id = request_data
             .get("original_request_id")
             .or_else(|| request_data.get("originalRequestId"))
@@ -83,7 +142,8 @@ impl ReplayService {
             .unwrap_or(1);
         let executed_at = now();
 
-        let exchange = match self.execute(&request_data).await {
+        let client = self.client();
+        let exchange = match self.execute_with(&client, &request_data, None).await {
             Ok(exchange) => exchange,
             Err(failure) => {
                 let url = Url::parse(&failure.url).unwrap_or_else(|_| {

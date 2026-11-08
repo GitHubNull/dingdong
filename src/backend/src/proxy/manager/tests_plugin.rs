@@ -76,6 +76,7 @@ func onRequest(req *Request, scope string, chain *ChainInfo) *RequestMod {
     let emit: EventSink = Arc::new(|_, _| {});
     let state = Arc::new(CaptureState {
         db: db.clone(),
+        network_bridge: crate::proxy::handler::NetworkBridge::for_test(),
         emit,
         cert: Arc::clone(&cert),
         intercept: Arc::new(InterceptState::without_events()),

@@ -10,6 +10,7 @@ mod intercept;
 mod intruder;
 mod logging;
 mod mobile;
+mod network;
 mod plugin;
 mod proxy;
 mod replay;
@@ -154,6 +155,14 @@ pub fn run() {
             commands::traffic::get_traffic_requests,
             commands::traffic::remove_traffic_entries,
             commands::traffic::clear_traffic,
+            commands::network::get_network_config,
+            commands::network::save_network_connections,
+            commands::network::save_network_http,
+            commands::network::save_network_tls,
+            commands::network::save_network_dns,
+            commands::network::respond_network_credentials,
+            commands::network::get_seen_server_certificates,
+            commands::network::get_seen_server_certificate,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Dingdong");

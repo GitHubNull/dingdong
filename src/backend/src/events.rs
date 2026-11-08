@@ -20,6 +20,10 @@ pub const WEBSOCKET_SESSION_CLOSED: &str = "websocket:sessionClosed";
 pub const TRAFFIC_ENTRY_PROMOTED: &str = "traffic:entryPromoted";
 pub const INTRUDER_PROGRESS: &str = "intruder:progress";
 pub const INTRUDER_FINISHED: &str = "intruder:finished";
+pub const NETWORK_CREDENTIALS_REQUIRED: &str = "network:credentialsRequired";
+pub const NETWORK_CONFIG_CHANGED: &str = "network:configChanged";
+pub const REPLAY_STREAM_CHUNK: &str = "replay:streamChunk";
+pub const REPLAY_STREAM_END: &str = "replay:streamEnd";
 
 pub type EventSink = Arc<dyn Fn(&'static str, Value) + Send + Sync>;
 

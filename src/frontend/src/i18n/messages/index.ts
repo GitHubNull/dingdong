@@ -14,6 +14,8 @@ import zhDecoder from './zh-CN/decoder.json'
 import zhLog from './zh-CN/log.json'
 import zhPlugins from './zh-CN/plugins.json'
 import zhSettings from './zh-CN/settings.json'
+import zhSettingsNetwork from './zh-CN/settingsNetwork.json'
+import zhSettingsNetworkTls from './zh-CN/settingsNetworkTls.json'
 import zhUi from './zh-CN/ui.json'
 import zhFilter from './zh-CN/filter.json'
 import zhMobile from './zh-CN/mobile.json'
@@ -33,6 +35,8 @@ import enDecoder from './en-US/decoder.json'
 import enLog from './en-US/log.json'
 import enPlugins from './en-US/plugins.json'
 import enSettings from './en-US/settings.json'
+import enSettingsNetwork from './en-US/settingsNetwork.json'
+import enSettingsNetworkTls from './en-US/settingsNetworkTls.json'
 import enUi from './en-US/ui.json'
 import enFilter from './en-US/filter.json'
 import enMobile from './en-US/mobile.json'
@@ -64,11 +68,11 @@ export const messages = {
   'zh-CN': buildLocale(
     zhCommon, zhLayout, zhRequest, zhRequestExtras, zhProxy, zhTraffic,
     zhTarget, zhRepeater, zhIntruder, zhIntruderSettings, zhIntruderPool, zhIntruderResults, zhDecoder, zhLog,
-    zhPlugins, zhSettings, zhUi, zhFilter, zhMobile
+    zhPlugins, zhSettings, zhUi, zhFilter, zhMobile, zhSettingsNetwork, zhSettingsNetworkTls
   ),
   'en-US': buildLocale(
     enCommon, enLayout, enRequest, enRequestExtras, enProxy, enTraffic,
     enTarget, enRepeater, enIntruder, enIntruderSettings, enIntruderPool, enIntruderResults, enDecoder, enLog,
-    enPlugins, enSettings, enUi, enFilter, enMobile
+    enPlugins, enSettings, enUi, enFilter, enMobile, enSettingsNetwork, enSettingsNetworkTls
   )
 }

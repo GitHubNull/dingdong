@@ -1,4 +1,8 @@
+mod network_bridge;
+mod response_flow;
 mod types;
+
+pub use network_bridge::NetworkBridge;
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -11,8 +15,8 @@ use hudsucker::hyper::{Method, Request, Response, StatusCode};
 use hudsucker::{Body, HttpContext, HttpHandler, RequestOrResponse};
 use tracing::warn;
 
-use crate::db::{RequestInsert, ResponseInsert};
-use crate::dto::{RequestDto, ResponseDto};
+use crate::db::RequestInsert;
+use crate::dto::RequestDto;
 use crate::events;
 use crate::intercept::InterceptAction;
 use crate::plugin::{HookKind, HookScope, WireHook};
@@ -20,8 +24,8 @@ use crate::utils::http_decode::header_value;
 
 use super::cert_page;
 use super::meta::{
-    apply_request_modifications, apply_response_modifications, build_intercept_view,
-    error_response, file_extension, headers_to_map, non_empty, now, request_dto, request_meta,
+    apply_request_modifications, build_intercept_view, error_response, file_extension,
+    headers_to_map, non_empty, now, request_dto, request_meta,
 };
 use super::params;
 use super::plugin_bridge;
@@ -85,6 +89,9 @@ impl HttpHandler for CaptureHandler {
             }
         };
 
+        self.state
+            .network_bridge
+            .apply_request_headers(&mut parts.headers);
         let mut headers = headers_to_map(&parts.headers);
         let plugin_source = plugin_source::extract_plugin_source(&mut headers);
         parts.headers.remove(header::HeaderName::from_static(
@@ -263,131 +270,8 @@ impl HttpHandler for CaptureHandler {
             return response;
         };
 
-        let (mut parts, body) = response.into_parts();
-        let mut collected = match body.collect().await {
-            Ok(collected) => collected.to_bytes().to_vec(),
-            Err(error) => {
-                warn!(%error, "failed to read proxied response body");
-                return error_response(StatusCode::BAD_GATEWAY);
-            }
-        };
-
-        if let Some(modifications) = pending.modified_response.as_ref() {
-            apply_response_modifications(&mut parts, &mut collected, modifications);
-        }
-
-        if self
-            .state
-            .plugins
-            .has_hook(HookKind::PostReceive, Some(HookScope::Proxy))
-        {
-            let headers_now = headers_to_map(&parts.headers);
-            let input = plugin_bridge::response_hook(
-                parts.status.as_u16(),
-                &headers_now,
-                &collected,
-                header_value(&headers_now, "content-type"),
-            );
-            let result = self
-                .state
-                .plugins
-                .run_response_chain(
-                    HookKind::PostReceive,
-                    WireHook::PostReceive,
-                    Some(HookScope::Proxy),
-                    pending.request_view.clone(),
-                    input,
-                    true,
-                )
-                .await;
-            if result.changed {
-                plugin_bridge::apply_response_hook(&mut parts, &mut collected, &result.value);
-            }
-        }
-
-        let headers = headers_to_map(&parts.headers);
-        let size = collected.len() as i64;
-        let status_code = i64::from(parts.status.as_u16());
-        let status = parts
-            .status
-            .canonical_reason()
-            .map(|reason| format!("{} {}", parts.status.as_u16(), reason))
-            .unwrap_or_else(|| parts.status.as_u16().to_string());
-        let content_type = non_empty(header_value(&headers, "content-type"));
-        let duration = pending.start.elapsed().as_millis() as i64;
-        let timestamp = now();
-        let request_id = pending.request_id;
-        let promote_logger = traffic_bridge::should_promote(
-            pending.traffic_pending.as_ref(),
-            status_code,
-            content_type.as_deref(),
-            &headers,
-            &collected,
-        );
-
-        let data = ResponseInsert {
-            request_id,
-            status_code,
-            status: status.clone(),
-            headers: headers.clone(),
-            body: collected.clone(),
-            content_type: content_type.clone(),
-            size,
-            duration,
-            timestamp: timestamp.clone(),
-            promote_logger,
-        };
-
-        let db = self.state.db.clone();
-        let emit = Arc::clone(&self.state.emit);
-        let promoted_dto = pending.request_dto;
-        let response_view = plugin_bridge::response_hook(
-            parts.status.as_u16(),
-            &headers,
-            &collected,
-            content_type.clone().unwrap_or_default(),
-        );
-        plugin_bridge::spawn_annotate_response(
-            &self.state.plugins,
-            &self.state.db,
-            &self.state.emit,
-            request_id,
-            pending.request_view.clone(),
-            response_view,
-        );
-        tokio::spawn(async move {
-            match db.insert_response(data).await {
-                Ok(response_id) => {
-                    if promote_logger {
-                        let promoted =
-                            traffic_bridge::promoted_dto(&promoted_dto, status_code, size);
-                        if let Ok(payload) = serde_json::to_value(&promoted) {
-                            emit(events::TRAFFIC_ENTRY_PROMOTED, payload);
-                        }
-                    }
-                    let dto = ResponseDto {
-                        id: response_id,
-                        request_id,
-                        status_code,
-                        status,
-                        headers,
-                        body: String::new(),
-                        content_type: content_type.unwrap_or_default(),
-                        size,
-                        duration,
-                        timestamp: timestamp.clone(),
-                        created_at: timestamp.clone(),
-                        updated_at: timestamp,
-                    };
-                    if let Ok(payload) = serde_json::to_value(&dto) {
-                        emit(events::RESPONSE_CAPTURED, payload);
-                    }
-                }
-                Err(error) => warn!(%error, "failed to persist proxied response"),
-            }
-        });
-
-        parts.headers.remove(header::TRANSFER_ENCODING);
-        Response::from_parts(parts, Body::from(collected))
+        let bridge = &self.state.network_bridge;
+        let response = bridge.on_response(&pending.request_view, response).await;
+        response_flow::finish_response(Arc::clone(&self.state), pending, response).await
     }
 }

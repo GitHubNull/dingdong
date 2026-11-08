@@ -9,7 +9,8 @@
     "saveFailed": "设置保存失败：{message}",
     "groups": {
       "basic": "基础设置",
-      "advanced": "高级设置"
+      "advanced": "高级设置",
+      "network": "网络"
     },
     "items": {
       "proxy": "代理设置",
@@ -18,7 +19,11 @@
       "performance": "性能优化",
       "security": "安全设置",
       "logging": "日志设置",
-      "advanced": "高级选项"
+      "advanced": "高级选项",
+      "networkConnections": "连接",
+      "networkHttp": "HTTP",
+      "networkTls": "TLS",
+      "networkDns": "DNS"
     },
     "ui": {
       "title": "界面设置",
