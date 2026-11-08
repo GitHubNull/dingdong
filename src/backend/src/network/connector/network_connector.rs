@@ -1,8 +1,9 @@
-//! 自定义上游 TCP 连接器：DNS 覆盖/IP 版本偏好/连接与空闲超时（M2），
-//! 链式上游代理与 SOCKS5 在 M3 接入同一拨号入口。
+//! 自定义上游 TCP 连接器：SOCKS5/链式上游代理/DNS 覆盖/IP 版本偏好/超时。
 //!
 //! TLS 由外层 hyper-rustls 完成：SNI 取自原始 URI 主机名，
-//! 因此 DNS 覆盖只改变拨号地址，不影响证书校验与 Host 头。
+//! 因此 DNS 覆盖与隧道化只改变拨号方式，不影响证书校验与 Host 头。
+//! HTTPS 目标走上游代理时建立 CONNECT 隧道；HTTP 目标直连代理并以
+//! absolute-form 发送请求行（Connected::proxy(true)）。
 
 use std::future::Future;
 use std::pin::Pin;
@@ -18,7 +19,9 @@ use tower_service::Service;
 use crate::network::runtime::NetworkRuntime;
 
 use super::resolver;
-use super::timeout_stream::IdleTimeoutStream;
+use super::socks::{self, SocksRequest};
+use super::streams::{BoxedStream, DialedStream, IdleTimeoutStream, PrefixedStream};
+use super::tunnel::{self, TunnelRequest};
 
 #[derive(Clone)]
 pub struct NetworkConnector {
@@ -32,7 +35,7 @@ impl NetworkConnector {
 }
 
 impl Service<Uri> for NetworkConnector {
-    type Response = TokioIo<IdleTimeoutStream>;
+    type Response = TokioIo<DialedStream>;
     type Error = String;
     type Future = Pin<Box<dyn Future<Output = Result<Self::Response, String>> + Send>>;
 
@@ -46,8 +49,8 @@ impl Service<Uri> for NetworkConnector {
     }
 }
 
-/// 打通到目标（或链式代理）的 TCP 连接。
-pub async fn dial(runtime: &NetworkRuntime, uri: &Uri) -> Result<IdleTimeoutStream, String> {
+/// 打通到目标（经 SOCKS / 上游代理隧道 / 直连）。
+pub async fn dial(runtime: &NetworkRuntime, uri: &Uri) -> Result<DialedStream, String> {
     let host = uri
         .host()
         .ok_or_else(|| "上游请求缺少主机名".to_string())?
@@ -57,14 +60,62 @@ pub async fn dial(runtime: &NetworkRuntime, uri: &Uri) -> Result<IdleTimeoutStre
         Some("https") => 443,
         _ => 80,
     });
-    dial_direct(runtime, &host, port).await
+    let tls = uri.scheme_str() == Some("https");
+    let (stream, proxied) = route(runtime, &host, port, tls).await?;
+    Ok(IdleTimeoutStream::new(stream, runtime.response_idle_timeout).with_proxied(proxied))
 }
 
-async fn dial_direct(
+async fn route(
     runtime: &NetworkRuntime,
     host: &str,
     port: u16,
-) -> Result<IdleTimeoutStream, String> {
+    tls: bool,
+) -> Result<(BoxedStream, bool), String> {
+    let Some(rule) = runtime.upstream_for(host, port) else {
+        return Ok((dial_node(runtime, host, port).await?, false));
+    };
+    let proxy_host = rule.proxy_host.trim();
+    if proxy_host.is_empty() {
+        return Ok((dial_node(runtime, host, port).await?, false));
+    }
+    if tls {
+        let base = dial_node(runtime, proxy_host, rule.proxy_port).await?;
+        let request = TunnelRequest {
+            target_host: host,
+            target_port: port,
+            auth_type: rule.auth_type,
+            username: &rule.username,
+            password: &rule.password,
+        };
+        let (stream, remainder) = tunnel::negotiate(base, &request).await?;
+        Ok((
+            BoxedStream::new(PrefixedStream::new(remainder, stream)),
+            false,
+        ))
+    } else {
+        // HTTP 目标：连接代理本身，hyper 依据 Connected::proxy(true) 发送 absolute-form。
+        Ok((dial_node(runtime, proxy_host, rule.proxy_port).await?, true))
+    }
+}
+
+/// 到节点（目标或代理主机）的底层连接：SOCKS5（未命中绕过列表）优先，否则直连。
+async fn dial_node(runtime: &NetworkRuntime, host: &str, port: u16) -> Result<BoxedStream, String> {
+    if let Some(socks) = runtime.socks.as_ref() {
+        if !socks.bypasses(host, port) {
+            let request = SocksRequest {
+                socks,
+                target_host: host,
+                target_port: port,
+            };
+            let stream = socks::connect(runtime, &request).await?;
+            return Ok(BoxedStream::new(stream));
+        }
+    }
+    let stream = dial_tcp(runtime, host, port).await?;
+    Ok(BoxedStream::new(stream))
+}
+
+async fn dial_tcp(runtime: &NetworkRuntime, host: &str, port: u16) -> Result<TcpStream, String> {
     let addrs = resolver::resolve(runtime, host, port).await?;
     let mut last_error = None;
     for addr in addrs {
@@ -82,10 +133,7 @@ async fn dial_direct(
         match result {
             Ok(stream) => {
                 let _ = stream.set_nodelay(true);
-                return Ok(IdleTimeoutStream::new(
-                    stream,
-                    runtime.response_idle_timeout,
-                ));
+                return Ok(stream);
             }
             Err(error) => last_error = Some(format!("连接 {addr} 失败: {error}")),
         }
@@ -97,7 +145,6 @@ async fn dial_direct(
 mod tests {
     use super::*;
     use std::net::SocketAddr;
-    use std::sync::Arc;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
     fn runtime_with(settings: crate::network::settings::NetworkSettings) -> Arc<NetworkRuntime> {
@@ -155,5 +202,76 @@ mod tests {
         let runtime = Arc::new(NetworkRuntime::build(&Default::default()).unwrap());
         let uri: Uri = "/relative".parse().unwrap();
         assert!(dial(&runtime, &uri).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn https_target_uses_connect_tunnel_to_upstream_proxy() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let proxy_port = listener.local_addr().unwrap().port();
+        let saw_connect = tokio::spawn(async move {
+            let (mut client, _) = listener.accept().await.unwrap();
+            let mut request = Vec::new();
+            let mut chunk = [0u8; 512];
+            loop {
+                let read = client.read(&mut chunk).await.unwrap();
+                request.extend_from_slice(&chunk[..read]);
+                if request.windows(4).any(|window| window == b"\r\n\r\n") {
+                    break;
+                }
+            }
+            client
+                .write_all(b"HTTP/1.1 200 Connection Established\r\n\r\n")
+                .await
+                .unwrap();
+            String::from_utf8_lossy(&request).to_string()
+        });
+
+        let mut settings = crate::network::settings::NetworkSettings::default();
+        settings.connections.upstream_proxies = vec![crate::network::settings::UpstreamProxyRule {
+            enabled: true,
+            destination_host: "*.secure.test".into(),
+            proxy_host: "127.0.0.1".into(),
+            proxy_port,
+            auth_type: crate::network::settings::ProxyAuthType::None,
+            ..Default::default()
+        }];
+        let runtime = runtime_with(settings);
+        let uri: Uri = "https://api.secure.test:443/".parse().unwrap();
+        let _stream = dial(&runtime, &uri).await.unwrap();
+        let request = saw_connect.await.unwrap();
+        assert!(request.starts_with("CONNECT api.secure.test:443 HTTP/1.1"));
+    }
+
+    #[tokio::test]
+    async fn http_target_connects_proxy_directly_with_proxy_flag() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let proxy_port = listener.local_addr().unwrap().port();
+        let server = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut buffer = [0u8; 128];
+            let read = socket.read(&mut buffer).await.unwrap();
+            socket.write_all(&buffer[..read]).await.unwrap();
+        });
+
+        let mut settings = crate::network::settings::NetworkSettings::default();
+        settings.connections.upstream_proxies = vec![crate::network::settings::UpstreamProxyRule {
+            enabled: true,
+            destination_host: "*".into(),
+            proxy_host: "127.0.0.1".into(),
+            proxy_port,
+            auth_type: crate::network::settings::ProxyAuthType::None,
+            ..Default::default()
+        }];
+        let runtime = runtime_with(settings);
+        let uri: Uri = "http://plain.test/".parse().unwrap();
+        let mut stream = dial(&runtime, &uri).await.unwrap();
+        stream
+            .write_all(b"GET http://plain.test/ HTTP/1.1\r\n\r\n")
+            .await
+            .unwrap();
+        let mut buffer = [0u8; 16];
+        let read = stream.read(&mut buffer).await.unwrap();
+        assert!(read > 0);
+        server.await.unwrap();
     }
 }

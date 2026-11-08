@@ -1,7 +1,9 @@
-//! 上游拨号与超时组件。
+//! 上游拨号、超时与隧道组件。
 
 pub mod resolver;
-pub mod timeout_stream;
+pub mod socks;
+pub mod streams;
+pub mod tunnel;
 
 mod network_connector;
 
