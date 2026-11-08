@@ -1,4 +1,5 @@
 import { computed, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import {
   ORIGINAL_REQUEST_COLUMNS,
   REQUIRED_ORIGINAL_COLUMNS,
@@ -17,6 +18,7 @@ const STORAGE_KEYS = {
  * 持久化键与行为与原组件保持一致。
  */
 export function useOriginalRequestColumns() {
+  const { t } = useI18n()
   const showColumnConfig = ref(false)
   const currentWidthMode = ref<OriginalWidthMode>('standard')
   const localColumnWidths = ref<Record<string, number>>({})
@@ -48,7 +50,8 @@ export function useOriginalRequestColumns() {
       })
       .map(col => ({
         ...col!,
-        width: localColumnWidths.value[col!.key] || col!.width
+        width: localColumnWidths.value[col!.key] || col!.width,
+        label: t(`repeater.origCols.${col!.key}`)
       }))
   })
 

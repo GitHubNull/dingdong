@@ -1,16 +1,22 @@
+import { useI18n } from 'vue-i18n'
+
 import { apiService } from '@/services/api'
 import { pluginsStore } from '@/stores/plugins'
 import { toast } from '@/composables/useToast'
 
 export function usePluginManager() {
+  const { t } = useI18n()
   async function addPlugin(): Promise<void> {
     try {
       const path = await apiService.openFileDialog([
-        { name: '叮咚插件', extensions: ['go', 'json'] }
+        {
+          name: t('plugins.manager.fileFilter'),
+          extensions: ['go', 'json']
+        }
       ])
       if (!path) return
       const added = await pluginsStore.add(path)
-      toast.success(`插件 ${added.name} 已添加`)
+      toast.success(t('plugins.manager.added', { name: added.name }))
     } catch (error) {
       toast.error(error instanceof Error ? error.message : String(error))
     }
@@ -19,7 +25,7 @@ export function usePluginManager() {
   async function removePlugin(id: string): Promise<void> {
     try {
       await pluginsStore.remove(id)
-      toast.success('插件已移除')
+      toast.success(t('plugins.manager.removed'))
     } catch (error) {
       toast.error(error instanceof Error ? error.message : String(error))
     }
@@ -45,7 +51,7 @@ export function usePluginManager() {
   async function reloadPlugin(id: string): Promise<void> {
     try {
       await pluginsStore.reload(id)
-      toast.success('插件已重载')
+      toast.success(t('plugins.manager.reloaded'))
     } catch (error) {
       toast.error(error instanceof Error ? error.message : String(error))
     }

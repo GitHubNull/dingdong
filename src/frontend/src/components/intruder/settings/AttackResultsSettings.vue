@@ -1,7 +1,7 @@
 <template>
   <section class="intr-setting-section">
-    <h4 class="intr-section-heading">Attack results（攻击结果）</h4>
-    <p class="intr-section-desc">控制结果表中收集的信息（关闭可显著降低内存占用）。</p>
+    <h4 class="intr-section-heading">{{ t('intruder.setAttackResults.title') }}</h4>
+    <p class="intr-section-desc">{{ t('intruder.setAttackResults.desc') }}</p>
     <label class="intr-field-label">
       <input
         type="checkbox"
@@ -9,7 +9,7 @@
         :disabled="running"
         @change="toggle('storeRequests', $event)"
       />
-      Store requests（结果行携带原始请求报文）
+      {{ t('intruder.setAttackResults.storeRequests') }}
     </label>
     <label class="intr-field-label">
       <input
@@ -18,7 +18,7 @@
         :disabled="running"
         @change="toggle('storeResponses', $event)"
       />
-      Store responses（结果行携带响应正文）
+      {{ t('intruder.setAttackResults.storeResponses') }}
     </label>
     <label class="intr-field-label">
       <input
@@ -27,12 +27,15 @@
         :disabled="running"
         @change="toggle('baseline', $event)"
       />
-      Make unmodified baseline request（先发送未修改的原始请求作对照）
+      {{ t('intruder.setAttackResults.baseline') }}
     </label>
   </section>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import { useIntruderSettings } from '@/components/modules/composables/useIntruderSettings'
 
 defineProps<{ running: boolean }>()

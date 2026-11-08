@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n'
 import type { DelayMode, ResourcePool } from '@/services/api'
 
 import {
@@ -21,10 +22,10 @@ export interface PoolStorageState {
   presets: PoolPreset[]
 }
 
-export function defaultPoolPreset(name = '默认池'): PoolPreset {
+export function defaultPoolPreset(name?: string): PoolPreset {
   return {
     id: '',
-    name,
+    name: name ?? i18n.global.t('intruder.poolStorage.defaultName'),
     concurrency: 4,
     delayMs: 0,
     delayMode: 'fixed',
@@ -59,7 +60,7 @@ export function sanitizePoolPreset(raw: unknown): PoolPreset | null {
     rawMode === 'random' || rawMode === 'increment' ? rawMode : 'fixed'
   return {
     id,
-    name: (rawName || '池').slice(0, MAX_POOL_NAME_LENGTH),
+    name: (rawName || i18n.global.t('intruder.poolStorage.fallbackName')).slice(0, MAX_POOL_NAME_LENGTH),
     concurrency: clampInt(record.concurrency, 1, MAX_POOL_CONCURRENCY, 4),
     delayMs: clampInt(record.delayMs, 0, MAX_POOL_DELAY_MS, 0),
     delayMode,

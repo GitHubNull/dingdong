@@ -13,6 +13,7 @@ import type {
 import type { SiteMapHost, SiteMapRequest } from './sitemapTypes'
 import { MobileIpcApiBase } from './mobileIpcBase'
 import { logger } from '../../utils/logger'
+import { i18n } from '@/i18n'
 
 export class IPCApiService extends MobileIpcApiBase {
   private adapter = createCommunicationAdapter()
@@ -47,7 +48,7 @@ export class IPCApiService extends MobileIpcApiBase {
     } catch (error) {
       const message = messageOf(error)
       logger.error(`IPC operation failed: ${operation}`, { error: message })
-      throw new Error(`IPC操作失败[${operation}]: ${message}`)
+      throw new Error(i18n.global.t('common.api.ipcFail', { op: operation, msg: message }))
     }
   }
 
@@ -80,14 +81,14 @@ export class IPCApiService extends MobileIpcApiBase {
     options: { defaultPath: string; filters?: FileFilter[] }
   ): Promise<string> {
     return this.call('system.saveBinaryFile', () => {
-      if (!this.adapter.saveBinaryFile) throw new Error('适配器不支持保存二进制文件')
+      if (!this.adapter.saveBinaryFile) throw new Error(i18n.global.t('common.api.noSaveBinary'))
       return this.adapter.saveBinaryFile(data, options)
     })
   }
 
   async copyImageToClipboard(png: Uint8Array): Promise<void> {
     return this.call('system.copyImageToClipboard', () => {
-      if (!this.adapter.copyImageToClipboard) throw new Error('适配器不支持写入图片剪贴板')
+      if (!this.adapter.copyImageToClipboard) throw new Error(i18n.global.t('common.api.noCopyImage'))
       return this.adapter.copyImageToClipboard(png)
     })
   }
@@ -102,7 +103,7 @@ export class IPCApiService extends MobileIpcApiBase {
 
   async openUrl(url: string): Promise<void> {
     return this.call('system.openUrl', () => {
-      if (!this.adapter.openUrl) throw new Error('适配器不支持打开外部链接')
+      if (!this.adapter.openUrl) throw new Error(i18n.global.t('common.api.noOpenUrl'))
       return this.adapter.openUrl(url)
     })
   }
@@ -110,7 +111,7 @@ export class IPCApiService extends MobileIpcApiBase {
   async getRequests(limit: number = 100, offset: number = 0): Promise<RequestItem[]> {
     return this.call('requests.list', async () => {
       const result = await this.adapter.getRequests({ limit, offset })
-      if (!Array.isArray(result)) throw new Error('请求列表不是数组')
+      if (!Array.isArray(result)) throw new Error(i18n.global.t('common.api.listNotArray'))
       return result
     })
   }
@@ -190,7 +191,7 @@ export class IPCApiService extends MobileIpcApiBase {
 
   async openFileDialog(filters?: FileFilter[]): Promise<string> {
     return this.call('system.openFileDialog', async () => {
-      if (!this.adapter.openFile) throw new Error('适配器不支持选择文件')
+      if (!this.adapter.openFile) throw new Error(i18n.global.t('common.api.noOpenFile'))
       const paths = await this.adapter.openFile({ filters })
       return paths[0] || ''
     })
@@ -198,7 +199,7 @@ export class IPCApiService extends MobileIpcApiBase {
 
   async updateRequestMetadata(requestId: string, metadata: { note?: string; color?: string }): Promise<any> {
     return this.call('requests.updateMetadata', () => {
-      if (!this.adapter.updateRequestMetadata) throw new Error('适配器不支持更新请求元数据')
+      if (!this.adapter.updateRequestMetadata) throw new Error(i18n.global.t('common.api.noUpdateMetadata'))
       return this.adapter.updateRequestMetadata(requestId, metadata)
     })
   }
@@ -267,9 +268,9 @@ export class IPCApiService extends MobileIpcApiBase {
 
   async listSiteMap(): Promise<SiteMapHost[]> {
     return this.call('sitemap.list', async () => {
-      if (!this.adapter.listSiteMap) throw new Error('适配器不支持站点地图')
+      if (!this.adapter.listSiteMap) throw new Error(i18n.global.t('common.api.noSiteMap'))
       const result = await this.adapter.listSiteMap()
-      if (!Array.isArray(result)) throw new Error('站点地图数据不是数组')
+      if (!Array.isArray(result)) throw new Error(i18n.global.t('common.api.siteMapNotArray'))
       return result
     })
   }
@@ -280,9 +281,9 @@ export class IPCApiService extends MobileIpcApiBase {
     limit: number = 500
   ): Promise<SiteMapRequest[]> {
     return this.call('sitemap.requests', async () => {
-      if (!this.adapter.listSiteMapRequests) throw new Error('适配器不支持站点地图请求查询')
+      if (!this.adapter.listSiteMapRequests) throw new Error(i18n.global.t('common.api.noSiteMapRequests'))
       const result = await this.adapter.listSiteMapRequests(host, pathPrefix, limit)
-      if (!Array.isArray(result)) throw new Error('站点地图请求数据不是数组')
+      if (!Array.isArray(result)) throw new Error(i18n.global.t('common.api.siteMapReqNotArray'))
       return result
     })
   }

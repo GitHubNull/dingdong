@@ -1,0 +1,95 @@
+{
+  "layout": {
+    "nav": {
+      "proxy": "代理",
+      "traffic": "流量日志",
+      "repeater": "重放",
+      "intruder": "入侵器",
+      "decoder": "编解码",
+      "target": "目标",
+      "log": "日志",
+      "plugins": "插件",
+      "settings": "设置",
+      "help": "帮助",
+      "about": "关于",
+      "fullscreen": "全屏"
+    },
+    "status": {
+      "collapse": "收起状态栏",
+      "expand": "展开状态栏",
+      "collapseWest": "收起左侧栏",
+      "expandWest": "展开左侧栏",
+      "collapseEast": "收起右侧栏",
+      "expandEast": "展开右侧栏",
+      "stats": {
+        "httpAria": "HTTP 统计",
+        "total": "请求总数：{count}",
+        "success": "成功响应：{count}",
+        "failed": "失败响应：{count}",
+        "avgTime": "平均耗时：{ms} ms",
+        "rate": "请求速率：{rate} 次/分",
+        "updated": "更新于 {time}"
+      },
+      "listener": {
+        "title": "监听配置",
+        "hint1": "填写监听地址与端口，可同时配置多个。地址必须是 IP 字面量；通配地址",
+        "hint2": "（0.0.0.0 / ::）独占端口。",
+        "hint3": "保存将立即重启全部监听，进行中的请求可能中断；新配置失败会自动恢复旧配置。",
+        "addrAria": "第 {n} 行监听地址",
+        "portAria": "第 {n} 行监听端口",
+        "delTitle": "删除该监听",
+        "delMin": "至少保留一个监听地址",
+        "delAria": "删除该监听",
+        "add": "添加监听",
+        "cancel": "取消",
+        "saving": "保存中…",
+        "save": "保存并应用",
+        "savedRestarted": "监听配置已保存，监听已重启",
+        "saved": "监听配置已保存"
+      },
+      "port": {
+        "notConfigured": "监听端口未配置",
+        "running": "运行中",
+        "stopped": "已停止",
+        "extra": "，另有 {count} 个监听地址",
+        "summary": "监听端口 {port}，{status}{extra}"
+      },
+      "listenerControl": {
+        "running": "监听运行中",
+        "stopped": "监听已停止",
+        "captured": "已抓包：{count}",
+        "hint": "单击启停 · 长按或右键配置",
+        "busy": "处理中",
+        "stop": "停止监听",
+        "start": "开启监听",
+        "stopTitle": "停止监听（长按或右键打开监听配置）",
+        "startTitle": "开启监听（长按或右键打开监听配置）",
+        "summary": "{state}，{count} 个地址"
+      },
+      "wsStats": {
+        "c2sTitle": "发送帧",
+        "s2cTitle": "接收帧",
+        "openTitle": "活跃会话 {count} 个",
+        "open": "{count} 会话",
+        "tipTotal": "WebSocket 帧总数: {count}",
+        "tipC2s": "发送(c2s): {count}",
+        "tipS2c": "接收(s2c): {count}",
+        "tipSessions": "会话: {open} 活跃 / {total} 总计"
+      }
+    },
+    "listenerErr": {
+      "needOne": "至少需要一个监听地址",
+      "tooMany": "最多支持 {max} 个监听地址",
+      "invalidHost": "第 {n} 行地址无效，请填写 IP 字面量",
+      "invalidPort": "第 {n} 行端口无效",
+      "portRange": "第 {n} 行端口需在 1-65535 之间",
+      "duplicate": "监听地址重复：{addr}",
+      "wildcardConflict": "端口 {port} 使用通配地址监听时不能再添加其他地址"
+    },
+    "panel": {
+      "dragTitle": "拖拽移动面板",
+      "pin": "图钉固定",
+      "unpin": "取消固定"
+    }
+  }
+}

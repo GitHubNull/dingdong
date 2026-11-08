@@ -15,15 +15,15 @@
       <div class="editor-actions">
         <button class="action-btn" @click="resetToOriginal" :disabled="!hasModifications">
           <RiRefreshLine size="16" class="mr-1" />
-          重置
+          {{ t('proxy.intercept.editor.reset') }}
         </button>
         <button class="action-btn" @click="toggleDiffMode">
           <RiSearchEyeLine size="16" class="mr-1" />
-          {{ showDiff ? '编辑' : '对比' }}
+          {{ showDiff ? t('proxy.intercept.editor.modeEdit') : t('proxy.intercept.editor.modeDiff') }}
         </button>
         <button class="action-btn" @click="toggleSearch" :class="{ active: showSearch }">
           <RiSearchLine size="16" class="mr-1" />
-          搜索
+          {{ t('proxy.intercept.editor.search') }}
         </button>
       </div>
     </div>
@@ -101,7 +101,7 @@
       <!-- Diff View -->
       <div v-if="showDiff" class="diff-view">
         <div class="diff-section">
-          <h4>原始 vs 修改</h4>
+          <h4>{{ t('proxy.intercept.editor.diffTitle') }}</h4>
           <div class="diff-container">
             <!-- This would show a diff comparison -->
             <pre class="diff-content">{{ generateDiffText() }}</pre>
@@ -114,26 +114,29 @@
     <div class="action-buttons">
       <button @click="saveModifications" class="save-btn" :disabled="!hasModifications">
         <RiSaveLine size="16" class="mr-1" />
-        保存修改
+        {{ t('proxy.intercept.editor.saveMod') }}
       </button>
       <button @click="forwardOriginal" class="forward-btn">
         <RiSendPlaneLine size="16" class="mr-1" />
-        转发原始
+        {{ t('proxy.intercept.editor.fwdOriginal') }}
       </button>
       <button @click="forwardModified" class="forward-modified-btn" :disabled="!hasModifications">
         <RiSendPlaneLine size="16" class="mr-1" />
-        转发修改
+        {{ t('proxy.intercept.editor.fwdModified') }}
       </button>
       <button @click="dropRequest" class="drop-btn">
         <RiCloseLine size="16" class="mr-1" />
-        丢弃
+        {{ t('proxy.intercept.editor.drop') }}
       </button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { ref } from 'vue'
+
+const { t } = useI18n()
 import MessageSearchBox from './MessageSearchBox.vue'
 import type { SearchOptions } from './MessageSearchBox.vue'
 import InterceptRequestTab from './InterceptRequestTab.vue'

@@ -1,5 +1,6 @@
 import type { TrafficConfig, TrafficPage } from './trafficTypes'
 import { WsIpcApiBase } from './wsIpcBase'
+import { i18n } from '@/i18n'
 
 export abstract class TrafficIpcApiBase extends WsIpcApiBase {
   getTrafficConfig(): Promise<TrafficConfig> {
@@ -37,7 +38,7 @@ export abstract class TrafficIpcApiBase extends WsIpcApiBase {
   private trafficCall<T>(method: string, ...args: unknown[]): Promise<T> {
     const adapter = this.adapterOf() as any
     const fn = adapter[method]
-    if (typeof fn !== 'function') throw new Error(`适配器不支持流量日志操作 ${method}`)
+    if (typeof fn !== 'function') throw new Error(i18n.global.t('common.api.noTrafficOp', { method }))
     return fn.apply(adapter, args) as Promise<T>
   }
 }

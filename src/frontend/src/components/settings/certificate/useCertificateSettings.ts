@@ -2,8 +2,10 @@ import { computed, onMounted, ref } from 'vue'
 import { apiService } from '@/services/api/ipcApiService'
 import { toast } from '@/composables/useToast'
 import type { CertInfo, InstallResult } from './certificateTypes'
+import { useI18n } from 'vue-i18n'
 
 export function useCertificateSettings() {
+  const { t } = useI18n()
   const certInfo = ref<CertInfo | null>(null)
   const loading = ref(true)
   const loadError = ref('')
@@ -19,7 +21,7 @@ export function useCertificateSettings() {
       certInfo.value = await apiService.getCACertificateInfo()
     } catch (error) {
       loadError.value = error instanceof Error ? error.message : String(error)
-      toast.error(`加载证书信息失败: ${loadError.value}`)
+      toast.error(t('settings.certToast.loadFailed', { msg: loadError.value }))
     } finally {
       loading.value = false
     }
@@ -29,7 +31,7 @@ export function useCertificateSettings() {
     try {
       await apiService.openUrl('http://dingdong/')
     } catch (error) {
-      toast.error(`打开证书下载页失败: ${error instanceof Error ? error.message : String(error)}`)
+      toast.error(t('settings.certToast.openDownloadFailed', { msg: error instanceof Error ? error.message : String(error) }))
     }
   }
 
@@ -52,8 +54,8 @@ export function useCertificateSettings() {
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
-      installResult.value = { success: false, message: '安装失败', details: message }
-      toast.error(`安装失败: ${message}`)
+      installResult.value = { success: false, message: t('settings.certToast.installFailed'), details: message }
+      toast.error(t('settings.certToast.installFailedMsg', { msg: message }))
     } finally {
       installing.value = false
     }
@@ -63,9 +65,9 @@ export function useCertificateSettings() {
     if (!text) return
     try {
       await navigator.clipboard.writeText(text)
-      toast.success(`${label}已复制`)
+      toast.success(t('settings.certToast.copied', { label }))
     } catch (error) {
-      toast.error(`复制失败: ${error instanceof Error ? error.message : String(error)}`)
+      toast.error(t('settings.certToast.copyFailed', { msg: error instanceof Error ? error.message : String(error) }))
     }
   }
 

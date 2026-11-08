@@ -33,8 +33,8 @@
       <button
         v-if="clearable && modelValue"
         class="g-input__clear"
-        title="清除"
-        aria-label="清除输入"
+        :title="t('ui.input.clear')"
+        :aria-label="t('ui.input.clear')"
         type="button"
         @click="clearValue"
       >
@@ -49,6 +49,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { ref, computed } from 'vue'
 import { RiCloseLine } from '@remixicon/vue'
 import { resolveFasIcon } from '../../../utils/fasIconMap'
@@ -68,6 +69,8 @@ interface Props {
   min?: number
   max?: number
 }
+
+const { t } = useI18n()
 
 withDefaults(defineProps<Props>(), {
   type: 'text',

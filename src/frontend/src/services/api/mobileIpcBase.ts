@@ -1,5 +1,6 @@
 import type { AdbInstallResult, ProxyQrPayload } from './mobileTypes'
 import { IntruderIpcApiBase } from './intruderIpcBase'
+import { i18n } from '@/i18n'
 
 export abstract class MobileIpcApiBase extends IntruderIpcApiBase {
   getLanAddresses(): Promise<string[]> {
@@ -23,7 +24,7 @@ export abstract class MobileIpcApiBase extends IntruderIpcApiBase {
   private mobileCall<T>(method: string, ...args: unknown[]): Promise<T> {
     const adapter = this.adapterOf() as unknown as Record<string, unknown>
     const fn = adapter[method]
-    if (typeof fn !== 'function') throw new Error(`适配器不支持移动端操作 ${method}`)
+    if (typeof fn !== 'function') throw new Error(i18n.global.t('common.api.noMobileOp', { method }))
     return (fn as (...callArgs: unknown[]) => Promise<T>).apply(adapter, args)
   }
 }

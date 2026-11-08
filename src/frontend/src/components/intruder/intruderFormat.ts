@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n'
 import type { IntruderRun, IntruderRunStatus } from '@/stores/intruderRunModel'
 
 export interface IntruderTargetFilterState {
@@ -22,15 +23,15 @@ export function attackTypeLabel(type: string): string {
   return ATTACK_TYPE_LABELS[type] ?? type
 }
 
-export const RUN_STATUS_LABELS: Record<IntruderRunStatus, string> = {
-  running: '运行中',
-  completed: '已完成',
-  stopped: '已停止',
-  error: '出错'
+const RUN_STATUS_KEYS: Record<IntruderRunStatus, string> = {
+  running: 'intruder.format.runRunning',
+  completed: 'intruder.format.runCompleted',
+  stopped: 'intruder.format.runStopped',
+  error: 'intruder.format.runError'
 }
 
 export function runStatusLabel(status: IntruderRunStatus): string {
-  return RUN_STATUS_LABELS[status] ?? status
+  return i18n.global.t(RUN_STATUS_KEYS[status] ?? status)
 }
 
 export function runStatusClass(status: IntruderRunStatus): string {
@@ -74,5 +75,5 @@ export function runDurationLabel(run: IntruderRun): string {
 }
 
 export function payloadSummaryLabel(run: IntruderRun): string {
-  return run.payloadSummaries.length ? run.payloadSummaries.join(' · ') : '无 payload'
+  return run.payloadSummaries.length ? run.payloadSummaries.join(' · ') : i18n.global.t('intruder.format.noPayload')
 }

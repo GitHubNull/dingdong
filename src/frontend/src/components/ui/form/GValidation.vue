@@ -38,12 +38,13 @@
     <!-- 成功信息 -->
     <div v-if="showSuccess && isValid" class="g-validation__success">
       <RiCheckboxCircleLine size="14" />
-      <span>{{ successMessage || '验证通过' }}</span>
+      <span>{{ successMessage || t('ui.validation.success') }}</span>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch, nextTick } from 'vue'
 import { RiCheckboxCircleLine, RiCloseCircleLine } from '@remixicon/vue'
 
@@ -72,6 +73,8 @@ export interface ValidationProps {
   layout?: 'vertical' | 'horizontal'
   labelWidth?: string
 }
+
+const { t } = useI18n()
 
 const props = withDefaults(defineProps<ValidationProps>(), {
   required: false,
@@ -145,7 +148,7 @@ const validate = async (): Promise<boolean> => {
     for (const rule of props.rules) {
       // 必填验证
       if (rule.required && (value === undefined || value === null || value === '')) {
-        throw new Error(rule.message || '此字段为必填项')
+        throw new Error(rule.message || t('ui.validation.required'))
       }
       
       // 如果值为空且不是必填，跳过其他验证
@@ -155,34 +158,34 @@ const validate = async (): Promise<boolean> => {
       
       // 正则验证
       if (rule.pattern && !rule.pattern.test(String(value))) {
-        throw new Error(rule.message || '格式不正确')
+        throw new Error(rule.message || t('ui.validation.format'))
       }
       
       // 最小值验证
       if (rule.min !== undefined && Number(value) < rule.min) {
-        throw new Error(rule.message || `值不能小于 ${rule.min}`)
+        throw new Error(rule.message || t('ui.validation.min', { min: rule.min }))
       }
       
       // 最大值验证
       if (rule.max !== undefined && Number(value) > rule.max) {
-        throw new Error(rule.message || `值不能大于 ${rule.max}`)
+        throw new Error(rule.message || t('ui.validation.max', { max: rule.max }))
       }
       
       // 最小长度验证
       if (rule.minLength !== undefined && String(value).length < rule.minLength) {
-        throw new Error(rule.message || `长度不能少于 ${rule.minLength} 个字符`)
+        throw new Error(rule.message || t('ui.validation.minLength', { count: rule.minLength }))
       }
       
       // 最大长度验证
       if (rule.maxLength !== undefined && String(value).length > rule.maxLength) {
-        throw new Error(rule.message || `长度不能超过 ${rule.maxLength} 个字符`)
+        throw new Error(rule.message || t('ui.validation.maxLength', { count: rule.maxLength }))
       }
       
       // 自定义验证器
       if (rule.validator) {
         const result = await rule.validator(value)
         if (result !== true) {
-          throw new Error(typeof result === 'string' ? result : (rule.message || '验证失败'))
+          throw new Error(typeof result === 'string' ? result : (rule.message || t('ui.validation.failed')))
         }
       }
     }
@@ -194,7 +197,7 @@ const validate = async (): Promise<boolean> => {
     
   } catch (error) {
     hasError.value = true
-    currentErrorMessage.value = error instanceof Error ? error.message : '验证失败'
+    currentErrorMessage.value = error instanceof Error ? error.message : t('ui.validation.failed')
     emit('validation-change', false, currentErrorMessage.value)
     return false
   } finally {

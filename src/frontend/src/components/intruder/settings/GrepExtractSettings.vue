@@ -1,7 +1,7 @@
 <template>
   <section class="intr-setting-section">
     <div class="intr-rule-row">
-      <h4 class="intr-section-heading flex-1">Grep - Extract（正则提取）</h4>
+      <h4 class="intr-section-heading flex-1">{{ t('intruder.setGrepExtract.title') }}</h4>
       <button type="button" class="intr-mini-btn" :disabled="running" @click="addRule">
         <RiAddLine size="12" />Add
       </button>
@@ -14,18 +14,18 @@
         Clear
       </button>
     </div>
-    <p class="intr-section-desc">从响应提取信息到结果表动态列。</p>
+    <p class="intr-section-desc">{{ t('intruder.setGrepExtract.desc') }}</p>
     <div v-for="(rule, index) in grep.extract" :key="index" class="intr-rule-row">
       <input
         class="intr-field-input w-20"
-        placeholder="列名"
+        :placeholder="t('intruder.setGrepExtract.colNamePlaceholder')"
         :value="rule.name"
         :disabled="running"
         @input="updateRule(index, 'name', $event)"
       />
       <input
         class="intr-field-input flex-1"
-        placeholder="正则，如 token=([a-z0-9]+)"
+        :placeholder="t('intruder.setGrepExtract.regexPlaceholder')"
         :value="rule.regex"
         :disabled="running"
         @input="updateRule(index, 'regex', $event)"
@@ -34,7 +34,7 @@
         class="intr-field-input w-14"
         type="number"
         min="0"
-        title="捕获组下标（0 为整个匹配）"
+        :title="t('intruder.setGrepExtract.groupTitle')"
         :value="rule.group"
         :disabled="running"
         @input="updateRuleGroup(index, $event)"
@@ -67,6 +67,9 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import { RiAddLine, RiArrowDownLine, RiArrowUpLine, RiDeleteBinLine, RiFileCopyLine } from '@remixicon/vue'
 
 import type { GrepConfig } from '@/services/api'
@@ -83,7 +86,7 @@ function update(patch: Partial<GrepConfig>) {
 
 function addRule() {
   update({
-    extract: [...grep.value.extract, { name: `列${grep.value.extract.length + 1}`, regex: '', group: 1 }]
+    extract: [...grep.value.extract, { name: t('intruder.setGrepExtract.defaultColName', { n: grep.value.extract.length + 1 }), regex: '', group: 1 }]
   })
 }
 

@@ -2,6 +2,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { ipcApiService } from '@/services/api/ipcApiService'
 import type { InterceptedRequestRaw } from '@/services/api'
 import { decodeResponseBody } from '@/utils/encoding'
+import { useI18n } from 'vue-i18n'
 
 export interface EditableRequestData {
   method: string
@@ -22,6 +23,7 @@ export interface EditableResponseData {
  * 请求/响应表单对象保持 reactive，供子编辑器直接绑定。
  */
 export function useInterceptEditor(getRequestId: () => string) {
+  const { t } = useI18n()
   const originalData = ref<InterceptedRequestRaw | null>(null)
   const activeTab = ref<'request' | 'response'>('request')
   const showDiff = ref(false)
@@ -57,8 +59,8 @@ export function useInterceptEditor(getRequestId: () => string) {
   })
 
   const tabs = computed(() => [
-    { key: 'request' as const, label: '请求' },
-    { key: 'response' as const, label: '响应' }
+    { key: 'request' as const, label: t('proxy.intercept.editor.tabRequest') },
+    { key: 'response' as const, label: t('proxy.intercept.editor.tabResponse') }
   ])
 
   const loadOriginalData = async () => {
@@ -68,7 +70,7 @@ export function useInterceptEditor(getRequestId: () => string) {
       const interceptedRequest = queue.find(item => String(item.id) === String(getRequestId()))
 
       if (!interceptedRequest) {
-        throw new Error(`未找到被拦截的请求: ${getRequestId()}`)
+        throw new Error(t('proxy.intercept.editor.notFound', { id: getRequestId() }))
       }
 
       const decodedBody =
@@ -153,13 +155,13 @@ export function useInterceptEditor(getRequestId: () => string) {
   const generateDiffText = () => {
     if (!originalData.value) return ''
 
-    return `原始请求:
+    return `${t('proxy.intercept.editor.originalLabel')}
 ${originalData.value.method} ${originalData.value.url}
 ${Object.entries(originalData.value.headers).map(([k, v]) => `${k}: ${v}`).join('\n')}
 
 ${originalData.value.body}
 
-修改后请求:
+${t('proxy.intercept.editor.modifiedLabel')}
 ${modifiedData.method} ${modifiedData.url}
 ${Object.entries(modifiedData.headers).map(([k, v]) => `${k}: ${v}`).join('\n')}
 

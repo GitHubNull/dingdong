@@ -1,4 +1,5 @@
 import * as pako from 'pako'
+import { i18n } from '@/i18n'
 
 /**
  * Gzip解压缩工具函数
@@ -72,24 +73,19 @@ export function tryDecompressContent(content: string, contentType: string = '', 
     } catch (error) {
       console.error('❌ Gzip解压缩失败:', error)
       const errorMessage = error instanceof Error ? error.message : String(error)
-      return `[Gzip解压缩失败]
-
-错误信息: ${errorMessage}
-原始长度: ${content.length} 字节
-Content-Type: ${contentType}
-Content-Encoding: ${contentEncoding}
-
-原始数据头部分析:
-${Array.from(content.substring(0, 16)).map((c, i) => 
-  `字节${i}: 0x${c.charCodeAt(0).toString(16).padStart(2, '0')} (${c.charCodeAt(0)})`).join('\n')}
-
-这可能是由于：
-1. 数据传输过程中被损坏
-2. 不是标准的gzip格式
-3. 编码转换问题
-
-原始内容预览:
-${content.substring(0, 200)}${content.length > 200 ? '...' : ''}`
+return i18n.global.t('request.raw.gzipFailBlock', {
+        msg: errorMessage,
+        len: content.length,
+        type: contentType,
+        encoding: contentEncoding,
+        bytes: Array.from(content.substring(0, 16)).map((c, i) =>
+          i18n.global.t('request.raw.gzipByteLine', {
+            i,
+            hex: c.charCodeAt(0).toString(16).padStart(2, '0'),
+            dec: c.charCodeAt(0)
+          })).join('\n'),
+        preview: content.substring(0, 200) + (content.length > 200 ? '...' : '')
+      })
     }
   }
   
@@ -115,24 +111,16 @@ ${content.substring(0, 200)}${content.length > 200 ? '...' : ''}`
     }
     
     // 如果不是gzip，返回友好的错误信息
-    return `[JavaScript/ASPX文件显示异常]
-
-文件信息:
-- 类型: ${contentType}
-- 编码: ${contentEncoding || '未指定'}
-- 大小: ${content.length} 字符
-- 问题: 包含二进制字符，可能被压缩或编码
-
-建议解决方案:
-1. 检查服务器是否正确设置了Content-Encoding
-2. 确认文件是否被gzip压缩但缺少正确的响应头
-3. 尝试使用其他工具解压缩
-
-字节分析(前16字节):
-${Array.from(content.substring(0, 16)).map((c, i) => 
-  `${i.toString().padStart(2, '0')}: 0x${c.charCodeAt(0).toString(16).padStart(2, '0')}`).join(' ')}
-
-如果这是压缩文件，请确保服务器设置了正确的Content-Encoding头。`
+return i18n.global.t('request.raw.jsAbnormalBlock', {
+      type: contentType,
+      encoding: contentEncoding || i18n.global.t('request.raw.unspecified'),
+      len: content.length,
+      bytes: Array.from(content.substring(0, 16)).map((c, i) =>
+        i18n.global.t('request.raw.jsByteCell', {
+          i: i.toString().padStart(2, '0'),
+          hex: c.charCodeAt(0).toString(16).padStart(2, '0')
+        })).join(' ')
+    })
   }
   
   console.log('✅ 内容无需解压缩，直接返回')

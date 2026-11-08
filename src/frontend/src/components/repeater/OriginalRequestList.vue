@@ -14,21 +14,21 @@
       <div class="drag-hint">
         <div class="hint-content">
           <RiInformationLine size="14" />
-          <span>已选 {{ selectedIds.size }} 项 · 拖拽列标题调整顺序</span>
+          <span>{{ t('repeater.origList.selected', { count: selectedIds.size }) }}</span>
         </div>
         <div class="action-buttons">
           <button
             class="delete-btn"
             @click="handleDeleteSelected"
             :disabled="selectedIds.size === 0"
-            title="删除选中的请求"
+            :title="t('repeater.origList.deleteSelectedTitle')"
           >
             <RiDeleteBinLine size="14" />
-            <span>删除选中</span>
+            <span>{{ t('repeater.origList.deleteSelected') }}</span>
           </button>
-          <button class="config-btn" @click="showColumnConfig = true" title="列显示配置">
+          <button class="config-btn" @click="showColumnConfig = true" :title="t('repeater.origList.columnConfigTitle')">
             <RiSettingsLine size="14" />
-            <span>列配置</span>
+            <span>{{ t('repeater.origList.columnConfig') }}</span>
           </button>
         </div>
       </div>
@@ -123,8 +123,8 @@
     <!-- 空状态 -->
     <div v-if="sortedRequests.length === 0" class="empty-state">
       <RiInboxLine size="32" class="empty-icon" />
-      <p>暂无请求数据</p>
-      <p class="empty-hint">请先在代理抓包页面捕获一些请求</p>
+      <p>{{ t('repeater.origList.empty') }}</p>
+      <p class="empty-hint">{{ t('repeater.origList.emptyHint') }}</p>
     </div>
     
     <!-- 列配置模态框 -->
@@ -134,9 +134,9 @@
       :visible-columns="localVisibleColumns"
       :column-order="columnOrder"
       :current-display-mode="currentWidthMode"
-      :columns="ORIGINAL_REQUEST_COLUMNS"
+      :columns="localizedColumns"
       :required-columns="REQUIRED_ORIGINAL_COLUMNS"
-      :mode-descriptions="ORIGINAL_WIDTH_MODE_DESCRIPTIONS"
+      :mode-descriptions="localizedModeDescriptions"
       @close="showColumnConfig = false"
       @update:visible-columns="updateVisibleColumns"
       @update:display-mode="updateDisplayMode"
@@ -145,7 +145,26 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
+
+const { t } = useI18n()
+
+const localizedColumns = computed(() =>
+  ORIGINAL_REQUEST_COLUMNS.map(col => ({ ...col, label: t(`repeater.origCols.${col.key}`) }))
+)
+
+const localizedModeDescriptions = computed<Record<string, { label: string; description: string }>>(() =>
+  Object.fromEntries(
+    (Object.keys(ORIGINAL_WIDTH_MODE_DESCRIPTIONS) as Array<keyof typeof ORIGINAL_WIDTH_MODE_DESCRIPTIONS>).map(mode => [
+      mode,
+      {
+        label: t(`repeater.widthModes.${mode}.label`),
+        description: t(`repeater.widthModes.${mode}.description`)
+      }
+    ])
+  )
+)
 import { RiInformationLine, RiDeleteBinLine, RiSettingsLine, RiDraggable, RiInboxLine } from '@remixicon/vue'
 import type { RequestItem } from '../../services/api'
 import FilterComponent from '../common/FilterComponent.vue'

@@ -1,0 +1,109 @@
+{
+  "decoder": {
+    "module": {
+      "title": "Decoder",
+      "historyShow": "Show history",
+      "historyHide": "Hide history",
+      "history": "History"
+    },
+    "history": {
+      "title": "History ({count})",
+      "clear": "Clear",
+      "empty": "No history yet; transforms are recorded automatically",
+      "stepsSuffix": "· {count} steps",
+      "emptyInput": "(empty input)",
+      "summary": "{input} ⇒ {labels}"
+    },
+    "input": {
+      "title": "Input",
+      "modeAria": "Input mode",
+      "importFile": "Import from file",
+      "copy": "Copy input",
+      "clear": "Clear",
+      "stats": "{chars} chars · {bytes} bytes",
+      "copied": "Input copied",
+      "copyFail": "Copy failed",
+      "imported": "Imported {name}",
+      "importFail": "Import failed: {message}"
+    },
+    "output": {
+      "title": "Output",
+      "viewAria": "Output view",
+      "text": "Text",
+      "copy": "Copy output",
+      "export": "Export to file",
+      "bytes": "{bytes} bytes",
+      "copied": "Output copied",
+      "copyFail": "Copy failed",
+      "parseFailTitle": "Input parse failed",
+      "truncatedNote": "Output exceeds 64KB, truncated for display; copy/export contains the full content",
+      "convertFailTitle": "Conversion failed",
+      "empty": "No output to display"
+    },
+    "jwt": {
+      "emptySig": "(empty, alg=none)",
+      "expired": "Expired",
+      "valid": "Valid"
+    },
+    "pipeline": {
+      "title": "Transform chain",
+      "steps": "{count} steps",
+      "detectTitle": "Auto-detect encoding and build a chain",
+      "detect": "Smart detect",
+      "clearTitle": "Clear transform chain",
+      "clearAria": "Clear transform chain",
+      "emptyHint": "Click \"Add step\" below to build a transform chain",
+      "emptySub": "or use Smart detect to find the encoding automatically",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "remove": "Remove",
+      "blocked": "Blocked by earlier error",
+      "kindBytes": "Bytes",
+      "kindText": "Text",
+      "empty": "(empty)",
+      "detectNone": "No known encoding detected",
+      "detected": "Detected {count} encoding layer(s)",
+      "addStep": "Add step"
+    },
+    "errors": {
+      "unknownStep": "Unknown transform step: {id}",
+      "needsUtf8": "{label} requires valid UTF-8 text input",
+      "invalidBase64": "Invalid Base64 input",
+      "invalidBase64Url": "Invalid Base64URL input",
+      "base64DecodeFail": "Base64 decode failed",
+      "hexOddLength": "Hex length must be even",
+      "hexNonHex": "Contains non-hexadecimal characters",
+      "qpMissingHex": "Quoted-Printable format error: two hex digits missing after =",
+      "qpIllegalSeq": "Quoted-Printable format error: illegal =XX sequence",
+      "gzipFail": "Gzip decompression failed: data is not valid gzip",
+      "zlibFail": "Zlib decompression failed: data is not valid zlib",
+      "deflateFail": "Deflate decompression failed: data is not valid deflate",
+      "urlEscape": "URL decode failed: illegal % escape sequence",
+      "jwtEmptySeg": "JWT {name} segment is empty",
+      "jwtBadChars": "JWT {name} segment contains illegal characters",
+      "jwtNotUtf8": "JWT {name} segment is not valid UTF-8 text",
+      "jwtNotJson": "JWT {name} segment is not a valid JSON object",
+      "jwtThreeParts": "JWT must have three segments: header.payload.signature",
+      "jwtSigBadChars": "JWT Signature segment contains illegal characters"
+    },
+    "categories": {
+      "encode": "Encode",
+      "decode": "Decode",
+      "hash": "Hash",
+      "parse": "Parse"
+    },
+    "algos": {
+      "urlFull": "URL full encode",
+      "urlComponent": "URL component encode",
+      "htmlEntity": "HTML entities",
+      "unicodeEscape": "Unicode escape",
+      "jwtParse": "JWT parse"
+    },
+    "binaryLabels": {
+      "urlEncode": "URL encoding",
+      "htmlEncode": "HTML encoding",
+      "unicodeEscape": "Unicode escape",
+      "jwtParse": "JWT parsing"
+    }
+  }
+}

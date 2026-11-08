@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n'
 import { computed, ref, watch } from 'vue'
 
 import type { AttackType, PayloadSetConfig, RequestItem, ResourcePool } from '@/services/api'
@@ -59,17 +60,17 @@ function persist(): void {
     target.id === selectedTargetId.value ? target : { ...target, payloadSets: [] }
   )
   if (tryWrite({ ...state, targets: selectedOnly })) {
-    if (!quotaWarned) toast.warning('本地存储空间不足，仅保存选中目标的载荷集')
+    if (!quotaWarned) toast.warning(i18n.global.t('intruder.targets.quotaSaveSelected'))
     quotaWarned = true
     return
   }
   const minimal = state.targets.map((target) => ({ ...target, payloadSets: [] }))
   if (tryWrite({ ...state, targets: minimal })) {
-    if (!quotaWarned) toast.warning('本地存储空间不足，载荷集未保存（模板与类型已保存）')
+    if (!quotaWarned) toast.warning(i18n.global.t('intruder.targets.quotaTemplateOnly'))
     quotaWarned = true
     return
   }
-  if (!quotaWarned) toast.error('攻击目标持久化失败：本地存储空间不足')
+  if (!quotaWarned) toast.error(i18n.global.t('intruder.targets.persistFail'))
   quotaWarned = true
 }
 
@@ -149,11 +150,11 @@ async function addTargets(requests: RequestItem[]): Promise<number> {
   }
 
   if (added > 0) {
-    toast.success(`已发送 ${added} 个请求到入侵器，可在右侧编辑模板并标记 §`)
-    if (binarySkipped) toast.warning('部分目标正文为二进制，未写入模板')
+    toast.success(i18n.global.t('intruder.targets.sentOk', { count: added }))
+    if (binarySkipped) toast.warning(i18n.global.t('intruder.targets.binarySkipped'))
     navigationStore.openModule('intruder')
   } else if (existingSelected) {
-    toast.info('该请求已在攻击目标中')
+    toast.info(i18n.global.t('intruder.targets.alreadyThere'))
     navigationStore.openModule('intruder')
   }
   return added

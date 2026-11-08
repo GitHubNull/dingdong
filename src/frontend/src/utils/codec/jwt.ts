@@ -3,6 +3,7 @@
  */
 
 import { base64ToBytes } from './base'
+import { i18n } from '@/i18n'
 
 export interface JwtInfo {
   token: string
@@ -20,14 +21,14 @@ export interface JwtInfo {
 const SEGMENT_RE = /^[A-Za-z0-9\-_]*$/
 
 function decodeJsonSegment(segment: string, name: string): { obj: Record<string, unknown>; json: string } {
-  if (!segment) throw new Error(`JWT ${name} 段为空`)
-  if (!SEGMENT_RE.test(segment)) throw new Error(`JWT ${name} 段包含非法字符`)
+  if (!segment) throw new Error(i18n.global.t('decoder.errors.jwtEmptySeg', { name }))
+  if (!SEGMENT_RE.test(segment)) throw new Error(i18n.global.t('decoder.errors.jwtBadChars', { name }))
   const bytes = base64ToBytes(segment, true)
   let text: string
   try {
     text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
   } catch {
-    throw new Error(`JWT ${name} 段不是有效的 UTF-8 文本`)
+    throw new Error(i18n.global.t('decoder.errors.jwtNotUtf8', { name }))
   }
   try {
     const obj = JSON.parse(text) as unknown
@@ -36,7 +37,7 @@ function decodeJsonSegment(segment: string, name: string): { obj: Record<string,
     }
     return { obj: obj as Record<string, unknown>, json: JSON.stringify(obj, null, 2) }
   } catch {
-    throw new Error(`JWT ${name} 段不是有效的 JSON 对象`)
+    throw new Error(i18n.global.t('decoder.errors.jwtNotJson', { name }))
   }
 }
 
@@ -44,12 +45,12 @@ export function parseJwt(token: string): JwtInfo {
   const trimmed = token.trim()
   const parts = trimmed.split('.')
   if (parts.length !== 3) {
-    throw new Error('JWT 必须包含三段：header.payload.signature')
+    throw new Error(i18n.global.t('decoder.errors.jwtThreeParts'))
   }
   const [headerSeg, payloadSeg, signatureSeg] = parts
   const header = decodeJsonSegment(headerSeg, 'Header')
   const payload = decodeJsonSegment(payloadSeg, 'Payload')
-  if (!SEGMENT_RE.test(signatureSeg)) throw new Error('JWT Signature 段包含非法字符')
+  if (!SEGMENT_RE.test(signatureSeg)) throw new Error(i18n.global.t('decoder.errors.jwtSigBadChars'))
 
   const expRaw = payload.obj.exp
   const exp = typeof expRaw === 'number' && Number.isFinite(expRaw) ? expRaw : null

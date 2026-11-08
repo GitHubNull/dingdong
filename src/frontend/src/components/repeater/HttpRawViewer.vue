@@ -7,7 +7,7 @@
     <div class="raw-content" :style="fontStyle">
       <div v-if="!content" class="empty-content">
         <RiFileTextLine size="16" />
-        <span>无内容</span>
+        <span>{{ t('repeater.viewer.noContent') }}</span>
       </div>
       <pre v-else class="raw-text">{{ content }}</pre>
     </div>
@@ -26,7 +26,7 @@
           :disabled="!content"
         >
           <RiFileCopyLine size="14" />
-          复制
+          {{ t('repeater.viewer.copy') }}
         </button>
         <button
           class="toolbar-btn"
@@ -34,7 +34,7 @@
           :disabled="!content"
         >
           <RiDownloadLine size="14" />
-          下载
+          {{ t('repeater.viewer.download') }}
         </button>
       </div>
     </div>
@@ -42,7 +42,10 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
+
+const { t } = useI18n()
 import { RiFileTextLine, RiFileCopyLine, RiDownloadLine } from '@remixicon/vue'
 
 // Props

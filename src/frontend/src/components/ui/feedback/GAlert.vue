@@ -39,7 +39,7 @@
         v-if="closable"
         class="g-alert__close"
         @click="handleClose"
-        :aria-label="closeText"
+        :aria-label="displayCloseText"
       >
         <RiCloseLine size="14" />
       </button>
@@ -48,6 +48,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { RiCloseLine } from '@remixicon/vue'
 import { feedbackIconMap } from '../../../utils/fasIconMap'
@@ -66,13 +67,15 @@ export interface AlertProps {
   modelValue?: boolean
 }
 
+const { t } = useI18n()
+
 const props = withDefaults(defineProps<AlertProps>(), {
   type: 'info',
   closable: false,
   showIcon: true,
   center: false,
   banner: false,
-  closeText: '关闭',
+  closeText: undefined,
   closeIcon: 'fas fa-times',
   modelValue: true
 })
@@ -112,6 +115,8 @@ const handleClose = () => {
   emit('update:modelValue', false)
   emit('close')
 }
+
+const displayCloseText = computed(() => props.closeText || t('ui.alert.close'))
 
 const onEnter = () => {
   // 入场动画完成

@@ -2,6 +2,7 @@ import { ref, type ComputedRef, type Ref } from 'vue'
 import type { RequestItem } from '@/services/api'
 import { requestsStore } from '@/stores/requests'
 import { toast } from '@/composables/useToast'
+import { useI18n } from 'vue-i18n'
 
 interface RequestMetadataActionsOptions {
   requestsData: ComputedRef<RequestItem[]>
@@ -10,6 +11,7 @@ interface RequestMetadataActionsOptions {
 }
 
 export function useRequestMetadataActions(options: RequestMetadataActionsOptions) {
+  const { t } = useI18n()
   // 对话框状态
   const noteDialog = ref({
     show: false,
@@ -74,10 +76,10 @@ export function useRequestMetadataActions(options: RequestMetadataActionsOptions
       // 强制刷新表格显示
       options.refreshTable()
 
-      toast.success('颜色标记设置成功')
+      toast.success(t('request.toast.colorOk'))
     } catch (error) {
       console.error('⚠️ 颜色标记更新失败:', error)
-      toast.error('颜色标记更新失败，请重试')
+      toast.error(t('request.toast.colorFail'))
     }
   }
 
@@ -117,10 +119,10 @@ export function useRequestMetadataActions(options: RequestMetadataActionsOptions
       noteDialog.value.show = false
 
       // 显示成功通知
-      toast.success('备注保存成功')
+      toast.success(t('request.toast.noteOk'))
     } catch (error) {
       console.error('⚠️ 备注更新失败:', error)
-      toast.error('备注更新失败，请重试')
+      toast.error(t('request.toast.noteFail'))
     }
   }
 

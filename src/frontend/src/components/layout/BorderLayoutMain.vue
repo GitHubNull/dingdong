@@ -105,6 +105,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import BorderLayout from './swing/BorderLayout.vue'
 import CardLayout from './swing/CardLayout.vue'
 
@@ -129,6 +130,7 @@ import { navigationStore } from '@/stores/navigation'
 
 // 当前选中的菜单
 const currentMenu = navigationStore.currentMenu
+const { t } = useI18n()
 
 // 代理列表发送到重放器的请求
 const repeaterRequests = ref<RequestItem[]>([])
@@ -165,15 +167,15 @@ const statusCollapsed = ref(false)
 
 // 菜单卡片配置
 const menuCards = computed(() => [
-  { name: 'proxy', title: '代理', icon: 'fas fa-exchange-alt' },
-  { name: 'traffic', title: '流量日志' },
-  { name: 'repeater', title: '重放', icon: 'fas fa-redo' },
-  { name: 'intruder', title: '入侵器' },
-  { name: 'decoder', title: '编解码' },
-  { name: 'target', title: '目标' },
-  { name: 'log', title: '日志', icon: 'fas fa-file-alt' },
-  { name: 'plugins', title: '插件' },
-  { name: 'settings', title: '设置', icon: 'fas fa-cog' }
+  { name: 'proxy', title: t('layout.nav.proxy'), icon: 'fas fa-exchange-alt' },
+  { name: 'traffic', title: t('layout.nav.traffic') },
+  { name: 'repeater', title: t('layout.nav.repeater'), icon: 'fas fa-redo' },
+  { name: 'intruder', title: t('layout.nav.intruder') },
+  { name: 'decoder', title: t('layout.nav.decoder') },
+  { name: 'target', title: t('layout.nav.target') },
+  { name: 'log', title: t('layout.nav.log'), icon: 'fas fa-file-alt' },
+  { name: 'plugins', title: t('layout.nav.plugins') },
+  { name: 'settings', title: t('layout.nav.settings'), icon: 'fas fa-cog' }
 ])
 
 // 事件处理

@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n'
 import type { ColumnDefinition } from './columnTypes'
 
 export const REQUEST_COLUMNS: ColumnDefinition[] = [
@@ -310,3 +311,12 @@ export const REQUEST_COLUMNS: ColumnDefinition[] = [
     priority: 'auxiliary'
   }
 ]
+
+export function getLocalizedRequestColumns(): ColumnDefinition[] {
+  const t = i18n.global.t
+  return REQUEST_COLUMNS.map(column => ({
+    ...column,
+    label: t(`request.columns.${column.key}`),
+    description: column.description ? t(`request.columnDescriptions.${column.key}`) : undefined
+  }))
+}

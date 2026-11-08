@@ -14,50 +14,50 @@
     </div>
 
     <div class="document-heading">
-      <h4>根 CA 文档</h4>
-      <p>用于为授权测试目标签发本地 HTTPS 叶证书，私钥仅保存在本机。</p>
+      <h4>{{ t('settings.certOverview.docTitle') }}</h4>
+      <p>{{ t('settings.certOverview.docDesc') }}</p>
     </div>
 
     <div v-if="loading" class="document-loading">
       <span class="loading-spinner"></span>
-      正在读取本机证书信息…
+      {{ t('settings.certOverview.loading') }}
     </div>
 
     <div v-else-if="loadError" class="document-message error-message">
       <RiErrorWarningLine size="22" />
-      <p>证书信息读取失败</p>
+      <p>{{ t('settings.certOverview.readFailed') }}</p>
       <span>{{ loadError }}</span>
-      <GButton variant="secondary" size="sm" @click="emit('retry')">重新加载</GButton>
+      <GButton variant="secondary" size="sm" @click="emit('retry')">{{ t('settings.certOverview.reload') }}</GButton>
     </div>
 
     <div v-else-if="!certInfo?.exists" class="document-message">
       <RiFileWarningLine size="22" />
-      <p>根 CA 尚未就绪</p>
-      <span>启动应用后会自动加载或创建本机根证书。</span>
-      <GButton variant="secondary" size="sm" @click="emit('retry')">重新检查</GButton>
+      <p>{{ t('settings.certOverview.notReady') }}</p>
+      <span>{{ t('settings.certOverview.notReadyDesc') }}</span>
+      <GButton variant="secondary" size="sm" @click="emit('retry')">{{ t('settings.certOverview.recheck') }}</GButton>
     </div>
 
     <dl v-else class="certificate-fields">
       <div class="field-block">
-        <dt>主题 / SUBJECT</dt>
+        <dt>{{ t('settings.certOverview.subject') }}</dt>
         <dd>{{ certInfo.subject || '-' }}</dd>
       </div>
       <div class="field-block">
-        <dt>有效期至 / VALID UNTIL</dt>
+        <dt>{{ t('settings.certOverview.validUntil') }}</dt>
         <dd>{{ formattedNotAfter }}</dd>
       </div>
       <div class="field-block field-wide">
-        <dt>CA 文件 / CERTIFICATE PATH</dt>
+        <dt>{{ t('settings.certOverview.certPath') }}</dt>
         <dd class="mono-value">{{ certInfo.path || '-' }}</dd>
       </div>
       <div class="field-block field-wide fingerprint-field">
-        <dt>SHA-256 指纹</dt>
+        <dt>{{ t('settings.certOverview.sha256') }}</dt>
         <dd class="mono-value">{{ certInfo.sha256 || '-' }}</dd>
       </div>
     </dl>
 
     <div class="document-footer">
-      <span><RiLockLine size="13" /> 私钥仅保存在本机</span>
+      <span><RiLockLine size="13" /> {{ t('settings.certOverview.privateKey') }}</span>
       <span>PEM · X.509</span>
     </div>
     <RiShieldCheckLine class="document-watermark" size="150" />
@@ -65,6 +65,9 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import { computed } from 'vue'
 import {
   RiShieldKeyholeLine, RiShieldCheckLine, RiLockLine,

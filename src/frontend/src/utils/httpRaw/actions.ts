@@ -1,5 +1,6 @@
 import type { RequestItem } from '../../services/api'
 import { formatFullHttpTransaction, formatHttpRequest } from './format'
+import { i18n } from '@/i18n'
 
 /**
  * 复制HTTP原始报文到剪贴板
@@ -19,7 +20,7 @@ export async function copyHttpRawToClipboard(request: RequestItem, includeRespon
     await navigator.clipboard.writeText(content)
   } catch (error) {
     console.error('复制HTTP原始报文失败:', error)
-    throw new Error('复制失败，请检查浏览器权限')
+    throw new Error(i18n.global.t('request.raw.copyFail'))
   }
 }
 
@@ -58,6 +59,6 @@ export function downloadHttpRaw(request: RequestItem, includeResponse: boolean =
     URL.revokeObjectURL(url)
   } catch (error) {
     console.error('下载HTTP原始报文失败:', error)
-    throw new Error('下载失败')
+    throw new Error(i18n.global.t('request.raw.downloadFail'))
   }
 }

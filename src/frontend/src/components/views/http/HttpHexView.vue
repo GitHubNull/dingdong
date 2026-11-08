@@ -31,7 +31,7 @@
             class="hex-cell"
             data-byte-region="hex"
             :data-offset="row.line.offset"
-            :title="editable ? '双击编辑字节' : undefined"
+            :title="editable ? t('request.viewer.hexEditTitle') : undefined"
             @pointerdown="beginSelection($event)"
             @dblclick.stop="beginByteEdit($event)"
           >
@@ -51,7 +51,7 @@
                 maxlength="2"
                 autocomplete="off"
                 spellcheck="false"
-                title="输入两位十六进制，Enter 确认，Esc 取消"
+                :title="t('request.viewer.hexInputHint')"
                 @input="sanitizeEditingByte"
                 @keydown.enter.prevent="commitEditingByte"
                 @keydown.tab.prevent="commitEditingByte"
@@ -77,6 +77,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import HexMinimap from './HexMinimap.vue'
 import { buildHexModelFromBytes, type HexLine } from './composables/useHexDump'
@@ -84,9 +85,7 @@ import {
   byteIndexFromColumn, hexCharacterForByte, normalizeByteRange, selectionForLine, type HexRegion
 } from './composables/hexSelection'
 import { hexByteCustomSearch, highlightHexRegion } from './composables/hexSearch'
-import {
-  ASCII_HEADER, indexAtPosition, measureHexColumns, metricSpan, type CellMetric
-} from './composables/hexMetrics'
+import { ASCII_HEADER, indexAtPosition, measureHexColumns, metricSpan, type CellMetric } from './composables/hexMetrics'
 import { useHexByteEditor } from './composables/useHexByteEditor'
 import { normalizeSearchOptions, useTextSearch, type TextSearchOptions } from './composables/useTextSearch'
 
@@ -105,6 +104,8 @@ interface Props {
   searchQuery?: string
   searchOptions?: TextSearchOptions
 }
+
+const { t } = useI18n()
 
 const props = withDefaults(defineProps<Props>(), {
   bytes: null,

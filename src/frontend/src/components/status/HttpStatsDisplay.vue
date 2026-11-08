@@ -1,6 +1,6 @@
 <template>
   <GTooltip placement="bottom">
-    <div class="stats-numbers" role="group" aria-label="HTTP 统计">
+    <div class="stats-numbers" role="group" :aria-label="t('layout.status.stats.httpAria')">
       <span class="stat-number stat-number--total">{{ stats.totalRequests }}</span>
       <span class="stat-number stat-number--success">{{ stats.successfulResponses }}</span>
       <span
@@ -11,22 +11,25 @@
 
     <template #content>
       <div class="stats-tooltip">
-        <div>请求总数：{{ stats.totalRequests }}</div>
-        <div>成功响应：{{ stats.successfulResponses }}</div>
-        <div>失败响应：{{ stats.errorResponses }}</div>
-        <div>平均耗时：{{ averageResponseTime }} ms</div>
-        <div>请求速率：{{ stats.requestRate }} 次/分</div>
-        <div class="stats-tooltip__time">更新于 {{ lastUpdateText }}</div>
+        <div>{{ t('layout.status.stats.total', { count: stats.totalRequests }) }}</div>
+        <div>{{ t('layout.status.stats.success', { count: stats.successfulResponses }) }}</div>
+        <div>{{ t('layout.status.stats.failed', { count: stats.errorResponses }) }}</div>
+        <div>{{ t('layout.status.stats.avgTime', { ms: averageResponseTime }) }}</div>
+        <div>{{ t('layout.status.stats.rate', { rate: stats.requestRate }) }}</div>
+        <div class="stats-tooltip__time">{{ t('layout.status.stats.updated', { time: lastUpdateText }) }}</div>
       </div>
     </template>
   </GTooltip>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import GTooltip from '@/components/ui/feedback/GTooltip.vue'
 import { computeRequestStats, type RequestStats } from '@/stores/requestStats'
 import { requestsStore } from '@/stores/requests'
+
+const { t } = useI18n()
 
 const stats = ref<RequestStats>(computeRequestStats([]))
 const lastUpdate = ref(new Date())

@@ -4,7 +4,7 @@
       :filters="filters"
       :filtered-count="sortedAndFilteredRequests.length"
       :total-count="requestsData.length"
-      advanced-title="显示过滤器"
+      :advanced-title="t('traffic.list.advancedTitle')"
       @update:filters="updateFilters"
       @reset-filters="resetFilters"
     />
@@ -17,36 +17,36 @@
           :loading="trafficStore.loadingMore.value"
           @click="loadEarlier"
         >
-          加载更早记录
+          {{ t('traffic.list.loadEarlier') }}
         </GButton>
-        <span class="text-xs text-gray-500">已加载 {{ requestsData.length }} 条</span>
+        <span class="text-xs text-gray-500">{{ t('traffic.list.loaded', { count: requestsData.length }) }}</span>
       </template>
       <span v-else-if="trafficStore.initialized.value" class="text-xs text-gray-400">
-        已加载全部 {{ requestsData.length }} 条
+        {{ t('traffic.list.loadedAll', { count: requestsData.length }) }}
       </span>
     </div>
 
     <div v-if="selectedIds.size" class="selection-bar">
-      <span class="text-xs font-medium text-gray-700">已选 {{ selectedIds.size }} 项</span>
+      <span class="text-xs font-medium text-gray-700">{{ t('traffic.list.selectedCount', { count: selectedIds.size }) }}</span>
       <GButton
         v-for="target in sendTargets"
         :key="target.id"
         variant="secondary"
         size="xs"
-        :title="target.title"
+        :title="t(target.titleKey)"
         @click="sendSelected(target)"
       >
-        {{ target.label }}
+        {{ t(target.labelKey) }}
       </GButton>
-      <GButton variant="secondary" size="xs" title="仅从流量日志移除，不删除 HTTP 历史" @click="removeSelected">
-        从日志移除
+      <GButton variant="secondary" size="xs" :title="t('traffic.list.removeTitle')" @click="removeSelected">
+        {{ t('traffic.list.remove') }}
       </GButton>
     </div>
 
     <div class="flex-1 min-h-0">
       <div v-if="trafficStore.initialized.value && requestsData.length === 0" class="empty-hint">
         <RiFileList3Line size="20" />
-        <span>暂无流量日志。开启代理并访问目标后，符合捕获过滤器的请求会出现在这里。</span>
+        <span>{{ t('traffic.list.emptyHint') }}</span>
       </div>
       <div v-else ref="tableRootRef" class="h-full min-h-0">
         <RequestListTable
@@ -110,11 +110,14 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { RiFileList3Line } from '@remixicon/vue'
 import type { RequestItem } from '@/services/api'
 import { trafficStore } from '@/stores/traffic'
 import { trafficFilterStore } from '@/stores/trafficFilters'
+
+const { t } = useI18n()
 import { useRequestFiltering } from '@/composables/useRequestFiltering'
 import { useRequestListPaging } from '../request-list/composables/useRequestListPaging'
 import { useRequestListColumns } from '../request-list/composables/useRequestListColumns'

@@ -21,8 +21,8 @@
                 <button
                   v-if="closable"
                   class="g-modal__close"
-                  title="关闭"
-                  aria-label="关闭"
+                  :title="t('ui.modal.close')"
+                  :aria-label="t('ui.modal.close')"
                   @click="handleClose"
                 >
                   <RiCloseLine size="16" />
@@ -47,6 +47,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, onMounted, onUnmounted } from 'vue'
 import { RiCloseLine } from '@remixicon/vue'
 
@@ -63,6 +64,8 @@ interface Props {
   bodyClass?: string
   compact?: boolean
 }
+
+const { t } = useI18n()
 
 const props = withDefaults(defineProps<Props>(), {
   closable: true,

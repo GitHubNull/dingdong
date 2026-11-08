@@ -1,16 +1,16 @@
 <template>
   <div class="target-editor-panel">
     <div class="panel-header">
-      <span class="panel-title">目标模板</span>
+      <span class="panel-title">{{ t('intruder.targetEditor.title') }}</span>
       <span v-if="templateErrors.length" class="error-chip" :title="templateErrors[0]">
-        模板无效
+        {{ t('intruder.targetEditor.invalid') }}
       </span>
       <span
         v-if="unpairedCount"
         class="warn-chip"
-        :title="`${unpairedCount} 个未成对 § 会按字面文本处理`"
+        :title="t('intruder.targetEditor.unpairedTitle', { count: unpairedCount })"
       >
-        未成对 § {{ unpairedCount }}
+        {{ t('intruder.targetEditor.unpaired', { count: unpairedCount }) }}
       </span>
 
       <div class="target-actions">
@@ -30,8 +30,8 @@
         <button type="button" class="mini-btn" :disabled="isRunningTarget" @click="handleAddMark">
           Add §
         </button>
-        <span class="pos-count">{{ positions.length }} 个位置</span>
-        <button type="button" class="icon-btn" title="攻击配置" @click="emit('open-config')">
+        <span class="pos-count">{{ t('intruder.targetEditor.positions', { count: positions.length }) }}</span>
+        <button type="button" class="icon-btn" :title="t('intruder.targetEditor.configTitle')" @click="emit('open-config')">
           <RiSettings3Line size="14" />
         </button>
         <button
@@ -40,7 +40,7 @@
           class="btn primary"
           @click="emit('open-run', activeRunId)"
         >
-          打开报文
+          {{ t('intruder.targetEditor.openMsg') }}
         </button>
         <button
           v-else
@@ -50,7 +50,7 @@
           :title="startTitle"
           @click="emit('start')"
         >
-          开始攻击
+          {{ t('intruder.targetEditor.start') }}
         </button>
       </div>
     </div>
@@ -68,6 +68,9 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import { computed, nextTick, ref, watch } from 'vue'
 import { RiSettings3Line } from '@remixicon/vue'
 
@@ -113,10 +116,10 @@ const startDisabled = computed(
 )
 
 const startTitle = computed(() => {
-  if (props.running) return '攻击进行中'
+  if (props.running) return t('intruder.targetEditor.running')
   if (templateErrors.value.length) return templateErrors.value[0]
-  if (!positions.value.length) return '请先用 § 标记至少一个位置'
-  return '开始攻击并打开报文窗口'
+  if (!positions.value.length) return t('intruder.targetEditor.noPositions')
+  return t('intruder.targetEditor.startTitle')
 })
 
 const unpairedCount = computed(() => {
@@ -141,7 +144,7 @@ function handleAutoMark(): void {
     warning(result.error)
     return
   }
-  if (!result.added) info('未发现可自动标记的参数')
+  if (!result.added) info(t('intruder.targetEditor.autoMarkInfo'))
 }
 
 function handleClearMarks(): void {
@@ -149,10 +152,10 @@ function handleClearMarks(): void {
 }
 
 const ADD_MARK_MESSAGES = {
-  empty: '请先在模板中选中一段文本',
-  'invalid-boundary': '选区边界无效，请重新选择',
-  'contains-marker': '选区不能包含 § 标记',
-  overlaps: '选区与已有 § 标记重叠'
+  empty: t('intruder.targetEditor.selectFirst'),
+  'invalid-boundary': t('intruder.targetEditor.invalidBoundary'),
+  'contains-marker': t('intruder.targetEditor.containsMarker'),
+  overlaps: t('intruder.targetEditor.overlaps')
 } as const
 
 function handleAddMark(): void {

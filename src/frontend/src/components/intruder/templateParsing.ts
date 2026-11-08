@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n'
 import type { IntruderBaseRequest } from '@/services/api'
 
 export interface TemplateHeaderSpan {
@@ -60,6 +61,7 @@ function tokenize(line: string): ValueRange[] {
  * 规则与后端 raw_template 保持一致；返回字符下标用于编辑器选区/自动标记。
  */
 export function parseRequestTemplate(clean: string): TemplateLayout {
+  const t = i18n.global.t
   const errors: string[] = []
   const lines = lineTable(clean)
   const requestLine = lines[0]
@@ -70,26 +72,26 @@ export function parseRequestTemplate(clean: string): TemplateLayout {
   const versionToken = tokens[2]
   const method = methodToken ? requestText.slice(methodToken.start, methodToken.end) : ''
   const url = urlToken ? requestText.slice(urlToken.start, urlToken.end) : ''
-  if (!method) errors.push('请求行缺少方法')
+  if (!method) errors.push(t('intruder.parse.missingMethod'))
   else if (!/^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/.test(method)) {
-    errors.push(`请求方法无效: ${method}`)
+    errors.push(t('intruder.parse.invalidMethod', { method }))
   }
-  if (!url) errors.push('请求行缺少 URL')
-  if (tokens.length > 3) errors.push('请求行字段过多')
+  if (!url) errors.push(t('intruder.parse.missingUrl'))
+  if (tokens.length > 3) errors.push(t('intruder.parse.tooManyFields'))
   if (versionToken) {
     const version = requestText.slice(versionToken.start, versionToken.end)
     if (!version.startsWith('HTTP/')) {
-      errors.push(`请求行格式无效：意外的第三个字段 ${version}`)
+      errors.push(t('intruder.parse.invalidVersion', { version }))
     }
   }
   if (url) {
     try {
       const parsed = new URL(url)
       if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-        errors.push('URL 必须是 http(s) 绝对地址')
+        errors.push(t('intruder.parse.urlNotAbsolute'))
       }
     } catch {
-      errors.push('URL 必须是 http(s) 绝对地址')
+      errors.push(t('intruder.parse.urlNotAbsolute'))
     }
   }
 
@@ -107,12 +109,12 @@ export function parseRequestTemplate(clean: string): TemplateLayout {
     }
     const lineText = clean.slice(line.start, line.contentEnd)
     if (lineText.startsWith(' ') || lineText.startsWith('\t')) {
-      errors.push('不支持折行请求头')
+      errors.push(t('intruder.parse.foldedHeader'))
       continue
     }
     const colon = lineText.indexOf(':')
     if (colon <= 0) {
-      errors.push(`请求头格式无效（缺少冒号）: ${lineText}`)
+      errors.push(t('intruder.parse.headerNoColon', { line: lineText }))
       continue
     }
     const rawName = lineText.slice(0, colon)
@@ -120,16 +122,16 @@ export function parseRequestTemplate(clean: string): TemplateLayout {
     const name = rawName.trim()
     const value = rawValue.trim()
     if (!name) {
-      errors.push('请求头名称不能为空')
+      errors.push(t('intruder.parse.emptyHeaderName'))
       continue
     }
     if (!/^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/.test(name)) {
-      errors.push(`请求头名称无效: ${name}`)
+      errors.push(t('intruder.parse.invalidHeaderName', { name }))
       continue
     }
     const lower = name.toLowerCase()
     if (seen.has(lower)) {
-      errors.push(`重复请求头: ${name}`)
+      errors.push(t('intruder.parse.duplicateHeader', { name }))
       continue
     }
     seen.add(lower)

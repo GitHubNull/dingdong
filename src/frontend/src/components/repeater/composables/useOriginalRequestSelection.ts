@@ -1,6 +1,7 @@
 import type { Ref } from 'vue'
 import type { RequestItem } from '@/services/api'
 import { useRequestSelection } from '@/composables/useRequestSelection'
+import { useI18n } from 'vue-i18n'
 
 interface UseOriginalRequestSelectionOptions {
   requests: Ref<RequestItem[]>
@@ -14,6 +15,7 @@ interface UseOriginalRequestSelectionOptions {
  * 复用通用 useRequestSelection，保持原有 emit 语义。
  */
 export function useOriginalRequestSelection(options: UseOriginalRequestSelectionOptions) {
+  const { t } = useI18n()
   const { requests, onSelect, onMultiSelect, onDeleteSelected } = options
 
   const {
@@ -52,7 +54,7 @@ export function useOriginalRequestSelection(options: UseOriginalRequestSelection
     }
 
     const count = selectedIds.value.size
-    const message = `确定要删除选中的 ${count} 个请求吗？`
+    const message = t('repeater.origList.confirmDeleteSelected', { count })
 
     if (confirm(message)) {
       onDeleteSelected([...selectedIds.value])

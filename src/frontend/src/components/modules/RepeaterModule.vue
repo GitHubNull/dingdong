@@ -6,7 +6,7 @@
       <template #original-requests>
         <div class="manager-section original-section">
           <div class="section-header">
-            <span class="section-title">重放发送请求</span>
+            <span class="section-title">{{ t('repeater.sendSection') }}</span>
             <div class="section-actions">
               <button class="action-btn" @click="deleteSelectedOriginal">
                 <RiDeleteBinLine size="16" />
@@ -29,7 +29,7 @@
       <template #replay-history>
         <div class="manager-section history-section">
           <div class="section-header">
-            <span class="section-title">请求重放历史</span>
+            <span class="section-title">{{ t('repeater.module.historyTitle') }}</span>
             <div class="section-actions">
               <button class="action-btn" @click="clearHistory">
                 <RiDeleteBinLine size="16" />
@@ -56,16 +56,16 @@
           <div class="panel-header">
             <h3 class="panel-title">
               <RiCodeLine size="18" class="mr-2" />
-              请求/响应详情
+              {{ t('repeater.module.detailTitle') }}
             </h3>
             <div class="panel-actions" v-if="selectedRepeaterRequest">
               <button class="action-btn primary" @click="replayRequest">
                 <RiPlayLine size="16" class="mr-1" />
-                重放请求
+                {{ t('repeater.module.replayRequest') }}
               </button>
               <button class="action-btn" @click="copyRequest">
                 <RiFileCopyLine size="16" class="mr-1" />
-                复制
+                {{ t('repeater.module.copy') }}
               </button>
             </div>
           </div>
@@ -87,7 +87,7 @@
     <!-- 对比差异弹窗 -->
     <GModal 
       v-model="showDiffDialog"
-      title="响应对比"
+      :title="t('repeater.module.diffTitle')"
       size="large"
       :width="1000"
       :height="600"
@@ -101,7 +101,10 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import ResizableRepeaterLayout from '@/components/layout/ResizableRepeaterLayout.vue'
+
+const { t } = useI18n()
 import OriginalRequestList from '@/components/repeater/OriginalRequestList.vue'
 import ReplayHistoryList from '@/components/repeater/ReplayHistoryList.vue'
 import RepeaterContentPanel from '@/components/repeater/RepeaterContentPanel.vue'

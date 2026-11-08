@@ -5,7 +5,7 @@
 <template>
   <GModal
     v-model="localShow"
-    title="字体设置"
+    :title="t('common.font.title')"
     size="medium"
     :width="500"
     @close="handleClose"
@@ -13,7 +13,7 @@
     <div class="space-y-4">
       <!-- 字体族 -->
       <div>
-        <label class="block text-sm font-medium text-gray-700 mb-2">字体族</label>
+        <label class="block text-sm font-medium text-gray-700 mb-2">{{ t('common.font.family') }}</label>
         <GSelect 
           v-model="localSettings.family" 
           :options="fontFamilyOptions"
@@ -23,7 +23,7 @@
       
       <!-- 字体大小 -->
       <div>
-        <label class="block text-sm font-medium text-gray-700 mb-2">字体大小 ({{ localSettings.size }}px)</label>
+        <label class="block text-sm font-medium text-gray-700 mb-2">{{ t('common.font.size', { value: localSettings.size }) }}</label>
         <input 
           type="range" 
           v-model.number="localSettings.size"
@@ -37,7 +37,7 @@
       
       <!-- 行高 -->
       <div>
-        <label class="block text-sm font-medium text-gray-700 mb-2">行高 ({{ localSettings.lineHeight }})</label>
+        <label class="block text-sm font-medium text-gray-700 mb-2">{{ t('common.font.lineHeight', { value: localSettings.lineHeight }) }}</label>
         <input 
           type="range" 
           v-model.number="localSettings.lineHeight"
@@ -51,7 +51,7 @@
       
       <!-- 预览 -->
       <div>
-        <label class="block text-sm font-medium text-gray-700 mb-2">预览效果</label>
+        <label class="block text-sm font-medium text-gray-700 mb-2">{{ t('common.font.preview') }}</label>
         <div 
           class="p-3 bg-gray-50 border border-gray-200 rounded font-mono text-sm"
           :style="{
@@ -73,14 +73,15 @@
     
     <template #footer>
       <div class="flex justify-end gap-3">
-        <GButton variant="secondary" @click="handleReset">重置</GButton>
-        <GButton variant="primary" @click="handleSave">保存</GButton>
+        <GButton variant="secondary" @click="handleReset">{{ t('common.font.reset') }}</GButton>
+        <GButton variant="primary" @click="handleSave">{{ t('common.font.save') }}</GButton>
       </div>
     </template>
   </GModal>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { reactive, computed } from 'vue'
 import GButton from '../ui/basic/GButton.vue'
 import GSelect from '../ui/basic/GSelect.vue'
@@ -96,6 +97,8 @@ interface Props {
   }
 }
 
+const { t } = useI18n()
+
 const props = defineProps<Props>()
 
 // Emits
@@ -108,13 +111,13 @@ interface Emits {
 const emit = defineEmits<Emits>()
 
 // 字体选项
-const fontFamilyOptions = [
+const fontFamilyOptions = computed(() => [
   { label: 'JetBrains Mono', value: 'JetBrains Mono, Monaco, Consolas, monospace' },
   { label: 'Monaco', value: 'Monaco, Consolas, monospace' },
   { label: 'Consolas', value: 'Consolas, monospace' },
   { label: 'Courier New', value: '"Courier New", monospace' },
-  { label: '系统默认', value: 'monospace' }
-]
+  { label: t('common.font.systemDefault'), value: 'monospace' }
+])
 
 // 本地设置状态
 const localShow = computed({

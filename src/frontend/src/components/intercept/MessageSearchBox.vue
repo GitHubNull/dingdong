@@ -9,7 +9,7 @@
           v-model="searchQuery"
           type="text"
           class="search-input"
-          placeholder="搜索报文内容..."
+          :placeholder="t('proxy.intercept.searchBox.placeholder')"
           @input="onSearchInput"
           @keydown="onKeyDown"
         />
@@ -20,7 +20,7 @@
           class="search-btn"
           @click="clearSearch"
           v-if="searchQuery"
-          title="清除搜索"
+          :title="t('proxy.intercept.searchBox.clear')"
         >
           <RiCloseLine size="14" />
         </button>
@@ -32,7 +32,7 @@
           class="nav-btn"
           @click="navigateToPrevious"
           :disabled="totalMatches === 0"
-          title="上一个匹配项 (Shift+F3)"
+          :title="t('proxy.intercept.searchBox.prev')"
         >
           <RiArrowUpLine size="16" />
         </button>
@@ -40,7 +40,7 @@
           class="nav-btn"
           @click="navigateToNext"
           :disabled="totalMatches === 0"
-          title="下一个匹配项 (F3)"
+          :title="t('proxy.intercept.searchBox.next')"
         >
           <RiArrowDownLine size="16" />
         </button>
@@ -48,7 +48,7 @@
           class="options-btn"
           @click="toggleAdvancedOptions"
           :class="{ active: showAdvancedOptions }"
-          title="高级搜索选项"
+          :title="t('proxy.intercept.searchBox.options')"
         >
           <RiSettings3Line size="16" />
         </button>
@@ -64,7 +64,7 @@
             v-model="searchOptions.ignoreCase"
             @change="onOptionsChange"
           />
-          <span class="option-text">忽略大小写</span>
+          <span class="option-text">{{ t('proxy.intercept.searchBox.ignoreCase') }}</span>
         </label>
         
         <label class="option-item">
@@ -73,7 +73,7 @@
             v-model="searchOptions.useRegex"
             @change="onOptionsChange"
           />
-          <span class="option-text">正则表达式</span>
+          <span class="option-text">{{ t('proxy.intercept.searchBox.regex') }}</span>
         </label>
         
         <label class="option-item">
@@ -82,7 +82,7 @@
             v-model="searchOptions.autoJump"
             @change="onOptionsChange"
           />
-          <span class="option-text">自动跳转到匹配项</span>
+          <span class="option-text">{{ t('proxy.intercept.searchBox.autoJump') }}</span>
         </label>
         
         <label class="option-item">
@@ -91,7 +91,7 @@
             v-model="searchOptions.wholeWord"
             @change="onOptionsChange"
           />
-          <span class="option-text">整词匹配</span>
+          <span class="option-text">{{ t('proxy.intercept.searchBox.wholeWord') }}</span>
         </label>
       </div>
     </div>
@@ -99,7 +99,10 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { ref, reactive, watch, nextTick } from 'vue'
+
+const { t } = useI18n()
 import {
   RiSearchLine,
   RiCloseLine,

@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n'
 import type { ScopeConfig, ScopeRule } from '@/services/api'
 
 export type ScopeRuleKind = 'includes' | 'excludes'
@@ -74,7 +75,7 @@ export function parsePastedUrls(
     if (!value) return
     const url = parseHttpUrl(value)
     if (!url) {
-      errors.push(`第 ${index + 1} 行不是有效的 HTTP(S) URL：${value}`)
+      errors.push(i18n.global.t('target.scopeRules.invalidLine', { n: index + 1, value }))
       return
     }
     rules.push(createScopeRule(url.toString(), idFactory()))
@@ -95,8 +96,8 @@ function validateRegex(pattern: string): boolean {
 export function validateScopeRule(rule: ScopeRule, advanced: boolean): string | null {
   if (!rule.enabled) return null
   if (!advanced) {
-    if (!rule.prefix.trim()) return 'Prefix 不能为空'
-    if (!parseHttpUrl(rule.prefix.trim())) return 'Prefix 必须是有效的 HTTP(S) URL'
+    if (!rule.prefix.trim()) return i18n.global.t('target.scopeRules.prefixEmpty')
+    if (!parseHttpUrl(rule.prefix.trim())) return i18n.global.t('target.scopeRules.prefixInvalid')
     return null
   }
   const fields: Array<[keyof Pick<ScopeRule, 'protocol' | 'port' | 'file'>, string]> = [
@@ -105,17 +106,20 @@ export function validateScopeRule(rule: ScopeRule, advanced: boolean): string | 
     ['file', 'File']
   ]
   for (const [key, label] of fields) {
-    if (!validateRegex(rule[key])) return `${label} 不是有效的正则表达式`
+    if (!validateRegex(rule[key])) return i18n.global.t('target.scopeRules.invalidRegex', { label })
   }
   return null
 }
 
 export function validateScopeConfig(config: ScopeConfig): string | null {
-  const groups: Array<[ScopeRuleKind, string]> = [['includes', '包含'], ['excludes', '排除']]
+  const groups: Array<[ScopeRuleKind, string]> = [
+    ['includes', i18n.global.t('target.scopeRules.groupIncludes')],
+    ['excludes', i18n.global.t('target.scopeRules.groupExcludes')]
+  ]
   for (const [kind, label] of groups) {
     for (let index = 0; index < config[kind].length; index += 1) {
       const error = validateScopeRule(config[kind][index], config.advancedControl)
-      if (error) return `${label}规则 ${index + 1}：${error}`
+      if (error) return i18n.global.t('target.scopeRules.groupRule', { label, n: index + 1, error })
     }
   }
   return null

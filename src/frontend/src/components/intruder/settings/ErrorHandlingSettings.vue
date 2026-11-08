@@ -1,9 +1,9 @@
 <template>
   <section class="intr-setting-section">
-    <h4 class="intr-section-heading">Error handling（错误处理）</h4>
-    <p class="intr-section-desc">网络错误时自动重试；HTTP 错误状态不会重试。</p>
+    <h4 class="intr-section-heading">{{ t('intruder.setErrorHandling.title') }}</h4>
+    <p class="intr-section-desc">{{ t('intruder.setErrorHandling.desc') }}</p>
     <label class="intr-field-label">
-      失败重试次数
+      {{ t('intruder.setErrorHandling.retries') }}
       <input
         class="intr-field-input w-16"
         type="number"
@@ -15,7 +15,7 @@
       />
     </label>
     <label class="intr-field-label">
-      重试前暂停 (ms)
+      {{ t('intruder.setErrorHandling.retryPauseMs') }}
       <input
         class="intr-field-input w-20"
         type="number"
@@ -30,6 +30,9 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import { useIntruderSettings } from '@/components/modules/composables/useIntruderSettings'
 
 defineProps<{ running: boolean }>()

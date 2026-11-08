@@ -31,8 +31,8 @@
             v-if="collapsible"
             class="w-6 h-6 border-none bg-transparent text-gray-500 cursor-pointer rounded transition-all hover:bg-gray-200 hover:text-gray-700 flex items-center justify-center"
             @click.stop="toggleCollapse"
-            :title="collapsed ? '展开面板' : '折叠面板'"
-            :aria-label="collapsed ? '展开面板' : '折叠面板'"
+            :title="collapsed ? t('ui.panel.expand') : t('ui.panel.collapse')"
+            :aria-label="collapsed ? t('ui.panel.expand') : t('ui.panel.collapse')"
           >
             <RiArrowDownSLine v-if="collapsed" size="16" />
             <RiArrowUpSLine v-else size="16" />
@@ -50,6 +50,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { RiLayoutRowLine, RiArrowUpSLine, RiArrowDownSLine } from '@remixicon/vue'
 
@@ -59,6 +60,8 @@ interface Props {
   defaultCollapsed?: boolean
   icon?: string
 }
+
+const { t } = useI18n()
 
 const props = withDefaults(defineProps<Props>(), {
   collapsible: false,

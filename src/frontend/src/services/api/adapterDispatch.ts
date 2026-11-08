@@ -1,5 +1,6 @@
 import type { CommunicationAdapter } from './communicationAdapter'
 import { logger } from '../../utils/logger'
+import { i18n } from '@/i18n'
 
 export async function dispatchAdapterCall(
   adapter: CommunicationAdapter,
@@ -21,31 +22,31 @@ export async function dispatchAdapterCall(
     case 'intercept.getQueue': return adapter.getInterceptQueue()
     case 'replay.getHistory': return adapter.getReplayHistory(params)
     case 'sitemap.list': {
-      if (!adapter.listSiteMap) throw new Error('适配器不支持站点地图')
+      if (!adapter.listSiteMap) throw new Error(i18n.global.t('common.api.noSiteMap'))
       return adapter.listSiteMap()
     }
     case 'sitemap.requests': {
-      if (!adapter.listSiteMapRequests) throw new Error('适配器不支持站点地图请求查询')
+      if (!adapter.listSiteMapRequests) throw new Error(i18n.global.t('common.api.noSiteMapRequests'))
       return adapter.listSiteMapRequests(params?.host, params?.pathPrefix, params?.limit)
     }
     case 'websocket.sessions': {
-      if (!adapter.getWebsocketSessions) throw new Error('适配器不支持 WebSocket 会话查询')
+      if (!adapter.getWebsocketSessions) throw new Error(i18n.global.t('common.api.noWsSessions'))
       return adapter.getWebsocketSessions(params?.limit, params?.offset)
     }
     case 'websocket.frames': {
-      if (!adapter.getWebsocketFrames) throw new Error('适配器不支持 WebSocket 帧查询')
+      if (!adapter.getWebsocketFrames) throw new Error(i18n.global.t('common.api.noWsFrames'))
       return adapter.getWebsocketFrames(params?.sessionId, params?.direction, params?.frameType, params?.limit, params?.offset)
     }
     case 'websocket.frame': {
-      if (!adapter.getWebsocketFrame) throw new Error('适配器不支持 WebSocket 帧详情')
+      if (!adapter.getWebsocketFrame) throw new Error(i18n.global.t('common.api.noWsFrame'))
       return adapter.getWebsocketFrame(params?.id)
     }
     case 'websocket.stats': {
-      if (!adapter.getWebsocketStats) throw new Error('适配器不支持 WebSocket 统计')
+      if (!adapter.getWebsocketStats) throw new Error(i18n.global.t('common.api.noWsStats'))
       return adapter.getWebsocketStats()
     }
     case 'websocket.clear': {
-      if (!adapter.clearWebsocketHistory) throw new Error('适配器不支持清空 WebSocket 历史')
+      if (!adapter.clearWebsocketHistory) throw new Error(i18n.global.t('common.api.noWsClear'))
       return adapter.clearWebsocketHistory()
     }
     default:

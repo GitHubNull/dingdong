@@ -21,6 +21,7 @@ import {
 import { WebDebugTransport } from './webDebugTransport'
 import { IntruderWebDebugBase } from './intruderWebDebugBase'
 import { normalizeProxyQrPayload, type ProxyQrPayload } from './mobileTypes'
+import { i18n } from '@/i18n'
 
 const EVENT_MAP: Record<string, string> = {
   'request:captured': 'requestCaptured',
@@ -44,9 +45,7 @@ export class WebDebugAdapter extends IntruderWebDebugBase implements Communicati
   private readonly transport: WebDebugTransport
   private readonly eventListeners = new Map<string, Function[]>()
 
-  protected pluginTransport(): WebDebugTransport {
-    return this.transport
-  }
+  protected pluginTransport(): WebDebugTransport { return this.transport }
 
   wsTransport(): WebDebugTransport {
     return this.transport
@@ -308,7 +307,7 @@ export class WebDebugAdapter extends IntruderWebDebugBase implements Communicati
 
   async copyImageToClipboard(png: Uint8Array): Promise<void> {
     if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) {
-      throw new Error('当前浏览器不支持写入图片剪贴板')
+      throw new Error(i18n.global.t('common.api.browserNoCopyImage'))
     }
     const blob = new Blob([png], { type: 'image/png' })
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])

@@ -2,6 +2,7 @@ import { ref, type ComputedRef, type Ref } from 'vue'
 import type { RequestItem } from '@/services/api'
 import { requestsStore } from '@/stores/requests'
 import { toast } from '@/composables/useToast'
+import { useI18n } from 'vue-i18n'
 
 interface RequestListDeletionOptions {
   selectedIds: Ref<Set<string>>
@@ -11,6 +12,7 @@ interface RequestListDeletionOptions {
 }
 
 export function useRequestListDeletion(options: RequestListDeletionOptions) {
+  const { t } = useI18n()
   const showDeleteConfirm = ref(false)
   const deleteProgress = ref({ show: false, current: 0, total: 0 })
   const undoDeleteTimer = ref<ReturnType<typeof setTimeout> | null>(null)
@@ -60,8 +62,8 @@ export function useRequestListDeletion(options: RequestListDeletionOptions) {
       options.onDeleted(idsToDelete)
       options.clearSelection()
 
-      toast.success(`已删除 ${idsToDelete.length} 个请求`, {
-        title: '删除成功',
+      toast.success(t('request.toast.deleted', { count: idsToDelete.length }), {
+        title: t('request.toast.deleteOkTitle'),
         duration: 3000
       })
     } catch (error) {
@@ -69,7 +71,7 @@ export function useRequestListDeletion(options: RequestListDeletionOptions) {
       deleteProgress.value.show = false
 
       // 显示错误提示
-      toast.error(`删除失败: ${error instanceof Error ? error.message : '未知错误'}`)
+      toast.error(t('request.toast.deleteFail', { msg: error instanceof Error ? error.message : t('request.toast.unknownError') }))
     }
   }
 

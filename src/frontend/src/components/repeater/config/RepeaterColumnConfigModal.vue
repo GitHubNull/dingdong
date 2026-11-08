@@ -6,8 +6,8 @@
   <div v-if="show" class="modal-overlay" @click="handleOverlayClick">
     <div class="modal-content" @click.stop>
       <div class="modal-header">
-        <h3>{{ title }}列显示配置</h3>
-        <button class="close-btn" @click="close" title="关闭" aria-label="关闭">
+        <h3>{{ t('repeater.colConfig.title', { type: title }) }}</h3>
+        <button class="close-btn" @click="close" :title="t('common.dialog.close')" :aria-label="t('common.dialog.close')">
           <RiCloseLine size="16" />
         </button>
       </div>
@@ -15,45 +15,22 @@
       <div class="modal-body">
         <!-- 字段显示配置 -->
         <div class="config-section">
-          <h4>字段显示配置 <span class="hint">(顺序调整请直接在表头拖拽)</span></h4>
+          <h4>{{ t('repeater.colConfig.fieldsTitle') }} <span class="hint">{{ t('repeater.colConfig.fieldsHint') }}</span></h4>
           <div class="info-notice">
             <RiInformationLine size="14" />
-            <span>{{ requiredFieldsText }}为必选字段，不可隐藏</span>
+            <span>{{ requiredFieldsText }}{{ t('repeater.colConfig.requiredSuffix') }}</span>
           </div>
-          <div class="column-list">
-            <div 
-              v-for="column in orderedColumns" 
-              :key="column.key"
-              class="column-item"
-            >
-              <div class="column-info">
-                <div class="column-name">
-                  {{ column.label }}
-                  <span v-if="isRequiredColumn(column.key)" class="required-badge">必选</span>
-                </div>
-                <div class="column-key">{{ column.key }}</div>
-              </div>
-              
-              <div class="column-controls">
-                <label class="visibility-toggle" :class="{ 'disabled': isRequiredColumn(column.key) }">
-                  <input 
-                    type="checkbox" 
-                    :checked="localVisibleColumns[column.key] !== false"
-                    :disabled="isRequiredColumn(column.key)"
-                    @change="toggleColumnVisibility(column.key, $event)"
-                  />
-                  <span class="toggle-text">
-                    {{ isRequiredColumn(column.key) ? '必选' : '显示' }}
-                  </span>
-                </label>
-              </div>
-            </div>
-          </div>
+          <GColumnConfigEditor
+            :columns="orderedColumns"
+            :visible-columns="localVisibleColumns"
+            :required-columns="requiredColumns"
+            @toggle="toggleColumnVisibility"
+          />
         </div>
         
         <!-- 预设配置 -->
         <div class="config-section">
-          <h4>快速配置</h4>
+          <h4>{{ t('repeater.colConfig.quickTitle') }}</h4>
           <div class="preset-buttons">
             <button 
               v-for="preset in presets" 
@@ -68,7 +45,7 @@
         
         <!-- 显示模式选择 -->
         <div class="config-section">
-          <h4>显示模式</h4>
+          <h4>{{ t('repeater.colConfig.modeTitle') }}</h4>
           <div class="mode-selector">
             <label 
               v-for="mode in displayModes" 
@@ -91,13 +68,13 @@
       
       <div class="modal-footer">
         <button class="btn btn-secondary" @click="resetToDefault">
-          重置默认
+          {{ t('repeater.colConfig.resetDefault') }}
         </button>
         <button class="btn btn-warning" @click="clearStoredConfig">
-          清空配置
+          {{ t('repeater.colConfig.clearConfig') }}
         </button>
         <button class="btn btn-primary" @click="save">
-          保存配置
+          {{ t('repeater.colConfig.saveConfig') }}
         </button>
       </div>
     </div>
@@ -105,8 +82,12 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import { computed } from 'vue'
 import { RiCloseLine, RiInformationLine } from '@remixicon/vue'
+import GColumnConfigEditor from '@/components/ui/form/GColumnConfigEditor.vue'
 import { useColumnConfigState } from '../../request-list/config/useColumnConfigState'
 
 // 支持的列表类型
@@ -149,7 +130,7 @@ const emit = defineEmits<Emits>()
 
 // 计算属性
 const title = computed(() => {
-  return props.listType === 'original' ? '原始请求' : '重放历史'
+  return props.listType === 'original' ? t('repeater.colConfig.typeOriginal') : t('repeater.colConfig.typeHistory')
 })
 
 const requiredFieldsText = computed(() => {
@@ -170,21 +151,21 @@ const displayModes = computed(() => {
 
 const presets = computed(() => [
   {
-    name: '最小化',
+    name: t('repeater.colConfig.presetMinimal'),
     visibleColumns: props.columns.reduce((acc, col) => {
       acc[col.key] = col.visibility === 'minimal'
       return acc
     }, {} as Record<string, boolean>)
   },
   {
-    name: '标准',
+    name: t('repeater.colConfig.presetStandard'),
     visibleColumns: props.columns.reduce((acc, col) => {
       acc[col.key] = ['minimal', 'compact', 'standard'].includes(col.visibility)
       return acc
     }, {} as Record<string, boolean>)
   },
   {
-    name: '完整',
+    name: t('repeater.colConfig.presetFull'),
     visibleColumns: props.columns.reduce((acc, col) => {
       acc[col.key] = true
       return acc
@@ -195,7 +176,6 @@ const presets = computed(() => [
 const {
   localVisibleColumns,
   currentMode,
-  isRequiredColumn,
   orderedColumns,
   toggleColumnVisibility,
   applyPreset,

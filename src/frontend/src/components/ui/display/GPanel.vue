@@ -15,8 +15,8 @@
         <button
           v-if="collapsible"
           class="g-panel__toggle"
-          :title="collapsed ? '展开面板' : '折叠面板'"
-          :aria-label="collapsed ? '展开面板' : '折叠面板'"
+          :title="collapsed ? t('ui.panel.expand') : t('ui.panel.collapse')"
+          :aria-label="collapsed ? t('ui.panel.expand') : t('ui.panel.collapse')"
           @click.stop="toggleCollapse"
         >
           <RiArrowDownLine size="14" :class="{ 'g-panel__toggle-icon--collapsed': collapsed }" />
@@ -33,6 +33,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { ref } from 'vue'
 import { RiArrowDownLine } from '@remixicon/vue'
 
@@ -41,6 +42,8 @@ interface Props {
   collapsible?: boolean
   defaultCollapsed?: boolean
 }
+
+const { t } = useI18n()
 
 const props = withDefaults(defineProps<Props>(), {
   collapsible: false,

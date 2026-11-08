@@ -1,10 +1,10 @@
 <template>
   <GConfirm
     :model-value="show"
-    title="编辑备注"
+    :title="t('request.note.title')"
     type="info"
-    :confirm-text="'保存'"
-    :cancel-text="'取消'"
+    :confirm-text="t('common.save')"
+    :cancel-text="t('common.cancel')"
     @update:model-value="emit('update:show', $event)"
     @confirm="emit('confirm')"
   >
@@ -13,7 +13,7 @@
       <div class="request-info-section mb-4 p-3 bg-gradient-to-r from-amber-50 to-orange-50 rounded-lg border border-amber-200">
         <div class="flex items-center gap-2 mb-2">
           <RiInformationLine size="16" />
-          <span class="text-sm font-medium text-gray-700">目标请求</span>
+          <span class="text-sm font-medium text-gray-700">{{ t('request.note.targetRequest') }}</span>
         </div>
         <div class="flex items-center gap-2 text-sm">
           <span class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-amber-100 text-amber-800">
@@ -27,13 +27,13 @@
       <div class="note-input-section mb-4">
         <div class="flex items-center gap-2 mb-3">
           <RiEditLine size="16" />
-          <span class="text-sm font-medium text-gray-700">添加备注</span>
+          <span class="text-sm font-medium text-gray-700">{{ t('request.note.addNote') }}</span>
         </div>
         <div class="note-input-wrapper">
           <GInput
             :model-value="noteText"
             type="text"
-            placeholder="请输入备注内容..."
+            :placeholder="t('request.note.placeholder')"
             :clearable="true"
             @update:model-value="emit('update:note-text', $event)"
             @keyup.enter="emit('confirm')"
@@ -46,7 +46,7 @@
         <div class="flex items-start gap-2">
           <RiEditLine size="16" />
           <div class="flex-1">
-            <span class="text-sm font-medium text-gray-700">预览效果:</span>
+            <span class="text-sm font-medium text-gray-700">{{ t('request.note.preview') }}</span>
             <div class="note-preview-box mt-2 p-2 bg-white rounded border">
               <div class="flex items-start gap-2">
                 <RiEditLine size="14" />
@@ -62,8 +62,8 @@
         <div class="flex items-start gap-2">
           <RiInformationLine size="16" />
           <div class="text-xs text-green-600">
-            <p>备注将显示在请求列表的备注列中</p>
-            <p>快捷键：按 Enter 键快速保存</p>
+            <p>{{ t('request.note.help1') }}</p>
+            <p>{{ t('request.note.help2') }}</p>
           </div>
         </div>
       </div>
@@ -72,6 +72,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { RiInformationLine, RiEditLine } from '@remixicon/vue'
 import type { RequestItem } from '@/services/api'
 import GConfirm from '../ui/feedback/GConfirm.vue'
@@ -84,6 +85,8 @@ interface Props {
 }
 
 defineProps<Props>()
+
+const { t } = useI18n()
 
 const emit = defineEmits<{
   'update:show': [show: boolean]

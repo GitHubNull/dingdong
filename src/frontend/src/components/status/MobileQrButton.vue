@@ -3,8 +3,8 @@
     <button
       type="button"
       class="mobile-qr__btn"
-      title="移动端扫码配置"
-      aria-label="移动端扫码配置"
+      :title="t('mobile.qr.title')"
+      :aria-label="t('mobile.qr.title')"
       @click="open = true"
     >
       <RiSmartphoneLine size="16" />
@@ -14,9 +14,12 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { ref } from 'vue'
 import { RiSmartphoneLine } from '@remixicon/vue'
 import QrCodeModal from '@/components/mobile/QrCodeModal.vue'
+
+const { t } = useI18n()
 
 const open = ref(false)
 </script>

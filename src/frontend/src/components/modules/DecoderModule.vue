@@ -6,18 +6,18 @@
     <div class="decoder-header">
       <span class="decoder-title">
         <RiBracesLine size="16" />
-        编解码器
+        {{ t('decoder.module.title') }}
       </span>
       <div class="decoder-header-actions">
         <button
           type="button"
           class="header-btn"
           :class="{ active: showHistory }"
-          :title="showHistory ? '隐藏历史记录' : '显示历史记录'"
+          :title="showHistory ? t('decoder.module.historyHide') : t('decoder.module.historyShow')"
           @click="showHistory = !showHistory"
         >
           <RiHistoryLine size="14" />
-          <span>历史</span>
+          <span>{{ t('decoder.module.history') }}</span>
         </button>
       </div>
     </div>
@@ -33,10 +33,13 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { ref } from 'vue'
 import { RiBracesLine, RiHistoryLine } from '@remixicon/vue'
 import DecoderInputPanel from './decoder/DecoderInputPanel.vue'
 import PipelinePanel from './decoder/PipelinePanel.vue'
+
+const { t } = useI18n()
 import DecoderOutputPanel from './decoder/DecoderOutputPanel.vue'
 import DecoderHistory from './decoder/DecoderHistory.vue'
 

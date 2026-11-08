@@ -1,0 +1,92 @@
+{
+  "target": {
+    "ruleModal": {
+      "title": "{action}{kind}规则",
+      "edit": "编辑",
+      "add": "添加",
+      "includes": "包含",
+      "excludes": "排除",
+      "simpleHint": "简单模式使用 HTTP(S) URL 前缀匹配。",
+      "patternPlaceholder": "example\\.com 或 192.168.1.0/24",
+      "advancedHint": "Protocol、Port、File 使用正则表达式；Host 支持域名正则、IP、CIDR 和 IP 范围。留空表示不限制。",
+      "cancel": "取消",
+      "confirm": "确定"
+    },
+    "scope": {
+      "title": "目标域 Scope",
+      "description": "Scope 只影响 HTTP 历史和脚本 InScope 判断，不会阻止代理流量。",
+      "advanced": "高级控制",
+      "cancel": "取消",
+      "saving": "保存中…",
+      "save": "保存",
+      "dirty": "有未保存的修改",
+      "saved": "配置已保存",
+      "includeTitle": "Include（包含）",
+      "excludeTitle": "Exclude（排除）",
+      "loading": "正在加载配置…",
+      "loadingFile": "正在读取文件…",
+      "loadingPaste": "正在读取剪贴板…",
+      "noticeRuleUpdated": "规则已更新，尚未保存",
+      "noticeRuleRemoved": "规则已移除，尚未保存",
+      "noticeRuleToggled": "规则状态已更新，尚未保存",
+      "noticeAdded": "已添加 {count} 条包含规则，尚未保存",
+      "filterJson": "JSON 文件",
+      "filterAll": "所有文件",
+      "noticeFileLoaded": "文件已载入草稿，请点击保存应用",
+      "openFileFail": "打开文件失败：{message}",
+      "noticeSaved": "目标域配置已保存",
+      "noticeDiscarded": "已放弃未保存的修改"
+    },
+    "siteMap": {
+      "title": "站点地图",
+      "hint": "按域名和目录分层的 URL 树",
+      "refreshTitle": "刷新站点地图",
+      "loadingTitle": "正在加载…",
+      "refresh": "刷新",
+      "loading": "正在加载站点地图…",
+      "empty": "站点地图 URL 视图为空",
+      "emptyDesc1": "站点地图以 URL 树的形式展示目标应用的内容，按域名和目录分层组织。",
+      "emptyDesc2": "通过本软件代理浏览目标应用后，URL 视图会自动填充。",
+      "collapse": "折叠",
+      "expand": "展开",
+      "errorCount": "错误请求 {count}",
+      "okCount": "成功请求 {count}",
+      "totalCount": "共 {count} 个请求",
+      "requestCount": "{count} 个请求",
+      "loadingRequests": "正在加载请求…",
+      "selectNode": "在左侧选择域名、目录或 URL 节点以查看请求",
+      "nodeEmpty": "该节点下暂无请求",
+      "colMethod": "方法",
+      "colPath": "路径",
+      "colStatus": "状态",
+      "colSize": "大小",
+      "colTime": "时间",
+      "loadFail": "加载站点地图失败：{msg}",
+      "nodeLoadFail": "加载节点请求失败：{msg}"
+    },
+    "module": {
+      "scope": "目标域",
+      "sitemap": "站点地图"
+    },
+    "scopeErr": {
+      "loadFail": "加载目标域配置失败：{msg}",
+      "saveFail": "保存目标域配置失败：{msg}",
+      "loadFileFail": "加载目标域文件失败：{msg}",
+      "clipboardEmpty": "剪贴板中没有可添加的 URL",
+      "clipboardReadFail": "读取剪贴板失败：{msg}"
+    },
+    "ruleTable": {
+      "enabledState": "{title}规则启用状态",
+      "empty": "暂无规则，点击 Add 添加"
+    },
+    "scopeRules": {
+      "invalidLine": "第 {n} 行不是有效的 HTTP(S) URL：{value}",
+      "prefixEmpty": "Prefix 不能为空",
+      "prefixInvalid": "Prefix 必须是有效的 HTTP(S) URL",
+      "invalidRegex": "{label} 不是有效的正则表达式",
+      "groupIncludes": "包含",
+      "groupExcludes": "排除",
+      "groupRule": "{label}规则 {n}：{error}"
+    }
+  }
+}

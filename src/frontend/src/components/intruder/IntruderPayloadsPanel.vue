@@ -1,7 +1,7 @@
 <template>
   <div class="payloads-panel">
     <div class="panel-head">
-      <span class="field-label">配置目标</span>
+      <span class="field-label">{{ t('intruder.payloadsPanel.configTarget') }}</span>
       <GSelect
         size="small"
         class="set-select"
@@ -10,22 +10,22 @@
         :disabled="running"
         @update:model-value="changeSet"
       />
-      <span class="total-estimate">变体 {{ estimatedTotal.toLocaleString() }} 次</span>
+      <span class="total-estimate">{{ t('intruder.payloadsPanel.totalEstimate', { count: estimatedTotal.toLocaleString() }) }}</span>
     </div>
 
     <div v-if="currentSet" class="set-body">
       <div class="meta-row">
         <span class="position-label" :title="positionLabel">{{ positionLabel }}</span>
         <span class="set-size" :class="{ danger: setSize > MAX_PAYLOAD_SET_SIZE }">
-          {{ setSize.toLocaleString() }} 条
+          {{ t('intruder.payloadsPanel.setSize', { count: setSize.toLocaleString() }) }}
           <template v-if="setSize > MAX_PAYLOAD_SET_SIZE">
-            （超过上限 {{ MAX_PAYLOAD_SET_SIZE.toLocaleString() }}）
+            {{ t('intruder.payloadsPanel.overLimit', { max: MAX_PAYLOAD_SET_SIZE.toLocaleString() }) }}
           </template>
         </span>
       </div>
 
       <div class="kind-row">
-        <span class="field-label">Payload 类型</span>
+        <span class="field-label">{{ t('intruder.payloadsPanel.typeLabel') }}</span>
         <GSelect
           size="small"
           class="kind-select"
@@ -38,7 +38,7 @@
 
       <template v-if="listKind">
         <div class="list-head">
-          <span class="field-label">Payload 列表</span>
+          <span class="field-label">{{ t('intruder.payloadsPanel.listLabel') }}</span>
           <PayloadListOps
             :items="items"
             :running="running"
@@ -73,9 +73,9 @@
 
       <div class="processing-block">
         <div class="block-head">
-          <span class="field-label">Payload processing（顺序执行）</span>
+          <span class="field-label">{{ t('intruder.payloadsPanel.processingLabel') }}</span>
           <button type="button" class="mini-btn" :disabled="running" @click="addRule">
-            <RiAddLine size="12" />添加规则
+            <RiAddLine size="12" />{{ t('intruder.payloadsPanel.addRule') }}
           </button>
         </div>
         <PayloadProcessingList
@@ -101,7 +101,7 @@
           class="encoding-input"
           :model-value="currentSet.urlEncodeChars ?? DEFAULT_URL_ENCODE_CHARS"
           :disabled="running"
-          placeholder="字符集"
+          :placeholder="t('intruder.payloadsPanel.charsetPlaceholder')"
           @update:model-value="updateEncoding"
         />
       </div>
@@ -109,7 +109,7 @@
       <IntruderPayloadPreview :set="currentSet" />
     </div>
 
-    <div v-else class="empty-hint">当前攻击类型需要 {{ setCount }} 个位置标记</div>
+    <div v-else class="empty-hint">{{ t('intruder.payloadsPanel.needPositions', { count: setCount }) }}</div>
 
     <IntruderPayloadItemDialog
       v-if="itemDialogOpen"
@@ -122,6 +122,9 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import { computed, nextTick, ref, watch } from 'vue'
 import { RiAddLine } from '@remixicon/vue'
 
@@ -144,7 +147,7 @@ import PayloadListOps from './PayloadListOps.vue'
 import PayloadProcessingList from './PayloadProcessingList.vue'
 import { estimateSetSize } from './payloadGenerators'
 import {
-  PAYLOAD_KIND_OPTIONS,
+  payloadKindOptions,
   appendPayloadItem,
   payloadSetOptions,
   removePayloadItem,
@@ -190,7 +193,7 @@ const {
 const setOptions = computed(() =>
   payloadSetOptions(props.sets, props.attackType, props.positionLabels)
 )
-const kindOptions = PAYLOAD_KIND_OPTIONS
+const kindOptions = computed(() => payloadKindOptions())
 const setSize = computed(() => (currentSet.value ? estimateSetSize(currentSet.value) : 0))
 const estimatedTotal = computed(() =>
   variantCount(props.attackType, props.positionCount, props.sets.map(estimateSetSize))

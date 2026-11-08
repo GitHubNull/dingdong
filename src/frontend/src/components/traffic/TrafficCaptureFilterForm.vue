@@ -1,12 +1,12 @@
 <template>
   <div class="capture-form">
     <p class="hint">
-      捕获过滤器决定哪些新流量被记录进流量日志；留空表示不限制。所有已配置条件同时生效（AND）。
+      {{ t('traffic.captureForm.intro') }}
     </p>
 
     <div class="form-grid">
       <label class="field">
-        <span>来源</span>
+        <span>{{ t('traffic.captureForm.source') }}</span>
         <GSelect
           :model-value="filter.source"
           :options="sourceOptions"
@@ -15,45 +15,45 @@
         />
       </label>
       <label v-if="filter.source === 'plugin'" class="field">
-        <span>插件名称</span>
+        <span>{{ t('traffic.captureForm.pluginName') }}</span>
         <GInput
           :model-value="filter.pluginName"
           size="sm"
-          placeholder="留空匹配全部插件流量"
+          :placeholder="t('traffic.captureForm.pluginNamePlaceholder')"
           @update:model-value="update({ pluginName: $event })"
         />
       </label>
       <label class="field">
-        <span>状态码表达式</span>
+        <span>{{ t('traffic.captureForm.statusExpr') }}</span>
         <GInput
           :model-value="filter.statusExpression"
           size="sm"
-          placeholder="如 200-299, 404（留空不限）"
+          :placeholder="t('traffic.captureForm.statusPlaceholder')"
           @update:model-value="update({ statusExpression: $event })"
         />
       </label>
       <label class="field">
-        <span>MIME 包含</span>
+        <span>{{ t('traffic.captureForm.mime') }}</span>
         <GInput
           :model-value="filter.mimeInclude"
           size="sm"
-          placeholder="如 json、text/html"
+          :placeholder="t('traffic.captureForm.mimePlaceholder')"
           @update:model-value="update({ mimeInclude: $event })"
         />
       </label>
       <label class="field">
-        <span>文件扩展名</span>
+        <span>{{ t('traffic.captureForm.ext') }}</span>
         <GInput
           :model-value="extensionText"
           size="sm"
-          placeholder="如 js, png, (none)（留空不限）"
+          :placeholder="t('traffic.captureForm.extPlaceholder')"
           @update:model-value="updateExtensions"
         />
       </label>
     </div>
 
     <div class="field">
-      <span>方法（不选表示全部）</span>
+      <span>{{ t('traffic.captureForm.method') }}</span>
       <div class="method-list">
         <GCheckbox
           v-for="method in methods"
@@ -68,56 +68,56 @@
 
     <div class="form-grid">
       <label class="field">
-        <span>Host 包含</span>
+        <span>{{ t('traffic.captureForm.hostInclude') }}</span>
         <GInput
           :model-value="filter.hostInclude"
           size="sm"
-          placeholder="子串匹配，忽略大小写"
+          :placeholder="t('traffic.captureForm.hostIncludePlaceholder')"
           @update:model-value="update({ hostInclude: $event })"
         />
       </label>
       <label class="field">
-        <span>Host 排除</span>
+        <span>{{ t('traffic.captureForm.hostExclude') }}</span>
         <GInput
           :model-value="filter.hostExclude"
           size="sm"
-          placeholder="排除优先"
+          :placeholder="t('traffic.captureForm.excludePriority')"
           @update:model-value="update({ hostExclude: $event })"
         />
       </label>
       <label class="field">
-        <span>路径正则 包含</span>
+        <span>{{ t('traffic.captureForm.pathInclude') }}</span>
         <GInput
           :model-value="filter.pathInclude"
           size="sm"
-          placeholder="如 ^/api/（按 path?query 匹配）"
+          :placeholder="t('traffic.captureForm.pathIncludePlaceholder')"
           @update:model-value="update({ pathInclude: $event })"
         />
       </label>
       <label class="field">
-        <span>路径正则 排除</span>
+        <span>{{ t('traffic.captureForm.pathExclude') }}</span>
         <GInput
           :model-value="filter.pathExclude"
           size="sm"
-          placeholder="排除优先"
+          :placeholder="t('traffic.captureForm.excludePriority')"
           @update:model-value="update({ pathExclude: $event })"
         />
       </label>
       <label class="field">
-        <span>请求正文包含</span>
+        <span>{{ t('traffic.captureForm.reqBody') }}</span>
         <GInput
           :model-value="filter.requestBodyContains"
           size="sm"
-          placeholder="解码后忽略大小写子串"
+          :placeholder="t('traffic.captureForm.bodyPlaceholder')"
           @update:model-value="update({ requestBodyContains: $event })"
         />
       </label>
       <label class="field">
-        <span>响应正文包含</span>
+        <span>{{ t('traffic.captureForm.respBody') }}</span>
         <GInput
           :model-value="filter.responseBodyContains"
           size="sm"
-          placeholder="解码后忽略大小写子串"
+          :placeholder="t('traffic.captureForm.bodyPlaceholder')"
           @update:model-value="update({ responseBodyContains: $event })"
         />
       </label>
@@ -126,41 +126,44 @@
     <div class="switch-list">
       <GCheckbox
         :model-value="filter.onlyWithParams"
-        label="仅记录含参数的请求"
+        :label="t('traffic.captureForm.onlyWithParams')"
         size="small"
         @update:model-value="update({ onlyWithParams: $event })"
       />
       <GCheckbox
         :model-value="filter.onlyWithResponse"
-        label="仅记录有响应的请求"
+        :label="t('traffic.captureForm.onlyWithResponse')"
         size="small"
         @update:model-value="update({ onlyWithResponse: $event })"
       />
     </div>
 
     <p class="hint">
-      状态码、MIME、正文搜索与“仅记录有响应”依赖响应阶段判定：请求先暂缓入列，响应到达并命中后才出现在流量日志。
+      {{ t('traffic.captureForm.pendingHint') }}
     </p>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import GCheckbox from '@/components/ui/basic/GCheckbox.vue'
 import GInput from '@/components/ui/basic/GInput.vue'
 import GSelect from '@/components/ui/basic/GSelect.vue'
 import type { CaptureFilter } from '@/services/api'
 
+const { t } = useI18n()
+
 const props = defineProps<{ filter: CaptureFilter }>()
 const emit = defineEmits<{ 'update:filter': [filter: CaptureFilter] }>()
 
 const methods = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS']
-const sourceOptions = [
-  { label: '全部来源', value: '' },
-  { label: '仅代理（含 WebSocket 握手）', value: 'proxy' },
-  { label: '仅重放', value: 'replay' },
-  { label: '仅插件', value: 'plugin' }
-]
+const sourceOptions = computed(() => [
+  { label: t('traffic.captureForm.allSources'), value: '' },
+  { label: t('traffic.captureForm.srcProxy'), value: 'proxy' },
+  { label: t('traffic.captureForm.srcReplay'), value: 'replay' },
+  { label: t('traffic.captureForm.srcPlugin'), value: 'plugin' }
+])
 
 const extensionText = computed(() => props.filter.extensions.join(', '))
 

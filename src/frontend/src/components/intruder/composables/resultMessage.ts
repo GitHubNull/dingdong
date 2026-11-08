@@ -1,5 +1,6 @@
 import type { IntruderBaseRequest, IntruderResultRow, RequestItem } from '@/services/api'
 import { base64ToBytes, decodeResponseBody } from '@/utils/encoding'
+import { i18n } from '@/i18n'
 import { parseMessageBytes } from '@/components/repeater/composables/messageBytes'
 import type { IntruderRun } from '@/stores/intruderRunModel'
 
@@ -61,6 +62,7 @@ function seedRequest(
 }
 
 export function buildResultMessage(row: IntruderResultRow, run: IntruderRun): ResultMessage {
+  const t = i18n.global.t
   const seed = seedRequest(run.baseRequest, run, row)
   let request: RequestItem | null = seed
   let requestNote: string | null = null
@@ -73,13 +75,13 @@ export function buildResultMessage(row: IntruderResultRow, run: IntruderRun): Re
       request = parsed
     } else {
       approximate = true
-      requestNote = '原始请求解析失败，按目标模板近似展示'
+      requestNote = t('intruder.resultMsg.parseFailed')
     }
   } else {
     approximate = true
     requestNote = run.storeRequests
-      ? '本次结果未携带请求报文，按目标模板近似展示'
-      : '未记录请求报文（Settings → Attack results → Store requests 关闭），按目标模板近似展示'
+      ? t('intruder.resultMsg.notCarried')
+      : t('intruder.resultMsg.storeRequestsOff')
   }
 
   const contentType = header(row.responseHeaders ?? {}, 'content-type')
@@ -99,7 +101,7 @@ export function buildResultMessage(row: IntruderResultRow, run: IntruderRun): Re
 
   let responseNote: string | null = null
   if (hasResponse && !row.responseBodyBase64 && row.length > 0) {
-    responseNote = '响应正文未记录（Settings → Attack results → Store responses 关闭）'
+    responseNote = t('intruder.resultMsg.storeResponsesOff')
   }
 
   return {

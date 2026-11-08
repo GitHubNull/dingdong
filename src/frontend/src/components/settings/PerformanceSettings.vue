@@ -1,13 +1,16 @@
 <template>
   <div class="performance-settings">
     <div class="settings-section">
-      <h4 class="section-title">性能优化</h4>
-      <p class="text-gray-600">性能优化功能正在开发中...</p>
+      <h4 class="section-title">{{ t('settings.performance.title') }}</h4>
+      <p class="text-gray-600">{{ t('settings.performance.placeholder') }}</p>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 // 占位符组件
 </script>
 

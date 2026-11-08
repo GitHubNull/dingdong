@@ -3,66 +3,66 @@
     <div class="item-list-head">
       <span class="head-idx">#</span>
       <span class="head-value">Payload</span>
-      <span class="head-hint">双击编辑 · 共 {{ items.length.toLocaleString() }} 条</span>
+      <span class="head-hint">{{ t('intruder.itemList.headHint', { count: items.length.toLocaleString() }) }}</span>
     </div>
 
-    <div
+    <GVirtualList
       v-if="items.length"
-      ref="containerRef"
+      ref="listRef"
       class="item-list-body"
-      :style="{ height: bodyHeight + 'px' }"
-      @scroll="onScroll"
+      :items="items"
+      :item-key="payloadKey"
+      :height="bodyHeight"
     >
-      <div class="spacer" :style="{ height: totalHeight + 'px' }">
-        <div class="window" :style="{ transform: `translateY(${offsetY}px)` }">
-          <div
-            v-for="row in visibleRows"
-            :key="row.index"
-            class="item-row"
-            :class="{ selected: row.index === selectedIndex }"
-            role="row"
-            tabindex="0"
-            :aria-selected="row.index === selectedIndex"
-            @click="emit('select', row.index)"
-            @dblclick="emit('edit', row.index)"
-            @keydown.enter.prevent="emit('edit', row.index)"
+      <template #row="{ item: value, index }">
+        <div
+          class="item-row"
+          :class="{ selected: index === selectedIndex }"
+          role="row"
+          tabindex="0"
+          :aria-selected="index === selectedIndex"
+          @click="emit('select', index)"
+          @dblclick="emit('edit', index)"
+          @keydown.enter.prevent="emit('edit', index)"
+        >
+          <span class="cell idx">{{ index + 1 }}</span>
+          <span class="cell value" :title="value">{{ value === '' ? t('intruder.itemList.emptyValue') : value }}</span>
+          <button
+            type="button"
+            class="row-btn"
+            :title="t('intruder.itemList.edit')"
+            :disabled="running"
+            @click.stop="emit('edit', index)"
           >
-            <span class="cell idx">{{ row.index + 1 }}</span>
-            <span class="cell value" :title="row.value">{{ row.value === '' ? '（空）' : row.value }}</span>
-            <button
-              type="button"
-              class="row-btn"
-              title="编辑"
-              :disabled="running"
-              @click.stop="emit('edit', row.index)"
-            >
-              <RiEditLine size="12" />
-            </button>
-            <button
-              type="button"
-              class="row-btn danger"
-              title="删除"
-              :disabled="running"
-              @click.stop="emit('remove', row.index)"
-            >
-              <RiDeleteBinLine size="12" />
-            </button>
-          </div>
+            <RiEditLine size="12" />
+          </button>
+          <button
+            type="button"
+            class="row-btn danger"
+            :title="t('intruder.itemList.del')"
+            :disabled="running"
+            @click.stop="emit('remove', index)"
+          >
+            <RiDeleteBinLine size="12" />
+          </button>
         </div>
-      </div>
-    </div>
+      </template>
+    </GVirtualList>
 
     <div v-else class="item-list-empty" :style="{ height: bodyHeight + 'px' }">
-      暂无 payload，点击「添加」或「粘贴」
+      {{ t('intruder.itemList.emptyList') }}
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
+import { computed, nextTick, ref, watch } from 'vue'
 import { RiDeleteBinLine, RiEditLine } from '@remixicon/vue'
 
-import { useVirtualRows } from './useVirtualRows'
+import GVirtualList from '@/components/ui/display/GVirtualList.vue'
 
 const props = defineProps<{
   items: string[]
@@ -76,28 +76,30 @@ const emit = defineEmits<{
   remove: [index: number]
 }>()
 
-const containerRef = ref<HTMLElement>()
-const count = computed(() => props.items.length)
-const { startIndex, endIndex, totalHeight, offsetY, onScroll, scrollToIndex, measure } =
-  useVirtualRows(count, containerRef)
+interface VirtualListHandle {
+  scrollToIndex: (index: number) => void
+  measure: () => void
+}
 
-const visibleRows = computed(() => {
-  const rows: Array<{ index: number; value: string }> = []
-  const end = Math.min(endIndex.value, props.items.length)
-  for (let index = startIndex.value; index < end; index++) {
-    rows.push({ index, value: props.items[index] ?? '' })
-  }
-  return rows
-})
-
+const listRef = ref<VirtualListHandle>()
 const bodyHeight = computed(() => Math.min(170, Math.max(104, props.items.length * 26 + 8)))
+
+function payloadKey(_item: string, index: number): number {
+  return index
+}
+
+function scrollToIndex(index: number): void {
+  listRef.value?.scrollToIndex(index)
+}
+
+function measure(): void {
+  listRef.value?.measure()
+}
 
 watch(
   () => props.items.length,
-  () => nextTick(() => measure())
+  () => nextTick(measure)
 )
-
-onMounted(() => nextTick(() => measure()))
 
 defineExpose({ scrollToIndex, measure })
 </script>
@@ -125,14 +127,6 @@ defineExpose({ scrollToIndex, measure })
 
 .item-list-body {
   @apply relative overflow-auto;
-}
-
-.spacer {
-  @apply relative w-full;
-}
-
-.window {
-  @apply absolute inset-x-0 top-0;
 }
 
 .item-row {

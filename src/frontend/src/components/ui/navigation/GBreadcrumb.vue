@@ -1,5 +1,5 @@
 <template>
-  <nav class="g-breadcrumb" :aria-label="ariaLabel">
+  <nav class="g-breadcrumb" :aria-label="displayAriaLabel">
     <ol class="g-breadcrumb__list">
       <li
         v-for="(item, index) in items"
@@ -43,6 +43,8 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+import { computed } from 'vue'
 import { resolveFasIcon } from '../../../utils/fasIconMap'
 
 export interface BreadcrumbItem {
@@ -64,12 +66,16 @@ interface Props {
   size?: 'small' | 'medium' | 'large'
 }
 
+const { t } = useI18n()
+
 const props = withDefaults(defineProps<Props>(), {
   separatorIcon: 'fas fa-chevron-right',
   linkComponent: 'router-link',
-  ariaLabel: '面包屑导航',
+  ariaLabel: undefined,
   size: 'medium'
 })
+
+const displayAriaLabel = computed(() => props.ariaLabel || t('ui.breadcrumb.label'))
 
 const emit = defineEmits<{
   click: [item: BreadcrumbItem, index: number]

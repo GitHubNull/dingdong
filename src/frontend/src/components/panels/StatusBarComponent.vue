@@ -4,8 +4,8 @@
       <button
         type="button"
         class="side-toggle"
-        :title="westOpen ? '收起左侧栏' : '展开左侧栏'"
-        :aria-label="westOpen ? '收起左侧栏' : '展开左侧栏'"
+        :title="westOpen ? t('layout.status.collapseWest') : t('layout.status.expandWest')"
+        :aria-label="westOpen ? t('layout.status.collapseWest') : t('layout.status.expandWest')"
         :aria-pressed="westOpen"
         @click="emit('toggleWest')"
       >
@@ -29,8 +29,8 @@
       <button
         type="button"
         class="side-toggle"
-        :title="eastOpen ? '收起右侧栏' : '展开右侧栏'"
-        :aria-label="eastOpen ? '收起右侧栏' : '展开右侧栏'"
+        :title="eastOpen ? t('layout.status.collapseEast') : t('layout.status.expandEast')"
+        :aria-label="eastOpen ? t('layout.status.collapseEast') : t('layout.status.expandEast')"
         :aria-pressed="eastOpen"
         @click="emit('toggleEast')"
       >
@@ -41,11 +41,14 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { RiArrowLeftSLine, RiArrowRightSLine } from '@remixicon/vue'
 import ProxyListenerControl from '@/components/status/ProxyListenerControl.vue'
 import MobileQrButton from '@/components/status/MobileQrButton.vue'
 import HttpStatsDisplay from '@/components/status/HttpStatsDisplay.vue'
 import WsStatsDisplay from '@/components/status/WsStatsDisplay.vue'
+
+const { t } = useI18n()
 
 interface Props {
   westOpen: boolean

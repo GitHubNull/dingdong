@@ -1,0 +1,74 @@
+import zhCommon from './zh-CN/common.json'
+import zhLayout from './zh-CN/layout.json'
+import zhRequest from './zh-CN/request.json'
+import zhRequestExtras from './zh-CN/requestExtras.json'
+import zhProxy from './zh-CN/proxy.json'
+import zhTraffic from './zh-CN/traffic.json'
+import zhTarget from './zh-CN/target.json'
+import zhRepeater from './zh-CN/repeater.json'
+import zhIntruder from './zh-CN/intruder.json'
+import zhIntruderSettings from './zh-CN/intruderSettings.json'
+import zhIntruderPool from './zh-CN/intruderPool.json'
+import zhIntruderResults from './zh-CN/intruderResults.json'
+import zhDecoder from './zh-CN/decoder.json'
+import zhLog from './zh-CN/log.json'
+import zhPlugins from './zh-CN/plugins.json'
+import zhSettings from './zh-CN/settings.json'
+import zhUi from './zh-CN/ui.json'
+import zhFilter from './zh-CN/filter.json'
+import zhMobile from './zh-CN/mobile.json'
+import enCommon from './en-US/common.json'
+import enLayout from './en-US/layout.json'
+import enRequest from './en-US/request.json'
+import enRequestExtras from './en-US/requestExtras.json'
+import enProxy from './en-US/proxy.json'
+import enTraffic from './en-US/traffic.json'
+import enTarget from './en-US/target.json'
+import enRepeater from './en-US/repeater.json'
+import enIntruder from './en-US/intruder.json'
+import enIntruderSettings from './en-US/intruderSettings.json'
+import enIntruderPool from './en-US/intruderPool.json'
+import enIntruderResults from './en-US/intruderResults.json'
+import enDecoder from './en-US/decoder.json'
+import enLog from './en-US/log.json'
+import enPlugins from './en-US/plugins.json'
+import enSettings from './en-US/settings.json'
+import enUi from './en-US/ui.json'
+import enFilter from './en-US/filter.json'
+import enMobile from './en-US/mobile.json'
+
+type MessageTree = { [key: string]: string | MessageTree }
+
+function deepMerge(target: MessageTree, source: MessageTree): MessageTree {
+  for (const key of Object.keys(source)) {
+    const value = source[key]
+    const existing = target[key]
+    if (
+      value !== null && existing !== null &&
+      typeof value === 'object' && !Array.isArray(value) &&
+      typeof existing === 'object' && !Array.isArray(existing)
+    ) {
+      deepMerge(existing as MessageTree, value as MessageTree)
+    } else {
+      target[key] = value
+    }
+  }
+  return target
+}
+
+function buildLocale(...parts: MessageTree[]): MessageTree {
+  return parts.reduce<MessageTree>((acc, part) => deepMerge(acc, part), {})
+}
+
+export const messages = {
+  'zh-CN': buildLocale(
+    zhCommon, zhLayout, zhRequest, zhRequestExtras, zhProxy, zhTraffic,
+    zhTarget, zhRepeater, zhIntruder, zhIntruderSettings, zhIntruderPool, zhIntruderResults, zhDecoder, zhLog,
+    zhPlugins, zhSettings, zhUi, zhFilter, zhMobile
+  ),
+  'en-US': buildLocale(
+    enCommon, enLayout, enRequest, enRequestExtras, enProxy, enTraffic,
+    enTarget, enRepeater, enIntruder, enIntruderSettings, enIntruderPool, enIntruderResults, enDecoder, enLog,
+    enPlugins, enSettings, enUi, enFilter, enMobile
+  )
+}

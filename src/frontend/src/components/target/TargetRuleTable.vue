@@ -50,20 +50,20 @@
                 type="checkbox"
                 :checked="rule.enabled"
                 :disabled="busy"
-                :aria-label="`${title}规则启用状态`"
+                :aria-label="t('target.ruleTable.enabledState', { title })"
                 @click.stop
                 @change="onToggle(rule, $event)"
               />
             </td>
             <td class="rule-cell" :title="rule.prefix">{{ rule.prefix || '—' }}</td>
-            <td>{{ rule.includeSubdomains ? '是' : '否' }}</td>
+            <td>{{ rule.includeSubdomains ? t('common.yes') : t('common.no') }}</td>
             <td v-if="advanced" class="rule-cell" :title="rule.protocol">{{ rule.protocol || '—' }}</td>
             <td v-if="advanced" class="rule-cell" :title="rule.hostOrIpRange">{{ rule.hostOrIpRange || '—' }}</td>
             <td v-if="advanced" class="rule-cell" :title="rule.port">{{ rule.port || '—' }}</td>
             <td v-if="advanced" class="rule-cell" :title="rule.file">{{ rule.file || '—' }}</td>
           </tr>
           <tr v-if="!rules.length">
-            <td :colspan="advanced ? 7 : 3" class="rule-empty">暂无规则，点击 Add 添加</td>
+            <td :colspan="advanced ? 7 : 3" class="rule-empty">{{ t('target.ruleTable.empty') }}</td>
           </tr>
         </tbody>
       </table>
@@ -72,6 +72,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import {
   RiAddLine,
   RiClipboardLine,
@@ -79,6 +80,8 @@ import {
   RiEditLine,
   RiFolderOpenLine
 } from '@remixicon/vue'
+
+const { t } = useI18n()
 import type { ScopeRule } from '@/services/api'
 
 interface Props {

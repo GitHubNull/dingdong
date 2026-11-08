@@ -32,16 +32,19 @@
 
       <section class="jwt-section">
         <h4 class="jwt-section-title">Signature</h4>
-        <p class="jwt-signature">{{ info.signature || '（空，alg=none）' }}</p>
+        <p class="jwt-signature">{{ info.signature || t('decoder.jwt.emptySig') }}</p>
       </section>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import { RiErrorWarningLine } from '@remixicon/vue'
 import { parseJwt, type JwtInfo } from '@/utils/codec'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   token: string
@@ -65,7 +68,7 @@ const alg = computed(() => {
 
 const expBadge = computed(() => {
   if (info.value?.expired === null || info.value?.expired === undefined) return ''
-  return info.value.expired ? '已过期' : '有效'
+  return info.value.expired ? t('decoder.jwt.expired') : t('decoder.jwt.valid')
 })
 
 const expTimeText = computed(() => {

@@ -5,8 +5,9 @@ import {
   mapLogSettings
 } from './logTypes'
 import { PluginWebDebugBase } from './pluginWebDebugBase'
+import { i18n } from '@/i18n'
 
-const WRITE_OPS = '调试桥仅支持日志只读操作（查看日志与设置），录制与配置修改请使用桌面窗口'
+const WRITE_OPS = i18n.global.t('common.api.logWriteOnly')
 
 export abstract class LogWebDebugBase extends PluginWebDebugBase {
   async getLogSettings(): Promise<LogSettings> {

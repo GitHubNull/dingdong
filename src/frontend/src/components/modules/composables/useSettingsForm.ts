@@ -1,4 +1,7 @@
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { i18n, setLocale } from '@/i18n'
+import { normalizeLocale } from '@/i18n/locale'
+import { loadStoredSettings, saveStoredSettings } from '@/services/settingsStorage'
 import {
   createDefaultSettings,
   SETTING_GROUPS,
@@ -7,12 +10,6 @@ import {
   type SettingsState
 } from '../settingsConfig'
 
-const SETTINGS_STORAGE_KEY = 'dingdong_settings'
-
-/**
- * 设置模块的表单状态与持久化逻辑。
- * 组件只负责布局与动态组件渲染。
- */
 export function useSettingsForm() {
   const currentSetting = ref<SettingKey>('proxy')
   const settings = reactive<SettingsState>(createDefaultSettings())
@@ -37,31 +34,20 @@ export function useSettingsForm() {
   const handleSettingChange = (...args: unknown[]) => {
     const [key, value] = args
     console.log('设置变更:', key, value)
-    // 这里可以实时保存设置或标记为已修改
   }
 
   const resetCurrentSettings = () => {
-    if (!confirm('确定要重置当前设置吗？此操作无法撤销。')) return
-
-    console.log('重置设置:', currentSetting.value)
-    // 重置到默认值
+    if (!confirm(i18n.global.t('settings.resetConfirm'))) return
     loadDefaultSettings(currentSetting.value)
   }
 
   const saveSettings = async () => {
     try {
-      console.log('保存设置:', settings)
-
-      // 保存到localStorage
-      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings))
-
-      // 如果需要，也可以保存到后端
-      // await apiService.saveSettings(settings)
-
-      alert('设置保存成功!')
+      saveStoredSettings(settings)
+      alert(i18n.global.t('settings.saveSuccess'))
     } catch (error) {
-      console.error('保存设置失败:', error)
-      alert('保存设置失败: ' + (error instanceof Error ? error.message : String(error)))
+      const message = error instanceof Error ? error.message : String(error)
+      alert(i18n.global.t('settings.saveFailed', { message }))
     }
   }
 
@@ -71,20 +57,15 @@ export function useSettingsForm() {
   }
 
   const loadSettings = () => {
-    try {
-      const stored = localStorage.getItem(SETTINGS_STORAGE_KEY)
-      if (stored) {
-        const storedSettings = JSON.parse(stored)
-        Object.assign(settings, storedSettings)
-        console.log('设置已从本地存储恢复')
-      }
-    } catch (error) {
-      console.warn('恢复设置失败:', error)
-    }
+    Object.assign(settings, loadStoredSettings())
+    settings.ui.language = normalizeLocale(settings.ui.language)
   }
 
+  watch(() => settings.ui.language, (language) => {
+    setLocale(language)
+  })
+
   onMounted(() => {
-    console.log('设置模块初始化')
     loadSettings()
   })
 

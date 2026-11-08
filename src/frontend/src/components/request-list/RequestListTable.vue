@@ -44,7 +44,7 @@
     <template #cell-statusCode="{ record }">
       <span v-if="record" class="inline-flex items-center gap-1">
         <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium" :class="{ 'bg-green-100 text-green-800': (record?.statusCode || 0) >= 200 && (record?.statusCode || 0) < 300, 'bg-yellow-100 text-yellow-800': (record?.statusCode || 0) >= 300 && (record?.statusCode || 0) < 400, 'bg-red-100 text-red-800': (record?.statusCode || 0) >= 400, 'bg-gray-100 text-gray-800': !record?.statusCode }">{{ record?.statusCode || '-' }}</span>
-        <span v-if="record?.statusCode === 101" class="inline-flex items-center rounded bg-violet-100 px-1 py-0.5 text-[9px] font-bold text-violet-700" title="WebSocket 握手：帧请在 WebSocket历史 标签页查看">WS</span>
+        <span v-if="record?.statusCode === 101" class="inline-flex items-center rounded bg-violet-100 px-1 py-0.5 text-[9px] font-bold text-violet-700" :title="t('request.table.wsHandshake')">WS</span>
       </span>
     </template>
 
@@ -177,8 +177,8 @@
           icon-only
           :class="{ 'active': showRowNumber }"
           @click="showRowNumber = !showRowNumber"
-          :title="showRowNumber ? '隐藏序号列' : '显示序号列'"
-          aria-label="序号列"
+          :title="showRowNumber ? t('request.table.hideSequence') : t('request.table.showSequence')"
+          :aria-label="t('request.table.sequenceColumn')"
         >
           <template #icon>
             <RiHashtag size="14" />
@@ -190,8 +190,8 @@
           icon-only
           :class="{ 'active': multiSelect }"
           @click="toggleMultiSelect"
-          :title="multiSelect ? '关闭多选' : '开启多选'"
-          aria-label="多选"
+          :title="multiSelect ? t('request.table.disableMultiSelect') : t('request.table.enableMultiSelect')"
+          :aria-label="t('request.table.multiSelect')"
         >
           <template #icon>
             <RiCheckboxMultipleFill v-if="multiSelect" size="14" />
@@ -207,8 +207,8 @@
         size="xs"
         icon-only
         @click="handleOpenColumnConfig"
-        title="列配置"
-        aria-label="列配置"
+        :title="t('request.table.columnConfig')"
+        :aria-label="t('request.table.columnConfig')"
       >
         <template #icon>
           <RiSettings4Line size="14" />
@@ -234,8 +234,11 @@ import {
   RiCheckboxMultipleFill
 } from '@remixicon/vue'
 import type { RequestItem } from '../../services/api'
+import { useI18n } from 'vue-i18n'
 import {
   REQUEST_COLUMNS,
+  getLocalizedRequestColumns,
+  type ColumnDefinition,
   getUrlCharLimit,
   truncateForDisplay,
   type WidthMode
@@ -301,6 +304,8 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<Emits>()
 
+const { t } = useI18n()
+
 // 列配置状态
 const currentColumnWidths = ref<Record<string, number>>({ ...props.columnWidths })
 
@@ -329,8 +334,9 @@ const formatUrlCell = (record?: RequestItem) => {
 
 // GTable所需的列配置 - 完全遵循用户的列可见性与顺序配置
 const tableColumns = computed(() => {
-  const columnMap = new Map(REQUEST_COLUMNS.map(col => [col.key, col]))
-  const defaultOrder = REQUEST_COLUMNS.map(col => col.key)
+  const columns = getLocalizedRequestColumns()
+  const columnMap = new Map(columns.map(col => [col.key, col]))
+  const defaultOrder = columns.map(col => col.key)
   const order = props.columnOrder?.length
     ? [...props.columnOrder, ...defaultOrder.filter(key => !props.columnOrder!.includes(key))]
     : defaultOrder
@@ -338,7 +344,7 @@ const tableColumns = computed(() => {
   return order
     .filter(key => props.visibleColumns?.[key] !== false)
     .map(key => columnMap.get(key))
-    .filter((col): col is (typeof REQUEST_COLUMNS)[number] => Boolean(col))
+    .filter((col): col is ColumnDefinition => Boolean(col))
     .map(col => ({
       key: col.key,
       title: col.label,
@@ -377,19 +383,13 @@ const handleRowDblclick = (record: RequestItem) => {
 }
 
 // 打开列配置
-const handleOpenColumnConfig = () => {
-  emit('open-column-config')
-}
+const handleOpenColumnConfig = () => emit('open-column-config')
 
 // 处理列拖拽排序
-const handleColumnReorder = (newOrder: string[]) => {
-  emit('column-reorder', newOrder)
-}
+const handleColumnReorder = (newOrder: string[]) => emit('column-reorder', newOrder)
 
 // 处理表格排序
-const handleSortChange = (sortKey: string, sortOrder: 'asc' | 'desc' | null) => {
-  emit('sort-change', sortKey, sortOrder)
-}
+const handleSortChange = (sortKey: string, sortOrder: 'asc' | 'desc' | null) => emit('sort-change', sortKey, sortOrder)
 
 // 处理列宽调整
 const handleColumnResize = (columnKey: string, width: number) => {

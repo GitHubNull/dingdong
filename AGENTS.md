@@ -22,6 +22,7 @@
 | 前端 | Vue 3（下界 3.3.4，锁定 3.5.44）、TypeScript ~5.1.6、Vite 4.5.14 |
 | UI | Tailwind CSS 3.4.17（原子化，不依赖组件库） |
 | 状态 | 业务 store 为普通 `reactive` / `ref` 模块；Pinia 2.3.1 仅遗留代码使用 |
+| 多语言 | vue-i18n 11（`legacy: false`）；仅 `zh-CN`（默认）/`en-US`，词典按域分文件（`src/frontend/src/i18n/messages/`），deepMerge 组装 |
 | 图标 | `@remixicon/vue`（业务组件按需直接导入） |
 | 存储 | SQLite，`rusqlite` bundled + WAL，单写线程 |
 | TLS | `rustls` + `rcgen`（复用已有根 CA；新生成 CA 为 ECDSA P-256，按域名签发 ECDSA 叶证书） |
@@ -327,7 +328,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 33 | 让客户端与上游端到端协商 WS 扩展 | `capture_handshake` 剥掉 `Sec-WebSocket-Extensions`：中间 tungstenite 不支持 permessage-deflate，协商出压缩帧会报 `Reserved bits are non-zero` 断流（Burp 同款取舍） |
 | 34 | 把 `Sending after closing is not allowed` 当连接故障 | 双向共享 tungstenite 状态机，一方收到 Close 后另一方向的竞争写入会报此错；应视为良性跳过该帧继续读流，让收到 Close 的方向写入关闭码（晚到的关闭码会覆盖错误终结） |
 | 35 | 认为状态栏 WS 统计会自动跟库对齐 | 帧数由 `frameCaptured` 本地累加，会话总数/活跃数只在 `init`/刷新时取 DB 快照；会话事件须本地增减（`websocket.ts` 已处理） |
-| 25 | 认为设置页都已接后端 | 只有证书管理、日志设置真实；代理仅 localStorage；其余 4 页占位 |
+| 25 | 认为设置页都已接后端 | 证书管理、日志设置、界面语言切换真实；代理仅 localStorage；性能/安全/高级 3 页占位 |
 | 26 | 认为 passive findings 有 UI | 后端/API 有，前端只存内存最近 200 条，无列表 |
 | 27 | 认为重放页头部按钮会发送 | 头部“重放请求”只打印日志；真正发送在重放工具栏 |
 | 28 | 认为上游只支持 HTTP/1.1 | hudsucker 启用 `http2`，客户端与上游均可协商 H2；仍全量缓冲 |
@@ -351,6 +352,9 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 53 | 全屏弹窗的关闭 X 放在右上角（与原生窗口关闭按钮同列，仅隔约 40px） | 全屏弹窗隐藏 GModal 自带 X（`:closable="false"`），关闭改放头部左侧带文字按钮（如攻击报文弹窗）；误点原生 X 会直接退出整个程序 |
 | 54 | 在 GModal 里再开 GModal，内层按 Esc 会把外层一起关掉 | 内层弹窗用 `useNestedModalGuard` 计数，外层 GModal 绑定 `:close-on-escape="!nestedOpen"`（攻击配置弹窗做法） |
 | 55 | 把 Java 侧 tun fd 号直接交给 Go 核心，或在 Java/Kotlin 侧 dup 后交给它 | Go 运行时裸关带 fdsan tag 的 fd 会留下残标，该号被回收复用（如 Surface fence）后触发 SIGABRT 整进程崩溃；必须由 Go 侧 `syscall.Dup` 出无 tag fd 交 sing-tun（`mobilecore.Start` 已内置），原 fd 只由 Java close |
+| 56 | `withDefaults(defineProps<...>(), { placeholder: t(...) })` 引用局部变量 | `defineProps` 被编译器提升到 setup 外，dev 能跑但 `pnpm build`/`make build` 直接报 “cannot reference locally declared variables”；默认值改到模板回退（`placeholder || t(...)`） |
+| 57 | 写 `.truncate { @apply truncate; }` 这类与工具类同名的选择器 | Tailwind 生产构建报 “circular dependency”（dev 不报错）；手写等效 CSS（`overflow/text-overflow/white-space`） |
+| 58 | 从 `vue` 导入 `defineProps`/`defineEmits` 编译器宏 | 宏无需导入；导入会在 dev 终端打 “no longer needs to be imported” 告警 |
 
 ## 9. 变更工作流
 
@@ -401,7 +405,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.17.1**（2026-11-07）。Rust 测试 **303** 项；前端 vitest **439** 个有效用例（57 个 spec）；靶站 cargo test **15** 项。
+- 版本 **1.17.1**（2026-11-07）。Rust 测试 **303** 项；前端 vitest **455** 个有效用例（61 个 spec 文件）；靶站 cargo test **15** 项。
 - 已实现：MITM 抓包与多监听、历史/详情四视图、表格工具、高级过滤/Scope/Go 脚本、拦截队列
   （含 WS 帧 Forward/Drop/Modify/30s）、重放/Hex 编辑/响应对比、证书管理、站点地图、
   Go 插件系统（7 钩子/插件页/配置/UI）、日志页与日志设置、WebSocket 抓包与历史面板、
@@ -468,8 +472,14 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 - WebSocket 验证：12 项无头 E2E（握手/帧/截断/拦截/超时/backlog/扩展剥离/并发）纳入
   `cargo test`；`make ws-e2e` 真实靶站 42 项断言（含 wss、双向 Modify、扩展头和实时推送）。
   `tools/perf-shop` 0.3.0 的 WS 场景仅面向本机、无鉴权，不得公网暴露。
-- 设置页：证书管理、日志设置接真实 IPC；代理设置只写 localStorage（真实监听配置在状态栏）；
-  界面/性能/安全/高级 4 页占位；设置页底部保存只写 localStorage。
+- 设置页：证书管理、日志设置接真实 IPC；界面设置的语言切换真实（中/英，持久化
+  `dingdong_settings.ui.language`）；代理设置只写 localStorage（真实监听配置在状态栏）；
+  性能/安全/高级 3 页占位；设置页底部保存只写 localStorage。
+- 多语言：桌面 UI 全部界面文案经 vue-i18n（默认中文，设置 → 界面设置切换英文），词典按域
+  分文件、deepMerge 组装，`locale.spec.ts` 保键位一致；原始报文/插件输出/后端错误不翻译。
+  组件用 `useI18n()` 的 `t`，模块级代码（store/纯 utils/被 spec 直接调用的 composable）
+  用 `i18n.global.t`，模块级选项常量改为 `(t) => [...]` 工厂，惰性数据用 `label`+`labelKey`
+  回退 + helper。
 - 拦截：队列/编辑/30s 自动放行真实（HTTP 与 WS 数据帧同队列）；规则保存命令只写内存，
   前端规则弹窗只改本地、未调用后端，默认全拦截；规则不持久化；WS 控制帧（Ping/Pong/Close）
   永不拦截。

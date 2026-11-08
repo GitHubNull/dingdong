@@ -4,8 +4,11 @@ export type TrafficSendHandler = (requests: RequestItem[]) => void
 
 export interface TrafficSendTarget {
   id: string
+  /** 中文兜底文案，展示一律走 labelKey/titleKey */
   label: string
   title: string
+  labelKey: string
+  titleKey: string
   send: TrafficSendHandler
 }
 
@@ -21,12 +24,16 @@ export function trafficSendTargets(handlers: TrafficSendHandlers): TrafficSendTa
       id: 'repeater',
       label: '发送到重放器',
       title: '在重放器中打开所选请求',
+      labelKey: 'traffic.send.repeater',
+      titleKey: 'traffic.send.repeaterTitle',
       send: handlers.repeater
     },
     {
       id: 'intruder',
       label: '发送到入侵器',
       title: '在入侵器中打开所选请求',
+      labelKey: 'traffic.send.intruder',
+      titleKey: 'traffic.send.intruderTitle',
       send: handlers.intruder
     }
   ]

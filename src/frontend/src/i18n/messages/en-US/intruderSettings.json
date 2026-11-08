@@ -1,0 +1,89 @@
+{
+  "intruder": {
+    "setAttackResults": {
+      "title": "Attack results",
+      "desc": "Controls what is collected into the result table (disabling significantly reduces memory usage).",
+      "storeReq": "Store requests (rows carry the raw request)",
+      "storeResp": "Store responses (rows carry the response body)",
+      "baseline": "Make unmodified baseline request (send the unmodified original request first as a baseline)",
+      "storeRequests": "Store requests (result rows carry the raw request message)",
+      "storeResponses": "Store responses (result rows carry the response body)"
+    },
+    "setAutoPause": {
+      "title": "Auto-pause attack",
+      "desc": "Automatically pause the attack when a response matches the given expressions; can be resumed manually.",
+      "onMatch": "Pause when the expression appears in the response",
+      "onAbsent": "Pause when the expression is absent",
+      "options": "Options:",
+      "modeAppears": "Pause when the expression appears in the response",
+      "modeMissing": "Pause when the expression is missing"
+    },
+    "setErrorHandling": {
+      "title": "Error handling",
+      "desc": "Automatically retry on network errors; HTTP error statuses are not retried.",
+      "retries": "Number of retry attempts",
+      "pause": "Pause before retry (ms)",
+      "retryPauseMs": "Pause before retry (ms)"
+    },
+    "setExprList": {
+      "placeholder": "Text to match",
+      "empty": "No lines to append",
+      "fileFilter": "Text files",
+      "noLines": "No lines to append",
+      "fileFilterName": "Text files"
+    },
+    "setGrepExtract": {
+      "title": "Grep - Extract",
+      "desc": "Extract information from responses into dynamic columns of the result table.",
+      "namePlaceholder": "Column name",
+      "regexPlaceholder": "Regex, e.g. token=([a-z0-9]+)",
+      "groupTitle": "Capture group index (0 = entire match)",
+      "newName": "Col {n}",
+      "colNamePlaceholder": "Column name",
+      "defaultColName": "Column {n}"
+    },
+    "setGrepMatch": {
+      "title": "Grep - Match",
+      "desc": "The result table generates one column per expression, flagging whether the response matches.",
+      "exclude": "Exclude HTTP headers (match body only)",
+      "excludeHeaders": "Exclude HTTP headers (match response body only)"
+    },
+    "setGrepPayloads": {
+      "desc": "Flag result rows where the submitted payload appears or fails to appear in the response.",
+      "preEncoded": "Match against pre-URL-encoded payloads (encoded using the Payload encoding charset before matching)",
+      "matchPreEncoded": "Match against pre-URL-encoded payloads (encode with the Payload encoding charset before matching)"
+    },
+    "setHttp": {
+      "title": "HTTP (connection settings)",
+      "desc": "Connection-layer behavior of attack requests (uses the repeater default connection when override is off).",
+      "reuse": "Reuse HTTP/1.1 connections (a new connection per request when off; Burp \"HTTP/1 connection reuse\")",
+      "prefer": "Prefer HTTP/2 (approximate: default ALPN negotiation, HTTP/1.1 not forcibly disabled)",
+      "reuseHttp1": "Reuse HTTP/1.1 connections (when off, a new connection per request, mirroring Burp's \"HTTP/1 connection reuse\")",
+      "preferHttp2": "Prefer HTTP/2 (approximation: uses default ALPN negotiation, does not force-disable HTTP/1.1)"
+    },
+    "setRedirections": {
+      "title": "Redirections",
+      "desc": "Controls the policy for following 3xx redirects on attack requests.",
+      "cookies": "Process cookies in redirections (placeholder: v1.13 relies on explicit Cookie request headers and does not handle redirect cookies)",
+      "never": "Never (do not redirect, keep the 3xx status code)",
+      "onSite": "On-site only (redirect only within the same site)",
+      "inScope": "In-scope only (redirect only within target scope)",
+      "always": "Always (always follow redirects)",
+      "processCookies": "Process cookies in redirections (placeholder: v1.13 relies on explicit Cookie request headers and does not process redirect Set-Cookie)"
+    },
+    "setReqHeaders": {
+      "title": "Request headers",
+      "desc": "Controls whether request headers are automatically maintained during the attack.",
+      "contentLength": "Update Content-Length header (recalculate body length)",
+      "connection": "Set Connection header (send Connection: close per request)",
+      "updateContentLength": "Update Content-Length header (recalculate body length automatically)",
+      "setConnection": "Set Connection header (send Connection: close with every request)"
+    },
+    "setHelpers": {
+      "allPositions": "All {count} § positions ({labels})",
+      "noPositions": "No § positions",
+      "noPositionForLabel": "No § position for label",
+      "setLabel": "Set {index} · {position} · {size} entries"
+    }
+  }
+}

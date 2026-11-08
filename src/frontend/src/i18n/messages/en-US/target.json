@@ -1,0 +1,92 @@
+{
+  "target": {
+    "ruleModal": {
+      "title": "{action} {kind} rule",
+      "edit": "Edit",
+      "add": "Add",
+      "includes": "include",
+      "excludes": "exclude",
+      "simpleHint": "Simple mode matches HTTP(S) URL prefixes.",
+      "patternPlaceholder": "example\\.com or 192.168.1.0/24",
+      "advancedHint": "Protocol, Port and File use regex; Host supports domain regex, IP, CIDR and IP ranges. Empty means no restriction.",
+      "cancel": "Cancel",
+      "confirm": "OK"
+    },
+    "scope": {
+      "title": "Target Scope",
+      "description": "Scope only affects HTTP history and script InScope checks; it does not block proxy traffic.",
+      "advanced": "Advanced controls",
+      "cancel": "Cancel",
+      "saving": "Saving…",
+      "save": "Save",
+      "dirty": "Unsaved changes",
+      "saved": "Configuration saved",
+      "includeTitle": "Include",
+      "excludeTitle": "Exclude",
+      "loading": "Loading configuration…",
+      "loadingFile": "Reading file…",
+      "loadingPaste": "Reading clipboard…",
+      "noticeRuleUpdated": "Rules updated, not saved yet",
+      "noticeRuleRemoved": "Rule removed, not saved yet",
+      "noticeRuleToggled": "Rule state updated, not saved yet",
+      "noticeAdded": "Added {count} include rules, not saved yet",
+      "filterJson": "JSON Files",
+      "filterAll": "All Files",
+      "noticeFileLoaded": "File loaded into draft; click Save to apply",
+      "openFileFail": "Failed to open file: {message}",
+      "noticeSaved": "Target scope saved",
+      "noticeDiscarded": "Discarded unsaved changes"
+    },
+    "siteMap": {
+      "title": "Site map",
+      "hint": "URL tree grouped by domain and directory",
+      "refreshTitle": "Refresh site map",
+      "loadingTitle": "Loading…",
+      "refresh": "Refresh",
+      "loading": "Loading site map…",
+      "empty": "Site map URL view is empty",
+      "emptyDesc1": "The site map shows the target application's content as a URL tree, grouped by domain and directory.",
+      "emptyDesc2": "Browse the target through this proxy and the URL view fills in automatically.",
+      "collapse": "Collapse",
+      "expand": "Expand",
+      "errorCount": "{count} error requests",
+      "okCount": "{count} successful requests",
+      "totalCount": "{count} requests total",
+      "requestCount": "{count} requests",
+      "loadingRequests": "Loading requests…",
+      "selectNode": "Select a domain, directory or URL node on the left to view requests",
+      "nodeEmpty": "No requests under this node",
+      "colMethod": "Method",
+      "colPath": "Path",
+      "colStatus": "Status",
+      "colSize": "Size",
+      "colTime": "Time",
+      "loadFail": "Failed to load site map: {msg}",
+      "nodeLoadFail": "Failed to load node requests: {msg}"
+    },
+    "module": {
+      "scope": "Scope",
+      "sitemap": "Site map"
+    },
+    "scopeErr": {
+      "loadFail": "Failed to load target scope config: {msg}",
+      "saveFail": "Failed to save target scope config: {msg}",
+      "loadFileFail": "Failed to load target scope file: {msg}",
+      "clipboardEmpty": "No URL in the clipboard to add",
+      "clipboardReadFail": "Failed to read clipboard: {msg}"
+    },
+    "ruleTable": {
+      "enabledState": "{title} rule enabled state",
+      "empty": "No rules yet, click Add"
+    },
+    "scopeRules": {
+      "invalidLine": "Line {n} is not a valid HTTP(S) URL: {value}",
+      "prefixEmpty": "Prefix must not be empty",
+      "prefixInvalid": "Prefix must be a valid HTTP(S) URL",
+      "invalidRegex": "{label} is not a valid regular expression",
+      "groupIncludes": "include",
+      "groupExcludes": "exclude",
+      "groupRule": "{label} rule {n}: {error}"
+    }
+  }
+}

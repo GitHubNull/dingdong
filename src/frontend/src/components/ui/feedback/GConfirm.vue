@@ -22,13 +22,13 @@
           <!-- 内容 -->
           <div class="g-confirm__content">
             <!-- 标题 -->
-            <h3 v-if="title" :id="titleId" class="g-confirm__title">
-              {{ title }}
+            <h3 v-if="displayTitle" :id="titleId" class="g-confirm__title">
+              {{ displayTitle }}
             </h3>
             
             <!-- 描述 -->
             <div :id="contentId" class="g-confirm__description">
-              <slot>{{ content }}</slot>
+              <slot>{{ displayContent }}</slot>
             </div>
           </div>
           
@@ -40,7 +40,7 @@
               @click="handleCancel"
               :disabled="loading"
             >
-              {{ cancelText }}
+              {{ displayCancelText }}
             </button>
             
             <button
@@ -50,7 +50,7 @@
               :disabled="loading"
             >
               <GSpinner v-if="loading" type="circle" size="16" color="currentColor" />
-              <span :class="{ 'ml-2': loading }">{{ confirmText }}</span>
+              <span :class="{ 'ml-2': loading }">{{ displayConfirmText }}</span>
             </button>
           </div>
         </div>
@@ -60,6 +60,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch, nextTick, onUnmounted } from 'vue'
 import GSpinner from './GSpinner.vue'
 import { feedbackIconMap } from '../../../utils/fasIconMap'
@@ -81,15 +82,17 @@ export interface ConfirmProps {
   beforeCancel?: () => Promise<boolean> | boolean
 }
 
+const { t } = useI18n()
+
 const props = withDefaults(defineProps<ConfirmProps>(), {
   modelValue: false,
-  title: '确认',
-  content: '确定要执行此操作吗？',
+  title: undefined,
+  content: undefined,
   type: 'warning',
   showIcon: true,
   showCancelButton: true,
-  confirmText: '确定',
-  cancelText: '取消',
+  confirmText: undefined,
+  cancelText: undefined,
   confirmButtonType: 'primary',
   closable: true,
   closeOnClickOverlay: true
@@ -104,6 +107,11 @@ const emit = defineEmits<{
 
 const visible = ref(props.modelValue)
 const loading = ref(false)
+
+const displayTitle = computed(() => props.title || t('ui.confirm.title'))
+const displayContent = computed(() => props.content || t('ui.confirm.content'))
+const displayConfirmText = computed(() => props.confirmText || t('ui.confirm.confirm'))
+const displayCancelText = computed(() => props.cancelText || t('ui.confirm.cancel'))
 
 // 生成唯一ID
 const titleId = `g-confirm-title-${Date.now()}`

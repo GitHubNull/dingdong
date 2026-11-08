@@ -34,7 +34,7 @@
               v-if="closable"
               class="g-drawer__close"
               @click="handleClose"
-              :aria-label="closeText"
+              :aria-label="displayCloseText"
             >
               <RiCloseLine size="16" />
             </button>
@@ -56,6 +56,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch, nextTick } from 'vue'
 import { RiCloseLine } from '@remixicon/vue'
 
@@ -77,6 +78,8 @@ interface DrawerProps {
   beforeClose?: () => Promise<boolean> | boolean
 }
 
+const { t } = useI18n()
+
 const props = withDefaults(defineProps<DrawerProps>(), {
   modelValue: false,
   placement: 'right',
@@ -85,7 +88,7 @@ const props = withDefaults(defineProps<DrawerProps>(), {
   mask: true,
   maskClosable: true,
   closable: true,
-  closeText: '关闭',
+  closeText: undefined,
   destroyOnClose: false,
   keyboard: true,
   zIndex: 1000,
@@ -101,6 +104,8 @@ const emit = defineEmits<{
 }>()
 
 const visible = ref(props.modelValue)
+
+const displayCloseText = computed(() => props.closeText || t('ui.drawer.close'))
 
 // 生成唯一ID
 const titleId = `g-drawer-title-${Date.now()}`

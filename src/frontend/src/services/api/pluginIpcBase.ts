@@ -1,4 +1,5 @@
 import type { CommunicationAdapter } from './communicationAdapter'
+import { i18n } from '@/i18n'
 import type {
   PluginInfo,
   PluginOutputPage,
@@ -94,7 +95,7 @@ export abstract class PluginIpcApiBase {
   private pluginCall<T>(method: string, ...args: unknown[]): Promise<T> {
     const adapter = this.adapterOf() as any
     const fn = adapter[method]
-    if (typeof fn !== 'function') throw new Error(`适配器不支持插件操作 ${method}`)
+    if (typeof fn !== 'function') throw new Error(i18n.global.t('common.api.noPluginOp', { method }))
     return fn.apply(adapter, args) as Promise<T>
   }
 }

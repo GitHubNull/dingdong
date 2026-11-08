@@ -9,7 +9,7 @@
           @update:model-value="toggleRecording"
         />
         <span class="text-xs font-medium" :class="logsStore.recording.value ? 'text-danger-600' : 'text-gray-600'">
-          录制
+          {{ t('log.toolbar.record') }}
         </span>
         <GSelect
           v-model="durationModel"
@@ -29,13 +29,13 @@
           size="small"
           @update:model-value="logsStore.setLive"
         />
-        <span class="text-xs text-gray-600">实时刷新</span>
+        <span class="text-xs text-gray-600">{{ t('log.toolbar.live') }}</span>
       </div>
 
       <GSearchInput
         :model-value="logsStore.filters.value.query"
         size="sm"
-        placeholder="搜索日志内容（支持正则）"
+        :placeholder="t('log.toolbar.searchPlaceholder')"
         class="flex-1 min-w-0"
         @update:model-value="onQueryInput"
         @update:search-options="onSearchOptions"
@@ -69,29 +69,29 @@
           size="small"
           @update:model-value="logsStore.setShowLineNumbers"
         />
-        <span class="text-xs text-gray-600">行号</span>
+        <span class="text-xs text-gray-600">{{ t('log.toolbar.lineNumbers') }}</span>
       </div>
 
-      <button type="button" class="tool-btn" title="刷新" @click="logsStore.refresh()">
+      <button type="button" class="tool-btn" :title="t('log.toolbar.refresh')" @click="logsStore.refresh()">
         <RiRefreshLine class="w-3.5 h-3.5" />
       </button>
 
       <GDropdown placement="bottom-end">
         <template #trigger>
-          <button type="button" class="tool-btn" title="导出日志" :disabled="exporting">
+          <button type="button" class="tool-btn" :title="t('log.toolbar.exportTitle')" :disabled="exporting">
             <RiDownloadLine class="w-3.5 h-3.5" />
-            <span class="text-xs">导出</span>
+            <span class="text-xs">{{ t('log.toolbar.export') }}</span>
           </button>
         </template>
-        <GDropdownItem :disabled="exporting" @click="exportLogs('log')">导出 .log 文本</GDropdownItem>
-        <GDropdownItem :disabled="exporting" @click="exportLogs('csv')">导出 .csv 表格</GDropdownItem>
+        <GDropdownItem :disabled="exporting" @click="exportLogs('log')">{{ t('log.toolbar.exportLog') }}</GDropdownItem>
+        <GDropdownItem :disabled="exporting" @click="exportLogs('csv')">{{ t('log.toolbar.exportCsv') }}</GDropdownItem>
       </GDropdown>
 
       <button
         type="button"
         class="tool-btn danger"
         :class="{ confirming: clearConfirming }"
-        :title="clearConfirming ? '再次点击确认清空' : '清空日志'"
+        :title="clearConfirming ? t('log.toolbar.clearConfirmTitle') : t('log.toolbar.clearTitle')"
         @click="onClear"
       >
         <RiDeleteBinLine class="w-3.5 h-3.5" />
@@ -101,10 +101,13 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import { RiDeleteBinLine, RiDownloadLine, RiRefreshLine } from '@remixicon/vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
 import GSelect from '@/components/ui/basic/GSelect.vue'
+
+const { t } = useI18n()
 import GSearchInput from '@/components/ui/form/GSearchInput.vue'
 import GDropdown from '@/components/ui/feedback/GDropdown.vue'
 import GDropdownItem from '@/components/ui/feedback/GDropdownItem.vue'
@@ -123,11 +126,11 @@ const levels = [
 ]
 
 const durationOptions = [
-  { value: 0, label: '不限时' },
-  { value: 5, label: '5 分钟' },
-  { value: 10, label: '10 分钟' },
-  { value: 30, label: '30 分钟' },
-  { value: 60, label: '60 分钟' }
+  { value: 0, label: t('log.toolbar.durationUnlimited') },
+  { value: 5, label: t('log.toolbar.durationMin', { n: 5 }) },
+  { value: 10, label: t('log.toolbar.durationMin', { n: 10 }) },
+  { value: 30, label: t('log.toolbar.durationMin', { n: 30 }) },
+  { value: 60, label: t('log.toolbar.durationMin', { n: 60 }) }
 ]
 
 function loadDuration(): number {

@@ -24,7 +24,7 @@
             v-if="message.closable"
             class="g-message__close"
             @click="close(message.id)"
-            aria-label="关闭消息"
+            :aria-label="t('ui.message.close')"
           >
             <RiCloseLine size="14" />
           </button>
@@ -35,6 +35,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { ref, computed } from 'vue'
 import { RiCloseLine } from '@remixicon/vue'
 import { feedbackIconMap } from '../../../utils/fasIconMap'
@@ -55,6 +56,8 @@ interface MessageProps {
   placement?: 'top' | 'center'
   offset?: number
 }
+
+const { t } = useI18n()
 
 const props = withDefaults(defineProps<MessageProps>(), {
   maxCount: 5,

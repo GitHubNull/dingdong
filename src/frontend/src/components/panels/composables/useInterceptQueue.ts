@@ -1,6 +1,7 @@
 import { computed, onUnmounted, reactive, ref } from 'vue'
 import { apiService } from '@/services/api'
 import { useLogger } from '@/utils/logger'
+import { i18n } from '@/i18n'
 
 export interface InterceptRule {
   id: string
@@ -71,7 +72,7 @@ export function useInterceptQueue() {
     try {
       await apiService.toggleIntercept(newEnabled)
       interceptEnabled.value = newEnabled
-      logger.info('拦截状态切换', { enabled: newEnabled })
+      logger.info(i18n.global.t('proxy.intercept.log.toggled'), { enabled: newEnabled })
     } catch (error) {
       logger.error('Failed to toggle intercept', { error: error instanceof Error ? error.message : error })
     }
@@ -103,7 +104,7 @@ export function useInterceptQueue() {
       if (selectedRequestId.value === requestId) {
         selectedRequestId.value = null
       }
-      logger.info('请求已转发', { requestId })
+      logger.info(i18n.global.t('proxy.intercept.log.forwarded'), { requestId })
     } catch (error) {
       logger.error('Failed to forward request', { error: error instanceof Error ? error.message : error })
     }
@@ -121,7 +122,7 @@ export function useInterceptQueue() {
       if (selectedRequestId.value === requestId) {
         selectedRequestId.value = null
       }
-      logger.info('请求已丢弃', { requestId })
+      logger.info(i18n.global.t('proxy.intercept.log.dropped'), { requestId })
     } catch (error) {
       logger.error('Failed to drop request', { error: error instanceof Error ? error.message : error })
     }
@@ -132,7 +133,7 @@ export function useInterceptQueue() {
       await apiService.forwardAllInterceptedRequests()
       interceptQueue.value = []
       selectedRequestId.value = null
-      logger.info('所有请求已转发')
+      logger.info(i18n.global.t('proxy.intercept.log.forwardedAll'))
     } catch (error) {
       logger.error('Failed to forward all requests', { error: error instanceof Error ? error.message : error })
     }
@@ -143,7 +144,7 @@ export function useInterceptQueue() {
       await apiService.dropAllInterceptedRequests()
       interceptQueue.value = []
       selectedRequestId.value = null
-      logger.info('所有请求已丢弃')
+      logger.info(i18n.global.t('proxy.intercept.log.droppedAll'))
     } catch (error) {
       logger.error('Failed to drop all requests', { error: error instanceof Error ? error.message : error })
     }
@@ -153,7 +154,7 @@ export function useInterceptQueue() {
     interceptRules.value = rules
     Object.assign(globalSettings, settings)
     // 这里可以调用API保存规则到后端
-    logger.info('拦截规则已保存', { rules, settings })
+    logger.info(i18n.global.t('proxy.intercept.log.rulesSaved'), { rules, settings })
   }
 
   const handleRulesChanged = (rules: InterceptRule[]) => {
@@ -247,7 +248,7 @@ export function useInterceptQueue() {
       interceptEnabled.value = status.enabled
       const queue = await apiService.getInterceptQueue()
       handleQueueUpdated(queue)
-      logger.info('拦截面板初始化完成')
+      logger.info(i18n.global.t('proxy.intercept.log.initDone'))
     } catch (error) {
       logger.error('Failed to initialize intercept panel', { error: error instanceof Error ? error.message : error })
     }

@@ -7,18 +7,21 @@
       sandbox="allow-scripts"
       referrerpolicy="no-referrer"
       :srcdoc="srcdoc"
-      title="插件页面"
+      :title="t('plugins.uiFrame.title')"
     ></iframe>
-    <GEmpty v-else description="插件页面加载中…" size="small" />
+    <GEmpty v-else :description="t('plugins.uiFrame.loading')" size="small" />
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { onBeforeUnmount, ref, watch } from 'vue'
 
 import { apiService } from '@/services/api'
 import { attachPluginBridge, buildPluginSrcdoc } from '@/services/pluginBridge'
 import { GEmpty } from '@/components/ui/display'
+
+const { t } = useI18n()
 
 const props = defineProps<{ pluginId: string }>()
 

@@ -1,4 +1,5 @@
 import type { RequestItem } from '@/services/api'
+import { i18n } from '@/i18n'
 
 export interface HttpMessage {
   rawMessage: string
@@ -47,7 +48,7 @@ export class HttpMessageFormatter {
     
     // 状态行 - 处理状态码为0的情况（表示还没有响应）
     if (request.statusCode === 0) {
-      lines.push(`HTTP/1.1 (等待响应...)`)
+      lines.push(i18n.global.t('request.raw.waitingResponse'))
       console.log(`请求 ${request.id} 状态码为0，显示等待响应`, {
         id: request.id,
         method: request.method,

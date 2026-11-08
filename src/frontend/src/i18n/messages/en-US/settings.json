@@ -1,0 +1,195 @@
+{
+  "settings": {
+    "title": "Settings",
+    "categories": "Categories",
+    "save": "Save settings",
+    "reset": "Reset",
+    "resetConfirm": "Reset the current settings? This cannot be undone.",
+    "saveSuccess": "Settings saved.",
+    "saveFailed": "Failed to save settings: {message}",
+    "groups": {
+      "basic": "General",
+      "advanced": "Advanced"
+    },
+    "items": {
+      "proxy": "Proxy",
+      "certificate": "Certificates",
+      "ui": "Appearance",
+      "performance": "Performance",
+      "security": "Security",
+      "logging": "Logging",
+      "advanced": "Advanced"
+    },
+    "ui": {
+      "title": "Appearance",
+      "language": "Display language",
+      "languageHelp": "Applies immediately and persists across restarts.",
+      "zhCN": "中文",
+      "enUS": "English"
+    },
+    "advanced": {
+      "title": "Advanced",
+      "placeholder": "Advanced options are under development..."
+    },
+    "performance": {
+      "title": "Performance",
+      "placeholder": "Performance options are under development..."
+    },
+    "security": {
+      "title": "Security",
+      "placeholder": "Security options are under development..."
+    },
+    "proxyPage": {
+      "title": "Proxy server settings",
+      "port": "Proxy port",
+      "portHelp": "Port the proxy listens on; 8888 recommended",
+      "autostart": "Auto-start proxy",
+      "autostartHelp": "Start the proxy automatically on launch",
+      "https": "Enable HTTPS interception",
+      "httpsHelp": "Intercept and parse HTTPS requests",
+      "perfTitle": "Performance",
+      "maxConn": "Max connections",
+      "maxConnHelp": "Maximum concurrent connections of the proxy",
+      "timeout": "Timeout (ms)",
+      "timeoutHelp": "Request timeout",
+      "logLevel": "Log level",
+      "levelDebug": "Debug",
+      "levelInfo": "Info",
+      "levelWarn": "Warning",
+      "levelError": "Error",
+      "logLevelHelp": "Proxy server log output level"
+    },
+    "certPage": {
+      "title": "Certificate",
+      "ready": "Root CA ready",
+      "notReady": "Root CA not ready",
+      "desc": "Local root CA and browser trust configuration · for authorized test targets only",
+      "sha256Label": "SHA-256 fingerprint",
+      "guideCommand": "Guide command",
+      "copySha256": "Copy SHA-256",
+      "securityNote": "Use the root CA only for authorized test environments; remove unneeded trust settings per platform guides after testing.",
+      "installConfirmTitle": "Install CA root certificate",
+      "installConfirmMessage": "The Dingdong CA root certificate will be installed into the system trust store (Chrome/Edge need the NSS database). Continue?",
+      "installConfirm": "Continue"
+    },
+    "logging": {
+      "targetTitle": "Storage targets",
+      "db": "Record to database",
+      "dbHint": "Written asynchronously to SQLite (app_logs table) while recording; logs while recording is off are not stored",
+      "file": "Also write rolling files (while recording)",
+      "dir": "Log directory",
+      "dirPlaceholder": "Absolute path, e.g. /var/log/dingdong (required when file output is enabled)",
+      "prefix": "Filename prefix",
+      "dateFormat": "Filename date format",
+      "rotation": "Rolling",
+      "rotationHint": "Daily: dingdong-2026-11-02.log; hourly: dingdong-2026-11-02_08.log",
+      "formatTitle": "Format & limits",
+      "timeFormat": "Log time format",
+      "timeFormatHint": "Example output: {example} (machine local timezone)",
+      "dbLimit": "Database row limit",
+      "dbLimitHint": "Oldest logs are deleted automatically beyond the limit; default 640,000",
+      "save": "Save configuration",
+      "customFormat": "Custom format",
+      "fmtDefault": "Default (2026-11-02 08:30:00.12345)",
+      "fmtMillis": "Milliseconds (2026-11-02 08:30:00.123)",
+      "fmtSeconds": "Seconds (2026-11-02 08:30:00)",
+      "rotNone": "No rotation (single file append)",
+      "rotDaily": "Rotate daily",
+      "rotHourly": "Rotate hourly"
+    },
+    "certInstall": {
+      "trustTitle": "Browser trust configuration",
+      "intro": "Download the root CA, or install it into the system trust store.",
+      "badgeReady": "CA ready",
+      "badgeWait": "Waiting for CA",
+      "readyTitle": "Root CA ready",
+      "readyDesc": "A usable Dingdong root certificate exists on this machine",
+      "loadingDesc": "Waiting for local root certificate info",
+      "trustStoreTitle": "Configure trust store",
+      "trustStoreDesc": "One-click install needs system authorization; import manually per the guide below as an alternative",
+      "restartTitle": "Restart browser",
+      "restartDesc": "Fully quit and reopen the browser, then visit authorized test targets",
+      "installing": "Installing…",
+      "installToTrust": "Install to trust store",
+      "downloadCa": "Download CA in browser",
+      "noteDownload": "The download page requires the proxy running with the browser configured; you can also visit the local listener address.",
+      "noteLinux": "Linux uses the NSS user database; Firefox requires a separate import in the browser.",
+      "resultOk": "Installation completed",
+      "resultPartial": "Installation incomplete"
+    },
+    "certOverview": {
+      "docTitle": "Root CA documentation",
+      "docDesc": "Used to issue local HTTPS leaf certificates for authorized test targets; the private key stays on this machine.",
+      "loading": "Reading certificate info…",
+      "readFailed": "Failed to read certificate info",
+      "reload": "Reload",
+      "notReady": "Root CA not ready",
+      "notReadyDesc": "The root CA is loaded or created automatically on startup.",
+      "recheck": "Recheck",
+      "subject": "SUBJECT",
+      "validUntil": "VALID UNTIL",
+      "certPath": "CERTIFICATE PATH",
+      "sha256": "SHA-256 fingerprint",
+      "privateKey": "Private key stays on this machine"
+    },
+    "certGuide": {
+      "title": "Platform trust guide",
+      "tabsAria": "Certificate platform guide",
+      "copyCmd": "Copy {title} command",
+      "platforms": {
+        "linux": {
+          "summary": "Chrome / Chromium / Edge use the NSS user certificate database; Firefox needs a separate import.",
+          "step0Title": "Download root CA",
+          "step0Desc": "Start the proxy and configure the browser proxy, then open http://dingdong/ to download the certificate.",
+          "step1Title": "Import into NSS user database",
+          "step1Desc": "Makes Chrome, Chromium and Edge trust the root CA for the current user.",
+          "step2Title": "Configure system trust",
+          "step2Desc": "CLI tools and system apps use the system CA store; one-click install does this automatically.",
+          "step3Title": "Restart the browser",
+          "step3Desc": "Fully quit and reopen the browser; in Firefox import the CA manually under Privacy & Security settings."
+        },
+        "macos": {
+          "summary": "Add the root CA to the system keychain and set it to trusted, then restart the browser.",
+          "step0Title": "Download root CA",
+          "step0Desc": "Get dingdong-ca.crt from the certificate download page, or copy it from the local certificate directory.",
+          "step1Title": "Add to system keychain",
+          "step1Desc": "Run the command in a terminal, or drag the certificate into \"Keychain Access → System\".",
+          "step2Title": "Verify the certificate",
+          "step2Desc": "Confirm the system can verify the certificate and check trust settings in Keychain Access.",
+          "step3Title": "Restart the browser",
+          "step3Desc": "Fully quit and reopen the browser for the new trust settings to take effect."
+        },
+        "windows": {
+          "summary": "Import into \"Trusted Root Certification Authorities\"; it takes effect for the current user immediately.",
+          "step0Title": "Download root CA",
+          "step0Desc": "Get dingdong-ca.crt from the certificate download page, or copy it from the local certificate directory.",
+          "step1Title": "Import into current-user root store",
+          "step1Desc": "Open a terminal in the certificate directory and run certutil.",
+          "step2Title": "Confirm the certificate",
+          "step2Desc": "Run certmgr.msc and check under \"Trusted Root Certification Authorities → Certificates\".",
+          "step3Title": "Restart the browser",
+          "step3Desc": "Fully quit and reopen the browser for the new trust settings to take effect."
+        }
+      }
+    },
+    "certToast": {
+      "loadFailed": "Failed to load certificate info: {msg}",
+      "openDownloadFailed": "Failed to open certificate download page: {msg}",
+      "installFailed": "Installation failed",
+      "installFailedMsg": "Installation failed: {msg}",
+      "copied": "{label} copied",
+      "copyFailed": "Copy failed: {msg}"
+    },
+    "logErr": {
+      "loadFailed": "Failed to load log settings: {msg}",
+      "needDir": "A log directory is required when file logging is enabled",
+      "absDir": "Log directory must be an absolute path (e.g. /var/log/dingdong)",
+      "prefixInvalid": "Log file prefix must not be empty and must not contain path separators",
+      "dateFormatEmpty": "File name date format must not be empty",
+      "timeFormatEmpty": "Log time format must not be empty",
+      "dbLimitRange": "Database log entry limit must be between {min} and {max}",
+      "saved": "Log settings saved",
+      "saveFailed": "Failed to save log settings: {msg}"
+    }
+  }
+}

@@ -2,8 +2,8 @@
   <div class="scope-panel">
     <header class="scope-header">
       <div>
-        <h2 class="scope-title"><RiFocus3Line size="18" />目标域 Scope</h2>
-        <p class="scope-description">Scope 只影响 HTTP 历史和脚本 InScope 判断，不会阻止代理流量。</p>
+        <h2 class="scope-title"><RiFocus3Line size="18" />{{ t('target.scope.title') }}</h2>
+        <p class="scope-description">{{ t('target.scope.description') }}</p>
       </div>
       <div class="scope-header-actions">
         <label class="advanced-toggle">
@@ -13,21 +13,21 @@
             :disabled="busy"
             @change="setAdvanced"
           />
-          高级控制
+          {{ t('target.scope.advanced') }}
         </label>
         <button type="button" class="header-btn" :disabled="busy || !dirty" @click="cancelDraft">
-          <RiArrowGoBackLine size="15" />取消
+          <RiArrowGoBackLine size="15" />{{ t('target.scope.cancel') }}
         </button>
         <button type="button" class="header-btn primary" :disabled="busy || !dirty" @click="saveDraft">
-          <RiSaveLine size="15" />{{ saving ? '保存中…' : '保存' }}
+          <RiSaveLine size="15" />{{ saving ? t('target.scope.saving') : t('target.scope.save') }}
         </button>
       </div>
     </header>
 
     <div class="scope-status">
       <span v-if="statusText" class="status-loading"><RiLoader4Line size="14" class="animate-spin" />{{ statusText }}</span>
-      <span v-else-if="dirty" class="status-dirty">有未保存的修改</span>
-      <span v-else>配置已保存</span>
+      <span v-else-if="dirty" class="status-dirty">{{ t('target.scope.dirty') }}</span>
+      <span v-else>{{ t('target.scope.saved') }}</span>
       <span v-if="notice" class="status-notice" aria-live="polite">{{ notice }}</span>
     </div>
 
@@ -35,7 +35,7 @@
 
     <main class="scope-content">
       <TargetRuleTable
-        title="Include（包含）"
+        :title="t('target.scope.includeTitle')"
         :rules="draft.includes"
         :advanced="draft.advancedControl"
         :selected-id="selectedKind === 'includes' ? selectedId : null"
@@ -50,7 +50,7 @@
         @load="loadFromFile"
       />
       <TargetRuleTable
-        title="Exclude（排除）"
+        :title="t('target.scope.excludeTitle')"
         :rules="draft.excludes"
         :advanced="draft.advancedControl"
         :selected-id="selectedKind === 'excludes' ? selectedId : null"
@@ -74,11 +74,14 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, onMounted, ref } from 'vue'
 import { RiArrowGoBackLine, RiFocus3Line, RiLoader4Line, RiSaveLine } from '@remixicon/vue'
 import { apiService } from '@/services/api'
 import type { ScopeRule } from '@/services/api'
 import { scopeStore } from '@/stores/scope'
+
+const { t } = useI18n()
 import TargetRuleModal from './TargetRuleModal.vue'
 import TargetRuleTable from './TargetRuleTable.vue'
 import { cloneScopeRule, validateScopeConfig, type ScopeRuleKind } from './scopeRules'
@@ -96,9 +99,9 @@ const localError = ref<string | null>(null)
 const notice = ref('')
 const errorText = computed(() => localError.value || scopeStore.lastError.value)
 const statusText = computed(() => {
-  if (scopeStore.loading.value) return '正在加载配置…'
-  if (scopeStore.loadingFile.value) return '正在读取文件…'
-  if (scopeStore.pasting.value) return '正在读取剪贴板…'
+  if (scopeStore.loading.value) return t('target.scope.loading')
+  if (scopeStore.loadingFile.value) return t('target.scope.loadingFile')
+  if (scopeStore.pasting.value) return t('target.scope.loadingPaste')
   return ''
 })
 
@@ -129,19 +132,19 @@ function openEdit(kind: ScopeRuleKind, id?: string) {
 function saveRule(rule: ScopeRule) {
   scopeStore.upsertRule(editingKind.value, rule)
   selectRule(editingKind.value, rule.id)
-  notice.value = '规则已更新，尚未保存'
+  notice.value = t('target.scope.noticeRuleUpdated')
 }
 
 function removeSelected(kind: ScopeRuleKind) {
   if (selectedKind.value !== kind || !selectedId.value) return
   scopeStore.removeRule(kind, selectedId.value)
   selectedId.value = null
-  notice.value = '规则已移除，尚未保存'
+  notice.value = t('target.scope.noticeRuleRemoved')
 }
 
 function toggleRule(kind: ScopeRuleKind, rule: ScopeRule, enabled: boolean) {
   scopeStore.upsertRule(kind, { ...cloneScopeRule(rule), enabled })
-  notice.value = '规则状态已更新，尚未保存'
+  notice.value = t('target.scope.noticeRuleToggled')
 }
 
 function setAdvanced(event: Event) {
@@ -153,7 +156,7 @@ async function pasteUrls() {
   notice.value = ''
   localError.value = null
   const count = await scopeStore.paste()
-  if (count) notice.value = `已添加 ${count} 条包含规则，尚未保存`
+  if (count) notice.value = t('target.scope.noticeAdded', { count })
 }
 
 async function loadFromFile() {
@@ -161,13 +164,13 @@ async function loadFromFile() {
   localError.value = null
   try {
     const path = await apiService.openFileDialog([
-      { name: 'JSON 文件', extensions: ['json'] },
-      { name: '所有文件', extensions: ['*'] }
+      { name: t('target.scope.filterJson'), extensions: ['json'] },
+      { name: t('target.scope.filterAll'), extensions: ['*'] }
     ])
     if (!path) return
-    if (await scopeStore.loadFile(path)) notice.value = '文件已载入草稿，请点击保存应用'
+    if (await scopeStore.loadFile(path)) notice.value = t('target.scope.noticeFileLoaded')
   } catch (error) {
-    localError.value = `打开文件失败：${error instanceof Error ? error.message : String(error)}`
+    localError.value = t('target.scope.openFileFail', { message: error instanceof Error ? error.message : String(error) })
   }
 }
 
@@ -175,14 +178,14 @@ async function saveDraft() {
   notice.value = ''
   localError.value = validateScopeConfig(draft.value)
   if (localError.value) return
-  if (await scopeStore.save()) notice.value = '目标域配置已保存'
+  if (await scopeStore.save()) notice.value = t('target.scope.noticeSaved')
 }
 
 function cancelDraft() {
   scopeStore.cancel()
   selectedId.value = null
   localError.value = null
-  notice.value = '已放弃未保存的修改'
+  notice.value = t('target.scope.noticeDiscarded')
 }
 </script>
 

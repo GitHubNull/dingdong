@@ -8,13 +8,13 @@
     />
 
     <div v-if="history.length > 0" class="filter-count">
-      显示 {{ filteredHistory.length }} / {{ history.length }} 条记录
+      {{ t('repeater.history.showing', { count: filteredHistory.length, total: history.length }) }}
     </div>
 
     <BaseRequestTable
       v-if="filteredHistory.length > 0"
       :data="filteredHistory"
-      :columns="replayHistoryColumns"
+      :columns="localizedColumns"
       :loading="loading"
       :show-multi-select="false"
       :show-send-to-repeater="false"
@@ -38,8 +38,8 @@
             variant="toolbar"
             size="sm"
             @click.stop="replayAgain(record)"
-            title="重新重放"
-            aria-label="重新重放"
+            :title="t('repeater.history.replayAgainTitle')"
+            :aria-label="t('repeater.history.replayAgainTitle')"
           >
             <RiRefreshLine size="16" />
           </GButton>
@@ -47,8 +47,8 @@
             variant="toolbar"
             size="sm"
             @click.stop="compare(record)"
-            title="对比差异"
-            aria-label="对比差异"
+            :title="t('repeater.history.compareTitle')"
+            :aria-label="t('repeater.history.compareTitle')"
           >
             <RiArrowLeftRightLine size="16" />
           </GButton>
@@ -56,9 +56,9 @@
             variant="toolbar"
             size="sm"
             @click.stop="deleteItem(record)"
-            title="删除记录"
+            :title="t('repeater.history.deleteRecordTitle')"
             class="delete-btn"
-            aria-label="删除记录"
+            :aria-label="t('repeater.history.deleteRecordTitle')"
           >
             <RiDeleteBinLine size="16" />
           </GButton>
@@ -77,7 +77,14 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
+
+const { t } = useI18n()
+
+const localizedColumns = computed(() =>
+  replayHistoryColumns.map(col => ({ ...col, title: t(`request.replayCols.${col.key}`) }))
+)
 import BaseRequestTable from '../request-list/BaseRequestTable.vue'
 import { replayHistoryColumns } from '../request-list/columns/requestColumns'
 import FilterComponent from '../common/FilterComponent.vue'
@@ -118,14 +125,14 @@ const filteredHistory = computed(() => filterRepeaterRequests(
   filters
 ))
 const emptyTitle = computed(() => {
-  if (props.history.length > 0) return '没有符合过滤条件的重放历史'
-  return props.hasOriginalSelection ? '当前请求暂无重放历史' : '请选择上方请求'
+  if (props.history.length > 0) return t('repeater.history.emptyFiltered')
+  return props.hasOriginalSelection ? t('repeater.history.emptySelected') : t('repeater.history.emptyNoSelection')
 })
 const emptyDescription = computed(() => {
-  if (props.history.length > 0) return '请调整搜索或过滤条件'
+  if (props.history.length > 0) return t('repeater.history.hintFiltered')
   return props.hasOriginalSelection
-    ? '执行重放后，该请求的历史记录将显示在这里'
-    : '单击查看单条历史，多选/全选查看所选目标的历史并集'
+    ? t('repeater.history.hintNoHistory')
+    : t('repeater.history.hintSelection')
 })
 
 const handleRowClick = (record: any) => emit('select', record)

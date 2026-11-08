@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n'
 import { ipcApiService } from '@/services/api'
 import type { IntruderBaseRequest, IntruderRunConfig, PayloadKind } from '@/services/api'
 import { MAX_ATTACK_REQUESTS, MAX_PAYLOAD_SET_SIZE, variantCount } from '@/services/api'
@@ -24,7 +25,7 @@ function newAttackId(): string {
 
 function selectedTargetTitle(): string {
   const meta = intruderTargetsStore.selectedTarget.value?.meta
-  if (!meta) return '未命名目标'
+  if (!meta) return i18n.global.t('intruder.attackErr.unnamedTarget')
   return `${meta.method} ${meta.host}${meta.path}`
 }
 
@@ -32,21 +33,23 @@ export function useIntruderAttack(
   state: ReturnType<typeof useIntruderState>,
   settings: ReturnType<typeof useIntruderSettings>
 ) {
+  const t = i18n.global.t
+
   function validate(): string | null {
-    if (intruderStore.running.value) return '攻击正在进行中'
-    if (!intruderTargetsStore.selectedTarget.value) return '请先选择攻击目标'
+    if (intruderStore.running.value) return t('intruder.attackErr.running')
+    if (!intruderTargetsStore.selectedTarget.value) return t('intruder.attackErr.noTarget')
     if (state.templateErrors.value.length) return state.templateErrors.value[0]
-    if (state.positions.value.length === 0) return '请先用 § 标记至少一个位置'
-    if (!state.baseRequest.value.url) return '请求模板缺少 URL'
+    if (state.positions.value.length === 0) return t('intruder.attackErr.noPositions')
+    if (!state.baseRequest.value.url) return t('intruder.attackErr.noUrl')
     const sizes = state.payloadSets.value.map(estimateSetSize)
-    if (sizes.some((size) => size === 0)) return '存在空的 payload 集'
+    if (sizes.some((size) => size === 0)) return t('intruder.attackErr.emptySet')
     const oversized = sizes.find((size) => size > MAX_PAYLOAD_SET_SIZE)
     if (oversized !== undefined) {
-      return `payload 集超过上限 ${MAX_PAYLOAD_SET_SIZE.toLocaleString()} 条`
+      return t('intruder.attackErr.setOverLimit', { max: MAX_PAYLOAD_SET_SIZE.toLocaleString() })
     }
     const total = variantCount(state.attackType.value, state.positions.value.length, sizes)
     if (total > MAX_ATTACK_REQUESTS) {
-      return `预计请求数 ${total.toLocaleString()} 超过上限 ${MAX_ATTACK_REQUESTS.toLocaleString()}`
+      return t('intruder.attackErr.totalOverLimit', { total: total.toLocaleString(), max: MAX_ATTACK_REQUESTS.toLocaleString() })
     }
     return null
   }
@@ -55,7 +58,7 @@ export function useIntruderAttack(
     const error = validate()
     if (error) return error
     const target = intruderTargetsStore.selectedTarget.value
-    if (!target) return '请先选择攻击目标'
+    if (!target) return t('intruder.attackErr.noTarget')
     const attackId = newAttackId()
     const config: IntruderRunConfig = {
       attackId,
@@ -95,9 +98,9 @@ export function useIntruderAttack(
       positionCount: state.positions.value.length,
       payloadSummaries,
       matchNames: settings.grep.value.match.map(
-        (expression, index) => expression || `规则 ${index + 1}`
+        (expression, index) => expression || t('intruder.attackErr.ruleFallback', { n: index + 1 })
       ),
-      extractNames: settings.grep.value.extract.map((rule) => rule.name || '提取'),
+      extractNames: settings.grep.value.extract.map((rule) => rule.name || t('intruder.attackErr.extractFallback')),
       showPayloadHits: settings.grepPayloads.value.enabled,
       total: estimate,
       storeRequests: settings.attackResults.value.storeRequests,

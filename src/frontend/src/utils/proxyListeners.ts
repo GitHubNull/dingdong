@@ -1,4 +1,5 @@
 import type { ProxyListenerConfig, ProxyListenerStatus, ProxyStatus } from '@/services/api'
+import { i18n } from '@/i18n'
 
 export const DEFAULT_LISTENER: ProxyListenerConfig = { host: '0.0.0.0', port: 8888 }
 export const MAX_LISTENERS = 16
@@ -71,25 +72,25 @@ export interface DraftValidation {
 
 export function validateListenerDrafts(drafts: ListenerDraft[]): DraftValidation {
   if (drafts.length === 0) {
-    return { listeners: [], error: '至少需要一个监听地址' }
+    return { listeners: [], error: i18n.global.t('layout.listenerErr.needOne') }
   }
   if (drafts.length > MAX_LISTENERS) {
-    return { listeners: [], error: `最多支持 ${MAX_LISTENERS} 个监听地址` }
+    return { listeners: [], error: i18n.global.t('layout.listenerErr.tooMany', { max: MAX_LISTENERS }) }
   }
 
   const listeners: ProxyListenerConfig[] = []
   for (const [index, draft] of drafts.entries()) {
     const host = normalizeHost(draft.host)
     if (!host) {
-      return { listeners: [], error: `第 ${index + 1} 行地址无效，请填写 IP 字面量` }
+      return { listeners: [], error: i18n.global.t('layout.listenerErr.invalidHost', { n: index + 1 }) }
     }
     const rawPort = String(draft.port ?? '').trim()
     if (!/^\d{1,5}$/.test(rawPort)) {
-      return { listeners: [], error: `第 ${index + 1} 行端口无效` }
+      return { listeners: [], error: i18n.global.t('layout.listenerErr.invalidPort', { n: index + 1 }) }
     }
     const port = Number(rawPort)
     if (port < 1 || port > 65535) {
-      return { listeners: [], error: `第 ${index + 1} 行端口需在 1-65535 之间` }
+      return { listeners: [], error: i18n.global.t('layout.listenerErr.portRange', { n: index + 1 }) }
     }
     listeners.push({ host, port })
   }
@@ -98,7 +99,7 @@ export function validateListenerDrafts(drafts: ListenerDraft[]): DraftValidation
   for (const listener of listeners) {
     const key = `${listener.host}:${listener.port}`
     if (seen.has(key)) {
-      return { listeners: [], error: `监听地址重复：${formatListener(listener)}` }
+      return { listeners: [], error: i18n.global.t('layout.listenerErr.duplicate', { addr: formatListener(listener) }) }
     }
     seen.add(key)
   }
@@ -108,7 +109,7 @@ export function validateListenerDrafts(drafts: ListenerDraft[]): DraftValidation
     if (samePort.length > 1) {
       return {
         listeners: [],
-        error: `端口 ${listener.port} 使用通配地址监听时不能再添加其他地址`
+        error: i18n.global.t('layout.listenerErr.wildcardConflict', { port: listener.port })
       }
     }
   }

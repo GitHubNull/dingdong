@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { AdvancedSearchConfig, AdvancedSearchFields } from '@/composables/requestFilterTypes'
 import GCheckbox from '@/components/ui/basic/GCheckbox.vue'
 import GInput from '@/components/ui/basic/GInput.vue'
@@ -7,14 +9,15 @@ import { RiSearchLine } from '@remixicon/vue'
 const props = defineProps<{ modelValue: AdvancedSearchConfig }>()
 const emit = defineEmits<{ 'update:modelValue': [value: AdvancedSearchConfig] }>()
 
-const fieldOptions: Array<{ key: keyof AdvancedSearchFields; label: string; description: string }> = [
-  { key: 'url', label: 'URL', description: '完整请求地址与路径' },
-  { key: 'requestHeaders', label: '请求头', description: '请求头名称和值' },
-  { key: 'responseHeaders', label: '响应头', description: '响应头名称和值' },
-  { key: 'requestBody', label: '请求正文', description: '原始请求 Body' },
-  { key: 'responseBody', label: '响应正文', description: '解压后的响应 Body' },
-  { key: 'note', label: '备注', description: '用户添加的请求备注' }
-]
+const { t } = useI18n()
+const SEARCH_FIELD_KEYS = ['url', 'requestHeaders', 'responseHeaders', 'requestBody', 'responseBody', 'note'] as const
+const fieldOptions = computed<Array<{ key: keyof AdvancedSearchFields; label: string; description: string }>>(() =>
+  SEARCH_FIELD_KEYS.map(key => ({
+    key: key as keyof AdvancedSearchFields,
+    label: t(`filter.search.fieldLabels.${key}`),
+    description: t(`filter.search.fieldDescriptions.${key}`)
+  }))
+)
 
 function update(patch: Partial<Omit<AdvancedSearchConfig, 'fields'>>) {
   emit('update:modelValue', {
@@ -36,28 +39,28 @@ function updateField(key: keyof AdvancedSearchFields, value: boolean) {
     <div class="search-heading">
       <RiSearchLine size="20" />
       <div>
-        <h4 id="advanced-search-title">高级搜索</h4>
-        <p>在所选字段中查找内容；多个字段之间为“任一字段匹配”。</p>
+        <h4 id="advanced-search-title">{{ t('filter.search.title') }}</h4>
+        <p>{{ t('filter.search.hint') }}</p>
       </div>
     </div>
 
-    <GInput :model-value="modelValue.term" label="搜索内容" placeholder="文本或正则表达式" clearable
+    <GInput :model-value="modelValue.term" :label="t('filter.search.termLabel')" :placeholder="t('filter.search.termPlaceholder')" clearable
       @update:model-value="update({ term: $event })" />
 
-    <div class="option-group" aria-label="搜索选项">
-      <GCheckbox :model-value="modelValue.regex" label="正则表达式"
+    <div class="option-group" :aria-label="t('filter.search.options')">
+      <GCheckbox :model-value="modelValue.regex" :label="t('filter.search.regex')"
         @update:model-value="update({ regex: $event })" />
-      <GCheckbox :model-value="modelValue.caseSensitive" label="区分大小写"
+      <GCheckbox :model-value="modelValue.caseSensitive" :label="t('filter.search.caseSensitive')"
         @update:model-value="update({ caseSensitive: $event })" />
-      <GCheckbox :model-value="modelValue.wholeWord" label="全词匹配"
+      <GCheckbox :model-value="modelValue.wholeWord" :label="t('filter.search.wholeWord')"
         @update:model-value="update({ wholeWord: $event })" />
-      <GCheckbox :model-value="modelValue.negative" label="排除匹配项" variant="warning"
+      <GCheckbox :model-value="modelValue.negative" :label="t('filter.search.negative')" variant="warning"
         @update:model-value="update({ negative: $event })" />
     </div>
 
     <div class="fields-heading">
-      <span>搜索字段</span>
-      <small>填写搜索内容时至少选择一个字段</small>
+      <span>{{ t('filter.search.fields') }}</span>
+      <small>{{ t('filter.search.fieldsHint') }}</small>
     </div>
     <div class="field-grid">
       <div v-for="field in fieldOptions" :key="field.key" class="field-option">
@@ -68,7 +71,7 @@ function updateField(key: keyof AdvancedSearchFields, value: boolean) {
     </div>
 
     <p v-if="modelValue.negative" class="negative-hint">
-      排除模式会保留未匹配搜索内容的请求，因此必须填写搜索内容。
+      {{ t('filter.search.negativeHint') }}
     </p>
   </section>
 </template>

@@ -67,7 +67,7 @@
                 @mousedown.prevent.stop="startResize($event, column?.key || '')"
                 @click.prevent.stop
                 @dblclick.prevent.stop
-                title="拖拽调整列宽"
+                :title="t('ui.table.resizeColumn')"
               ></div>
             </th>
           </tr>
@@ -83,7 +83,7 @@
             @click="handleRowClick(record, index)"
             @dblclick="handleRowDblclick(record, index, $event)"
             @contextmenu.prevent="handleRowRightClick(record, index, $event)"
-            :title="`颜色: ${record?.color || '无'}, CSS: ${getRowColorClass(record)}`"
+            :title="t('ui.table.color', { color: record?.color || t('ui.table.noColor'), css: getRowColorClass(record) })"
           >
             <!-- Row Number Cell -->
             <td v-if="showRowNumber" class="g-table__cell g-table__cell--row-number">
@@ -125,7 +125,7 @@
         <slot name="empty">
           <div class="text-gray-500 text-center">
             <RiInboxLine size="32" class="mb-1.5 text-gray-300" />
-            <p class="text-sm">暂无数据</p>
+            <p class="text-sm">{{ t('ui.table.empty') }}</p>
           </div>
         </slot>
       </div>
@@ -136,14 +136,14 @@
       <div class="g-table__info">
         <slot name="footer">
           <span v-if="rowSelection" class="text-sm text-gray-500">
-            已选择 0 项
+            {{ t('ui.table.selected', { count: 0 }) }}
           </span>
         </slot>
       </div>
       
       <div v-if="pagination" class="g-table__pagination">
         <span class="text-sm text-gray-500">
-          共 {{ sortedData.length }} 条记录
+          {{ t('ui.table.total', { count: sortedData.length }) }}
         </span>
       </div>
     </div>
@@ -151,6 +151,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import { RiArrowUpDownLine, RiSortAsc, RiSortDesc, RiInboxLine } from '@remixicon/vue'
 import type { TableColumn } from '../types'
@@ -161,6 +162,8 @@ import { useGTableSelection } from './composables/useGTableSelection'
 import { useGTableResize } from './composables/useGTableResize'
 import { useGTableColumnDrag } from './composables/useGTableColumnDrag'
 import { useGTableRowColor } from './composables/useGTableRowColor'
+
+const { t } = useI18n()
 
 interface Props {
   columns: TableColumn[]
