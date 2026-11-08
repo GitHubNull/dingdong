@@ -1,37 +1,37 @@
 <template>
   <div class="site-map-panel">
     <div class="site-map-panel__toolbar">
-      <span class="site-map-panel__title">站点地图</span>
-      <span class="site-map-panel__hint">按域名和目录分层的 URL 树</span>
+      <span class="site-map-panel__title">{{ t('target.siteMap.title') }}</span>
+      <span class="site-map-panel__hint">{{ t('target.siteMap.hint') }}</span>
       <button
         type="button"
         class="site-map-panel__refresh"
         :disabled="loading"
-        :title="loading ? '正在加载…' : '刷新站点地图'"
+        :title="loading ? t('target.siteMap.loadingTitle') : t('target.siteMap.refreshTitle')"
         @click="loadSiteMap"
       >
         <RiRefreshLine size="14" :class="{ 'animate-spin': loading }" />
-        刷新
+        {{ t('target.siteMap.refresh') }}
       </button>
     </div>
 
     <div v-if="loading && tree.length === 0" class="site-map-panel__loading">
-      <span class="text-sm text-gray-500">正在加载站点地图…</span>
+      <span class="text-sm text-gray-500">{{ t('target.siteMap.loading') }}</span>
     </div>
 
     <GEmpty
       v-else-if="isEmpty"
       type="default"
-      description="站点地图 URL 视图为空"
+      :description="t('target.siteMap.empty')"
       size="large"
       class="site-map-panel__empty"
     >
       <template #description>
         <div class="site-map-panel__empty-text">
-          <p class="font-medium text-gray-700">站点地图 URL 视图为空</p>
+          <p class="font-medium text-gray-700">{{ t('target.siteMap.empty') }}</p>
           <p class="mt-2 text-sm text-gray-500">
-            站点地图以 URL 树的形式展示目标应用的内容，按域名和目录分层组织。<br />
-            通过本软件代理浏览目标应用后，URL 视图会自动填充。
+            {{ t('target.siteMap.emptyDesc1') }}<br />
+            {{ t('target.siteMap.emptyDesc2') }}
           </p>
         </div>
       </template>
@@ -46,26 +46,26 @@
         <div v-if="selectedNode" class="site-map-panel__detail-header">
           <RiLink class="site-map-panel__detail-icon" size="14" />
           <span class="site-map-panel__detail-title" :title="detailTitle">{{ detailTitle }}</span>
-          <span class="site-map-panel__detail-count">{{ nodeRequests.length }} 个请求</span>
+          <span class="site-map-panel__detail-count">{{ t('target.siteMap.requestCount', { count: nodeRequests.length }) }}</span>
         </div>
         <div v-if="nodeRequestsLoading" class="site-map-panel__loading">
-          <span class="text-sm text-gray-500">正在加载请求…</span>
+          <span class="text-sm text-gray-500">{{ t('target.siteMap.loadingRequests') }}</span>
         </div>
         <GEmpty
           v-else-if="!selectedNode"
           type="search"
-          description="在左侧选择域名、目录或 URL 节点以查看请求"
+          :description="t('target.siteMap.selectNode')"
         />
-        <GEmpty v-else-if="nodeRequests.length === 0" type="search" description="该节点下暂无请求" />
+        <GEmpty v-else-if="nodeRequests.length === 0" type="search" :description="t('target.siteMap.nodeEmpty')" />
         <div v-else class="site-map-panel__table-wrap">
           <table class="site-map-panel__table">
             <thead>
               <tr>
-                <th>方法</th>
-                <th>路径</th>
-                <th>状态</th>
-                <th>大小</th>
-                <th>时间</th>
+                <th>{{ t('target.siteMap.colMethod') }}</th>
+                <th>{{ t('target.siteMap.colPath') }}</th>
+                <th>{{ t('target.siteMap.colStatus') }}</th>
+                <th>{{ t('target.siteMap.colSize') }}</th>
+                <th>{{ t('target.siteMap.colTime') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -93,11 +93,14 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { RiLink, RiRefreshLine } from '@remixicon/vue'
 import { type RequestItem, type SiteMapRequest } from '@/services/api'
 import { formatFileSize, formatTime, getMethodClass, getStatusClass } from '@/utils/request-utils'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
+
+const { t } = useI18n()
 import RequestDetailModal from '@/components/request-list/RequestDetailModal.vue'
 import SiteMapTree from './SiteMapTree.vue'
 import { useSiteMap } from './useSiteMap'

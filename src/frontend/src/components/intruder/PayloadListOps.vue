@@ -3,41 +3,44 @@
     <button
       type="button"
       class="mini-btn"
-      title="添加一条 payload（弹窗输入）"
+      :title="t('intruder.payloadOps.addTitle')"
       :disabled="running"
       @click="emit('add')"
     >
-      <RiAddLine size="12" />添加
+      <RiAddLine size="12" />{{ t('intruder.payloadOps.add') }}
     </button>
-    <button type="button" class="mini-btn" title="从剪贴板追加多行" :disabled="running" @click="paste">
-      <RiClipboardLine size="12" />粘贴
+    <button type="button" class="mini-btn" :title="t('intruder.payloadOps.pasteTitle')" :disabled="running" @click="paste">
+      <RiClipboardLine size="12" />{{ t('intruder.payloadOps.paste') }}
     </button>
-    <button type="button" class="mini-btn" title="从文本文件导入" :disabled="running" @click="load">
-      <RiFolderOpenLine size="12" />导入
+    <button type="button" class="mini-btn" :title="t('intruder.payloadOps.loadTitle')" :disabled="running" @click="load">
+      <RiFolderOpenLine size="12" />{{ t('intruder.payloadOps.load') }}
     </button>
     <button
       type="button"
       class="mini-btn"
-      title="移除重复项（保留首次出现顺序）"
+      :title="t('intruder.payloadOps.dedupTitle')"
       :disabled="running || items.length === 0"
       @click="dedup"
     >
-      <RiFilterLine size="12" />去重
+      <RiFilterLine size="12" />{{ t('intruder.payloadOps.dedup') }}
     </button>
     <button
       type="button"
       class="mini-btn danger"
-      title="清空全部 payload"
+      :title="t('intruder.payloadOps.clearTitle')"
       :disabled="running || items.length === 0"
       @click="emit('update:items', [])"
     >
-      <RiDeleteBinLine size="12" />清空
+      <RiDeleteBinLine size="12" />{{ t('intruder.payloadOps.clear') }}
     </button>
     <span v-if="hint" class="ops-hint">{{ hint }}</span>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import { ref } from 'vue'
 import {
   RiAddLine,
@@ -77,7 +80,7 @@ async function paste() {
     const text = await ipcApiService.readClipboardText()
     const lines = splitLines(text)
     if (!lines.length) {
-      hint.value = '剪贴板没有可追加的行'
+      hint.value = t('intruder.payloadOps.clipboardEmpty')
       return
     }
     hint.value = ''
@@ -89,12 +92,12 @@ async function paste() {
 
 async function load() {
   try {
-    const path = await ipcApiService.openFileDialog([{ name: '文本文件', extensions: ['txt', 'lst', 'csv'] }])
+    const path = await ipcApiService.openFileDialog([{ name: t('intruder.payloadOps.fileFilter'), extensions: ['txt', 'lst', 'csv'] }])
     if (!path) return
     const base64 = await ipcApiService.readTextFile(path)
     const lines = splitLines(atob(base64))
     if (!lines.length) {
-      hint.value = '文件没有可加载的行'
+      hint.value = t('intruder.payloadOps.fileEmpty')
       return
     }
     hint.value = ''
@@ -106,7 +109,7 @@ async function load() {
 
 function dedup() {
   const deduped = dedupeStrings(props.items.filter((item) => item.trim() !== ''))
-  hint.value = deduped.length === props.items.length ? '没有重复项' : ''
+  hint.value = deduped.length === props.items.length ? t('intruder.payloadOps.noDup') : ''
   emit('update:items', deduped)
 }
 </script>

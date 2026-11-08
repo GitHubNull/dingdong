@@ -1,13 +1,15 @@
 import { ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { FilterScript } from '@/services/api'
 import { ipcApiService } from '@/services/api'
 
 export function useFilterScriptLibrary() {
+  const { t } = useI18n()
   const scripts = ref<FilterScript[]>([])
   const busy = ref(false)
 
   async function run<T>(operation: () => Promise<T>): Promise<T> {
-    if (busy.value) throw new Error('脚本库操作正在进行，请稍后重试')
+    if (busy.value) throw new Error(t('request.toast.scriptBusy'))
     busy.value = true
     try {
       return await operation()

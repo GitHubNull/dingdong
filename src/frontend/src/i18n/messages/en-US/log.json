@@ -1,0 +1,48 @@
+{
+  "log": {
+    "module": {
+      "title": "Logs",
+      "recording": "Recording",
+      "notRecording": "Not recording",
+      "count": "{count}"
+    },
+    "timeRange": {
+      "title": "Time range",
+      "to": "to",
+      "preset5": "Last 5 min",
+      "preset1h": "Last hour",
+      "preset24h": "Last 24 hours",
+      "all": "All",
+      "cancel": "Cancel",
+      "apply": "Apply"
+    },
+    "toolbar": {
+      "record": "Record",
+      "live": "Live refresh",
+      "searchPlaceholder": "Search log content (regex)",
+      "lineNumbers": "Line numbers",
+      "refresh": "Refresh",
+      "exportTitle": "Export logs",
+      "export": "Export",
+      "durationUnlimited": "No limit",
+      "durationMin": "{n} min",
+      "exportLog": "Export .log text",
+      "exportCsv": "Export .csv table",
+      "clearTitle": "Clear logs",
+      "clearConfirmTitle": "Click again to confirm clearing"
+    },
+    "view": {
+      "truncated": "Too many matches; showing partial logs",
+      "dropped": "{count} dropped (queue full)",
+      "trimmed": "{count} more outside view",
+      "loadFailed": "Load failed: {message}",
+      "emptyRecording": "No logs yet, waiting for new entries…",
+      "emptyNotRecording": "Recording is off; toggle Record to start capturing logs"
+    },
+    "export": {
+      "none": "No logs to export under the current filters",
+      "ok": "Exported {count} log entries to {path}",
+      "failed": "Export failed: {msg}"
+    }
+  }
+}

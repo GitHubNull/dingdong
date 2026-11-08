@@ -1,38 +1,44 @@
 import { snippetCompletion, type CompletionContext, type CompletionResult } from '@codemirror/autocomplete'
 
+import { i18n } from '@/i18n'
+
 export const HISTORY_ITEM_FIELDS = [
-  { name: 'ID', type: 'int64', description: '请求历史 ID' },
-  { name: 'Method', type: 'string', description: 'HTTP 方法' },
-  { name: 'URL', type: 'string', description: '完整请求 URL' },
-  { name: 'Protocol', type: 'string', description: '协议，例如 http 或 https' },
-  { name: 'Host', type: 'string', description: '目标主机名' },
-  { name: 'TargetPort', type: 'uint16', description: '目标端口' },
-  { name: 'Path', type: 'string', description: '请求路径，不含 query' },
-  { name: 'Query', type: 'string', description: 'URL query 字符串' },
-  { name: 'RequestHeaders', type: 'map[string]string', description: '请求头' },
-  { name: 'ResponseHeaders', type: 'map[string]string', description: '响应头；无响应时为空 map' },
-  { name: 'RequestBody', type: '[]byte', description: '请求正文原始字节' },
-  { name: 'ResponseBody', type: '[]byte', description: '响应正文原始字节；无响应时为 nil' },
-  { name: 'StatusCode', type: 'int64', description: 'HTTP 状态码；无响应时为 0' },
-  { name: 'HasResponse', type: 'bool', description: '是否已捕获响应' },
-  { name: 'MIME', type: 'string', description: '响应 MIME 类型' },
-  { name: 'FileExtension', type: 'string', description: 'URL 文件扩展名' },
-  { name: 'HasURLParams', type: 'bool', description: '是否包含 URL 参数' },
-  { name: 'HasBodyParams', type: 'bool', description: '是否包含 Body 参数' },
-  { name: 'Note', type: 'string', description: '用户备注' },
-  { name: 'Color', type: 'string', description: '高亮颜色名称' },
-  { name: 'ListenerPort', type: '*uint16', description: '监听端口；未知时为 nil' },
-  { name: 'Timestamp', type: 'string', description: 'RFC3339 请求时间' },
-  { name: 'DurationMS', type: 'int64', description: '请求耗时（毫秒）' },
-  { name: 'InScope', type: 'bool', description: '是否位于当前 Target Scope 内' }
+  { name: 'ID', type: 'int64', descKey: 'filter.goFields.id' },
+  { name: 'Method', type: 'string', descKey: 'filter.goFields.method' },
+  { name: 'URL', type: 'string', descKey: 'filter.goFields.url' },
+  { name: 'Protocol', type: 'string', descKey: 'filter.goFields.protocol' },
+  { name: 'Host', type: 'string', descKey: 'filter.goFields.host' },
+  { name: 'TargetPort', type: 'uint16', descKey: 'filter.goFields.targetPort' },
+  { name: 'Path', type: 'string', descKey: 'filter.goFields.path' },
+  { name: 'Query', type: 'string', descKey: 'filter.goFields.query' },
+  { name: 'RequestHeaders', type: 'map[string]string', descKey: 'filter.goFields.requestHeaders' },
+  { name: 'ResponseHeaders', type: 'map[string]string', descKey: 'filter.goFields.responseHeaders' },
+  { name: 'RequestBody', type: '[]byte', descKey: 'filter.goFields.requestBody' },
+  { name: 'ResponseBody', type: '[]byte', descKey: 'filter.goFields.responseBody' },
+  { name: 'StatusCode', type: 'int64', descKey: 'filter.goFields.statusCode' },
+  { name: 'HasResponse', type: 'bool', descKey: 'filter.goFields.hasResponse' },
+  { name: 'MIME', type: 'string', descKey: 'filter.goFields.mime' },
+  { name: 'FileExtension', type: 'string', descKey: 'filter.goFields.fileExtension' },
+  { name: 'HasURLParams', type: 'bool', descKey: 'filter.goFields.hasUrlParams' },
+  { name: 'HasBodyParams', type: 'bool', descKey: 'filter.goFields.hasBodyParams' },
+  { name: 'Note', type: 'string', descKey: 'filter.goFields.note' },
+  { name: 'Color', type: 'string', descKey: 'filter.goFields.color' },
+  { name: 'ListenerPort', type: '*uint16', descKey: 'filter.goFields.listenerPort' },
+  { name: 'Timestamp', type: 'string', descKey: 'filter.goFields.timestamp' },
+  { name: 'DurationMS', type: 'int64', descKey: 'filter.goFields.durationMs' },
+  { name: 'InScope', type: 'bool', descKey: 'filter.goFields.inScope' }
 ] as const
 
-const matchesSnippet = snippetCompletion(
-  'func matches(item *HistoryItem) bool {\n\t${return true}\n}',
-  { label: 'matches', type: 'function', detail: 'HistoryItem 过滤入口', info: '返回 true 保留请求，返回 false 排除请求。' }
-)
+function createMatchesSnippet() {
+  const t = i18n.global.t
+  return snippetCompletion(
+    'func matches(item *HistoryItem) bool {\n\t${return true}\n}',
+    { label: 'matches', type: 'function', detail: t('filter.goFields.matchesDetail'), info: t('filter.goFields.matchesInfo') }
+  )
+}
 
 export function goCompletion(context: CompletionContext): CompletionResult | null {
+  const t = i18n.global.t
   const itemMatch = context.matchBefore(/\bitem\.([A-Za-z_]\w*)?$/)
   if (itemMatch) {
     const property = itemMatch.text.slice(itemMatch.text.indexOf('.') + 1)
@@ -42,11 +48,11 @@ export function goCompletion(context: CompletionContext): CompletionResult | nul
         label: field.name,
         type: 'property',
         detail: field.type,
-        info: field.description
+        info: t(field.descKey)
       }))
     }
   }
   const entryMatch = context.matchBefore(/\b(?:func\s+)?m[a-z]*$/)
   if (!entryMatch) return null
-  return { from: entryMatch.from, options: [matchesSnippet] }
+  return { from: entryMatch.from, options: [createMatchesSnippet()] }
 }

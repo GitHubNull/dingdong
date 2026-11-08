@@ -1,0 +1,90 @@
+{
+  "intruder": {
+    "poolDetail": {
+      "name": "名称",
+      "concurrency": "并发线程",
+      "delay": "延迟",
+      "ramp": "递增步长",
+      "autoThrottle": "自动节流",
+      "on": "开",
+      "off": "关",
+      "statuses": "状态码",
+      "notConfigured": "（未配置）",
+      "dblclickHint": "双击行可编辑；启用开关决定下一次攻击使用的池。",
+      "empty": "选择一条预设查看配置"
+    },
+    "poolDialog": {
+      "titleEdit": "编辑池预设 — {name}",
+      "titleNew": "新建池预设",
+      "name": "名称",
+      "namePlaceholder": "例如：低速池",
+      "concurrency": "并发线程",
+      "delay": "延迟 (ms)",
+      "delayMode": "延迟模式",
+      "ramp": "每次递增 (ms)",
+      "throttle": "Automatic throttling（命中下列状态码时自动加倍延迟）",
+      "throttleHint": "只影响后续请求；不会自动恢复。",
+      "statusEmpty": "尚未配置状态码",
+      "statusPlaceholder": "如 429",
+      "add": "添加",
+      "cancel": "取消",
+      "save": "保存",
+      "defaultName": "默认池",
+      "statusError": "请输入 100–599 的整数状态码"
+    },
+    "poolTable": {
+      "enabled": "启用",
+      "name": "名称",
+      "concurrency": "并发",
+      "delay": "延迟",
+      "throttle": "节流",
+      "actions": "操作",
+      "active": "使用中",
+      "on": "开",
+      "edit": "编辑",
+      "del": "删除",
+      "empty": "暂无池预设",
+      "summary": "并发 {c} · 延迟 {d}ms（{mode}）"
+    },
+    "poolPanel": {
+      "currentAttack": "当前攻击",
+      "hint": "启用预设后应用到下一次攻击",
+      "linked": "预设：{name}（使用中）",
+      "unlinked": "未关联预设（沿用当前值）",
+      "presets": "池预设",
+      "addNew": "新建",
+      "delTitle": "删除池预设",
+      "confirm": "删除",
+      "defaultName": "池 {n}",
+      "delInUse": "该预设正在使用中，删除后将取消关联，当前攻击沿用现有参数。",
+      "delSuffix": "删除后不可恢复。",
+      "delConfirm": "确定删除池预设「{name}」？{suffix}"
+    },
+    "poolFallback": "池 {seq}",
+    "poolStorage": {
+      "defaultName": "默认池",
+      "fallbackName": "池"
+    },
+    "poolFormat": {
+      "delayFixed": "Fixed delay（固定延迟）",
+      "delayRandom": "Random delay（0 至延迟值随机）",
+      "delayIncrement": "Increment delay（逐请求递增）",
+      "fixedShort": "固定",
+      "randomShort": "随机",
+      "incrementShort": "递增",
+      "delayModeFallback": "固定延迟",
+      "defaultName": "默认池",
+      "errNameRequired": "名称不能为空",
+      "errNameTooLong": "名称不能超过 {max} 个字符",
+      "errConcurrency": "并发线程需为 1–{max} 的整数",
+      "errDelayMs": "延迟需为 0–{max} 的整数（ms）",
+      "errIncrementStep": "递增步长需为 1–{max} 的整数（ms）",
+      "errThrottleRequired": "自动节流至少需要一个状态码",
+      "errThrottleStatus": "状态码需为 100–599 的整数",
+      "summaryConcurrency": "并发 {threads}",
+      "summaryDelay": "延迟 {ms}ms（{mode}）",
+      "summaryStep": "步长 {ms}ms",
+      "autoThrottle": "自动节流"
+    }
+  }
+}

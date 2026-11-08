@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n'
 interface BootstrapConfig {
   token: string
   port: number
@@ -93,10 +94,10 @@ export class WebDebugTransport {
     try {
       response = await fetch('/__dingdong_debug__/config', { cache: 'no-store' })
     } catch {
-      throw new Error('无法连接 Vite Web 调试配置入口')
+      throw new Error(i18n.global.t('common.api.viteEntryFail'))
     }
     if (!response.ok) {
-      throw new Error(`Web 调试不可用: ${await this.responseError(response)}`)
+      throw new Error(i18n.global.t('common.api.webDebugUnavailable', { msg: await this.responseError(response) }))
     }
     const config = await response.json() as Partial<BootstrapConfig>
     if (
@@ -105,7 +106,7 @@ export class WebDebugTransport {
       || (config.port as number) <= 0
       || (config.port as number) > 65535
     ) {
-      throw new Error('Web 调试配置格式无效')
+      throw new Error(i18n.global.t('common.api.webDebugBadConfig'))
     }
     return config as BootstrapConfig
   }
@@ -135,7 +136,7 @@ export class WebDebugTransport {
         if (settled) return
         settled = true
         socket.close()
-        reject(new Error('Web 调试 WebSocket 鉴权超时'))
+        reject(new Error(i18n.global.t('common.api.wsAuthTimeout')))
       }, 5000)
 
       socket.onopen = () => {
@@ -164,7 +165,7 @@ export class WebDebugTransport {
         if (settled) return
         settled = true
         clearTimeout(authTimeout)
-        reject(new Error('Web 调试 WebSocket 连接失败'))
+        reject(new Error(i18n.global.t('common.api.wsConnectFail')))
       }
       socket.onclose = () => {
         clearTimeout(authTimeout)
@@ -172,7 +173,7 @@ export class WebDebugTransport {
         if (isCurrent) this.socket = null
         if (!settled) {
           settled = true
-          reject(new Error('Web 调试 WebSocket 鉴权失败或连接已关闭'))
+          reject(new Error(i18n.global.t('common.api.wsAuthFail')))
         }
         if (ready && isCurrent) {
           this.connected = false

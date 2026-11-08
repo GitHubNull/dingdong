@@ -3,6 +3,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { basicSetup, EditorView } from 'codemirror'
 import { Compartment } from '@codemirror/state'
 import { go, goLanguage } from '@codemirror/lang-go'
+import { i18n } from '@/i18n'
 import { goCompletion } from './goCompletion'
 
 const props = withDefaults(defineProps<{
@@ -32,7 +33,7 @@ onMounted(() => {
       go(),
       goLanguage.data.of({ autocomplete: goCompletion }),
       editable.of(EditorView.editable.of(isEditable())),
-      EditorView.contentAttributes.of({ 'aria-label': 'Go 源码编辑器' }),
+      EditorView.contentAttributes.of({ 'aria-label': i18n.global.t('filter.script.editorLabel') }),
       EditorView.updateListener.of(update => {
         if (update.docChanged) emit('update:modelValue', update.state.doc.toString())
       })

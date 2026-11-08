@@ -15,7 +15,7 @@
           :class="inputClasses"
           type="text"
           :value="modelValue"
-          :placeholder="placeholder || '搜索...'"
+          :placeholder="placeholder || t('ui.search.placeholder')"
           :disabled="disabled"
           :readonly="readonly"
           @input="handleInput"
@@ -30,8 +30,8 @@
           v-if="clearable && modelValue"
           class="g-search-input__action"
           :class="showSettings ? 'right-9' : 'right-2'"
-          title="清除搜索"
-          aria-label="清除搜索"
+          :title="t('ui.search.clear')"
+          :aria-label="t('ui.search.clear')"
           @click="clearValue"
           type="button"
         >
@@ -43,8 +43,8 @@
           v-if="showSettings"
           class="g-search-input__action right-2"
           :class="{ 'bg-primary-100 text-primary-600': settingsVisible }"
-          title="搜索选项"
-          aria-label="搜索选项"
+          :title="t('ui.search.options')"
+          :aria-label="t('ui.search.options')"
           :aria-expanded="settingsVisible"
           @click="toggleSettings"
           type="button"
@@ -57,13 +57,13 @@
       <div v-if="showSettings && settingsVisible" class="g-search-input__settings">
         <div class="space-y-2">
           <GCheckbox v-model="searchOptions.regex" size="small">
-            正则表达式
+            {{ t('ui.search.regex') }}
           </GCheckbox>
           <GCheckbox v-model="searchOptions.caseSensitive" size="small">
-            区分大小写
+            {{ t('ui.search.caseSensitive') }}
           </GCheckbox>
           <GCheckbox v-model="searchOptions.wholeWord" size="small">
-            全字匹配
+            {{ t('ui.search.wholeWord') }}
           </GCheckbox>
         </div>
       </div>
@@ -76,6 +76,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { ref, computed, reactive, watch } from 'vue'
 import { RiCloseLine, RiSearchLine, RiSettingsLine } from '@remixicon/vue'
 import GCheckbox from '../basic/GCheckbox.vue'
@@ -98,6 +99,8 @@ interface Props {
   debounce?: number
   size?: 'sm' | 'md'
 }
+
+const { t } = useI18n()
 
 const props = withDefaults(defineProps<Props>(), {
   disabled: false,

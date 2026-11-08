@@ -1,4 +1,6 @@
+import { i18n } from '@/i18n'
 import { reactive, ref, type Ref } from 'vue'
+
 import type { RequestItem } from '@/services/api'
 import { getReplayOriginalRequestId } from '@/components/repeater/composables/replayHistoryUtils'
 import { decodeResponseBody } from '@/utils/encoding'
@@ -43,12 +45,14 @@ export function useRepeaterHistory(options: UseRepeaterHistoryOptions) {
     saveRepeaterData
   } = options
 
+  const t = i18n.global.t
+
   const showDiffDialog = ref(false)
   const diffData = reactive({
     originalText: '',
     modifiedText: '',
-    originalLabel: '原始响应',
-    modifiedLabel: '重放响应'
+    originalLabel: t('repeater.history.originalLabel'),
+    modifiedLabel: t('repeater.history.modifiedLabel')
   })
 
   const handleCompare = async (item: any) => {
@@ -76,10 +80,10 @@ export function useRepeaterHistory(options: UseRepeaterHistoryOptions) {
         : JSON.stringify(item.response.body, null, 2)
     }
 
-    diffData.originalText = originalResponse || '无原始响应数据'
-    diffData.modifiedText = modifiedResponse || '无重放响应数据'
-    diffData.originalLabel = `原始响应 (${item.method || 'GET'} ${item.url || ''})`
-    diffData.modifiedLabel = `重放响应 (${formatTime(item.replayTime)})`
+    diffData.originalText = originalResponse || t('repeater.history.noOriginal')
+    diffData.modifiedText = modifiedResponse || t('repeater.history.noModified')
+    diffData.originalLabel = `${t('repeater.history.originalLabel')} (${item.method || 'GET'} ${item.url || ''})`
+    diffData.modifiedLabel = `${t('repeater.history.modifiedLabel')} (${formatTime(item.replayTime)})`
 
     showDiffDialog.value = true
   }
@@ -124,7 +128,7 @@ export function useRepeaterHistory(options: UseRepeaterHistoryOptions) {
   }
 
   const clearHistory = () => {
-    if (!confirm('确定要清空重放历史吗？此操作无法撤销。')) return
+    if (!confirm(t('repeater.history.confirmClear'))) return
 
     replayHistory.value = []
     selectedHistoryId.value = null

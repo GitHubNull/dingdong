@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n'
 import type { RequestItem } from '@/services/api'
 
 export interface RequestStats {
@@ -120,7 +121,7 @@ export function computeStatsForTimeRange(requests: RequestItem[], minutes: numbe
   return {
     ...computeRequestStats(recentRequests),
     timeRange: minutes,
-    timeRangeLabel: minutes === 60 ? '过去1小时' : `过去${minutes}分钟`
+    timeRangeLabel: minutes === 60 ? i18n.global.t('request.stats.timeRangeHour') : i18n.global.t('request.stats.timeRangeMinutes', { minutes })
   }
 }
 

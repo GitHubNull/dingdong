@@ -3,6 +3,7 @@ import { toast } from '@/composables/useToast'
 import type { LogEntry } from '@/services/api/logTypes'
 import { ipcApiService } from '@/services/api/ipcApiService'
 import { logsStore } from '@/stores/logs'
+import { useI18n } from 'vue-i18n'
 
 const EXPORT_PAGE_LIMIT = 5000
 const EXPORT_MAX_ROWS = 50_000
@@ -43,6 +44,7 @@ function exportFileName(format: LogExportFormat): string {
 }
 
 export function useLogExport() {
+  const { t } = useI18n()
   const exporting = ref(false)
 
   async function collectRows(): Promise<LogEntry[]> {
@@ -68,7 +70,7 @@ export function useLogExport() {
     try {
       const rows = await collectRows()
       if (!rows.length) {
-        toast.warning('当前过滤条件下没有可导出的日志')
+        toast.warning(t('log.export.none'))
         return
       }
       const content = format === 'csv' ? logsToCsv(rows) : logsToText(rows)
@@ -76,9 +78,9 @@ export function useLogExport() {
         defaultPath: exportFileName(format),
         filters: [{ name: format === 'csv' ? 'CSV' : 'Log', extensions: [format] }]
       })
-      if (path) toast.success(`已导出 ${rows.length} 条日志到 ${path}`)
+      if (path) toast.success(t('log.export.ok', { count: rows.length, path }))
     } catch (error) {
-      toast.error(`导出失败：${error instanceof Error ? error.message : String(error)}`)
+      toast.error(t('log.export.failed', { msg: error instanceof Error ? error.message : String(error) }))
     } finally {
       exporting.value = false
     }

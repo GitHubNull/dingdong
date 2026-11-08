@@ -1,5 +1,7 @@
 import { computed, ref, watch } from 'vue'
 
+import { i18n } from '@/i18n'
+
 export interface ColumnConfigColumn {
   key: string
   label: string
@@ -155,7 +157,7 @@ export function useColumnConfigState<T extends ColumnConfigColumn>(options: Colu
   const clearStoredConfig = () => {
     try {
       options.storageKeys().forEach(key => localStorage.removeItem(key))
-      alert('配置已清空，刷新页面后生效')
+      alert(i18n.global.t('request.toast.colConfigCleared'))
     } catch (error) {
       console.warn('清空配置失败:', error)
     }

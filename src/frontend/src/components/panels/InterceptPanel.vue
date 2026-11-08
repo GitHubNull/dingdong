@@ -32,14 +32,14 @@
           <!-- 拦截队列部分 -->
           <div class="queue-section">
             <div class="queue-header">
-              <h4 class="queue-title">等待处理的请求</h4>
+              <h4 class="queue-title">{{ t('proxy.intercept.queueTitle') }}</h4>
             </div>
             
             <div class="queue-list">
               <div v-if="interceptQueue.length === 0" class="empty-queue">
                 <RiInboxLine size="48" class="text-gray-400 mb-3" />
-                <p class="text-gray-500 text-sm">没有被拦截的请求</p>
-                <p class="text-gray-400 text-xs">启用拦截后，匹配规则的请求将出现在这里</p>
+                <p class="text-gray-500 text-sm">{{ t('proxy.intercept.empty') }}</p>
+                <p class="text-gray-400 text-xs">{{ t('proxy.intercept.emptyHint') }}</p>
               </div>
               
               <div 
@@ -62,13 +62,13 @@
                   <span v-if="isWsEntry(request)" class="frame-type-chip">
                     {{ request.frameType === 'binary' ? 'BINARY' : 'TEXT' }}
                   </span>
-                  <RiEditLine v-if="request.is_modified" size="12" class="text-orange-500 ml-1" title="已修改" />
+                  <RiEditLine v-if="request.is_modified" size="12" class="text-orange-500 ml-1" :title="t('proxy.intercept.modified')" />
                 </div>
 
                 <div class="item-url" :title="isWsEntry(request) ? (request.body || request.url) : request.url">
                   <template v-if="isWsEntry(request)">
                     {{ request.frameType === 'binary'
-                      ? `${Math.floor(((request.body?.length ?? 0) * 3) / 4)} 字节`
+                      ? t('proxy.intercept.byteCount', { count: Math.floor(((request.body?.length ?? 0) * 3) / 4) })
                       : (request.body || request.url) }}
                   </template>
                   <template v-else>{{ request.url }}</template>
@@ -80,21 +80,21 @@
                     <button 
                       class="queue-action-btn modify-btn" 
                       @click.stop="modifyRequest(request.id)"
-                      title="修改"
+                      :title="t('proxy.intercept.modify')"
                     >
                       <RiEditLine size="12" />
                     </button>
                     <button 
                       class="queue-action-btn forward-btn" 
                       @click.stop="forwardRequest(request.id)"
-                      title="转发"
+                      :title="t('proxy.intercept.forward')"
                     >
                       <RiSendPlaneLine size="12" />
                     </button>
                     <button 
                       class="queue-action-btn drop-btn" 
                       @click.stop="dropRequest(request.id)"
-                      title="丢弃"
+                      :title="t('proxy.intercept.drop')"
                     >
                       <RiCloseLine size="12" />
                     </button>
@@ -142,6 +142,7 @@
 
 <script setup lang="ts">
 import { onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import RequestMessageViewer from '../intercept/RequestMessageViewer.vue'
 import InterceptRulesModal from '../intercept/InterceptRulesModal.vue'
 import RequestModificationModal from '../intercept/RequestModificationModal.vue'
@@ -155,6 +156,8 @@ import {
 } from '@remixicon/vue'
 import { useInterceptQueue } from './composables/useInterceptQueue'
 import { useInterceptLayout } from './composables/useInterceptLayout'
+
+const { t } = useI18n()
 
 const {
   interceptEnabled,

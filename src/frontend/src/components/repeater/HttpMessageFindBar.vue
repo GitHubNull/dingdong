@@ -5,8 +5,8 @@
         class="bar-btn"
         :class="{ active: menuOpen }"
         @click="menuOpen = !menuOpen"
-        title="搜索设置"
-        aria-label="搜索设置"
+        :title="t('repeater.findBar.settings')"
+        :aria-label="t('repeater.findBar.settings')"
       >
         <RiSettingsLine size="16" />
       </button>
@@ -25,7 +25,7 @@
             <div class="menu-divider"></div>
             <button class="menu-item" @click="openFontSettings">
               <RiFontSize size="14" />
-              字体设置…
+              {{ t('repeater.findBar.fontSettings') }}
             </button>
           </template>
         </div>
@@ -37,7 +37,7 @@
       <input
         :value="modelValue"
         :disabled="disabled"
-        :placeholder="placeholder"
+        :placeholder="placeholder || t('repeater.findBar.placeholder')"
         class="search-input"
         @input="onInput"
         @keyup.enter="emit('next')"
@@ -46,8 +46,8 @@
         v-if="modelValue"
         class="clear-btn"
         @click="clear"
-        title="清除搜索"
-        aria-label="清除搜索"
+        :title="t('repeater.findBar.clear')"
+        :aria-label="t('repeater.findBar.clear')"
       >
         <RiCloseLine size="14" />
       </button>
@@ -57,8 +57,8 @@
       class="bar-btn"
       :disabled="disabled || !resultCount"
       @click="emit('prev')"
-      title="上一个"
-      aria-label="上一个"
+      :title="t('repeater.findBar.prev')"
+      :aria-label="t('repeater.findBar.prev')"
     >
       <RiArrowUpLine size="16" />
     </button>
@@ -66,8 +66,8 @@
       class="bar-btn"
       :disabled="disabled || !resultCount"
       @click="emit('next')"
-      title="下一个"
-      aria-label="下一个"
+      :title="t('repeater.findBar.next')"
+      :aria-label="t('repeater.findBar.next')"
     >
       <RiArrowDownLine size="16" />
     </button>
@@ -78,7 +78,10 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { ref } from 'vue'
+
+const { t } = useI18n()
 import {
   RiSettingsLine, RiFontSize, RiSearchLine, RiCloseLine, RiArrowUpLine, RiArrowDownLine
 } from '@remixicon/vue'
@@ -104,7 +107,6 @@ const props = withDefaults(defineProps<Props>(), {
   disabled: false,
   showFontSettings: true,
   topBorder: true,
-  placeholder: '搜索内容…'
 })
 
 const emit = defineEmits<{
@@ -118,9 +120,9 @@ const emit = defineEmits<{
 const menuOpen = ref(false)
 
 const optionItems: Array<{ key: keyof FindOptions; label: string }> = [
-  { key: 'regex', label: '正则表达式' },
-  { key: 'caseSensitive', label: '区分大小写' },
-  { key: 'autoScroll', label: '自动滚动到匹配位置' }
+  { key: 'regex', label: t('repeater.findBar.regex') },
+  { key: 'caseSensitive', label: t('repeater.findBar.caseSensitive') },
+  { key: 'autoScroll', label: t('repeater.findBar.autoScroll') }
 ]
 
 const onInput = (event: Event) => {

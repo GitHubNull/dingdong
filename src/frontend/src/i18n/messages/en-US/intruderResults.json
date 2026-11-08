@@ -1,0 +1,23 @@
+{
+  "intruder": {
+    "results": {
+      "colConfigTitle": "Column display configuration",
+      "autoPauseTitle": "This row triggered auto-pause",
+      "baseline": "Baseline",
+      "emptyDefault": "No attack records yet"
+    },
+    "resultMsg": {
+      "parseFailed": "Failed to parse the original request; showing an approximation from the target template",
+      "notCarried": "This result carries no request message; showing an approximation from the target template",
+      "storeRequestsOff": "Request message not recorded (Settings → Attack results → Store requests is off); showing an approximation from the target template",
+      "storeResponsesOff": "Response body not recorded (Settings → Attack results → Store responses is off)"
+    },
+    "cols": {
+      "status": "Status",
+      "length": "Length",
+      "duration": "Duration",
+      "hits": "Reflections",
+      "error": "Error"
+    }
+  }
+}

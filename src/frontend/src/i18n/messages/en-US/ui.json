@@ -1,0 +1,119 @@
+{
+  "ui": {
+    "confirmTitle": "Confirm action",
+    "loading": "Loading...",
+    "empty": {
+      "default": "No data"
+    },
+    "clear": "Clear",
+    "close": "Close",
+    "required": "Required",
+    "show": "Show",
+    "search": {
+      "placeholder": "Search...",
+      "clear": "Clear search",
+      "options": "Search options",
+      "regex": "Regex",
+      "caseSensitive": "Case sensitive",
+      "wholeWord": "Whole word"
+    },
+    "pagination": {
+      "total": "{total} items, showing {start}-{end}",
+      "pageSize": "{size} / page",
+      "goto": "Go to",
+      "page": "Page {page}",
+      "previous": "Previous",
+      "next": "Next page",
+      "jumpTo": "Go to",
+      "pageUnit": "page",
+      "prev": "Previous page"
+    },
+    "button": {
+      "defaultLabel": "Button"
+    },
+    "input": {
+      "clear": "Clear input"
+    },
+    "panel": {
+      "expand": "Expand panel",
+      "collapse": "Collapse panel"
+    },
+    "table": {
+      "resizeColumn": "Drag to resize column",
+      "color": "Color: {color}, CSS: {css}",
+      "noColor": "None",
+      "empty": "No data",
+      "selected": "{count} selected",
+      "total": "{count} records"
+    },
+    "alert": {
+      "close": "Close"
+    },
+    "confirm": {
+      "title": "Confirm",
+      "content": "Are you sure you want to perform this action?",
+      "confirm": "OK",
+      "cancel": "Cancel"
+    },
+    "message": {
+      "close": "Close message"
+    },
+    "modal": {
+      "close": "Close"
+    },
+    "spinner": {
+      "loading": "Loading"
+    },
+    "toast": {
+      "close": "Close notification"
+    },
+    "colorPicker": {
+      "clear": "Clear color",
+      "selectTitle": "Select color mark",
+      "noColor": "No color",
+      "red": "Red",
+      "green": "Green",
+      "blue": "Blue",
+      "yellow": "Yellow",
+      "orange": "Orange",
+      "purple": "Purple",
+      "cyan": "Cyan",
+      "pink": "Pink",
+      "gray": "Gray",
+      "custom": "Custom color",
+      "select": "Select color"
+    },
+    "validation": {
+      "success": "Validation passed",
+      "required": "This field is required",
+      "format": "Invalid format",
+      "failed": "Validation failed",
+      "min": "Value must not be less than {min}",
+      "max": "Value must not be greater than {max}",
+      "minLength": "Length must be at least {count} characters",
+      "maxLength": "Length must not exceed {count} characters"
+    },
+    "breadcrumb": {
+      "label": "Breadcrumb navigation"
+    },
+    "drawer": {
+      "close": "Close"
+    },
+    "tabs": {
+      "proxyCapture": "Proxy capture"
+    },
+    "diff": {
+      "added": "Added",
+      "removed": "Removed",
+      "modified": "Modified",
+      "similarity": "Similarity"
+    },
+    "colorMark": {
+      "title": "Set color mark",
+      "request": "Request:",
+      "status": "Status:",
+      "selectColor": "Color:",
+      "preview": "Preview:"
+    }
+  }
+}

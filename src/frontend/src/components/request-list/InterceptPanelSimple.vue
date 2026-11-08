@@ -10,7 +10,7 @@
             @change="handleToggleIntercept"
             class="w-4 h-4"
           />
-          <span class="text-sm font-medium">拦截请求</span>
+          <span class="text-sm font-medium">{{ t('proxy.intercept.interceptRequest') }}</span>
         </label>
         <span 
           :class="[
@@ -18,10 +18,10 @@
             localInterceptEnabled ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
           ]"
         >
-          {{ localInterceptEnabled ? '已启用' : '已禁用' }}
+          {{ localInterceptEnabled ? t('proxy.intercept.enabled') : t('proxy.intercept.disabled') }}
         </span>
         <span v-if="interceptedRequests.length > 0" class="text-sm text-gray-600">
-          队列中: {{ interceptedRequests.length }} 个请求
+          {{ t('proxy.intercept.queueCount', { count: interceptedRequests.length }) }}
         </span>
       </div>
       
@@ -32,7 +32,7 @@
           class="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded text-white bg-blue-600 hover:bg-blue-700"
         >
           <RiSendPlaneLine size="14" />
-          转发全部
+          {{ t('proxy.intercept.forwardAll') }}
         </button>
         <button
           v-if="interceptedRequests.length > 0"
@@ -40,7 +40,7 @@
           class="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded text-white bg-red-600 hover:bg-red-700"
         >
           <RiDeleteBinLine size="14" />
-          丢弃全部
+          {{ t('proxy.intercept.dropAll') }}
         </button>
       </div>
     </div>
@@ -48,32 +48,32 @@
     <!-- 拦截规则配置 -->
     <div v-if="localInterceptEnabled" class="intercept-rules p-3 border-b border-gray-200">
       <div class="rules-header flex items-center justify-between mb-3">
-        <h4 class="text-sm font-medium text-gray-900">拦截规则</h4>
+        <h4 class="text-sm font-medium text-gray-900">{{ t('proxy.intercept.rules') }}</h4>
         <button
           @click="showRulesConfig = !showRulesConfig"
           class="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700"
         >
           <RiSettingsLine size="14" />
-          配置
+          {{ t('proxy.intercept.config') }}
         </button>
       </div>
       
       <div v-if="showRulesConfig" class="rules-config space-y-3">
         <div class="rule-item flex items-center gap-3">
-          <label class="text-sm text-gray-700 w-20 flex-shrink-0">URL 模式:</label>
+          <label class="text-sm text-gray-700 w-20 flex-shrink-0">{{ t('proxy.intercept.urlPattern') }}:</label>
           <input
             v-model="rules.urlPattern"
-            placeholder="例如: *.example.com/*"
+            :placeholder="t('proxy.intercept.urlPatternPlaceholder')"
             class="flex-1 px-3 py-1 border border-gray-300 rounded text-sm"
             @input="updateRules"
           />
         </div>
         
         <div class="rule-item flex items-center gap-3">
-          <label class="text-sm text-gray-700 w-20 flex-shrink-0">主机名:</label>
+          <label class="text-sm text-gray-700 w-20 flex-shrink-0">{{ t('proxy.intercept.hostname') }}:</label>
           <input
             v-model="rules.hostname"
-            placeholder="例如: api.example.com"
+            :placeholder="t('proxy.intercept.hostnamePlaceholder')"
             class="flex-1 px-3 py-1 border border-gray-300 rounded text-sm"
             @input="updateRules"
           />
@@ -84,8 +84,8 @@
     <!-- 拦截队列 -->
     <div v-if="localInterceptEnabled && interceptedRequests.length > 0" class="intercept-queue p-3">
       <div class="queue-header flex items-center justify-between mb-3">
-        <h4 class="text-sm font-medium text-gray-900">等待处理的请求</h4>
-        <span class="text-sm text-gray-600">{{ interceptedRequests.length }} 个</span>
+        <h4 class="text-sm font-medium text-gray-900">{{ t('proxy.intercept.queueTitle') }}</h4>
+        <span class="text-sm text-gray-600">{{ t('proxy.intercept.count', { count: interceptedRequests.length }) }}</span>
       </div>
       
       <div class="queue-list space-y-2 max-h-64 overflow-y-auto">
@@ -116,16 +116,16 @@
           <div class="item-actions flex items-center gap-1">
             <button
               @click.stop="handleForwardRequest(request)"
-              title="转发请求"
-              aria-label="转发请求"
+              :title="t('proxy.intercept.forwardRequest')"
+              :aria-label="t('proxy.intercept.forwardRequest')"
               class="p-1 text-green-600 hover:bg-green-100 rounded"
             >
               <RiSendPlaneLine size="14" />
             </button>
             <button
               @click.stop="handleDropRequest(request)"
-              title="丢弃请求"
-              aria-label="丢弃请求"
+              :title="t('proxy.intercept.dropRequest')"
+              :aria-label="t('proxy.intercept.dropRequest')"
               class="p-1 text-red-600 hover:bg-red-100 rounded"
             >
               <RiDeleteBinLine size="14" />
@@ -138,11 +138,11 @@
     <!-- 请求详情预览 -->
     <div v-if="selectedRequest" class="request-preview border-t border-gray-200 bg-white">
       <div class="preview-header flex items-center justify-between p-3 border-b border-gray-200">
-        <h4 class="text-sm font-medium text-gray-900">请求详情</h4>
+        <h4 class="text-sm font-medium text-gray-900">{{ t('proxy.intercept.requestDetail') }}</h4>
         <button
           @click="selectedRequest = null"
-          title="关闭"
-          aria-label="关闭"
+          :title="t('proxy.intercept.close')"
+          :aria-label="t('proxy.intercept.close')"
           class="text-gray-400 hover:text-gray-600"
         >
           <RiCloseLine size="14" />
@@ -151,17 +151,17 @@
       
       <div class="preview-content p-3">
         <div class="headers-content space-y-1">
-          <h5 class="text-xs font-medium text-gray-700 mb-2">请求头</h5>
+          <h5 class="text-xs font-medium text-gray-700 mb-2">{{ t('proxy.intercept.requestHeaders') }}</h5>
           <template v-if="selectedRequest.headers">
             <div v-for="(value, key) in selectedRequest.headers" :key="key" class="header-item flex items-center gap-2 text-sm">
               <span class="font-medium text-gray-700">{{ key }}:</span>
               <span class="text-gray-600">{{ value }}</span>
             </div>
           </template>
-          <div v-else class="text-gray-500 text-sm">无请求头</div>
+          <div v-else class="text-gray-500 text-sm">{{ t('proxy.intercept.noHeaders') }}</div>
           
           <div v-if="selectedRequest.requestBody" class="mt-4">
-            <h5 class="text-xs font-medium text-gray-700 mb-2">请求体</h5>
+            <h5 class="text-xs font-medium text-gray-700 mb-2">{{ t('proxy.intercept.requestBody') }}</h5>
             <div class="body-content bg-gray-50 p-3 rounded border">
               <pre class="text-sm text-gray-800 whitespace-pre-wrap break-words">{{ formatBody(selectedRequest.requestBody) }}</pre>
             </div>
@@ -174,8 +174,11 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { RiSendPlaneLine, RiDeleteBinLine, RiSettingsLine, RiCloseLine } from '@remixicon/vue'
 import type { RequestItem } from '../../services/api'
+
+const { t } = useI18n()
 
 interface Props {
   interceptedRequests: RequestItem[]

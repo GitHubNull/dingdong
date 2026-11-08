@@ -14,14 +14,17 @@
       />
       <button @click="$emit('add')" class="add-header-btn">
         <RiAddLine size="16" class="mr-1" />
-        添加Header
+        {{ t('proxy.intercept.headers.addHeader') }}
       </button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { RiAddLine } from '@remixicon/vue'
+
+const { t } = useI18n()
 import InterceptHeaderRow from './InterceptHeaderRow.vue'
 
 interface Props {

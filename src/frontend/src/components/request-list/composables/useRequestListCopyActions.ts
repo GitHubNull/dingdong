@@ -2,8 +2,10 @@ import type { ComputedRef } from 'vue'
 import type { RequestItem } from '@/services/api'
 import { copyHttpRawToClipboard, downloadHttpRaw } from '@/utils/httpRawFormatter'
 import { toast } from '@/composables/useToast'
+import { useI18n } from 'vue-i18n'
 
 export function useRequestListCopyActions(selectedItems: ComputedRef<RequestItem[]>) {
+  const { t } = useI18n()
   const copyRequest = async (request: RequestItem) => {
     const content = JSON.stringify(request, null, 2)
     try {
@@ -89,20 +91,20 @@ export function useRequestListCopyActions(selectedItems: ComputedRef<RequestItem
   const copyRawHttp = async (request: RequestItem) => {
     try {
       await copyHttpRawToClipboard(request, true) // 包含请求和响应
-      toast.success('HTTP原始报文已复制到剪贴板')
+      toast.success(t('request.toast.copyRawOk'))
     } catch (error) {
       console.error('复制HTTP原始报文失败:', error)
-      toast.error(`复制失败: ${error instanceof Error ? error.message : '未知错误'}`)
+      toast.error(t('request.toast.copyFail', { msg: error instanceof Error ? error.message : t('request.toast.unknownError') }))
     }
   }
 
   const downloadRawHttp = async (request: RequestItem) => {
     try {
       downloadHttpRaw(request, true) // 包含请求和响应
-      toast.success('HTTP原始报文文件已下载')
+      toast.success(t('request.toast.downloadRawOk'))
     } catch (error) {
       console.error('下载HTTP原始报文失败:', error)
-      toast.error(`下载失败: ${error instanceof Error ? error.message : '未知错误'}`)
+      toast.error(t('request.toast.downloadFail', { msg: error instanceof Error ? error.message : t('request.toast.unknownError') }))
     }
   }
 

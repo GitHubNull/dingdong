@@ -4,7 +4,7 @@
       <div class="modal-header">
         <h3 class="modal-title">
           <RiEditLine size="18" class="mr-2" />
-          修改拦截请求
+          {{ t('proxy.intercept.modModal.title') }}
         </h3>
         <button class="close-btn" @click="closeModal">
           <RiCloseLine size="20" />
@@ -29,7 +29,10 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { watch, onUnmounted } from 'vue'
+
+const { t } = useI18n()
 import InterceptEditor from './InterceptEditor.vue'
 import WsFrameEditor from './WsFrameEditor.vue'
 import { RiEditLine, RiCloseLine } from '@remixicon/vue'

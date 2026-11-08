@@ -15,7 +15,6 @@
 </template>
 
 <script setup lang="ts">
-import { defineEmits } from 'vue'
 import RequestListContainer from '../request-list/RequestListContainer.vue'
 import type { RequestItem } from '../../services/api'
 

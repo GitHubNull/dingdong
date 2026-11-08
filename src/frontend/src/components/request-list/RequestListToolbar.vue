@@ -8,22 +8,22 @@
     <div class="selection-controls">
       <!-- 选择计数显示 -->
       <div class="select-count" v-if="selectedCount > 0">
-        已选 {{ selectedCount }} 项
+        {{ t('request.toolbar.selectedCount', { count: selectedCount }) }}
       </div>
       
       <!-- 批量操作按钮 -->
       <div class="batch-actions" v-if="selectedCount > 0">
         <button class="action-btn delete-btn" type="button" @click="$emit('bulk-delete')">
           <RiDeleteBinLine size="14" />
-          删除选中
+          {{ t('request.batch.deleteSelected') }}
         </button>
         <button class="action-btn repeater-btn" type="button" @click="$emit('send-to-repeater')">
           <RiSendPlaneLine size="14" />
-          发送到重放器
+          {{ t('request.batch.sendToRepeater') }}
         </button>
         <button class="action-btn intruder-btn" type="button" @click="$emit('send-to-intruder')">
           <RiCrosshairLine size="14" />
-          发送到入侵器
+          {{ t('request.contextMenu.sendToIntruder') }}
         </button>
       </div>
     </div>
@@ -31,6 +31,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { RiCrosshairLine, RiDeleteBinLine, RiSendPlaneLine } from '@remixicon/vue'
 
 interface Props {
@@ -45,6 +46,8 @@ interface Emits {
 
 defineProps<Props>()
 defineEmits<Emits>()
+
+const { t } = useI18n()
 </script>
 
 <style scoped>

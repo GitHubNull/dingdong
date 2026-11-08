@@ -3,6 +3,8 @@ import { createPinia } from 'pinia'
 import router from './router'
 import App from './App.vue'
 import { migrateLegacyStorage } from './utils/legacyStorage'
+import { i18n, syncDocumentLocale } from './i18n'
+import { getStoredLocale } from './i18n/locale'
 
 // Import Tailwind CSS - 修复样式问题
 import './assets/styles/tailwind.css'
@@ -38,6 +40,9 @@ try {
   app.use(router)
   console.log('🔧 Router installed')
 
+  app.use(i18n)
+  syncDocumentLocale(getStoredLocale())
+
   // 错误处理
   app.config.errorHandler = (err, _vm, info) => {
     console.error('❌ Vue Error:', err)
@@ -49,7 +54,7 @@ try {
   console.log('🔧 Mount called')
 } catch (e) {
   console.error('❌ Failed to create/mount Vue app:', e)
-  document.body.innerHTML = '<div style="padding: 20px; color: red;"><h1>应用启动失败</h1><pre>' + (e as Error).stack + '</pre></div>'
+  document.body.innerHTML = '<div style="padding: 20px; color: red;"><h1>' + i18n.global.t('app.startupFailed') + '</h1><pre>' + (e as Error).stack + '</pre></div>'
 }
 
 // Add debugging

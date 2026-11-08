@@ -3,6 +3,8 @@
  * 所有函数非法输入一律 throw，由上层显示错误
  */
 
+import { i18n } from '@/i18n'
+
 export function bytesToBase64(bytes: Uint8Array): string {
   let binary = ''
   const CHUNK = 0x8000
@@ -18,7 +20,7 @@ export function base64ToBytes(input: string, urlSafe = false): Uint8Array {
   const re = urlSafe ? /^[A-Za-z0-9\-_]*={0,2}$/ : /^[A-Za-z0-9+/]*={0,2}$/
   if (cleaned.length === 0) return new Uint8Array(0)
   if (!re.test(cleaned) || cleaned.length % 4 === 1) {
-    throw new Error(urlSafe ? '非法的 Base64URL 输入' : '非法的 Base64 输入')
+    throw new Error(i18n.global.t(urlSafe ? 'decoder.errors.invalidBase64Url' : 'decoder.errors.invalidBase64'))
   }
   const std = urlSafe
     ? cleaned.replace(/-/g, '+').replace(/_/g, '/')
@@ -30,7 +32,7 @@ export function base64ToBytes(input: string, urlSafe = false): Uint8Array {
     for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
     return bytes
   } catch {
-    throw new Error('Base64 解码失败')
+    throw new Error(i18n.global.t('decoder.errors.base64DecodeFail'))
   }
 }
 
@@ -45,8 +47,8 @@ export function hexDecodeToBytes(text: string): Uint8Array {
     .replace(/0x/gi, '')
     .replace(/[\s,;:_-]/g, '')
   if (cleaned.length === 0) return new Uint8Array(0)
-  if (cleaned.length % 2 !== 0) throw new Error('Hex 长度必须为偶数')
-  if (!/^[0-9a-fA-F]+$/.test(cleaned)) throw new Error('包含非十六进制字符')
+  if (cleaned.length % 2 !== 0) throw new Error(i18n.global.t('decoder.errors.hexOddLength'))
+  if (!/^[0-9a-fA-F]+$/.test(cleaned)) throw new Error(i18n.global.t('decoder.errors.hexNonHex'))
   const bytes = new Uint8Array(cleaned.length / 2)
   for (let i = 0; i < bytes.length; i++) {
     bytes[i] = parseInt(cleaned.slice(i * 2, i * 2 + 2), 16)
@@ -138,11 +140,11 @@ export function quotedPrintableDecode(input: Uint8Array | string): Uint8Array {
       i += 1
       continue
     }
-    if (h === undefined || l === undefined) throw new Error('Quoted-Printable 格式错误：= 后缺少两位十六进制')
+    if (h === undefined || l === undefined) throw new Error(i18n.global.t('decoder.errors.qpMissingHex'))
     const hs = String.fromCharCode(h)
     const ls = String.fromCharCode(l)
     if (!/[0-9a-fA-F]/.test(hs) || !/[0-9a-fA-F]/.test(ls)) {
-      throw new Error('Quoted-Printable 格式错误：非法的 =XX 序列')
+      throw new Error(i18n.global.t('decoder.errors.qpIllegalSeq'))
     }
     out.push(parseInt(hs + ls, 16))
     i += 2

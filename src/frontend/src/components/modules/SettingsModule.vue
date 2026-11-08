@@ -13,7 +13,7 @@
           <div class="menu-header">
             <h3 class="panel-title">
               <RiSettings3Line size="18" class="mr-2" />
-              设置分类
+              {{ $t('settings.categories') }}
             </h3>
           </div>
           
@@ -48,11 +48,11 @@
             <div class="panel-actions">
               <button class="action-btn" @click="resetCurrentSettings">
                 <RiArrowGoBackLine size="16" class="mr-1" />
-                重置
+                {{ $t('settings.reset') }}
               </button>
               <button class="action-btn primary" @click="saveSettings">
                 <RiSaveLine size="16" class="mr-1" />
-                保存设置
+                {{ $t('settings.save') }}
               </button>
             </div>
           </div>
@@ -73,23 +73,30 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import BorderLayout from '@/components/layout/swing/BorderLayout.vue'
 import { RiSettings3Line, RiArrowGoBackLine, RiSaveLine } from '@remixicon/vue'
 import { useSettingsForm } from './composables/useSettingsForm'
 import { getIconComponent, getSettingsComponent } from './settingsRegistry'
 
+const { t } = useI18n()
 const {
   currentSetting,
   settings,
-  settingsGroups,
+  settingsGroups: settingGroups,
   currentSettingItem,
-  currentSettingTitle,
   selectSetting,
   handleSettingChange,
   resetCurrentSettings,
   saveSettings
 } = useSettingsForm()
 
+const settingsGroups = computed(() => settingGroups.value.map(group => ({
+  ...group,
+  title: t(group.title),
+  items: group.items.map(item => ({ ...item, title: t(item.title) }))
+})))
+const currentSettingTitle = computed(() => t(currentSettingItem.value.title))
 const currentSettingComponent = computed(() =>
   getSettingsComponent(currentSettingItem.value.component)
 )

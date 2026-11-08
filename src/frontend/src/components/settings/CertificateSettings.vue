@@ -4,13 +4,13 @@
       <div>
         <div class="title-line">
           <span class="section-index">SECURITY / CERTIFICATES</span>
-          <h2>证书</h2>
+          <h2>{{ t('settings.certPage.title') }}</h2>
           <GBadge :variant="certReady ? 'success' : 'warning'" size="sm">
             <span class="status-dot"></span>
-            {{ certReady ? '根 CA 已就绪' : '根 CA 未就绪' }}
+            {{ certReady ? t('settings.certPage.ready') : t('settings.certPage.notReady') }}
           </GBadge>
         </div>
-        <p>本机根 CA 与浏览器信任配置 · 仅对已授权的测试目标使用</p>
+        <p>{{ t('settings.certPage.desc') }}</p>
       </div>
       <GButton
         variant="toolbar"
@@ -19,7 +19,7 @@
         @click="copyFingerprint"
       >
         <template #icon><RiFileCopyLine size="14" /></template>
-        复制 SHA-256
+        {{ t('settings.certPage.copySha256') }}
       </GButton>
     </header>
 
@@ -43,15 +43,15 @@
 
     <div class="security-note">
       <RiShieldCheckLine size="14" />
-      仅将根 CA 用于已获授权的测试环境；测试结束后可按平台指南移除不再需要的信任配置。
+      {{ t('settings.certPage.securityNote') }}
     </div>
 
     <ConfirmDialog
       v-if="showConfirm"
-      title="安装 CA 根证书"
-      message="将把叮咚 CA 根证书安装到系统信任存储（Chrome/Edge 需导入 NSS 库），是否继续？"
+      :title="t('settings.certPage.installConfirmTitle')"
+      :message="t('settings.certPage.installConfirmMessage')"
       type="warning"
-      confirm-text="继续安装"
+      :confirm-text="t('settings.certPage.installConfirm')"
       @confirm="onConfirmInstall"
       @cancel="showConfirm = false"
     />
@@ -59,10 +59,13 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { RiFileCopyLine, RiShieldCheckLine } from '@remixicon/vue'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GBadge from '@/components/ui/display/GBadge.vue'
 import ConfirmDialog from '../common/ConfirmDialog.vue'
+
+const { t } = useI18n()
 import CertificateOverviewCard from './certificate/CertificateOverviewCard.vue'
 import CertificateInstallCard from './certificate/CertificateInstallCard.vue'
 import CertificateTrustGuide from './certificate/CertificateTrustGuide.vue'
@@ -86,10 +89,10 @@ const {
 } = useCertificateSettings()
 
 const copyFingerprint = () => {
-  void copyText(certInfo.value?.sha256 || '', 'SHA-256 指纹')
+  void copyText(certInfo.value?.sha256 || '', t('settings.certPage.sha256Label'))
 }
 const copyGuideCommand = (command: string) => {
-  void copyText(command, '指南命令')
+  void copyText(command, t('settings.certPage.guideCommand'))
 }
 </script>
 

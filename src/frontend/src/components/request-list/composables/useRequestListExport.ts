@@ -5,9 +5,10 @@ import type { FileFilter, RequestItem } from '@/services/api/apiTypes'
 import { buildExportFileName, buildTableWorkbook } from '@/utils/tableExport'
 import { captureTablePng } from '@/utils/tableScreenshot'
 import { resolveExportColumns } from '../config/exportColumns'
+import { useI18n, type ComposerTranslation } from 'vue-i18n'
 
-const XLSX_FILTERS: FileFilter[] = [{ name: 'Excel 工作簿', extensions: ['xlsx'] }]
-const PNG_FILTERS: FileFilter[] = [{ name: 'PNG 图片', extensions: ['png'] }]
+const xlsxFilters = (t: ComposerTranslation): FileFilter[] => [{ name: t('request.toast.xlsxFilter'), extensions: ['xlsx'] }]
+const pngFilters = (t: ComposerTranslation): FileFilter[] => [{ name: t('request.toast.pngFilter'), extensions: ['png'] }]
 
 interface Options {
   pageRows: Ref<RequestItem[]>
@@ -20,6 +21,7 @@ interface Options {
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 export function useRequestListExport(options: Options) {
+  const { t } = useI18n()
   const exporting = ref(false)
   const capturing = ref(false)
 
@@ -33,21 +35,21 @@ export function useRequestListExport(options: Options) {
     if (exporting.value) return
     const rows = onlySelected ? selectedOnPage.value : options.pageRows.value
     if (!rows.length) {
-      toast.warning('当前页没有可导出的行')
+      toast.warning(t('request.toast.exportNoRows'))
       return
     }
     exporting.value = true
     try {
       const columns = resolveExportColumns(options.visibleColumns.value, options.columnOrder.value)
-      const data = buildTableWorkbook(rows, columns, onlySelected ? '选中行' : '当前页')
+      const data = buildTableWorkbook(rows, columns, onlySelected ? t('request.toast.workbookSelected') : t('request.toast.workbookPage'))
       const path = await ipcApiService.saveBinaryFile(data, {
         defaultPath: buildExportFileName('page-data', 'xlsx'),
-        filters: XLSX_FILTERS
+        filters: xlsxFilters(t)
       })
       if (!path) return
-      toast.success(`已导出 ${rows.length} 行到 ${path}`)
+      toast.success(t('request.toast.exportOk', { count: rows.length, path }))
     } catch (error) {
-      toast.error(`导出失败：${messageOf(error)}`)
+      toast.error(t('request.toast.exportFail', { msg: messageOf(error) }))
     } finally {
       exporting.value = false
     }
@@ -56,7 +58,7 @@ export function useRequestListExport(options: Options) {
   const capture = async (): Promise<Uint8Array | null> => {
     const root = options.tableRootRef.value
     if (!root) {
-      toast.error('未找到表格区域')
+      toast.error(t('request.toast.tableNotFound'))
       return null
     }
     return captureTablePng(root)
@@ -70,12 +72,12 @@ export function useRequestListExport(options: Options) {
       if (!png) return
       const path = await ipcApiService.saveBinaryFile(png, {
         defaultPath: buildExportFileName('table', 'png'),
-        filters: PNG_FILTERS
+        filters: pngFilters(t)
       })
       if (!path) return
-      toast.success(`截图已保存到 ${path}`)
+      toast.success(t('request.toast.screenshotSaved', { path }))
     } catch (error) {
-      toast.error(`截图失败：${messageOf(error)}`)
+      toast.error(t('request.toast.screenshotFail', { msg: messageOf(error) }))
     } finally {
       capturing.value = false
     }
@@ -88,9 +90,9 @@ export function useRequestListExport(options: Options) {
       const png = await capture()
       if (!png) return
       await ipcApiService.copyImageToClipboard(png)
-      toast.success('截图已复制到剪贴板')
+      toast.success(t('request.toast.screenshotCopied'))
     } catch (error) {
-      toast.error(`复制截图失败：${messageOf(error)}`)
+      toast.error(t('request.toast.screenshotCopyFail', { msg: messageOf(error) }))
     } finally {
       capturing.value = false
     }

@@ -11,16 +11,16 @@
       >
         <RiPauseLine v-if="interceptEnabled" size="16" class="mr-2" />
         <RiPlayLine v-else size="16" class="mr-2" />
-        拦截{{ interceptEnabled ? '开启' : '关闭' }}
+        {{ t('proxy.intercept.interceptToggle', { state: interceptEnabled ? t('proxy.intercept.stateOn') : t('proxy.intercept.stateOff') }) }}
       </button>
       
       <!-- 状态信息 -->
       <div class="status-info">
         <span class="status-text">
-          队列: {{ queueLength }} 个请求
+          {{ t('proxy.intercept.queueInfo', { count: queueLength }) }}
         </span>
         <span v-if="selectedRequest" class="selected-text">
-          已选中: {{ selectedRequest.method }} {{ truncateUrl(selectedRequest.url) }}
+          {{ t('proxy.intercept.selectedPrefix') }} {{ selectedRequest.method }} {{ truncateUrl(selectedRequest.url) }}
         </span>
       </div>
     </div>
@@ -34,8 +34,8 @@
             layoutDirection === 'horizontal' ? 'active' : ''
           ]"
           @click="$emit('set-layout', 'horizontal')"
-          title="左右布局"
-          aria-label="左右布局"
+          :title="t('proxy.intercept.layoutLeft')"
+          :aria-label="t('proxy.intercept.layoutLeft')"
           type="button"
         >
           <RiLayoutColumnLine size="16" />
@@ -46,8 +46,8 @@
             layoutDirection === 'vertical' ? 'active' : ''
           ]"
           @click="$emit('set-layout', 'vertical')"
-          title="上下布局"
-          aria-label="上下布局"
+          :title="t('proxy.intercept.layoutTop')"
+          :aria-label="t('proxy.intercept.layoutTop')"
           type="button"
         >
           <RiLayoutRowLine size="16" />
@@ -63,30 +63,30 @@
           class="action-btn selected-btn" 
           @click="$emit('forward-selected')" 
           :disabled="!hasSelection"
-          title="转发选中的请求"
+          :title="t('proxy.intercept.forwardSelectedTitle')"
         >
           <RiSendPlaneLine size="16" class="mr-1" />
-          转发选中
+          {{ t('proxy.intercept.forwardSelected') }}
         </button>
         
         <button 
           class="action-btn selected-btn" 
           @click="$emit('drop-selected')" 
           :disabled="!hasSelection"
-          title="丢弃选中的请求"
+          :title="t('proxy.intercept.dropSelectedTitle')"
         >
           <RiCloseLine size="16" class="mr-1" />
-          丢弃选中
+          {{ t('proxy.intercept.dropSelected') }}
         </button>
         
         <button 
           class="action-btn selected-btn" 
           @click="$emit('modify-selected')" 
           :disabled="!hasSelection"
-          title="修改选中的请求"
+          :title="t('proxy.intercept.modifySelectedTitle')"
         >
           <RiEditLine size="16" class="mr-1" />
-          修改选中
+          {{ t('proxy.intercept.modifySelected') }}
         </button>
       </div>
       
@@ -96,24 +96,25 @@
       <!-- 批量操作 -->
       <button class="action-btn" @click="$emit('forward-all')" :disabled="queueLength === 0">
         <RiArrowRightLine size="16" class="mr-1" />
-        转发全部
+        {{ t('proxy.intercept.forwardAll') }}
       </button>
       
       <button class="action-btn" @click="$emit('drop-all')" :disabled="queueLength === 0">
         <RiDeleteBinLine size="16" class="mr-1" />
-        丢弃全部
+        {{ t('proxy.intercept.dropAll') }}
       </button>
       
-      <!-- 拦截规则配置按钮 -->
+      <!-- {{ t('proxy.intercept.rules') }}配置按钮 -->
       <button class="action-btn rules-btn" @click="$emit('open-rules')">
         <RiFilterLine size="16" class="mr-1" />
-        拦截规则
+        {{ t('proxy.intercept.rules') }}
       </button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import {
   RiPauseLine,
   RiPlayLine,
@@ -136,6 +137,8 @@ interface Props {
 }
 
 defineProps<Props>()
+
+const { t } = useI18n()
 
 defineEmits<{
   toggle: []

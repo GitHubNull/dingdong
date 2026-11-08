@@ -1,7 +1,7 @@
 <template>
   <GModal
     :model-value="modelValue"
-    title="监听配置"
+    :title="t('layout.status.listener.title')"
     size="medium"
     :closable="!saving"
     :mask-closable="!saving"
@@ -10,11 +10,11 @@
   >
     <div class="listener-modal">
       <p class="listener-modal__hint">
-        填写监听地址与端口，可同时配置多个。地址必须是 IP 字面量；通配地址
-        （0.0.0.0 / ::）独占端口。
+        {{ t('layout.status.listener.hint1') }}
+        {{ t('layout.status.listener.hint2') }}
       </p>
       <p v-if="proxyStore.running.value" class="listener-modal__warning">
-        保存将立即重启全部监听，进行中的请求可能中断；新配置失败会自动恢复旧配置。
+        {{ t('layout.status.listener.hint3') }}
       </p>
 
       <div class="listener-modal__rows">
@@ -26,7 +26,7 @@
             spellcheck="false"
             placeholder="0.0.0.0"
             :disabled="saving"
-            :aria-label="`第 ${index + 1} 行监听地址`"
+            :aria-label="t('layout.status.listener.addrAria', { n: index + 1 })"
           />
           <input
             v-model="draft.port"
@@ -36,14 +36,14 @@
             max="65535"
             placeholder="8888"
             :disabled="saving"
-            :aria-label="`第 ${index + 1} 行监听端口`"
+            :aria-label="t('layout.status.listener.portAria', { n: index + 1 })"
           />
           <button
             type="button"
             class="listener-remove"
             :disabled="saving || drafts.length <= 1"
-            :title="drafts.length <= 1 ? '至少保留一个监听地址' : '删除该监听'"
-            aria-label="删除该监听"
+            :title="drafts.length <= 1 ? t('layout.status.listener.delMin') : t('layout.status.listener.delTitle')"
+            :aria-label="t('layout.status.listener.delAria')"
             @click="removeRow(index)"
           >
             <RiDeleteBinLine size="16" />
@@ -58,27 +58,30 @@
         @click="addRow"
       >
         <RiAddLine size="16" class="mr-1" />
-        添加监听
+        {{ t('layout.status.listener.add') }}
       </button>
 
       <p v-if="errorText" class="listener-modal__error" role="alert">{{ errorText }}</p>
     </div>
 
     <template #footer>
-      <button type="button" class="modal-btn" :disabled="saving" @click="handleCancel">取消</button>
+      <button type="button" class="modal-btn" :disabled="saving" @click="handleCancel">{{ t('layout.status.listener.cancel') }}</button>
       <button type="button" class="modal-btn modal-btn--primary" :disabled="saving" @click="handleSave">
-        {{ saving ? '保存中…' : '保存并应用' }}
+        {{ saving ? t('layout.status.listener.saving') : t('layout.status.listener.save') }}
       </button>
     </template>
   </GModal>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { RiAddLine, RiDeleteBinLine } from '@remixicon/vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
 import { toast } from '@/composables/useToast'
 import { proxyStore } from '@/stores/proxy'
+
+const { t } = useI18n()
 import {
   MAX_LISTENERS,
   createListenerDrafts,
@@ -132,7 +135,7 @@ async function handleSave() {
   }
   try {
     const restarted = await proxyStore.saveListeners(validation.value.listeners)
-    toast.success(restarted ? '监听配置已保存，监听已重启' : '监听配置已保存')
+    toast.success(restarted ? t('layout.status.listener.savedRestarted') : t('layout.status.listener.saved'))
     emit('update:modelValue', false)
   } catch (error) {
     errorText.value = proxyStore.lastError.value

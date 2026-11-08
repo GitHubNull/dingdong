@@ -1,7 +1,7 @@
 <template>
   <section class="intr-setting-section">
     <h4 class="intr-section-heading">Grep - Payloads</h4>
-    <p class="intr-section-desc">标记响应中出现或未出现所提交 payload 的结果行。</p>
+    <p class="intr-section-desc">{{ t('intruder.setGrepPayloads.desc') }}</p>
     <label class="intr-field-label">
       <input
         type="checkbox"
@@ -37,13 +37,16 @@
           :disabled="running"
           @change="toggle('matchPreUrlEncoded', $event)"
         />
-        Match against pre-URL-encoded payloads（按 Payload encoding 字符集编码后再匹配）
+        {{ t('intruder.setGrepPayloads.matchPreEncoded') }}
       </label>
     </template>
   </section>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import type { GrepPayloadsConfig } from '@/services/api'
 import { useIntruderSettings } from '@/components/modules/composables/useIntruderSettings'
 

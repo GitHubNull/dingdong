@@ -1,7 +1,7 @@
 <template>
   <div class="request-editor">
     <div class="editor-section">
-      <label class="section-label">HTTP方法和URL</label>
+      <label class="section-label">{{ t('proxy.intercept.reqTab.methodUrl') }}</label>
       <div class="method-url-editor">
         <select v-model="method" class="method-select">
           <option value="GET">GET</option>
@@ -16,13 +16,13 @@
           v-model="url" 
           type="text" 
           class="url-input" 
-          placeholder="输入URL"
+          :placeholder="t('proxy.intercept.reqTab.urlPlaceholder')"
         />
       </div>
     </div>
 
     <InterceptHeadersEditor
-      label="请求头"
+      :label="t('proxy.intercept.reqTab.reqHeaders')"
       :headers="request.headers"
       :header-keys="headerKeys"
       @add="emit('add-header')"
@@ -35,7 +35,7 @@
     <InterceptBodyEditor
       ref="bodyEditor"
       v-model="body"
-      label="请求体"
+      :label="t('proxy.intercept.reqTab.reqBody')"
       :content-type="request.headers['Content-Type'] || ''"
       :show-search="showSearch"
       :search-query="searchQuery"
@@ -48,7 +48,10 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
+
+const { t } = useI18n()
 import InterceptHeadersEditor from './InterceptHeadersEditor.vue'
 import InterceptBodyEditor from './InterceptBodyEditor.vue'
 import type { SearchOptions } from './MessageSearchBox.vue'

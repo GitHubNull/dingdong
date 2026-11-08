@@ -1,4 +1,5 @@
 import type { RequestItem } from '../../services/api'
+import { i18n } from '@/i18n'
 
 /**
  * 检测内容类型是否为可渲染的媒体类型
@@ -44,15 +45,16 @@ export function generateMediaRenderHint(request: RequestItem): string {
   const fullUrl = `${protocol}${request.host}${request.url || request.path || ''}`
   const fileExt = contentType.split('/')[1] || 'file'
   
+  const size = request.responseLength || 'unknown'
   switch (mediaType) {
     case 'image':
-      return `\n\n# 🖼️ 图片预览\n# 直接访问: ${fullUrl}\n# 下载命令: curl "${fullUrl}" -o image.${fileExt}\n# 文件大小: ${request.responseLength || 'unknown'} bytes\n# 建议：可在新标签页中直接打开查看`
+      return i18n.global.t('request.raw.mediaHintImage', { url: fullUrl, ext: fileExt, size })
     case 'video':
-      return `\n\n# 🎬 视频文件\n# 直接访问: ${fullUrl}\n# 下载命令: curl "${fullUrl}" -o video.${fileExt}\n# 文件大小: ${request.responseLength || 'unknown'} bytes\n# 建议：使用视频播放器打开`
+      return i18n.global.t('request.raw.mediaHintVideo', { url: fullUrl, ext: fileExt, size })
     case 'audio':
-      return `\n\n# 🎵 音频文件\n# 直接访问: ${fullUrl}\n# 下载命令: curl "${fullUrl}" -o audio.${fileExt}\n# 文件大小: ${request.responseLength || 'unknown'} bytes\n# 建议：使用音频播放器打开`
+      return i18n.global.t('request.raw.mediaHintAudio', { url: fullUrl, ext: fileExt, size })
     case 'pdf':
-      return `\n\n# 📄 PDF文档\n# 直接访问: ${fullUrl}\n# 下载命令: curl "${fullUrl}" -o document.pdf\n# 文件大小: ${request.responseLength || 'unknown'} bytes\n# 建议：使用PDF阅读器打开`
+      return i18n.global.t('request.raw.mediaHintPdf', { url: fullUrl, size })
     default:
       return ''
   }
@@ -70,48 +72,51 @@ export function generateMediaPreviewHtml(request: RequestItem): string {
   const protocol = request.isTLS ? 'https://' : 'http://'
   const fullUrl = `${protocol}${request.host}${request.url || request.path || ''}`
   
+  const loadFail = (typeKey: string) => i18n.global.t('request.raw.mediaLoadFail', {
+    type: i18n.global.t(typeKey)
+  })
   switch (mediaType) {
     case 'image':
       return `<div class="media-preview">
-        <p><strong>🖼️ 图片预览</strong></p>
-        <img src="${fullUrl}" alt="Image Preview" style="max-width: 100%; max-height: 400px; border: 1px solid #ddd;" 
+        <p><strong>${i18n.global.t('request.raw.mediaHtmlImageTitle')}</strong></p>
+        <img src="${fullUrl}" alt="Image Preview" style="max-width: 100%; max-height: 400px; border: 1px solid #ddd;"
              onerror="this.style.display='none'; this.nextSibling.style.display='block';">
         <div style="display:none; padding: 20px; background: #f5f5f5; border: 1px solid #ddd;">
-          无法加载图片预览，请直接访问：<a href="${fullUrl}" target="_blank">${fullUrl}</a>
+          ${loadFail('request.raw.mediaTypeImage')}<a href="${fullUrl}" target="_blank">${fullUrl}</a>
         </div>
       </div>`
     case 'video':
       return `<div class="media-preview">
-        <p><strong>🎬 视频预览</strong></p>
-        <video controls style="max-width: 100%; max-height: 400px;" 
+        <p><strong>${i18n.global.t('request.raw.mediaHtmlVideoTitle')}</strong></p>
+        <video controls style="max-width: 100%; max-height: 400px;"
                onerror="this.style.display='none'; this.nextSibling.style.display='block';">
           <source src="${fullUrl}" type="${contentType}">
-          您的浏览器不支持视频标签。
+          ${i18n.global.t('request.raw.mediaVideoUnsupported')}
         </video>
         <div style="display:none; padding: 20px; background: #f5f5f5; border: 1px solid #ddd;">
-          无法加载视频预览，请直接访问：<a href="${fullUrl}" target="_blank">${fullUrl}</a>
+          ${loadFail('request.raw.mediaTypeVideo')}<a href="${fullUrl}" target="_blank">${fullUrl}</a>
         </div>
       </div>`
     case 'audio':
       return `<div class="media-preview">
-        <p><strong>🎵 音频预览</strong></p>
-        <audio controls style="width: 100%;" 
+        <p><strong>${i18n.global.t('request.raw.mediaHtmlAudioTitle')}</strong></p>
+        <audio controls style="width: 100%;"
                onerror="this.style.display='none'; this.nextSibling.style.display='block';">
           <source src="${fullUrl}" type="${contentType}">
-          您的浏览器不支持音频标签。
+          ${i18n.global.t('request.raw.mediaAudioUnsupported')}
         </audio>
         <div style="display:none; padding: 20px; background: #f5f5f5; border: 1px solid #ddd;">
-          无法加载音频预览，请直接访问：<a href="${fullUrl}" target="_blank">${fullUrl}</a>
+          ${loadFail('request.raw.mediaTypeAudio')}<a href="${fullUrl}" target="_blank">${fullUrl}</a>
         </div>
       </div>`
     case 'pdf':
       return `<div class="media-preview">
-        <p><strong>📄 PDF文档预览</strong></p>
-        <iframe src="${fullUrl}" style="width: 100%; height: 400px; border: 1px solid #ddd;" 
+        <p><strong>${i18n.global.t('request.raw.mediaHtmlPdfTitle')}</strong></p>
+        <iframe src="${fullUrl}" style="width: 100%; height: 400px; border: 1px solid #ddd;"
                 onerror="this.style.display='none'; this.nextSibling.style.display='block';">
         </iframe>
         <div style="display:none; padding: 20px; background: #f5f5f5; border: 1px solid #ddd;">
-          无法加载PDF预览，请直接访问：<a href="${fullUrl}" target="_blank">${fullUrl}</a>
+          ${loadFail('request.raw.mediaTypePdf')}<a href="${fullUrl}" target="_blank">${fullUrl}</a>
         </div>
       </div>`
     default:

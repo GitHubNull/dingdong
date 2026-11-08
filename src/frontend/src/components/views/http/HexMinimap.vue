@@ -2,7 +2,7 @@
   <div
     ref="rootElement"
     class="hex-minimap"
-    title="点击或拖动以快速导航报文"
+    :title="t('request.viewer.minimapTitle')"
     @pointerdown="beginSeek"
     @pointermove="moveSeek"
     @pointerup="endSeek"
@@ -14,6 +14,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { HexLine } from './composables/useHexDump'
 import {
@@ -27,6 +28,8 @@ interface Props {
   lines: HexLine[]
   scrollElement: HTMLElement | null | undefined
 }
+
+const { t } = useI18n()
 
 const props = defineProps<Props>()
 const rootElement = ref<HTMLElement | null>(null)

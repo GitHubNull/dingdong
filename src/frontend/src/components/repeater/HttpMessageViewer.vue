@@ -14,12 +14,12 @@
           @click="setActiveTab('request')"
         >
           <RiSendPlaneLine size="14" />
-          请求
+          {{ t('repeater.msgViewer.request') }}
           <span
             v-if="request?.decodedBy?.length"
             class="decode-badge"
-            :title="`已由插件解码: ${request.decodedBy.join(', ')}`"
-          >已解码</span>
+            :title="t('repeater.msgViewer.decodedBy', { plugins: request.decodedBy.join(', ') })"
+          >{{ t('repeater.msgViewer.decoded') }}</span>
         </button>
         <button 
           class="tab-btn"
@@ -27,7 +27,7 @@
           @click="setActiveTab('response')"
         >
           <RiDownloadLine size="14" />
-          响应
+          {{ t('repeater.msgViewer.response') }}
           <span v-if="response?.statusCode" class="status-badge" :class="getStatusClass(response.statusCode)">
             {{ response.statusCode }}
           </span>
@@ -74,12 +74,12 @@
       <div class="pane request-pane" :style="{ width: `${horizontalSplit}%` }">
         <div class="pane-header">
           <RiSendPlaneLine size="14" />
-          <span>请求</span>
+          <span>{{ t('repeater.msgViewer.request') }}</span>
           <span
             v-if="request?.decodedBy?.length"
             class="decode-badge"
-            :title="`已由插件解码: ${request.decodedBy.join(', ')}`"
-          >已解码</span>
+            :title="t('repeater.msgViewer.decodedBy', { plugins: request.decodedBy.join(', ') })"
+          >{{ t('repeater.msgViewer.decoded') }}</span>
         </div>
         <div class="pane-content">
           <HttpMessageSection
@@ -111,7 +111,7 @@
       <div class="pane response-pane" :style="{ width: `${100 - horizontalSplit}%` }">
         <div class="pane-header">
           <RiDownloadLine size="14" />
-          <span>响应</span>
+          <span>{{ t('repeater.msgViewer.response') }}</span>
           <span v-if="response?.statusCode" class="status-badge" :class="getStatusClass(response.statusCode)">
             {{ response.statusCode }}
           </span>
@@ -137,12 +137,12 @@
       <div class="pane request-pane" :style="{ height: `${verticalSplit}%` }">
         <div class="pane-header">
           <RiSendPlaneLine size="14" />
-          <span>请求</span>
+          <span>{{ t('repeater.msgViewer.request') }}</span>
           <span
             v-if="request?.decodedBy?.length"
             class="decode-badge"
-            :title="`已由插件解码: ${request.decodedBy.join(', ')}`"
-          >已解码</span>
+            :title="t('repeater.msgViewer.decodedBy', { plugins: request.decodedBy.join(', ') })"
+          >{{ t('repeater.msgViewer.decoded') }}</span>
         </div>
         <div class="pane-content">
           <HttpMessageSection
@@ -174,7 +174,7 @@
       <div class="pane response-pane" :style="{ height: `${100 - verticalSplit}%` }">
         <div class="pane-header">
           <RiDownloadLine size="14" />
-          <span>响应</span>
+          <span>{{ t('repeater.msgViewer.response') }}</span>
           <span v-if="response?.statusCode" class="status-badge" :class="getStatusClass(response.statusCode)">
             {{ response.statusCode }}
           </span>
@@ -198,7 +198,10 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { ref, watch, onUnmounted } from 'vue'
+
+const { t } = useI18n()
 import { RiSendPlaneLine, RiDownloadLine, RiArrowLeftRightLine, RiArrowUpDownLine } from '@remixicon/vue'
 import HttpMessageSection from './HttpMessageSection.vue'
 import { buildMessageContent } from './composables/useMessageContent'

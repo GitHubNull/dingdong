@@ -1,7 +1,7 @@
 <template>
   <section class="intr-setting-section">
-    <h4 class="intr-section-heading">Request headers（请求头）</h4>
-    <p class="intr-section-desc">控制攻击期间是否自动维护请求头。</p>
+    <h4 class="intr-section-heading">{{ t('intruder.setReqHeaders.title') }}</h4>
+    <p class="intr-section-desc">{{ t('intruder.setReqHeaders.desc') }}</p>
     <label class="intr-field-label">
       <input
         type="checkbox"
@@ -9,7 +9,7 @@
         :disabled="running"
         @change="toggle('updateContentLength', $event)"
       />
-      Update Content-Length header（自动重算正文长度）
+      {{ t('intruder.setReqHeaders.updateContentLength') }}
     </label>
     <label class="intr-field-label">
       <input
@@ -18,12 +18,15 @@
         :disabled="running"
         @change="toggle('setConnection', $event)"
       />
-      Set Connection header（每个请求发送 Connection: close）
+      {{ t('intruder.setReqHeaders.setConnection') }}
     </label>
   </section>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import { useIntruderSettings } from '@/components/modules/composables/useIntruderSettings'
 
 defineProps<{ running: boolean }>()

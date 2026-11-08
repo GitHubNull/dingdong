@@ -3,7 +3,7 @@
     <div v-for="(item, index) in items" :key="index" class="intr-rule-row">
       <input
         class="intr-field-input flex-1"
-        placeholder="匹配文本"
+        :placeholder="t('intruder.setExprList.placeholder')"
         :value="item"
         :disabled="running"
         @input="updateItem(index, $event)"
@@ -61,6 +61,9 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import { ref } from 'vue'
 import { RiAddLine, RiClipboardLine, RiDeleteBinLine, RiFolderOpenLine } from '@remixicon/vue'
 
@@ -104,7 +107,7 @@ function appendLines(text: string) {
     .map((line) => line.trim())
     .filter(Boolean)
   if (!lines.length) {
-    error.value = '没有可追加的行'
+    error.value = t('intruder.setExprList.noLines')
     return
   }
   error.value = ''
@@ -122,7 +125,7 @@ async function paste() {
 
 async function load() {
   try {
-    const path = await ipcApiService.openFileDialog([{ name: '文本文件', extensions: ['txt', 'lst', 'csv'] }])
+    const path = await ipcApiService.openFileDialog([{ name: t('intruder.setExprList.fileFilterName'), extensions: ['txt', 'lst', 'csv'] }])
     if (!path) return
     const base64 = await ipcApiService.readTextFile(path)
     appendLines(atob(base64))

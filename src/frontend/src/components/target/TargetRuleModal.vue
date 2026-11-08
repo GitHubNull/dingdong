@@ -20,7 +20,7 @@
           spellcheck="false"
           placeholder="https://example.com/"
         />
-        <small>简单模式使用 HTTP(S) URL 前缀匹配。</small>
+        <small>{{ t('target.ruleModal.simpleHint') }}</small>
       </label>
 
       <template v-if="advanced">
@@ -34,7 +34,7 @@
             <input
               v-model="form.hostOrIpRange"
               class="rule-input font-mono"
-              placeholder="example\.com 或 192.168.1.0/24"
+              :placeholder="t('target.ruleModal.patternPlaceholder')"
             />
           </label>
           <label class="rule-field">
@@ -47,7 +47,7 @@
           </label>
         </div>
         <p class="advanced-hint">
-          Protocol、Port、File 使用正则表达式；Host 支持域名正则、IP、CIDR 和 IP 范围。留空表示不限制。
+          {{ t('target.ruleModal.advancedHint') }}
         </p>
       </template>
 
@@ -55,13 +55,14 @@
     </form>
 
     <template #footer>
-      <button type="button" class="modal-btn" @click="emit('update:modelValue', false)">取消</button>
-      <button type="submit" form="scope-rule-form" class="modal-btn primary">确定</button>
+      <button type="button" class="modal-btn" @click="emit('update:modelValue', false)">{{ t('target.ruleModal.cancel') }}</button>
+      <button type="submit" form="scope-rule-form" class="modal-btn primary">{{ t('target.ruleModal.confirm') }}</button>
     </template>
   </GModal>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
 import type { ScopeRule } from '@/services/api'
@@ -74,6 +75,8 @@ interface Props {
   kind: ScopeRuleKind
 }
 
+const { t } = useI18n()
+
 const props = defineProps<Props>()
 const emit = defineEmits<{
   'update:modelValue': [value: boolean]
@@ -82,7 +85,7 @@ const emit = defineEmits<{
 
 const form = ref<ScopeRule>(createScopeRule())
 const errorText = ref<string | null>(null)
-const title = computed(() => `${props.rule ? '编辑' : '添加'}${props.kind === 'includes' ? '包含' : '排除'}规则`)
+const title = computed(() => t('target.ruleModal.title', { action: props.rule ? t('target.ruleModal.edit') : t('target.ruleModal.add'), kind: props.kind === 'includes' ? t('target.ruleModal.includes') : t('target.ruleModal.excludes') }))
 
 watch(() => props.modelValue, open => {
   if (!open) return

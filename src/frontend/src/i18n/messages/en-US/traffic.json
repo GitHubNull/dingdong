@@ -1,0 +1,69 @@
+{
+  "traffic": {
+    "tabs": {
+      "list": "Request List",
+      "detail": "Message Details"
+    },
+    "captureDialog": {
+      "title": "Capture filters",
+      "restore": "Restore defaults",
+      "cancel": "Cancel",
+      "save": "Save"
+    },
+    "captureForm": {
+      "intro": "Capture filters decide which new traffic is recorded into the traffic log; empty means no restriction. All configured conditions apply together (AND).",
+      "source": "Source",
+      "pluginName": "Plugin name",
+      "pluginNamePlaceholder": "Empty matches all plugin traffic",
+      "statusExpr": "Status code expression",
+      "statusPlaceholder": "e.g. 200-299, 404 (empty = no limit)",
+      "mime": "MIME contains",
+      "mimePlaceholder": "e.g. json, text/html",
+      "ext": "File extension",
+      "extPlaceholder": "e.g. js, png, (none) (empty = no limit)",
+      "method": "Methods (none selected = all)",
+      "hostInclude": "Host contains",
+      "hostIncludePlaceholder": "Substring match, case-insensitive",
+      "hostExclude": "Host excludes",
+      "excludePriority": "Exclusion wins",
+      "pathInclude": "Path regex include",
+      "pathIncludePlaceholder": "e.g. ^/api/ (matches path?query)",
+      "pathExclude": "Path regex exclude",
+      "reqBody": "Request body contains",
+      "respBody": "Response body contains",
+      "bodyPlaceholder": "Substring match after decoding, case-insensitive",
+      "onlyWithParams": "Only requests with parameters",
+      "onlyWithResponse": "Only requests with a response",
+      "pendingHint": "Status code, MIME and body search, plus \"Only requests with a response\", depend on the response phase: matching requests are held and appear in the traffic log only after the response arrives and matches.",
+      "allSources": "All sources",
+      "srcProxy": "Proxy only (incl. WebSocket handshake)",
+      "srcReplay": "Replay only",
+      "srcPlugin": "Plugin only"
+    },
+    "list": {
+      "advancedTitle": "Display filters",
+      "loadEarlier": "Load earlier records",
+      "loaded": "{count} loaded",
+      "loadedAll": "All {count} entries loaded",
+      "selectedCount": "{count} selected",
+      "removeTitle": "Remove from traffic log only; HTTP history is not deleted",
+      "remove": "Remove from log",
+      "emptyHint": "No traffic log entries yet. Start the proxy and visit a target; requests matching the capture filter will appear here."
+    },
+    "toolbar": {
+      "recording": "Recording",
+      "paused": "Paused",
+      "captureFilter": "Capture filter",
+      "recorded": "{count} recorded",
+      "refreshTitle": "Refresh list",
+      "clearTitle": "Clear traffic log (HTTP history unaffected)",
+      "clearConfirmTitle": "Click again to confirm clearing"
+    },
+    "send": {
+      "repeater": "Send to Repeater",
+      "repeaterTitle": "Open selected requests in Repeater",
+      "intruder": "Send to Intruder",
+      "intruderTitle": "Open selected requests in Intruder"
+    }
+  }
+}

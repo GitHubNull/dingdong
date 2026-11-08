@@ -3,12 +3,12 @@
     <div class="output-toolbar">
       <label class="follow-toggle">
         <input v-model="follow" type="checkbox" />
-        <span>跟随滚动</span>
+        <span>{{ t('plugins.output.follow') }}</span>
       </label>
-      <GButton size="sm" variant="secondary" @click="emit('clear')">清空</GButton>
+      <GButton size="sm" variant="secondary" @click="emit('clear')">{{ t('plugins.output.clear') }}</GButton>
     </div>
     <div ref="listRef" class="output-list">
-      <div v-if="entries.length === 0" class="output-empty">暂无输出</div>
+      <div v-if="entries.length === 0" class="output-empty">{{ t('plugins.output.empty') }}</div>
       <div
         v-for="entry in filtered"
         :key="entry.seq"
@@ -23,10 +23,13 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, nextTick, ref, watch } from 'vue'
 
 import type { PluginLogEntry } from '@/services/api'
 import { GButton } from '@/components/ui/basic'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   entries: PluginLogEntry[]

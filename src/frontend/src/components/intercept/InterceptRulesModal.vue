@@ -4,7 +4,7 @@
       <div class="modal-header">
         <h3 class="modal-title">
           <RiFilterLine size="18" class="mr-2" />
-          拦截规则配置
+          {{ t('proxy.intercept.rules.title') }}
         </h3>
         <button class="close-btn" @click="closeModal">
           <RiCloseLine size="20" />
@@ -15,18 +15,18 @@
         <!-- 规则列表 -->
         <div class="rules-section">
           <div class="section-header">
-            <h4 class="section-title">拦截规则列表</h4>
+            <h4 class="section-title">{{ t('proxy.intercept.rules.listTitle') }}</h4>
             <button class="add-btn" @click="addNewRule">
               <RiAddLine size="16" class="mr-1" />
-              添加规则
+              {{ t('proxy.intercept.rules.addRule') }}
             </button>
           </div>
           
           <div class="rules-list">
             <div v-if="rules.length === 0" class="empty-state">
               <RiInboxLine size="48" class="text-gray-400 mb-2" />
-              <p class="text-gray-500 text-sm">暂无拦截规则</p>
-              <p class="text-gray-400 text-xs">未配置规则时将拦截所有请求</p>
+              <p class="text-gray-500 text-sm">{{ t('proxy.intercept.rules.empty') }}</p>
+              <p class="text-gray-400 text-xs">{{ t('proxy.intercept.rules.emptyHint') }}</p>
             </div>
             
             <div
@@ -48,20 +48,20 @@
                 <!-- 规则配置 -->
                 <div class="rule-config">
                   <div class="config-row">
-                    <label class="config-label">URL模式:</label>
+                    <label class="config-label">{{ t('proxy.intercept.rules.urlPattern') }}</label>
                     <input
                       v-model="rule.pattern"
                       type="text"
                       class="config-input"
-                      placeholder="例如: *.example.com/api/* 或 正则表达式"
+                      :placeholder="t('proxy.intercept.rules.urlPlaceholder')"
                       @blur="updateRule(index)"
                     />
                   </div>
                   
                   <div class="config-row">
-                    <label class="config-label">请求方法:</label>
+                    <label class="config-label">{{ t('proxy.intercept.rules.method') }}</label>
                     <select v-model="rule.method" class="config-select" @change="updateRule(index)">
-                      <option value="">所有方法</option>
+                      <option value="">{{ t('proxy.intercept.rules.allMethods') }}</option>
                       <option value="GET">GET</option>
                       <option value="POST">POST</option>
                       <option value="PUT">PUT</option>
@@ -73,50 +73,50 @@
                   </div>
                   
                   <div class="config-row">
-                    <label class="config-label">内容类型:</label>
+                    <label class="config-label">{{ t('proxy.intercept.rules.contentType') }}</label>
                     <input
                       v-model="rule.contentType"
                       type="text"
                       class="config-input"
-                      placeholder="例如: application/json (可选)"
+                      :placeholder="t('proxy.intercept.rules.ctPlaceholder')"
                       @blur="updateRule(index)"
                     />
                   </div>
                   
                   <div class="config-row">
-                    <label class="config-label">规则类型:</label>
+                    <label class="config-label">{{ t('proxy.intercept.rules.matchType') }}</label>
                     <select v-model="rule.matchType" class="config-select" @change="updateRule(index)">
-                      <option value="wildcard">通配符匹配</option>
-                      <option value="regex">正则表达式</option>
-                      <option value="exact">精确匹配</option>
+                      <option value="wildcard">{{ t('proxy.intercept.rules.wildcard') }}</option>
+                      <option value="regex">{{ t('proxy.intercept.rules.regexOpt') }}</option>
+                      <option value="exact">{{ t('proxy.intercept.rules.exact') }}</option>
                     </select>
                   </div>
 
                   <div class="config-row">
-                    <label class="config-label">帧类型:</label>
+                    <label class="config-label">{{ t('proxy.intercept.rules.frameType') }}</label>
                     <select v-model="rule.frameType" class="config-select" @change="updateRule(index)">
-                      <option value="">任意（HTTP 与 WS）</option>
-                      <option value="text">WS 文本帧</option>
-                      <option value="binary">WS 二进制帧</option>
+                      <option value="">{{ t('proxy.intercept.rules.frameAny') }}</option>
+                      <option value="text">{{ t('proxy.intercept.rules.frameText') }}</option>
+                      <option value="binary">{{ t('proxy.intercept.rules.frameBinary') }}</option>
                     </select>
                   </div>
 
                   <div class="config-row">
-                    <label class="config-label">WS 方向:</label>
+                    <label class="config-label">{{ t('proxy.intercept.rules.direction') }}</label>
                     <select v-model="rule.direction" class="config-select" @change="updateRule(index)">
-                      <option value="">任意方向</option>
-                      <option value="c2s">发送（客户端→服务端）</option>
-                      <option value="s2c">接收（服务端→客户端）</option>
+                      <option value="">{{ t('proxy.intercept.rules.dirAny') }}</option>
+                      <option value="c2s">{{ t('proxy.intercept.rules.dirC2s') }}</option>
+                      <option value="s2c">{{ t('proxy.intercept.rules.dirS2c') }}</option>
                     </select>
                   </div>
                 </div>
                 
                 <!-- 操作按钮 -->
                 <div class="rule-actions">
-                  <button class="action-btn test-btn" @click="testRule(rule)" title="测试规则">
+                  <button class="action-btn test-btn" @click="testRule(rule)" :title="t('proxy.intercept.rules.testRule')">
                     <RiPlayLine size="14" />
                   </button>
-                  <button class="action-btn delete-btn" @click="deleteRule(index)" title="删除规则">
+                  <button class="action-btn delete-btn" @click="deleteRule(index)" :title="t('proxy.intercept.rules.deleteRule')">
                     <RiDeleteBinLine size="14" />
                   </button>
                 </div>
@@ -126,7 +126,7 @@
               <div class="rule-description">
                 <span class="desc-text">{{ getRuleDescription(rule) }}</span>
                 <span v-if="rule.lastMatch" class="last-match">
-                  最后匹配: {{ formatTime(rule.lastMatch) }}
+                  {{ t('proxy.intercept.rules.lastMatch', { time: formatTime(rule.lastMatch) }) }}
                 </span>
               </div>
             </div>
@@ -135,9 +135,9 @@
         
         <!-- 全局设置 -->
         <div class="global-settings">
-          <h4 class="section-title">全局设置</h4>
+          <h4 class="section-title">{{ t('proxy.intercept.rules.globalTitle') }}</h4>
           <p class="ws-note">
-            WebSocket 控制帧（Ping/Pong/Close）始终直通，不参与拦截；仅文本/二进制数据帧可被拦截。
+            {{ t('proxy.intercept.rules.wsNote') }}
           </p>
           
           <div class="setting-item">
@@ -146,10 +146,10 @@
                 v-model="globalSettings.interceptEnabled"
                 @change="updateGlobalSettings"
               />
-              启用拦截功能
+              {{ t('proxy.intercept.rules.enable') }}
             </label>
             <span class="setting-description">
-              关闭后将停止所有请求拦截
+              {{ t('proxy.intercept.rules.enableHint') }}
             </span>
           </div>
           
@@ -159,15 +159,15 @@
                 v-model="globalSettings.autoForward"
                 @change="updateGlobalSettings"
               />
-              自动转发未匹配请求
+              {{ t('proxy.intercept.rules.autoForward') }}
             </label>
             <span class="setting-description">
-              不匹配任何规则的请求将自动转发
+              {{ t('proxy.intercept.rules.autoForwardHint') }}
             </span>
           </div>
           
           <div class="setting-item">
-            <label class="setting-label">队列大小限制:</label>
+            <label class="setting-label">{{ t('proxy.intercept.rules.queueLimit') }}</label>
             <input
               v-model.number="globalSettings.maxQueueSize"
               type="number"
@@ -176,18 +176,18 @@
               max="1000"
               @blur="updateGlobalSettings"
             />
-            <span class="setting-description">最大拦截队列大小</span>
+            <span class="setting-description">{{ t('proxy.intercept.rules.queueDesc') }}</span>
           </div>
         </div>
       </div>
       
       <div class="modal-footer">
         <button class="footer-btn cancel-btn" @click="closeModal">
-          取消
+          {{ t('proxy.intercept.rules.cancel') }}
         </button>
         <button class="footer-btn save-btn" @click="saveAndClose">
           <RiSaveLine size="16" class="mr-1" />
-          保存配置
+          {{ t('proxy.intercept.rules.save') }}
         </button>
       </div>
     </div>
@@ -195,7 +195,10 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { ref, reactive, watch } from 'vue'
+
+const { t } = useI18n()
 import GSwitch from '../ui/basic/GSwitch.vue'
 import { 
   RiFilterLine, 
@@ -305,24 +308,24 @@ const testRule = (rule: InterceptRule) => {
 }
 
 const getRuleDescription = (rule: InterceptRule): string => {
-  if (!rule.pattern) return '未配置规则'
+  if (!rule.pattern) return t('proxy.intercept.rules.notConfigured')
   
-  let desc = `${rule.matchType === 'wildcard' ? '通配符' : rule.matchType === 'regex' ? '正则' : '精确'}匹配: ${rule.pattern}`
+  let desc = t('proxy.intercept.rules.matchLabel', { type: rule.matchType === 'wildcard' ? t('proxy.intercept.rules.mtWildcard') : rule.matchType === 'regex' ? t('proxy.intercept.rules.mtRegex') : t('proxy.intercept.rules.mtExact'), pattern: rule.pattern })
   
   if (rule.method) {
-    desc += ` | 方法: ${rule.method}`
+    desc += t('proxy.intercept.rules.methodPrefix', { m: rule.method })
   }
   
   if (rule.contentType) {
-    desc += ` | 类型: ${rule.contentType}`
+    desc += t('proxy.intercept.rules.ctPrefix', { t: rule.contentType })
   }
 
   if (rule.frameType) {
-    desc += ` | WS帧: ${rule.frameType === 'binary' ? '二进制' : '文本'}`
+    desc += t('proxy.intercept.rules.wsPrefix', { f: rule.frameType === 'binary' ? t('proxy.intercept.rules.wsBinary') : t('proxy.intercept.rules.wsText') })
   }
 
   if (rule.direction) {
-    desc += ` | 方向: ${rule.direction === 'c2s' ? '发送' : '接收'}`
+    desc += t('proxy.intercept.rules.dirPrefix', { d: rule.direction === 'c2s' ? t('proxy.intercept.rules.dirSend') : t('proxy.intercept.rules.dirRecv') })
   }
 
   return desc

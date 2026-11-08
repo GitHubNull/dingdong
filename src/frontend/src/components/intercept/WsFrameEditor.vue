@@ -6,7 +6,7 @@
           WS {{ frame?.direction === 'c2s' ? '↑' : '↓' }}
         </span>
         <span class="frame-chip">{{ frame?.frameType === 'binary' ? 'BINARY' : 'TEXT' }}</span>
-        <span class="direction-label">{{ frame?.direction === 'c2s' ? '发送' : '接收' }}</span>
+        <span class="direction-label">{{ frame?.direction === 'c2s' ? t('proxy.intercept.wsFrame.send') : t('proxy.intercept.wsFrame.recv') }}</span>
         <span class="url">{{ frame?.url || '' }}</span>
       </div>
     </div>
@@ -16,7 +16,7 @@
     </div>
 
     <div class="frame-body">
-      <label class="body-label">帧内容</label>
+      <label class="body-label">{{ t('proxy.intercept.wsFrame.bodyLabel') }}</label>
       <textarea
         v-if="frame?.frameType !== 'binary'"
         v-model="frameText"
@@ -36,26 +36,29 @@
     <div class="action-buttons">
       <button @click="resetToOriginal" class="reset-btn" :disabled="!hasModifications">
         <RiRefreshLine size="16" class="mr-1" />
-        重置
+        {{ t('proxy.intercept.wsFrame.reset') }}
       </button>
       <button @click="forwardOriginal" class="forward-btn">
         <RiSendPlaneLine size="16" class="mr-1" />
-        转发原始
+        {{ t('proxy.intercept.wsFrame.fwdOriginal') }}
       </button>
       <button @click="forwardModified" class="forward-modified-btn" :disabled="!hasModifications">
         <RiSendPlaneLine size="16" class="mr-1" />
-        转发修改
+        {{ t('proxy.intercept.wsFrame.fwdModified') }}
       </button>
       <button @click="dropFrame" class="drop-btn">
         <RiCloseLine size="16" class="mr-1" />
-        丢弃
+        {{ t('proxy.intercept.wsFrame.drop') }}
       </button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, onMounted, ref } from 'vue'
+
+const { t } = useI18n()
 import { ipcApiService } from '@/services/api/ipcApiService'
 import { base64ToBytes, bytesToBase64 } from '@/utils/encoding'
 import HttpHexView from '@/components/views/http/HttpHexView.vue'
@@ -102,7 +105,7 @@ const loadFrame = async () => {
     const queue = await ipcApiService.getInterceptQueue()
     const item = queue.find(entry => String(entry.id) === String(props.requestId))
     if (!item) {
-      loadError.value = `未找到被拦截的帧: ${props.requestId}`
+      loadError.value = t('proxy.intercept.wsFrame.notFound', { id: props.requestId })
       return
     }
     const body = typeof item.requestBody === 'string' && item.requestBody.length > 0

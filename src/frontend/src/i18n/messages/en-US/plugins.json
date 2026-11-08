@@ -1,0 +1,66 @@
+{
+  "plugins": {
+    "detail": {
+      "name": "Name",
+      "version": "Version",
+      "author": "Author",
+      "priority": "Priority",
+      "scopes": "Scopes",
+      "hooks": "Hooks",
+      "description": "Description",
+      "sourceTitle": "Source ({entry})",
+      "selectPrompt": "Select a plugin to view details"
+    },
+    "tabs": {
+      "detail": "Details",
+      "config": "Config",
+      "page": "Plugin page",
+      "output": "Output",
+      "errors": "Errors"
+    },
+    "table": {
+      "enabled": "Enabled",
+      "priority": "Priority",
+      "name": "Name",
+      "version": "Version",
+      "hooks": "Hooks",
+      "status": "Status",
+      "statusStopped": "Stopped",
+      "statusStarting": "Starting",
+      "statusRunning": "Running",
+      "statusError": "Error",
+      "empty": "No plugins yet, click \"Add plugin\" above to import"
+    },
+    "toolbar": {
+      "addTitle": "Import from directory (choose plugin.json) or a single .go file",
+      "add": "Add plugin",
+      "reloadTitle": "Recompile and restart the plugin process",
+      "reload": "Reload",
+      "remove": "Remove",
+      "hint": "Lower priority runs first; adjacent plugins can see each other's name/version/priority in hooks",
+      "removeTitle": "Remove plugin",
+      "removeContent": "Removing deletes the plugin files and config from the data directory. Continue?",
+      "removeConfirm": "Remove"
+    },
+    "config": {
+      "empty": "This plugin has no configurable options",
+      "save": "Save config",
+      "saved": "Plugin config saved"
+    },
+    "output": {
+      "follow": "Follow scroll",
+      "clear": "Clear",
+      "empty": "No output yet"
+    },
+    "uiFrame": {
+      "title": "Plugin page",
+      "loading": "Loading plugin page…"
+    },
+    "manager": {
+      "fileFilter": "Dingdong plugin",
+      "added": "Plugin {name} added",
+      "removed": "Plugin removed",
+      "reloaded": "Plugin reloaded"
+    }
+  }
+}

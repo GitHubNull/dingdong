@@ -5,11 +5,11 @@
         <RiShieldCheckLine size="22" />
       </div>
       <div>
-        <h3>浏览器信任配置</h3>
-        <p>下载根 CA，或安装到本机信任存储。</p>
+        <h3>{{ t('settings.certInstall.trustTitle') }}</h3>
+        <p>{{ t('settings.certInstall.intro') }}</p>
       </div>
       <GBadge :variant="certReady ? 'success' : 'warning'" size="sm">
-        {{ certReady ? 'CA 已就绪' : '等待 CA' }}
+        {{ certReady ? t('settings.certInstall.badgeReady') : t('settings.certInstall.badgeWait') }}
       </GBadge>
     </div>
 
@@ -20,22 +20,22 @@
           <span v-else>1</span>
         </span>
         <div>
-          <h4>根 CA 已就绪</h4>
-          <p>{{ certReady ? '本机存在可用的 Dingdong 根证书' : '正在等待本机根证书信息' }}</p>
+          <h4>{{ t('settings.certInstall.readyTitle') }}</h4>
+          <p>{{ certReady ? t('settings.certInstall.readyDesc') : t('settings.certInstall.loadingDesc') }}</p>
         </div>
       </li>
       <li>
         <span class="step-number">2</span>
         <div>
-          <h4>配置信任存储</h4>
-          <p>一键安装需要系统授权，也可按下方指南手动导入</p>
+          <h4>{{ t('settings.certInstall.trustStoreTitle') }}</h4>
+          <p>{{ t('settings.certInstall.trustStoreDesc') }}</p>
         </div>
       </li>
       <li>
         <span class="step-number">3</span>
         <div>
-          <h4>重启浏览器</h4>
-          <p>完全退出并重新打开浏览器后访问授权测试目标</p>
+          <h4>{{ t('settings.certInstall.restartTitle') }}</h4>
+          <p>{{ t('settings.certInstall.restartDesc') }}</p>
         </div>
       </li>
     </ol>
@@ -49,17 +49,17 @@
         @click="emit('install')"
       >
         <template #icon><RiShieldLine size="16" /></template>
-        {{ installing ? '正在安装…' : '安装到信任存储' }}
+        {{ installing ? t('settings.certInstall.installing') : t('settings.certInstall.installToTrust') }}
       </GButton>
       <GButton variant="secondary" size="md" :disabled="!certReady" @click="emit('download')">
         <template #icon><RiDownloadLine size="16" /></template>
-        浏览器下载 CA
+        {{ t('settings.certInstall.downloadCa') }}
       </GButton>
     </div>
 
     <div class="install-notes">
-      <p><RiInformationLine size="14" /> 下载页需先启动代理并配置浏览器代理；也可访问本机监听地址。</p>
-      <p><RiErrorWarningLine size="14" /> Linux 使用 NSS 用户库；Firefox 需在浏览器中单独导入。</p>
+      <p><RiInformationLine size="14" /> {{ t('settings.certInstall.noteDownload') }}</p>
+      <p><RiErrorWarningLine size="14" /> {{ t('settings.certInstall.noteLinux') }}</p>
     </div>
 
     <div v-if="installResult" class="install-result" :class="installResult.success ? 'success' : 'failed'">
@@ -67,7 +67,7 @@
         <RiCheckboxCircleLine v-if="installResult.success" size="17" />
         <RiErrorWarningLine v-else size="17" />
         <div>
-          <strong>{{ installResult.success ? '本次安装完成' : '本次安装未完全成功' }}</strong>
+          <strong>{{ installResult.success ? t('settings.certInstall.resultOk') : t('settings.certInstall.resultPartial') }}</strong>
           <p>{{ installResult.message }}</p>
         </div>
       </div>
@@ -81,9 +81,12 @@ import {
   RiShieldCheckLine, RiShieldLine, RiCheckLine, RiDownloadLine,
   RiInformationLine, RiErrorWarningLine, RiCheckboxCircleLine
 } from '@remixicon/vue'
+import { useI18n } from 'vue-i18n'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GBadge from '@/components/ui/display/GBadge.vue'
 import type { InstallResult } from './certificateTypes'
+
+const { t } = useI18n()
 
 defineProps<{
   certReady: boolean

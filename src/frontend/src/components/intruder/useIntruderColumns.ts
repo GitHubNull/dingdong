@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n'
 import { computed, ref } from 'vue'
 import type { Ref } from 'vue'
 
@@ -25,6 +26,14 @@ export interface ColumnDef {
 }
 
 const STORAGE_KEY = 'dingdong_intruder_columns'
+
+const LOCAL_COLUMN_KEYS: Record<string, string> = {
+  status: 'intruder.cols.status',
+  length: 'intruder.cols.length',
+  duration: 'intruder.cols.duration',
+  hits: 'intruder.cols.hits',
+  error: 'intruder.cols.error'
+}
 
 const BASE_COLUMNS: ColumnDef[] = [
   { key: 'index', label: '#', width: '56px', sortable: 'index', kind: 'index' },
@@ -60,12 +69,16 @@ export function useIntruderColumns(options: UseColumnsOptions) {
   const hidden = ref<Record<string, boolean>>(loadHidden())
 
   const columns = computed<ColumnDef[]>(() => {
+    const t = i18n.global.t
+    const baseColumns = BASE_COLUMNS.map((column) =>
+      LOCAL_COLUMN_KEYS[column.key] ? { ...column, label: t(LOCAL_COLUMN_KEYS[column.key]) } : column
+    )
     const defs: ColumnDef[] = [
-      BASE_COLUMNS[0],
-      BASE_COLUMNS[1],
-      BASE_COLUMNS[2],
-      BASE_COLUMNS[3],
-      BASE_COLUMNS[4]
+      baseColumns[0],
+      baseColumns[1],
+      baseColumns[2],
+      baseColumns[3],
+      baseColumns[4]
     ]
     options.matchNames.value.forEach((name, index) => {
       defs.push({
@@ -76,7 +89,7 @@ export function useIntruderColumns(options: UseColumnsOptions) {
         matchIndex: index
       })
     })
-    if (options.showPayloadHits.value) defs.push(BASE_COLUMNS[5])
+    if (options.showPayloadHits.value) defs.push(baseColumns[5])
     options.extractNames.value.forEach((name, index) => {
       defs.push({
         key: `extract:${index}`,
@@ -86,7 +99,7 @@ export function useIntruderColumns(options: UseColumnsOptions) {
         extractIndex: index
       })
     })
-    defs.push(BASE_COLUMNS[6])
+    defs.push(baseColumns[6])
     return defs
   })
 

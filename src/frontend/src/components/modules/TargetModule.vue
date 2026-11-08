@@ -12,16 +12,19 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { ref } from 'vue'
 import { RiFocus3Line, RiMapPinLine } from '@remixicon/vue'
 import GTabs from '@/components/ui/navigation/GTabs.vue'
+
+const { t } = useI18n()
 import TargetScopePanel from '@/components/target/TargetScopePanel.vue'
 import SiteMapPanel from '@/components/target/sitemap/SiteMapPanel.vue'
 
 const activeTab = ref('scope')
 const targetTabs = [
-  { name: 'scope', label: '目标域', icon: RiFocus3Line },
-  { name: 'sitemap', label: '站点地图', icon: RiMapPinLine }
+  { name: 'scope', label: t('target.module.scope'), icon: RiFocus3Line },
+  { name: 'sitemap', label: t('target.module.sitemap'), icon: RiMapPinLine }
 ]
 </script>
 

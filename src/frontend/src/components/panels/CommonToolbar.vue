@@ -4,28 +4,28 @@
     <div class="toolbar-section">
       <div class="section-header">
         <RiListUnordered size="16" class="text-blue-600 mr-2" />
-        <span class="font-medium">请求操作</span>
+        <span class="font-medium">{{ t('common.legacy.requestActions') }}</span>
       </div>
       
       <div class="section-content">
         <button class="toolbar-btn" @click="refreshRequests">
           <RiRefreshLine size="16" class="mr-2" />
-          刷新列表
+          {{ t('common.legacy.refreshList') }}
         </button>
         
         <button class="toolbar-btn" @click="clearAllRequests">
           <RiDeleteBinLine size="16" class="mr-2" />
-          清空请求
+          {{ t('common.legacy.clearRequests') }}
         </button>
         
         <button class="toolbar-btn" @click="exportRequests">
           <RiDownloadLine size="16" class="mr-2" />
-          导出请求
+          {{ t('common.legacy.exportRequests') }}
         </button>
         
         <button class="toolbar-btn" @click="importRequests">
           <RiUploadLine size="16" class="mr-2" />
-          导入请求
+          {{ t('common.legacy.importRequests') }}
         </button>
       </div>
     </div>
@@ -34,25 +34,25 @@
     <div class="toolbar-section">
       <div class="section-header">
         <RiFilterLine size="16" class="text-purple-600 mr-2" />
-        <span class="font-medium">过滤器</span>
+        <span class="font-medium">{{ t('common.legacy.filter') }}</span>
       </div>
       
       <div class="section-content">
         <div class="input-group">
-          <label class="label">URL关键字:</label>
+          <label class="label">{{ t('common.legacy.urlKeyword') }}</label>
           <input 
             v-model="filters.urlKeyword" 
             type="text" 
             class="input-field"
-            placeholder="输入URL关键字"
+            :placeholder="t('common.legacy.urlPlaceholder')"
             @input="applyFilters"
           />
         </div>
         
         <div class="input-group">
-          <label class="label">请求方法:</label>
+          <label class="label">{{ t('common.legacy.method') }}</label>
           <select v-model="filters.method" class="input-field" @change="applyFilters">
-            <option value="">全部</option>
+            <option value="">{{ t('common.legacy.all') }}</option>
             <option value="GET">GET</option>
             <option value="POST">POST</option>
             <option value="PUT">PUT</option>
@@ -62,19 +62,19 @@
         </div>
         
         <div class="input-group">
-          <label class="label">状态码:</label>
+          <label class="label">{{ t('common.legacy.status') }}</label>
           <select v-model="filters.statusCode" class="input-field" @change="applyFilters">
-            <option value="">全部</option>
-            <option value="2xx">2xx 成功</option>
-            <option value="3xx">3xx 重定向</option>
-            <option value="4xx">4xx 客户端错误</option>
-            <option value="5xx">5xx 服务器错误</option>
+            <option value="">{{ t('common.legacy.all') }}</option>
+            <option value="2xx">{{ t('common.legacy.status2xx') }}</option>
+            <option value="3xx">{{ t('common.legacy.status3xx') }}</option>
+            <option value="4xx">{{ t('common.legacy.status4xx') }}</option>
+            <option value="5xx">{{ t('common.legacy.status5xx') }}</option>
           </select>
         </div>
         
         <button class="toolbar-btn" @click="clearFilters">
           <RiCloseLine size="16" class="mr-2" />
-          清空过滤
+          {{ t('common.legacy.clearFilter') }}
         </button>
       </div>
     </div>
@@ -83,33 +83,33 @@
     <div class="toolbar-section">
       <div class="section-header">
         <RiToolsLine size="16" class="text-yellow-600 mr-2" />
-        <span class="font-medium">工具</span>
+        <span class="font-medium">{{ t('common.legacy.tools') }}</span>
       </div>
       
       <div class="section-content">
         <button class="toolbar-btn" @click="openCertificateManager">
           <RiShieldCheckLine size="16" class="mr-2" />
-          证书管理
+          {{ t('common.legacy.certMgmt') }}
         </button>
         
         <button class="toolbar-btn" @click="openLogViewer">
           <RiFileTextLine size="16" class="mr-2" />
-          日志查看
+          {{ t('common.legacy.logViewer') }}
         </button>
         
         <button class="toolbar-btn" @click="openNetworkAnalyzer">
           <RiLineChartLine size="16" class="mr-2" />
-          网络分析
+          {{ t('common.legacy.networkAnalysis') }}
         </button>
         
         <button class="toolbar-btn" @click="openHelp">
           <RiQuestionLine size="16" class="mr-2" />
-          帮助文档
+          {{ t('common.legacy.helpDocs') }}
         </button>
         
         <button class="toolbar-btn" @click="gotoIconTest">
           <RiPaletteLine size="16" class="mr-2" />
-          图标测试
+          {{ t('common.legacy.iconTest') }}
         </button>
       </div>
     </div>
@@ -118,25 +118,25 @@
     <div class="toolbar-section">
       <div class="section-header">
         <RiBarChartLine size="16" class="text-indigo-600 mr-2" />
-        <span class="font-medium">统计信息</span>
+        <span class="font-medium">{{ t('common.legacy.stats') }}</span>
       </div>
       
       <div class="section-content">
         <div class="stats-grid">
           <div class="stat-item">
-            <span class="stat-label">总请求数:</span>
+            <span class="stat-label">{{ t('common.legacy.totalRequests') }}</span>
             <span class="stat-value">{{ stats.totalRequests }}</span>
           </div>
           <div class="stat-item">
-            <span class="stat-label">成功率:</span>
+            <span class="stat-label">{{ t('common.legacy.successRate') }}</span>
             <span class="stat-value">{{ stats.successRate }}%</span>
           </div>
           <div class="stat-item">
-            <span class="stat-label">平均响应时间:</span>
+            <span class="stat-label">{{ t('common.legacy.avgResponse') }}</span>
             <span class="stat-value">{{ stats.avgResponseTime }}ms</span>
           </div>
           <div class="stat-item">
-            <span class="stat-label">数据传输:</span>
+            <span class="stat-label">{{ t('common.legacy.dataTransfer') }}</span>
             <span class="stat-value">{{ formatBytes(stats.totalBytes) }}</span>
           </div>
         </div>
@@ -146,6 +146,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { reactive, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ipcApiService } from '@/services/api/ipcApiService'
@@ -155,6 +156,8 @@ import {
   RiShieldCheckLine, RiFileTextLine, RiLineChartLine, 
   RiQuestionLine, RiPaletteLine, RiBarChartLine
 } from '@remixicon/vue'
+
+const { t } = useI18n()
 
 // 路由
 const router = useRouter()
@@ -186,7 +189,7 @@ const refreshRequests = () => {
 }
 
 const clearAllRequests = async () => {
-  if (!confirm('确定要清空所有请求吗？此操作无法撤销。')) return
+  if (!confirm(t('common.legacy.clearConfirm'))) return
   
   try {
     await ipcApiService.clearAllRequests()
@@ -194,18 +197,18 @@ const clearAllRequests = async () => {
     updateStats()
     emitEvent('clear-requests')
   } catch (error) {
-    console.error('清空请求失败:', error)
-    alert('清空请求失败: ' + (error as Error).message)
+    console.error('Clear requests failed:', error)
+    alert(t('common.legacy.clearFailed') + (error as Error).message)
   }
 }
 
 const exportRequests = () => {
-  console.log('导出请求')
+  console.log('Export requests')
   emitEvent('export-requests')
 }
 
 const importRequests = () => {
-  console.log('导入请求')
+  console.log('Import requests')
   emitEvent('import-requests')
 }
 
@@ -224,22 +227,22 @@ const clearFilters = () => {
 
 // 工具方法
 const openCertificateManager = () => {
-  console.log('打开证书管理')
-  // 这里可以打开证书管理弹窗
+  console.log('Open certificate manager')
+  // Open certificate manager dialog here
 }
 
 const openLogViewer = () => {
-  console.log('打开日志查看器')
-  // 这里可以打开日志查看弹窗
+  console.log('Open log viewer')
+  // Open log viewer dialog here
 }
 
 const openNetworkAnalyzer = () => {
-  console.log('打开网络分析器')
-  // 这里可以打开网络分析弹窗
+  console.log('Open network analysis')
+  // Open network analysis dialog here
 }
 
 const openHelp = () => {
-  console.log('打开帮助文档')
+  console.log('Open help docs')
   window.open('https://docs.example.com', '_blank')
 }
 

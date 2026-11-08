@@ -41,6 +41,7 @@
 </template>
 
 <script setup lang="ts">
+import { i18n } from '@/i18n'
 import { computed, ref, watch } from 'vue'
 import RepeaterToolbar from './RepeaterToolbar.vue'
 import HttpMessageViewer from './HttpMessageViewer.vue'
@@ -49,6 +50,9 @@ import type { RequestItem } from '../../services/api'
 import { ipcApiService } from '../../services/api/ipcApiService'
 import { decodeResponseBody } from '../../utils/encoding'
 import { parseMessageBytes } from './composables/messageBytes'
+import { useMessageTransfer } from '../../composables/useMessageTransfer'
+
+const { copyText, downloadText } = useMessageTransfer()
 
 // Props
 interface Props {
@@ -133,7 +137,7 @@ const handleSendRequest = async () => {
       ...props.selectedRequest,
       statusCode: 0,
       responseHeaders: {},
-      responseBody: `请求失败: ${error instanceof Error ? error.message : String(error)}`
+      responseBody: i18n.global.t('repeater.sendErr', { msg: error instanceof Error ? error.message : String(error) })
     }
   } finally {
     isReplaying.value = false
@@ -173,7 +177,7 @@ const handleResponseBytes = (bytes: Uint8Array) => {
 
 const handleCopy = async (data: { type: string, content: string }) => {
   try {
-    await navigator.clipboard.writeText(data.content)
+    await copyText(data.content)
     // TODO: 显示成功提示
     console.log(`${data.type} 内容已复制到剪贴板`)
   } catch (error) {
@@ -182,16 +186,12 @@ const handleCopy = async (data: { type: string, content: string }) => {
 }
 
 const handleDownload = (data: { type: string, content: string, filename: string }) => {
-  const blob = new Blob([data.content], { type: 'text/plain' })
-  const url = URL.createObjectURL(blob)
-  
-  const a = document.createElement('a')
-  a.href = url
-  a.download = data.filename
-  document.body.appendChild(a)
-  a.click()
-  document.body.removeChild(a)
-  URL.revokeObjectURL(url)
+  downloadText({
+    content: data.content,
+    filename: data.filename,
+    mime: 'text/plain',
+    attachToBody: true
+  })
 }
 </script>
 

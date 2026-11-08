@@ -1,7 +1,7 @@
 <template>
   <section class="intr-setting-section">
-    <h4 class="intr-section-heading">Redirections（重定向处理）</h4>
-    <p class="intr-section-desc">控制攻击请求跟随 3xx 重定向的策略。</p>
+    <h4 class="intr-section-heading">{{ t('intruder.setRedirections.title') }}</h4>
+    <p class="intr-section-desc">{{ t('intruder.setRedirections.desc') }}</p>
     <label v-for="option in POLICY_OPTIONS" :key="option.value" class="intr-field-label">
       <input
         type="radio"
@@ -20,24 +20,28 @@
         :disabled="running || redirects.policy === 'never'"
         @change="toggleProcessCookies"
       />
-      Process cookies in redirections（占位：v1.13 依赖请求头显式 Cookie，不自动处理重定向
-      Set-Cookie）
+      {{ t('intruder.setRedirections.processCookies') }}
     </label>
   </section>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+
 import type { RedirectPolicy, RedirectsConfig } from '@/services/api'
 import { useIntruderSettings } from '@/components/modules/composables/useIntruderSettings'
 
+const { t } = useI18n()
+
 defineProps<{ running: boolean }>()
 
-const POLICY_OPTIONS: { value: RedirectPolicy; label: string }[] = [
-  { value: 'never', label: 'Never（不重定向，保留 3xx 状态码）' },
-  { value: 'onSite', label: 'On-site only（仅同站点重定向）' },
-  { value: 'inScope', label: 'In-scope only（仅目标域内重定向）' },
-  { value: 'always', label: 'Always（总是跟随重定向）' }
-]
+const POLICY_OPTIONS = computed<{ value: RedirectPolicy; label: string }[]>(() => [
+  { value: 'never', label: t('intruder.setRedirections.never') },
+  { value: 'onSite', label: t('intruder.setRedirections.onSite') },
+  { value: 'inScope', label: t('intruder.setRedirections.inScope') },
+  { value: 'always', label: t('intruder.setRedirections.always') }
+])
 
 const settings = useIntruderSettings()
 const redirects = settings.redirects

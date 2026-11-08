@@ -48,6 +48,9 @@ import ViewModeToggle from '../common/ViewModeToggle.vue'
 import GToolbar from '../ui/display/GToolbar.vue'
 import type { RequestItem } from '../../services/api'
 import { parseMessageBytes } from '../repeater/composables/messageBytes'
+import { useMessageTransfer } from '../../composables/useMessageTransfer'
+
+const { copyText, downloadText } = useMessageTransfer()
 
 // Props
 interface Props {
@@ -120,7 +123,7 @@ const handleFontUpdate = (settings: typeof fontSettings.value) => {
 
 const handleCopy = async (data: { type: string, content: string }) => {
   try {
-    await navigator.clipboard.writeText(data.content)
+    await copyText(data.content)
     // TODO: 显示成功提示
     console.log(`${data.type} 内容已复制到剪贴板`)
   } catch (error) {
@@ -129,15 +132,11 @@ const handleCopy = async (data: { type: string, content: string }) => {
 }
 
 const handleDownload = (data: { type: string, content: string, filename: string }) => {
-  const blob = new Blob([data.content], { type: 'text/plain' })
-  const url = URL.createObjectURL(blob)
-  
-  const a = document.createElement('a')
-  a.href = url
-  a.download = data.filename
-  document.body.appendChild(a)
-  a.click()
-  document.body.removeChild(a)
-  URL.revokeObjectURL(url)
+  downloadText({
+    content: data.content,
+    filename: data.filename,
+    mime: 'text/plain',
+    attachToBody: true
+  })
 }
 </script>

@@ -14,6 +14,8 @@ export type CodecCategory = 'encode' | 'decode' | 'hash' | 'parse'
 export interface CodecStepDef {
   id: string
   label: string
+  /** 多语言标签键；存在时 UI 应经 stepLabel() 取当前语言文案 */
+  labelKey?: string
   category: CodecCategory
   /** 步骤可接受的输入类型 */
   accepts: 'text' | 'bytes' | 'any'

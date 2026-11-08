@@ -1,0 +1,29 @@
+{
+  "mobile": {
+    "qr": {
+      "title": "Mobile QR Setup",
+      "intro1": "Scan with the Dingdong mobile app to auto-configure the proxy and install the root CA.",
+      "intro2": "Make sure the phone and computer are on the same LAN.",
+      "loading": "Loading…",
+      "proxyOff": "The proxy is not running; the phone may fail to connect after scanning.",
+      "startProxy": "Start proxy",
+      "qrAlt": "Mobile proxy configuration QR code",
+      "noLan1": "No LAN address available. The current listener is loopback (127.0.0.1) or the LAN is unavailable.",
+      "noLan2": "Change to 0.0.0.0 or the machine's LAN IP in Listener Settings.",
+      "lanAddr": "LAN address",
+      "selectLan": "Select LAN address",
+      "connStr": "Connection string",
+      "caFp": "CA fingerprint",
+      "caOff": "The CA delivery endpoint is not running; export the root CA from the desktop and install it on the phone manually.",
+      "genFail": "Failed to generate QR code",
+      "copied": "Connection string copied",
+      "copyFail": "Copy failed",
+      "overlay1": "Written via overlay; it is lost after reboot and must be re-applied; running processes cannot see it,",
+      "overlay2": "and it takes effect for all apps after the device restarts.",
+      "stepLog": "Step log ({ok}/{total} succeeded)",
+      "adbInstalling": "Installing…",
+      "adbInstall": "ADB install system CA",
+      "copyConnStr": "Copy connection string"
+    }
+  }
+}

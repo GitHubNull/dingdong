@@ -3,7 +3,7 @@
     <!-- 总计信息 -->
     <div v-if="showTotal" class="g-pagination__total">
       <slot name="total" :total="total" :range="currentRange">
-        共 {{ total }} 条，第 {{ currentRange[0] }}-{{ currentRange[1] }} 条
+        {{ t('ui.pagination.total', { total, start: currentRange[0], end: currentRange[1] }) }}
       </slot>
     </div>
     
@@ -11,7 +11,7 @@
     <div v-if="showSizeChanger" class="g-pagination__size-changer">
       <GSelect
         :model-value="currentPageSize"
-        :options="pageSizeOptions.map(size => ({ label: `${size} 条/页`, value: size }))"
+        :options="pageSizeOptions.map(size => ({ label: t('ui.pagination.pageSize', { size }), value: size }))"
         size="small"
         @update:model-value="(v) => handlePageSizeChange(Number(v))"
       />
@@ -24,10 +24,10 @@
         :class="prevButtonClasses"
         :disabled="currentPage <= 1"
         @click="handlePrevPage"
-        :aria-label="prevText"
+        :aria-label="displayPrevText"
       >
         <RiArrowLeftLine size="14" />
-        <span v-if="showPrevNext" class="ml-1">{{ prevText }}</span>
+        <span v-if="showPrevNext" class="ml-1">{{ displayPrevText }}</span>
       </button>
       
       <!-- 页码列表 -->
@@ -37,7 +37,7 @@
           v-if="showFirstLast && currentPage > pageBufferSize + 1"
           :class="getPageButtonClasses(1)"
           @click="handlePageChange(1)"
-          :aria-label="`第 1 页`"
+          :aria-label="t('ui.pagination.page', { page: 1 })"
         >
           1
         </button>
@@ -56,7 +56,7 @@
           :key="page"
           :class="getPageButtonClasses(page)"
           @click="handlePageChange(page)"
-          :aria-label="`第 ${page} 页`"
+          :aria-label="t('ui.pagination.page', { page })"
           :aria-current="page === currentPage ? 'page' : undefined"
         >
           {{ page }}
@@ -75,7 +75,7 @@
           v-if="showFirstLast && currentPage < totalPages - pageBufferSize"
           :class="getPageButtonClasses(totalPages)"
           @click="handlePageChange(totalPages)"
-          :aria-label="`第 ${totalPages} 页`"
+          :aria-label="t('ui.pagination.page', { page: totalPages })"
         >
           {{ totalPages }}
         </button>
@@ -86,16 +86,16 @@
         :class="nextButtonClasses"
         :disabled="currentPage >= totalPages"
         @click="handleNextPage"
-        :aria-label="nextText"
+        :aria-label="displayNextText"
       >
-        <span v-if="showPrevNext" class="mr-1">{{ nextText }}</span>
+        <span v-if="showPrevNext" class="mr-1">{{ displayNextText }}</span>
         <RiArrowRightLine size="14" />
       </button>
     </div>
     
     <!-- 快速跳转 -->
     <div v-if="showQuickJumper" class="g-pagination__jumper">
-      <span class="g-pagination__jumper-text">跳至</span>
+      <span class="g-pagination__jumper-text">{{ t('ui.pagination.jumpTo') }}</span>
       <GInput
         v-model="jumpValue"
         type="number"
@@ -106,12 +106,13 @@
         @keyup.enter="handleJump"
         @blur="handleJump"
       />
-      <span class="g-pagination__jumper-text">页</span>
+      <span class="g-pagination__jumper-text">{{ t('ui.pagination.pageUnit') }}</span>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import GSelect from '../basic/GSelect.vue'
 import GInput from '../basic/GInput.vue'
@@ -135,6 +136,8 @@ interface PaginationProps {
   disabled?: boolean
 }
 
+const { t } = useI18n()
+
 const props = withDefaults(defineProps<PaginationProps>(), {
   current: 1,
   pageSize: 10,
@@ -146,12 +149,15 @@ const props = withDefaults(defineProps<PaginationProps>(), {
   showPrevNext: false,
   showFirstLast: true,
   pageSizeOptions: () => [10, 20, 50, 100],
-  prevText: '上一页',
-  nextText: '下一页',
+  prevText: undefined,
+  nextText: undefined,
   size: 'medium',
   simple: false,
   disabled: false
 })
+
+const displayPrevText = computed(() => props.prevText || t('ui.pagination.prev'))
+const displayNextText = computed(() => props.nextText || t('ui.pagination.next'))
 
 const emit = defineEmits<{
   'update:current': [page: number]

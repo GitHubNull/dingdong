@@ -1,7 +1,8 @@
 import { mapTrafficPage, normalizeTrafficConfig, type TrafficConfig, type TrafficPage } from './trafficTypes'
 import { WsWebDebugBase } from './wsWebDebugBase'
+import { i18n } from '@/i18n'
 
-const WRITE_OPS = '调试桥仅支持流量日志只读操作（查看录制状态与列表），录制与捕获过滤器修改请使用桌面窗口'
+const WRITE_OPS = i18n.global.t('common.api.trafficWriteOnly')
 
 export abstract class TrafficWebDebugBase extends WsWebDebugBase {
   async getTrafficConfig(): Promise<TrafficConfig> {

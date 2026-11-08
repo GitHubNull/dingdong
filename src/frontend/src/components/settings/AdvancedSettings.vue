@@ -1,13 +1,16 @@
 <template>
   <div class="advanced-settings">
     <div class="settings-section">
-      <h4 class="section-title">高级选项</h4>
-      <p class="text-gray-600">高级选项功能正在开发中...</p>
+      <h4 class="section-title">{{ t('settings.advanced.title') }}</h4>
+      <p class="text-gray-600">{{ t('settings.advanced.placeholder') }}</p>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 // 占位符组件
 </script>
 

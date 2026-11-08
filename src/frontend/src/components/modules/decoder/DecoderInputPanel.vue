@@ -3,11 +3,9 @@
 -->
 <template>
   <div class="input-panel">
-    <div class="panel-header">
-      <span class="panel-title">输入</span>
-      <span class="panel-stats">{{ statsText }}</span>
-      <div class="panel-actions">
-        <div class="mode-switch" role="group" aria-label="输入模式">
+    <GPanelHeader :title="t('decoder.input.title')" :stats="statsText" truncate-stats>
+      <template #actions>
+        <div class="mode-switch" role="group" :aria-label="t('decoder.input.modeAria')">
           <button
             type="button"
             class="mode-btn"
@@ -21,17 +19,17 @@
             @click="decoderStore.inputMode.value = 'hex'"
           >Hex</button>
         </div>
-        <button type="button" class="icon-btn" title="从文件导入" aria-label="从文件导入" @click="fileInput?.click()">
+        <button type="button" class="icon-btn" :title="t('decoder.input.importFile')" :aria-label="t('decoder.input.importFile')" @click="fileInput?.click()">
           <RiUploadLine size="14" />
         </button>
-        <button type="button" class="icon-btn" title="复制输入" aria-label="复制输入" @click="copyInput">
+        <button type="button" class="icon-btn" :title="t('decoder.input.copy')" :aria-label="t('decoder.input.copy')" @click="copyInput">
           <RiFileCopyLine size="14" />
         </button>
-        <button type="button" class="icon-btn" title="清空" aria-label="清空" @click="decoderStore.clearInput()">
+        <button type="button" class="icon-btn" :title="t('decoder.input.clear')" :aria-label="t('decoder.input.clear')" @click="decoderStore.clearInput()">
           <RiCloseLine size="14" />
         </button>
-      </div>
-    </div>
+      </template>
+    </GPanelHeader>
 
     <div class="editor-wrap">
       <MonacoEditor
@@ -57,20 +55,26 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import { RiUploadLine, RiFileCopyLine, RiCloseLine, RiErrorWarningLine } from '@remixicon/vue'
 import MonacoEditor from '@/components/common/MonacoEditor.vue'
+import GPanelHeader from '@/components/ui/display/GPanelHeader.vue'
+
+const { t } = useI18n()
 import { decoderStore } from '@/stores/decoder'
 import { bytesToHex } from '@/utils/codec'
 import { useToast } from '@/composables/useToast'
+import { useMessageTransfer } from '@/composables/useMessageTransfer'
 
 const { success: toastSuccess, error: toastError } = useToast()
+const { copyText } = useMessageTransfer()
 
 const fileInput = ref<HTMLInputElement | null>(null)
 
 const statsText = computed(() => {
   const stats = decoderStore.inputStats.value
-  return `${stats.chars} 字符 · ${stats.bytes} 字节`
+  return t('decoder.input.stats', { chars: stats.chars, bytes: stats.bytes })
 })
 
 const parseError = computed(() => {
@@ -85,10 +89,10 @@ function onInputChange(value: string): void {
 async function copyInput(): Promise<void> {
   if (!decoderStore.input.value) return
   try {
-    await navigator.clipboard.writeText(decoderStore.input.value)
-    toastSuccess('已复制输入')
+    await copyText(decoderStore.input.value)
+    toastSuccess(t('decoder.input.copied'))
   } catch {
-    toastError('复制失败')
+    toastError(t('decoder.input.copyFail'))
   }
 }
 
@@ -105,10 +109,10 @@ async function onFilePicked(event: Event): Promise<void> {
     } else {
       decoderStore.input.value = new TextDecoder('utf-8').decode(bytes)
     }
-    toastSuccess(`已导入 ${file.name}`)
+    toastSuccess(t('decoder.input.imported', { name: file.name }))
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
-    toastError(`导入失败：${message}`)
+    toastError(t('decoder.input.importFail', { message }))
   }
 }
 </script>
@@ -116,22 +120,6 @@ async function onFilePicked(event: Event): Promise<void> {
 <style scoped>
 .input-panel {
   @apply flex flex-col h-full min-h-0;
-}
-
-.panel-header {
-  @apply flex items-center gap-2 px-3 py-2 border-b border-gray-200 bg-white;
-}
-
-.panel-title {
-  @apply text-xs font-semibold text-gray-700;
-}
-
-.panel-stats {
-  @apply text-xs text-gray-400 truncate;
-}
-
-.panel-actions {
-  @apply flex items-center gap-1 ml-auto;
 }
 
 .mode-switch {

@@ -31,6 +31,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { RiHand, RiHistoryLine, RiArrowLeftRightLine } from '@remixicon/vue'
 import GTabs from '@/components/ui/navigation/GTabs.vue'
 import InterceptPanel from '@/components/panels/InterceptPanel.vue'
@@ -41,6 +42,8 @@ import { requestsStore } from '@/stores/requests'
 import { wsStore } from '@/stores/websocket'
 import { apiService } from '@/services/api'
 
+const { t } = useI18n()
+
 // 活动标签页
 const activeTab = ref('http-history')
 
@@ -49,9 +52,9 @@ const selectedRequest = ref<RequestItem | null>(null)
 
 // 标签页配置（icon 传 Ri 组件对象，GTabs 用 <component :is> 渲染）
 const proxyTabs = computed(() => [
-  { name: 'intercept', label: '拦截', icon: RiHand },
-  { name: 'http-history', label: 'HTTP历史', icon: RiHistoryLine },
-  { name: 'websocket-history', label: 'WebSocket历史', icon: RiArrowLeftRightLine }
+  { name: 'intercept', label: t('proxy.tabs.intercept'), icon: RiHand },
+  { name: 'http-history', label: t('proxy.tabs.httpHistory'), icon: RiHistoryLine },
+  { name: 'websocket-history', label: t('proxy.tabs.websocketHistory'), icon: RiArrowLeftRightLine }
 ])
 
 // 标签页切换处理

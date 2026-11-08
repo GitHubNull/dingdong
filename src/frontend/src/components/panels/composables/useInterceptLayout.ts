@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import { useLogger } from '@/utils/logger'
+import { i18n } from '@/i18n'
 
 const LAYOUT_STORAGE_KEY = 'intercept-panel-layout'
 
@@ -17,9 +18,9 @@ export function useInterceptLayout() {
         splitRatio: splitRatio.value
       }
       localStorage.setItem(LAYOUT_STORAGE_KEY, JSON.stringify(preferences))
-      logger.debug('布局偏好已保存', preferences)
+      logger.debug(i18n.global.t('proxy.intercept.log.layoutSaved'), preferences)
     } catch (error) {
-      logger.error('保存布局偏好失败', { error: error instanceof Error ? error.message : error })
+      logger.error(i18n.global.t('proxy.intercept.log.layoutSaveFailed'), { error: error instanceof Error ? error.message : error })
     }
   }
 
@@ -34,10 +35,10 @@ export function useInterceptLayout() {
         if (preferences.splitRatio) {
           splitRatio.value = preferences.splitRatio
         }
-        logger.debug('布局偏好已恢复', preferences)
+        logger.debug(i18n.global.t('proxy.intercept.log.layoutRestored'), preferences)
       }
     } catch (error) {
-      logger.warn('恢复布局偏好失败', { error: error instanceof Error ? error.message : error })
+      logger.warn(i18n.global.t('proxy.intercept.log.layoutRestoreFailed'), { error: error instanceof Error ? error.message : error })
     }
   }
 
@@ -45,7 +46,7 @@ export function useInterceptLayout() {
     if (layoutDirection.value !== direction) {
       layoutDirection.value = direction
       saveLayoutPreferences()
-      logger.info('布局方向设置', { direction })
+      logger.info(i18n.global.t('proxy.intercept.log.layoutDirection'), { direction })
     }
   }
 

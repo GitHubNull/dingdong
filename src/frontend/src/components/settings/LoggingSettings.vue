@@ -1,46 +1,46 @@
 <template>
   <div class="logging-settings">
     <section class="card">
-      <header class="card-title">存储目标</header>
+      <header class="card-title">{{ t('settings.logging.targetTitle') }}</header>
       <div class="row">
-        <span class="row-label">记录到数据库</span>
-        <span class="row-hint">录制开启时异步写入 SQLite（app_logs 表）；录制关闭期间的日志不会入库</span>
+        <span class="row-label">{{ t('settings.logging.db') }}</span>
+        <span class="row-hint">{{ t('settings.logging.dbHint') }}</span>
       </div>
       <div class="row">
-        <span class="row-label">同时写入滚动文件（录制期间）</span>
+        <span class="row-label">{{ t('settings.logging.file') }}</span>
         <GSwitch v-model="form.fileEnabled" size="small" />
       </div>
       <div v-if="form.fileEnabled" class="indent">
         <div class="field">
-          <label class="field-label">日志目录</label>
+          <label class="field-label">{{ t('settings.logging.dir') }}</label>
           <GInput
             v-model="form.fileDir"
             size="sm"
-            placeholder="绝对路径，如 /var/log/dingdong（启用文件时必填）"
+            :placeholder="t('settings.logging.dirPlaceholder')"
           />
         </div>
         <div class="grid-2">
           <div class="field">
-            <label class="field-label">文件名前缀</label>
+            <label class="field-label">{{ t('settings.logging.prefix') }}</label>
             <GInput v-model="form.filePrefix" size="sm" placeholder="dingdong" />
           </div>
           <div class="field">
-            <label class="field-label">文件名日期格式</label>
+            <label class="field-label">{{ t('settings.logging.dateFormat') }}</label>
             <GInput v-model="form.fileDateFormat" size="sm" placeholder="%Y-%m-%d" />
           </div>
         </div>
         <div class="field">
-          <label class="field-label">滚动方式</label>
+          <label class="field-label">{{ t('settings.logging.rotation') }}</label>
           <GSelect v-model="form.fileRotation" size="small" :options="rotationSelectOptions" />
-          <p class="field-hint">按天：dingdong-2026-11-02.log；按小时：dingdong-2026-11-02_08.log</p>
+          <p class="field-hint">{{ t('settings.logging.rotationHint') }}</p>
         </div>
       </div>
     </section>
 
     <section class="card">
-      <header class="card-title">格式与上限</header>
+      <header class="card-title">{{ t('settings.logging.formatTitle') }}</header>
       <div class="field">
-        <label class="field-label">日志时间格式</label>
+        <label class="field-label">{{ t('settings.logging.timeFormat') }}</label>
         <div class="flex items-center gap-2">
           <GSelect
             v-model="timeFormatPreset"
@@ -50,10 +50,10 @@
           />
         </div>
         <GInput v-model="form.timeFormat" size="sm" class="mt-1.5" placeholder="%Y-%m-%d %H:%M:%S.%.5f" />
-        <p class="field-hint">示例输出：{{ timeFormatExample }}（机器本地时区）</p>
+        <p class="field-hint">{{ t('settings.logging.timeFormatHint', { example: timeFormatExample }) }}</p>
       </div>
       <div class="field">
-        <label class="field-label">数据库条数上限</label>
+        <label class="field-label">{{ t('settings.logging.dbLimit') }}</label>
         <GNumberInput
           v-model="form.dbLimit"
           :min="1000"
@@ -61,49 +61,49 @@
           :step="1000"
           size="small"
         />
-        <p class="field-hint">超出上限后自动删除最旧日志，默认 640,000 条</p>
+        <p class="field-hint">{{ t('settings.logging.dbLimitHint') }}</p>
       </div>
     </section>
 
     <div class="actions">
       <GButton variant="primary" :loading="saving" :disabled="loading" @click="save">
-        保存配置
+        {{ t('settings.logging.save') }}
       </GButton>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GInput from '@/components/ui/basic/GInput.vue'
 import GNumberInput from '@/components/ui/basic/GNumberInput.vue'
+
+const { t } = useI18n()
 import GSelect from '@/components/ui/basic/GSelect.vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
 import {
-  ROTATION_OPTIONS,
+  rotationOptions,
   sampleTimeFormat,
-  TIME_FORMAT_PRESETS,
+  timeFormatPresetOptions,
   useLoggingSettings
 } from './logging/useLoggingSettings'
 
 const { loading, saving, form, save } = useLoggingSettings()
 
-const rotationSelectOptions = ROTATION_OPTIONS.map((option) => ({
-  value: option.value,
-  label: option.label
-}))
+const rotationSelectOptions = rotationOptions(t)
 
-const presetSelectOptions = [
-  ...TIME_FORMAT_PRESETS.map((preset) => ({ value: preset.value, label: preset.label })),
-  { value: 'custom', label: '自定义格式' }
-]
+const presetSelectOptions = computed(() => [
+  ...timeFormatPresetOptions(t),
+  { value: 'custom', label: t('settings.logging.customFormat') }
+])
 
 const CUSTOM = 'custom'
 
 const timeFormatPreset = computed({
   get: () =>
-    TIME_FORMAT_PRESETS.some((preset) => preset.value === form.timeFormat) ? form.timeFormat : CUSTOM,
+    timeFormatPresetOptions(t).some((preset) => preset.value === form.timeFormat) ? form.timeFormat : CUSTOM,
   set: (value: string | number) => {
     if (value !== CUSTOM) form.timeFormat = String(value)
   }

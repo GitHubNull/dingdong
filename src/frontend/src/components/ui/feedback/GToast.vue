@@ -27,8 +27,8 @@
             v-if="toast.dismissible"
             @click="dismiss(toast.id)"
             class="toast__close"
-            aria-label="关闭通知"
-            title="关闭通知"
+            :aria-label="t('ui.toast.close')"
+            :title="t('ui.toast.close')"
           >
             <RiCloseLine size="16" />
           </button>
@@ -39,6 +39,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { RiCloseLine } from '@remixicon/vue'
 import { useToast } from '../../../composables/useToast'
 import { feedbackIconMap } from '../../../utils/fasIconMap'
@@ -55,6 +56,8 @@ export interface ToastOptions {
 
 // 直接消费 useToast 的模块级共享 toasts，
 // 与 toast.success/error/warning/info 单例共用同一份状态
+const { t } = useI18n()
+
 const { toasts, show, dismiss, clear, success, error, warning, info } = useToast()
 
 const getToastIcon = (type: ToastOptions['type']): Component => {

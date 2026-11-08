@@ -1,6 +1,7 @@
 import type { RequestItem } from '../../services/api'
 import { tryDecompressContent } from './decompress'
 import { generateMediaRenderHint } from './media'
+import { i18n } from '@/i18n'
 
 /**
  * 格式化HTTP请求为原始报文格式
@@ -180,8 +181,8 @@ export function formatHttpResponse(request: RequestItem): string | null {
       
       // 添加说明注释
       headerLines.push('')
-      headerLines.push('# 注意: 此响应没有响应头（这在某些简单的API响应中是正常的）')
-      headerLines.push('# 例如: Firefox网络探测、健康检查端点等')
+      headerLines.push(i18n.global.t('request.raw.noHeadersComment1'))
+      headerLines.push(i18n.global.t('request.raw.noHeadersComment2'))
     }
   }
   
@@ -222,7 +223,12 @@ export function formatHttpResponse(request: RequestItem): string | null {
       console.error('❌ 内容解压缩/解码失败:', error)
       // 如果解压缩失败，提供友好提示
       if (contentType.includes('javascript') || contentType.includes('css') || contentType.includes('text/')) {
-        body = `[内容可能被gzip压缩，解压缩失败]\n原始内容长度: ${body.length} 字符\nContent-Type: ${contentType}\nContent-Encoding: ${contentEncoding}\n\n如需查看原始内容，请切换到二进制模式或使用专用工具。\n\n错误信息: ${error instanceof Error ? error.message : String(error)}`
+        body = i18n.global.t('request.raw.gzipFailBody', {
+          len: body.length,
+          type: contentType,
+          encoding: contentEncoding,
+          msg: error instanceof Error ? error.message : String(error)
+        })
       }
     }
   }

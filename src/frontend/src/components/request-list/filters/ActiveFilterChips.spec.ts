@@ -45,7 +45,7 @@ describe('ActiveFilterChips summaries', () => {
 
   it('summarizes source with friendly labels and plugin name', () => {
     expect(getActiveFilterChips(normalizeFilterConfig({ source: 'replay' }))[0]?.label).toBe('来源：重放')
-    expect(getActiveFilterChips(normalizeFilterConfig({ source: 'proxy' }))[0]?.label).toBe('来源：代理')
+    expect(getActiveFilterChips(normalizeFilterConfig({ source: 'proxy' }))[0]?.label).toBe('来源：代理（含 WebSocket 握手）')
     const plugin = normalizeFilterConfig({ source: 'plugin', pluginName: 'scanner' })
     expect(getActiveFilterChips(plugin)[0]?.label).toBe('来源：插件（scanner）')
     const anyPlugin = normalizeFilterConfig({ source: 'plugin' })

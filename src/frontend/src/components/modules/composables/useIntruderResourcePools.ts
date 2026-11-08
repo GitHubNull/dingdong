@@ -1,6 +1,8 @@
 import { computed, ref, watch } from 'vue'
 
 import type { ResourcePool } from '@/services/api'
+
+import { i18n } from '@/i18n'
 import {
   POOL_STORAGE_KEY,
   defaultPoolPreset,
@@ -55,7 +57,7 @@ function nextId(): string {
 function createPreset(patch: Partial<PoolPreset> = {}): PoolPreset {
   const preset = { ...defaultPoolPreset(), ...patch }
   preset.id = nextId()
-  if (!preset.name.trim()) preset.name = `池 ${seq}`
+  if (!preset.name.trim()) preset.name = i18n.global.t('intruder.poolFallback', { seq })
   return preset
 }
 

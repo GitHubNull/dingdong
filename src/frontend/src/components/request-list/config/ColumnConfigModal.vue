@@ -2,8 +2,8 @@
   <div v-if="show" class="modal-overlay" @click="handleOverlayClick">
     <div class="modal-content" @click.stop>
       <div class="modal-header">
-        <h3>列显示配置</h3>
-        <button class="close-btn" @click="close" title="关闭" aria-label="关闭">
+        <h3>{{ t('request.columnConfig.title') }}</h3>
+        <button class="close-btn" @click="close" :title="t('common.close')" :aria-label="t('common.close')">
           <RiCloseLine size="18" />
         </button>
       </div>
@@ -11,7 +11,7 @@
       <div class="modal-body">
         <!-- 预设配置 -->
         <div class="config-section">
-          <h4>快速配置</h4>
+          <h4>{{ t('request.columnConfig.quickConfig') }}</h4>
           <div class="preset-grid">
             <div
               v-for="preset in presets"
@@ -36,69 +36,43 @@
 
         <!-- 字段显示配置 -->
         <div class="config-section">
-          <h4>字段显示配置 <span class="hint">(顺序调整请直接在表头拖拽)</span></h4>
+          <h4>{{ t('request.columnConfig.fieldConfig') }} <span class="hint">({{ t('request.columnConfig.dragHint') }})</span></h4>
           <div class="config-stats">
             <div class="stat-item">
-              <span class="stat-label">总字段数:</span>
+              <span class="stat-label">{{ t('request.columnConfig.totalFields') }}</span>
               <span class="stat-value">{{ REQUEST_COLUMNS.length }}</span>
             </div>
             <div class="stat-item">
-              <span class="stat-label">已显示:</span>
+              <span class="stat-label">{{ t('request.columnConfig.shown') }}</span>
               <span class="stat-value">{{ visibleColumnCount }}</span>
             </div>
             <div class="stat-item">
-              <span class="stat-label">必选字段:</span>
+              <span class="stat-label">{{ t('request.columnConfig.requiredFields') }}</span>
               <span class="stat-value">{{ REQUIRED_COLUMNS.length }}</span>
             </div>
           </div>
           <div class="info-notice">
             <RiInformationLine size="16" />
-            <span>数据序号、URL 为必选字段，不可隐藏</span>
+            <span>{{ t('request.columnConfig.requiredNotice') }}</span>
           </div>
-          <div class="column-list">
-            <div 
-              v-for="column in orderedColumns" 
-              :key="column.key"
-              class="column-item"
-            >
-              <div class="column-info">
-                <div class="column-name">
-                  {{ column.label }}
-                  <span v-if="isRequiredColumn(column.key)" class="required-badge">必选</span>
-                </div>
-                <div class="column-key">{{ column.key }}</div>
-                <div v-if="column.description" class="column-description">
-                  {{ column.description }}
-                </div>
-              </div>
-              
-              <div class="column-controls">
-                <label class="visibility-toggle" :class="{ 'disabled': isRequiredColumn(column.key) }">
-                  <input 
-                    type="checkbox" 
-                    :checked="localVisibleColumns[column.key] !== false"
-                    :disabled="isRequiredColumn(column.key)"
-                    @change="toggleColumnVisibility(column.key, $event)"
-                  />
-                  <span class="toggle-text">
-                    {{ isRequiredColumn(column.key) ? '必选' : '显示' }}
-                  </span>
-                </label>
-              </div>
-            </div>
-          </div>
+          <GColumnConfigEditor
+            :columns="orderedColumns"
+            :visible-columns="localVisibleColumns"
+            :required-columns="REQUIRED_COLUMNS"
+            @toggle="toggleColumnVisibility"
+          />
         </div>
       </div>
       
       <div class="modal-footer">
         <button class="btn btn-secondary" @click="resetToDefault">
-          重置默认
+          {{ t('request.columnConfig.resetDefault') }}
         </button>
         <button class="btn btn-warning" @click="clearStoredConfig">
-          清空配置
+          {{ t('request.columnConfig.clearConfig') }}
         </button>
         <button class="btn btn-primary" @click="save">
-          保存配置
+          {{ t('request.columnConfig.saveConfig') }}
         </button>
       </div>
     </div>
@@ -107,8 +81,10 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { RiCheckboxCircleFill, RiCloseLine, RiInformationLine } from '@remixicon/vue'
-import { REQUEST_COLUMNS, REQUIRED_COLUMNS } from './columnDefinitions'
+import GColumnConfigEditor from '@/components/ui/form/GColumnConfigEditor.vue'
+import { REQUEST_COLUMNS, REQUIRED_COLUMNS, getLocalizedRequestColumns } from './columnDefinitions'
 import { useColumnConfigState } from './useColumnConfigState'
 
 interface Props {
@@ -128,9 +104,10 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<Emits>()
 
+const { t } = useI18n()
+
 const {
   localVisibleColumns,
-  isRequiredColumn,
   orderedColumns,
   visibleColumnCount,
   toggleColumnVisibility,
@@ -141,7 +118,7 @@ const {
   show: () => props.show,
   visibleColumns: () => props.visibleColumns,
   columnOrder: () => props.columnOrder,
-  columns: () => REQUEST_COLUMNS,
+  columns: () => getLocalizedRequestColumns(),
   requiredColumns: () => REQUIRED_COLUMNS,
   storageKeys: () => [
     'requestList.columnOrder',
@@ -152,45 +129,45 @@ const {
 })
 
 // 预设配置 - 根据实际使用场景优化
-const presets = [
+const presets = computed(() => [
   {
-    name: '极简模式',
-    description: '仅显示序列与 URL，适合窄屏或快速浏览',
+    name: t('request.columnConfig.presetMinimal'),
+    description: t('request.columnConfig.presetMinimalDesc'),
     visibleColumns: REQUEST_COLUMNS.reduce((acc, col) => {
       acc[col.key] = ['dataSequence', 'url'].includes(col.key)
       return acc
     }, {} as Record<string, boolean>)
   },
   {
-    name: '紧凑模式', 
-    description: '显示核心字段和基本信息，适合日常使用',
+    name: t('request.columnConfig.presetCompact'),
+    description: t('request.columnConfig.presetCompactDesc'),
     visibleColumns: REQUEST_COLUMNS.reduce((acc, col) => {
       acc[col.key] = ['minimal', 'compact'].includes(col.visibility)
       return acc
     }, {} as Record<string, boolean>)
   },
   {
-    name: '标准模式',
-    description: '显示大部分常用字段，平衡信息量和界面整洁度',
+    name: t('request.columnConfig.presetStandard'),
+    description: t('request.columnConfig.presetStandardDesc'),
     visibleColumns: REQUEST_COLUMNS.reduce((acc, col) => {
       acc[col.key] = ['minimal', 'compact', 'standard'].includes(col.visibility)
       return acc
     }, {} as Record<string, boolean>)
   },
   {
-    name: '调试模式',
-    description: '显示所有技术字段，适合深度分析和调试',
+    name: t('request.columnConfig.presetDebug'),
+    description: t('request.columnConfig.presetDebugDesc'),
     visibleColumns: REQUEST_COLUMNS.reduce((acc, col) => {
       acc[col.key] = true
       return acc
     }, {} as Record<string, boolean>)
   }
-]
+])
 
 // 当前勾选状态命中的预设，用于高亮
 const activePreset = computed(() => {
   const required = new Set(REQUIRED_COLUMNS)
-  const match = presets.find(preset =>
+  const match = presets.value.find(preset =>
     REQUEST_COLUMNS.every(col => {
       const expected = required.has(col.key) ? true : preset.visibleColumns[col.key] !== false
       return expected === (localVisibleColumns.value[col.key] !== false)
@@ -199,7 +176,7 @@ const activePreset = computed(() => {
   return match?.name ?? ''
 })
 
-// 保存配置
+// 保存配置并关闭
 const save = () => {
   emit('update:visible-columns', { ...localVisibleColumns.value })
   close()

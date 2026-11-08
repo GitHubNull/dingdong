@@ -1,0 +1,95 @@
+{
+  "layout": {
+    "nav": {
+      "proxy": "Proxy",
+      "traffic": "Logger",
+      "repeater": "Repeater",
+      "intruder": "Intruder",
+      "decoder": "Decoder",
+      "target": "Target",
+      "log": "Logs",
+      "plugins": "Plugins",
+      "settings": "Settings",
+      "help": "Help",
+      "about": "About",
+      "fullscreen": "Fullscreen"
+    },
+    "status": {
+      "collapse": "Collapse status bar",
+      "expand": "Expand status bar",
+      "collapseWest": "Collapse left panel",
+      "expandWest": "Expand left panel",
+      "collapseEast": "Collapse right panel",
+      "expandEast": "Expand right panel",
+      "stats": {
+        "httpAria": "HTTP stats",
+        "total": "Total requests: {count}",
+        "success": "Successful: {count}",
+        "failed": "Failed: {count}",
+        "avgTime": "Avg time: {ms} ms",
+        "rate": "Rate: {rate} req/min",
+        "updated": "Updated {time}"
+      },
+      "listener": {
+        "title": "Listener settings",
+        "hint1": "Enter listener address and port; multiple listeners are supported. The address must be an IP literal; wildcard addresses",
+        "hint2": "(0.0.0.0 / ::) exclusively occupy the port.",
+        "hint3": "Saving restarts all listeners immediately; in-flight requests may be interrupted. If the new config fails, the old one is restored.",
+        "addrAria": "Listener address row {n}",
+        "portAria": "Listener port row {n}",
+        "delTitle": "Delete this listener",
+        "delMin": "Keep at least one listener",
+        "delAria": "Delete this listener",
+        "add": "Add listener",
+        "cancel": "Cancel",
+        "saving": "Saving…",
+        "save": "Save & apply",
+        "savedRestarted": "Listeners saved and restarted",
+        "saved": "Listeners saved"
+      },
+      "port": {
+        "notConfigured": "Listener port not configured",
+        "running": "Running",
+        "stopped": "Stopped",
+        "extra": ", plus {count} more listener addresses",
+        "summary": "Listener port {port}, {status}{extra}"
+      },
+      "listenerControl": {
+        "running": "Listener running",
+        "stopped": "Listener stopped",
+        "captured": "Captured: {count}",
+        "hint": "Click to toggle · long-press/right-click to configure",
+        "busy": "Busy",
+        "stop": "Stop listener",
+        "start": "Start listener",
+        "stopTitle": "Stop listener (long-press or right-click for listener settings)",
+        "startTitle": "Start listener (long-press or right-click for listener settings)",
+        "summary": "{state}, {count} addresses"
+      },
+      "wsStats": {
+        "c2sTitle": "Sent frames",
+        "s2cTitle": "Received frames",
+        "openTitle": "{count} active sessions",
+        "open": "{count} sessions",
+        "tipTotal": "WS frames total: {count}",
+        "tipC2s": "Sent (c2s): {count}",
+        "tipS2c": "Received (s2c): {count}",
+        "tipSessions": "Sessions: {open} active / {total} total"
+      }
+    },
+    "listenerErr": {
+      "needOne": "At least one listen address is required",
+      "tooMany": "At most {max} listen addresses are supported",
+      "invalidHost": "Line {n} has an invalid address; enter an IP literal",
+      "invalidPort": "Line {n} has an invalid port",
+      "portRange": "Line {n} port must be within 1-65535",
+      "duplicate": "Duplicate listen address: {addr}",
+      "wildcardConflict": "Port {port} listens on a wildcard address; no other addresses can be added"
+    },
+    "panel": {
+      "dragTitle": "Drag to move panel",
+      "pin": "Pin panel",
+      "unpin": "Unpin panel"
+    }
+  }
+}

@@ -1,0 +1,109 @@
+{
+  "decoder": {
+    "module": {
+      "title": "编解码器",
+      "historyShow": "显示历史记录",
+      "historyHide": "隐藏历史记录",
+      "history": "历史"
+    },
+    "history": {
+      "title": "历史记录（{count}）",
+      "clear": "清空",
+      "empty": "暂无历史，转换操作会自动记录",
+      "stepsSuffix": "· {count} 步",
+      "emptyInput": "（空输入）",
+      "summary": "{input} ⇒ {labels}"
+    },
+    "input": {
+      "title": "输入",
+      "modeAria": "输入模式",
+      "importFile": "从文件导入",
+      "copy": "复制输入",
+      "clear": "清空",
+      "stats": "{chars} 字符 · {bytes} 字节",
+      "copied": "已复制输入",
+      "copyFail": "复制失败",
+      "imported": "已导入 {name}",
+      "importFail": "导入失败：{message}"
+    },
+    "output": {
+      "title": "输出",
+      "viewAria": "输出视图",
+      "text": "文本",
+      "copy": "复制输出",
+      "export": "导出为文件",
+      "bytes": "{bytes} 字节",
+      "copied": "已复制输出",
+      "copyFail": "复制失败",
+      "parseFailTitle": "输入解析失败",
+      "truncatedNote": "输出超过 64KB，已截断显示；复制/导出为完整内容",
+      "convertFailTitle": "转换失败",
+      "empty": "暂无可显示输出"
+    },
+    "jwt": {
+      "emptySig": "（空，alg=none）",
+      "expired": "已过期",
+      "valid": "有效"
+    },
+    "pipeline": {
+      "title": "转换链",
+      "steps": "{count} 步",
+      "detectTitle": "自动识别编码并生成转换链",
+      "detect": "智能识别",
+      "clearTitle": "清空转换链",
+      "clearAria": "清空转换链",
+      "emptyHint": "点击底部「添加步骤」构建转换链",
+      "emptySub": "或直接使用「智能识别」自动检测编码",
+      "moveUp": "上移",
+      "moveDown": "下移",
+      "remove": "删除",
+      "blocked": "被前置错误阻断",
+      "kindBytes": "字节",
+      "kindText": "文本",
+      "empty": "（空）",
+      "detectNone": "未识别到已知编码格式",
+      "detected": "已识别 {count} 层编码",
+      "addStep": "添加步骤"
+    },
+    "errors": {
+      "unknownStep": "未知转换步骤：{id}",
+      "needsUtf8": "{label}需要有效的 UTF-8 文本输入",
+      "invalidBase64": "非法的 Base64 输入",
+      "invalidBase64Url": "非法的 Base64URL 输入",
+      "base64DecodeFail": "Base64 解码失败",
+      "hexOddLength": "Hex 长度必须为偶数",
+      "hexNonHex": "包含非十六进制字符",
+      "qpMissingHex": "Quoted-Printable 格式错误：= 后缺少两位十六进制",
+      "qpIllegalSeq": "Quoted-Printable 格式错误：非法的 =XX 序列",
+      "gzipFail": "Gzip 解压失败：数据不是有效的 gzip 格式",
+      "zlibFail": "Zlib 解压失败：数据不是有效的 zlib 格式",
+      "deflateFail": "Deflate 解压失败：数据不是有效的 deflate 格式",
+      "urlEscape": "URL 解码失败：非法的 % 转义序列",
+      "jwtEmptySeg": "JWT {name} 段为空",
+      "jwtBadChars": "JWT {name} 段包含非法字符",
+      "jwtNotUtf8": "JWT {name} 段不是有效的 UTF-8 文本",
+      "jwtNotJson": "JWT {name} 段不是有效的 JSON 对象",
+      "jwtThreeParts": "JWT 必须包含三段：header.payload.signature",
+      "jwtSigBadChars": "JWT Signature 段包含非法字符"
+    },
+    "categories": {
+      "encode": "编码",
+      "decode": "解码",
+      "hash": "哈希",
+      "parse": "解析"
+    },
+    "algos": {
+      "urlFull": "URL 全编码",
+      "urlComponent": "URL 组件编码",
+      "htmlEntity": "HTML 实体",
+      "unicodeEscape": "Unicode 转义",
+      "jwtParse": "JWT 解析"
+    },
+    "binaryLabels": {
+      "urlEncode": "URL 编码",
+      "htmlEncode": "HTML 编码",
+      "unicodeEscape": "Unicode 转义",
+      "jwtParse": "JWT 解析"
+    }
+  }
+}

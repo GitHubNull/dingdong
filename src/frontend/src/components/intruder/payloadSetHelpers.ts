@@ -1,20 +1,24 @@
+import { i18n } from '@/i18n'
 import type { AttackType, PayloadKind, PayloadSetConfig } from '@/services/api'
 
 import { estimateSetSize } from './payloadGenerators'
 
-export const PAYLOAD_KIND_LABELS: Record<PayloadKind, string> = {
-  simpleList: 'Simple list（简单列表）',
-  numbers: 'Numbers（数字范围）',
-  dates: 'Dates（日期范围）',
-  bruteForcer: 'Brute forcer（暴力枚举）',
-  nullPayloads: 'Null payloads（空值）',
-  caseModification: 'Case modification（大小写变换）',
-  characterSubstitution: 'Character substitution（字符替换）'
+export function payloadKindLabel(kind: PayloadKind): string {
+  return i18n.global.t(`intruder.kind.${kind}`)
 }
 
-export const PAYLOAD_KIND_OPTIONS = (
-  Object.entries(PAYLOAD_KIND_LABELS) as Array<[PayloadKind, string]>
-).map(([value, label]) => ({ value, label }))
+export function payloadKindOptions(): Array<{ value: PayloadKind; label: string }> {
+  const kinds: PayloadKind[] = [
+    'simpleList',
+    'numbers',
+    'dates',
+    'bruteForcer',
+    'nullPayloads',
+    'caseModification',
+    'characterSubstitution'
+  ]
+  return kinds.map(value => ({ value, label: payloadKindLabel(value) }))
+}
 
 export type PayloadPair = [string, string]
 
@@ -53,13 +57,14 @@ export function setPositionText(
   attackType: AttackType,
   positionLabels: string[]
 ): string {
+  const t = i18n.global.t
   if (attackType === 'sniper' || attackType === 'batteringRam') {
     return positionLabels.length
-      ? `全部 ${positionLabels.length} 个 §位置（${positionLabels.join('、')}）`
-      : '无 §位置'
+      ? t('intruder.setHelpers.allPositions', { count: positionLabels.length, labels: positionLabels.join('、') })
+      : t('intruder.setHelpers.noPositions')
   }
   const label = positionLabels[index]
-  return label ? `§${label}§` : '无对应 §位置'
+  return label ? `§${label}§` : t('intruder.setHelpers.noPositionForLabel')
 }
 
 export function payloadSetOptions(
@@ -67,11 +72,16 @@ export function payloadSetOptions(
   attackType: AttackType,
   positionLabels: string[]
 ): Array<{ value: number; label: string }> {
+  const t = i18n.global.t
   return sets.map((set, index) => {
     const size = estimateSetSize(set)
     return {
       value: index,
-      label: `集 ${index + 1} · ${setPositionText(index, attackType, positionLabels)} · ${size.toLocaleString()} 条`
+      label: t('intruder.setHelpers.setLabel', {
+        index: index + 1,
+        position: setPositionText(index, attackType, positionLabels),
+        size: size.toLocaleString()
+      })
     }
   })
 }

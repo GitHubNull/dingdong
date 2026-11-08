@@ -17,12 +17,15 @@
   />
   <div v-else class="empty">
     <RiCrosshairLine size="26" />
-    <p>从 HTTP 历史 / 流量日志 / 报文详情发送请求到入侵器</p>
-    <p class="hint">选中目标后在此编辑 § 模板；选中攻击记录查看该次配置</p>
+    <p>{{ t('intruder.contentPanel.intro') }}</p>
+    <p class="hint">{{ t('intruder.contentPanel.hint') }}</p>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import { RiCrosshairLine } from '@remixicon/vue'
 
 import { intruderStore } from '@/stores/intruder'

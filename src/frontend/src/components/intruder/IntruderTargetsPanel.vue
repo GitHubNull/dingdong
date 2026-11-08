@@ -3,24 +3,24 @@
     <div class="panel-header">
       <span class="panel-title">
         <RiCrosshairLine size="14" />
-        攻击目标
+        {{ t('intruder.targetsPanel.title') }}
       </span>
       <div class="panel-actions">
         <button
           v-if="running && activeRun"
           type="button"
           class="running-chip"
-          :title="`打开 #${activeRun.runNo} 攻击报文`"
+          :title="t('intruder.targetsPanel.openRunTitle', { no: activeRun.runNo })"
           @click="openActiveRun"
         >
-          攻击中 #{{ activeRun.runNo }} · {{ activeRun.done }}/{{ activeRun.total }}
+          {{ t('intruder.targetsPanel.attacking', { no: activeRun.runNo, done: activeRun.done, total: activeRun.total }) }}
         </button>
-        <span class="count">{{ targets.length }} 个</span>
+        <span class="count">{{ t('intruder.targetsPanel.count', { count: targets.length }) }}</span>
         <button
           type="button"
           class="icon-btn"
           :disabled="!selectedId || running"
-          :title="running ? '攻击进行中不可删除目标' : '删除当前目标'"
+          :title="running ? t('intruder.targetsPanel.delRunningTitle') : t('intruder.targetsPanel.delTitle')"
           @click="requestDelete"
         >
           <RiDeleteBinLine size="14" />
@@ -38,10 +38,10 @@
 
     <GConfirm
       v-model="showDeleteConfirm"
-      title="删除攻击目标"
+      :title="t('intruder.targetsPanel.delConfirmTitle')"
       :content="deleteContent"
       type="warning"
-      confirm-text="删除"
+      :confirm-text="t('intruder.targetsPanel.delConfirm')"
       confirm-button-type="danger"
       @confirm="confirmDelete"
     />
@@ -49,6 +49,9 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import { computed, ref } from 'vue'
 import { RiCrosshairLine, RiDeleteBinLine } from '@remixicon/vue'
 
@@ -86,8 +89,8 @@ const selectedRunCount = computed(() =>
 
 const deleteContent = computed(() =>
   selectedRunCount.value > 0
-    ? `将同时删除该目标的 ${selectedRunCount.value} 次攻击记录与报文（仅内存），确定继续？`
-    : '确定删除当前攻击目标？'
+    ? t('intruder.targetsPanel.delCascade', { count: selectedRunCount.value })
+    : t('intruder.targetsPanel.delSingle')
 )
 
 function handleSelect(id: string): void {
@@ -111,7 +114,7 @@ function confirmDelete(): void {
   const id = selectedId.value
   if (!id) return
   if (!intruderTargetsStore.removeTargets([id])) {
-    warning('攻击进行中，无法删除目标')
+    warning(t('intruder.targetsPanel.delBlocked'))
   }
 }
 </script>

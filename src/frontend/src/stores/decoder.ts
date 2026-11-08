@@ -3,6 +3,7 @@
  * 计算经防抖后的 computed 链完成，错误按步捕获
  */
 
+import { i18n } from '@/i18n'
 import { computed, ref, watch } from 'vue'
 import {
   textData, bytesData, dataByteLength, hexDecodeToBytes,
@@ -73,7 +74,7 @@ const stepResults = computed<Array<StepResult | null>>(() => {
     }
     const def = getStep(id)
     if (!def) {
-      results.push({ ok: false, error: `未知转换步骤：${id}` })
+      results.push({ ok: false, error: i18n.global.t('decoder.errors.unknownStep', { id }) })
       current = null
       continue
     }

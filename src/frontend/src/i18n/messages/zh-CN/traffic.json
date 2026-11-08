@@ -1,0 +1,69 @@
+{
+  "traffic": {
+    "tabs": {
+      "list": "请求列表",
+      "detail": "报文详情"
+    },
+    "captureDialog": {
+      "title": "捕获过滤器",
+      "restore": "恢复默认",
+      "cancel": "取消",
+      "save": "保存"
+    },
+    "captureForm": {
+      "intro": "捕获过滤器决定哪些新流量被记录进流量日志；留空表示不限制。所有已配置条件同时生效（AND）。",
+      "source": "来源",
+      "pluginName": "插件名称",
+      "pluginNamePlaceholder": "留空匹配全部插件流量",
+      "statusExpr": "状态码表达式",
+      "statusPlaceholder": "如 200-299, 404（留空不限）",
+      "mime": "MIME 包含",
+      "mimePlaceholder": "如 json、text/html",
+      "ext": "文件扩展名",
+      "extPlaceholder": "如 js, png, (none)（留空不限）",
+      "method": "方法（不选表示全部）",
+      "hostInclude": "Host 包含",
+      "hostIncludePlaceholder": "子串匹配，忽略大小写",
+      "hostExclude": "Host 排除",
+      "excludePriority": "排除优先",
+      "pathInclude": "路径正则 包含",
+      "pathIncludePlaceholder": "如 ^/api/（按 path?query 匹配）",
+      "pathExclude": "路径正则 排除",
+      "reqBody": "请求正文包含",
+      "respBody": "响应正文包含",
+      "bodyPlaceholder": "解码后忽略大小写子串",
+      "onlyWithParams": "仅记录含参数的请求",
+      "onlyWithResponse": "仅记录有响应的请求",
+      "pendingHint": "状态码、MIME、正文搜索与“仅记录有响应”依赖响应阶段判定：请求先暂缓入列，响应到达并命中后才出现在流量日志。",
+      "allSources": "全部来源",
+      "srcProxy": "仅代理（含 WebSocket 握手）",
+      "srcReplay": "仅重放",
+      "srcPlugin": "仅插件"
+    },
+    "list": {
+      "advancedTitle": "显示过滤器",
+      "loadEarlier": "加载更早记录",
+      "loaded": "已加载 {count} 条",
+      "loadedAll": "已加载全部 {count} 条",
+      "selectedCount": "已选 {count} 项",
+      "removeTitle": "仅从流量日志移除，不删除 HTTP 历史",
+      "remove": "从日志移除",
+      "emptyHint": "暂无流量日志。开启代理并访问目标后，符合捕获过滤器的请求会出现在这里。"
+    },
+    "toolbar": {
+      "recording": "录制中",
+      "paused": "已暂停",
+      "captureFilter": "捕获过滤器",
+      "recorded": "已记录 {count} 条",
+      "refreshTitle": "刷新列表",
+      "clearTitle": "清空流量日志（不影响 HTTP 历史）",
+      "clearConfirmTitle": "再次点击确认清空"
+    },
+    "send": {
+      "repeater": "发送到重放器",
+      "repeaterTitle": "在重放器中打开所选请求",
+      "intruder": "发送到入侵器",
+      "intruderTitle": "在入侵器中打开所选请求"
+    }
+  }
+}

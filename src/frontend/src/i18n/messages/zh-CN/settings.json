@@ -1,0 +1,195 @@
+{
+  "settings": {
+    "title": "设置",
+    "categories": "设置分类",
+    "save": "保存设置",
+    "reset": "重置",
+    "resetConfirm": "确定要重置当前设置吗？此操作无法撤销。",
+    "saveSuccess": "设置保存成功！",
+    "saveFailed": "设置保存失败：{message}",
+    "groups": {
+      "basic": "基础设置",
+      "advanced": "高级设置"
+    },
+    "items": {
+      "proxy": "代理设置",
+      "certificate": "证书管理",
+      "ui": "界面设置",
+      "performance": "性能优化",
+      "security": "安全设置",
+      "logging": "日志设置",
+      "advanced": "高级选项"
+    },
+    "ui": {
+      "title": "界面设置",
+      "language": "界面语言",
+      "languageHelp": "选择后立即生效，并在下次启动时保持。",
+      "zhCN": "中文",
+      "enUS": "English"
+    },
+    "advanced": {
+      "title": "高级选项",
+      "placeholder": "高级选项功能正在开发中..."
+    },
+    "performance": {
+      "title": "性能优化",
+      "placeholder": "性能优化功能正在开发中..."
+    },
+    "security": {
+      "title": "安全设置",
+      "placeholder": "安全设置功能正在开发中..."
+    },
+    "proxyPage": {
+      "title": "代理服务器设置",
+      "port": "代理端口",
+      "portHelp": "代理服务器监听端口，建议使用8888",
+      "autostart": "自动启动代理",
+      "autostartHelp": "应用启动时自动启动代理服务器",
+      "https": "启用HTTPS拦截",
+      "httpsHelp": "拦截和解析HTTPS请求",
+      "perfTitle": "性能设置",
+      "maxConn": "最大连接数",
+      "maxConnHelp": "代理服务器最大并发连接数",
+      "timeout": "超时时间（毫秒）",
+      "timeoutHelp": "请求超时时间",
+      "logLevel": "日志级别",
+      "levelDebug": "调试",
+      "levelInfo": "信息",
+      "levelWarn": "警告",
+      "levelError": "错误",
+      "logLevelHelp": "代理服务器日志输出级别"
+    },
+    "certPage": {
+      "title": "证书",
+      "ready": "根 CA 已就绪",
+      "notReady": "根 CA 未就绪",
+      "desc": "本机根 CA 与浏览器信任配置 · 仅对已授权的测试目标使用",
+      "sha256Label": "SHA-256 指纹",
+      "guideCommand": "指南命令",
+      "copySha256": "复制 SHA-256",
+      "securityNote": "仅将根 CA 用于已获授权的测试环境；测试结束后可按平台指南移除不再需要的信任配置。",
+      "installConfirmTitle": "安装 CA 根证书",
+      "installConfirmMessage": "将把叮咚 CA 根证书安装到系统信任存储（Chrome/Edge 需导入 NSS 库），是否继续？",
+      "installConfirm": "继续安装"
+    },
+    "logging": {
+      "targetTitle": "存储目标",
+      "db": "记录到数据库",
+      "dbHint": "录制开启时异步写入 SQLite（app_logs 表）；录制关闭期间的日志不会入库",
+      "file": "同时写入滚动文件（录制期间）",
+      "dir": "日志目录",
+      "dirPlaceholder": "绝对路径，如 /var/log/dingdong（启用文件时必填）",
+      "prefix": "文件名前缀",
+      "dateFormat": "文件名日期格式",
+      "rotation": "滚动方式",
+      "rotationHint": "按天：dingdong-2026-11-02.log；按小时：dingdong-2026-11-02_08.log",
+      "formatTitle": "格式与上限",
+      "timeFormat": "日志时间格式",
+      "timeFormatHint": "示例输出：{example}（机器本地时区）",
+      "dbLimit": "数据库条数上限",
+      "dbLimitHint": "超出上限后自动删除最旧日志，默认 640,000 条",
+      "save": "保存配置",
+      "customFormat": "自定义格式",
+      "fmtDefault": "默认（2026-11-02 08:30:00.12345）",
+      "fmtMillis": "毫秒（2026-11-02 08:30:00.123）",
+      "fmtSeconds": "秒（2026-11-02 08:30:00）",
+      "rotNone": "不滚动（单文件追加）",
+      "rotDaily": "按天滚动",
+      "rotHourly": "按小时滚动"
+    },
+    "certInstall": {
+      "trustTitle": "浏览器信任配置",
+      "intro": "下载根 CA，或安装到本机信任存储。",
+      "badgeReady": "CA 已就绪",
+      "badgeWait": "等待 CA",
+      "readyTitle": "根 CA 已就绪",
+      "readyDesc": "本机存在可用的 Dingdong 根证书",
+      "loadingDesc": "正在等待本机根证书信息",
+      "trustStoreTitle": "配置信任存储",
+      "trustStoreDesc": "一键安装需要系统授权，也可按下方指南手动导入",
+      "restartTitle": "重启浏览器",
+      "restartDesc": "完全退出并重新打开浏览器后访问授权测试目标",
+      "installing": "正在安装…",
+      "installToTrust": "安装到信任存储",
+      "downloadCa": "浏览器下载 CA",
+      "noteDownload": "下载页需先启动代理并配置浏览器代理；也可访问本机监听地址。",
+      "noteLinux": "Linux 使用 NSS 用户库；Firefox 需在浏览器中单独导入。",
+      "resultOk": "本次安装完成",
+      "resultPartial": "本次安装未完全成功"
+    },
+    "certOverview": {
+      "docTitle": "根 CA 文档",
+      "docDesc": "用于为授权测试目标签发本地 HTTPS 叶证书，私钥仅保存在本机。",
+      "loading": "正在读取本机证书信息…",
+      "readFailed": "证书信息读取失败",
+      "reload": "重新加载",
+      "notReady": "根 CA 尚未就绪",
+      "notReadyDesc": "启动应用后会自动加载或创建本机根证书。",
+      "recheck": "重新检查",
+      "subject": "主题 / SUBJECT",
+      "validUntil": "有效期至 / VALID UNTIL",
+      "certPath": "CA 文件 / CERTIFICATE PATH",
+      "sha256": "SHA-256 指纹",
+      "privateKey": "私钥仅保存在本机"
+    },
+    "certGuide": {
+      "title": "平台信任指南",
+      "tabsAria": "证书平台指南",
+      "copyCmd": "复制{title}命令",
+      "platforms": {
+        "linux": {
+          "summary": "Chrome / Chromium / Edge 使用 NSS 用户证书库；Firefox 需要单独导入。",
+          "step0Title": "下载根 CA",
+          "step0Desc": "启动代理并配置浏览器代理后，打开 http://dingdong/ 下载证书。",
+          "step1Title": "导入 NSS 用户库",
+          "step1Desc": "让当前用户的 Chrome、Chromium 和 Edge 信任根证书。",
+          "step2Title": "配置系统信任",
+          "step2Desc": "命令行工具与系统应用使用系统 CA 存储；一键安装会自动完成此步。",
+          "step3Title": "重启浏览器",
+          "step3Desc": "完全退出并重新打开浏览器；Firefox 请在隐私与安全设置中手动导入 CA。"
+        },
+        "macos": {
+          "summary": "将根 CA 加入系统钥匙串并设置为受信任，随后重启浏览器。",
+          "step0Title": "下载根 CA",
+          "step0Desc": "通过证书下载页取得 dingdong-ca.crt，或从本机证书目录复制。",
+          "step1Title": "加入系统钥匙串",
+          "step1Desc": "在终端执行命令，或将证书拖入“钥匙串访问 → 系统”。",
+          "step2Title": "校验证书",
+          "step2Desc": "确认系统可以验证证书，并在钥匙串访问中检查信任设置。",
+          "step3Title": "重启浏览器",
+          "step3Desc": "完全退出并重新打开浏览器，使新的信任配置生效。"
+        },
+        "windows": {
+          "summary": "导入“受信任的根证书颁发机构”，当前用户即可生效。",
+          "step0Title": "下载根 CA",
+          "step0Desc": "通过证书下载页取得 dingdong-ca.crt，或从本机证书目录复制。",
+          "step1Title": "导入当前用户根存储",
+          "step1Desc": "在证书所在目录打开终端并执行 certutil。",
+          "step2Title": "确认证书",
+          "step2Desc": "运行 certmgr.msc，在“受信任的根证书颁发机构 → 证书”中检查。",
+          "step3Title": "重启浏览器",
+          "step3Desc": "完全退出并重新打开浏览器，使新的信任配置生效。"
+        }
+      }
+    },
+    "certToast": {
+      "loadFailed": "加载证书信息失败: {msg}",
+      "openDownloadFailed": "打开证书下载页失败: {msg}",
+      "installFailed": "安装失败",
+      "installFailedMsg": "安装失败: {msg}",
+      "copied": "{label}已复制",
+      "copyFailed": "复制失败: {msg}"
+    },
+    "logErr": {
+      "loadFailed": "加载日志配置失败：{msg}",
+      "needDir": "启用文件日志时必须指定日志目录",
+      "absDir": "日志目录必须是绝对路径（如 /var/log/dingdong）",
+      "prefixInvalid": "日志文件名前缀不能为空且不能包含路径分隔符",
+      "dateFormatEmpty": "文件名日期格式不能为空",
+      "timeFormatEmpty": "日志时间格式不能为空",
+      "dbLimitRange": "数据库日志条数上限必须在 {min}-{max} 之间",
+      "saved": "日志配置已保存",
+      "saveFailed": "保存日志配置失败：{msg}"
+    }
+  }
+}

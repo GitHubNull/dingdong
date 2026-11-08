@@ -1,11 +1,12 @@
 import { ref } from 'vue'
+import { useI18n, type ComposerTranslation } from 'vue-i18n'
 import { toast } from '@/composables/useToast'
 import { ipcApiService } from '@/services/api/ipcApiService'
 import type { FileFilter } from '@/services/api/apiTypes'
 import { buildExportFileName } from '@/utils/tableExport'
 import { captureVisiblePng } from '@/utils/messageScreenshot'
 
-const PNG_FILTERS: FileFilter[] = [{ name: 'PNG 图片', extensions: ['png'] }]
+const pngFilters = (t: ComposerTranslation): FileFilter[] => [{ name: t('repeater.shot.pngFilter'), extensions: ['png'] }]
 
 type MessageType = 'request' | 'response'
 
@@ -15,12 +16,13 @@ export function useMessageScreenshot(
   getTarget: () => HTMLElement | null,
   type: MessageType
 ) {
+  const { t } = useI18n()
   const capturing = ref(false)
 
   const capture = async (): Promise<Uint8Array | null> => {
     const target = getTarget()
     if (!target) {
-      toast.error('未找到报文内容区域')
+      toast.error(t('repeater.shot.areaNotFound'))
       return null
     }
     return captureVisiblePng(target)
@@ -34,12 +36,12 @@ export function useMessageScreenshot(
       if (!png) return
       const path = await ipcApiService.saveBinaryFile(png, {
         defaultPath: buildExportFileName(`${type}-message`, 'png'),
-        filters: PNG_FILTERS
+        filters: pngFilters(t)
       })
       if (!path) return
-      toast.success(`截图已保存到 ${path}`)
+      toast.success(t('repeater.shot.saved', { path }))
     } catch (error) {
-      toast.error(`截图失败：${messageOf(error)}`)
+      toast.error(t('repeater.shot.failed', { msg: messageOf(error) }))
     } finally {
       capturing.value = false
     }
@@ -52,9 +54,9 @@ export function useMessageScreenshot(
       const png = await capture()
       if (!png) return
       await ipcApiService.copyImageToClipboard(png)
-      toast.success('截图已复制到剪贴板')
+      toast.success(t('repeater.shot.copied'))
     } catch (error) {
-      toast.error(`复制截图失败：${messageOf(error)}`)
+      toast.error(t('repeater.shot.copyFailed', { msg: messageOf(error) }))
     } finally {
       capturing.value = false
     }

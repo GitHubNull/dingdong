@@ -9,10 +9,10 @@
           :indeterminate="isIndeterminate"
           @update:model-value="toggleSelectAll"
         >
-          全选
+          {{ t('request.batch.selectAll') }}
         </GCheckbox>
         <span v-if="selectedCount > 0" class="selection-info">
-          已选择 {{ selectedCount }} 项
+          {{ t('request.batch.selectedCount', { count: selectedCount }) }}
         </span>
       </div>
       
@@ -24,7 +24,7 @@
           @click="handleBatchDelete"
         >
           <RiDeleteBinLine size="14" />
-          删除选中
+          {{ t('request.batch.deleteSelected') }}
         </GButton>
         <GButton
           v-if="selectedCount > 0 && showSendToRepeater"
@@ -33,7 +33,7 @@
           @click="handleSendToRepeater"
         >
           <RiSendPlaneLine size="14" />
-          发送到重放器
+          {{ t('request.batch.sendToRepeater') }}
         </GButton>
       </div>
     </div>
@@ -118,8 +118,8 @@
               size="sm"
               icon-only
               @click.stop="handleSendSingle(record)"
-              title="发送到重放器"
-              aria-label="发送到重放器"
+              :title="t('request.batch.sendToRepeater')"
+              :aria-label="t('request.batch.sendToRepeater')"
             >
               <RiSendPlaneLine size="14" />
             </GButton>
@@ -128,8 +128,8 @@
               size="sm"
               icon-only
               @click.stop="handleCopyUrl(record)"
-              title="复制URL"
-              aria-label="复制URL"
+              :title="t('request.batch.copyUrl')"
+              :aria-label="t('request.batch.copyUrl')"
             >
               <RiFileCopyLine size="14" />
             </GButton>
@@ -139,8 +139,8 @@
                   variant="icon"
                   size="sm"
                   icon-only
-                  title="更多操作"
-                  aria-label="更多操作"
+                  :title="t('request.batch.moreActions')"
+                  :aria-label="t('request.batch.moreActions')"
                 >
                   <RiMore2Line size="14" />
                 </GButton>
@@ -149,16 +149,16 @@
                 <div class="dropdown-menu">
                   <a @click="handleCopyCurl(record)" class="dropdown-item">
                     <RiFileCopyLine size="14" />
-                    复制为cURL
+                    {{ t('request.batch.copyAsCurl') }}
                   </a>
                   <a @click="handleExport(record)" class="dropdown-item">
                     <RiDownloadLine size="14" />
-                    导出请求
+                    {{ t('request.batch.exportRequest') }}
                   </a>
                   <div class="dropdown-divider"></div>
                   <a @click="handleDelete(record)" class="dropdown-item text-red-600">
                     <RiDeleteBinLine size="14" />
-                    删除
+                    {{ t('request.batch.deleteAction') }}
                   </a>
                 </div>
               </template>
@@ -186,6 +186,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { RiDeleteBinLine, RiSendPlaneLine, RiFileCopyLine, RiMore2Line, RiDownloadLine } from '@remixicon/vue'
 import GTable from '@/components/ui/display/GTable.vue'
 import GCheckbox from '@/components/ui/basic/GCheckbox.vue'
@@ -244,6 +245,8 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const emit = defineEmits<Emits>()
+
+const { t } = useI18n()
 
 const {
   selectedCount,

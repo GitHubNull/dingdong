@@ -1,4 +1,5 @@
 import { reactive } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { getFilterConfig } from '@/utils/filterConfigs'
 
 export interface OriginalRequestFilterPayload {
@@ -12,7 +13,8 @@ export interface OriginalRequestFilterPayload {
 export function useOriginalRequestFilters(
   onFilterChange: (filter: OriginalRequestFilterPayload) => void
 ) {
-  const filterConfig = getFilterConfig('repeaterOriginal')
+  const { t } = useI18n()
+  const filterConfig = getFilterConfig(t, 'repeaterOriginal')
 
   const filters = reactive({
     search: '',

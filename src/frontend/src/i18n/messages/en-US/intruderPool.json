@@ -1,0 +1,90 @@
+{
+  "intruder": {
+    "poolDetail": {
+      "name": "Name",
+      "concurrency": "Concurrency",
+      "delay": "Delay",
+      "ramp": "Ramp step",
+      "autoThrottle": "Auto-throttle",
+      "on": "On",
+      "off": "Off",
+      "statuses": "Status codes",
+      "notConfigured": "(not configured)",
+      "dblclickHint": "Double-click a row to edit; the enabled switch decides which pool the next attack uses.",
+      "empty": "Select a preset to view its configuration"
+    },
+    "poolDialog": {
+      "titleEdit": "Edit pool preset — {name}",
+      "titleNew": "New pool preset",
+      "name": "Name",
+      "namePlaceholder": "e.g. Slow pool",
+      "concurrency": "Concurrency",
+      "delay": "Delay (ms)",
+      "delayMode": "Delay mode",
+      "ramp": "Ramp per request (ms)",
+      "throttle": "Automatic throttling (double the delay when these status codes are hit)",
+      "throttleHint": "Affects subsequent requests only; never restores automatically.",
+      "statusEmpty": "No status codes configured",
+      "statusPlaceholder": "e.g. 429",
+      "add": "Add",
+      "cancel": "Cancel",
+      "save": "Save",
+      "defaultName": "Default pool",
+      "statusError": "Enter an integer status code between 100 and 599"
+    },
+    "poolTable": {
+      "enabled": "Enabled",
+      "name": "Name",
+      "concurrency": "Conc.",
+      "delay": "Delay",
+      "throttle": "Throttle",
+      "actions": "Actions",
+      "active": "Active",
+      "on": "On",
+      "edit": "Edit",
+      "del": "Delete",
+      "empty": "No pool presets",
+      "summary": "conc {c} · delay {d}ms ({mode})"
+    },
+    "poolPanel": {
+      "currentAttack": "Current attack",
+      "hint": "Enabled presets apply to the next attack",
+      "linked": "Preset: {name} (active)",
+      "unlinked": "No preset linked (current values used)",
+      "presets": "Pool presets",
+      "addNew": "New",
+      "delTitle": "Delete pool preset",
+      "confirm": "Delete",
+      "defaultName": "Pool {n}",
+      "delInUse": "This preset is in use; deleting unlinks it and the current attack keeps current parameters.",
+      "delSuffix": "Deletion cannot be undone.",
+      "delConfirm": "Delete pool preset \"{name}\"? {suffix}"
+    },
+    "poolFallback": "Pool {seq}",
+    "poolStorage": {
+      "defaultName": "Default pool",
+      "fallbackName": "Pool"
+    },
+    "poolFormat": {
+      "delayFixed": "Fixed delay",
+      "delayRandom": "Random delay (random between 0 and the delay value)",
+      "delayIncrement": "Increment delay (increases per request)",
+      "fixedShort": "Fixed",
+      "randomShort": "Random",
+      "incrementShort": "Increment",
+      "delayModeFallback": "Fixed delay",
+      "defaultName": "Default pool",
+      "errNameRequired": "Name is required",
+      "errNameTooLong": "Name must not exceed {max} characters",
+      "errConcurrency": "Concurrent threads must be an integer between 1 and {max}",
+      "errDelayMs": "Delay must be an integer between 0 and {max} (ms)",
+      "errIncrementStep": "Increment step must be an integer between 1 and {max} (ms)",
+      "errThrottleRequired": "Auto-throttle requires at least one status code",
+      "errThrottleStatus": "Status codes must be integers between 100 and 599",
+      "summaryConcurrency": "Concurrency {threads}",
+      "summaryDelay": "Delay {ms}ms ({mode})",
+      "summaryStep": "Step {ms}ms",
+      "autoThrottle": "Auto-throttle"
+    }
+  }
+}

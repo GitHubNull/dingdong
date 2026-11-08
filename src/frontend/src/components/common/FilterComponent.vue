@@ -7,7 +7,7 @@
     <div class="flex items-center gap-3 mb-4">
       <GInput
         v-model="localFilters.search"
-        :placeholder="config.searchPlaceholder || '搜索...'"
+        :placeholder="config.searchPlaceholder || t('common.filter.searchPlaceholder')"
         prefix-icon="search"
         @input="emitChange"
         class="flex-1 min-w-[200px]"
@@ -29,7 +29,7 @@
       <GInput 
         v-if="config.showHostFilter"
         v-model="localFilters.host"
-        :placeholder="config.hostPlaceholder || '主机名...'"
+        :placeholder="config.hostPlaceholder || t('common.filter.hostPlaceholder')"
         @input="emitChange"
         class="flex-1"
       />
@@ -38,7 +38,7 @@
       <GInput 
         v-if="config.showStatusCodeFilter"
         v-model="localFilters.statusCode"
-        :placeholder="config.statusCodePlaceholder || '状态码...'"
+        :placeholder="config.statusCodePlaceholder || t('common.filter.statusPlaceholder')"
         @input="emitChange"
         class="flex-1"
       />
@@ -74,7 +74,7 @@
       <div v-if="config.showSizeFilter" class="flex items-center gap-2 col-span-full">
         <GNumberInput
           :model-value="localFilters.minSize ?? undefined"
-          placeholder="最小"
+          :placeholder="t('common.filter.min')"
           @update:model-value="localFilters.minSize = $event ?? null"
           @input="emitChange"
           class="flex-1"
@@ -82,7 +82,7 @@
         <span class="text-gray-500">-</span>
         <GNumberInput
           :model-value="localFilters.maxSize ?? undefined"
-          placeholder="最大"
+          :placeholder="t('common.filter.max')"
           @update:model-value="localFilters.maxSize = $event ?? null"
           @input="emitChange"
           class="flex-1"
@@ -109,13 +109,14 @@
     <div v-if="hasActiveFilters" class="flex justify-end">
       <GButton variant="secondary" size="sm" @click="clearFilters">
         <RiFormatClear size="14" class="mr-1" />
-        清空过滤器
+        {{ t('common.filter.clear') }}
       </GButton>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { ref, reactive, computed, watch } from 'vue'
 import type { Component } from 'vue'
 import { RiSearchLine, RiFilterLine, RiImageLine, RiCodeLine, RiErrorWarningLine, RiFormatClear } from '@remixicon/vue'
@@ -149,6 +150,8 @@ interface QuickFilter {
 }
 
 // Props
+const { t } = useI18n()
+
 const props = withDefaults(defineProps<{
   config: FilterConfig
   modelValue?: Record<string, any>
@@ -196,8 +199,8 @@ const resolveFilterIcon = (name: string): Component => {
 }
 
 // 选项数组
-const methodOptions = [
-  { label: '所有方法', value: '' },
+const methodOptions = computed(() => [
+  { label: t('common.filter.allMethods'), value: '' },
   { label: 'GET', value: 'GET' },
   { label: 'POST', value: 'POST' },
   { label: 'PUT', value: 'PUT' },
@@ -205,29 +208,29 @@ const methodOptions = [
   { label: 'PATCH', value: 'PATCH' },
   { label: 'HEAD', value: 'HEAD' },
   { label: 'OPTIONS', value: 'OPTIONS' }
-]
+])
 
-const successOptions = [
-  { label: '成功/失败', value: '' },
-  { label: '成功', value: 'success' },
-  { label: '失败', value: 'failed' }
-]
+const successOptions = computed(() => [
+  { label: t('common.filter.allStatus'), value: '' },
+  { label: t('common.filter.success'), value: 'success' },
+  { label: t('common.filter.failed'), value: 'failed' }
+])
 
-const timeRangeOptions = [
-  { label: '所有时间', value: '' },
-  { label: '1小时内', value: '1h' },
-  { label: '24小时内', value: '24h' },
-  { label: '7天内', value: '7d' }
-]
+const timeRangeOptions = computed(() => [
+  { label: t('common.filter.allTime'), value: '' },
+  { label: t('common.filter.time1h'), value: '1h' },
+  { label: t('common.filter.time24h'), value: '24h' },
+  { label: t('common.filter.time7d'), value: '7d' }
+])
 
-const contentTypeOptions = [
-  { label: '所有类型', value: '' },
+const contentTypeOptions = computed(() => [
+  { label: t('common.filter.allTypes'), value: '' },
   { label: 'JSON', value: 'json' },
   { label: 'HTML', value: 'html' },
   { label: 'XML', value: 'xml' },
-  { label: '图片', value: 'image' },
-  { label: '文本', value: 'text' }
-]
+  { label: t('common.filter.typeImage'), value: 'image' },
+  { label: t('common.filter.typeText'), value: 'text' }
+])
 
 // 计算属性
 const hasActiveFilters = computed(() => {
