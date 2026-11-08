@@ -17,6 +17,7 @@ import { trafficTauriApi } from './trafficTauriApi'
 import { mobileTauriApi } from './mobileTauriApi'
 import { wsTauriApi } from './wsTauriApi'
 import { networkTauriApi } from './networkTauriApi'
+import { replayStreamTauriApi } from './replayStreamTauriApi'
 import { bindTauriEvent } from './tauriEventBindings'
 import { dispatchAdapterCall } from './adapterDispatch'
 import { logger } from '../../utils/logger'
@@ -34,6 +35,7 @@ export class TauriAdapter extends IntruderAdapterBase implements CommunicationAd
     await intruderTauriApi.initialize()
     await wsTauriApi.initialize()
     await networkTauriApi.initialize()
+    await replayStreamTauriApi.initialize()
     logger.info('Tauri adapter connected')
   }
 

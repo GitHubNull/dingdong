@@ -237,7 +237,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 - 测试靶标：`tools/perf-shop` 0.3.0 提供 `/api/ws/{echo,live,support,large,close,stats}`
   与「实时中心」「WS 实验室」页面；`ws-probe` 支持代理 CONNECT/ws/wss/自定义 CA。
   `make ws-e2e` 用真实靶站 + debug 叮咚 + 调试桥跑 42 项断言（不在 `make verify`）。
-- 当前 IPC 契约共 **95 个命令、17 个事件**；浏览器调试桥白名单 **76 个命令**（排除
+- 当前 IPC 契约共 **95 个命令、19 个事件**；浏览器调试桥白名单 **76 个命令**（排除
   `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
   `get_request_count`、`set_intercept_rules`、日志写类命令 `save_log_settings`、
   `set_log_recording`、`clear_logs`，以及流量日志写类命令 `save_traffic_config`、
@@ -507,7 +507,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 | `doc/ai/架构与数据流.md` | 运行时架构、抓包/拦截/重放/插件/日志数据流 |
 | `doc/ai/后端模块.md` | 后端逐模块职责、关键文件、不变量 |
 | `doc/ai/前端模块.md` | 七模块、stores、composables、adapter 链、占位组件 |
-| `doc/ai/IPC契约.md` | 95 命令、17 事件、调试桥 76 白名单与 11 转发事件 |
+| `doc/ai/IPC契约.md` | 95 命令、19 事件、调试桥 76 白名单与 11 转发事件 |
 | `doc/ai/数据与配置.md` | 9 表/索引、启动维护、数据路径、config 文件、环境变量 |
 | `doc/ai/过滤与目标域.md` | 高级过滤、Scope/DNS、Go 脚本契约与限额 |
 | `doc/ai/插件系统.md` | 插件 manifest、7 钩子、优先级链、协议、限额 |

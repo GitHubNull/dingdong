@@ -94,7 +94,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 - 查询上限：`get_replay_history` 默认 100、最大 1000；`list_site_map_requests` 默认 100、
   最大 5000；`get_logs` 默认 500、最大 10,000。前端历史列表初始加载 1000、内存上限 2000。
 
-## 2. 事件（17 个）
+## 2. 事件（19 个）
 
 常量在 `src/backend/src/events.rs`。payload 为平铺 DTO，前端 adapter 解包
 `event.payload`；必要时兼容 `payload.request`。
@@ -118,6 +118,8 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | `intruder:finished` | `{attackId, reason, total, errorCount}` | 攻击结束；`reason`：`completed` / `stopped` |
 | `network:credentialsRequired` | `{challengeId, host, authType, realm, scheme, authScope, timeoutMs}` | 平台认证失败且开启「提示凭据」；前端弹窗经 `respond_network_credentials` 应答（120s 超时） |
 | `network:configChanged` | `{section, restarted}` | 网络设置保存成功；`section`：`connections`/`http`/`tls`/`dns` |
+| `replay:streamChunk` | `{streamId, data}` | 流式重放正文分块（`data` 为 Base64）；命令返回 `{streaming:true, streamId, statusCode, status, headers}` 后逐块推送 |
+| `replay:streamEnd` | `{streamId, durationMs, truncated}` | 流式重放结束（先落库再发；`truncated` 表示超过 32 MiB 存储上限） |
 
 前端行为：
 

@@ -74,6 +74,7 @@ impl AppState {
             Arc::clone(&plugins),
             Arc::clone(&traffic),
             Arc::clone(&network),
+            Arc::clone(&scope),
             events::app_event_sink(app.clone()),
         ));
         let intruder = Arc::new(IntruderRunner::new(

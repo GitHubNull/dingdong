@@ -3,6 +3,7 @@ import { wsTauriApi } from './wsTauriApi'
 import { trafficTauriApi } from './trafficTauriApi'
 import { intruderTauriApi } from './intruderTauriApi'
 import { networkTauriApi } from './networkTauriApi'
+import { replayStreamTauriApi } from './replayStreamTauriApi'
 
 type EventCallback = (data: any) => void
 
@@ -23,7 +24,9 @@ const EVENT_BINDERS: Record<string, (_callback: EventCallback) => void> = {
   intruderProgress: (callback) => intruderTauriApi.onProgress(callback),
   intruderFinished: (callback) => intruderTauriApi.onFinished(callback),
   networkCredentialsRequired: (callback) => networkTauriApi.onCredentialsRequired(callback),
-  networkConfigChanged: (callback) => networkTauriApi.onConfigChanged(callback)
+  networkConfigChanged: (callback) => networkTauriApi.onConfigChanged(callback),
+  replayStreamChunk: (callback) => replayStreamTauriApi.onChunk(callback),
+  replayStreamEnd: (callback) => replayStreamTauriApi.onEnd(callback)
 }
 
 export function bindTauriEvent(event: string, callback: EventCallback): void {

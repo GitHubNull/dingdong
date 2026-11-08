@@ -318,6 +318,9 @@ pub(crate) mod tests {
                 temp.path().join("traffic.json"),
             )),
             network,
+            Arc::new(crate::scope::ScopeStore::load(
+                temp.path().join("config").join("scope.json"),
+            )),
             Arc::new(|_: &'static str, _: Value| {}),
         ))
     }

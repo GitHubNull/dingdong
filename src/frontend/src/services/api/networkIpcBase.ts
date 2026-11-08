@@ -54,6 +54,18 @@ export abstract class NetworkIpcApiBase extends TrafficIpcApiBase {
     this.adapterOf().on('networkCredentialsRequired', callback)
   }
 
+  onReplayStreamChunk(
+    callback: (data: import('./replayStreamTauriApi').ReplayStreamChunkPayload) => void
+  ): void {
+    this.adapterOf().on('replayStreamChunk', callback)
+  }
+
+  onReplayStreamEnd(
+    callback: (data: import('./replayStreamTauriApi').ReplayStreamEndPayload) => void
+  ): void {
+    this.adapterOf().on('replayStreamEnd', callback)
+  }
+
   onNetworkConfigChanged(callback: (data: any) => void): void {
     this.adapterOf().on('networkConfigChanged', callback)
   }

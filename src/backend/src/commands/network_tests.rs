@@ -61,6 +61,9 @@ fn harness() -> Harness {
         plugins,
         traffic,
         Arc::clone(&network),
+        Arc::new(crate::scope::ScopeStore::load(
+            temp.path().join("config").join("scope.json"),
+        )),
         noop_sink(),
     ));
     Harness {

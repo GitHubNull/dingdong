@@ -11,6 +11,7 @@ use crate::dto::ReplayRecordDto;
 use crate::events::EventSink;
 use crate::network::NetworkState;
 use crate::plugin::PluginRuntime;
+use crate::scope::ScopeStore;
 use crate::traffic::TrafficService;
 
 pub(crate) mod auth_bridge;
@@ -19,6 +20,7 @@ pub(crate) mod execute;
 mod logger;
 pub(crate) mod parse;
 pub(crate) mod redirect_gate;
+mod streaming;
 
 use parse::now;
 
@@ -55,6 +57,7 @@ pub struct ReplayService {
     plugins: Arc<PluginRuntime>,
     traffic: Arc<TrafficService>,
     network: Arc<NetworkState>,
+    scope: Arc<ScopeStore>,
     emit: EventSink,
 }
 
@@ -64,6 +67,7 @@ impl ReplayService {
         plugins: Arc<PluginRuntime>,
         traffic: Arc<TrafficService>,
         network: Arc<NetworkState>,
+        scope: Arc<ScopeStore>,
         emit: EventSink,
     ) -> Self {
         let client = client::build_replay_client(network.snapshot())
@@ -74,6 +78,7 @@ impl ReplayService {
             plugins,
             traffic,
             network,
+            scope,
             emit,
         }
     }
@@ -98,6 +103,18 @@ impl ReplayService {
     }
 
     pub async fn replay(&self, request_data: Value) -> Result<Value, String> {
+        let streaming_url = request_data
+            .get("url")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        if !streaming_url.is_empty() {
+            let runtime = self.network.snapshot();
+            let scope = self.scope.snapshot();
+            if crate::network::http_behavior::is_streaming(&runtime.settings, &scope, streaming_url)
+            {
+                return self.replay_streaming(request_data).await;
+            }
+        }
         let original_request_id = request_data
             .get("original_request_id")
             .or_else(|| request_data.get("originalRequestId"))
