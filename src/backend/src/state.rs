@@ -11,7 +11,7 @@ use crate::intercept::InterceptState;
 use crate::intruder::IntruderRunner;
 use crate::logging::{LogConfigStore, LogService};
 use crate::mobile::MobileService;
-use crate::network::NetworkConfigStore;
+use crate::network::{NetworkConfigStore, NetworkState};
 use crate::plugin::PluginRuntime;
 use crate::proxy::{ProxyConfigStore, ProxyManager};
 use crate::replay::ReplayService;
@@ -32,7 +32,7 @@ pub struct AppState {
     pub scope_evaluator: Arc<ScopeEvaluator>,
     pub logging: Arc<LogService>,
     pub traffic: Arc<TrafficService>,
-    pub network: Arc<NetworkConfigStore>,
+    pub network: Arc<NetworkState>,
     pub mobile: MobileService,
 }
 
@@ -53,25 +53,27 @@ impl AppState {
             events::app_event_sink(app.clone()),
         )?);
         let traffic = Arc::new(TrafficService::load(layout.config_dir.join("traffic.json")));
-        let proxy = ProxyManager::new(
-            db.clone(),
-            Arc::clone(&cert),
-            events::app_event_sink(app.clone()),
-            Arc::clone(&intercept),
-            Arc::clone(&plugins),
-            Arc::clone(&traffic),
-            Arc::new(ProxyConfigStore::load(layout.config_dir.join("proxy.json"))),
-        );
+        let network = Arc::new(NetworkState::new(NetworkConfigStore::load(
+            layout.config_dir.join("network.json"),
+        ))?);
+        let proxy = ProxyManager::new(crate::proxy::ProxyManagerDeps {
+            db: db.clone(),
+            cert: Arc::clone(&cert),
+            emit: events::app_event_sink(app.clone()),
+            intercept: Arc::clone(&intercept),
+            plugins: Arc::clone(&plugins),
+            traffic: Arc::clone(&traffic),
+            network: Arc::clone(&network),
+            config: Arc::new(ProxyConfigStore::load(layout.config_dir.join("proxy.json"))),
+        });
         let replay = Arc::new(ReplayService::new(
             db.clone(),
             Arc::clone(&plugins),
             Arc::clone(&traffic),
+            Arc::clone(&network),
             events::app_event_sink(app.clone()),
         ));
         let scope = Arc::new(ScopeStore::load(layout.config_dir.join("scope.json")));
-        let network = Arc::new(NetworkConfigStore::load(
-            layout.config_dir.join("network.json"),
-        ));
         let intruder = Arc::new(IntruderRunner::new(
             Arc::clone(&replay),
             Arc::clone(&scope),

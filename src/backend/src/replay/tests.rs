@@ -12,6 +12,15 @@ fn test_plugins(root: &std::path::Path) -> Arc<crate::plugin::PluginRuntime> {
     Arc::new(crate::plugin::PluginRuntime::new(&root.join("config"), sink).unwrap())
 }
 
+fn test_network(root: &std::path::Path) -> Arc<crate::network::NetworkState> {
+    Arc::new(
+        crate::network::NetworkState::new(crate::network::NetworkConfigStore::load(
+            root.join("config").join("network.json"),
+        ))
+        .unwrap(),
+    )
+}
+
 fn test_service(root: &std::path::Path, db: Db) -> ReplayService {
     ReplayService::new(
         db,
@@ -19,6 +28,7 @@ fn test_service(root: &std::path::Path, db: Db) -> ReplayService {
         Arc::new(crate::traffic::TrafficService::load(
             root.join("traffic.json"),
         )),
+        test_network(root),
         Arc::new(|_: &'static str, _: serde_json::Value| {}),
     )
 }

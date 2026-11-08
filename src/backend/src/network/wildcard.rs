@@ -54,8 +54,8 @@ impl HostPattern {
         self.port.is_none() && Self::match_host(&self.pattern, host)
     }
 
-    /// 主机（小写）与可选端口是否命中该模式。（连接器接入后启用）
-    #[cfg(test)]
+    /// 主机（小写）与可选端口是否命中该模式（M3 拨号路径接入后由 tunnel/socks 消费）。
+    #[allow(dead_code)]
     pub fn matches(&self, host: &str, port: u16) -> bool {
         if let Some(pattern_port) = self.port {
             if pattern_port != port {

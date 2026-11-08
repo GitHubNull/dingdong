@@ -5,30 +5,39 @@ use std::sync::Arc;
 
 use hudsucker::tokio_tungstenite::Connector;
 use hyper_rustls::HttpsConnector;
-use hyper_util::client::legacy::connect::HttpConnector;
 use rustls::crypto::CryptoProvider;
 use rustls::{ClientConfig, RootCertStore};
 use tracing::info;
 
-pub type UpstreamConnector = HttpsConnector<HttpConnector>;
+use crate::network::connector::NetworkConnector;
+use crate::network::runtime::NetworkRuntime;
+
+pub type UpstreamConnector = HttpsConnector<NetworkConnector>;
 
 pub struct UpstreamConnectors {
     pub http: UpstreamConnector,
     pub websocket: Connector,
 }
 
-pub fn connectors(provider: CryptoProvider) -> Result<UpstreamConnectors, String> {
+pub fn connectors(
+    provider: CryptoProvider,
+    runtime: Arc<NetworkRuntime>,
+) -> Result<UpstreamConnectors, String> {
     let paths = custom_ca_paths();
     for path in &paths {
         info!(path = %path.display(), "trusting custom upstream CA bundle");
     }
     let config = client_config(provider, &paths)?;
-    let http = hyper_rustls::HttpsConnectorBuilder::new()
+    let tcp = NetworkConnector::new(Arc::clone(&runtime));
+    let builder = hyper_rustls::HttpsConnectorBuilder::new()
         .with_tls_config(config.clone())
         .https_or_http()
-        .enable_http1()
-        .enable_http2()
-        .build();
+        .enable_http1();
+    let http = if runtime.http2_prefer {
+        builder.enable_http2().wrap_connector(tcp)
+    } else {
+        builder.wrap_connector(tcp)
+    };
     let websocket = websocket_connector(&config);
     Ok(UpstreamConnectors { http, websocket })
 }

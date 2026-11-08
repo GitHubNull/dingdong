@@ -31,17 +31,8 @@ fn failure(
 }
 
 impl ReplayService {
-    /// 纯执行内核：构造请求 → 插件链 → 发送 → 解码，不写库、不记流量日志。
-    /// 入侵器（Intruder）批量攻击逐变体复用本内核。
-    pub(crate) async fn execute(
-        &self,
-        request_data: &Value,
-    ) -> Result<ExecutedExchange, ExecuteFailure> {
-        self.execute_with(&self.client, request_data).await
-    }
-
-    /// execute 的可注入 Client 变体：入侵器按攻击自建 Client（连接池/重定向策略），
-    /// replay 路径恒走 `execute`，行为与旧实现一致。
+    /// execute_with 的可注入 Client 变体：入侵器按攻击自建 Client（连接池/重定向策略），
+    /// replay 路径使用服务内客户端（网络设置保存后重建）。
     pub(crate) async fn execute_with(
         &self,
         client: &Client,

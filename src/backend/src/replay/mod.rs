@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use std::time::Duration;
+use std::sync::{Arc, RwLock};
 
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
@@ -9,10 +9,11 @@ use serde_json::{json, Value};
 use crate::db::{Db, ReplayRecordInsert};
 use crate::dto::ReplayRecordDto;
 use crate::events::EventSink;
+use crate::network::NetworkState;
 use crate::plugin::PluginRuntime;
 use crate::traffic::TrafficService;
-use std::sync::Arc;
 
+pub(crate) mod client;
 pub(crate) mod execute;
 mod logger;
 pub(crate) mod parse;
@@ -48,9 +49,10 @@ pub struct ExecuteFailure {
 
 pub struct ReplayService {
     db: Db,
-    client: Client,
+    client: RwLock<Arc<Client>>,
     plugins: Arc<PluginRuntime>,
     traffic: Arc<TrafficService>,
+    network: Arc<NetworkState>,
     emit: EventSink,
 }
 
@@ -59,19 +61,38 @@ impl ReplayService {
         db: Db,
         plugins: Arc<PluginRuntime>,
         traffic: Arc<TrafficService>,
+        network: Arc<NetworkState>,
         emit: EventSink,
     ) -> Self {
-        let client = Client::builder()
-            .timeout(Duration::from_secs(30))
-            .build()
+        let client = client::build_replay_client(network.snapshot())
             .expect("failed to build replay HTTP client");
         Self {
             db,
-            client,
+            client: RwLock::new(Arc::new(client)),
             plugins,
             traffic,
+            network,
             emit,
         }
+    }
+
+    /// 网络设置保存后重建 reqwest 客户端（下次请求生效）。
+    pub fn rebuild_client(&self) -> Result<(), String> {
+        let client = client::build_replay_client(self.network.snapshot())?;
+        *self
+            .client
+            .write()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Arc::new(client);
+        Ok(())
+    }
+
+    fn client(&self) -> Arc<Client> {
+        Arc::clone(
+            &self
+                .client
+                .read()
+                .unwrap_or_else(|poisoned| poisoned.into_inner()),
+        )
     }
 
     pub async fn replay(&self, request_data: Value) -> Result<Value, String> {
@@ -83,7 +104,8 @@ impl ReplayService {
             .unwrap_or(1);
         let executed_at = now();
 
-        let exchange = match self.execute(&request_data).await {
+        let client = self.client();
+        let exchange = match self.execute_with(&client, &request_data).await {
             Ok(exchange) => exchange,
             Err(failure) => {
                 let url = Url::parse(&failure.url).unwrap_or_else(|_| {

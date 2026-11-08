@@ -1151,6 +1151,7 @@ dependencies = [
  "tempfile",
  "time",
  "tokio",
+ "tower-service",
  "tracing",
  "tracing-subscriber",
  "url",

@@ -41,15 +41,22 @@ fn test_manager(temp: &TempDir) -> ProxyManager {
     let traffic = Arc::new(TrafficService::load(
         temp.path().join("config").join("traffic.json"),
     ));
-    ProxyManager::new(
+    let network = Arc::new(
+        crate::network::NetworkState::new(crate::network::NetworkConfigStore::load(
+            temp.path().join("config").join("network.json"),
+        ))
+        .unwrap(),
+    );
+    ProxyManager::new(crate::proxy::ProxyManagerDeps {
         db,
         cert,
         emit,
         intercept,
-        test_plugins(temp),
+        plugins: test_plugins(temp),
         traffic,
+        network,
         config,
-    )
+    })
 }
 
 fn test_traffic(temp: &TempDir) -> Arc<TrafficService> {
