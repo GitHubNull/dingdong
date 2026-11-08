@@ -11,6 +11,7 @@ use crate::intercept::InterceptState;
 use crate::intruder::IntruderRunner;
 use crate::logging::{LogConfigStore, LogService};
 use crate::mobile::MobileService;
+use crate::network::NetworkConfigStore;
 use crate::plugin::PluginRuntime;
 use crate::proxy::{ProxyConfigStore, ProxyManager};
 use crate::replay::ReplayService;
@@ -31,6 +32,7 @@ pub struct AppState {
     pub scope_evaluator: Arc<ScopeEvaluator>,
     pub logging: Arc<LogService>,
     pub traffic: Arc<TrafficService>,
+    pub network: Arc<NetworkConfigStore>,
     pub mobile: MobileService,
 }
 
@@ -67,6 +69,9 @@ impl AppState {
             events::app_event_sink(app.clone()),
         ));
         let scope = Arc::new(ScopeStore::load(layout.config_dir.join("scope.json")));
+        let network = Arc::new(NetworkConfigStore::load(
+            layout.config_dir.join("network.json"),
+        ));
         let intruder = Arc::new(IntruderRunner::new(
             Arc::clone(&replay),
             Arc::clone(&scope),
@@ -109,6 +114,7 @@ impl AppState {
             scope_evaluator,
             logging,
             traffic,
+            network,
             mobile,
         })
     }

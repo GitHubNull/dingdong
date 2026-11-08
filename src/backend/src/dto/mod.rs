@@ -3,6 +3,7 @@ pub mod intruder;
 pub mod intruder_settings;
 mod log;
 mod mobile;
+mod network;
 mod replay;
 mod request;
 mod sitemap;
@@ -24,6 +25,7 @@ pub use log::{
     LogEntryDto, LogPageDto, LogQueryInput, LogRecordingStatusDto, LogSettingsDto, LogSettingsInput,
 };
 pub use mobile::ProxyQrPayload;
+pub use network::{NetworkConfigDto, NetworkSaveResultDto};
 pub use replay::ReplayRecordDto;
 pub use request::{RequestDto, RequestWithResponse, ResponseDto};
 pub use sitemap::{SiteMapHostDto, SiteMapPathDto, SiteMapRequestDto};

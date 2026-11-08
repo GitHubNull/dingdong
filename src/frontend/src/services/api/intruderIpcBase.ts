@@ -3,9 +3,9 @@ import type {
   IntruderProgressPayload,
   IntruderRunConfig
 } from './intruderTypes'
-import { TrafficIpcApiBase } from './trafficIpcBase'
+import { NetworkIpcApiBase } from './networkIpcBase'
 
-export abstract class IntruderIpcApiBase extends TrafficIpcApiBase {
+export abstract class IntruderIpcApiBase extends NetworkIpcApiBase {
   intruderRun(config: IntruderRunConfig): Promise<void> {
     return this.ipcCall('intruder.run', () => this.intruderCall<void>('intruderRun', config))
   }

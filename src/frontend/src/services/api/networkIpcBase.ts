@@ -1,0 +1,48 @@
+import type {
+  ConnectionsSection,
+  DnsSection,
+  HttpSection,
+  NetworkConfigDto,
+  NetworkSaveResult,
+  TlsSection
+} from './networkTypes'
+import { TrafficIpcApiBase } from './trafficIpcBase'
+
+export abstract class NetworkIpcApiBase extends TrafficIpcApiBase {
+  getNetworkConfig(): Promise<NetworkConfigDto> {
+    return this.ipcCall('network.getConfig', () => this.networkCall('getNetworkConfig'))
+  }
+
+  saveNetworkConnections(connections: ConnectionsSection): Promise<NetworkSaveResult> {
+    return this.ipcCall('network.saveConnections', () =>
+      this.networkCall('saveNetworkConnections', connections)
+    )
+  }
+
+  saveNetworkHttp(http: HttpSection): Promise<NetworkSaveResult> {
+    return this.ipcCall('network.saveHttp', () => this.networkCall('saveNetworkHttp', http))
+  }
+
+  saveNetworkTls(tls: TlsSection): Promise<NetworkSaveResult> {
+    return this.ipcCall('network.saveTls', () => this.networkCall('saveNetworkTls', tls))
+  }
+
+  saveNetworkDns(dns: DnsSection): Promise<NetworkSaveResult> {
+    return this.ipcCall('network.saveDns', () => this.networkCall('saveNetworkDns', dns))
+  }
+
+  onNetworkCredentialsRequired(callback: (data: any) => void): void {
+    this.adapterOf().on('networkCredentialsRequired', callback)
+  }
+
+  onNetworkConfigChanged(callback: (data: any) => void): void {
+    this.adapterOf().on('networkConfigChanged', callback)
+  }
+
+  private networkCall<T>(method: string, ...args: unknown[]): Promise<T> {
+    const adapter = this.adapterOf() as any
+    const fn = adapter[method]
+    if (typeof fn !== 'function') throw new Error(`适配器不支持网络设置操作 ${method}`)
+    return fn.apply(adapter, args) as Promise<T>
+  }
+}

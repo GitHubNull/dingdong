@@ -88,6 +88,11 @@ export interface SettingsState {
   security: SecuritySettingsData
   advanced: AdvancedSettingsData
   logging: LoggingSettingsData
+  /** 网络设置四页经真实 IPC 自管状态，这里仅占位以满足设置模块的动态 v-model 绑定。 */
+  networkConnections: Record<string, never>
+  networkHttp: Record<string, never>
+  networkTls: Record<string, never>
+  networkDns: Record<string, never>
 }
 
 export type SettingKey = keyof SettingsState
@@ -100,6 +105,16 @@ export const SETTING_GROUPS: SettingGroup[] = [
       { name: 'proxy', title: '代理设置', icon: 'fas fa-exchange-alt', component: 'ProxySettings' },
       { name: 'certificate', title: '证书管理', icon: 'fas fa-certificate', component: 'CertificateSettings' },
       { name: 'ui', title: '界面设置', icon: 'fas fa-palette', component: 'UISettings' }
+    ]
+  },
+  {
+    name: 'network',
+    title: '网络',
+    items: [
+      { name: 'networkConnections', title: '连接', icon: 'fas fa-network-wired', component: 'NetworkConnectionsSettings' },
+      { name: 'networkHttp', title: 'HTTP', icon: 'fas fa-globe', component: 'NetworkHttpSettings' },
+      { name: 'networkTls', title: 'TLS', icon: 'fas fa-lock', component: 'NetworkTlsSettings' },
+      { name: 'networkDns', title: 'DNS', icon: 'fas fa-server', component: 'NetworkDnsSettings' }
     ]
   },
   {
@@ -172,5 +187,9 @@ export const createDefaultSettings = (): SettingsState => ({
     fileRotation: 'daily',
     timeFormat: '%Y-%m-%d %H:%M:%S.%.5f',
     dbLimit: 640_000
-  }
+  },
+  networkConnections: {},
+  networkHttp: {},
+  networkTls: {},
+  networkDns: {}
 })

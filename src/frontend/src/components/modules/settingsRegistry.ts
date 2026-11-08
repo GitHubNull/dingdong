@@ -5,6 +5,10 @@ import PerformanceSettings from '@/components/settings/PerformanceSettings.vue'
 import SecuritySettings from '@/components/settings/SecuritySettings.vue'
 import AdvancedSettings from '@/components/settings/AdvancedSettings.vue'
 import LoggingSettings from '@/components/settings/LoggingSettings.vue'
+import NetworkConnectionsSettings from '@/components/settings/NetworkConnectionsSettings.vue'
+import NetworkHttpSettings from '@/components/settings/NetworkHttpSettings.vue'
+import NetworkTlsSettings from '@/components/settings/NetworkTlsSettings.vue'
+import NetworkDnsSettings from '@/components/settings/NetworkDnsSettings.vue'
 import {
   RiSettings3Line,
   RiArrowLeftRightLine,
@@ -12,7 +16,11 @@ import {
   RiShieldCheckLine,
   RiPaletteLine,
   RiSpeedLine,
-  RiToolsLine
+  RiToolsLine,
+  RiLinksLine,
+  RiGlobalLine,
+  RiLockLine,
+  RiServerLine
 } from '@remixicon/vue'
 import type { Component } from 'vue'
 
@@ -25,7 +33,11 @@ const iconComponents: Record<string, Component> = {
   'fas fa-shield-alt': RiShieldCheckLine,
   'fas fa-cogs': RiToolsLine,
   'fas fa-cog': RiSettings3Line,
-  'fas fa-file-alt': RiFileTextLine
+  'fas fa-file-alt': RiFileTextLine,
+  'fas fa-network-wired': RiLinksLine,
+  'fas fa-globe': RiGlobalLine,
+  'fas fa-lock': RiLockLine,
+  'fas fa-server': RiServerLine
 }
 
 export const getIconComponent = (iconName: string): Component => {
@@ -40,7 +52,11 @@ const settingsComponents: Record<string, Component> = {
   PerformanceSettings,
   SecuritySettings,
   AdvancedSettings,
-  LoggingSettings
+  LoggingSettings,
+  NetworkConnectionsSettings,
+  NetworkHttpSettings,
+  NetworkTlsSettings,
+  NetworkDnsSettings
 }
 
 export const getSettingsComponent = (componentName: string): Component => {

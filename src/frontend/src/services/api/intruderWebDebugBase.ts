@@ -1,11 +1,11 @@
 import type { IntruderRunConfig } from './intruderTypes'
-import { TrafficWebDebugBase } from './trafficWebDebugBase'
+import { NetworkWebDebugBase } from './networkWebDebugBase'
 
 /**
  * 调试桥支持入侵器命令；intruder:progress / intruder:finished 经服务端转发，
  * 由 WebDebugAdapter 的 EVENT_MAP 映射到 intruderProgress/intruderFinished。
  */
-export abstract class IntruderWebDebugBase extends TrafficWebDebugBase {
+export abstract class IntruderWebDebugBase extends NetworkWebDebugBase {
   intruderRun(config: IntruderRunConfig): Promise<void> {
     return this.wsTransport().invoke('intruder_run', { config })
   }

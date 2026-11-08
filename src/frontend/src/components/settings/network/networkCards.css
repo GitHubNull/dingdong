@@ -1,0 +1,73 @@
+/* 网络设置四页共享卡片样式（各组件 <style scoped src> 引入）。 */
+.network-settings {
+  @apply max-w-[980px] mx-auto space-y-4 p-2;
+}
+.card {
+  @apply bg-white border border-gray-200 rounded-lg p-3;
+}
+.card-title {
+  @apply text-sm font-semibold text-gray-800 mb-2;
+}
+.card-hint {
+  @apply text-xs text-gray-400 mb-2;
+}
+.row {
+  @apply flex items-center gap-3 py-1.5;
+}
+.row-label {
+  @apply w-40 shrink-0 text-xs font-medium text-gray-700;
+}
+.row-hint {
+  @apply text-xs text-gray-400;
+}
+.indent {
+  @apply mt-1 mb-1 pt-2 border-t border-dashed border-gray-100 space-y-2.5;
+}
+.grid-2 {
+  @apply grid grid-cols-2 gap-2.5;
+}
+.grid-3 {
+  @apply grid grid-cols-3 gap-2.5;
+}
+.field {
+  @apply flex flex-col gap-1;
+}
+.field-label {
+  @apply text-xs font-medium text-gray-700;
+}
+.field-hint {
+  @apply text-xs text-gray-400;
+}
+.actions {
+  @apply flex justify-end items-center gap-2;
+}
+.toolbar {
+  @apply flex items-center gap-1.5 mb-2 flex-wrap;
+}
+.table-wrap {
+  @apply border border-gray-200 overflow-x-auto;
+}
+.rule-table {
+  @apply w-full text-xs border-collapse;
+}
+.rule-table th {
+  @apply bg-gray-50 text-left font-medium text-gray-600 px-2 py-1.5 border-b border-gray-200 whitespace-nowrap;
+}
+.rule-table td {
+  @apply px-2 py-1.5 border-b border-gray-100 text-gray-700 align-middle whitespace-nowrap;
+}
+.empty-cell {
+  @apply text-center text-gray-400 py-3;
+}
+.check-cell {
+  @apply w-16 text-center;
+}
+.action-btn-sm {
+  @apply text-xs px-2 py-1 border border-gray-300 rounded hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed;
+}
+.icon-btn-sm {
+  @apply text-xs px-1.5 py-0.5 border border-gray-300 rounded hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed;
+}
+.error-text {
+  @apply text-xs text-red-500;
+}
