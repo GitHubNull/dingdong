@@ -5,7 +5,7 @@ use std::pin::Pin;
 use std::sync::Arc;
 use std::task::{Context, Poll};
 
-use futures_util::Stream;
+use futures_util::{Future, Stream};
 use http_body_util::{BodyExt, BodyStream};
 use hudsucker::hyper::header;
 use hudsucker::hyper::{Response, StatusCode};
@@ -96,35 +96,37 @@ async fn finish_streaming(
     response: Response<Body>,
     store: bool,
 ) -> Response<Body> {
-    if !store {
-        return response;
-    }
-    let (parts, body) = response.into_parts();
+    let (mut parts, body) = response.into_parts();
     let status = parts.status;
     let headers = parts.headers.clone();
+    let idle = state.network_bridge.open_ended_timeout();
     let (sender, receiver) = oneshot::channel::<Vec<u8>>();
     let stream = BodyStream::new(body);
     let tapped = TeeStream {
         inner: Box::pin(stream),
         buffer: Vec::new(),
-        notify: Some(sender),
+        store,
+        notify: store.then_some(sender),
         limit: STREAM_STORE_LIMIT,
+        idle,
+        sleep: idle.map(|duration| Box::pin(tokio::time::sleep(duration))),
     };
-    let state_for_task = Arc::clone(&state);
-    let pending_for_task = pending.clone();
-    tokio::spawn(async move {
-        let Ok(collected) = receiver.await else {
-            return;
-        };
-        persist_and_emit(
-            &state_for_task,
-            &pending_for_task,
-            &status,
-            &headers,
-            &collected,
-        );
-    });
-    let mut parts = parts;
+    if store {
+        let state_for_task = Arc::clone(&state);
+        let pending_for_task = pending.clone();
+        tokio::spawn(async move {
+            let Ok(collected) = receiver.await else {
+                return;
+            };
+            persist_and_emit(
+                &state_for_task,
+                &pending_for_task,
+                &status,
+                &headers,
+                &collected,
+            );
+        });
+    }
     parts.headers.remove(header::TRANSFER_ENCODING);
     Response::from_parts(parts, Body::from_stream(tapped))
 }
@@ -218,12 +220,16 @@ fn persist_and_emit(
     });
 }
 
-/// 边转发边聚合（上限 32 MiB），流结束/出错时通知后台入库。
+/// 边转发边聚合（store 时，上限 32 MiB）；按 Open-ended 空闲超时终止流，
+/// 流结束/出错/空闲超时都会通知后台入库（store 时）。
 struct TeeStream<S> {
     inner: Pin<Box<S>>,
     buffer: Vec<u8>,
+    store: bool,
     notify: Option<oneshot::Sender<Vec<u8>>>,
     limit: usize,
+    idle: Option<std::time::Duration>,
+    sleep: Option<Pin<Box<tokio::time::Sleep>>>,
 }
 
 impl<S, E> Stream for TeeStream<S>
@@ -233,13 +239,25 @@ where
     type Item = Result<bytes::Bytes, E>;
 
     fn poll_next(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
+        if let Some(sleep) = self.sleep.as_mut() {
+            if sleep.as_mut().poll(cx).is_ready() {
+                if let Some(sender) = self.notify.take() {
+                    let _ = sender.send(std::mem::take(&mut self.buffer));
+                }
+                self.sleep = None;
+                return Poll::Ready(None);
+            }
+        }
         match self.inner.as_mut().poll_next(cx) {
             Poll::Ready(Some(Ok(frame))) => {
                 let data = frame.into_data().unwrap_or_default();
-                if self.buffer.len() < self.limit {
+                if self.store && self.buffer.len() < self.limit {
                     let remaining = self.limit - self.buffer.len();
                     let take = data.len().min(remaining);
                     self.buffer.extend_from_slice(&data[..take]);
+                }
+                if let Some(duration) = self.idle {
+                    self.sleep = Some(Box::pin(tokio::time::sleep(duration)));
                 }
                 Poll::Ready(Some(Ok(data)))
             }

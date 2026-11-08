@@ -54,6 +54,7 @@ pub struct ExecuteFailure {
 pub struct ReplayService {
     db: Db,
     client: RwLock<Arc<Client>>,
+    stream_client: RwLock<Arc<Client>>,
     plugins: Arc<PluginRuntime>,
     traffic: Arc<TrafficService>,
     network: Arc<NetworkState>,
@@ -72,9 +73,12 @@ impl ReplayService {
     ) -> Self {
         let client = client::build_replay_client(network.snapshot())
             .expect("failed to build replay HTTP client");
+        let stream_client = client::build_stream_client(network.snapshot())
+            .expect("failed to build replay stream client");
         Self {
             db,
             client: RwLock::new(Arc::new(client)),
+            stream_client: RwLock::new(Arc::new(stream_client)),
             plugins,
             traffic,
             network,
@@ -85,12 +89,27 @@ impl ReplayService {
 
     /// 网络设置保存后重建 reqwest 客户端（下次请求生效）。
     pub fn rebuild_client(&self) -> Result<(), String> {
-        let client = client::build_replay_client(self.network.snapshot())?;
+        let runtime = self.network.snapshot();
+        let client = client::build_replay_client(Arc::clone(&runtime))?;
+        let stream_client = client::build_stream_client(runtime)?;
         *self
             .client
             .write()
             .unwrap_or_else(|poisoned| poisoned.into_inner()) = Arc::new(client);
+        *self
+            .stream_client
+            .write()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Arc::new(stream_client);
         Ok(())
+    }
+
+    fn stream_client(&self) -> Arc<Client> {
+        Arc::clone(
+            &self
+                .stream_client
+                .read()
+                .unwrap_or_else(|poisoned| poisoned.into_inner()),
+        )
     }
 
     fn client(&self) -> Arc<Client> {

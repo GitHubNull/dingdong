@@ -175,3 +175,63 @@ async fn remove_100_continue_strips_expect_header() {
     let forwarded = seen.lock().await.clone();
     assert!(!forwarded.to_ascii_lowercase().contains("expect:"));
 }
+
+#[tokio::test]
+async fn streaming_open_ended_idle_timeout_ends_stream() {
+    let temp = tempfile::tempdir().unwrap();
+    let origin = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+    let origin_port = origin.local_addr().unwrap().port();
+    tokio::spawn(async move {
+        let (mut socket, _) = origin.accept().await.unwrap();
+        let mut buffer = [0u8; 4096];
+        let _ = socket.read(&mut buffer).await;
+        socket
+            .write_all(
+                b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\n\r\n6\r\nevent1\r\n",
+            )
+            .await
+            .unwrap();
+        // 超过 Open-ended 空闲超时后才发第二块（应被超时截断）
+        tokio::time::sleep(Duration::from_secs(3)).await;
+        let _ = socket.write_all(b"6\r\nevent2\r\n0\r\n\r\n").await;
+    });
+    let manager = test_manager_with_settings(&temp, |settings| {
+        settings.http.streaming.store_responses = false;
+        settings.connections.timeouts.open_ended = 1;
+        settings.http.streaming.rules = vec![crate::network::settings::StreamingRule {
+            prefix: format!("http://127.0.0.1:{origin_port}/stream"),
+            include_subdomains: false,
+            ..Default::default()
+        }];
+    });
+    let status = manager
+        .start_for_test(vec![ListenerConfig {
+            host: localhost(),
+            port: 0,
+        }])
+        .await
+        .unwrap();
+    let client = proxy_client(status.port);
+    let started = Instant::now();
+    let mut response = client
+        .get(format!("http://127.0.0.1:{origin_port}/stream"))
+        .send()
+        .await
+        .unwrap();
+    let mut collected = Vec::new();
+    while let Some(chunk) = response.chunk().await.unwrap() {
+        collected.extend_from_slice(&chunk);
+    }
+    let elapsed = started.elapsed();
+    assert!(
+        elapsed < Duration::from_millis(2500),
+        "stream should end by open-ended idle timeout, took {elapsed:?}"
+    );
+    let text = String::from_utf8_lossy(&collected);
+    assert!(text.contains("event1"));
+    assert!(
+        !text.contains("event2"),
+        "idle timeout should cut the stream"
+    );
+    manager.stop().await.unwrap();
+}

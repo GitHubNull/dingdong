@@ -48,7 +48,8 @@ impl ReplayService {
             .filter(|id| *id > 0)
             .unwrap_or(1);
 
-        let client = self.client();
+        let client = self.stream_client();
+        let open_ended = self.network.snapshot().open_ended_timeout;
         let method = reqwest::Method::from_bytes(method_text.as_bytes())
             .map_err(|error| format!("无效的请求方法: {error}"))?;
         let mut builder = client.request(method, url.clone());
@@ -93,8 +94,19 @@ impl ReplayService {
             let mut stream = response.bytes_stream();
             let mut collected: Vec<u8> = Vec::new();
             let mut truncated = false;
-            while let Some(chunk) = stream.next().await {
-                let Ok(bytes) = chunk else {
+            loop {
+                let next = stream.next();
+                let item = match open_ended {
+                    Some(idle) => match tokio::time::timeout(idle, next).await {
+                        Ok(item) => item,
+                        Err(_) => {
+                            truncated = true;
+                            break;
+                        }
+                    },
+                    None => next.await,
+                };
+                let Some(Ok(bytes)) = item else {
                     break;
                 };
                 emit(

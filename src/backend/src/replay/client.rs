@@ -33,6 +33,15 @@ impl Resolve for NetworkReqwestResolver {
 }
 
 pub fn build_replay_client(runtime: Arc<NetworkRuntime>) -> Result<Client, String> {
+    build_client(runtime, true)
+}
+
+/// 流式重放客户端：不设总超时（由 Open-ended 空闲超时在读取循环里控制）。
+pub fn build_stream_client(runtime: Arc<NetworkRuntime>) -> Result<Client, String> {
+    build_client(runtime, false)
+}
+
+fn build_client(runtime: Arc<NetworkRuntime>, total_timeout: bool) -> Result<Client, String> {
     let mut builder = Client::builder()
         .use_rustls_tls()
         .dns_resolver(Arc::new(NetworkReqwestResolver {
@@ -41,8 +50,10 @@ pub fn build_replay_client(runtime: Arc<NetworkRuntime>) -> Result<Client, Strin
         .proxy(proxy_selector(Arc::clone(&runtime)))
         // 重定向由执行内核按网络设置类型自控（Refresh/meta/JS 需要读正文）。
         .redirect(reqwest::redirect::Policy::none());
-    if let Some(timeout) = runtime.response_idle_timeout {
-        builder = builder.timeout(timeout);
+    if total_timeout {
+        if let Some(timeout) = runtime.response_idle_timeout {
+            builder = builder.timeout(timeout);
+        }
     }
     if let Some(connect) = runtime.connect_timeout {
         builder = builder.connect_timeout(connect);

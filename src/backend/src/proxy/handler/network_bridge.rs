@@ -42,6 +42,11 @@ impl NetworkBridge {
         crate::network::http_behavior::apply_status_100(&runtime.settings, headers);
     }
 
+    /// 流式（开放式）响应的空闲超时；None = 永不超时。
+    pub fn open_ended_timeout(&self) -> Option<std::time::Duration> {
+        self.network.snapshot().open_ended_timeout
+    }
+
     /// 流式响应判定；Some(store) 表示命中流式，store 为是否存储响应正文。
     pub fn streaming_plan(&self, url: &str) -> Option<bool> {
         let runtime = self.network.snapshot();

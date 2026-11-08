@@ -83,12 +83,16 @@ fn scope_allows(scope: &ScopeConfig, url: &str) -> bool {
     scope.includes.iter().any(host_in) && !scope.excludes.iter().any(host_in)
 }
 
-/// Remove 100 Continue headers：剥除发往上游的 Expect 头。
+/// Remove 100 Continue headers / 不启用 Understand：剥除发往上游的 Expect 头，
+/// 上游因此不会返回 100 中间响应（hyper 仍会就地应答客户端）。
+pub fn should_strip_expect(settings: &NetworkSettings) -> bool {
+    settings.http.status_100.remove_expect_header || !settings.http.status_100.understand
+}
+
 pub fn apply_status_100(settings: &NetworkSettings, headers: &mut HeaderMap) {
-    if settings.http.status_100.remove_expect_header {
+    if should_strip_expect(settings) {
         headers.remove(http::header::EXPECT);
     }
-    let _ = settings.http.status_100.understand;
 }
 
 /// 依据允许的重定向类型识别下一个跳转目标（返回绝对 URL）。

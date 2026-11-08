@@ -81,7 +81,6 @@ pub struct NetworkRuntime {
     pub tls: TlsRuntime,
     pub connect_timeout: Option<Duration>,
     pub response_idle_timeout: Option<Duration>,
-    #[allow(dead_code)]
     pub open_ended_timeout: Option<Duration>,
     pub http1_keep_alive: bool,
     pub http2_prefer: bool,
