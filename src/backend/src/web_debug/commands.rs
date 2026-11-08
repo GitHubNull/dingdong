@@ -81,6 +81,8 @@ pub fn is_supported(name: &str) -> bool {
             | "get_proxy_qr_payload"
             | "get_ca_pem"
             | "get_network_config"
+            | "get_seen_server_certificates"
+            | "get_seen_server_certificate"
     )
 }
 
@@ -365,6 +367,13 @@ pub async fn dispatch(app: AppHandle, name: &str, args: Value) -> Result<Value, 
         "get_proxy_qr_payload" => serialize(commands::mobile::get_proxy_qr_payload(state).await?),
         "get_ca_pem" => serialize(commands::mobile::get_ca_pem(state).await?),
         "get_network_config" => serialize(commands::network::get_network_config(state)),
+        "get_seen_server_certificates" => {
+            serialize(commands::network::get_seen_server_certificates(state))
+        }
+        "get_seen_server_certificate" => serialize(commands::network::get_seen_server_certificate(
+            state,
+            parse(&args, "id")?,
+        )?),
         _ => Err(format!("unsupported web debug command: {name}")),
     }
 }

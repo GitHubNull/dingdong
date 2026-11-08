@@ -7,4 +7,6 @@ pub mod tunnel;
 
 mod network_connector;
 
+#[cfg(test)]
+pub use network_connector::dial;
 pub use network_connector::NetworkConnector;

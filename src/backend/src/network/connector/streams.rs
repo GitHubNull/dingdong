@@ -14,6 +14,7 @@ pub struct IdleTimeoutStream<T> {
     timeout: Option<Duration>,
     last_activity: Instant,
     proxied: bool,
+    h2: bool,
 }
 
 impl<T> IdleTimeoutStream<T> {
@@ -23,12 +24,19 @@ impl<T> IdleTimeoutStream<T> {
             timeout,
             last_activity: Instant::now(),
             proxied: false,
+            h2: false,
         }
     }
 
     /// 标记该连接直达 HTTP 代理：hyper 将以 absolute-form 发送请求行。
     pub fn with_proxied(mut self, proxied: bool) -> Self {
         self.proxied = proxied;
+        self
+    }
+
+    /// 标记 TLS ALPN 协商为 h2。
+    pub fn with_h2(mut self, h2: bool) -> Self {
+        self.h2 = h2;
         self
     }
 
@@ -86,12 +94,14 @@ impl<T: AsyncWrite + Unpin> AsyncWrite for IdleTimeoutStream<T> {
 
 impl<T> Connection for IdleTimeoutStream<T> {
     fn connected(&self) -> Connected {
-        let connected = Connected::new();
+        let mut connected = Connected::new();
         if self.proxied {
-            connected.proxy(true)
-        } else {
-            connected
+            connected = connected.proxy(true);
         }
+        if self.h2 {
+            connected = connected.negotiated_h2();
+        }
+        connected
     }
 }
 

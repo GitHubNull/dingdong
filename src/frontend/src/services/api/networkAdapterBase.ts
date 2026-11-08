@@ -5,6 +5,8 @@ import type {
   HttpSection,
   NetworkConfigDto,
   NetworkSaveResult,
+  SeenCertDetail,
+  SeenCertSummary,
   TlsSection
 } from './networkTypes'
 import { TrafficAdapterBase } from './trafficAdapterBase'
@@ -28,5 +30,13 @@ export class NetworkAdapterBase extends TrafficAdapterBase {
 
   saveNetworkDns(dns: DnsSection): Promise<NetworkSaveResult> {
     return networkTauriApi.saveNetworkDns(dns)
+  }
+
+  getSeenServerCertificates(): Promise<SeenCertSummary[]> {
+    return networkTauriApi.getSeenServerCertificates()
+  }
+
+  getSeenServerCertificate(id: string): Promise<SeenCertDetail> {
+    return networkTauriApi.getSeenServerCertificate(id)
   }
 }

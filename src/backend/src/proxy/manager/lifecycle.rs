@@ -36,9 +36,8 @@ impl ProxyManager {
 
         let authority = CaAuthority::new(self.inner.cert.ca_pem(), self.inner.cert.key_pem())?;
         let ws_sessions = crate::proxy::ws_handler::WsSessionRegistry::new();
-        let provider = hudsucker::rustls::crypto::ring::default_provider();
         let network_runtime = self.inner.network.snapshot();
-        let upstream = crate::proxy::upstream::connectors(provider, Arc::clone(&network_runtime))?;
+        let upstream = crate::proxy::upstream::connectors(Arc::clone(&network_runtime));
         let mut client_builder =
             hyper_util::client::legacy::Builder::new(hyper_util::rt::TokioExecutor::new());
         if !network_runtime.http1_keep_alive {

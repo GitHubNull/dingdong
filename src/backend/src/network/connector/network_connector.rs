@@ -49,7 +49,7 @@ impl Service<Uri> for NetworkConnector {
     }
 }
 
-/// 打通到目标（经 SOCKS / 上游代理隧道 / 直连）。
+/// 打通到目标（经 SOCKS / 上游代理隧道 / 直连），HTTPS 目标在本层完成 TLS。
 pub async fn dial(runtime: &NetworkRuntime, uri: &Uri) -> Result<DialedStream, String> {
     let host = uri
         .host()
@@ -61,8 +61,12 @@ pub async fn dial(runtime: &NetworkRuntime, uri: &Uri) -> Result<DialedStream, S
         _ => 80,
     });
     let tls = uri.scheme_str() == Some("https");
-    let (stream, proxied) = route(runtime, &host, port, tls).await?;
-    Ok(IdleTimeoutStream::new(stream, runtime.response_idle_timeout).with_proxied(proxied))
+    let (stream, proxied, h2) = route(runtime, &host, port, tls).await?;
+    Ok(
+        IdleTimeoutStream::new(stream, runtime.response_idle_timeout)
+            .with_proxied(proxied)
+            .with_h2(h2),
+    )
 }
 
 async fn route(
@@ -70,13 +74,15 @@ async fn route(
     host: &str,
     port: u16,
     tls: bool,
-) -> Result<(BoxedStream, bool), String> {
+) -> Result<(BoxedStream, bool, bool), String> {
     let Some(rule) = runtime.upstream_for(host, port) else {
-        return Ok((dial_node(runtime, host, port).await?, false));
+        let stream = dial_node(runtime, host, port).await?;
+        return finish_route(runtime, host, port, stream, false, tls).await;
     };
     let proxy_host = rule.proxy_host.trim();
     if proxy_host.is_empty() {
-        return Ok((dial_node(runtime, host, port).await?, false));
+        let stream = dial_node(runtime, host, port).await?;
+        return finish_route(runtime, host, port, stream, false, tls).await;
     }
     if tls {
         let base = dial_node(runtime, proxy_host, rule.proxy_port).await?;
@@ -88,14 +94,31 @@ async fn route(
             password: &rule.password,
         };
         let (stream, remainder) = tunnel::negotiate(base, &request).await?;
-        Ok((
-            BoxedStream::new(PrefixedStream::new(remainder, stream)),
-            false,
-        ))
+        let stream = BoxedStream::new(PrefixedStream::new(remainder, stream));
+        finish_route(runtime, host, port, stream, false, true).await
     } else {
         // HTTP 目标：连接代理本身，hyper 依据 Connected::proxy(true) 发送 absolute-form。
-        Ok((dial_node(runtime, proxy_host, rule.proxy_port).await?, true))
+        Ok((
+            dial_node(runtime, proxy_host, rule.proxy_port).await?,
+            true,
+            false,
+        ))
     }
+}
+
+async fn finish_route(
+    runtime: &NetworkRuntime,
+    host: &str,
+    port: u16,
+    stream: BoxedStream,
+    proxied: bool,
+    tls: bool,
+) -> Result<(BoxedStream, bool, bool), String> {
+    if !tls {
+        return Ok((stream, proxied, false));
+    }
+    let (stream, h2) = crate::network::tls::connect_tls(runtime, host, port, stream).await?;
+    Ok((stream, proxied, h2))
 }
 
 /// 到节点（目标或代理主机）的底层连接：SOCKS5（未命中绕过列表）优先，否则直连。
@@ -237,7 +260,8 @@ mod tests {
         }];
         let runtime = runtime_with(settings);
         let uri: Uri = "https://api.secure.test:443/".parse().unwrap();
-        let _stream = dial(&runtime, &uri).await.unwrap();
+        // 伪代理只完成 CONNECT 就关闭连接，隧道上的 TLS 握手失败属于预期。
+        let _ = dial(&runtime, &uri).await;
         let request = saw_connect.await.unwrap();
         assert!(request.starts_with("CONNECT api.secure.test:443 HTTP/1.1"));
     }

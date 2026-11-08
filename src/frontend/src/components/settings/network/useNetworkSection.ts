@@ -3,6 +3,7 @@ import { toast } from '@/composables/useToast'
 import { ipcApiService } from '@/services/api/ipcApiService'
 import {
   DEFAULT_NETWORK_SETTINGS,
+  type ClientCertStatus,
   type NetworkSaveResult,
   type NetworkSectionName
 } from '@/services/api/networkTypes'
@@ -29,6 +30,7 @@ export function useNetworkSection<K extends NetworkSectionName>(section: K) {
   const saving = ref(false)
   const loaded = ref(false)
   const form = reactive(cloneDefaults(section)) as SectionOf<K>
+  const clientCertStatuses = ref<ClientCertStatus[]>([])
 
   const dirty = computed(() => {
     const snapshot = loadedSnapshot.get(section)
@@ -40,6 +42,7 @@ export function useNetworkSection<K extends NetworkSectionName>(section: K) {
     try {
       const dto = await ipcApiService.getNetworkConfig()
       Object.assign(form, dto.config[section])
+      clientCertStatuses.value = dto.clientCertStatuses ?? []
       loadedSnapshot.set(section, JSON.stringify(form))
       loaded.value = true
     } catch (error) {
@@ -60,6 +63,10 @@ export function useNetworkSection<K extends NetworkSectionName>(section: K) {
       } else {
         toast.success('网络配置已保存')
       }
+      if (section === 'tls') {
+        const dto = await ipcApiService.getNetworkConfig()
+        clientCertStatuses.value = dto.clientCertStatuses ?? []
+      }
       return true
     } catch (cause) {
       toast.error(`保存网络配置失败：${messageOf(cause)}`)
@@ -79,7 +86,7 @@ export function useNetworkSection<K extends NetworkSectionName>(section: K) {
     void load()
   })
 
-  return { loading, saving, loaded, dirty, form, load, save, reset }
+  return { loading, saving, loaded, dirty, clientCertStatuses, form, load, save, reset }
 }
 
 function cloneDefaults(section: NetworkSectionName): SectionForm {

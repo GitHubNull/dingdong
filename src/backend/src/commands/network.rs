@@ -2,28 +2,48 @@ use std::sync::Arc;
 
 use tauri::{Emitter, State};
 
-use crate::dto::{NetworkConfigDto, NetworkSaveResultDto};
+use crate::dto::{NetworkConfigDto, NetworkSaveResultDto, SeenCertDetailDto, SeenCertSummaryDto};
 use crate::events;
 use crate::network::runtime::{section_needs_restart, NetworkRuntime};
 use crate::network::settings::{
     ConnectionsSection, DnsSection, HttpSection, NetworkSettings, TlsSection,
 };
+use crate::network::tls::client_cert_status;
 use crate::network::validate::ensure_client_cert_files_exist;
 use crate::state::AppState;
 
 #[tauri::command]
 pub fn get_network_config(state: State<'_, AppState>) -> NetworkConfigDto {
     let config = state.network.store().snapshot();
-    let client_cert_load_errors = config
+    let client_cert_statuses = config
         .tls
         .client_certificates
         .iter()
-        .map(|_| None)
+        .map(client_cert_status)
         .collect();
     NetworkConfigDto {
         config,
-        client_cert_load_errors,
+        client_cert_statuses,
     }
+}
+
+#[tauri::command]
+pub fn get_seen_server_certificates(state: State<'_, AppState>) -> Vec<SeenCertSummaryDto> {
+    state.network.snapshot().tls.seen().list()
+}
+
+#[tauri::command]
+pub fn get_seen_server_certificate(
+    state: State<'_, AppState>,
+    id: String,
+) -> Result<SeenCertDetailDto, String> {
+    state
+        .network
+        .snapshot()
+        .tls
+        .seen()
+        .detail(&id)
+        .ok_or_else(|| format!("未找到服务器证书: {id}"))
 }
 
 #[tauri::command]

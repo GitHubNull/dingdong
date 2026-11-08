@@ -7,6 +7,8 @@ import type {
   HttpSection,
   NetworkConfigDto,
   NetworkSaveResult,
+  SeenCertDetail,
+  SeenCertSummary,
   TlsSection
 } from './networkTypes'
 
@@ -74,6 +76,14 @@ class NetworkTauriApiService {
 
   async saveNetworkDns(dns: DnsSection): Promise<NetworkSaveResult> {
     return invoke('save_network_dns', { dns })
+  }
+
+  async getSeenServerCertificates(): Promise<SeenCertSummary[]> {
+    return invoke('get_seen_server_certificates')
+  }
+
+  async getSeenServerCertificate(id: string): Promise<SeenCertDetail> {
+    return invoke('get_seen_server_certificate', { id })
   }
 
   onCredentialsRequired(callback: NetworkEventCallback): void {

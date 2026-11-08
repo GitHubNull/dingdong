@@ -154,7 +154,34 @@ export interface NetworkSettings {
 
 export interface NetworkConfigDto {
   config: NetworkSettings
-  clientCertLoadErrors: Array<string | null>
+  clientCertStatuses: ClientCertStatus[]
+}
+
+export interface ClientCertStatus {
+  alias: string | null
+  subject: string | null
+  issuer: string | null
+  keyAlgorithm: string | null
+  intermediateCas: number
+  error: string | null
+}
+
+export interface SeenCertSummary {
+  id: string
+  host: string
+  name: string
+  issuer: string
+  firstSeen: string
+}
+
+export interface SeenCertDetail {
+  summary: SeenCertSummary
+  chainPems: string[]
+  serial: string
+  sans: string[]
+  validFrom: string
+  validTo: string
+  keyAlgorithm: string
 }
 
 export interface NetworkSaveResult {

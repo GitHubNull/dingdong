@@ -4,6 +4,8 @@ import type {
   HttpSection,
   NetworkConfigDto,
   NetworkSaveResult,
+  SeenCertDetail,
+  SeenCertSummary,
   TlsSection
 } from './networkTypes'
 import { TrafficWebDebugBase } from './trafficWebDebugBase'
@@ -33,5 +35,13 @@ export abstract class NetworkWebDebugBase extends TrafficWebDebugBase {
 
   saveNetworkDns(_dns: DnsSection): Promise<NetworkSaveResult> {
     return Promise.reject(new Error(WRITE_OPS))
+  }
+
+  async getSeenServerCertificates(): Promise<SeenCertSummary[]> {
+    return this.wsTransport().invoke('get_seen_server_certificates')
+  }
+
+  async getSeenServerCertificate(id: string): Promise<SeenCertDetail> {
+    return this.wsTransport().invoke('get_seen_server_certificate', { id })
   }
 }

@@ -45,8 +45,16 @@
             <td class="check-cell"><GCheckbox v-model="rule.enabled" /></td>
             <td>{{ rule.destinationHost }}</td>
             <td>{{ clientCertTypeLabel(rule.certType) }}</td>
-            <td>{{ fileName(rule.certPath) }}</td>
-            <td colspan="4" class="field-hint">证书元数据在 TLS 运行时加载后展示</td>
+            <td>{{ statusAt(index)?.alias || fileName(rule.certPath) }}</td>
+            <td>
+              <span v-if="statusAt(index)?.error" class="error-text">
+                加载失败：{{ statusAt(index)?.error }}
+              </span>
+              <span v-else>{{ statusAt(index)?.subject || '—' }}</span>
+            </td>
+            <td>{{ statusAt(index)?.issuer || '—' }}</td>
+            <td>{{ statusAt(index)?.intermediateCas ?? '—' }}</td>
+            <td>{{ statusAt(index)?.keyAlgorithm || '—' }}</td>
           </tr>
         </tbody>
       </table>
@@ -61,12 +69,13 @@ import { ref } from 'vue'
 import GCheckbox from '@/components/ui/basic/GCheckbox.vue'
 import { toast } from '@/composables/useToast'
 import { clientCertTypeLabel } from './authLabels'
-import type { ClientCertRule, TlsSection } from '@/services/api/networkTypes'
+import type { ClientCertRule, ClientCertStatus, TlsSection } from '@/services/api/networkTypes'
 import { moveItem, validateClientCertRule } from './networkRules'
-import { injectNetworkSection } from './networkContext'
+import { injectClientCertStatuses, injectNetworkSection } from './networkContext'
 import EditClientCertModal from './EditClientCertModal.vue'
 
 const tls = injectNetworkSection<TlsSection>()
+const clientCertStatuses = injectClientCertStatuses()
 
 const selectedIndex = ref(-1)
 const modalVisible = ref(false)
@@ -80,6 +89,10 @@ function createEmptyRule(): ClientCertRule {
     certPath: '',
     password: ''
   }
+}
+
+function statusAt(index: number): ClientCertStatus | undefined {
+  return clientCertStatuses.value[index]
 }
 
 function fileName(path: string): string {

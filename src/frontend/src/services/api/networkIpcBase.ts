@@ -4,6 +4,8 @@ import type {
   HttpSection,
   NetworkConfigDto,
   NetworkSaveResult,
+  SeenCertDetail,
+  SeenCertSummary,
   TlsSection
 } from './networkTypes'
 import { TrafficIpcApiBase } from './trafficIpcBase'
@@ -29,6 +31,14 @@ export abstract class NetworkIpcApiBase extends TrafficIpcApiBase {
 
   saveNetworkDns(dns: DnsSection): Promise<NetworkSaveResult> {
     return this.ipcCall('network.saveDns', () => this.networkCall('saveNetworkDns', dns))
+  }
+
+  getSeenServerCertificates(): Promise<SeenCertSummary[]> {
+    return this.ipcCall('network.seenCerts', () => this.networkCall('getSeenServerCertificates'))
+  }
+
+  getSeenServerCertificate(id: string): Promise<SeenCertDetail> {
+    return this.ipcCall('network.seenCert', () => this.networkCall('getSeenServerCertificate', id))
   }
 
   onNetworkCredentialsRequired(callback: (data: any) => void): void {

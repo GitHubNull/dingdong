@@ -1,5 +1,6 @@
 //! 网络设置 IPC 返回结构。
 
+use crate::network::tls::{ClientCertStatus, SeenCertDetail, SeenCertSummary};
 use crate::network::NetworkSettings;
 use serde::Serialize;
 
@@ -14,6 +15,9 @@ pub struct NetworkSaveResultDto {
 #[serde(rename_all = "camelCase")]
 pub struct NetworkConfigDto {
     pub config: NetworkSettings,
-    /// 客户端证书懒加载探测错误（按规则顺序，None=可加载或未探测）。
-    pub client_cert_load_errors: Vec<Option<String>>,
+    /// 客户端证书懒加载探测结果（与规则一一对应）。
+    pub client_cert_statuses: Vec<ClientCertStatus>,
 }
+
+pub type SeenCertSummaryDto = SeenCertSummary;
+pub type SeenCertDetailDto = SeenCertDetail;

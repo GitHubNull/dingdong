@@ -25,7 +25,7 @@ pub use log::{
     LogEntryDto, LogPageDto, LogQueryInput, LogRecordingStatusDto, LogSettingsDto, LogSettingsInput,
 };
 pub use mobile::ProxyQrPayload;
-pub use network::{NetworkConfigDto, NetworkSaveResultDto};
+pub use network::{NetworkConfigDto, NetworkSaveResultDto, SeenCertDetailDto, SeenCertSummaryDto};
 pub use replay::ReplayRecordDto;
 pub use request::{RequestDto, RequestWithResponse, ResponseDto};
 pub use sitemap::{SiteMapHostDto, SiteMapPathDto, SiteMapRequestDto};

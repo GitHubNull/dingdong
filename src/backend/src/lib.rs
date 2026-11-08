@@ -160,6 +160,8 @@ pub fn run() {
             commands::network::save_network_http,
             commands::network::save_network_tls,
             commands::network::save_network_dns,
+            commands::network::get_seen_server_certificates,
+            commands::network::get_seen_server_certificate,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Dingdong");

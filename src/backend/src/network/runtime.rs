@@ -10,6 +10,7 @@ use super::settings::{
     ConnectionsSection, DnsSection, IpVersionPreference, NetworkSettings, SocksProxySettings,
     UpstreamProxyRule,
 };
+use super::tls::TlsRuntime;
 use super::validate::validate_settings;
 use super::wildcard::HostPattern;
 
@@ -77,6 +78,7 @@ pub struct NetworkRuntime {
     #[allow(dead_code)]
     pub socks: Option<SocksRuntime>,
     pub dns: DnsRuntime,
+    pub tls: TlsRuntime,
     pub connect_timeout: Option<Duration>,
     pub response_idle_timeout: Option<Duration>,
     #[allow(dead_code)]
@@ -94,6 +96,7 @@ impl NetworkRuntime {
             upstream_rules: compile_upstream_rules(connections)?,
             socks: compile_socks(&connections.socks)?,
             dns: compile_dns(&settings.dns, connections),
+            tls: TlsRuntime::build(settings)?,
             connect_timeout: seconds(connections.timeouts.connect),
             response_idle_timeout: seconds(connections.timeouts.normal),
             open_ended_timeout: seconds(connections.timeouts.open_ended),

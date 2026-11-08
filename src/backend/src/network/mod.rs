@@ -6,6 +6,7 @@ pub mod runtime;
 pub mod settings;
 pub mod state;
 pub mod store;
+pub mod tls;
 pub mod tls_suites;
 pub mod validate;
 pub mod wildcard;
