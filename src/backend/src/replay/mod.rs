@@ -13,6 +13,7 @@ use crate::network::NetworkState;
 use crate::plugin::PluginRuntime;
 use crate::traffic::TrafficService;
 
+pub(crate) mod auth_bridge;
 pub(crate) mod client;
 pub(crate) mod execute;
 mod logger;

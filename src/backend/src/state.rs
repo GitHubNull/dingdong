@@ -53,9 +53,10 @@ impl AppState {
             events::app_event_sink(app.clone()),
         )?);
         let traffic = Arc::new(TrafficService::load(layout.config_dir.join("traffic.json")));
-        let network = Arc::new(NetworkState::new(NetworkConfigStore::load(
-            layout.config_dir.join("network.json"),
-        ))?);
+        let network = Arc::new(NetworkState::new(
+            NetworkConfigStore::load(layout.config_dir.join("network.json")),
+            events::app_event_sink(app.clone()),
+        )?);
         let proxy = ProxyManager::new(crate::proxy::ProxyManagerDeps {
             db: db.clone(),
             cert: Arc::clone(&cert),

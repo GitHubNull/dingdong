@@ -39,4 +39,14 @@ export class NetworkAdapterBase extends TrafficAdapterBase {
   getSeenServerCertificate(id: string): Promise<SeenCertDetail> {
     return networkTauriApi.getSeenServerCertificate(id)
   }
+
+  respondNetworkCredentials(
+    challengeId: string,
+    reply: Record<string, string> | null
+  ): Promise<void> {
+    return networkTauriApi.respondNetworkCredentials(
+      challengeId,
+      reply as Parameters<typeof networkTauriApi.respondNetworkCredentials>[1]
+    )
+  }
 }

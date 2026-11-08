@@ -44,4 +44,11 @@ export abstract class NetworkWebDebugBase extends TrafficWebDebugBase {
   async getSeenServerCertificate(id: string): Promise<SeenCertDetail> {
     return this.wsTransport().invoke('get_seen_server_certificate', { id })
   }
+
+  respondNetworkCredentials(
+    _challengeId: string,
+    _reply: Record<string, string> | null
+  ): Promise<void> {
+    return Promise.reject(new Error(WRITE_OPS))
+  }
 }

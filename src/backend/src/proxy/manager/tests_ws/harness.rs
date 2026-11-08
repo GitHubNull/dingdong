@@ -58,6 +58,7 @@ pub async fn start_harness(ws_intercept_wait: Duration, intercept_enabled: bool)
     let proxy_port = listener.local_addr().unwrap().port();
     let state = Arc::new(CaptureState {
         db: db.clone(),
+        network_bridge: crate::proxy::handler::NetworkBridge::for_test(),
         emit,
         cert: Arc::clone(&cert),
         intercept: Arc::clone(&intercept),

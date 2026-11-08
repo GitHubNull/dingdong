@@ -89,9 +89,15 @@ async fn route(
         let request = TunnelRequest {
             target_host: host,
             target_port: port,
-            auth_type: rule.auth_type,
-            username: &rule.username,
-            password: &rule.password,
+            auth: super::tunnel::TunnelAuth {
+                auth_type: rule.auth_type,
+                username: &rule.username,
+                password: &rule.password,
+                domain: &rule.domain,
+                workstation: &rule.domain_hostname,
+                spnego: rule.spnego_encoding,
+                scheme: rule.negotiate_auth_scheme,
+            },
         };
         let (stream, remainder) = tunnel::negotiate(base, &request).await?;
         let stream = BoxedStream::new(PrefixedStream::new(remainder, stream));

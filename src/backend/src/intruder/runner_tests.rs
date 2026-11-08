@@ -303,9 +303,12 @@ pub(crate) mod tests {
         let plugins =
             Arc::new(crate::plugin::PluginRuntime::new(&temp.path().join("config"), sink).unwrap());
         let network = Arc::new(
-            crate::network::NetworkState::new(crate::network::NetworkConfigStore::load(
-                temp.path().join("config").join("network.json"),
-            ))
+            crate::network::NetworkState::new(
+                crate::network::NetworkConfigStore::load(
+                    temp.path().join("config").join("network.json"),
+                ),
+                Arc::new(|_: &'static str, _: Value| {}),
+            )
             .unwrap(),
         );
         Arc::new(ReplayService::new(

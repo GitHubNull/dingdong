@@ -11,6 +11,7 @@ use crate::traffic::{CaptureFilterSnapshot, TrafficService};
 
 pub struct CaptureState {
     pub db: Db,
+    pub network_bridge: Arc<super::network_bridge::NetworkBridge>,
     pub emit: EventSink,
     pub cert: Arc<CertManager>,
     pub intercept: Arc<InterceptState>,

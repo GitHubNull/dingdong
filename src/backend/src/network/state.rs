@@ -2,21 +2,31 @@
 
 use std::sync::{Arc, RwLock};
 
+use crate::events::EventSink;
+
+use super::auth::{AuthEngine, CredentialPromptHub};
 use super::runtime::NetworkRuntime;
 use super::store::NetworkConfigStore;
 
 pub struct NetworkState {
     store: NetworkConfigStore,
     runtime: RwLock<Arc<NetworkRuntime>>,
+    auth: Arc<AuthEngine>,
 }
 
 impl NetworkState {
-    pub fn new(store: NetworkConfigStore) -> Result<Self, String> {
+    pub fn new(store: NetworkConfigStore, emit: EventSink) -> Result<Self, String> {
         let runtime = NetworkRuntime::build(&store.snapshot())?;
+        let prompts = Arc::new(CredentialPromptHub::new(emit));
         Ok(Self {
             store,
             runtime: RwLock::new(Arc::new(runtime)),
+            auth: Arc::new(AuthEngine::new(prompts)),
         })
+    }
+
+    pub fn auth(&self) -> Arc<AuthEngine> {
+        Arc::clone(&self.auth)
     }
 
     pub fn store(&self) -> &NetworkConfigStore {
@@ -57,11 +67,15 @@ mod tests {
     use super::*;
     use crate::network::settings::DnsOverrideRule;
 
+    fn noop_sink() -> EventSink {
+        Arc::new(|_: &'static str, _: serde_json::Value| {})
+    }
+
     #[test]
     fn refresh_runtime_reflects_saved_settings() {
         let temp = tempfile::tempdir().unwrap();
         let store = NetworkConfigStore::load(temp.path().join("network.json"));
-        let state = NetworkState::new(store).unwrap();
+        let state = NetworkState::new(store, noop_sink()).unwrap();
         assert!(state.snapshot().dns.overrides.is_empty());
 
         let mut dns = state.store().snapshot().dns;
@@ -79,7 +93,7 @@ mod tests {
     fn set_runtime_is_reversible() {
         let temp = tempfile::tempdir().unwrap();
         let store = NetworkConfigStore::load(temp.path().join("network.json"));
-        let state = NetworkState::new(store).unwrap();
+        let state = NetworkState::new(store, noop_sink()).unwrap();
         let previous = state.snapshot();
 
         let mut settings = previous.settings.clone();

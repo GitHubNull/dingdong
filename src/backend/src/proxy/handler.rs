@@ -1,4 +1,7 @@
+mod network_bridge;
 mod types;
+
+pub use network_bridge::NetworkBridge;
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -263,6 +266,11 @@ impl HttpHandler for CaptureHandler {
             return response;
         };
 
+        let response = self
+            .state
+            .network_bridge
+            .on_response(&pending.request_view, response)
+            .await;
         let (mut parts, body) = response.into_parts();
         let mut collected = match body.collect().await {
             Ok(collected) => collected.to_bytes().to_vec(),

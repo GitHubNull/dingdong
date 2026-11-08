@@ -22,6 +22,13 @@ export interface NetworkCredentialsRequiredPayload {
   timeoutMs: number
 }
 
+export interface NetworkCredentialReply {
+  username: string
+  password: string
+  domain: string
+  domainHostname: string
+}
+
 export interface NetworkConfigChangedPayload {
   section: 'connections' | 'http' | 'tls' | 'dns'
   restarted: boolean
@@ -84,6 +91,13 @@ class NetworkTauriApiService {
 
   async getSeenServerCertificate(id: string): Promise<SeenCertDetail> {
     return invoke('get_seen_server_certificate', { id })
+  }
+
+  async respondNetworkCredentials(
+    challengeId: string,
+    reply: NetworkCredentialReply | null
+  ): Promise<void> {
+    await invoke('respond_network_credentials', { challengeId, reply })
   }
 
   onCredentialsRequired(callback: NetworkEventCallback): void {

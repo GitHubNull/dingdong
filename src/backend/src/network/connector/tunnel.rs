@@ -1,24 +1,112 @@
 //! HTTP 上游代理 CONNECT 隧道：在给定流上发送 CONNECT → 解析响应头 → 返回预读字节。
-//! 407 时按配置的 Basic 凭据重试一次（NTLM 由 M5 认证引擎接管）。
+//! 支持 Basic 预置与 NTLM（Type1/Type2/Type3）多轮认证（最多 3 轮）。
 
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
-use crate::network::settings::ProxyAuthType;
+use crate::network::auth::model::{parse_challenges, AuthChallenge, AuthScheme};
+use crate::network::auth::ntlm;
+use crate::network::auth::spnego::{wrap_neg_token_init, wrap_neg_token_resp};
+use crate::network::settings::{AuthType, NegotiateAuthScheme, ProxyAuthType, SpnegoEncoding};
 
 const MAX_HEADER_BYTES: usize = 64 * 1024;
+const MAX_ROUNDS: usize = 3;
+
+pub struct TunnelAuth<'a> {
+    pub auth_type: ProxyAuthType,
+    pub username: &'a str,
+    pub password: &'a str,
+    pub domain: &'a str,
+    pub workstation: &'a str,
+    pub spnego: SpnegoEncoding,
+    pub scheme: NegotiateAuthScheme,
+}
 
 pub struct TunnelRequest<'a> {
     pub target_host: &'a str,
     pub target_port: u16,
-    pub auth_type: ProxyAuthType,
-    pub username: &'a str,
-    pub password: &'a str,
+    pub auth: TunnelAuth<'a>,
+}
+
+enum NtlmStage {
+    /// 首次请求：不发认证头（裸 CONNECT）。
+    Initial,
+    /// 已收到首个 407：下一轮发送 Type1。
+    NeedType1,
+    /// 已发送 Type1：拿到 Type2 后发送 Type3。
+    AfterType1,
+    /// 已发送 Type3。
+    AfterType3,
+}
+
+struct NtlmTunnel {
+    stage: NtlmStage,
+    challenges: Vec<AuthChallenge>,
+}
+
+impl NtlmTunnel {
+    fn new() -> Self {
+        Self {
+            stage: NtlmStage::Initial,
+            challenges: Vec::new(),
+        }
+    }
+
+    fn type2_challenge(&self) -> Option<&AuthChallenge> {
+        self.challenges.iter().find(|challenge| {
+            matches!(challenge.scheme, AuthScheme::Ntlm | AuthScheme::Negotiate)
+                && challenge.token.is_some()
+        })
+    }
+
+    fn header(&mut self, auth: &TunnelAuth<'_>) -> Result<Option<String>, String> {
+        match self.stage {
+            NtlmStage::Initial => Ok(None),
+            NtlmStage::NeedType1 => {
+                if self.type2_challenge().is_some() {
+                    self.stage = NtlmStage::AfterType1;
+                    return self.header(auth);
+                }
+                let token = ntlm::type1_message();
+                self.stage = NtlmStage::AfterType1;
+                Ok(Some(wrap_ntlm(&token, auth, true)))
+            }
+            NtlmStage::AfterType1 => {
+                let challenge = self
+                    .type2_challenge()
+                    .ok_or_else(|| "上游代理未返回 NTLM 挑战令牌".to_string())?;
+                let raw = challenge
+                    .token
+                    .as_deref()
+                    .and_then(crate::network::auth::model::extract_ntlm_token)
+                    .ok_or_else(|| "无法从上游代理挑战中提取 NTLM 令牌".to_string())?;
+                let type2 = ntlm::parse_type2(&raw)?;
+                let credentials = ntlm::NtlmCredentials {
+                    username: auth.username,
+                    password: auth.password,
+                    domain: auth.domain,
+                    workstation: auth.workstation,
+                    auth_type: match auth.auth_type {
+                        ProxyAuthType::NtlmV1 => AuthType::NtlmV1,
+                        _ => AuthType::NtlmV2,
+                    },
+                };
+                let type3 = ntlm::type3_message(
+                    &credentials,
+                    &type2,
+                    ntlm::random_challenge(),
+                    ntlm::unix_time_100ns(),
+                );
+                self.stage = NtlmStage::AfterType3;
+                Ok(Some(wrap_ntlm(&type3, auth, false)))
+            }
+            NtlmStage::AfterType3 => Ok(None),
+        }
+    }
 }
 
 /// 在已连接的代理流上完成 CONNECT 握手；返回流与握手时一并读到的后续字节。
-/// Basic 凭据为预置发送；收到 407 直接报错（NTLM 多轮认证由 M5 引擎接管）。
 pub async fn negotiate<S>(
     mut stream: S,
     request: &TunnelRequest<'_>,
@@ -27,26 +115,78 @@ where
     S: AsyncRead + AsyncWrite + Unpin,
 {
     let authority = format_authority(request.target_host, request.target_port);
-    let authorization = preemptive_basic(request);
-    send_connect(&mut stream, &authority, authorization.as_deref()).await?;
-    let (status, remainder) = read_response_head(&mut stream).await?;
-    match status {
-        200..=299 => Ok((stream, remainder)),
-        407 => Err(match request.auth_type {
-            ProxyAuthType::None => "上游代理要求认证，但规则未配置认证类型".to_string(),
-            ProxyAuthType::Basic => "上游代理认证失败（407），请检查用户名/密码".to_string(),
-            ProxyAuthType::NtlmV1 | ProxyAuthType::NtlmV2 => {
-                "上游代理要求 NTLM 认证（多轮握手在后续引擎接入）".to_string()
+    let mut ntlm = NtlmTunnel::new();
+    let mut basic_sent = false;
+    let mut rounds = 0;
+    loop {
+        if rounds >= MAX_ROUNDS {
+            return Err("上游代理认证重试次数超限".to_string());
+        }
+        let authorization = match request.auth.auth_type {
+            ProxyAuthType::None => None,
+            ProxyAuthType::Basic => {
+                if basic_sent {
+                    None
+                } else {
+                    basic_sent = true;
+                    preemptive_basic(&request.auth)
+                }
             }
-        }),
-        status => Err(format!(
-            "上游代理拒绝 CONNECT（HTTP {status}）: {}",
-            String::from_utf8_lossy(&remainder)
-                .lines()
-                .take(1)
-                .collect::<String>()
-        )),
+            ProxyAuthType::NtlmV1 | ProxyAuthType::NtlmV2 => ntlm.header(&request.auth)?,
+        };
+        rounds += 1;
+        send_connect(&mut stream, &authority, authorization.as_deref()).await?;
+        let (status, headers, remainder) = read_response_head(&mut stream).await?;
+        match status {
+            200..=299 => return Ok((stream, remainder)),
+            407 => match request.auth.auth_type {
+                ProxyAuthType::None => {
+                    return Err("上游代理要求认证，但规则未配置认证类型".to_string());
+                }
+                ProxyAuthType::Basic => {
+                    if basic_sent {
+                        return Err("上游代理认证失败（407），请检查用户名/密码".to_string());
+                    }
+                }
+                ProxyAuthType::NtlmV1 | ProxyAuthType::NtlmV2 => {
+                    if matches!(ntlm.stage, NtlmStage::AfterType3) {
+                        return Err("上游代理 NTLM 认证失败（407），请检查凭据与域".to_string());
+                    }
+                    if matches!(ntlm.stage, NtlmStage::Initial) {
+                        ntlm.stage = NtlmStage::NeedType1;
+                    }
+                    ntlm.challenges = parse_challenges(
+                        headers
+                            .iter()
+                            .filter(|(name, _)| name.eq_ignore_ascii_case("proxy-authenticate"))
+                            .map(|(_, value)| value.as_str()),
+                    );
+                }
+            },
+            status => {
+                return Err(format!(
+                    "上游代理拒绝 CONNECT（HTTP {status}）: {}",
+                    String::from_utf8_lossy(&remainder)
+                        .lines()
+                        .take(1)
+                        .collect::<String>()
+                ));
+            }
+        }
     }
+}
+
+fn wrap_ntlm(token: &[u8], auth: &TunnelAuth<'_>, first_leg: bool) -> String {
+    let wrapped = match (auth.spnego, first_leg) {
+        (SpnegoEncoding::Der, true) => wrap_neg_token_init(token),
+        (SpnegoEncoding::Der, false) => wrap_neg_token_resp(token),
+        (SpnegoEncoding::RawToken, _) => token.to_vec(),
+    };
+    let scheme_name = match auth.scheme {
+        NegotiateAuthScheme::Negotiate => "Negotiate",
+        NegotiateAuthScheme::Ntlm => "NTLM",
+    };
+    format!("{scheme_name} {}", STANDARD.encode(wrapped))
 }
 
 fn format_authority(host: &str, port: u16) -> String {
@@ -57,11 +197,11 @@ fn format_authority(host: &str, port: u16) -> String {
     }
 }
 
-fn preemptive_basic(request: &TunnelRequest<'_>) -> Option<String> {
-    if request.auth_type != ProxyAuthType::Basic || request.username.is_empty() {
+fn preemptive_basic(auth: &TunnelAuth<'_>) -> Option<String> {
+    if auth.username.is_empty() {
         return None;
     }
-    let token = STANDARD.encode(format!("{}:{}", request.username, request.password));
+    let token = STANDARD.encode(format!("{}:{}", auth.username, auth.password));
     Some(format!("Basic {token}"))
 }
 
@@ -83,10 +223,10 @@ async fn send_connect<S: AsyncWrite + Unpin>(
         .map_err(|error| format!("发送 CONNECT 失败: {error}"))
 }
 
-/// 读取响应头直到 CRLFCRLF，返回状态码与可能一并读到的后续字节。
+/// 读取响应头直到 CRLFCRLF，返回状态码、头列表与可能一并读到的后续字节。
 async fn read_response_head<S: AsyncRead + Unpin>(
     stream: &mut S,
-) -> Result<(u16, Vec<u8>), String> {
+) -> Result<(u16, Vec<(String, String)>, Vec<u8>), String> {
     let mut buffer = Vec::with_capacity(1024);
     let mut chunk = [0u8; 1024];
     loop {
@@ -101,7 +241,9 @@ async fn read_response_head<S: AsyncRead + Unpin>(
         if let Some(position) = find_header_end(&buffer) {
             let header = &buffer[..position];
             let remainder = buffer[position..].to_vec();
-            return parse_status_line(header).map(|status| (status, remainder));
+            let status = parse_status_line(header)?;
+            let headers = parse_header_lines(header);
+            return Ok((status, headers, remainder));
         }
         if buffer.len() > MAX_HEADER_BYTES {
             return Err("上游代理响应头过大".to_string());
@@ -131,156 +273,17 @@ fn parse_status_line(header: &[u8]) -> Result<u16, String> {
     Ok(status)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::time::Duration;
-    use tokio::net::TcpStream;
-
-    #[test]
-    fn parses_status_line() {
-        assert_eq!(
-            parse_status_line(b"HTTP/1.1 200 Connection Established\r\n\r\n").unwrap(),
-            200
-        );
-        assert_eq!(
-            parse_status_line(b"HTTP/1.1 407 Proxy Authentication Required").unwrap(),
-            407
-        );
-        assert!(parse_status_line(b"garbage").is_err());
-    }
-
-    #[test]
-    fn finds_header_end_with_remainder() {
-        let buffer = b"HTTP/1.1 200 OK\r\n\r\npayload";
-        let position = find_header_end(buffer).unwrap();
-        assert_eq!(&buffer[position..], b"payload");
-    }
-
-    #[test]
-    fn formats_authority_for_ipv6() {
-        assert_eq!(format_authority("::1", 443), "[::1]:443");
-        assert_eq!(format_authority("example.com", 443), "example.com:443");
-    }
-
-    #[test]
-    fn preemptive_basic_only_for_basic_auth() {
-        let request = TunnelRequest {
-            target_host: "example.com",
-            target_port: 443,
-            auth_type: ProxyAuthType::Basic,
-            username: "user",
-            password: "pass",
-        };
-        assert_eq!(
-            preemptive_basic(&request).unwrap(),
-            format!("Basic {}", STANDARD.encode("user:pass"))
-        );
-        let none = TunnelRequest {
-            auth_type: ProxyAuthType::None,
-            ..request
-        };
-        assert!(preemptive_basic(&none).is_none());
-    }
-
-    #[tokio::test]
-    async fn establishes_tunnel_against_local_proxy_stub() {
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let proxy_port = listener.local_addr().unwrap().port();
-        let origin = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let origin_port = origin.local_addr().unwrap().port();
-        let origin_task = tokio::spawn(async move {
-            let (mut socket, _) = origin.accept().await.unwrap();
-            let mut buffer = [0u8; 64];
-            let read = socket.read(&mut buffer).await.unwrap();
-            socket.write_all(&buffer[..read]).await.unwrap();
-        });
-        let proxy_task = tokio::spawn(async move {
-            let (mut client, _) = listener.accept().await.unwrap();
-            let mut request = Vec::new();
-            let mut chunk = [0u8; 512];
-            loop {
-                let read = client.read(&mut chunk).await.unwrap();
-                request.extend_from_slice(&chunk[..read]);
-                if request.windows(4).any(|window| window == b"\r\n\r\n") {
-                    break;
-                }
-            }
-            let text = String::from_utf8_lossy(&request).to_string();
-            assert!(text.starts_with(&format!("CONNECT 127.0.0.1:{origin_port} HTTP/1.1")));
-            let mut upstream = TcpStream::connect(("127.0.0.1", origin_port))
-                .await
-                .unwrap();
-            client
-                .write_all(b"HTTP/1.1 200 Connection Established\r\n\r\n")
-                .await
-                .unwrap();
-            tokio::io::copy_bidirectional(&mut client, &mut upstream)
-                .await
-                .unwrap();
-        });
-
-        let stream = tokio::time::timeout(
-            Duration::from_secs(5),
-            TcpStream::connect(("127.0.0.1", proxy_port)),
-        )
-        .await
-        .unwrap()
-        .unwrap();
-        let request = TunnelRequest {
-            target_host: "127.0.0.1",
-            target_port: origin_port,
-            auth_type: ProxyAuthType::None,
-            username: "",
-            password: "",
-        };
-        let (mut tunnel, remainder) = negotiate(stream, &request).await.unwrap();
-        assert!(remainder.is_empty());
-        tunnel.write_all(b"ping").await.unwrap();
-        let mut response = [0u8; 4];
-        tunnel.read_exact(&mut response).await.unwrap();
-        assert_eq!(&response, b"ping");
-        drop(tunnel);
-        proxy_task.await.unwrap();
-        origin_task.await.unwrap();
-    }
-
-    #[tokio::test]
-    async fn sends_preemptive_basic_credentials_and_reports_407() {
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let proxy_port = listener.local_addr().unwrap().port();
-        let proxy_task = tokio::spawn(async move {
-            let (mut client, _) = listener.accept().await.unwrap();
-            let mut request = Vec::new();
-            let mut chunk = [0u8; 512];
-            loop {
-                let read = client.read(&mut chunk).await.unwrap();
-                request.extend_from_slice(&chunk[..read]);
-                if request.windows(4).any(|window| window == b"\r\n\r\n") {
-                    break;
-                }
-            }
-            client
-                .write_all(b"HTTP/1.1 407 Proxy Authentication Required\r\n\r\n")
-                .await
-                .unwrap();
-            String::from_utf8_lossy(&request).to_string()
-        });
-        let stream = TcpStream::connect(("127.0.0.1", proxy_port)).await.unwrap();
-        let request = TunnelRequest {
-            target_host: "example.com",
-            target_port: 443,
-            auth_type: ProxyAuthType::Basic,
-            username: "user",
-            password: "secret",
-        };
-        let result = negotiate(stream, &request).await;
-        assert!(result.is_err());
-        let sent = proxy_task.await.unwrap();
-        let expected = format!(
-            "Proxy-Authorization: Basic {}",
-            STANDARD.encode("user:secret")
-        );
-        assert!(sent.contains(&expected));
-    }
+fn parse_header_lines(header: &[u8]) -> Vec<(String, String)> {
+    let text = String::from_utf8_lossy(header);
+    text.lines()
+        .skip(1)
+        .filter_map(|line| {
+            let (name, value) = line.split_once(':')?;
+            Some((name.trim().to_string(), value.trim().to_string()))
+        })
+        .collect()
 }
+
+#[cfg(test)]
+#[path = "tunnel_tests.rs"]
+mod tests;

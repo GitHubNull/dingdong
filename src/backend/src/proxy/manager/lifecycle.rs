@@ -43,10 +43,14 @@ impl ProxyManager {
         if !network_runtime.http1_keep_alive {
             client_builder.pool_max_idle_per_host(0);
         }
+        let network_bridge = Arc::new(crate::proxy::handler::NetworkBridge::new(Arc::clone(
+            &self.inner.network,
+        )));
         let mut prepared = Vec::with_capacity(bound.len());
         for (listener_config, listener, actual_port) in bound {
             let capture_state = Arc::new(CaptureState {
                 db: self.inner.db.clone(),
+                network_bridge: Arc::clone(&network_bridge),
                 emit: Arc::clone(&self.inner.emit),
                 cert: Arc::clone(&self.inner.cert),
                 intercept: Arc::clone(&self.inner.intercept),

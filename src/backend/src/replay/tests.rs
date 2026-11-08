@@ -14,9 +14,10 @@ fn test_plugins(root: &std::path::Path) -> Arc<crate::plugin::PluginRuntime> {
 
 fn test_network(root: &std::path::Path) -> Arc<crate::network::NetworkState> {
     Arc::new(
-        crate::network::NetworkState::new(crate::network::NetworkConfigStore::load(
-            root.join("config").join("network.json"),
-        ))
+        crate::network::NetworkState::new(
+            crate::network::NetworkConfigStore::load(root.join("config").join("network.json")),
+            Arc::new(|_: &'static str, _: serde_json::Value| {}),
+        )
         .unwrap(),
     )
 }

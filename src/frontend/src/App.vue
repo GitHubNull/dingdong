@@ -1,11 +1,12 @@
 <template>
   <div id="app" class="h-screen">
     <router-view />
+    <CredentialPrompt />
   </div>
 </template>
 
 <script setup lang="ts">
-// 简化版本，移除了可能有问题的StagewiseToolbar
+import CredentialPrompt from '@/components/settings/network/CredentialPrompt.vue'
 </script>
 
 <style>

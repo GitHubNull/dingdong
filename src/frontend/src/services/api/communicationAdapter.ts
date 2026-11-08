@@ -196,4 +196,7 @@ export interface CommunicationAdapter {
   saveNetworkHttp?(http: HttpSection): Promise<NetworkSaveResult>
   saveNetworkTls?(tls: TlsSection): Promise<NetworkSaveResult>
   saveNetworkDns?(dns: DnsSection): Promise<NetworkSaveResult>
+  getSeenServerCertificates?(): Promise<import('./networkTypes').SeenCertSummary[]>
+  getSeenServerCertificate?(id: string): Promise<import('./networkTypes').SeenCertDetail>
+  respondNetworkCredentials?(challengeId: string, reply: Record<string, string> | null): Promise<void>
 }

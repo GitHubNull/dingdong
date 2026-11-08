@@ -21,3 +21,25 @@ pub struct NetworkConfigDto {
 
 pub type SeenCertSummaryDto = SeenCertSummary;
 pub type SeenCertDetailDto = SeenCertDetail;
+
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CredentialReplyInput {
+    pub username: String,
+    pub password: String,
+    #[serde(default)]
+    pub domain: String,
+    #[serde(default)]
+    pub domain_hostname: String,
+}
+
+impl From<CredentialReplyInput> for crate::network::auth::CredentialReply {
+    fn from(input: CredentialReplyInput) -> Self {
+        Self {
+            username: input.username,
+            password: input.password,
+            domain: input.domain,
+            domain_hostname: input.domain_hostname,
+        }
+    }
+}

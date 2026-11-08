@@ -160,6 +160,7 @@ pub fn run() {
             commands::network::save_network_http,
             commands::network::save_network_tls,
             commands::network::save_network_dns,
+            commands::network::respond_network_credentials,
             commands::network::get_seen_server_certificates,
             commands::network::get_seen_server_certificate,
         ])

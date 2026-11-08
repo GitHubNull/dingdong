@@ -41,6 +41,15 @@ export abstract class NetworkIpcApiBase extends TrafficIpcApiBase {
     return this.ipcCall('network.seenCert', () => this.networkCall('getSeenServerCertificate', id))
   }
 
+  respondNetworkCredentials(
+    challengeId: string,
+    reply: Record<string, string> | null
+  ): Promise<void> {
+    return this.ipcCall('network.respondCredentials', () =>
+      this.networkCall('respondNetworkCredentials', challengeId, reply)
+    )
+  }
+
   onNetworkCredentialsRequired(callback: (data: any) => void): void {
     this.adapterOf().on('networkCredentialsRequired', callback)
   }

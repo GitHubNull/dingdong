@@ -2,7 +2,10 @@ use std::sync::Arc;
 
 use tauri::{Emitter, State};
 
-use crate::dto::{NetworkConfigDto, NetworkSaveResultDto, SeenCertDetailDto, SeenCertSummaryDto};
+use crate::dto::{
+    CredentialReplyInput, NetworkConfigDto, NetworkSaveResultDto, SeenCertDetailDto,
+    SeenCertSummaryDto,
+};
 use crate::events;
 use crate::network::runtime::{section_needs_restart, NetworkRuntime};
 use crate::network::settings::{
@@ -25,6 +28,18 @@ pub fn get_network_config(state: State<'_, AppState>) -> NetworkConfigDto {
         config,
         client_cert_statuses,
     }
+}
+
+#[tauri::command]
+pub fn respond_network_credentials(
+    state: State<'_, AppState>,
+    challenge_id: String,
+    reply: Option<CredentialReplyInput>,
+) -> Result<(), String> {
+    state
+        .network
+        .auth()
+        .respond_credentials(&challenge_id, reply.map(Into::into))
 }
 
 #[tauri::command]

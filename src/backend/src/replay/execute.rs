@@ -203,29 +203,32 @@ impl ReplayService {
                 &body_bytes,
             )
         })?;
-        let duration_ms = started.elapsed().as_millis() as i64;
-
-        let status = response.status();
-        let mut status_code = i64::from(status.as_u16());
-        let mut status_text = status
-            .canonical_reason()
-            .map(|reason| format!("{} {}", status.as_u16(), reason))
-            .unwrap_or_else(|| status.as_u16().to_string());
-        let mut response_headers = super::parse::response_headers_to_map(response.headers());
-        let raw_body = response
-            .bytes()
+        let auth_exchange = self
+            .authenticated_exchange(
+                client,
+                &method_text,
+                &url_text,
+                &headers,
+                &body_bytes,
+                response,
+            )
             .await
             .map_err(|error| {
                 failure(
-                    format!("failed to read replay response: {error}"),
+                    error,
                     started,
                     &method_text,
                     &url_text,
                     &headers,
                     &body_bytes,
                 )
-            })?
-            .to_vec();
+            })?;
+        let duration_ms = started.elapsed().as_millis() as i64;
+
+        let mut status_code = auth_exchange.status_code;
+        let mut status_text = auth_exchange.status_text;
+        let mut response_headers = auth_exchange.response_headers;
+        let raw_body = auth_exchange.raw_body;
         let encoding = header_value(&response_headers, "content-encoding");
         let mut decoded = decode_body(&raw_body, &encoding);
         if self
@@ -233,7 +236,7 @@ impl ReplayService {
             .has_hook(HookKind::PostReceive, Some(HookScope::Replay))
         {
             let input = response_hook(
-                status.as_u16(),
+                status_code as u16,
                 &response_headers,
                 &decoded,
                 header_value(&response_headers, "content-type"),
