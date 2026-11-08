@@ -38,7 +38,9 @@ pub fn build_replay_client(runtime: Arc<NetworkRuntime>) -> Result<Client, Strin
         .dns_resolver(Arc::new(NetworkReqwestResolver {
             runtime: Arc::clone(&runtime),
         }))
-        .proxy(proxy_selector(Arc::clone(&runtime)));
+        .proxy(proxy_selector(Arc::clone(&runtime)))
+        // 重定向由执行内核按网络设置类型自控（Refresh/meta/JS 需要读正文）。
+        .redirect(reqwest::redirect::Policy::none());
     if let Some(timeout) = runtime.response_idle_timeout {
         builder = builder.timeout(timeout);
     }

@@ -21,14 +21,35 @@ type UpstreamClient = Client<NetworkConnector, Full<Bytes>>;
 
 pub struct NetworkBridge {
     network: Arc<NetworkState>,
+    scope: Arc<crate::scope::ScopeStore>,
     client: UpstreamClient,
 }
 
 impl NetworkBridge {
-    pub fn new(network: Arc<NetworkState>) -> Self {
+    pub fn new(network: Arc<NetworkState>, scope: Arc<crate::scope::ScopeStore>) -> Self {
         let runtime = network.snapshot();
         let client = Client::builder(TokioExecutor::new()).build(NetworkConnector::new(runtime));
-        Self { network, client }
+        Self {
+            network,
+            scope,
+            client,
+        }
+    }
+
+    /// 请求头注入点：Remove 100 Continue headers（剥 Expect）。
+    pub fn apply_request_headers(&self, headers: &mut http::HeaderMap) {
+        let runtime = self.network.snapshot();
+        crate::network::http_behavior::apply_status_100(&runtime.settings, headers);
+    }
+
+    /// 流式响应判定；Some(store) 表示命中流式，store 为是否存储响应正文。
+    pub fn streaming_plan(&self, url: &str) -> Option<bool> {
+        let runtime = self.network.snapshot();
+        let scope = self.scope.snapshot();
+        if !crate::network::http_behavior::is_streaming(&runtime.settings, &scope, url) {
+            return None;
+        }
+        Some(runtime.settings.http.streaming.store_responses)
     }
 
     #[cfg(test)]
@@ -41,7 +62,14 @@ impl NetworkBridge {
         let store = crate::network::NetworkConfigStore::load(path);
         let sink: crate::events::EventSink = Arc::new(|_: &'static str, _: serde_json::Value| {});
         let state = Arc::new(crate::network::NetworkState::new(store, sink).expect("state"));
-        Arc::new(Self::new(state))
+        let scope = Arc::new(crate::scope::ScopeStore::load(std::env::temp_dir().join(
+            format!(
+                "dingdong-bridge-scope-{}-{}.json",
+                std::process::id(),
+                rand::random::<u64>()
+            ),
+        )));
+        Arc::new(Self::new(state, scope))
     }
 
     /// 401/407 时尝试认证重试；返回最终响应（未重试时原样返回）。

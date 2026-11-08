@@ -3,6 +3,7 @@
 
 pub mod auth;
 pub mod connector;
+pub mod http_behavior;
 pub mod runtime;
 pub mod settings;
 pub mod state;

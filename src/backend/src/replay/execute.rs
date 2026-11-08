@@ -171,51 +171,36 @@ impl ReplayService {
         let method_text = hook.method.clone();
         let url_text = hook.url.clone();
 
-        let mut builder = client.request(method, url.clone());
-        let mut header_map = reqwest::header::HeaderMap::new();
-        for (name, value) in &headers {
-            let Ok(name) = HeaderName::from_bytes(name.as_bytes()) else {
-                continue;
-            };
-            let Ok(value) = HeaderValue::from_str(value) else {
-                continue;
-            };
-            header_map.insert(name, value);
-        }
-        if !header_map.contains_key(USER_AGENT) {
-            header_map.insert(
-                USER_AGENT,
-                HeaderValue::from_static("Dingdong-Proxy-Replay/1.0"),
-            );
-        }
-        builder = builder.headers(header_map);
-        if !body_bytes.is_empty() {
-            builder = builder.body(body_bytes.clone());
-        }
-
-        let response = builder.send().await.map_err(|error| {
-            failure(
-                format!("重放请求失败: {error}"),
-                started,
-                &method_text,
-                &url_text,
-                &headers,
-                &body_bytes,
-            )
-        })?;
-        let auth_exchange = self
-            .authenticated_exchange(
-                client,
-                &method_text,
-                &url_text,
-                &headers,
-                &body_bytes,
-                response,
-            )
-            .await
-            .map_err(|error| {
+        let redirect_settings = self.network.snapshot().settings.http.redirects.clone();
+        let mut current_method = method;
+        let mut current_url = url.clone();
+        let mut current_body = body_bytes.clone();
+        let mut hops = 0usize;
+        let auth_exchange = loop {
+            let mut builder = client.request(current_method.clone(), current_url.clone());
+            let mut header_map = reqwest::header::HeaderMap::new();
+            for (name, value) in &headers {
+                let Ok(name) = HeaderName::from_bytes(name.as_bytes()) else {
+                    continue;
+                };
+                let Ok(value) = HeaderValue::from_str(value) else {
+                    continue;
+                };
+                header_map.insert(name, value);
+            }
+            if !header_map.contains_key(USER_AGENT) {
+                header_map.insert(
+                    USER_AGENT,
+                    HeaderValue::from_static("Dingdong-Proxy-Replay/1.0"),
+                );
+            }
+            builder = builder.headers(header_map);
+            if !current_body.is_empty() {
+                builder = builder.body(current_body.clone());
+            }
+            let response = builder.send().await.map_err(|error| {
                 failure(
-                    error,
+                    format!("重放请求失败: {error}"),
                     started,
                     &method_text,
                     &url_text,
@@ -223,6 +208,55 @@ impl ReplayService {
                     &body_bytes,
                 )
             })?;
+            let exchange = self
+                .authenticated_exchange(
+                    client,
+                    current_method.as_str(),
+                    current_url.as_str(),
+                    &headers,
+                    &current_body,
+                    response,
+                )
+                .await
+                .map_err(|error| {
+                    failure(
+                        error,
+                        started,
+                        &method_text,
+                        &url_text,
+                        &headers,
+                        &body_bytes,
+                    )
+                })?;
+            let status = reqwest::StatusCode::from_u16(exchange.status_code as u16)
+                .unwrap_or(reqwest::StatusCode::OK);
+            let next = crate::network::http_behavior::redirect_target(
+                &redirect_settings,
+                &current_url,
+                status,
+                &exchange.response_headers,
+                &exchange.raw_body,
+            );
+            let Some(next_url) = next else {
+                break exchange;
+            };
+            if hops >= 10 {
+                break exchange;
+            }
+            hops += 1;
+            match exchange.status_code {
+                303 => {
+                    current_method = reqwest::Method::GET;
+                    current_body.clear();
+                }
+                301 | 302 if current_method == reqwest::Method::POST => {
+                    current_method = reqwest::Method::GET;
+                    current_body.clear();
+                }
+                _ => {}
+            }
+            current_url = next_url;
+        };
         let duration_ms = started.elapsed().as_millis() as i64;
 
         let mut status_code = auth_exchange.status_code;

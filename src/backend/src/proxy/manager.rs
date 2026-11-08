@@ -12,6 +12,7 @@ use crate::events::{self, EventSink};
 use crate::intercept::InterceptState;
 use crate::network::NetworkState;
 use crate::plugin::PluginRuntime;
+use crate::scope::ScopeStore;
 use crate::traffic::TrafficService;
 
 use super::config::{
@@ -33,6 +34,7 @@ struct Inner {
     plugins: Arc<PluginRuntime>,
     traffic: Arc<TrafficService>,
     network: Arc<NetworkState>,
+    scope: Arc<ScopeStore>,
     config: Arc<ProxyConfigStore>,
     runtime: Mutex<Runtime>,
     lifecycle: Mutex<()>,
@@ -75,6 +77,7 @@ pub struct ProxyManagerDeps {
     pub plugins: Arc<PluginRuntime>,
     pub traffic: Arc<TrafficService>,
     pub network: Arc<NetworkState>,
+    pub scope: Arc<ScopeStore>,
     pub config: Arc<ProxyConfigStore>,
 }
 
@@ -89,6 +92,7 @@ impl ProxyManager {
                 plugins: deps.plugins,
                 traffic: deps.traffic,
                 network: deps.network,
+                scope: deps.scope,
                 config: deps.config,
                 runtime: Mutex::new(Runtime::default()),
                 lifecycle: Mutex::new(()),
@@ -318,6 +322,8 @@ fn rollback_message(action: &str, error: &str, rollback_error: Option<&str>) -> 
 mod tests;
 #[cfg(test)]
 mod tests_auth;
+#[cfg(test)]
+mod tests_behavior;
 #[cfg(test)]
 mod tests_plugin;
 #[cfg(test)]

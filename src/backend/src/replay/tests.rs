@@ -117,3 +117,49 @@ async fn replays_and_persists_history() {
 
     server.await.unwrap();
 }
+
+#[tokio::test]
+async fn follows_refresh_header_redirect() {
+    let temp = tempfile::tempdir().unwrap();
+    let db = Db::new(temp.path().join("data").join("dingdong.db")).unwrap();
+
+    let final_server = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+    let final_port = final_server.local_addr().unwrap().port();
+    let final_task = tokio::spawn(async move {
+        let (mut socket, _) = final_server.accept().await.unwrap();
+        let mut buffer = [0u8; 1024];
+        let _ = socket.read(&mut buffer).await;
+        socket
+            .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\ndone")
+            .await
+            .unwrap();
+    });
+
+    let redirect_server = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+    let redirect_port = redirect_server.local_addr().unwrap().port();
+    let redirect_task = tokio::spawn(async move {
+        let (mut socket, _) = redirect_server.accept().await.unwrap();
+        let mut buffer = [0u8; 1024];
+        let _ = socket.read(&mut buffer).await;
+        let response = format!(
+            "HTTP/1.1 200 OK\r\nRefresh: 0; url=http://127.0.0.1:{final_port}/final\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+        );
+        socket.write_all(response.as_bytes()).await.unwrap();
+    });
+
+    let service = test_service(temp.path(), db);
+    let result = service
+        .replay(json!({
+            "method": "GET",
+            "url": format!("http://127.0.0.1:{redirect_port}/start"),
+            "headers": {},
+            "body": "",
+            "original_request_id": 1,
+        }))
+        .await
+        .unwrap();
+    assert_eq!(result["response"]["statusCode"], 200);
+    assert_eq!(result["response"]["body"], "ZG9uZQ==");
+    redirect_task.await.unwrap();
+    final_task.await.unwrap();
+}

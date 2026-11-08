@@ -57,6 +57,7 @@ impl AppState {
             NetworkConfigStore::load(layout.config_dir.join("network.json")),
             events::app_event_sink(app.clone()),
         )?);
+        let scope = Arc::new(ScopeStore::load(layout.config_dir.join("scope.json")));
         let proxy = ProxyManager::new(crate::proxy::ProxyManagerDeps {
             db: db.clone(),
             cert: Arc::clone(&cert),
@@ -65,6 +66,7 @@ impl AppState {
             plugins: Arc::clone(&plugins),
             traffic: Arc::clone(&traffic),
             network: Arc::clone(&network),
+            scope: Arc::clone(&scope),
             config: Arc::new(ProxyConfigStore::load(layout.config_dir.join("proxy.json"))),
         });
         let replay = Arc::new(ReplayService::new(
@@ -74,7 +76,6 @@ impl AppState {
             Arc::clone(&network),
             events::app_event_sink(app.clone()),
         ));
-        let scope = Arc::new(ScopeStore::load(layout.config_dir.join("scope.json")));
         let intruder = Arc::new(IntruderRunner::new(
             Arc::clone(&replay),
             Arc::clone(&scope),

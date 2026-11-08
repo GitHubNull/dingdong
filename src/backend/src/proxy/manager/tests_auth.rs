@@ -53,6 +53,9 @@ fn test_manager_with_platform_auth(
         plugins: test_plugins(temp),
         traffic,
         network,
+        scope: Arc::new(crate::scope::ScopeStore::load(
+            temp.path().join("config").join("scope.json"),
+        )),
         config,
     })
 }

@@ -13,6 +13,5 @@ pub use dns::ScopeEvaluator;
 pub use error::ScopeError;
 pub(crate) use matcher::is_in_scope;
 pub use model::ScopeConfig;
-#[cfg(test)]
 pub use model::ScopeRule;
 pub use store::ScopeStore;
