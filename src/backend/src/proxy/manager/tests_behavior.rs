@@ -235,3 +235,72 @@ async fn streaming_open_ended_idle_timeout_ends_stream() {
     );
     manager.stop().await.unwrap();
 }
+
+#[tokio::test]
+async fn streaming_response_is_stored_when_enabled() {
+    let temp = tempfile::tempdir().unwrap();
+    let db = Db::new(temp.path().join("data").join("dingdong.db")).unwrap();
+    let origin = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+    let origin_port = origin.local_addr().unwrap().port();
+    tokio::spawn(async move {
+        let (mut socket, _) = origin.accept().await.unwrap();
+        let mut buffer = [0u8; 4096];
+        let _ = socket.read(&mut buffer).await;
+        socket
+            .write_all(
+                b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\n\r\n6\r\nevent1\r\n6\r\nevent2\r\n0\r\n\r\n",
+            )
+            .await
+            .unwrap();
+        let _ = socket.shutdown().await;
+    });
+    let manager = test_manager_with_settings(&temp, |settings| {
+        settings.http.streaming.store_responses = true;
+        settings.http.streaming.rules = vec![crate::network::settings::StreamingRule {
+            prefix: format!("http://127.0.0.1:{origin_port}/stream"),
+            include_subdomains: false,
+            ..Default::default()
+        }];
+    });
+    let status = manager
+        .start_for_test(vec![ListenerConfig {
+            host: localhost(),
+            port: 0,
+        }])
+        .await
+        .unwrap();
+    let client = proxy_client(status.port);
+    let response = client
+        .get(format!("http://127.0.0.1:{origin_port}/stream"))
+        .send()
+        .await
+        .unwrap();
+    let body = response.text().await.unwrap();
+    assert!(body.contains("event1") && body.contains("event2"));
+
+    // 流结束后 tee 聚合经后台入库（轮询等待）
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    loop {
+        let rows = db.get_requests(10, 0).await.unwrap();
+        if let Some(row) = rows.iter().find(|row| row.path == "/stream") {
+            if let Some(detail) = db.get_request(row.id).await.unwrap() {
+                if let Some(response) = detail.response {
+                    assert_eq!(response.status_code, 200);
+                    // 详情 DTO 的 body 为 Base64（IPC 契约）；event1/event2 的 Base64 前缀。
+                    let stored = response.body.clone();
+                    assert!(
+                        stored.contains("ZXZlbnQx") && stored.contains("ZXZlbnQy"),
+                        "stored body should contain both streamed events (base64), got {stored}"
+                    );
+                    break;
+                }
+            }
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "stored streaming response timeout"
+        );
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    manager.stop().await.unwrap();
+}
