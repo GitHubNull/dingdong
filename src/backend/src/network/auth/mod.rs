@@ -5,6 +5,7 @@ pub mod engine;
 pub mod model;
 pub mod ntlm;
 pub mod prompt;
+pub mod session;
 pub mod spnego;
 
 pub use engine::{AuthEngine, AuthRequestInfo, AuthScope, ResponseInfo};

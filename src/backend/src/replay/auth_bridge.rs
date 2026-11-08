@@ -76,7 +76,6 @@ impl ReplayService {
         };
         let context = AuthContext {
             runtime: &runtime,
-            host: &host,
             port,
             scope,
             request: &auth_info,

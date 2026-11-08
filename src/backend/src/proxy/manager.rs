@@ -317,6 +317,8 @@ fn rollback_message(action: &str, error: &str, rollback_error: Option<&str>) -> 
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_auth;
+#[cfg(test)]
 mod tests_plugin;
 #[cfg(test)]
 #[path = "manager/tests_ws/mod.rs"]

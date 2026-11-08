@@ -9,16 +9,13 @@ use std::sync::{Arc, Mutex};
 use tracing::warn;
 
 use crate::network::runtime::NetworkRuntime;
-use crate::network::settings::{
-    AuthType, NegotiateAuthScheme, PlatformAuthRule, PlatformAuthSettings, ProxyAuthType,
-    SpnegoEncoding, UpstreamProxyRule,
-};
+use crate::network::settings::{PlatformAuthRule, PlatformAuthSettings, ProxyAuthType};
 use crate::network::wildcard::HostPattern;
 
-use super::digest::{basic_authorization, digest_authorization, DigestCounters, DigestRequest};
+use super::digest::DigestCounters;
 use super::model::{parse_challenges, AuthChallenge, AuthScheme};
-use super::ntlm::{self, authorization_header, NtlmCredentials, Type2Message};
 use super::prompt::{CredentialPromptHub, CredentialReply};
+use super::session::{choose_challenge, pick_matching_challenge, AuthSession, RuleCredentials};
 
 const MAX_ROUNDS: usize = 3;
 
@@ -58,191 +55,9 @@ pub enum AuthScope {
 /// 一次认证重试所需的上下文（运行时快照、目标与请求要素）。
 pub struct AuthContext<'a> {
     pub runtime: &'a NetworkRuntime,
-    pub host: &'a str,
     pub port: u16,
     pub scope: AuthScope,
     pub request: &'a AuthRequestInfo,
-}
-
-#[derive(Clone)]
-struct RuleCredentials {
-    auth_type: AuthType,
-    username: String,
-    password: String,
-    domain: String,
-    workstation: String,
-    encoding: SpnegoEncoding,
-    scheme: NegotiateAuthScheme,
-}
-
-impl RuleCredentials {
-    fn from_platform(rule: &PlatformAuthRule) -> Self {
-        Self {
-            auth_type: rule.auth_type,
-            username: rule.username.clone(),
-            password: rule.password.clone(),
-            domain: rule.domain.clone(),
-            workstation: rule.domain_hostname.clone(),
-            encoding: SpnegoEncoding::Der,
-            scheme: NegotiateAuthScheme::Negotiate,
-        }
-    }
-
-    fn from_proxy(rule: &UpstreamProxyRule) -> Self {
-        Self {
-            auth_type: match rule.auth_type {
-                ProxyAuthType::None | ProxyAuthType::Basic => AuthType::Basic,
-                ProxyAuthType::NtlmV1 => AuthType::NtlmV1,
-                ProxyAuthType::NtlmV2 => AuthType::NtlmV2,
-            },
-            username: rule.username.clone(),
-            password: rule.password.clone(),
-            domain: rule.domain.clone(),
-            workstation: rule.domain_hostname.clone(),
-            encoding: rule.spnego_encoding,
-            scheme: rule.negotiate_auth_scheme,
-        }
-    }
-
-    fn from_prompt(reply: &CredentialReply) -> Self {
-        Self {
-            auth_type: AuthType::Basic,
-            username: reply.username.clone(),
-            password: reply.password.clone(),
-            domain: reply.domain.clone(),
-            workstation: reply.domain_hostname.clone(),
-            encoding: SpnegoEncoding::Der,
-            scheme: NegotiateAuthScheme::Negotiate,
-        }
-    }
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum SessionStage {
-    Start,
-    NtlmChallengeSent,
-    Done,
-}
-
-struct AuthSession {
-    credentials: RuleCredentials,
-    scheme: AuthScheme,
-    stage: SessionStage,
-    last_challenge: AuthChallenge,
-    last_type2: Option<Type2Message>,
-}
-
-impl AuthSession {
-    fn new(credentials: RuleCredentials, challenge: AuthChallenge) -> Self {
-        let scheme = challenge.scheme.clone();
-        Self {
-            credentials,
-            scheme,
-            stage: SessionStage::Start,
-            last_challenge: challenge,
-            last_type2: None,
-        }
-    }
-
-    fn record_challenge(&mut self, challenge: AuthChallenge) {
-        if matches!(challenge.scheme, AuthScheme::Ntlm | AuthScheme::Negotiate) {
-            self.last_type2 = challenge
-                .token
-                .as_deref()
-                .and_then(super::model::extract_ntlm_token)
-                .and_then(|raw| ntlm::parse_type2(&raw).ok());
-        }
-        self.last_challenge = challenge;
-    }
-
-    fn next_header(
-        &mut self,
-        counters: &DigestCounters,
-        host: &str,
-        request: &AuthRequestInfo,
-    ) -> Result<Option<String>, String> {
-        if matches!(self.stage, SessionStage::Done) {
-            return Ok(None);
-        }
-        match self.scheme {
-            AuthScheme::Basic => {
-                self.stage = SessionStage::Done;
-                Ok(Some(basic_authorization(
-                    &self.credentials.username,
-                    &self.credentials.password,
-                )))
-            }
-            AuthScheme::Digest => {
-                let realm = self
-                    .last_challenge
-                    .params
-                    .get("realm")
-                    .cloned()
-                    .unwrap_or_default();
-                let nonce = self
-                    .last_challenge
-                    .params
-                    .get("nonce")
-                    .cloned()
-                    .unwrap_or_default();
-                let key = format!("{host}|{realm}|{nonce}");
-                let count = counters.next(&key);
-                self.stage = SessionStage::Done;
-                let digest_request = DigestRequest {
-                    method: &request.method,
-                    uri: &request.uri,
-                    body: &request.body,
-                };
-                Ok(Some(digest_authorization(
-                    &self.last_challenge,
-                    &self.credentials.username,
-                    &self.credentials.password,
-                    &digest_request,
-                    count,
-                )?))
-            }
-            AuthScheme::Ntlm | AuthScheme::Negotiate => match self.stage {
-                SessionStage::Start => {
-                    let token = ntlm::type1_message();
-                    self.stage = SessionStage::NtlmChallengeSent;
-                    Ok(Some(authorization_header(
-                        &token,
-                        self.credentials.encoding,
-                        self.credentials.scheme,
-                        true,
-                    )))
-                }
-                SessionStage::NtlmChallengeSent => {
-                    let type2 = self
-                        .last_type2
-                        .clone()
-                        .ok_or_else(|| "NTLM 挑战缺少 Type2 令牌".to_string())?;
-                    let credentials = NtlmCredentials {
-                        username: &self.credentials.username,
-                        password: &self.credentials.password,
-                        domain: &self.credentials.domain,
-                        workstation: &self.credentials.workstation,
-                        auth_type: self.credentials.auth_type,
-                    };
-                    let type3 = ntlm::type3_message(
-                        &credentials,
-                        &type2,
-                        ntlm::random_challenge(),
-                        ntlm::unix_time_100ns(),
-                    );
-                    self.stage = SessionStage::Done;
-                    Ok(Some(authorization_header(
-                        &type3,
-                        self.credentials.encoding,
-                        self.credentials.scheme,
-                        false,
-                    )))
-                }
-                SessionStage::Done => Ok(None),
-            },
-            AuthScheme::Other(_) => Ok(None),
-        }
-    }
 }
 
 pub struct AuthEngine {
@@ -305,11 +120,13 @@ impl AuthEngine {
         }
         let mut rounds = 0;
         let credentials = match context.scope {
-            AuthScope::Origin => {
-                self.resolve_origin_credentials(context.runtime, context.host, context.port)
-            }
+            AuthScope::Origin => self.resolve_origin_credentials(
+                context.runtime,
+                &context.request.host,
+                context.port,
+            ),
             AuthScope::Proxy => {
-                resolve_proxy_credentials(context.runtime, context.host, context.port)
+                resolve_proxy_credentials(context.runtime, &context.request.host, context.port)
             }
         };
         if let Some(credentials) = credentials {
@@ -337,10 +154,16 @@ impl AuthEngine {
                 .unwrap_or_default();
             if let Some(reply) = self
                 .prompts
-                .prompt(context.host, "basic", &realm, response.status, "origin")
+                .prompt(
+                    &context.request.host,
+                    "basic",
+                    &realm,
+                    response.status,
+                    "origin",
+                )
                 .await
             {
-                self.remember_prompt(context.host, reply.clone());
+                self.remember_prompt(&context.request.host, reply.clone());
                 let _ = self
                     .authenticate_with(
                         RuleCredentials::from_prompt(&reply),
@@ -355,7 +178,7 @@ impl AuthEngine {
         response
     }
 
-    /// 用一组凭据完成（可能多轮的）认证；返回是否已通过（状态码不再是挑战码）。
+    /// 用一组凭据完成（可能多轮的）认证；返回是否已通过。
     async fn authenticate_with<F, Fut>(
         &self,
         credentials: RuleCredentials,
@@ -372,7 +195,6 @@ impl AuthEngine {
             AuthScope::Origin => (401u16, "www-authenticate"),
             AuthScope::Proxy => (407u16, "proxy-authenticate"),
         };
-        let request = context.request;
         let challenges = parse_challenges(response.header_values(header_name));
         let Some(challenge) = pick_matching_challenge(&credentials, &challenges) else {
             return false;
@@ -383,7 +205,11 @@ impl AuthEngine {
                 warn!("authentication retry limit reached");
                 return false;
             }
-            let header = match session.next_header(&self.digest_counters, &request.host, request) {
+            let header = match session.next_header(
+                &self.digest_counters,
+                &context.request.host,
+                context.request,
+            ) {
                 Ok(Some(header)) => header,
                 Ok(None) => return false,
                 Err(error) => {
@@ -403,10 +229,10 @@ impl AuthEngine {
                 return true;
             }
             let challenges = parse_challenges(response.header_values(header_name));
-            match choose_challenge(&challenges, &session.scheme) {
+            match choose_challenge(&challenges, &session.scheme_ref()) {
                 Some(challenge) => {
-                    if matches!(session.stage, SessionStage::Done) {
-                        session = AuthSession::new(session.credentials.clone(), challenge);
+                    if session.is_done() {
+                        session = AuthSession::new(session.credentials_ref().clone(), challenge);
                     } else {
                         session.record_challenge(challenge);
                     }
@@ -434,30 +260,6 @@ impl AuthEngine {
     }
 }
 
-fn choose_challenge(challenges: &[AuthChallenge], scheme: &AuthScheme) -> Option<AuthChallenge> {
-    challenges
-        .iter()
-        .find(|challenge| match scheme {
-            AuthScheme::Ntlm | AuthScheme::Negotiate => {
-                matches!(challenge.scheme, AuthScheme::Ntlm | AuthScheme::Negotiate)
-            }
-            other => &challenge.scheme == other,
-        })
-        .cloned()
-}
-
-fn pick_matching_challenge(
-    credentials: &RuleCredentials,
-    challenges: &[AuthChallenge],
-) -> Option<AuthChallenge> {
-    let wanted = match credentials.auth_type {
-        AuthType::Basic => AuthScheme::Basic,
-        AuthType::Digest => AuthScheme::Digest,
-        AuthType::NtlmV1 | AuthType::NtlmV2 => AuthScheme::Ntlm,
-    };
-    choose_challenge(challenges, &wanted)
-}
-
 fn matching_platform_rule<'a>(
     auth: &'a PlatformAuthSettings,
     host: &str,
@@ -481,3 +283,9 @@ fn resolve_proxy_credentials(
     }
     Some(RuleCredentials::from_proxy(rule))
 }
+
+#[allow(dead_code)]
+fn _unused(_: AuthChallenge) {}
+
+#[allow(dead_code)]
+fn _unused_scheme(_: AuthScheme) {}
