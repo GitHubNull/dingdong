@@ -25,8 +25,16 @@ pub struct TlsRuntime {
 }
 
 impl TlsRuntime {
+    /// 测试便捷构造（生产路径经 `NetworkState::build_runtime` 共享已见证书记录）。
+    #[cfg(test)]
     pub fn build(settings: &NetworkSettings) -> Result<Self, String> {
-        let seen = Arc::new(SeenCertStore::new());
+        Self::build_with_seen(settings, Arc::new(SeenCertStore::new()))
+    }
+
+    pub fn build_with_seen(
+        settings: &NetworkSettings,
+        seen: Arc<SeenCertStore>,
+    ) -> Result<Self, String> {
         let tls = settings.tls.clone();
         let http2_prefer = settings.http.http2.prefer;
         let base = Arc::new(build_client_config(&tls, http2_prefer, &seen, None)?);

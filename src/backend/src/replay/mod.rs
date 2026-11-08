@@ -18,6 +18,7 @@ pub(crate) mod client;
 pub(crate) mod execute;
 mod logger;
 pub(crate) mod parse;
+pub(crate) mod redirect_gate;
 
 use parse::now;
 
@@ -106,7 +107,7 @@ impl ReplayService {
         let executed_at = now();
 
         let client = self.client();
-        let exchange = match self.execute_with(&client, &request_data).await {
+        let exchange = match self.execute_with(&client, &request_data, None).await {
             Ok(exchange) => exchange,
             Err(failure) => {
                 let url = Url::parse(&failure.url).unwrap_or_else(|_| {

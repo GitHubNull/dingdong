@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 use std::net::IpAddr;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use super::settings::{
@@ -88,7 +88,19 @@ pub struct NetworkRuntime {
 }
 
 impl NetworkRuntime {
+    /// 测试便捷构造（生产路径经 `NetworkState::build_runtime` 共享已见证书记录）。
+    #[cfg(test)]
     pub fn build(settings: &NetworkSettings) -> Result<Self, String> {
+        Self::build_with_seen(
+            settings,
+            Arc::new(super::tls::verifier::SeenCertStore::new()),
+        )
+    }
+
+    pub fn build_with_seen(
+        settings: &NetworkSettings,
+        seen: Arc<super::tls::verifier::SeenCertStore>,
+    ) -> Result<Self, String> {
         validate_settings(settings)?;
         let connections = &settings.connections;
         Ok(Self {
@@ -96,7 +108,7 @@ impl NetworkRuntime {
             upstream_rules: compile_upstream_rules(connections)?,
             socks: compile_socks(&connections.socks)?,
             dns: compile_dns(&settings.dns, connections),
-            tls: TlsRuntime::build(settings)?,
+            tls: TlsRuntime::build_with_seen(settings, seen)?,
             connect_timeout: seconds(connections.timeouts.connect),
             response_idle_timeout: seconds(connections.timeouts.normal),
             open_ended_timeout: seconds(connections.timeouts.open_ended),

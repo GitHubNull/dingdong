@@ -71,7 +71,8 @@ function emitClose(): void {
   @apply font-medium text-gray-500;
 }
 .break-all {
-  @apply break-all;
+  overflow-wrap: break-word;
+  word-break: break-all;
 }
 .chain-block {
   @apply border border-gray-200 rounded;

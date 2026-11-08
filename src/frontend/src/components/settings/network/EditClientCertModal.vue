@@ -1,3 +1,46 @@
+<template>
+  <GModal
+    :model-value="visible"
+    title="添加客户端证书"
+    :closable="true"
+    @update:model-value="emitClose"
+    @close="emitClose"
+  >
+    <div class="form-body">
+      <div class="field">
+        <GCheckbox v-model="draft.enabled" label="启用该规则" />
+      </div>
+      <div class="field">
+        <label class="field-label">目标主机（支持 * 与 ? 通配）</label>
+        <GInput v-model="draft.destinationHost" size="sm" placeholder="如 *.internal.corp" />
+      </div>
+      <div class="field">
+        <label class="field-label">证书类型</label>
+        <GSelect v-model="draft.certType" size="small" :options="certTypeOptions" />
+      </div>
+      <div class="field">
+        <label class="field-label">证书文件</label>
+        <div class="flex items-center gap-2">
+          <GInput v-model="draft.certPath" size="sm" class="flex-1" placeholder="绝对路径" />
+          <GButton size="sm" @click="browse">浏览…</GButton>
+        </div>
+        <p class="field-hint">PKCS#12（.p12/.pfx）或 PEM（证书+私钥串联，.pem）</p>
+      </div>
+      <div class="field">
+        <label class="field-label">密码（PKCS#12 密码，可留空）</label>
+        <GInput v-model="draft.password" size="sm" type="password" />
+      </div>
+    </div>
+    <template #footer>
+      <div class="modal-footer">
+        <GButton size="sm" @click="emitClose">取消</GButton>
+        <GButton size="sm" variant="primary" @click="emitConfirm">确定</GButton>
+      </div>
+    </template>
+  </GModal>
+</template>
+
+<script setup lang="ts">
 import { computed, reactive, watch } from 'vue'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GCheckbox from '@/components/ui/basic/GCheckbox.vue'
@@ -16,11 +59,10 @@ const emit = defineEmits<{
 }>()
 
 const certTypeOptions = CLIENT_CERT_TYPE_OPTIONS.map((option) => ({ ...option }))
+const draft = reactive<ClientCertRule>(clone(props.initial))
 const extensions = computed(() =>
   draft.certType === 'pkcs12' ? ['p12', 'pfx'] : ['pem', 'crt', 'key']
 )
-
-const draft = reactive<ClientCertRule>(clone(props.initial))
 
 watch(
   () => props.visible,
@@ -52,48 +94,6 @@ function emitConfirm(): void {
   emit('confirm', clone(draft))
 }
 </script>
-
-<template>
-  <GModal
-    :model-value="visible"
-    title="添加客户端证书"
-    :closable="true"
-    @update:model-value="emitClose"
-    @close="emitClose"
-  >
-    <div class="form-body">
-      <div class="field">
-        <GCheckbox v-model="draft.enabled" label="启用该规则" />
-      </div>
-      <div class="field">
-        <label class="field-label">目标主机（支持 * 与 ? 通配）</label>
-        <GInput v-model="draft.destinationHost" size="sm" placeholder="如 *.internal.corp" />
-      </div>
-      <div class="field">
-        <label class="field-label">证书类型</label>
-        <GSelect v-model="draft.certType" size="small" :options="certTypeOptions" />
-      </div>
-      <div class="field">
-        <label class="field-label">证书文件</label>
-        <div class="flex items-center gap-2">
-          <GInput v-model="draft.certPath" size="sm" class="flex-1" placeholder="绝对路径" />
-          <GButton size="sm" @click="browse">浏览…</GButton>
-        </div>
-        <p class="field-hint">PKCS#12（.p12/.pfx）或 PEM（证书+私钥串联，.pem）</p>
-      </div>
-      <div class="field">
-        <label class="field-label">密码（PKCS#12 密码 / PEM 私钥密码，可留空）</label>
-        <GInput v-model="draft.password" size="sm" type="password" />
-      </div>
-    </div>
-    <template #footer>
-      <div class="modal-footer">
-        <GButton size="sm" @click="emitClose">取消</GButton>
-        <GButton size="sm" variant="primary" @click="emitConfirm">确定</GButton>
-      </div>
-    </template>
-  </GModal>
-</template>
 
 <style scoped>
 .form-body {

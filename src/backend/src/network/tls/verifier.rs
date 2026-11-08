@@ -72,6 +72,7 @@ impl SeenCertStore {
 
     pub fn record(&self, host: &str, end_entity: &[u8], intermediates: &[Vec<u8>]) {
         let id = hex_sha256(end_entity);
+        tracing::info!(host, id = %id, "recorded server certificate");
         let mut state = self
             .state
             .lock()

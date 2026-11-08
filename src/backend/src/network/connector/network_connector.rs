@@ -61,6 +61,7 @@ pub async fn dial(runtime: &NetworkRuntime, uri: &Uri) -> Result<DialedStream, S
         _ => 80,
     });
     let tls = uri.scheme_str() == Some("https");
+    tracing::debug!(host, port, tls, uri = %uri, "network connector dial");
     let (stream, proxied, h2) = route(runtime, &host, port, tls).await?;
     Ok(
         IdleTimeoutStream::new(stream, runtime.response_idle_timeout)

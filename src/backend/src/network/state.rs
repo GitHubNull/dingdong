@@ -6,23 +6,37 @@ use crate::events::EventSink;
 
 use super::auth::{AuthEngine, CredentialPromptHub};
 use super::runtime::NetworkRuntime;
+use super::settings::NetworkSettings;
 use super::store::NetworkConfigStore;
+use super::tls::verifier::SeenCertStore;
 
 pub struct NetworkState {
     store: NetworkConfigStore,
     runtime: RwLock<Arc<NetworkRuntime>>,
     auth: Arc<AuthEngine>,
+    /// 已见服务器证书跨运行时快照共享（保存重建不丢失，重启清空）。
+    seen: Arc<SeenCertStore>,
 }
 
 impl NetworkState {
     pub fn new(store: NetworkConfigStore, emit: EventSink) -> Result<Self, String> {
-        let runtime = NetworkRuntime::build(&store.snapshot())?;
+        let seen = Arc::new(SeenCertStore::new());
+        let runtime = NetworkRuntime::build_with_seen(&store.snapshot(), Arc::clone(&seen))?;
         let prompts = Arc::new(CredentialPromptHub::new(emit));
         Ok(Self {
             store,
             runtime: RwLock::new(Arc::new(runtime)),
             auth: Arc::new(AuthEngine::new(prompts)),
+            seen,
         })
+    }
+
+    /// 用共享的已见证书仓储构建运行时快照（试启/dry-run 与刷新共用）。
+    pub fn build_runtime(&self, settings: &NetworkSettings) -> Result<Arc<NetworkRuntime>, String> {
+        Ok(Arc::new(NetworkRuntime::build_with_seen(
+            settings,
+            Arc::clone(&self.seen),
+        )?))
     }
 
     pub fn auth(&self) -> Arc<AuthEngine> {
@@ -39,7 +53,7 @@ impl NetworkState {
 
     /// 保存成功后刷新运行时快照（重建失败说明配置非法，保留旧快照）。
     pub fn refresh_runtime(&self) -> Result<Arc<NetworkRuntime>, String> {
-        let runtime = Arc::new(NetworkRuntime::build(&self.store.snapshot())?);
+        let runtime = self.build_runtime(&self.store.snapshot())?;
         *self.write() = Arc::clone(&runtime);
         Ok(runtime)
     }

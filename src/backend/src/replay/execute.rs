@@ -31,12 +31,13 @@ fn failure(
 }
 
 impl ReplayService {
-    /// execute_with 的可注入 Client 变体：入侵器按攻击自建 Client（连接池/重定向策略），
-    /// replay 路径使用服务内客户端（网络设置保存后重建）。
+    /// execute_with 的可注入 Client 变体：入侵器按攻击自建 Client 与重定向门，
+    /// replay 路径使用服务内客户端（网络设置保存后重建）与网络类型门。
     pub(crate) async fn execute_with(
         &self,
         client: &Client,
         request_data: &Value,
+        gate: Option<&crate::replay::redirect_gate::RedirectGate>,
     ) -> Result<ExecutedExchange, ExecuteFailure> {
         let started = Instant::now();
         let method_text = request_data
@@ -242,6 +243,11 @@ impl ReplayService {
             };
             if hops >= 10 {
                 break exchange;
+            }
+            if let Some(gate) = gate {
+                if !gate.allows(&next_url) {
+                    break exchange;
+                }
             }
             hops += 1;
             match exchange.status_code {
