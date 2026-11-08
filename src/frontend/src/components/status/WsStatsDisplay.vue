@@ -2,18 +2,21 @@
   <div class="ws-stats" :title="tooltip">
     <RiArrowLeftRightLine size="14" class="ws-icon" />
     <span class="ws-total">{{ totalFrames }}</span>
-    <span class="ws-direction c2s" title="发送帧">↑{{ c2sFrames }}</span>
-    <span class="ws-direction s2c" title="接收帧">↓{{ s2cFrames }}</span>
-    <span v-if="openSessions > 0" class="ws-open" :title="`活跃会话 ${openSessions} 个`">
-      {{ openSessions }} 会话
+    <span class="ws-direction c2s" :title="t('layout.status.wsStats.c2sTitle')">↑{{ c2sFrames }}</span>
+    <span class="ws-direction s2c" :title="t('layout.status.wsStats.s2cTitle')">↓{{ s2cFrames }}</span>
+    <span v-if="openSessions > 0" class="ws-open" :title="t('layout.status.wsStats.openTitle', { count: openSessions })">
+      {{ t('layout.status.wsStats.open', { count: openSessions }) }}
     </span>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import { RiArrowLeftRightLine } from '@remixicon/vue'
 import { wsStore } from '@/stores/websocket'
+
+const { t } = useI18n()
 
 const totalFrames = wsStore.totalFrameCount
 const c2sFrames = computed(() => wsStore.stats.value.c2sFrames)
@@ -23,10 +26,10 @@ const openSessions = wsStore.openSessionCount
 const tooltip = computed(() => {
   const stats = wsStore.stats.value
   return [
-    `WebSocket 帧总数: ${stats.totalFrames}`,
-    `发送(c2s): ${stats.c2sFrames}`,
-    `接收(s2c): ${stats.s2cFrames}`,
-    `会话: ${stats.openSessions} 活跃 / ${stats.totalSessions} 总计`
+    t('layout.status.wsStats.tipTotal', { count: stats.totalFrames }),
+    t('layout.status.wsStats.tipC2s', { count: stats.c2sFrames }),
+    t('layout.status.wsStats.tipS2c', { count: stats.s2cFrames }),
+    t('layout.status.wsStats.tipSessions', { open: stats.openSessions, total: stats.totalSessions })
   ].join('\n')
 })
 </script>

@@ -4,7 +4,7 @@
     <div class="viewer-toolbar">
       <div class="toolbar-left">
         <h3 class="viewer-title">
-          {{ requestData ? `${requestData.method} ${requestData.url}` : '请求详情' }}
+          {{ requestData ? `${requestData.method} ${requestData.url}` : t('proxy.intercept.msgViewer.titleFallback') }}
         </h3>
         <span v-if="requestData" class="request-time">
           {{ formatTime(requestData.timestamp) }}
@@ -28,20 +28,20 @@
             class="toolbar-btn" 
             @click="toggleSearch"
             :class="{ active: showSearch }"
-            title="搜索报文内容"
+            :title="t('proxy.intercept.msgViewer.searchTitle')"
           >
             <RiSearchLine size="16" />
           </button>
           
-          <button class="toolbar-btn" @click="copyContent" title="复制内容">
+          <button class="toolbar-btn" @click="copyContent" :title="t('proxy.intercept.msgViewer.copy')">
             <RiFileCopyLine size="16" />
           </button>
           
-          <button class="toolbar-btn" @click="exportContent" title="导出内容">
+          <button class="toolbar-btn" @click="exportContent" :title="t('proxy.intercept.msgViewer.export')">
             <RiDownloadLine size="16" />
           </button>
           
-          <button class="toolbar-btn" @click="wrapContent" title="自动换行">
+          <button class="toolbar-btn" @click="wrapContent" :title="t('proxy.intercept.msgViewer.wrap')">
             <RiTextWrap size="16" />
           </button>
         </div>
@@ -52,7 +52,7 @@
     <div class="viewer-content">
       <div v-if="!requestData" class="empty-state">
         <RiFileTextLine size="64" class="text-gray-400 mb-4" />
-        <p class="text-gray-500">请选择一个拦截的请求</p>
+        <p class="text-gray-500">{{ t('proxy.intercept.msgViewer.empty') }}</p>
       </div>
       
       <div v-else class="content-container">
@@ -126,24 +126,27 @@
     <div v-if="requestData" class="viewer-actions">
       <button class="action-btn modify-btn" @click="modifyRequest">
         <RiEditLine size="16" class="mr-1" />
-        修改请求
+        {{ t('proxy.intercept.msgViewer.modify') }}
       </button>
       
       <button class="action-btn forward-btn" @click="forwardRequest">
         <RiSendPlaneLine size="16" class="mr-1" />
-        转发请求
+        {{ t('proxy.intercept.msgViewer.forward') }}
       </button>
       
       <button class="action-btn drop-btn" @click="dropRequest">
         <RiDeleteBinLine size="16" class="mr-1" />
-        丢弃请求
+        {{ t('proxy.intercept.msgViewer.drop') }}
       </button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { ref, computed } from 'vue'
+
+const { t } = useI18n()
 import MessageSearchBox from './MessageSearchBox.vue'
 import SearchHighlighter from './SearchHighlighter.vue'
 import type { SearchOptions } from './MessageSearchBox.vue'
@@ -193,9 +196,9 @@ const contentHighlighter = ref<InstanceType<typeof SearchHighlighter>>()
 
 // 标签页配置
 const contentTabs = computed(() => [
-  { name: 'pretty', label: '美化', icon: RiCodeLine },
-  { name: 'raw', label: '原始', icon: RiFileList3Line },
-  { name: 'hex', label: '十六进制', icon: RiGridLine }
+  { name: 'pretty', label: t('proxy.intercept.msgViewer.viewPretty'), icon: RiCodeLine },
+  { name: 'raw', label: t('proxy.intercept.msgViewer.viewRaw'), icon: RiFileList3Line },
+  { name: 'hex', label: t('proxy.intercept.msgViewer.viewHex'), icon: RiGridLine }
 ])
 
 // 报文内容构建、复制与导出

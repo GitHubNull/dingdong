@@ -2,35 +2,38 @@
   <div class="pool-detail">
     <template v-if="preset">
       <div class="detail-grid">
-        <span class="label">名称</span>
+        <span class="label">{{ t('intruder.poolDetail.name') }}</span>
         <span class="value">{{ preset.name }}</span>
-        <span class="label">并发线程</span>
+        <span class="label">{{ t('intruder.poolDetail.concurrency') }}</span>
         <span class="value">{{ preset.concurrency }}</span>
-        <span class="label">延迟</span>
+        <span class="label">{{ t('intruder.poolDetail.delay') }}</span>
         <span class="value">{{ preset.delayMs }}ms（{{ delayModeLabel(preset.delayMode) }}）</span>
         <template v-if="preset.delayMode === 'increment'">
-          <span class="label">递增步长</span>
+          <span class="label">{{ t('intruder.poolDetail.ramp') }}</span>
           <span class="value">{{ preset.incrementStepMs ?? 100 }}ms</span>
         </template>
-        <span class="label">自动节流</span>
+        <span class="label">{{ t('intruder.poolDetail.autoThrottle') }}</span>
         <span class="value" :class="{ on: preset.autoThrottle }">
-          {{ preset.autoThrottle ? '开' : '关' }}
+          {{ preset.autoThrottle ? t('intruder.poolDetail.on') : t('intruder.poolDetail.off') }}
         </span>
         <template v-if="preset.autoThrottle">
-          <span class="label">状态码</span>
+          <span class="label">{{ t('intruder.poolDetail.statuses') }}</span>
           <span class="value chips">
             <span v-for="status in preset.throttleStatuses ?? []" :key="status" class="chip">{{ status }}</span>
-            <span v-if="!preset.throttleStatuses?.length" class="muted">（未配置）</span>
+            <span v-if="!preset.throttleStatuses?.length" class="muted">{{ t('intruder.poolDetail.notConfigured') }}</span>
           </span>
         </template>
       </div>
-      <p class="detail-hint">双击行可编辑；启用开关决定下一次攻击使用的池。</p>
+      <p class="detail-hint">{{ t('intruder.poolDetail.dblclickHint') }}</p>
     </template>
-    <div v-else class="detail-empty">选择一条预设查看配置</div>
+    <div v-else class="detail-empty">{{ t('intruder.poolDetail.empty') }}</div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import type { PoolPreset } from './intruderPoolStorage'
 import { delayModeLabel } from './poolPresetFormat'
 

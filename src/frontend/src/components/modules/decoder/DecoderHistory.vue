@@ -6,7 +6,7 @@
     <div class="history-header">
       <span class="history-title">
         <RiHistoryLine size="13" />
-        历史记录（{{ decoderStore.history.value.length }}）
+        {{ t('decoder.history.title', { count: decoderStore.history.value.length }) }}
       </span>
       <button
         type="button"
@@ -15,12 +15,12 @@
         @click="decoderStore.history.value = []"
       >
         <RiDeleteBinLine size="12" />
-        清空
+        {{ t('decoder.history.clear') }}
       </button>
     </div>
 
     <div v-if="decoderStore.history.value.length === 0" class="history-empty">
-      暂无历史，转换操作会自动记录
+      {{ t('decoder.history.empty') }}
     </div>
 
     <div v-else class="history-list">
@@ -35,7 +35,7 @@
         <span class="item-preview">{{ previewOf(item) }}</span>
         <span class="item-meta">
           {{ item.inputMode === 'hex' ? 'Hex' : 'Text' }}
-          <template v-if="item.steps.length">· {{ item.steps.length }} 步</template>
+          <template v-if="item.steps.length">{{ t('decoder.history.stepsSuffix', { count: item.steps.length }) }}</template>
           · {{ timeOf(item.ts) }}
         </span>
       </button>
@@ -44,16 +44,22 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { RiHistoryLine, RiDeleteBinLine } from '@remixicon/vue'
 import { decoderStore, type DecoderHistoryItem } from '@/stores/decoder'
-import { getStep } from '@/utils/codec'
+import { getStep, stepLabel } from '@/utils/codec'
+
+const { t } = useI18n()
 
 function previewOf(item: DecoderHistoryItem): string {
   const flat = item.input.replace(/\r?\n/g, '⏎')
   const input = flat.length > 40 ? flat.slice(0, 40) + '…' : flat
-  if (item.steps.length === 0) return input || '（空输入）'
-  const labels = item.steps.map(id => getStep(id)?.label ?? id).join(' → ')
-  return `${input || '（空输入）'} ⇒ ${labels}`
+  if (item.steps.length === 0) return input || t('decoder.history.emptyInput')
+  const labels = item.steps.map(id => {
+    const step = getStep(id)
+    return step ? stepLabel(step) : id
+  }).join(' → ')
+  return t('decoder.history.summary', { input: input || t('decoder.history.emptyInput'), labels })
 }
 
 function timeOf(ts: number): string {

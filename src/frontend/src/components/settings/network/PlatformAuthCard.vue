@@ -1,47 +1,36 @@
 <template>
   <section class="card">
-    <header class="card-title">平台认证</header>
-    <p class="card-hint">
-      对目标 Web 服务器的平台认证自动应答凭据；请求遇到 401/407 质询时按首条命中的规则重试。
-    </p>
+    <header class="card-title">{{ t('settings.network.conn.platformAuth.title') }}</header>
+    <p class="card-hint">{{ t('settings.network.conn.platformAuth.hint') }}</p>
     <div class="row">
-      <GCheckbox
-        v-model="auth.enabled"
-        label="启用平台认证（Do platform authentication）"
-      />
+      <GCheckbox v-model="auth.enabled" :label="t('settings.network.conn.platformAuth.enable')" />
     </div>
     <div class="toolbar">
-      <button class="action-btn-sm" :disabled="!auth.enabled" @click="addRule">添加</button>
-      <button
-        class="action-btn-sm"
-        :disabled="!auth.enabled || selectedIndex < 0"
-        @click="editSelected"
-      >
-        编辑
+      <button class="action-btn-sm" :disabled="!auth.enabled" @click="addRule">
+        {{ t('settings.network.common.add') }}
       </button>
-      <button
-        class="action-btn-sm"
-        :disabled="!auth.enabled || selectedIndex < 0"
-        @click="removeSelected"
-      >
-        删除
+      <button class="action-btn-sm" :disabled="!auth.enabled || selectedIndex < 0" @click="editSelected">
+        {{ t('settings.network.common.edit') }}
+      </button>
+      <button class="action-btn-sm" :disabled="!auth.enabled || selectedIndex < 0" @click="removeSelected">
+        {{ t('settings.network.common.remove') }}
       </button>
     </div>
     <div class="table-wrap">
       <table class="rule-table">
         <thead>
           <tr>
-            <th class="check-cell">启用</th>
-            <th>目标主机</th>
-            <th>类型</th>
-            <th>用户名</th>
-            <th>域</th>
-            <th>域主机名</th>
+            <th class="check-cell">{{ t('settings.network.common.enabled') }}</th>
+            <th>{{ t('settings.network.conn.platformAuth.host') }}</th>
+            <th>{{ t('settings.network.conn.platformAuth.type') }}</th>
+            <th>{{ t('settings.network.conn.platformAuth.username') }}</th>
+            <th>{{ t('settings.network.conn.platformAuth.domain') }}</th>
+            <th>{{ t('settings.network.conn.platformAuth.domainHostname') }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-if="auth.rules.length === 0">
-            <td class="empty-cell" colspan="6">尚未配置平台认证规则</td>
+            <td class="empty-cell" colspan="6">{{ t('settings.network.conn.platformAuth.empty') }}</td>
           </tr>
           <tr
             v-for="(rule, index) in auth.rules"
@@ -51,7 +40,7 @@
           >
             <td class="check-cell"><GCheckbox v-model="rule.enabled" /></td>
             <td>{{ rule.destinationHost }}</td>
-            <td>{{ authTypeLabel(rule.authType) }}</td>
+            <td>{{ authTypeLabel(rule.authType, t) }}</td>
             <td>{{ rule.username }}</td>
             <td>{{ rule.domain }}</td>
             <td>{{ rule.domainHostname }}</td>
@@ -60,7 +49,10 @@
       </table>
     </div>
     <div class="row mt-2">
-      <GCheckbox v-model="auth.promptOnFailure" label="平台认证失败时提示输入凭据" />
+      <GCheckbox
+        v-model="auth.promptOnFailure"
+        :label="t('settings.network.conn.platformAuth.promptOnFailure')"
+      />
     </div>
 
     <EditPlatformAuthModal v-model:visible="modalVisible" :initial="editingRule" @confirm="confirmEdit" />
@@ -69,6 +61,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import GCheckbox from '@/components/ui/basic/GCheckbox.vue'
 import { toast } from '@/composables/useToast'
 import { authTypeLabel } from './authLabels'
@@ -77,6 +70,7 @@ import { validateHostPattern } from './networkRules'
 import { injectNetworkSection } from './networkContext'
 import EditPlatformAuthModal from './EditPlatformAuthModal.vue'
 
+const { t } = useI18n()
 const section = injectNetworkSection<ConnectionsSection>()
 const auth = section.platformAuth
 
@@ -114,15 +108,15 @@ function editSelected(): void {
 function confirmEdit(rule: PlatformAuthRule): void {
   const error = validateHostPattern(rule.destinationHost)
   if (error) {
-    toast.warning(`目标主机无效：${error}`)
+    toast.warning(t('settings.network.common.invalidHost', { message: error }))
     return
   }
   if (rule.destinationHost.trim() === '*') {
-    toast.warning('平台认证规则的目标主机不能为 *')
+    toast.warning(t('settings.network.conn.platformAuthModal.hostWildcardAll'))
     return
   }
   if (!rule.username.trim()) {
-    toast.warning('用户名不能为空')
+    toast.warning(t('settings.network.common.usernameRequired'))
     return
   }
   if (editingIndex >= 0) {

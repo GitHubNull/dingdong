@@ -1,5 +1,7 @@
 import { ref, computed } from 'vue'
 
+import { i18n } from '@/i18n'
+
 /**
  * 缩放控制组合函数
  * 支持1, 1.25, 1.5, 1.75, 2, 2.5, 3倍缩放
@@ -114,5 +116,5 @@ export function formatScaleText(scale: number): string {
  * 获取缩放提示文本
  */
 export function getScaleTooltip(scale: number, nextScale: number): string {
-  return `当前缩放: ${formatScaleText(scale)}\n左键: 放大到 ${formatScaleText(nextScale)}\n右键: 重置为 1×`
+  return i18n.global.t('request.viewer.zoomTooltip', { current: formatScaleText(scale), next: formatScaleText(nextScale) })
 }

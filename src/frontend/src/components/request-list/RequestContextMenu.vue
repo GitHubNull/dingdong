@@ -13,22 +13,22 @@
     <!-- 多选模式下的批量操作 -->
     <template v-if="isMultiSelection && (selectedCount ?? 0) > 1">
       <div class="px-4 py-2 text-xs text-gray-500 font-medium border-b border-gray-100">
-        批量操作 ({{ selectedCount }} 项)
+        {{ t('request.contextMenu.batchTitle', { count: selectedCount }) }}
       </div>
       
       <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleBatchSendToRepeater">
         <RiSendPlaneLine size="14" />
-        批量发送到重放器
+        {{ t('request.contextMenu.batchSendToRepeater') }}
       </div>
 
       <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleBatchSendToIntruder">
         <RiCrosshairLine size="14" />
-        批量发送到入侵器
+        {{ t('request.contextMenu.batchSendToIntruder') }}
       </div>
 
       <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleBatchExport">
         <RiDownloadLine size="14" />
-        批量导出
+        {{ t('request.contextMenu.batchExport') }}
       </div>
 
       <!-- 批量复制选项子菜单 -->
@@ -36,7 +36,7 @@
         <div class="flex items-center justify-between gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100">
           <div class="flex items-center gap-3">
             <RiFileCopyLine size="14" />
-            批量复制
+            {{ t('request.contextMenu.batchCopy') }}
           </div>
           <RiArrowRightSLine size="14" />
         </div>
@@ -45,11 +45,11 @@
         <div class="absolute left-full top-0 ml-1 bg-white border border-gray-200 rounded-lg shadow-lg py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all min-w-[150px]">
           <div class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleBatchCopyUrls">
             <RiFileCopyLine size="14" />
-            批量复制URL
+            {{ t('request.contextMenu.batchCopyUrls') }}
           </div>
           <div class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleBatchCopyPaths">
             <RiFileCopyLine size="14" />
-            批量复制路径
+            {{ t('request.contextMenu.batchCopyPaths') }}
           </div>
         </div>
       </div>
@@ -59,7 +59,7 @@
         <div class="flex items-center justify-between gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100">
           <div class="flex items-center gap-3">
             <RiPaletteLine size="14" />
-            批量标记颜色
+            {{ t('request.contextMenu.batchMarkColor') }}
           </div>
           <RiArrowRightSLine size="14" />
         </div>
@@ -68,23 +68,23 @@
         <div class="absolute left-full top-0 ml-1 bg-white border border-gray-200 rounded-lg shadow-lg py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all min-w-[120px]">
           <div class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleMarkAll('#ff4444')">
             <div class="w-3 h-3 rounded-full bg-red-500"></div>
-            红色
+            {{ t('ui.colorPicker.red') }}
           </div>
           <div class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleMarkAll('#44ff44')">
             <div class="w-3 h-3 rounded-full bg-green-500"></div>
-            绿色
+            {{ t('ui.colorPicker.green') }}
           </div>
           <div class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleMarkAll('#4444ff')">
             <div class="w-3 h-3 rounded-full bg-blue-500"></div>
-            蓝色
+            {{ t('ui.colorPicker.blue') }}
           </div>
           <div class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleMarkAll('#ffff44')">
             <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
-            黄色
+            {{ t('ui.colorPicker.yellow') }}
           </div>
           <div class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleMarkAll('none')">
             <div class="w-3 h-3 rounded-full border border-gray-300"></div>
-            清除标记
+            {{ t('common.clearMark') }}
           </div>
         </div>
       </div>
@@ -93,7 +93,7 @@
       
       <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-red-600 transition-colors hover:bg-red-50" @click="handleBatchDelete">
         <RiDeleteBinLine size="14" />
-        批量删除
+        {{ t('request.contextMenu.batchDelete') }}
       </div>
       
       <div class="h-px bg-gray-200 my-1"></div>
@@ -102,12 +102,12 @@
     <!-- 单选模式或通用操作 -->
     <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleSendToRepeater">
       <RiSendPlaneLine size="14" />
-      发送到重放器
+      {{ t('request.batch.sendToRepeater') }}
     </div>
 
     <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleSendToIntruder">
       <RiCrosshairLine size="14" />
-      发送到入侵器
+      {{ t('request.contextMenu.sendToIntruder') }}
     </div>
 
     <!-- 复制选项子菜单 -->
@@ -115,7 +115,7 @@
       <div class="flex items-center justify-between gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100">
         <div class="flex items-center gap-3">
           <RiFileCopyLine size="14" />
-          复制为...
+          {{ t('request.contextMenu.copyAs') }}
         </div>
         <RiArrowRightSLine size="14" />
       </div>
@@ -128,28 +128,28 @@
         </div>
         <div class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleCopyCurl">
           <RiFileCopyLine size="14" />
-          cURL命令
+          {{ t('request.contextMenu.curl') }}
         </div>
         <div class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleCopyJson">
           <RiFileCopyLine size="14" />
-          JSON格式
+          {{ t('request.contextMenu.json') }}
         </div>
         <div class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleCopyPython">
           <RiFileCopyLine size="14" />
-          Python代码
+          {{ t('request.contextMenu.python') }}
         </div>
         <div class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleCopyRawHttp">
           <RiFileCopyLine size="14" />
-          HTTP原始报文
+          {{ t('request.contextMenu.rawHttp') }}
         </div>
         <div class="h-px bg-gray-200 my-1"></div>
         <div class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleDownloadRawHttp">
           <RiDownloadLine size="14" />
-          下载原始报文
+          {{ t('request.contextMenu.downloadRaw') }}
         </div>
         <div class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleCopyRequest">
           <RiFileCopyLine size="14" />
-          完整请求
+          {{ t('request.contextMenu.fullRequest') }}
         </div>
       </div>
     </div>
@@ -158,14 +158,14 @@
 
     <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleAddNote">
       <RiEditLine size="14" />
-      添加备注
+      {{ t('request.contextMenu.addNote') }}
     </div>
     <!-- 颜色标记子菜单 -->
     <div class="relative group">
       <div class="flex items-center justify-between gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100">
         <div class="flex items-center gap-3">
           <RiPaletteLine size="14" />
-          设置颜色标记
+          {{ t('request.contextMenu.setColor') }}
         </div>
         <RiArrowRightSLine size="14" />
       </div>
@@ -174,40 +174,40 @@
       <div class="absolute left-full top-0 ml-1 bg-white border border-gray-200 rounded-lg shadow-lg py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all min-w-[140px]">
         <div class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleSetColor('#ff4444')">
           <div class="w-3 h-3 rounded-full bg-red-500"></div>
-          红色
+          {{ t('request.contextMenu.colors.red') }}
         </div>
         <div class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleSetColor('#ff8844')">
           <div class="w-3 h-3 rounded-full bg-orange-500"></div>
-          橙色
+          {{ t('request.contextMenu.colors.orange') }}
         </div>
         <div class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleSetColor('#ffff44')">
           <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
-          黄色
+          {{ t('request.contextMenu.colors.yellow') }}
         </div>
         <div class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleSetColor('#44ff44')">
           <div class="w-3 h-3 rounded-full bg-green-500"></div>
-          绿色
+          {{ t('request.contextMenu.colors.green') }}
         </div>
         <div class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleSetColor('#4444ff')">
           <div class="w-3 h-3 rounded-full bg-blue-500"></div>
-          蓝色
+          {{ t('request.contextMenu.colors.blue') }}
         </div>
         <div class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleSetColor('#8844ff')">
           <div class="w-3 h-3 rounded-full bg-purple-500"></div>
-          紫色
+          {{ t('request.contextMenu.colors.purple') }}
         </div>
         <div class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleSetColor('#44ffff')">
           <div class="w-3 h-3 rounded-full bg-cyan-500"></div>
-          青色
+          {{ t('request.contextMenu.colors.cyan') }}
         </div>
         <div class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleSetColor('#ff44ff')">
           <div class="w-3 h-3 rounded-full bg-pink-500"></div>
-          粉色
+          {{ t('request.contextMenu.colors.pink') }}
         </div>
         <div class="h-px bg-gray-200 my-1"></div>
         <div class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleSetColor(null)">
           <div class="w-3 h-3 rounded-full border border-gray-300 bg-white"></div>
-          清除标记
+          {{ t('request.contextMenu.clearMark') }}
         </div>
       </div>
     </div>
@@ -216,19 +216,22 @@
     
     <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleExport">
       <RiDownloadLine size="14" />
-      导出请求
+      {{ t('request.batch.exportRequest') }}
     </div>
 
     <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-red-600 transition-colors hover:bg-red-50" @click="handleDelete">
       <RiDeleteBinLine size="14" />
-      删除
+      {{ t('request.batch.deleteAction') }}
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { RiSendPlaneLine, RiDownloadLine, RiFileCopyLine, RiArrowRightSLine, RiPaletteLine, RiDeleteBinLine, RiEditLine, RiCrosshairLine } from '@remixicon/vue'
 import type { RequestItem } from '../../services/api'
+
+const { t } = useI18n()
 
 interface Props {
   show: boolean

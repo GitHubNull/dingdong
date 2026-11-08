@@ -8,20 +8,20 @@
   >
     <div class="form-body">
       <div class="field">
-        <GCheckbox v-model="draft.enabled" label="启用该规则" />
+        <GCheckbox v-model="draft.enabled" :label="t('settings.network.http.streamingModal.enable')" />
       </div>
       <div class="field">
-        <label class="field-label">URL 前缀（以 http:// 或 https:// 开头）</label>
-        <GInput v-model="draft.prefix" size="sm" placeholder="如 https://example.com/events" />
+        <label class="field-label">{{ t('settings.network.http.streamingModal.prefix') }}</label>
+        <GInput v-model="draft.prefix" size="sm" :placeholder="t('settings.network.http.streamingModal.prefixPlaceholder')" />
       </div>
       <div class="field">
-        <GCheckbox v-model="draft.includeSubdomains" label="包含子域" />
+        <GCheckbox v-model="draft.includeSubdomains" :label="t('settings.network.http.streamingModal.includeSubdomains')" />
       </div>
     </div>
     <template #footer>
       <div class="modal-footer">
-        <GButton size="sm" @click="emitClose">取消</GButton>
-        <GButton size="sm" variant="primary" @click="emitConfirm">确定</GButton>
+        <GButton size="sm" @click="emitClose">{{ t('settings.network.common.cancel') }}</GButton>
+        <GButton size="sm" variant="primary" @click="emitConfirm">{{ t('settings.network.common.confirm') }}</GButton>
       </div>
     </template>
   </GModal>
@@ -29,6 +29,7 @@
 
 <script setup lang="ts">
 import { computed, reactive, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GCheckbox from '@/components/ui/basic/GCheckbox.vue'
 import GInput from '@/components/ui/basic/GInput.vue'
@@ -38,7 +39,12 @@ import type { StreamingRule } from '@/services/api/networkTypes'
 const props = defineProps<{ visible: boolean; initial: StreamingRule }>()
 const emit = defineEmits<{ 'update:visible': [value: boolean]; confirm: [rule: StreamingRule] }>()
 
-const title = computed(() => (props.initial.prefix ? '编辑流式响应 URL 规则' : '添加流式响应 URL 规则'))
+const { t } = useI18n()
+const title = computed(() =>
+  props.initial.prefix
+    ? t('settings.network.http.streamingModal.titleEdit')
+    : t('settings.network.http.streamingModal.titleAdd')
+)
 const draft = reactive<StreamingRule>(clone(props.initial))
 
 watch(

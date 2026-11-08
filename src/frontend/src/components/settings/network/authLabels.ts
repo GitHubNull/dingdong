@@ -1,5 +1,6 @@
 /**
- * 网络设置各枚举的中文标签与下拉选项（与 networkTypes 的值一一对应）。
+ * 网络设置各枚举的标签与下拉选项（i18n 工厂模式：组件内用 useI18n 的 t 调用，
+ * 模块级常量改为 (t) => [...] 以便语言切换后响应）。
  */
 
 import type {
@@ -12,60 +13,87 @@ import type {
   TlsNegotiationMode
 } from '@/services/api/networkTypes'
 
+export type Translate = (key: string) => string
+
 export interface EnumOption<T extends string> {
   value: T
   label: string
 }
 
-export const AUTH_TYPE_OPTIONS: EnumOption<NetworkAuthType>[] = [
-  { value: 'basic', label: 'Basic' },
-  { value: 'digest', label: 'Digest' },
-  { value: 'ntlmV1', label: 'NTLMv1' },
-  { value: 'ntlmV2', label: 'NTLMv2' }
-]
+export const AUTH_TYPE_VALUES: NetworkAuthType[] = ['basic', 'digest', 'ntlmV1', 'ntlmV2']
+export const PROXY_AUTH_TYPE_VALUES: NetworkProxyAuthType[] = ['none', 'basic', 'ntlmV1', 'ntlmV2']
+export const SPNEGO_ENCODING_VALUES: SpnegoEncoding[] = ['der', 'rawToken']
+export const NEGOTIATE_SCHEME_VALUES: NegotiateAuthScheme[] = ['negotiate', 'ntlm']
+export const TLS_NEGOTIATION_VALUES: TlsNegotiationMode[] = ['allSupported', 'defaults', 'custom']
+export const CLIENT_CERT_TYPE_VALUES: ClientCertType[] = ['pkcs12', 'pem']
+export const IP_VERSION_VALUES: IpVersionPreference[] = ['system', 'preferIpv4', 'preferIpv6']
 
-export function authTypeLabel(value: NetworkAuthType): string {
-  return AUTH_TYPE_OPTIONS.find((option) => option.value === value)?.label ?? value
+function labelOf(t: Translate, key: string): string {
+  return t(`settings.network.labels.${key}`)
 }
 
-export const PROXY_AUTH_TYPE_OPTIONS: EnumOption<NetworkProxyAuthType>[] = [
-  { value: 'none', label: '无认证' },
-  { value: 'basic', label: 'Basic' },
-  { value: 'ntlmV1', label: 'NTLMv1' },
-  { value: 'ntlmV2', label: 'NTLMv2' }
-]
-
-export function proxyAuthTypeLabel(value: NetworkProxyAuthType): string {
-  return PROXY_AUTH_TYPE_OPTIONS.find((option) => option.value === value)?.label ?? value
+export function authTypeLabel(value: NetworkAuthType, t: Translate): string {
+  const keys: Record<NetworkAuthType, string> = {
+    basic: 'authBasic',
+    digest: 'authDigest',
+    ntlmV1: 'authNtlmV1',
+    ntlmV2: 'authNtlmV2'
+  }
+  return labelOf(t, keys[value])
 }
 
-export const SPNEGO_ENCODING_OPTIONS: EnumOption<SpnegoEncoding>[] = [
-  { value: 'der', label: 'SPNEGO（DER 包装）' },
-  { value: 'rawToken', label: '原始 NTLM 令牌' }
-]
-
-export const NEGOTIATE_SCHEME_OPTIONS: EnumOption<NegotiateAuthScheme>[] = [
-  { value: 'negotiate', label: 'Negotiate（自动回落）' },
-  { value: 'ntlm', label: '仅 NTLM' }
-]
-
-export const TLS_NEGOTIATION_OPTIONS: EnumOption<TlsNegotiationMode>[] = [
-  { value: 'allSupported', label: '使用全部支持的协议与加密套件' },
-  { value: 'defaults', label: '使用默认协议与加密套件' },
-  { value: 'custom', label: '使用自定义协议与加密套件' }
-]
-
-export const CLIENT_CERT_TYPE_OPTIONS: EnumOption<ClientCertType>[] = [
-  { value: 'pkcs12', label: '文件（PKCS#12）' },
-  { value: 'pem', label: '文件（PEM）' }
-]
-
-export function clientCertTypeLabel(value: ClientCertType): string {
-  return CLIENT_CERT_TYPE_OPTIONS.find((option) => option.value === value)?.label ?? value
+export function authTypeOptions(t: Translate): EnumOption<NetworkAuthType>[] {
+  return AUTH_TYPE_VALUES.map((value) => ({ value, label: authTypeLabel(value, t) }))
 }
 
-export const IP_VERSION_OPTIONS: EnumOption<IpVersionPreference>[] = [
-  { value: 'system', label: '使用系统默认行为' },
-  { value: 'preferIpv4', label: '优先 IPv4' },
-  { value: 'preferIpv6', label: '优先 IPv6' }
-]
+export function proxyAuthTypeLabel(value: NetworkProxyAuthType, t: Translate): string {
+  const keys: Record<NetworkProxyAuthType, string> = {
+    none: 'proxyAuthNone',
+    basic: 'authBasic',
+    ntlmV1: 'authNtlmV1',
+    ntlmV2: 'authNtlmV2'
+  }
+  return labelOf(t, keys[value])
+}
+
+export function proxyAuthTypeOptions(t: Translate): EnumOption<NetworkProxyAuthType>[] {
+  return PROXY_AUTH_TYPE_VALUES.map((value) => ({ value, label: proxyAuthTypeLabel(value, t) }))
+}
+
+export function spnegoEncodingOptions(t: Translate): EnumOption<SpnegoEncoding>[] {
+  return [
+    { value: 'der', label: labelOf(t, 'spnegoDer') },
+    { value: 'rawToken', label: labelOf(t, 'spnegoRaw') }
+  ]
+}
+
+export function negotiateSchemeOptions(t: Translate): EnumOption<NegotiateAuthScheme>[] {
+  return [
+    { value: 'negotiate', label: labelOf(t, 'negotiateAuto') },
+    { value: 'ntlm', label: labelOf(t, 'negotiateNtlm') }
+  ]
+}
+
+export function tlsNegotiationOptions(t: Translate): EnumOption<TlsNegotiationMode>[] {
+  return [
+    { value: 'allSupported', label: labelOf(t, 'tlsAllSupported') },
+    { value: 'defaults', label: labelOf(t, 'tlsDefaults') },
+    { value: 'custom', label: labelOf(t, 'tlsCustom') }
+  ]
+}
+
+export function clientCertTypeLabel(value: ClientCertType, t: Translate): string {
+  return labelOf(t, value === 'pkcs12' ? 'certPkcs12' : 'certPem')
+}
+
+export function clientCertTypeOptions(t: Translate): EnumOption<ClientCertType>[] {
+  return CLIENT_CERT_TYPE_VALUES.map((value) => ({ value, label: clientCertTypeLabel(value, t) }))
+}
+
+export function ipVersionOptions(t: Translate): EnumOption<IpVersionPreference>[] {
+  return [
+    { value: 'system', label: labelOf(t, 'ipSystem') },
+    { value: 'preferIpv4', label: labelOf(t, 'ipPreferIpv4') },
+    { value: 'preferIpv6', label: labelOf(t, 'ipPreferIpv6') }
+  ]
+}

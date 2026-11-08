@@ -32,13 +32,13 @@
       <template #content>
         <div class="tooltip-body">
           <div class="tooltip-title">
-            监听{{ running ? '运行中' : '已停止' }}
+            {{ running ? t('layout.status.listenerControl.running') : t('layout.status.listenerControl.stopped') }}
           </div>
           <div v-for="listener in listeners" :key="`${listener.host}:${listener.port}`" class="tooltip-line">
             {{ formatListener(listener) }}
           </div>
-          <div class="tooltip-line">已抓包：{{ captureCount }}</div>
-          <div class="tooltip-hint">单击启停 · 长按或右键配置</div>
+          <div class="tooltip-line">{{ t('layout.status.listenerControl.captured', { count: captureCount }) }}</div>
+          <div class="tooltip-hint">{{ t('layout.status.listenerControl.hint') }}</div>
         </div>
       </template>
     </GTooltip>
@@ -50,12 +50,15 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, onMounted, ref } from 'vue'
 import GTooltip from '@/components/ui/feedback/GTooltip.vue'
 import { useLongPress } from '@/composables/useLongPress'
 import { toast } from '@/composables/useToast'
 import { proxyStore } from '@/stores/proxy'
 import { formatListener } from '@/utils/proxyListeners'
+
+const { t } = useI18n()
 import PortGlowDisplay from './PortGlowDisplay.vue'
 import ListenerConfigModal from './ListenerConfigModal.vue'
 
@@ -78,14 +81,14 @@ const primaryPort = computed(() => {
 
 const extraCount = computed(() => Math.max(0, listeners.value.length - 1))
 const buttonText = computed(() => {
-  if (busy.value) return '处理中'
-  return running.value ? '停止监听' : '开启监听'
+  if (busy.value) return t('layout.status.listenerControl.busy')
+  return running.value ? t('layout.status.listenerControl.stop') : t('layout.status.listenerControl.start')
 })
 const buttonLabel = computed(() => (
-  running.value ? '停止监听（长按或右键打开监听配置）' : '开启监听（长按或右键打开监听配置）'
+  running.value ? t('layout.status.listenerControl.stopTitle') : t('layout.status.listenerControl.startTitle')
 ))
 const statusAnnouncement = computed(() => (
-  `监听${running.value ? '运行中' : '已停止'}，${listeners.value.length} 个地址`
+  t('layout.status.listenerControl.summary', { state: running.value ? t('layout.status.listenerControl.running') : t('layout.status.listenerControl.stopped'), count: listeners.value.length })
 ))
 
 function openConfig() {

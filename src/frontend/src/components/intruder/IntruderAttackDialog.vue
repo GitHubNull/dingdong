@@ -13,15 +13,15 @@
         <button
           type="button"
           class="dialog-close"
-          title="关闭攻击报文弹窗（Esc）"
+          :title="t('intruder.attackDialog.closeTitle')"
           @click="emit('update:modelValue', false)"
         >
           <RiCloseLine size="15" />
-          <span>关闭</span>
+          <span>{{ t('intruder.attackDialog.close') }}</span>
           <kbd>Esc</kbd>
         </button>
         <div class="dialog-title">
-          <span class="title">攻击报文</span>
+          <span class="title">{{ t('intruder.attackDialog.title') }}</span>
           <span v-if="run" class="run-no">#{{ run.runNo }}</span>
           <span v-if="run" class="target-title" :title="run.targetTitle">{{ run.targetTitle }}</span>
           <span v-if="run" class="status-badge" :class="runStatusClass(run.status)">
@@ -35,21 +35,21 @@
       <div class="header-actions">
         <template v-if="isActiveRunning">
           <button v-if="!paused" type="button" class="mini-btn" @click="emit('pause')">
-            <RiPauseLine size="13" />暂停
+            <RiPauseLine size="13" />{{ t('intruder.attackDialog.pause') }}
           </button>
           <button v-else type="button" class="mini-btn" @click="emit('resume')">
-            <RiPlayLine size="13" />继续
+            <RiPlayLine size="13" />{{ t('intruder.attackDialog.resume') }}
           </button>
           <button type="button" class="mini-btn danger" @click="emit('stop')">
-            <RiStopLine size="13" />停止
+            <RiStopLine size="13" />{{ t('intruder.attackDialog.stop') }}
           </button>
         </template>
         <span v-if="run" class="progress-text">{{ run.done }}/{{ run.total }}</span>
         <div v-if="run" class="track">
           <div class="fill" :style="{ width: percent + '%' }"></div>
         </div>
-        <span v-if="run && run.errorCount" class="error-text">错误 {{ run.errorCount }}</span>
-        <span v-if="autoPaused" class="auto-pause">已自动暂停</span>
+        <span v-if="run && run.errorCount" class="error-text">{{ t('intruder.attackDialog.errors', { count: run.errorCount }) }}</span>
+        <span v-if="autoPaused" class="auto-pause">{{ t('intruder.attackDialog.autoPaused') }}</span>
         <ViewModeToggle v-model="viewMode" class="compact" />
       </div>
     </template>
@@ -57,7 +57,7 @@
     <div v-if="run" ref="containerRef" class="dialog-body">
       <div class="table-pane" :style="{ width: leftWidth + '%' }">
         <div v-if="run.trimmedCount" class="trimmed-note">
-          已裁剪 {{ run.trimmedCount }} 条早期报文（内存上限）
+          {{ t('intruder.attackDialog.trimmedBanner', { count: run.trimmedCount }) }}
         </div>
         <IntruderResultsTable
           :rows="rows"
@@ -94,7 +94,7 @@
       </div>
     </div>
 
-    <div v-else class="dialog-empty">该攻击记录不存在或已被删除</div>
+    <div v-else class="dialog-empty">{{ t('intruder.attackDialog.runGone') }}</div>
 
     <FontSettingsDialog
       v-if="showFontSettings"
@@ -107,6 +107,9 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import { computed, ref, watch } from 'vue'
 import { RiCloseLine, RiPauseLine, RiPlayLine, RiStopLine } from '@remixicon/vue'
 
@@ -171,15 +174,15 @@ const percent = computed(() => {
 const emptyText = computed(() => {
   const r = run.value
   if (!r || r.rowCount > 0) return ''
-  if (r.trimmedCount > 0) return '该次报文已被内存裁剪'
-  if (r.status === 'running') return '等待响应报文…'
-  return '该次攻击没有报文'
+  if (r.trimmedCount > 0) return t('intruder.attackDialog.trimmed')
+  if (r.status === 'running') return t('intruder.attackDialog.waiting')
+  return t('intruder.attackDialog.empty')
 })
 
 const detailEmptyText = computed(() => {
   const r = run.value
   if (!r) return ''
-  if (r.rowCount > 0) return '选择一条报文查看请求/响应'
+  if (r.rowCount > 0) return t('intruder.attackDialog.selectHint')
   return emptyText.value
 })
 

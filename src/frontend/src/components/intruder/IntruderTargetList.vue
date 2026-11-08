@@ -5,12 +5,12 @@
     <div class="list-wrap">
       <div class="list-header">
         <div class="cell idx">#</div>
-        <div class="cell method">方法</div>
-        <div class="cell target">主机 / 路径</div>
-        <div class="cell status">状态</div>
-        <div class="cell marks" title="§ 位置数">§</div>
-        <div class="cell runs" title="攻击记录数">运行</div>
-        <div class="cell time">时间</div>
+        <div class="cell method">{{ t('intruder.targetList.method') }}</div>
+        <div class="cell target">{{ t('intruder.targetList.target') }}</div>
+        <div class="cell status">{{ t('intruder.targetList.status') }}</div>
+        <div class="cell marks" :title="t('intruder.targetList.marks')">§</div>
+        <div class="cell runs" :title="t('intruder.targetList.runs')">{{ t('intruder.targetList.runsCol') }}</div>
+        <div class="cell time">{{ t('intruder.targetList.time') }}</div>
       </div>
 
       <div class="list-body">
@@ -38,21 +38,24 @@
           <div class="cell marks">{{ markerCount(target) }}</div>
           <div class="cell runs">
             <span>{{ runStats[target.id]?.count ?? 0 }}</span>
-            <span v-if="runStats[target.id]?.running" class="running-dot" title="攻击进行中" />
+            <span v-if="runStats[target.id]?.running" class="running-dot" :title="t('intruder.targetList.running')" />
           </div>
           <div class="cell time">{{ formatTime(target.meta.timestamp ?? target.createdAt) }}</div>
         </div>
       </div>
 
       <div v-if="!filteredTargets.length" class="empty">
-        <p>{{ targets.length ? '无匹配目标' : '暂无攻击目标' }}</p>
-        <p v-if="!targets.length" class="hint">从 HTTP 历史 / 流量日志 / 报文详情「发送到入侵器」</p>
+        <p>{{ targets.length ? t('intruder.targetList.noMatch') : t('intruder.targetList.empty') }}</p>
+        <p v-if="!targets.length" class="hint">{{ t('intruder.targetList.emptyHint') }}</p>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import { computed, ref } from 'vue'
 
 import type { IntruderTarget } from '@/stores/intruderTargets'

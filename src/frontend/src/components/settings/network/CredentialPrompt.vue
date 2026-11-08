@@ -1,7 +1,7 @@
 <template>
   <GModal
     :model-value="visible"
-    title="平台认证凭据"
+    :title="t('settings.network.cred.title')"
     size="small"
     :closable="false"
     :mask-closable="false"
@@ -9,33 +9,39 @@
   >
     <div v-if="current" class="prompt-body">
       <p class="prompt-hint">
-        目标 <span class="font-medium">{{ current.host }}</span> 要求认证（{{ current.authType }}，realm
-        “{{ current.realm }}”）。请输入凭据后重试；{{ secondsLeft }} 秒内无应答将放弃本次认证。
+        {{ t('settings.network.cred.hint', {
+          host: current.host,
+          authType: current.authType,
+          realm: current.realm,
+          seconds: secondsLeft
+        }) }}
       </p>
       <div class="field">
-        <label class="field-label">用户名</label>
+        <label class="field-label">{{ t('settings.network.cred.username') }}</label>
         <GInput v-model="form.username" size="sm" />
       </div>
       <div class="field">
-        <label class="field-label">密码</label>
+        <label class="field-label">{{ t('settings.network.cred.password') }}</label>
         <GInput v-model="form.password" size="sm" type="password" />
       </div>
       <div class="grid-2">
         <div class="field">
-          <label class="field-label">域（可留空）</label>
+          <label class="field-label">{{ t('settings.network.cred.domain') }}</label>
           <GInput v-model="form.domain" size="sm" />
         </div>
         <div class="field">
-          <label class="field-label">域主机名（可留空）</label>
+          <label class="field-label">{{ t('settings.network.cred.domainHostname') }}</label>
           <GInput v-model="form.domainHostname" size="sm" />
         </div>
       </div>
     </div>
     <template #footer>
       <div class="modal-footer">
-        <GButton size="sm" :disabled="submitting" @click="cancel">放弃</GButton>
+        <GButton size="sm" :disabled="submitting" @click="cancel">
+          {{ t('settings.network.cred.giveUp') }}
+        </GButton>
         <GButton size="sm" variant="primary" :loading="submitting" @click="submit">
-          提交并重试
+          {{ t('settings.network.cred.submit') }}
         </GButton>
       </div>
     </template>
@@ -44,11 +50,13 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GInput from '@/components/ui/basic/GInput.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
 import { useCredentialPrompt } from './useCredentialPrompt'
 
+const { t } = useI18n()
 const { visible, current, remainingMs, submitting, form, submit, cancel } = useCredentialPrompt()
 const secondsLeft = computed(() => Math.ceil(remainingMs.value / 1000))
 </script>

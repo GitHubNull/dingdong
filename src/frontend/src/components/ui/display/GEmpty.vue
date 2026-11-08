@@ -16,9 +16,9 @@
     </div>
     
     <!-- 描述文本 -->
-    <div v-if="description || $slots.description" class="g-empty__description">
+    <div v-if="displayDescription || $slots.description" class="g-empty__description">
       <slot name="description">
-        {{ description }}
+        {{ displayDescription }}
       </slot>
     </div>
     
@@ -30,6 +30,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import {
   RiAlertLine,
@@ -49,8 +50,10 @@ export interface EmptyProps {
   type?: 'default' | 'search' | 'network' | 'permission' | 'error'
 }
 
+const { t } = useI18n()
+
 const props = withDefaults(defineProps<EmptyProps>(), {
-  description: '暂无数据',
+  description: undefined,
   size: 'medium',
   type: 'default'
 })
@@ -72,6 +75,8 @@ const typeIconMap: Record<NonNullable<EmptyProps['type']>, Component> = {
 }
 
 // 优先使用 icon 属性（支持 'fas fa-xxx' 或短名），否则按类型取语义图标
+const displayDescription = computed(() => props.description || t('ui.empty.default'))
+
 const emptyIcon = computed<Component>(() => {
   return resolveFasIcon(props.icon) ?? typeIconMap[props.type]
 })

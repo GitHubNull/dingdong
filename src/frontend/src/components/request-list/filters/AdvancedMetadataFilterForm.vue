@@ -12,9 +12,10 @@ export function parseExtensionList(value: string): string[] {
 
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { FilterConfig, MimeSource, ResponseFilter, TriStateFilter } from '@/composables/requestFilterTypes'
 import { scopeStore } from '@/stores/scope'
-import { COLOR_MARK_OPTIONS } from '@/utils/colorMarks'
+import { COLOR_MARK_OPTIONS, colorMarkLabel } from '@/utils/colorMarks'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GCheckbox from '@/components/ui/basic/GCheckbox.vue'
 import GInput from '@/components/ui/basic/GInput.vue'
@@ -23,37 +24,52 @@ import GSelect from '@/components/ui/basic/GSelect.vue'
 import { RiArrowRightLine, RiFocus3Line } from '@remixicon/vue'
 import { normalizeFilterConfig, type FilterConfigInput } from './filterFormUtils'
 
+const { t } = useI18n()
+
 const props = defineProps<{ modelValue: FilterConfig }>()
 const emit = defineEmits<{
   'update:modelValue': [value: FilterConfig]
   'open-target': []
 }>()
 
-const methodOptions = ['', 'GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS'].map(value => ({
-  value, label: value || '所有方法'
-}))
-const statusOptions = [
-  ['', '所有状态'], ['200-299', '2xx 成功'], ['300-399', '3xx 重定向'],
-  ['400-499', '4xx 客户端错误'], ['500-599', '5xx 服务器错误']
-].map(([value, label]) => ({ value, label }))
-const sourceOptions = [
-  { value: '', label: '全部来源' },
-  { value: 'proxy', label: '代理（含 WebSocket 握手）' },
-  { value: 'replay', label: '重放' },
-  { value: 'plugin', label: '插件' }
-]
-const responseOptions = [
-  { value: 'any', label: '不限' }, { value: 'present', label: '有响应' }, { value: 'missing', label: '无响应' }
-]
-const triStateOptions = [
-  { value: 'any', label: '不限' }, { value: 'yes', label: '是' }, { value: 'no', label: '否' }
-]
-const mimeSourceOptions = [
-  { value: 'either', label: '请求或响应' }, { value: 'request', label: '仅请求' }, { value: 'response', label: '仅响应' }
-]
-const noteOptions = [
-  { value: 'any', label: '不限' }, { value: 'with', label: '有备注' }, { value: 'without', label: '无备注' }
-]
+const methodOptions = computed(() =>
+  ['', 'GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS'].map(value => ({
+    value, label: value || t('filter.meta.allMethods')
+  }))
+)
+const statusOptions = computed(() => [
+  { value: '', label: t('filter.meta.allStatus') },
+  { value: '200-299', label: t('filter.meta.status2xx') },
+  { value: '300-399', label: t('filter.meta.status3xx') },
+  { value: '400-499', label: t('filter.meta.status4xx') },
+  { value: '500-599', label: t('filter.meta.status5xx') }
+])
+const sourceOptions = computed(() => [
+  { value: '', label: t('filter.meta.allSources') },
+  { value: 'proxy', label: t('filter.meta.sourceProxy') },
+  { value: 'replay', label: t('filter.meta.sourceReplay') },
+  { value: 'plugin', label: t('filter.meta.sourcePlugin') }
+])
+const responseOptions = computed(() => [
+  { value: 'any', label: t('filter.meta.responseAny') },
+  { value: 'present', label: t('filter.meta.responsePresent') },
+  { value: 'missing', label: t('filter.meta.responseMissing') }
+])
+const triStateOptions = computed(() => [
+  { value: 'any', label: t('filter.meta.triAny') },
+  { value: 'yes', label: t('filter.meta.triYes') },
+  { value: 'no', label: t('filter.meta.triNo') }
+])
+const mimeSourceOptions = computed(() => [
+  { value: 'either', label: t('filter.meta.mimeEither') },
+  { value: 'request', label: t('filter.meta.mimeRequest') },
+  { value: 'response', label: t('filter.meta.mimeResponse') }
+])
+const noteOptions = computed(() => [
+  { value: 'any', label: t('filter.meta.noteAny') },
+  { value: 'with', label: t('filter.meta.noteWith') },
+  { value: 'without', label: t('filter.meta.noteWithout') }
+])
 const mimeOptions = [
   ['html', 'HTML'], ['script', 'Script'], ['xml', 'XML/JSON'], ['css', 'CSS'],
   ['text', 'Text'], ['image', 'Image'], ['binary', 'Binary']
@@ -62,7 +78,7 @@ const scopeSummary = computed(() => {
   const config = scopeStore.saved.value
   const includes = config.includes.filter(rule => rule.enabled).length
   const excludes = config.excludes.filter(rule => rule.enabled).length
-  return `当前已保存：${includes} 条包含规则、${excludes} 条排除规则`
+  return t('filter.meta.scopeSummary', { includes, excludes })
 })
 onMounted(() => { void scopeStore.load() })
 
@@ -87,89 +103,89 @@ function toggleValue(key: 'mimeTypes' | 'colors', value: string, checked: boolea
 <template>
   <div class="metadata-form">
     <section class="filter-section">
-      <h4 class="section-title">基本匹配</h4>
+      <h4 class="section-title">{{ t('filter.meta.basic') }}</h4>
       <div class="form-grid three-columns">
-        <GInput :model-value="modelValue.search" label="快速搜索" placeholder="URL、方法、主机或路径"
+        <GInput :model-value="modelValue.search" :label="t('filter.meta.quickSearch')" :placeholder="t('filter.meta.quickSearchPlaceholder')"
           @update:model-value="update({ search: $event })" />
-        <GSelect :model-value="modelValue.method" label="HTTP 方法" :options="methodOptions"
+        <GSelect :model-value="modelValue.method" :label="t('filter.meta.method')" :options="methodOptions"
           @update:model-value="update({ method: String($event) })" />
-        <GSelect :model-value="modelValue.source" label="来源" :options="sourceOptions"
+        <GSelect :model-value="modelValue.source" :label="t('filter.meta.source')" :options="sourceOptions"
           @update:model-value="update({ source: $event as FilterConfig['source'] })" />
-        <GInput v-if="modelValue.source === 'plugin'" :model-value="modelValue.pluginName" label="插件名称"
-          placeholder="留空匹配全部插件流量" @update:model-value="update({ pluginName: $event })" />
-        <GInput :model-value="modelValue.host" label="主机名" placeholder="example.com"
+        <GInput v-if="modelValue.source === 'plugin'" :model-value="modelValue.pluginName" :label="t('filter.meta.pluginName')"
+          :placeholder="t('filter.meta.pluginNamePlaceholder')" @update:model-value="update({ pluginName: $event })" />
+        <GInput :model-value="modelValue.host" :label="t('filter.meta.host')" placeholder="example.com"
           @update:model-value="update({ host: $event })" />
-        <GSelect :model-value="modelValue.statusCode" label="状态码分组" :options="statusOptions"
+        <GSelect :model-value="modelValue.statusCode" :label="t('filter.meta.statusGroup')" :options="statusOptions"
           @update:model-value="update({ statusCode: String($event) })" />
-        <GInput :model-value="modelValue.contentType" label="Content-Type 包含" placeholder="application/json"
+        <GInput :model-value="modelValue.contentType" :label="t('filter.meta.contentType')" placeholder="application/json"
           @update:model-value="update({ contentType: $event })" />
-        <GInput :model-value="modelValue.statusExpression" label="状态码表达式" placeholder="200, 201-299, 404"
+        <GInput :model-value="modelValue.statusExpression" :label="t('filter.meta.statusExpression')" placeholder="200, 201-299, 404"
           @update:model-value="update({ statusExpression: $event })" />
       </div>
     </section>
 
     <section class="filter-section">
-      <h4 class="section-title">请求与响应</h4>
+      <h4 class="section-title">{{ t('filter.meta.message') }}</h4>
       <div class="form-grid four-columns">
-        <GSelect :model-value="modelValue.response" label="响应状态" :options="responseOptions"
+        <GSelect :model-value="modelValue.response" :label="t('filter.meta.response')" :options="responseOptions"
           @update:model-value="update({ response: $event as ResponseFilter })" />
-        <GSelect :model-value="modelValue.parameterized" label="包含参数" :options="triStateOptions"
+        <GSelect :model-value="modelValue.parameterized" :label="t('filter.meta.parameterized')" :options="triStateOptions"
           @update:model-value="update({ parameterized: $event as TriStateFilter })" />
-        <GSelect :model-value="modelValue.urlParams" label="URL 参数" :options="triStateOptions"
+        <GSelect :model-value="modelValue.urlParams" :label="t('filter.meta.urlParams')" :options="triStateOptions"
           @update:model-value="update({ urlParams: $event as TriStateFilter })" />
-        <GSelect :model-value="modelValue.bodyParams" label="Body 参数" :options="triStateOptions"
+        <GSelect :model-value="modelValue.bodyParams" :label="t('filter.meta.bodyParams')" :options="triStateOptions"
           @update:model-value="update({ bodyParams: $event as TriStateFilter })" />
       </div>
       <div class="range-grid">
-        <label class="native-field"><span>开始时间</span><input :value="toDateTimeLocal(modelValue.timeRange?.start)"
+        <label class="native-field"><span>{{ t('filter.meta.startTime') }}</span><input :value="toDateTimeLocal(modelValue.timeRange?.start)"
           type="datetime-local" @input="updateDate('start', ($event.target as HTMLInputElement).value)" /></label>
-        <label class="native-field"><span>结束时间</span><input :value="toDateTimeLocal(modelValue.timeRange?.end)"
+        <label class="native-field"><span>{{ t('filter.meta.endTime') }}</span><input :value="toDateTimeLocal(modelValue.timeRange?.end)"
           type="datetime-local" @input="updateDate('end', ($event.target as HTMLInputElement).value)" /></label>
-        <div><span class="field-label">最小大小（字节）</span><GNumberInput :model-value="modelValue.sizeRange?.min"
-          :min="0" :controls="false" placeholder="不限制" @update:model-value="updateSize('min', $event)" /></div>
-        <div><span class="field-label">最大大小（字节）</span><GNumberInput :model-value="modelValue.sizeRange?.max"
-          :min="0" :controls="false" placeholder="不限制" @update:model-value="updateSize('max', $event)" /></div>
+        <div><span class="field-label">{{ t('filter.meta.minSize') }}</span><GNumberInput :model-value="modelValue.sizeRange?.min"
+          :min="0" :controls="false" :placeholder="t('filter.meta.noLimit')" @update:model-value="updateSize('min', $event)" /></div>
+        <div><span class="field-label">{{ t('filter.meta.maxSize') }}</span><GNumberInput :model-value="modelValue.sizeRange?.max"
+          :min="0" :controls="false" :placeholder="t('filter.meta.noLimit')" @update:model-value="updateSize('max', $event)" /></div>
       </div>
     </section>
 
     <section class="filter-section">
-      <h4 class="section-title">MIME 与扩展名</h4>
+      <h4 class="section-title">{{ t('filter.meta.mime') }}</h4>
       <div class="form-grid two-columns">
-        <GSelect :model-value="modelValue.mimeSource" label="MIME 来源" :options="mimeSourceOptions"
+        <GSelect :model-value="modelValue.mimeSource" :label="t('filter.meta.mimeSource')" :options="mimeSourceOptions"
           @update:model-value="update({ mimeSource: $event as MimeSource })" />
-        <GInput :model-value="modelValue.customMime" label="自定义 MIME 包含" placeholder="json 或 image/"
+        <GInput :model-value="modelValue.customMime" :label="t('filter.meta.customMime')" :placeholder="t('filter.meta.customMimePlaceholder')"
           @update:model-value="update({ customMime: $event })" />
       </div>
-      <div class="check-row" aria-label="MIME 类别">
+      <div class="check-row" :aria-label="t('filter.meta.mimeTypes')">
         <GCheckbox v-for="[value, label] in mimeOptions" :key="value" :model-value="modelValue.mimeTypes.includes(value)"
           :label="label" size="small" @update:model-value="toggleValue('mimeTypes', value, $event)" />
       </div>
       <div class="form-grid two-columns">
-        <GInput :model-value="modelValue.extensionShow.join(', ')" label="仅显示扩展名" placeholder="js, css, (none)"
+        <GInput :model-value="modelValue.extensionShow.join(', ')" :label="t('filter.meta.extensionShow')" placeholder="js, css, (none)"
           @update:model-value="updateList('extensionShow', $event)" />
-        <GInput :model-value="modelValue.extensionHide.join(', ')" label="隐藏扩展名" placeholder="png, jpg, (none)"
+        <GInput :model-value="modelValue.extensionHide.join(', ')" :label="t('filter.meta.extensionHide')" placeholder="png, jpg, (none)"
           @update:model-value="updateList('extensionHide', $event)" />
       </div>
     </section>
 
     <section class="filter-section">
-      <h4 class="section-title">备注、颜色与监听</h4>
+      <h4 class="section-title">{{ t('filter.meta.noteSection') }}</h4>
       <div class="form-grid three-columns">
-        <GSelect :model-value="modelValue.noteCondition" label="备注条件" :options="noteOptions"
+        <GSelect :model-value="modelValue.noteCondition" :label="t('filter.meta.noteCondition')" :options="noteOptions"
           @update:model-value="update({ noteCondition: $event as FilterConfig['noteCondition'] })" />
-        <GInput :model-value="modelValue.noteSearch" label="备注内容包含" placeholder="搜索备注"
+        <GInput :model-value="modelValue.noteSearch" :label="t('filter.meta.noteSearch')" :placeholder="t('filter.meta.noteSearchPlaceholder')"
           @update:model-value="update({ noteSearch: $event })" />
-        <GInput :model-value="modelValue.listenerPorts" label="监听端口" placeholder="8888, 9000-9003, unknown"
+        <GInput :model-value="modelValue.listenerPorts" :label="t('filter.meta.listenerPorts')" placeholder="8888, 9000-9003, unknown"
           @update:model-value="update({ listenerPorts: $event })" />
       </div>
-      <div class="color-filter-row" aria-label="颜色标记">
+      <div class="color-filter-row" :aria-label="t('filter.meta.colors')">
         <GCheckbox v-for="color in COLOR_MARK_OPTIONS" :key="color.value"
           :model-value="modelValue.colors.includes(color.value)" size="small"
           @update:model-value="toggleValue('colors', color.value, $event)">
           <span class="color-option-label">
             <span class="color-swatch" :class="{ 'color-swatch--empty': color.value === 'none' }"
               :style="{ backgroundColor: color.color }" aria-hidden="true"></span>
-            {{ color.label }}
+            {{ colorMarkLabel(color.value) }}
           </span>
         </GCheckbox>
       </div>
@@ -177,11 +193,11 @@ function toggleValue(key: 'mimeTypes' | 'colors', value: string, checked: boolea
 
     <section class="scope-card">
       <div class="scope-heading"><RiFocus3Line size="18" /><strong>Target Scope</strong></div>
-      <GCheckbox :model-value="modelValue.inScopeOnly" label="仅显示 Target Scope 内的请求"
+      <GCheckbox :model-value="modelValue.inScopeOnly" :label="t('filter.meta.inScopeOnly')"
         @update:model-value="update({ inScopeOnly: $event })" />
-      <p>{{ scopeSummary }}；范围包含与排除规则由「目标」模块统一维护，此处不重复编辑。</p>
+      <p>{{ scopeSummary }}{{ t('filter.meta.scopeHint') }}</p>
       <GButton variant="toolbar" size="sm" @click="emit('open-target')">
-        管理 Target Scope<template #icon><RiArrowRightLine size="14" /></template>
+        {{ t('filter.meta.manageScope') }}<template #icon><RiArrowRightLine size="14" /></template>
       </GButton>
     </section>
   </div>

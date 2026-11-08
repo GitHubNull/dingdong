@@ -7,33 +7,36 @@
       @click="open = !open"
     >
       <RiTimeLine class="w-3.5 h-3.5" />
-      <span>时间范围</span>
+      <span>{{ t('log.timeRange.title') }}</span>
       <span v-if="hasRange" class="ml-0.5 w-1.5 h-1.5 rounded-full bg-primary-500" />
     </button>
     <div v-if="open" class="popover" @click.stop>
       <div class="flex items-center gap-1.5">
         <input v-model="fromLocal" type="datetime-local" class="dt-input" />
-        <span class="text-gray-400 text-xs">至</span>
+        <span class="text-gray-400 text-xs">{{ t('log.timeRange.to') }}</span>
         <input v-model="toLocal" type="datetime-local" class="dt-input" />
       </div>
       <div class="flex items-center gap-1.5 mt-2">
-        <button type="button" class="preset" @click="applyPreset(5 * 60_000)">近 5 分钟</button>
-        <button type="button" class="preset" @click="applyPreset(60 * 60_000)">近 1 小时</button>
-        <button type="button" class="preset" @click="applyPreset(24 * 60 * 60_000)">近 24 小时</button>
-        <button type="button" class="preset" @click="clear">全部</button>
+        <button type="button" class="preset" @click="applyPreset(5 * 60_000)">{{ t('log.timeRange.preset5') }}</button>
+        <button type="button" class="preset" @click="applyPreset(60 * 60_000)">{{ t('log.timeRange.preset1h') }}</button>
+        <button type="button" class="preset" @click="applyPreset(24 * 60 * 60_000)">{{ t('log.timeRange.preset24h') }}</button>
+        <button type="button" class="preset" @click="clear">{{ t('log.timeRange.all') }}</button>
       </div>
       <div class="flex justify-end gap-1.5 mt-2.5">
-        <button type="button" class="action ghost" @click="open = false">取消</button>
-        <button type="button" class="action primary" @click="apply">应用</button>
+        <button type="button" class="action ghost" @click="open = false">{{ t('log.timeRange.cancel') }}</button>
+        <button type="button" class="action primary" @click="apply">{{ t('log.timeRange.apply') }}</button>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import { RiTimeLine } from '@remixicon/vue'
 import { logsStore } from '@/stores/logs'
+
+const { t } = useI18n()
 
 const open = ref(false)
 

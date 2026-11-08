@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n'
 import { ref } from 'vue'
 import { type RequestItem } from '@/services/api'
 import { ipcApiService } from '@/services/api/ipcApiService'
@@ -253,7 +254,7 @@ export const requestsStore = {
         }
         bumpRevision(requestId)
       } else {
-        throw new Error('未找到要更新的请求')
+        throw new Error(i18n.global.t('request.notFound'))
       }
     } catch (error) {
       console.error('更新请求元数据失败:', error)

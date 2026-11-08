@@ -6,23 +6,23 @@
           v-model="searchInput"
           class="table-input"
           type="text"
-          placeholder="搜索 URL / 主机…"
+          :placeholder="t('request.wsTable.searchPlaceholder')"
         />
         <select
           class="table-select"
           :value="wsStore.feedDirection.value"
           @change="onDirectionChange"
         >
-          <option value="">全部方向</option>
-          <option value="c2s">发送 →</option>
-          <option value="s2c">接收 ←</option>
+          <option value="">{{ t('request.wsTable.allDirections') }}</option>
+          <option value="c2s">{{ t('request.wsTable.dirC2s') }}</option>
+          <option value="s2c">{{ t('request.wsTable.dirS2c') }}</option>
         </select>
         <select
           class="table-select"
           :value="wsStore.feedFrameType.value"
           @change="onTypeChange"
         >
-          <option value="">全部类型</option>
+          <option value="">{{ t('request.wsTable.allTypes') }}</option>
           <option value="text">TEXT</option>
           <option value="binary">BINARY</option>
           <option value="ping">PING</option>
@@ -34,26 +34,26 @@
           :value="wsStore.feedSessionId.value ?? ''"
           @change="onSessionChange"
         >
-          <option value="">全部会话</option>
+          <option value="">{{ t('request.wsTable.allSessions') }}</option>
           <option v-for="session in wsStore.sessions.value" :key="session.id" :value="session.id" :title="session.url">
             #{{ session.id }} · {{ session.host }}
           </option>
         </select>
-        <button class="tool-btn" title="重置过滤" @click="resetFilters">
+        <button class="tool-btn" :title="t('request.wsTable.reset')" @click="resetFilters">
           <RiFilterOffLine size="14" />
         </button>
       </div>
       <div class="toolbar-group">
         <span class="count-text">
-          <template v-if="wsStore.feedTotal.value === 0">0 帧</template>
+          <template v-if="wsStore.feedTotal.value === 0">{{ t('request.wsTable.frames', { count: 0 }) }}</template>
           <template v-else>
-            {{ rangeStart }}-{{ rangeEnd }} / 共 {{ wsStore.feedTotal.value }} 帧
+            {{ rangeStart }}-{{ rangeEnd }} / {{ t('request.wsTable.framesTotal', { count: wsStore.feedTotal.value }) }}
           </template>
         </span>
-        <button class="tool-btn" title="刷新" @click="refreshFeed">
+        <button class="tool-btn" :title="t('request.wsTable.refreshTitle')" @click="refreshFeed">
           <RiRefreshLine size="14" />
         </button>
-        <button class="tool-btn danger" title="清空 WebSocket 历史" @click="clearHistory">
+        <button class="tool-btn danger" :title="t('request.wsTable.clearTitle')" @click="clearHistory">
           <RiDeleteBinLine size="14" />
         </button>
       </div>
@@ -65,14 +65,14 @@
           <tr>
             <th class="col-id">#</th>
             <th class="col-url">URL</th>
-            <th class="col-direction">方向</th>
-            <th class="col-type">类型</th>
-            <th class="col-session">会话</th>
-            <th class="col-size">长度</th>
-            <th class="col-time">时间</th>
-            <th class="col-port">端口</th>
+            <th class="col-direction">{{ t('request.wsTable.colDirection') }}</th>
+            <th class="col-type">{{ t('request.wsTable.colType') }}</th>
+            <th class="col-session">{{ t('request.wsTable.colSession') }}</th>
+            <th class="col-size">{{ t('request.wsTable.colSize') }}</th>
+            <th class="col-time">{{ t('request.wsTable.colTime') }}</th>
+            <th class="col-port">{{ t('request.wsTable.colPort') }}</th>
             <th class="col-tls">TLS</th>
-            <th class="col-flags">标记</th>
+            <th class="col-flags">{{ t('request.wsTable.colFlags') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -87,7 +87,7 @@
             <td class="col-url" :title="row.url">{{ row.url }}</td>
             <td class="col-direction">
               <span :class="row.direction === 'outgoing' ? 'dir-out' : 'dir-in'">
-                {{ row.direction === 'outgoing' ? '→ 发送' : '← 接收' }}
+                {{ row.direction === 'outgoing' ? t('request.wsTable.dirOutgoing') : t('request.wsTable.dirIncoming') }}
               </span>
             </td>
             <td class="col-type"><span class="type-chip" :class="`type-${row.type}`">{{ row.type.toUpperCase() }}</span></td>
@@ -97,15 +97,15 @@
             <td class="col-port">{{ row.listenPort ?? '-' }}</td>
             <td class="col-tls">{{ row.isTls ? 'TLS' : '-' }}</td>
             <td class="col-flags">
-              <span v-if="row.isModified" class="flag modified" title="已修改">改</span>
-              <span v-if="row.isDropped" class="flag dropped" title="已丢弃">弃</span>
-              <span v-if="row.isIntercepted" class="flag intercepted" title="曾拦截">拦</span>
-              <span v-if="row.truncated" class="flag truncated" title="已截断">截</span>
+              <span v-if="row.isModified" class="flag modified" :title="t('request.wsTable.flagModifiedTitle')">{{ t('request.wsTable.flagModified') }}</span>
+              <span v-if="row.isDropped" class="flag dropped" :title="t('request.wsTable.flagDroppedTitle')">{{ t('request.wsTable.flagDropped') }}</span>
+              <span v-if="row.isIntercepted" class="flag intercepted" :title="t('request.wsTable.flagInterceptedTitle')">{{ t('request.wsTable.flagIntercepted') }}</span>
+              <span v-if="row.truncated" class="flag truncated" :title="t('request.wsTable.flagTruncatedTitle')">{{ t('request.wsTable.flagTruncated') }}</span>
             </td>
           </tr>
           <tr v-if="wsStore.feedRows.value.length === 0">
             <td colspan="10" class="empty-cell">
-              {{ wsStore.feedLoading.value ? '加载中…' : '暂无 WebSocket 消息帧' }}
+              {{ wsStore.feedLoading.value ? t('request.wsTable.loading') : t('request.wsTable.empty') }}
             </td>
           </tr>
         </tbody>
@@ -119,23 +119,23 @@
           :value="wsStore.feedPageSize.value"
           @change="onPageSizeChange"
         >
-          <option :value="50">50 条/页</option>
-          <option :value="100">100 条/页</option>
-          <option :value="200">200 条/页</option>
-          <option :value="500">500 条/页</option>
+          <option :value="50">{{ t('request.wsTable.pageSize', { n: 50 }) }}</option>
+          <option :value="100">{{ t('request.wsTable.pageSize', { n: 100 }) }}</option>
+          <option :value="200">{{ t('request.wsTable.pageSize', { n: 200 }) }}</option>
+          <option :value="500">{{ t('request.wsTable.pageSize', { n: 500 }) }}</option>
         </select>
       </div>
       <div class="footer-right">
         <button class="tool-btn" :disabled="wsStore.feedPage.value === 0" @click="goPage(-1)">
-          上一页
+          {{ t('request.wsTable.prevPage') }}
         </button>
-        <span class="page-text">第 {{ wsStore.feedPage.value + 1 }} / {{ totalPages }} 页</span>
+        <span class="page-text">{{ t('request.wsTable.pageInfo', { current: wsStore.feedPage.value + 1, total: totalPages }) }}</span>
         <button
           class="tool-btn"
           :disabled="wsStore.feedPage.value >= totalPages - 1"
           @click="goPage(1)"
         >
-          下一页
+          {{ t('request.wsTable.nextPage') }}
         </button>
       </div>
     </div>
@@ -143,6 +143,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import {
   RiDeleteBinLine,
@@ -151,6 +152,8 @@ import {
 } from '@remixicon/vue'
 import type { WsFrameFeedRow } from '@/services/api'
 import { wsStore } from '@/stores/websocket'
+
+const { t } = useI18n()
 
 const emit = defineEmits<{
   select: [row: WsFrameFeedRow]
@@ -212,7 +215,7 @@ const refreshFeed = () => {
 }
 
 const clearHistory = () => {
-  if (!window.confirm('确定清空全部 WebSocket 历史（会话与消息帧）？')) return
+  if (!window.confirm(t('request.wsTable.confirmClear'))) return
   void wsStore.clearHistory()
 }
 

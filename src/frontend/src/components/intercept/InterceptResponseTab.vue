@@ -1,7 +1,7 @@
 <template>
   <div class="response-editor">
     <div class="editor-section">
-      <label class="section-label">状态码</label>
+      <label class="section-label">{{ t('proxy.intercept.respTab.statusCode') }}</label>
       <div class="status-editor">
         <input
           v-model.number="statusCode"
@@ -21,7 +21,7 @@
     </div>
 
     <InterceptHeadersEditor
-      label="响应头"
+      :label="t('proxy.intercept.respTab.respHeaders')"
       :headers="response.headers"
       :header-keys="headerKeys"
       @add="emit('add-header')"
@@ -34,7 +34,7 @@
     <InterceptBodyEditor
       ref="bodyEditor"
       v-model="body"
-      label="响应体"
+      :label="t('proxy.intercept.respTab.respBody')"
       :content-type="response.headers['Content-Type'] || ''"
       :show-search="showSearch"
       :search-query="searchQuery"
@@ -47,7 +47,10 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
+
+const { t } = useI18n()
 import InterceptHeadersEditor from './InterceptHeadersEditor.vue'
 import InterceptBodyEditor from './InterceptBodyEditor.vue'
 import type { SearchOptions } from './MessageSearchBox.vue'

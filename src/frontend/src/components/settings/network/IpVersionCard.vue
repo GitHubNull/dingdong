@@ -1,10 +1,10 @@
 <template>
   <section class="card">
-    <header class="card-title">DNS 解析首选 IP 版本</header>
-    <p class="card-hint">选择 DNS 查询时优先返回 IPv4 还是 IPv6 地址。</p>
+    <header class="card-title">{{ t('settings.network.dns.ipVersion.title') }}</header>
+    <p class="card-hint">{{ t('settings.network.dns.ipVersion.hint') }}</p>
     <div class="flex flex-col gap-1.5">
       <GRadio
-        v-for="option in ipVersionOptions"
+        v-for="option in options"
         :key="option.value"
         v-model="dns.preferredIpVersion"
         :value="option.value"
@@ -16,14 +16,16 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import GRadio from '@/components/ui/basic/GRadio.vue'
-import { IP_VERSION_OPTIONS } from './authLabels'
+import { ipVersionOptions } from './authLabels'
 import type { DnsSection } from '@/services/api/networkTypes'
 import { injectNetworkSection } from './networkContext'
 
+const { t } = useI18n()
 const dns = injectNetworkSection<DnsSection>()
-
-const ipVersionOptions = IP_VERSION_OPTIONS
+const options = computed(() => ipVersionOptions(t))
 </script>
 
 <style scoped src="./networkCards.css"></style>

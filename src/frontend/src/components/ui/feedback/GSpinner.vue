@@ -3,7 +3,7 @@
     :class="spinnerClasses"
     :style="spinnerStyle"
     role="status"
-    aria-label="加载中"
+    :aria-label="t('ui.spinner.loading')"
   >
     <!-- 圆圈加载器 -->
     <svg
@@ -69,6 +69,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 
 export interface SpinnerProps {
@@ -79,6 +80,8 @@ export interface SpinnerProps {
   speed?: 'slow' | 'normal' | 'fast'
   customClass?: string
 }
+
+const { t } = useI18n()
 
 const props = withDefaults(defineProps<SpinnerProps>(), {
   type: 'circle',

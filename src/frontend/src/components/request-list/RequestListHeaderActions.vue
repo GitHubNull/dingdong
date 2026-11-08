@@ -10,8 +10,8 @@
       icon-only
       :class="{ 'active': modelValue }"
       @click="emit('update:modelValue', !modelValue)"
-      :title="modelValue ? '隐藏序号列' : '显示序号列'"
-      aria-label="序号列"
+      :title="modelValue ? t('request.table.hideSequence') : t('request.table.showSequence')"
+      :aria-label="t('request.table.sequenceColumn')"
     >
       <template #icon>
         <RiHashtag size="14" />
@@ -24,8 +24,8 @@
       icon-only
       :class="{ 'active': multiSelect }"
       @click="emit('toggle-multi-select')"
-      :title="multiSelect ? '关闭多选' : '开启多选'"
-      aria-label="多选"
+      :title="multiSelect ? t('request.table.disableMultiSelect') : t('request.table.enableMultiSelect')"
+      :aria-label="t('request.table.multiSelect')"
     >
       <template #icon>
         <RiCheckboxMultipleFill v-if="multiSelect" size="14" />
@@ -38,8 +38,8 @@
       size="xs"
       icon-only
       @click="emit('clear-history')"
-      title="清空所有历史记录"
-      aria-label="清空所有历史记录"
+      :title="t('request.header.clearHistory')"
+      :aria-label="t('request.header.clearHistory')"
     >
       <template #icon>
         <RiEraserLine size="14" />
@@ -51,8 +51,8 @@
       size="xs"
       icon-only
       @click="emit('reset-sequence')"
-      title="重置数据序号"
-      aria-label="重置数据序号"
+      :title="t('request.header.resetSequence')"
+      :aria-label="t('request.header.resetSequence')"
     >
       <template #icon>
         <RiRefreshLine size="14" />
@@ -64,8 +64,8 @@
       size="xs"
       icon-only
       @click="emit('debug-metadata')"
-      title="调试元数据"
-      aria-label="调试元数据"
+      :title="t('request.header.debugMetadata')"
+      :aria-label="t('request.header.debugMetadata')"
     >
       <template #icon>
         <RiInformationLine size="14" />
@@ -77,8 +77,8 @@
       size="xs"
       icon-only
       @click="emit('open-overview')"
-      title="弹窗查看表格"
-      aria-label="弹窗查看表格"
+      :title="t('request.header.openOverview')"
+      :aria-label="t('request.header.openOverview')"
     >
       <template #icon>
         <RiTableLine size="14" />
@@ -88,6 +88,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import {
   RiHashtag,
   RiEraserLine,
@@ -98,6 +99,8 @@ import {
   RiCheckboxMultipleFill
 } from '@remixicon/vue'
 import GButton from '../ui/basic/GButton.vue'
+
+const { t } = useI18n()
 
 interface Props {
   /** 是否显示表格序号列 */

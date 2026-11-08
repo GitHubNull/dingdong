@@ -1,7 +1,7 @@
 <template>
   <GModal
     :model-value="modelValue"
-    :title="pair ? '编辑替换对' : '添加替换对'"
+    :title="pair ? t('intruder.pairDialog.titleEdit') : t('intruder.pairDialog.titleAdd')"
     :width="440"
     compact
     @update:model-value="emit('update:modelValue', $event)"
@@ -9,32 +9,35 @@
     <form id="intruder-payload-pair-form" ref="formRef" @submit.prevent="save">
       <div class="pair-fields">
         <GInput
-          label="原文本"
+          :label="t('intruder.pairDialog.fromLabel')"
           size="sm"
-          placeholder="例如 a"
+          :placeholder="t('intruder.pairDialog.fromPlaceholder')"
           :model-value="from"
           :error="error"
           @update:model-value="updateFrom"
         />
         <GInput
-          label="替换为"
+          :label="t('intruder.pairDialog.toLabel')"
           size="sm"
-          placeholder="留空表示删除"
+          :placeholder="t('intruder.pairDialog.toPlaceholder')"
           :model-value="to"
           @update:model-value="to = $event"
         />
       </div>
-      <p class="hint">按顺序应用到每个 payload；区分大小写。替换为留空即删除原文本。</p>
+      <p class="hint">{{ t('intruder.pairDialog.hint') }}</p>
     </form>
 
     <template #footer>
-      <button type="button" class="footer-btn" @click="emit('update:modelValue', false)">取消</button>
-      <button type="submit" form="intruder-payload-pair-form" class="footer-btn primary">保存</button>
+      <button type="button" class="footer-btn" @click="emit('update:modelValue', false)">{{ t('intruder.pairDialog.cancel') }}</button>
+      <button type="submit" form="intruder-payload-pair-form" class="footer-btn primary">{{ t('intruder.pairDialog.save') }}</button>
     </template>
   </GModal>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 
 import GInput from '@/components/ui/basic/GInput.vue'
@@ -95,7 +98,7 @@ function updateFrom(value: string): void {
 
 function save(): void {
   if (from.value === '') {
-    error.value = '原文本不能为空'
+    error.value = t('intruder.pairDialog.emptyError')
     return
   }
   emit('save', [from.value, to.value])

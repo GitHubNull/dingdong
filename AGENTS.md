@@ -22,6 +22,7 @@
 | 前端 | Vue 3（下界 3.3.4，锁定 3.5.44）、TypeScript ~5.1.6、Vite 4.5.14 |
 | UI | Tailwind CSS 3.4.17（原子化，不依赖组件库） |
 | 状态 | 业务 store 为普通 `reactive` / `ref` 模块；Pinia 2.3.1 仅遗留代码使用 |
+| 多语言 | vue-i18n 11（`legacy: false`）；仅 `zh-CN`（默认）/`en-US`，词典按域分文件（`src/frontend/src/i18n/messages/`），deepMerge 组装 |
 | 图标 | `@remixicon/vue`（业务组件按需直接导入） |
 | 存储 | SQLite，`rusqlite` bundled + WAL，单写线程 |
 | TLS | `rustls` + `rcgen`（复用已有根 CA；新生成 CA 为 ECDSA P-256，按域名签发 ECDSA 叶证书） |
@@ -191,10 +192,13 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 - Scope 由「目标 → 目标域」显式保存，exclude 优先，只影响历史过滤和脚本/插件 passive 的
   `InScope`；Go 是受信任本地脚本而非沙箱，按源码哈希缓存并分批执行，不引入 Go 应用后端。
   编辑器使用 CodeMirror 6，脚本库最多一条 enabled、允许全停；瞬态/未保存脚本 Apply 时清空库启用选择。
-- 事件：`request:captured`、`response:captured`、`proxy:statusChanged`
+- 事件（19 个）：`request:captured`、`response:captured`、`proxy:statusChanged`
   （`{running, port, listeners:[{host,port,running}]}`）、`intercept:statusChanged`、
   `intercept:queueUpdated`、`request:updated`、`plugin:statusChanged`、`plugin:output`、
-  `plugin:finding`、`traffic:entryPromoted`。
+  `plugin:finding`、`traffic:entryPromoted`、`websocket:sessionCaptured`、
+  `websocket:frameCaptured`、`websocket:sessionClosed`、`intruder:progress`、
+  `intruder:finished`、`network:configChanged`、`network:credentialsRequired`、
+  `replay:streamChunk`、`replay:streamEnd`。
 - 前端请求事件 50ms 批量合并；响应事件可能早于批次到达，store 会暂存并在入表时合并。
   初始加载 1000 条，内存上限 2000 条，表格分页 50/100/200/500。
 - WebSocket 历史为 Burp 风格跨会话扁平帧表（`list_websocket_frame_feed`，10 列 + 方向/类型/会话/URL
@@ -227,7 +231,9 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   历史聚合（只查 host/path 等元数据，不读 body），前端构建 域名→目录→URL 树；
   tab 激活或点刷新时拉取，无后台定时任务；右表单击行经报文详情弹窗查看完整报文。
 - 代理启用 hudsucker `http2`，客户端与上游连接均可协商 HTTP/2；自定义 upstream connector
-  同时启用 HTTP/1.1 + HTTP/2；请求/响应全量缓冲，无流式/正文大小上限。
+  同时启用 HTTP/1.1 + HTTP/2。默认请求/响应全量缓冲；命中「HTTP → Streaming」规则的响应
+  改为 tee 流式直通（Open-ended 空闲超时终止；入库聚合上限 32 MiB，超出只截断存储不截断
+  转发），重放侧经 `replay:streamChunk/streamEnd` 实时回显。
 - WebSocket：握手（升级 GET + 合成 101 响应）入 HTTP 历史；全帧捕获入库
   `websocket_sessions` / `websocket_frames`（1 MiB 截断标记，列表不读 payload）；
   Ping/Pong/Close 控制帧永不拦截、始终直通（挂起期间继续转发保活）；
@@ -242,7 +248,9 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   `get_request_count`、`set_intercept_rules`、日志写类命令 `save_log_settings`、
   `set_log_recording`、`clear_logs`，以及流量日志写类命令 `save_traffic_config`、
   `set_traffic_recording`、`remove_traffic_entries`、`clear_traffic`、`mobile_adb_install_ca`
-  （写设备副作用）——日志与流量日志桥接均为只读）。
+  （写设备副作用），以及网络写类命令 `save_network_connections`、`save_network_http`、
+  `save_network_tls`、`save_network_dns`、`respond_network_credentials`
+  ——日志、流量日志与网络配置桥接均为只读）。
 - 调试桥只转发 **11 个事件**：`request:captured`、`response:captured`、`proxy:statusChanged`、
   `intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、
   `websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、
@@ -329,10 +337,10 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 33 | 让客户端与上游端到端协商 WS 扩展 | `capture_handshake` 剥掉 `Sec-WebSocket-Extensions`：中间 tungstenite 不支持 permessage-deflate，协商出压缩帧会报 `Reserved bits are non-zero` 断流（Burp 同款取舍） |
 | 34 | 把 `Sending after closing is not allowed` 当连接故障 | 双向共享 tungstenite 状态机，一方收到 Close 后另一方向的竞争写入会报此错；应视为良性跳过该帧继续读流，让收到 Close 的方向写入关闭码（晚到的关闭码会覆盖错误终结） |
 | 35 | 认为状态栏 WS 统计会自动跟库对齐 | 帧数由 `frameCaptured` 本地累加，会话总数/活跃数只在 `init`/刷新时取 DB 快照；会话事件须本地增减（`websocket.ts` 已处理） |
-| 25 | 认为设置页都已接后端 | 只有证书管理、日志设置真实；代理仅 localStorage；其余 4 页占位 |
+| 25 | 认为设置页都已接后端 | 证书管理、日志设置、网络设置四页、界面语言切换真实；代理仅 localStorage；性能/安全/高级 3 页占位 |
 | 26 | 认为 passive findings 有 UI | 后端/API 有，前端只存内存最近 200 条，无列表 |
 | 27 | 认为重放页头部按钮会发送 | 头部“重放请求”只打印日志；真正发送在重放工具栏 |
-| 28 | 认为上游只支持 HTTP/1.1 | hudsucker 启用 `http2`，客户端与上游均可协商 H2；仍全量缓冲 |
+| 28 | 认为上游只支持 HTTP/1.1 | hudsucker 启用 `http2`，客户端与上游均可协商 H2；未命中流式规则的响应全量缓冲 |
 | 36 | 以为 `DINGDONG_UPSTREAM_CA` 只影响 HTTP 上游 | 现同时用于 wss；新增/替换上游 connector 时必须同时挂 `.with_websocket_connector()` |
 | 37 | 拦截开启时只 Forward c2s，忽略回显 | 服务端 s2c 回显也是数据帧，会再次进入拦截队列；测试/操作需两个方向都处理 |
 | 38 | 用 release 二进制或靶站 CA 跑 `make ws-e2e` | 调试桥仅 debug 构建；经代理时 `ws-probe --ca` 应指叮咚 MITM CA，而不是靶站 CA |
@@ -353,6 +361,9 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 53 | 全屏弹窗的关闭 X 放在右上角（与原生窗口关闭按钮同列，仅隔约 40px） | 全屏弹窗隐藏 GModal 自带 X（`:closable="false"`），关闭改放头部左侧带文字按钮（如攻击报文弹窗）；误点原生 X 会直接退出整个程序 |
 | 54 | 在 GModal 里再开 GModal，内层按 Esc 会把外层一起关掉 | 内层弹窗用 `useNestedModalGuard` 计数，外层 GModal 绑定 `:close-on-escape="!nestedOpen"`（攻击配置弹窗做法） |
 | 55 | 把 Java 侧 tun fd 号直接交给 Go 核心，或在 Java/Kotlin 侧 dup 后交给它 | Go 运行时裸关带 fdsan tag 的 fd 会留下残标，该号被回收复用（如 Surface fence）后触发 SIGABRT 整进程崩溃；必须由 Go 侧 `syscall.Dup` 出无 tag fd 交 sing-tun（`mobilecore.Start` 已内置），原 fd 只由 Java close |
+| 56 | `withDefaults(defineProps<...>(), { placeholder: t(...) })` 引用局部变量 | `defineProps` 被编译器提升到 setup 外，dev 能跑但 `pnpm build`/`make build` 直接报 “cannot reference locally declared variables”；默认值改到模板回退（`placeholder || t(...)`） |
+| 57 | 写 `.truncate { @apply truncate; }` 这类与工具类同名的选择器 | Tailwind 生产构建报 “circular dependency”（dev 不报错）；手写等效 CSS（`overflow/text-overflow/white-space`） |
+| 58 | 从 `vue` 导入 `defineProps`/`defineEmits` 编译器宏 | 宏无需导入；导入会在 dev 终端打 “no longer needs to be imported” 告警 |
 
 ## 9. 变更工作流
 
@@ -403,7 +414,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.17.1**（2026-11-07）。Rust 测试 **303** 项；前端 vitest **439** 个有效用例（57 个 spec）；靶站 cargo test **15** 项。
+- 版本 **1.17.1**（2026-11-07）。Rust 测试 **419** 项；前端 vitest **455** 个有效用例（61 个 spec 文件）；靶站 cargo test **15** 项。
 - 已实现：MITM 抓包与多监听、历史/详情四视图、表格工具、高级过滤/Scope/Go 脚本、拦截队列
   （含 WS 帧 Forward/Drop/Modify/30s）、重放/Hex 编辑/响应对比、证书管理、站点地图、
   Go 插件系统（7 钩子/插件页/配置/UI）、日志页与日志设置、WebSocket 抓包与历史面板、
@@ -413,7 +424,10 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   HTTP Client、Grep 逐规则结果列与列显示配置）、编解码器（Decoder，对标 Burp 并增强：
   Base64/Base64URL、URL 全/组件、HTML 实体、Hex、Unicode 转义、QP、Gzip/Zlib/Deflate、
   JWT 解析、MD5/SHA-1/256/384/512/CRC32、可视化转换链、智能识别链、历史记录、
-  「发送到编解码器」联动，纯前端零 IPC）、移动端扫码代理配置（状态栏手机按钮 +
+  「发送到编解码器」联动，纯前端零 IPC）、网络设置（Burp Network 四页：连接/HTTP/TLS/DNS
+  ——上游代理规则与链式代理、SOCKS5、DNS 覆盖、超时、TLS 版本/套件/客户端证书/证书记录、
+  Basic/Digest/NTLM 平台认证与凭据弹窗、流式响应/100-Continue/重定向类型、HTTP/1 keep-alive
+  与 HTTP/2 偏好；作用于代理、重放与入侵器，保存试启失败回滚）、移动端扫码代理配置（状态栏手机按钮 +
   `dingdong-proxy://` 二维码 + CA 局域网下发端点 17890 + 3 个 IPC，移动客户端
   App 为子模块 `src/mobile`，Flutter、Android 优先，阶段 3 VPN 抓包
   转发已真机验收）、旧库/CA 导入、开发浏览器调试桥。
@@ -470,8 +484,20 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 - WebSocket 验证：12 项无头 E2E（握手/帧/截断/拦截/超时/backlog/扩展剥离/并发）纳入
   `cargo test`；`make ws-e2e` 真实靶站 42 项断言（含 wss、双向 Modify、扩展头和实时推送）。
   `tools/perf-shop` 0.3.0 的 WS 场景仅面向本机、无鉴权，不得公网暴露。
-- 设置页：证书管理、日志设置接真实 IPC；代理设置只写 localStorage（真实监听配置在状态栏）；
-  界面/性能/安全/高级 4 页占位；设置页底部保存只写 localStorage。
+- 设置页：证书管理、日志设置、网络设置四页（连接/HTTP/TLS/DNS）接真实 IPC；界面设置的
+  语言切换真实（中/英，持久化 `dingdong_settings.ui.language`）；代理设置只写 localStorage
+  （真实监听配置在状态栏）；性能/安全/高级 3 页占位；设置页底部保存只写 localStorage。
+  网络设置页内保存（整节提交）→ 试启失败回滚 → 落盘 `config/network.json` → 重建代理/重放
+  客户端；平台认证挑战经 `network:credentialsRequired` 弹窗应答（120s 超时）。
+  已知限制（平台能力，非缺陷）：rustls 无 TLS1.0/1.1、弱套件与 unsafe 重协商；无 PKCS#11；
+  wss 上游不走链式代理/DNS 覆盖；SOCKS 仅 v5；重放/入侵器经上游代理仅 Basic；
+  SOCKS→HTTP 链式仅代理栈；「项目级 override」映射为全局；rustls `all` 与 `default`
+  套件集一致；无 PKCS#12 样本自动化测试。
+- 多语言：桌面 UI 全部界面文案经 vue-i18n（默认中文，设置 → 界面设置切换英文），词典按域
+  分文件、deepMerge 组装，`locale.spec.ts` 保键位一致；原始报文/插件输出/后端错误不翻译。
+  组件用 `useI18n()` 的 `t`，模块级代码（store/纯 utils/被 spec 直接调用的 composable）
+  用 `i18n.global.t`，模块级选项常量改为 `(t) => [...]` 工厂，惰性数据用 `label`+`labelKey`
+  回退 + helper。
 - 拦截：队列/编辑/30s 自动放行真实（HTTP 与 WS 数据帧同队列）；规则保存命令只写内存，
   前端规则弹窗只改本地、未调用后端，默认全拦截；规则不持久化；WS 控制帧（Ping/Pong/Close）
   永不拦截。
@@ -485,7 +511,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   `ToolsPanel`/`ToolbarPanel`（未挂载）；状态栏内存/时间指标未接入，现有统计来自前端缓存；
   `get_system_info` 的 memory/runtime/capture 返回占位零值。
 - 未实现：批量重放/session、HAR/`.pproj` 导入导出、项目 CRUD、请求/响应
-  保留策略、上游代理配置、正文大小上限/流式转发。
+  保留策略、代理正文大小上限（流式存储聚合上限 32 MiB 除外）。
 - 平台：上游/客户端均可协商 HTTP/2；Windows/macOS 证书安装代码已实现但未真机验证；
   当前只交付 Linux `.deb`。
 - `Cargo.toml` 的 `rust-version = "1.77"` 与实际依赖要求（≥1.86）不一致，当前按 Rust 1.97.1

@@ -4,14 +4,14 @@
       v-model="keyDraft"
       type="text"
       class="header-key"
-      placeholder="Header名称"
+      :placeholder="t('proxy.intercept.headers.namePlaceholder')"
       @blur="onKeyBlur"
     />
     <input 
       v-model="headerValue" 
       type="text" 
       class="header-value" 
-      placeholder="Header值"
+      :placeholder="t('proxy.intercept.headers.valuePlaceholder')"
     />
     <button @click="$emit('remove')" class="delete-header-btn">
       <RiDeleteBinLine size="16" />
@@ -20,7 +20,10 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
+
+const { t } = useI18n()
 import { RiDeleteBinLine } from '@remixicon/vue'
 
 interface Props {

@@ -4,21 +4,21 @@
       <div v-if="activeTab === 'detail'" class="detail-pane">
         <template v-if="plugin">
           <div class="detail-grid">
-            <span class="detail-label">名称</span><span>{{ plugin.name }}</span>
-            <span class="detail-label">版本</span><span>{{ plugin.version }}</span>
-            <span class="detail-label">作者</span><span>{{ plugin.author || '—' }}</span>
-            <span class="detail-label">级别</span><span>{{ plugin.priority }}</span>
-            <span class="detail-label">作用域</span><span>{{ plugin.scopes.join(', ') }}</span>
-            <span class="detail-label">钩子</span><span>{{ plugin.hooks.join(', ') }}</span>
-            <span class="detail-label">描述</span><span>{{ plugin.description || '—' }}</span>
+            <span class="detail-label">{{ t('plugins.detail.name') }}</span><span>{{ plugin.name }}</span>
+            <span class="detail-label">{{ t('plugins.detail.version') }}</span><span>{{ plugin.version }}</span>
+            <span class="detail-label">{{ t('plugins.detail.author') }}</span><span>{{ plugin.author || '—' }}</span>
+            <span class="detail-label">{{ t('plugins.detail.priority') }}</span><span>{{ plugin.priority }}</span>
+            <span class="detail-label">{{ t('plugins.detail.scopes') }}</span><span>{{ plugin.scopes.join(', ') }}</span>
+            <span class="detail-label">{{ t('plugins.detail.hooks') }}</span><span>{{ plugin.hooks.join(', ') }}</span>
+            <span class="detail-label">{{ t('plugins.detail.description') }}</span><span>{{ plugin.description || '—' }}</span>
           </div>
           <div v-if="plugin.lastError" class="detail-error">{{ plugin.lastError }}</div>
           <div v-if="source" class="detail-source">
-            <div class="source-title">源码（{{ source.manifest.entry || 'main.go' }}）</div>
+            <div class="source-title">{{ t('plugins.detail.sourceTitle', { entry: source.manifest.entry || 'main.go' }) }}</div>
             <pre class="source-code">{{ source.source }}</pre>
           </div>
         </template>
-        <GEmpty v-else description="选择一个插件查看详情" size="small" />
+        <GEmpty v-else :description="t('plugins.detail.selectPrompt')" size="small" />
       </div>
 
       <div v-else-if="activeTab === 'config'" class="detail-pane">
@@ -55,12 +55,15 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 
 import { apiService } from '@/services/api'
 import type { PluginInfo, PluginLogEntry } from '@/services/api'
 import type { PluginConfigSchemaField } from '@/services/api'
 import { GTabs } from '@/components/ui/navigation'
+
+const { t } = useI18n()
 import { GEmpty } from '@/components/ui/display'
 import PluginConfigForm from './PluginConfigForm.vue'
 import PluginOutputView from './PluginOutputView.vue'
@@ -85,10 +88,10 @@ const configSchema = computed<Record<string, PluginConfigSchemaField> | null>(()
 })
 
 const tabs = computed(() => {
-  const list = [{ name: 'detail', label: '详情' }]
-  if (props.plugin?.hasConfigSchema) list.push({ name: 'config', label: '配置' })
-  if (props.plugin?.hasUi) list.push({ name: 'page', label: '插件页面' })
-  list.push({ name: 'output', label: '输出' }, { name: 'errors', label: '错误' })
+  const list = [{ name: 'detail', label: t('plugins.tabs.detail') }]
+  if (props.plugin?.hasConfigSchema) list.push({ name: 'config', label: t('plugins.tabs.config') })
+  if (props.plugin?.hasUi) list.push({ name: 'page', label: t('plugins.tabs.page') })
+  list.push({ name: 'output', label: t('plugins.tabs.output') }, { name: 'errors', label: t('plugins.tabs.errors') })
   return list
 })
 

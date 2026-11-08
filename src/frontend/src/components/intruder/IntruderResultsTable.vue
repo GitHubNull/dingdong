@@ -20,7 +20,7 @@
         type="button"
         class="columns-gear"
         :class="{ active: showColumnMenu, 'has-hidden': hasHidden }"
-        title="列显示配置"
+        :title="t('intruder.results.colConfigTitle')"
         @click="showColumnMenu = !showColumnMenu"
       >
         <RiSettings3Line size="14" />
@@ -38,67 +38,71 @@
       </div>
     </div>
 
-    <div ref="bodyRef" class="table-body" @scroll="onScroll">
-      <div class="spacer" :style="{ height: totalHeight + 'px' }">
-        <div class="window" :style="{ transform: `translateY(${offsetY}px)` }">
-          <button
-            v-for="item in visibleRows"
-            :key="item.abs"
-            type="button"
-            class="table-row grid-row"
-            :class="{
-              selected: item.abs === selectedAbs,
-              error: !!item.row.error,
-              baseline: !!item.row.isBaseline
-            }"
-            :style="{ gridTemplateColumns }"
-            @click="emit('select', item.abs)"
-          >
-            <template v-for="column in visibleColumns" :key="column.key">
-              <span v-if="column.kind === 'index'" class="td">
-                {{ item.row.index }}<span v-if="item.row.autoPause" class="auto-pause-flag" title="此行触发自动暂停">⚑</span>
+    <GVirtualList
+      ref="listRef"
+      class="table-body"
+      :items="sortedIndices"
+      :item-key="resultKey"
+    >
+      <template #row="{ item: rowIndex }">
+        <button
+          type="button"
+          class="table-row grid-row"
+          :class="{
+            selected: baseIndex + rowIndex === selectedAbs,
+            error: !!rowAt(rowIndex).error,
+            baseline: !!rowAt(rowIndex).isBaseline
+          }"
+          :style="{ gridTemplateColumns }"
+          @click="emit('select', baseIndex + rowIndex)"
+        >
+          <template v-for="column in visibleColumns" :key="column.key">
+            <span v-if="column.kind === 'index'" class="td">
+              {{ rowAt(rowIndex).index }}<span v-if="rowAt(rowIndex).autoPause" class="auto-pause-flag" :title="t('intruder.results.autoPauseTitle')">⚑</span>
+            </span>
+            <span v-else-if="column.kind === 'payloads'" class="td payload-col" :title="rowAt(rowIndex).payloads.join(' / ')">
+              <span v-for="(payload, i) in rowAt(rowIndex).payloads" :key="i" class="payload-chip">
+                {{ payload === '' ? '∅' : payload }}
               </span>
-              <span v-else-if="column.kind === 'payloads'" class="td payload-col" :title="item.row.payloads.join(' / ')">
-                <span v-for="(payload, i) in item.row.payloads" :key="i" class="payload-chip">
-                  {{ payload === '' ? '∅' : payload }}
-                </span>
-                <span v-if="!item.row.payloads.length" class="text-gray-300">基线</span>
+              <span v-if="!rowAt(rowIndex).payloads.length" class="text-gray-300">{{ t('intruder.results.baseline') }}</span>
+            </span>
+            <span v-else-if="column.kind === 'status'" class="td" :class="statusClass(rowAt(rowIndex))">
+              {{ rowAt(rowIndex).error ? '—' : rowAt(rowIndex).statusCode }}
+            </span>
+            <span v-else-if="column.kind === 'length'" class="td mono">{{ rowAt(rowIndex).error ? '—' : formatLength(rowAt(rowIndex).length) }}</span>
+            <span v-else-if="column.kind === 'duration'" class="td mono">{{ rowAt(rowIndex).durationMs }}ms</span>
+            <span v-else-if="column.kind === 'match'" class="td" :class="rowAt(rowIndex).matches[column.matchIndex!] ? 'match-yes' : 'text-gray-300'">
+              {{ rowAt(rowIndex).matches[column.matchIndex!] ? '✓' : '—' }}
+            </span>
+            <span v-else-if="column.kind === 'hits'" class="td">
+              <span v-if="rowAt(rowIndex).payloadHits?.some(Boolean)" class="match-yes">
+                ✓{{ (rowAt(rowIndex).payloadHits ?? []).filter(Boolean).length }}
               </span>
-              <span v-else-if="column.kind === 'status'" class="td" :class="statusClass(item.row)">
-                {{ item.row.error ? '—' : item.row.statusCode }}
-              </span>
-              <span v-else-if="column.kind === 'length'" class="td mono">{{ item.row.error ? '—' : formatLength(item.row.length) }}</span>
-              <span v-else-if="column.kind === 'duration'" class="td mono">{{ item.row.durationMs }}ms</span>
-              <span v-else-if="column.kind === 'match'" class="td" :class="item.row.matches[column.matchIndex!] ? 'match-yes' : 'text-gray-300'">
-                {{ item.row.matches[column.matchIndex!] ? '✓' : '—' }}
-              </span>
-              <span v-else-if="column.kind === 'hits'" class="td">
-                <span v-if="item.row.payloadHits?.some(Boolean)" class="match-yes">
-                  ✓{{ item.row.payloadHits.filter(Boolean).length }}
-                </span>
-                <span v-else class="text-gray-300">—</span>
-              </span>
-              <span v-else-if="column.kind === 'extract'" class="td extract-col mono" :title="item.row.extracts[column.extractIndex!]">
-                {{ item.row.extracts[column.extractIndex!] || '—' }}
-              </span>
-              <span v-else class="td error-cell" :title="item.row.error ?? ''">{{ shortError(item.row.error) }}</span>
-            </template>
-          </button>
-        </div>
-      </div>
-      <div v-if="!indices.length" class="empty">{{ emptyText || '暂无攻击记录' }}</div>
-    </div>
+              <span v-else class="text-gray-300">—</span>
+            </span>
+            <span v-else-if="column.kind === 'extract'" class="td extract-col mono" :title="rowAt(rowIndex).extracts[column.extractIndex!]">
+              {{ rowAt(rowIndex).extracts[column.extractIndex!] || '—' }}
+            </span>
+            <span v-else class="td error-cell" :title="rowAt(rowIndex).error ?? ''">{{ shortError(rowAt(rowIndex).error) }}</span>
+          </template>
+        </button>
+      </template>
+      <div v-if="!indices.length" class="empty">{{ emptyText || t('intruder.results.emptyDefault') }}</div>
+    </GVirtualList>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { RiSettings3Line } from '@remixicon/vue'
 
 import type { IntruderResultRow } from '@/services/api'
+import GVirtualList from '@/components/ui/display/GVirtualList.vue'
 
-import { useVirtualRows } from './useVirtualRows'
 import { useIntruderColumns, type SortKey } from './useIntruderColumns'
+
+const { t } = useI18n()
 
 interface Props {
   rows: IntruderResultRow[]
@@ -145,27 +149,23 @@ function closeColumnMenu(event: MouseEvent) {
 onMounted(() => document.addEventListener('click', closeColumnMenu))
 onBeforeUnmount(() => document.removeEventListener('click', closeColumnMenu))
 
-const bodyRef = ref<HTMLElement>()
-const {
-  startIndex,
-  endIndex,
-  totalHeight,
-  offsetY,
-  onScroll,
-  following,
-  scrollToBottom,
-  measure
-} = useVirtualRows(computed(() => props.indices.length), bodyRef)
+interface VirtualListHandle {
+  scrollToBottom: () => void
+  measure: () => void
+  isFollowing: () => boolean
+}
+
+const listRef = ref<VirtualListHandle>()
 
 onMounted(() => {
-  measure()
-  if (props.running) nextTick(scrollToBottom)
+  listRef.value?.measure()
+  if (props.running) nextTick(() => listRef.value?.scrollToBottom())
 })
 
 watch(
   () => props.indices.length,
   () => {
-    if (props.running && following.value) nextTick(scrollToBottom)
+    if (props.running && listRef.value?.isFollowing()) nextTick(() => listRef.value?.scrollToBottom())
   }
 )
 
@@ -199,12 +199,13 @@ const sortedIndices = computed(() => {
   return indices
 })
 
-const visibleRows = computed(() =>
-  sortedIndices.value.slice(startIndex.value, endIndex.value).map((index) => ({
-    abs: props.baseIndex + index,
-    row: props.rows[index]
-  }))
-)
+function resultKey(index: number): number {
+  return props.baseIndex + index
+}
+
+function rowAt(index: number): IntruderResultRow {
+  return props.rows[index] as IntruderResultRow
+}
 
 function statusClass(row: IntruderResultRow): string {
   if (row.error) return 'text-gray-400'

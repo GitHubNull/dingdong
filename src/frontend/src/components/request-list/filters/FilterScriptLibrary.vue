@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { FilterScript } from '@/services/api'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GInput from '@/components/ui/basic/GInput.vue'
@@ -17,6 +18,8 @@ const emit = defineEmits<{
   refresh: []
 }>()
 
+const { t } = useI18n()
+
 const query = ref('')
 const filteredScripts = computed(() => {
   const term = query.value.trim().toLowerCase()
@@ -30,33 +33,33 @@ function formatUpdatedAt(value: string): string {
 </script>
 
 <template>
-  <aside class="script-library" aria-label="Go 脚本库">
+  <aside class="script-library" :aria-label="t('filter.library.aria')">
     <div class="library-header">
-      <div><strong>脚本库</strong><span>{{ scripts.length }} 项</span></div>
-      <GButton variant="icon" size="sm" icon-only title="刷新脚本库" :disabled="loading" @click="emit('refresh')">
+      <div><strong>{{ t('filter.library.title') }}</strong><span>{{ t('filter.library.count', { count: scripts.length }) }}</span></div>
+      <GButton variant="icon" size="sm" icon-only :title="t('filter.library.refresh')" :disabled="loading" @click="emit('refresh')">
         <template #icon><RiRefreshLine size="15" /></template>
       </GButton>
     </div>
-    <GInput v-model="query" size="sm" placeholder="搜索名称或源码" clearable />
+    <GInput v-model="query" size="sm" :placeholder="t('filter.library.searchPlaceholder')" clearable />
 
     <div class="library-list" :aria-busy="loading">
-      <p v-if="loading" class="library-empty">正在读取脚本库…</p>
-      <p v-else-if="scripts.length === 0" class="library-empty">脚本库为空，保存当前脚本后会显示在这里。</p>
-      <p v-else-if="filteredScripts.length === 0" class="library-empty">没有匹配“{{ query }}”的脚本。</p>
+      <p v-if="loading" class="library-empty">{{ t('filter.library.loading') }}</p>
+      <p v-else-if="scripts.length === 0" class="library-empty">{{ t('filter.library.empty') }}</p>
+      <p v-else-if="filteredScripts.length === 0" class="library-empty">{{ t('filter.library.noMatch', { query }) }}</p>
       <div v-for="script in filteredScripts" v-else :key="script.id" class="library-item"
         :class="{ selected: selectedId === script.id }">
-        <button type="button" class="script-load" :title="`载入 ${script.name}`" @click="emit('load', script)">
+        <button type="button" class="script-load" :title="t('filter.library.load', { name: script.name })" @click="emit('load', script)">
           <RiFileCodeLine size="17" />
           <span class="script-copy"><strong>{{ script.name }}</strong>
-            <small>{{ formatUpdatedAt(script.updatedAt) || '未记录更新时间' }}</small></span>
-          <span class="load-label">载入</span>
+            <small>{{ formatUpdatedAt(script.updatedAt) || t('filter.library.noTime') }}</small></span>
+          <span class="load-label">{{ t('filter.library.loadLabel') }}</span>
         </button>
         <GButton variant="icon" size="sm" icon-only class="script-enabled-toggle"
-          :class="{ active: script.enabled }" :title="script.enabled ? `停用 ${script.name}` : `启用 ${script.name}`"
+          :class="{ active: script.enabled }" :title="script.enabled ? t('filter.library.disable', { name: script.name }) : t('filter.library.enable', { name: script.name })"
           :disabled="loading" @click="emit('toggleEnabled', script)">
           <template #icon><RiStopLine v-if="script.enabled" size="15" /><RiPlayLine v-else size="15" /></template>
         </GButton>
-        <GButton variant="icon" size="sm" icon-only :title="`删除 ${script.name}`" :disabled="loading"
+        <GButton variant="icon" size="sm" icon-only :title="t('filter.library.deleteNamed', { name: script.name })" :disabled="loading"
           @click="emit('delete', script)">
           <template #icon><RiDeleteBinLine size="14" /></template>
         </GButton>

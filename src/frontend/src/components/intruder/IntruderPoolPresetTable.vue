@@ -1,12 +1,12 @@
 <template>
   <div class="pool-table">
     <div class="pool-table-header grid-row">
-      <span class="cell switch">启用</span>
-      <span class="cell name">名称</span>
-      <span class="cell num">并发</span>
-      <span class="cell delay">延迟</span>
-      <span class="cell throttle">节流</span>
-      <span class="cell actions">操作</span>
+      <span class="cell switch">{{ t('intruder.poolTable.enabled') }}</span>
+      <span class="cell name">{{ t('intruder.poolTable.name') }}</span>
+      <span class="cell num">{{ t('intruder.poolTable.concurrency') }}</span>
+      <span class="cell delay">{{ t('intruder.poolTable.delay') }}</span>
+      <span class="cell throttle">{{ t('intruder.poolTable.throttle') }}</span>
+      <span class="cell actions">{{ t('intruder.poolTable.actions') }}</span>
     </div>
 
     <div class="pool-table-body">
@@ -29,21 +29,21 @@
         </div>
         <div class="cell name">
           <span class="name-text">{{ preset.name }}</span>
-          <span v-if="preset.id === activeId" class="active-badge">使用中</span>
+          <span v-if="preset.id === activeId" class="active-badge">{{ t('intruder.poolTable.active') }}</span>
         </div>
         <div class="cell num">{{ preset.concurrency }}</div>
         <div class="cell delay">{{ preset.delayMs }}ms</div>
         <div class="cell throttle" :class="{ on: preset.autoThrottle }">
-          {{ preset.autoThrottle ? '开' : '—' }}
+          {{ preset.autoThrottle ? t('intruder.poolTable.on') : '—' }}
         </div>
         <div class="cell actions" @click.stop @dblclick.stop>
-          <button type="button" class="row-btn" title="编辑" :disabled="running" @click="emit('edit', preset)">
+          <button type="button" class="row-btn" :title="t('intruder.poolTable.edit')" :disabled="running" @click="emit('edit', preset)">
             <RiEditLine size="13" />
           </button>
           <button
             type="button"
             class="row-btn danger"
-            title="删除"
+            :title="t('intruder.poolTable.del')"
             :disabled="running"
             @click="emit('remove', preset)"
           >
@@ -52,12 +52,15 @@
         </div>
       </div>
 
-      <div v-if="!presets.length" class="empty">暂无池预设</div>
+      <div v-if="!presets.length" class="empty">{{ t('intruder.poolTable.empty') }}</div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import { RiDeleteBinLine, RiEditLine } from '@remixicon/vue'
 
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
@@ -79,7 +82,7 @@ const emit = defineEmits<{
 }>()
 
 function rowTitle(preset: PoolPreset): string {
-  return `并发 ${preset.concurrency} · 延迟 ${preset.delayMs}ms（${delayModeShort(preset.delayMode)}）`
+  return t('intruder.poolTable.summary', { c: preset.concurrency, d: preset.delayMs, mode: delayModeShort(preset.delayMode) })
 }
 
 function handleDblclick(event: MouseEvent, preset: PoolPreset): void {

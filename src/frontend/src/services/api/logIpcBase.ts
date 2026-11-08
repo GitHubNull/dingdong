@@ -1,6 +1,7 @@
 import type { CommunicationAdapter } from './communicationAdapter'
 import type { LogPage, LogQueryParams, LogRecordingStatus, LogSettings } from './logTypes'
 import { PluginIpcApiBase } from './pluginIpcBase'
+import { i18n } from '@/i18n'
 
 export abstract class LogIpcApiBase extends PluginIpcApiBase {
   protected abstract ipcCall<T>(operation: string, action: () => Promise<T>): Promise<T>
@@ -38,7 +39,7 @@ export abstract class LogIpcApiBase extends PluginIpcApiBase {
   private logCall<T>(method: string, ...args: unknown[]): Promise<T> {
     const adapter = this.adapterOf() as any
     const fn = adapter[method]
-    if (typeof fn !== 'function') throw new Error(`适配器不支持日志操作 ${method}`)
+    if (typeof fn !== 'function') throw new Error(i18n.global.t('common.api.noLogOp', { method }))
     return fn.apply(adapter, args) as Promise<T>
   }
 }

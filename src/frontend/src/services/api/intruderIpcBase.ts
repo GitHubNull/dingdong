@@ -4,6 +4,7 @@ import type {
   IntruderRunConfig
 } from './intruderTypes'
 import { NetworkIpcApiBase } from './networkIpcBase'
+import { i18n } from '@/i18n' 
 
 export abstract class IntruderIpcApiBase extends NetworkIpcApiBase {
   intruderRun(config: IntruderRunConfig): Promise<void> {
@@ -33,7 +34,7 @@ export abstract class IntruderIpcApiBase extends NetworkIpcApiBase {
   private intruderCall<T>(method: string, ...args: unknown[]): Promise<T> {
     const adapter = this.adapterOf() as any
     const fn = adapter[method]
-    if (typeof fn !== 'function') throw new Error(`适配器不支持入侵器操作 ${method}`)
+    if (typeof fn !== 'function') throw new Error(i18n.global.t('common.api.noIntruderOp', { method }))
     return fn.apply(adapter, args) as Promise<T>
   }
 }

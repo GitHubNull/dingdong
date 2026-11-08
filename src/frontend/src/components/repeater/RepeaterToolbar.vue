@@ -11,19 +11,19 @@
           class="replay-btn send-btn" 
           @click="$emit('send-request')"
           :disabled="!hasRequest || isReplaying"
-          title="发送请求"
+          :title="t('repeater.toolbar.sendTitle')"
         >
           <RiSendPlaneLine size="14" />
-          <span>{{ isReplaying ? '发送中...' : '发送' }}</span>
+          <span>{{ isReplaying ? t('repeater.toolbar.sending') : t('repeater.toolbar.send') }}</span>
         </button>
         <button
           class="replay-btn cancel-btn"
           @click="$emit('cancel-request')"
           :disabled="!isReplaying"
-          title="取消发送"
+          :title="t('repeater.toolbar.cancelTitle')"
         >
           <RiCloseLine size="14" />
-          <span>取消</span>
+          <span>{{ t('repeater.toolbar.cancel') }}</span>
         </button>
       </div>
     </div>
@@ -34,7 +34,7 @@
       <button 
         class="view-mode-btn font-settings-btn"
         @click="$emit('font-settings')"
-        title="字体设置"
+        :title="t('repeater.toolbar.fontTitle')"
       >
         <RiQuillPenLine size="14" />
         <span class="font-icon-text">A</span>
@@ -46,7 +46,7 @@
           class="view-mode-btn view-btn"
           :class="{ 'active': viewMode === 'tabs' }"
           @click="$emit('view-mode-change', 'tabs')"
-          title="标签页视图 - 使用标签页切换请求和响应"
+          :title="t('repeater.toolbar.tabsView')"
         >
           <RiWindowLine size="14" />
         </button>
@@ -54,7 +54,7 @@
           class="view-mode-btn view-btn"
           :class="{ 'active': viewMode === 'vertical' }"
           @click="$emit('view-mode-change', 'vertical')"
-          title="垂直视图 - 上下分栏显示请求和响应"
+          :title="t('repeater.toolbar.verticalView')"
         >
           <RiLayoutRowLine size="14" />
         </button>
@@ -62,7 +62,7 @@
           class="view-mode-btn view-btn"
           :class="{ 'active': viewMode === 'horizontal' }"
           @click="$emit('view-mode-change', 'horizontal')"
-          title="水平视图 - 左右分栏显示请求和响应"
+          :title="t('repeater.toolbar.horizontalView')"
         >
           <RiLayoutColumnLine size="14" />
         </button>
@@ -72,7 +72,10 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { RiSendPlaneLine, RiCloseLine, RiQuillPenLine, RiWindowLine, RiLayoutRowLine, RiLayoutColumnLine } from '@remixicon/vue'
+
+const { t } = useI18n()
 
 interface Props {
   hasRequest: boolean

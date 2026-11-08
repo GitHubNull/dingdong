@@ -1,7 +1,7 @@
 <template>
   <GModal
     :model-value="modelValue"
-    :title="isEditing ? `编辑池预设 — ${preset?.name ?? ''}` : '新建池预设'"
+    :title="isEditing ? t('intruder.poolDialog.titleEdit', { name: preset?.name ?? '' }) : t('intruder.poolDialog.titleNew')"
     :width="520"
     compact
     @update:model-value="emit('update:modelValue', $event)"
@@ -10,17 +10,17 @@
       <div class="form-grid">
         <GInput
           ref="nameRef"
-          label="名称"
+          :label="t('intruder.poolDialog.name')"
           size="sm"
           :model-value="draft.name"
-          placeholder="例如：低速池"
+          :placeholder="t('intruder.poolDialog.namePlaceholder')"
           :error="errors.name"
           @update:model-value="draft.name = $event"
         />
 
         <div class="pair-grid">
           <GInput
-            label="并发线程"
+            :label="t('intruder.poolDialog.concurrency')"
             size="sm"
             type="number"
             :min="1"
@@ -30,7 +30,7 @@
             @update:model-value="setNumber('concurrency', $event)"
           />
           <GInput
-            label="延迟 (ms)"
+            :label="t('intruder.poolDialog.delay')"
             size="sm"
             type="number"
             :min="0"
@@ -43,7 +43,7 @@
 
         <div class="pair-grid">
           <GSelect
-            label="延迟模式"
+            :label="t('intruder.poolDialog.delayMode')"
             size="small"
             :model-value="draft.delayMode"
             :options="delayOptions"
@@ -51,7 +51,7 @@
           />
           <GInput
             v-if="draft.delayMode === 'increment'"
-            label="每次递增 (ms)"
+            :label="t('intruder.poolDialog.ramp')"
             size="sm"
             type="number"
             :min="1"
@@ -68,8 +68,8 @@
             @change="draft.autoThrottle = $event"
           />
           <div class="switch-text">
-            <span class="switch-label">Automatic throttling（命中下列状态码时自动加倍延迟）</span>
-            <span class="switch-hint">只影响后续请求；不会自动恢复。</span>
+            <span class="switch-label">{{ t('intruder.poolDialog.throttle') }}</span>
+            <span class="switch-hint">{{ t('intruder.poolDialog.throttleHint') }}</span>
           </div>
         </div>
 
@@ -79,7 +79,7 @@
               {{ status }}
               <button type="button" class="chip-remove" @click="removeStatusAt(index)">×</button>
             </span>
-            <span v-if="!draft.throttleStatuses.length" class="status-empty">尚未配置状态码</span>
+            <span v-if="!draft.throttleStatuses.length" class="status-empty">{{ t('intruder.poolDialog.statusEmpty') }}</span>
           </div>
           <div class="status-add" @keydown.enter.prevent>
             <GInput
@@ -88,12 +88,12 @@
               class="w-24"
               :min="100"
               :max="599"
-              placeholder="如 429"
+              :placeholder="t('intruder.poolDialog.statusPlaceholder')"
               :model-value="statusInput"
               @update:model-value="statusInput = $event"
               @enter="addStatusFromInput"
             />
-            <button type="button" class="mini-btn" @click="addStatusFromInput">添加</button>
+            <button type="button" class="mini-btn" @click="addStatusFromInput">{{ t('intruder.poolDialog.add') }}</button>
           </div>
           <p v-if="statusError || errors.throttleStatuses" class="field-error">
             {{ statusError || errors.throttleStatuses }}
@@ -103,13 +103,16 @@
     </form>
 
     <template #footer>
-      <button type="button" class="footer-btn" @click="emit('update:modelValue', false)">取消</button>
-      <button type="submit" form="intruder-pool-preset-form" class="footer-btn primary">保存</button>
+      <button type="button" class="footer-btn" @click="emit('update:modelValue', false)">{{ t('intruder.poolDialog.cancel') }}</button>
+      <button type="submit" form="intruder-pool-preset-form" class="footer-btn primary">{{ t('intruder.poolDialog.save') }}</button>
     </template>
   </GModal>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 
 import type { DelayMode } from '@/services/api'
@@ -120,7 +123,7 @@ import GModal from '@/components/ui/feedback/GModal.vue'
 
 import type { PoolPreset } from './intruderPoolStorage'
 import {
-  DELAY_MODE_OPTIONS,
+  delayModeOptions,
   addStatus,
   createPresetDraft,
   hasPresetErrors,
@@ -147,14 +150,14 @@ const { open, close } = useNestedModalGuard()
 onMounted(open)
 onUnmounted(close)
 
-const delayOptions = DELAY_MODE_OPTIONS.map((option) => ({ label: option.label, value: option.value }))
+const delayOptions = computed(() => delayModeOptions())
 const nameRef = ref<InstanceType<typeof GInput>>()
 const errors = ref<PoolPresetErrors>({})
 const statusInput = ref('')
 const statusError = ref('')
 
 function toDraft(preset: PoolPreset | null): PoolPresetDraft {
-  if (!preset) return createPresetDraft(props.defaultName || '默认池')
+  if (!preset) return createPresetDraft(props.defaultName || t('intruder.poolDialog.defaultName'))
   return {
     name: preset.name,
     concurrency: preset.concurrency,
@@ -193,7 +196,7 @@ function setNumber(key: 'concurrency' | 'delayMs' | 'incrementStepMs', value: st
 function addStatusFromInput(): void {
   const status = normalizeStatusInput(statusInput.value)
   if (status === null) {
-    statusError.value = '请输入 100–599 的整数状态码'
+    statusError.value = t('intruder.poolDialog.statusError')
     return
   }
   draft.value.throttleStatuses = addStatus(draft.value.throttleStatuses, status)

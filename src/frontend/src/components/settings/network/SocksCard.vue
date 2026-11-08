@@ -1,47 +1,37 @@
 <template>
   <section class="card">
-    <header class="card-title">SOCKS 代理</header>
-    <p class="card-hint">
-      在 TCP 层对所有出站通信启用 SOCKS 代理；若同时配置了上游 HTTP 代理规则，到上游代理的连接也将经由 SOCKS 发送。仅支持 SOCKS5。
-    </p>
+    <header class="card-title">{{ t('settings.network.conn.socks.title') }}</header>
+    <p class="card-hint">{{ t('settings.network.conn.socks.hint') }}</p>
     <div class="row">
-      <GCheckbox v-model="socks.enabled" label="使用 SOCKS 代理（Use SOCKS proxy）" />
+      <GCheckbox v-model="socks.enabled" :label="t('settings.network.conn.socks.enable')" />
     </div>
     <div v-if="socks.enabled" class="indent">
       <div class="grid-2">
         <div class="field">
-          <label class="field-label">SOCKS 代理主机</label>
-          <GInput v-model="socks.host" size="sm" placeholder="如 127.0.0.1" />
+          <label class="field-label">{{ t('settings.network.conn.socks.host') }}</label>
+          <GInput v-model="socks.host" size="sm" :placeholder="t('settings.network.conn.socks.hostPlaceholder')" />
         </div>
         <div class="field">
-          <label class="field-label">SOCKS 代理端口</label>
+          <label class="field-label">{{ t('settings.network.conn.socks.port') }}</label>
           <GNumberInput v-model="socks.port" :min="0" :max="65535" size="small" />
         </div>
       </div>
       <div class="grid-2">
         <div class="field">
-          <label class="field-label">用户名</label>
+          <label class="field-label">{{ t('settings.network.conn.socks.username') }}</label>
           <GInput v-model="socks.username" size="sm" />
         </div>
         <div class="field">
-          <label class="field-label">密码</label>
+          <label class="field-label">{{ t('settings.network.conn.socks.password') }}</label>
           <GInput v-model="socks.password" size="sm" type="password" />
         </div>
       </div>
       <div class="row">
-        <GCheckbox
-          v-model="socks.dnsOverSocks"
-          label="通过 SOCKS 代理进行 DNS 解析（Do DNS lookups over SOCKS proxy）"
-        />
+        <GCheckbox v-model="socks.dnsOverSocks" :label="t('settings.network.conn.socks.dnsOverSocks')" />
       </div>
       <div class="field">
-        <label class="field-label">绕过 SOCKS 代理的主机（每行一条，支持 * 与 ? 通配）</label>
-        <GTextarea
-          v-model="bypassText"
-          size="sm"
-          :rows="5"
-          placeholder="如&#10;localhost&#10;*.internal.corp"
-        />
+        <label class="field-label">{{ t('settings.network.conn.socks.bypass') }}</label>
+        <GTextarea v-model="bypassText" size="sm" :rows="5" :placeholder="t('settings.network.conn.socks.bypassPlaceholder')" />
       </div>
     </div>
   </section>
@@ -49,6 +39,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import GCheckbox from '@/components/ui/basic/GCheckbox.vue'
 import GInput from '@/components/ui/basic/GInput.vue'
 import GNumberInput from '@/components/ui/basic/GNumberInput.vue'
@@ -56,6 +47,7 @@ import GTextarea from '@/components/ui/basic/GTextarea.vue'
 import type { ConnectionsSection } from '@/services/api/networkTypes'
 import { injectNetworkSection } from './networkContext'
 
+const { t } = useI18n()
 const section = injectNetworkSection<ConnectionsSection>()
 const socks = section.socks
 

@@ -1,6 +1,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { toast } from '@/composables/useToast'
 import { ipcApiService } from '@/services/api/ipcApiService'
+import { i18n } from '@/i18n'
 import {
   DEFAULT_NETWORK_SETTINGS,
   type ClientCertStatus,
@@ -12,6 +13,9 @@ import type { ConnectionsSection, DnsSection, HttpSection, TlsSection } from '@/
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
+
+const t = (key: string, params?: Record<string, unknown>): string =>
+  (i18n.global.t as (key: string, named?: Record<string, unknown>) => string)(key, params)
 
 const loadedSnapshot = new Map<NetworkSectionName, string>()
 
@@ -46,7 +50,7 @@ export function useNetworkSection<K extends NetworkSectionName>(section: K) {
       loadedSnapshot.set(section, JSON.stringify(form))
       loaded.value = true
     } catch (error) {
-      toast.error(`加载网络配置失败：${messageOf(error)}`)
+      toast.error(t('settings.network.common.loadFailed', { message: messageOf(error) }))
     } finally {
       loading.value = false
     }
@@ -59,9 +63,9 @@ export function useNetworkSection<K extends NetworkSectionName>(section: K) {
       Object.assign(form, result.config[section])
       loadedSnapshot.set(section, JSON.stringify(form))
       if (result.restarted) {
-        toast.success('网络配置已保存，代理监听已按新配置重启')
+        toast.success(t('settings.network.common.saveOkRestarted'))
       } else {
-        toast.success('网络配置已保存')
+        toast.success(t('settings.network.common.saveOk'))
       }
       if (section === 'tls') {
         const dto = await ipcApiService.getNetworkConfig()
@@ -69,7 +73,7 @@ export function useNetworkSection<K extends NetworkSectionName>(section: K) {
       }
       return true
     } catch (cause) {
-      toast.error(`保存网络配置失败：${messageOf(cause)}`)
+      toast.error(t('settings.network.common.saveFailed', { message: messageOf(cause) }))
       return false
     } finally {
       saving.value = false

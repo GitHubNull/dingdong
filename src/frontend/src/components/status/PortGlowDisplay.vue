@@ -27,6 +27,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 
 interface Props {
@@ -34,6 +35,8 @@ interface Props {
   extra?: number
   active?: boolean
 }
+
+const { t } = useI18n()
 
 const props = withDefaults(defineProps<Props>(), {
   extra: 0,
@@ -68,10 +71,10 @@ const digits = computed(() => props.port === null ? ['-'] : String(props.port).s
 const svgWidth = computed(() => digits.value.length * 22 + (digits.value.length - 1) * 3)
 
 const label = computed(() => {
-  if (props.port === null) return '监听端口未配置'
-  const status = props.active ? '运行中' : '已停止'
-  const extra = props.extra > 0 ? `，另有 ${props.extra} 个监听地址` : ''
-  return `监听端口 ${props.port}，${status}${extra}`
+  if (props.port === null) return t('layout.status.port.notConfigured')
+  const status = props.active ? t('layout.status.port.running') : t('layout.status.port.stopped')
+  const extra = props.extra > 0 ? t('layout.status.port.extra', { count: props.extra }) : ''
+  return t('layout.status.port.summary', { port: props.port, status, extra })
 })
 
 function isOn(digit: string, segment: string): boolean {

@@ -6,7 +6,7 @@
       @click="togglePicker"
       class="color-trigger"
       :class="{ 'active': isOpen }"
-      :title="title"
+      :title="displayTitle"
       :disabled="disabled"
     >
       <div class="color-preview" :style="{ backgroundColor: displayColor }">
@@ -43,7 +43,7 @@
       <div v-if="modelValue" class="current-selection">
         <div class="current-color" :style="{ backgroundColor: modelValue }"></div>
         <span class="current-name">{{ getCurrentColorName() }}</span>
-        <button @click="selectColor({ name: '无颜色', value: null })" class="clear-btn" title="清除颜色" aria-label="清除颜色">
+        <button @click="selectColor({ name: t('ui.colorPicker.noColor'), value: null })" class="clear-btn" :title="t('ui.colorPicker.clear')" :aria-label="t('ui.colorPicker.clear')">
           <RiCloseLine size="14" />
         </button>
       </div>
@@ -52,6 +52,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { ref, computed } from 'vue'
 import { RiArrowDownLine, RiCheckLine, RiCloseLine, RiPaintLine } from '@remixicon/vue'
 import type { Directive } from 'vue'
@@ -73,9 +74,11 @@ interface Emits {
   (e: 'change', value: string | null): void
 }
 
+const { t } = useI18n()
+
 const props = withDefaults(defineProps<Props>(), {
   modelValue: null,
-  title: '选择颜色标记',
+  title: undefined,
   disabled: false,
   showLabel: true
 })
@@ -83,18 +86,18 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<Emits>()
 
 // 预设颜色选项
-const colorOptions: ColorOption[] = [
-  { name: '无颜色', value: null },
-  { name: '红色', value: '#ff4444' },
-  { name: '绿色', value: '#44ff44' },
-  { name: '蓝色', value: '#4444ff' },
-  { name: '黄色', value: '#ffff44' },
-  { name: '橙色', value: '#ff8844' },
-  { name: '紫色', value: '#8844ff' },
-  { name: '青色', value: '#44ffff' },
-  { name: '粉色', value: '#ff44ff' },
-  { name: '灰色', value: '#888888' }
-]
+const colorOptions = computed<ColorOption[]>(() => [
+  { name: t('ui.colorPicker.noColor'), value: null },
+  { name: t('ui.colorPicker.red'), value: '#ff4444' },
+  { name: t('ui.colorPicker.green'), value: '#44ff44' },
+  { name: t('ui.colorPicker.blue'), value: '#4444ff' },
+  { name: t('ui.colorPicker.yellow'), value: '#ffff44' },
+  { name: t('ui.colorPicker.orange'), value: '#ff8844' },
+  { name: t('ui.colorPicker.purple'), value: '#8844ff' },
+  { name: t('ui.colorPicker.cyan'), value: '#44ffff' },
+  { name: t('ui.colorPicker.pink'), value: '#ff44ff' },
+  { name: t('ui.colorPicker.gray'), value: '#888888' }
+])
 
 // 状态
 const isOpen = ref(false)
@@ -102,6 +105,8 @@ const triggerRef = ref<HTMLElement>()
 const pickerRef = ref<HTMLElement>()
 
 // 计算属性
+const displayTitle = computed(() => props.title || t('ui.colorPicker.selectTitle'))
+
 const displayColor = computed(() => props.modelValue || '#f3f4f6')
 
 const dropdownStyle = computed(() => {
@@ -131,13 +136,13 @@ const handleClose = () => {
 }
 
 const getCurrentColorName = () => {
-  const current = colorOptions.find(c => c.value === props.modelValue)
-  return current?.name || '自定义颜色'
+  const current = colorOptions.value.find(c => c.value === props.modelValue)
+  return current?.name || t('ui.colorPicker.custom')
 }
 
 const getColorLabel = () => {
-  const current = colorOptions.find(c => c.value === props.modelValue)
-  return current?.name || '选择颜色'
+  const current = colorOptions.value.find(c => c.value === props.modelValue)
+  return current?.name || t('ui.colorPicker.select')
 }
 
 // 点击外部关闭指令

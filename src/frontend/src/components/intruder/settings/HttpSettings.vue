@@ -1,7 +1,7 @@
 <template>
   <section class="intr-setting-section">
-    <h4 class="intr-section-heading">HTTP（连接设置）</h4>
-    <p class="intr-section-desc">攻击请求的连接层行为（未开启 override 时使用重放器默认连接）。</p>
+    <h4 class="intr-section-heading">{{ t('intruder.setHttp.title') }}</h4>
+    <p class="intr-section-desc">{{ t('intruder.setHttp.desc') }}</p>
     <label class="intr-field-label">
       <input
         type="checkbox"
@@ -19,7 +19,7 @@
           :disabled="running"
           @change="toggle('reuseHttp1Connections', $event)"
         />
-        Reuse HTTP/1.1 connections（关闭则每请求新建连接，对齐 Burp「HTTP/1 connection reuse」）
+        {{ t('intruder.setHttp.reuseHttp1') }}
       </label>
       <label class="intr-field-label">
         <input
@@ -28,13 +28,16 @@
           :disabled="running"
           @change="toggle('preferHttp2', $event)"
         />
-        Prefer HTTP/2（近似实现：使用默认 ALPN 协商，不强制禁用 HTTP/1.1）
+        {{ t('intruder.setHttp.preferHttp2') }}
       </label>
     </template>
   </section>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import type { HttpConfig } from '@/services/api'
 import { useIntruderSettings } from '@/components/modules/composables/useIntruderSettings'
 

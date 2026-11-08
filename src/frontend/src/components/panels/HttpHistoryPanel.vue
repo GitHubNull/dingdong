@@ -105,6 +105,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import ViewModeToggle from '@/components/common/ViewModeToggle.vue'
 import EnhancedRequestListPanel from '@/components/panels/EnhancedRequestListPanel.vue'
 import ContentPanel from '@/components/panels/ContentPanel.vue'
@@ -121,6 +122,7 @@ interface Props {
 }
 
 const props = defineProps<Props>()
+const { t } = useI18n()
 
 const emit = defineEmits<{
   'request-select': [request: RequestItem]
@@ -141,8 +143,8 @@ const selectedRequest = ref<RequestItem | null>(props.selectedRequest || null)
 // 标签页配置（仅在标签页模式下使用）
 // 注意：GTabs 正在改造为接收 Ri 组件对象，此处以 string 断言过渡
 const historyTabs = computed(() => [
-  { name: 'list', label: '请求列表', icon: RiListUnordered },
-  { name: 'detail', label: '请求详情', icon: RiInformationLine }
+  { name: 'list', label: t('request.tabs.list'), icon: RiListUnordered },
+  { name: 'detail', label: t('request.tabs.detail'), icon: RiInformationLine }
 ])
 
 // 获取过滤后的请求列表

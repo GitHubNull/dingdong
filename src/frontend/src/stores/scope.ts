@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n'
 import { computed, ref } from 'vue'
 import { apiService } from '@/services/api'
 import type { ScopeConfig, ScopeRule } from '@/services/api'
@@ -49,7 +50,7 @@ async function load(): Promise<boolean> {
     revision.value += 1
     return true
   } catch (error) {
-    lastError.value = `加载目标域配置失败：${messageOf(error)}`
+    lastError.value = i18n.global.t('target.scopeErr.loadFail', { msg: messageOf(error) })
     return false
   } finally {
     loading.value = false
@@ -67,7 +68,7 @@ async function save(): Promise<boolean> {
     revision.value += 1
     return true
   } catch (error) {
-    lastError.value = `保存目标域配置失败：${messageOf(error)}`
+    lastError.value = i18n.global.t('target.scopeErr.saveFail', { msg: messageOf(error) })
     return false
   } finally {
     saving.value = false
@@ -82,7 +83,7 @@ async function loadFile(path: string): Promise<boolean> {
     replaceDraft(await apiService.loadScopeFile(path))
     return true
   } catch (error) {
-    lastError.value = `加载目标域文件失败：${messageOf(error)}`
+    lastError.value = i18n.global.t('target.scopeErr.loadFileFail', { msg: messageOf(error) })
     return false
   } finally {
     loadingFile.value = false
@@ -101,7 +102,7 @@ async function paste(): Promise<number> {
       return 0
     }
     if (!result.rules.length) {
-      lastError.value = '剪贴板中没有可添加的 URL'
+      lastError.value = i18n.global.t('target.scopeErr.clipboardEmpty')
       return 0
     }
     draft.value = {
@@ -111,7 +112,7 @@ async function paste(): Promise<number> {
     revision.value += 1
     return result.rules.length
   } catch (error) {
-    lastError.value = `读取剪贴板失败：${messageOf(error)}`
+    lastError.value = i18n.global.t('target.scopeErr.clipboardReadFail', { msg: messageOf(error) })
     return 0
   } finally {
     pasting.value = false

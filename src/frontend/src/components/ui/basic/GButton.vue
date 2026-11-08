@@ -38,6 +38,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, useAttrs, useSlots } from 'vue'
 import { resolveFasIcon } from '../../../utils/fasIconMap'
 import type { Component } from 'vue'
@@ -52,6 +53,8 @@ interface Props {
   iconOnly?: boolean
   title?: string
 }
+
+const { t } = useI18n()
 
 const props = withDefaults(defineProps<Props>(), {
   variant: 'primary',
@@ -88,7 +91,7 @@ const hasIcon = computed(() => {
 
 // iconOnly 模式下用 title（或图标名）补齐 title/aria-label
 const ariaLabelFallback = computed(() => {
-  return props.title || props.icon || '按钮'
+  return props.title || props.icon || t('ui.button.defaultLabel')
 })
 
 const externalAriaLabel = computed(() => {

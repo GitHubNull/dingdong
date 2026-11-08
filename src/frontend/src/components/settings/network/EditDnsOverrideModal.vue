@@ -1,35 +1,36 @@
 <template>
   <GModal
     :model-value="visible"
-    :title="initial.hostname ? '编辑主机名解析覆盖' : '添加主机名解析覆盖'"
+    :title="title"
     :closable="true"
     @update:model-value="emitClose"
     @close="emitClose"
   >
     <div class="form-body">
       <div class="field">
-        <GCheckbox v-model="draft.enabled" label="启用该规则" />
+        <GCheckbox v-model="draft.enabled" :label="t('settings.network.dns.overrideModal.enable')" />
       </div>
       <div class="field">
-        <label class="field-label">主机名（不支持通配符）</label>
-        <GInput v-model="draft.hostname" size="sm" placeholder="如 api.example.com" />
+        <label class="field-label">{{ t('settings.network.dns.overrideModal.hostname') }}</label>
+        <GInput v-model="draft.hostname" size="sm" :placeholder="t('settings.network.dns.overrideModal.hostnamePlaceholder')" />
       </div>
       <div class="field">
-        <label class="field-label">IP 地址（IPv4 或 IPv6）</label>
-        <GInput v-model="draft.ipAddress" size="sm" placeholder="如 192.168.1.10" />
+        <label class="field-label">{{ t('settings.network.dns.overrideModal.ipAddress') }}</label>
+        <GInput v-model="draft.ipAddress" size="sm" :placeholder="t('settings.network.dns.overrideModal.ipPlaceholder')" />
       </div>
     </div>
     <template #footer>
       <div class="modal-footer">
-        <GButton size="sm" @click="emitClose">取消</GButton>
-        <GButton size="sm" variant="primary" @click="emitConfirm">确定</GButton>
+        <GButton size="sm" @click="emitClose">{{ t('settings.network.common.cancel') }}</GButton>
+        <GButton size="sm" variant="primary" @click="emitConfirm">{{ t('settings.network.common.confirm') }}</GButton>
       </div>
     </template>
   </GModal>
 </template>
 
 <script setup lang="ts">
-import { reactive, watch } from 'vue'
+import { computed, reactive, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GCheckbox from '@/components/ui/basic/GCheckbox.vue'
 import GInput from '@/components/ui/basic/GInput.vue'
@@ -42,6 +43,12 @@ const emit = defineEmits<{
   confirm: [rule: DnsOverrideRule]
 }>()
 
+const { t } = useI18n()
+const title = computed(() =>
+  props.initial.hostname
+    ? t('settings.network.dns.overrideModal.titleEdit')
+    : t('settings.network.dns.overrideModal.titleAdd')
+)
 const draft = reactive<DnsOverrideRule>(clone(props.initial))
 
 watch(

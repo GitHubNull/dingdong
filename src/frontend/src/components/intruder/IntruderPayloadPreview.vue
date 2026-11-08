@@ -1,9 +1,9 @@
 <template>
   <div class="preview-panel">
     <div class="preview-head">
-      <span class="preview-title">预览</span>
+      <span class="preview-title">{{ t('intruder.preview.title') }}</span>
       <span class="preview-meta">
-        共 {{ preview.total.toLocaleString() }} 条 · 显示前 {{ preview.items.length }} 条
+        {{ t('intruder.preview.showing', { total: preview.total.toLocaleString(), shown: preview.items.length }) }}
       </span>
     </div>
 
@@ -11,22 +11,25 @@
       <div v-for="row in rows" :key="row.index" class="preview-row">
         <span class="idx">{{ row.index + 1 }}</span>
         <div class="values">
-          <span class="final" :title="row.final">{{ row.final === '' ? '（空）' : row.final }}</span>
+          <span class="final" :title="row.final">{{ row.final === '' ? t('intruder.preview.emptyValue') : row.final }}</span>
           <span v-if="row.final !== row.raw" class="raw" :title="row.raw">
-            原始：{{ row.raw === '' ? '（空）' : row.raw }}
+            {{ t('intruder.preview.rawPrefix') }}{{ row.raw === '' ? t('intruder.preview.emptyValue') : row.raw }}
           </span>
         </div>
       </div>
-      <div v-if="!rows.length" class="preview-empty">（无 payload）</div>
+      <div v-if="!rows.length" class="preview-empty">{{ t('intruder.preview.empty') }}</div>
     </div>
 
     <div v-if="preview.truncated" class="preview-note">
-      仅显示前 {{ preview.items.length }} 条，实际共 {{ preview.total.toLocaleString() }} 条
+      {{ t('intruder.preview.limited', { shown: preview.items.length, total: preview.total.toLocaleString() }) }}
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import { computed } from 'vue'
 
 import type { PayloadSetConfig } from '@/services/api'

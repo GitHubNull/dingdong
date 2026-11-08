@@ -1,4 +1,5 @@
 <script lang="ts">
+import { i18n } from '@/i18n'
 import type { FilterConfig } from '@/composables/requestFilterTypes'
 import { createDefaultFilterConfig, hasActiveAdvancedFilter, normalizeFilterConfig, projectEffectiveFilterConfig, type FilterConfigInput } from './filterFormUtils'
 
@@ -7,22 +8,33 @@ export interface ActiveFilterChip {
   label: string
 }
 
-const triStateLabels = { any: '不限', yes: '是', no: '否' }
-const responseLabels = { any: '不限', present: '有响应', missing: '无响应' }
-const sourceLabels: Partial<Record<FilterConfig['source'], string>> = { proxy: '代理', replay: '重放', plugin: '插件' }
-const fieldLabels = {
-  url: 'URL', requestHeaders: '请求头', responseHeaders: '响应头',
-  requestBody: '请求正文', responseBody: '响应正文', note: '备注'
+const gt = i18n.global.t
+
+const triStateLabels: Record<string, () => string> = {
+  any: () => gt('filter.meta.triAny'), yes: () => gt('filter.meta.triYes'), no: () => gt('filter.meta.triNo')
+}
+const responseLabels: Record<string, () => string> = {
+  any: () => gt('filter.meta.responseAny'),
+  present: () => gt('filter.meta.responsePresent'),
+  missing: () => gt('filter.meta.responseMissing')
+}
+const sourceLabels: Partial<Record<FilterConfig['source'], () => string>> = {
+  proxy: () => gt('filter.meta.sourceProxy'), replay: () => gt('filter.meta.sourceReplay'), plugin: () => gt('filter.meta.sourcePlugin')
+}
+const fieldLabelKeys: Record<string, string> = {
+  url: 'filter.search.fieldLabels.url', requestHeaders: 'filter.search.fieldLabels.requestHeaders',
+  responseHeaders: 'filter.search.fieldLabels.responseHeaders', requestBody: 'filter.search.fieldLabels.requestBody',
+  responseBody: 'filter.search.fieldLabels.responseBody', note: 'filter.search.fieldLabels.note'
 }
 
 function formatTime(value?: Date): string {
-  return value && !Number.isNaN(value.getTime()) ? value.toLocaleString('zh-CN', { hour12: false }) : '不限'
+  return value && !Number.isNaN(value.getTime()) ? value.toLocaleString(String(i18n.global.locale.value), { hour12: false }) : gt('filter.meta.triAny')
 }
 
 function formatSourceChip(filters: FilterConfig): string {
   const name = filters.pluginName.trim()
-  const suffix = filters.source === 'plugin' && name ? `（${name}）` : ''
-  return `来源：${sourceLabels[filters.source] ?? filters.source}${suffix}`
+  const suffix = filters.source === 'plugin' && name ? gt('filter.chips.pluginSuffix', { name }) : ''
+  return gt('filter.chips.source', { value: (sourceLabels[filters.source] ?? (() => filters.source))() + suffix })
 }
 
 export function getActiveFilterChips(filters: FilterConfig): ActiveFilterChip[] {
@@ -31,41 +43,48 @@ export function getActiveFilterChips(filters: FilterConfig): ActiveFilterChip[] 
   const add = (active: boolean, key: keyof FilterConfig, label: string) => {
     if (active) chips.push({ key, label })
   }
-  add(!!filters.search.trim(), 'search', `快速搜索：${filters.search}`)
-  add(!!filters.method, 'method', `方法：${filters.method}`)
+  add(!!filters.search.trim(), 'search', gt('filter.chips.search', { value: filters.search }))
+  add(!!filters.method, 'method', gt('filter.chips.method', { value: filters.method }))
   add(!!filters.source, 'source', formatSourceChip(filters))
-  add(!!filters.host.trim(), 'host', `主机：${filters.host}`)
-  add(!!filters.statusCode, 'statusCode', `状态码分组：${filters.statusCode}`)
-  add(!!filters.contentType.trim(), 'contentType', `Content-Type：${filters.contentType}`)
+  add(!!filters.host.trim(), 'host', gt('filter.chips.host', { value: filters.host }))
+  add(!!filters.statusCode, 'statusCode', gt('filter.chips.statusGroup', { value: filters.statusCode }))
+  add(!!filters.contentType.trim(), 'contentType', gt('filter.chips.contentType', { value: filters.contentType }))
   add(!!filters.timeRange?.start || !!filters.timeRange?.end, 'timeRange',
-    `时间：${formatTime(filters.timeRange?.start)} 至 ${formatTime(filters.timeRange?.end)}`)
+    gt('filter.chips.time', { start: formatTime(filters.timeRange?.start), end: formatTime(filters.timeRange?.end) }))
   add(filters.sizeRange?.min !== undefined || filters.sizeRange?.max !== undefined, 'sizeRange',
-    `大小：${filters.sizeRange?.min ?? 0} 至 ${filters.sizeRange?.max ?? '∞'} 字节`)
-  add(filters.response !== 'any', 'response', `响应：${responseLabels[filters.response]}`)
-  add(filters.parameterized !== 'any', 'parameterized', `包含参数：${triStateLabels[filters.parameterized]}`)
-  add(filters.urlParams !== 'any', 'urlParams', `URL 参数：${triStateLabels[filters.urlParams]}`)
-  add(filters.bodyParams !== 'any', 'bodyParams', `Body 参数：${triStateLabels[filters.bodyParams]}`)
-  add(filters.mimeTypes.length > 0, 'mimeTypes', `MIME 类别：${filters.mimeTypes.join('/')}`)
-  add(!!filters.customMime.trim(), 'customMime', `MIME 包含：${filters.customMime}`)
-  add(filters.mimeSource !== 'either', 'mimeSource', `MIME 来源：${filters.mimeSource === 'request' ? '仅请求' : '仅响应'}`)
-  add(!!filters.statusExpression.trim(), 'statusExpression', `状态码：${filters.statusExpression}`)
-  add(filters.extensionShow.length > 0, 'extensionShow', `显示扩展名：${filters.extensionShow.join(', ')}`)
-  add(filters.extensionHide.length > 0, 'extensionHide', `隐藏扩展名：${filters.extensionHide.join(', ')}`)
+    gt('filter.chips.size', { min: filters.sizeRange?.min ?? 0, max: filters.sizeRange?.max ?? '∞' }))
+  add(filters.response !== 'any', 'response', gt('filter.chips.response', { value: responseLabels[filters.response]() }))
+  add(filters.parameterized !== 'any', 'parameterized', gt('filter.chips.parameterized', { value: triStateLabels[filters.parameterized]() }))
+  add(filters.urlParams !== 'any', 'urlParams', gt('filter.chips.urlParams', { value: triStateLabels[filters.urlParams]() }))
+  add(filters.bodyParams !== 'any', 'bodyParams', gt('filter.chips.bodyParams', { value: triStateLabels[filters.bodyParams]() }))
+  add(filters.mimeTypes.length > 0, 'mimeTypes', gt('filter.chips.mimeTypes', { value: filters.mimeTypes.join('/') }))
+  add(!!filters.customMime.trim(), 'customMime', gt('filter.chips.customMime', { value: filters.customMime }))
+  add(filters.mimeSource !== 'either', 'mimeSource', gt('filter.chips.mimeSource', { value: filters.mimeSource === 'request' ? gt('filter.meta.mimeRequest') : gt('filter.meta.mimeResponse') }))
+  add(!!filters.statusExpression.trim(), 'statusExpression', gt('filter.chips.statusExpression', { value: filters.statusExpression }))
+  add(filters.extensionShow.length > 0, 'extensionShow', gt('filter.chips.extensionShow', { value: filters.extensionShow.join(', ') }))
+  add(filters.extensionHide.length > 0, 'extensionHide', gt('filter.chips.extensionHide', { value: filters.extensionHide.join(', ') }))
   add(filters.noteCondition !== 'any', 'noteCondition',
-    `备注：${filters.noteCondition === 'with' ? '有备注' : '无备注'}`)
-  add(!!filters.noteSearch.trim(), 'noteSearch', `备注包含：${filters.noteSearch}`)
-  add(filters.colors.length > 0, 'colors', `颜色：${filters.colors.join(', ')}`)
-  add(!!filters.listenerPorts.trim(), 'listenerPorts', `监听端口：${filters.listenerPorts}`)
-  add(filters.inScopeOnly, 'inScopeOnly', '仅 Target Scope 内')
+    gt('filter.chips.noteCondition', { value: filters.noteCondition === 'with' ? gt('filter.meta.noteWith') : gt('filter.meta.noteWithout') }))
+  add(!!filters.noteSearch.trim(), 'noteSearch', gt('filter.chips.noteSearch', { value: filters.noteSearch }))
+  add(filters.colors.length > 0, 'colors', gt('filter.chips.colors', { value: filters.colors.join(', ') }))
+  add(!!filters.listenerPorts.trim(), 'listenerPorts', gt('filter.chips.listenerPorts', { value: filters.listenerPorts }))
+  add(filters.inScopeOnly, 'inScopeOnly', gt('filter.chips.inScope'))
   if (hasActiveAdvancedFilter(filters)) {
     const search = filters.advancedSearch
     const fields = Object.entries(search.fields).filter(([, enabled]) => enabled)
-      .map(([key]) => fieldLabels[key as keyof typeof fieldLabels]).join('/')
-    const options = [search.regex && '正则', search.caseSensitive && '区分大小写',
-      search.wholeWord && '全词', search.negative && '排除'].filter(Boolean).join('、')
-    add(true, 'advancedSearch', `高级搜索：${search.term || '（空）'}${options ? `（${options}）` : ''} · ${fields || '无字段'}`)
+      .map(([key]) => gt(fieldLabelKeys[key])).join('/')
+    const wrap = String(i18n.global.locale.value) === 'zh-CN' ? (s: string) => `（${s}）` : (s: string) => ` (${s})`
+    const options = [search.regex && gt('filter.chips.optRegex'), search.caseSensitive && gt('filter.chips.optCaseSensitive'),
+      search.wholeWord && gt('filter.chips.optWholeWord'), search.negative && gt('filter.chips.optNegative')]
+      .filter(Boolean).join(String(i18n.global.locale.value) === 'zh-CN' ? '、' : ', ')
+    const optionsText = options ? wrap(options) : ''
+    add(true, 'advancedSearch', gt('filter.chips.advancedSearch', {
+      term: search.term || gt('filter.chips.emptyTerm'),
+      options: optionsText,
+      fields: fields || gt('filter.chips.noFields')
+    }))
   }
-  add(filters.script.enabled, 'script', `Go 脚本：已启用（${filters.script.source.length} 字符）`)
+  add(filters.script.enabled, 'script', gt('filter.chips.script', { count: filters.script.source.length }))
   return chips
 }
 
@@ -78,15 +97,21 @@ export function clearActiveFilter(filters: FilterConfig, key: keyof FilterConfig
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import GButton from '@/components/ui/basic/GButton.vue'
 import { RiCloseLine, RiFilterLine } from '@remixicon/vue'
+
+const { t } = useI18n()
 
 const props = defineProps<{ filters: FilterConfig }>()
 const emit = defineEmits<{
   'update:filters': [filters: FilterConfig]
   'clear-all': []
 }>()
-const chips = computed(() => getActiveFilterChips(props.filters))
+const chips = computed(() => {
+  void i18n.global.locale.value
+  return getActiveFilterChips(props.filters)
+})
 function clearAll() {
   emit('update:filters', createDefaultFilterConfig())
   emit('clear-all')
@@ -94,17 +119,17 @@ function clearAll() {
 </script>
 
 <template>
-  <div class="active-filters" aria-label="已激活过滤条件">
-    <div class="active-title"><RiFilterLine size="14" /><span>已激活过滤</span></div>
-    <span v-if="chips.length === 0" class="no-filters">未设置过滤条件</span>
+  <div class="active-filters" :aria-label="t('filter.chips.ariaActive')">
+    <div class="active-title"><RiFilterLine size="14" /><span>{{ t('filter.chips.title') }}</span></div>
+    <span v-if="chips.length === 0" class="no-filters">{{ t('filter.chips.none') }}</span>
     <div v-else class="chip-list">
       <span v-for="chip in chips" :key="chip.key" class="filter-chip" :title="chip.label">
         <span>{{ chip.label }}</span>
-        <button type="button" :aria-label="`清除${chip.label}`" @click="emit('update:filters', clearActiveFilter(filters, chip.key))">
+        <button type="button" :aria-label="t('filter.chips.clearChip', { label: chip.label })" @click="emit('update:filters', clearActiveFilter(filters, chip.key))">
           <RiCloseLine size="12" />
         </button>
       </span>
-      <GButton variant="icon" size="xs" @click="clearAll">全部清除</GButton>
+      <GButton variant="icon" size="xs" @click="clearAll">{{ t('filter.chips.clearAll') }}</GButton>
     </div>
   </div>
 </template>

@@ -12,15 +12,15 @@
     @update:model-value="emit('update:modelValue', $event)"
   >
     <template #header>
-      <h3 class="text-lg font-semibold text-gray-900">HTTP 报文详情</h3>
+      <h3 class="text-lg font-semibold text-gray-900">{{ t('request.detail.title') }}</h3>
     </template>
 
     <template #header-actions>
       <button
         type="button"
         class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
-        :title="isFullscreen ? '退出全屏' : '全屏显示'"
-        :aria-label="isFullscreen ? '退出全屏' : '全屏显示'"
+        :title="isFullscreen ? t('common.fullscreenExit') : t('common.fullscreenEnter')"
+        :aria-label="isFullscreen ? t('common.fullscreenExit') : t('common.fullscreenEnter')"
         @click="isFullscreen = !isFullscreen"
       >
         <RiFullscreenExitLine v-if="isFullscreen" size="16" />
@@ -34,7 +34,7 @@
         v-if="loading"
         class="absolute inset-0 flex items-center justify-center bg-white/70"
       >
-        <span class="text-sm text-gray-500">正在加载报文详情…</span>
+        <span class="text-sm text-gray-500">{{ t('request.detail.loading') }}</span>
       </div>
     </div>
   </GModal>
@@ -42,6 +42,7 @@
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { RiFullscreenLine, RiFullscreenExitLine } from '@remixicon/vue'
 import type { RequestItem } from '@/services/api'
 import { apiService } from '@/services/api'
@@ -62,6 +63,8 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   'update:modelValue': [value: boolean]
 }>()
+
+const { t } = useI18n()
 
 const isFullscreen = ref(false)
 const detail = ref<RequestItem | null>(null)
@@ -89,7 +92,7 @@ const loadDetail = async () => {
     }
   } catch (error) {
     if (token === loadToken) {
-      toast.error(`加载报文详情失败：${messageOf(error)}`)
+      toast.error(t('request.detail.loadFailed', { message: messageOf(error) }))
     }
   } finally {
     if (token === loadToken) loading.value = false

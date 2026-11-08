@@ -1,0 +1,169 @@
+{
+  "repeater": {
+    "sendSection": "Replay request",
+    "viewer": {
+      "noContent": "No content",
+      "copy": "Copy",
+      "download": "Download",
+      "noHeaders": "No headers",
+      "copyAll": "Copy all",
+      "headerCount": "{count} headers"
+    },
+    "findBar": {
+      "settings": "Search settings",
+      "fontSettings": "Font settings…",
+      "placeholder": "Search content…",
+      "regex": "Regex",
+      "caseSensitive": "Case sensitive",
+      "autoScroll": "Auto scroll to match",
+      "clear": "Clear search",
+      "prev": "Previous",
+      "next": "Next"
+    },
+    "msgSection": {
+      "noSelection": "No request selected",
+      "sendToRepeater": "Send to repeater",
+      "sendToIntruder": "Send to intruder",
+      "sendToDecoder": "Send to decoder",
+      "screenshot": "Screenshot visible area",
+      "screenshotRender": "Screenshot unavailable in render view",
+      "savePng": "Save as PNG",
+      "copyClipboard": "Copy to clipboard",
+      "toggleLineNumbers": "Toggle line numbers",
+      "fontSettings": "Font settings",
+      "copy": "Copy",
+      "download": "Download",
+      "emptyRequest": "No request data",
+      "emptyResponse": "No response data",
+      "emptyRequestHint": "Select a request in the left list to view the full message",
+      "emptyResponseHint": "This request has no response data yet"
+    },
+    "msgViewer": {
+      "request": "Request",
+      "response": "Response",
+      "decodedBy": "Decoded by plugin: {plugins}",
+      "decoded": "Decoded",
+      "viewRaw": "Raw",
+      "viewPretty": "Pretty",
+      "viewHex": "Hex",
+      "viewRender": "Render"
+    },
+    "toolbar": {
+      "sendTitle": "Send request",
+      "sending": "Sending...",
+      "send": "Send",
+      "cancelTitle": "Cancel send",
+      "cancel": "Cancel",
+      "fontTitle": "Font settings",
+      "tabsView": "Tabs view - switch request/response via tabs",
+      "verticalView": "Vertical view - request/response stacked",
+      "horizontalView": "Horizontal view - request/response side by side"
+    },
+    "origList": {
+      "selected": "{count} selected · drag column headers to reorder",
+      "deleteSelectedTitle": "Delete selected requests",
+      "deleteSelected": "Delete selected",
+      "columnConfigTitle": "Column display config",
+      "columnConfig": "Columns",
+      "empty": "No request data",
+      "emptyHint": "Capture some requests in the proxy page first",
+      "confirmDeleteSelected": "Delete the selected {count} request(s)?"
+    },
+    "history": {
+      "showing": "Showing {count} / {total} records",
+      "emptyFiltered": "No replay history matches the filters",
+      "emptySelected": "No replay history for the current request",
+      "emptyNoSelection": "Select a request above",
+      "hintFiltered": "Adjust search or filter conditions",
+      "hintNoHistory": "History for this request appears here after replaying",
+      "hintSelection": "Click to view a single history; multi-select/select all to view the union",
+      "originalLabel": "Original response",
+      "modifiedLabel": "Replayed response",
+      "noOriginal": "No original response data",
+      "noModified": "No replayed response data",
+      "confirmClear": "Clear replay history? This cannot be undone.",
+      "replayAgainTitle": "Replay again",
+      "compareTitle": "Compare",
+      "deleteRecordTitle": "Delete record"
+    },
+    "colConfig": {
+      "title": "{type} column display config",
+      "fieldsTitle": "Field display config",
+      "fieldsHint": "(reorder by dragging table headers)",
+      "requiredSuffix": "are required and cannot be hidden",
+      "quickTitle": "Quick config",
+      "modeTitle": "Display mode",
+      "resetDefault": "Reset defaults",
+      "clearConfig": "Clear config",
+      "saveConfig": "Save config",
+      "typeOriginal": "Original requests",
+      "typeHistory": "Replay history",
+      "presetMinimal": "Minimal",
+      "presetStandard": "Standard",
+      "presetFull": "Full"
+    },
+    "filter": {
+      "searchUrlPlaceholder": "Filter URL...",
+      "searchHistoryPlaceholder": "Filter replay history...",
+      "hostPlaceholder": "Hostname...",
+      "statusPlaceholder": "Status code...",
+      "simpleSearchPlaceholder": "Search..."
+    },
+    "sendErr": "Request failed: {msg}",
+    "origCols": {
+      "displayIndex": "Display #",
+      "dataSequence": "Data seq.",
+      "method": "Method",
+      "host": "Host",
+      "path": "Path",
+      "url": "URL",
+      "statusCode": "Status",
+      "timestamp": "Time",
+      "responseTime": "Duration",
+      "requestSize": "Req size",
+      "responseSize": "Resp size",
+      "contentType": "Content type"
+    },
+    "widthModes": {
+      "minimal": {
+        "label": "Minimal",
+        "description": "Core fields only (#, method, path, status)"
+      },
+      "compact": {
+        "label": "Compact",
+        "description": "Common fields (+host, data seq., time)"
+      },
+      "standard": {
+        "label": "Standard",
+        "description": "Standard fields (+URL, duration)"
+      },
+      "extended": {
+        "label": "Extended",
+        "description": "Extended fields (+request/response size)"
+      },
+      "full": {
+        "label": "Full",
+        "description": "All fields (+content type, etc.)"
+      }
+    },
+    "fmt": {
+      "methodRequest": "{method} request",
+      "statusCode": "Status: {code}"
+    },
+    "shot": {
+      "pngFilter": "PNG image",
+      "areaNotFound": "Message content area not found",
+      "saved": "Screenshot saved to {path}",
+      "failed": "Screenshot failed: {msg}",
+      "copied": "Screenshot copied to clipboard",
+      "copyFailed": "Copy screenshot failed: {msg}"
+    },
+    "module": {
+      "historyTitle": "Replay history",
+      "detailTitle": "Request/Response details",
+      "replayRequest": "Replay request",
+      "copy": "Copy",
+      "diffTitle": "Response compare"
+    }
+  }
+}

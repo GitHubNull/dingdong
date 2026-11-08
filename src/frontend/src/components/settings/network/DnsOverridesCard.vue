@@ -1,28 +1,28 @@
 <template>
   <section class="card">
-    <header class="card-title">主机名解析覆盖</header>
-    <p class="card-hint">
-      指定主机名到 IP 地址的映射；仅替换拨号地址，TLS SNI 与 Host 头保持原域名。作用于代理上游与重放。
-    </p>
+    <header class="card-title">{{ t('settings.network.dns.overrides.title') }}</header>
+    <p class="card-hint">{{ t('settings.network.dns.overrides.hint') }}</p>
     <div class="toolbar">
-      <button class="action-btn-sm" @click="addRule">添加</button>
-      <button class="action-btn-sm" :disabled="selectedIndex < 0" @click="editSelected">编辑</button>
+      <button class="action-btn-sm" @click="addRule">{{ t('settings.network.common.add') }}</button>
+      <button class="action-btn-sm" :disabled="selectedIndex < 0" @click="editSelected">
+        {{ t('settings.network.common.edit') }}
+      </button>
       <button class="action-btn-sm" :disabled="selectedIndex < 0" @click="removeSelected">
-        删除
+        {{ t('settings.network.common.remove') }}
       </button>
     </div>
     <div class="table-wrap">
       <table class="rule-table">
         <thead>
           <tr>
-            <th class="check-cell">启用</th>
-            <th>主机名</th>
-            <th>IP 地址</th>
+            <th class="check-cell">{{ t('settings.network.common.enabled') }}</th>
+            <th>{{ t('settings.network.dns.overrides.hostname') }}</th>
+            <th>{{ t('settings.network.dns.overrides.ipAddress') }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-if="dns.overrides.length === 0">
-            <td class="empty-cell" colspan="3">尚未配置解析覆盖</td>
+            <td class="empty-cell" colspan="3">{{ t('settings.network.dns.overrides.empty') }}</td>
           </tr>
           <tr
             v-for="(rule, index) in dns.overrides"
@@ -44,6 +44,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import GCheckbox from '@/components/ui/basic/GCheckbox.vue'
 import { toast } from '@/composables/useToast'
 import type { DnsOverrideRule, DnsSection } from '@/services/api/networkTypes'
@@ -51,6 +52,7 @@ import { validateDnsOverride } from './networkRules'
 import { injectNetworkSection } from './networkContext'
 import EditDnsOverrideModal from './EditDnsOverrideModal.vue'
 
+const { t } = useI18n()
 const dns = injectNetworkSection<DnsSection>()
 
 const selectedIndex = ref(-1)

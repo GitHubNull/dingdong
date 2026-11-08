@@ -1,33 +1,32 @@
 <template>
   <div class="runs-panel">
-    <div class="panel-header">
-      <span class="panel-title">
+    <GPanelHeader :title="t('intruder.runsPanel.title')" compact>
+      <template #icon>
         <RiHistoryLine size="14" />
-        攻击记录
-      </span>
-      <div class="panel-actions">
-        <span class="count">{{ runs.length }} 次</span>
+      </template>
+      <template #actions>
+        <span class="count">{{ t('intruder.runsPanel.count', { count: runs.length }) }}</span>
         <button
           type="button"
           class="icon-btn"
           :disabled="!canClear"
-          :title="canClear ? '清空当前目标的攻击记录' : '暂无记录或攻击进行中'"
+          :title="canClear ? t('intruder.runsPanel.clearTitle') : t('intruder.runsPanel.clearDisabled')"
           @click="showClearConfirm = true"
         >
           <RiDeleteBinLine size="14" />
         </button>
-      </div>
-    </div>
+      </template>
+    </GPanelHeader>
 
     <div class="list-wrap">
       <div class="list-header run-grid">
         <div class="cell idx">#</div>
-        <div class="cell status">状态</div>
-        <div class="cell type">类型</div>
+        <div class="cell status">{{ t('intruder.runsPanel.colStatus') }}</div>
+        <div class="cell type">{{ t('intruder.runsPanel.colType') }}</div>
         <div class="cell payload">Payload</div>
-        <div class="cell rows">报文</div>
-        <div class="cell progress">进度 / 耗时</div>
-        <div class="cell actions">操作</div>
+        <div class="cell rows">{{ t('intruder.runsPanel.colRows') }}</div>
+        <div class="cell progress">{{ t('intruder.runsPanel.colProgress') }}</div>
+        <div class="cell actions">{{ t('intruder.runsPanel.colActions') }}</div>
       </div>
 
       <div class="list-body">
@@ -55,7 +54,7 @@
             <span
               v-if="run.trimmedCount"
               class="trimmed"
-              :title="`已裁剪 ${run.trimmedCount} 条早期报文`"
+              :title="t('intruder.runsPanel.trimmedTitle', { count: run.trimmedCount })"
             >+{{ run.trimmedCount }}</span>
           </div>
           <div class="cell progress">
@@ -68,7 +67,7 @@
             <span v-else class="duration">{{ runDurationLabel(run) }}</span>
           </div>
           <div class="cell actions" @click.stop>
-            <button type="button" class="icon-btn" title="查看报文" @click="openRun(run)">
+            <button type="button" class="icon-btn" :title="t('intruder.runsPanel.openRunTitle')" @click="openRun(run)">
               <RiFileList3Line size="14" />
             </button>
             <template v-if="run.attackId === activeAttackId && run.status === 'running'">
@@ -76,18 +75,18 @@
                 v-if="!paused"
                 type="button"
                 class="icon-btn"
-                title="暂停"
+                :title="t('intruder.runsPanel.pauseTitle')"
                 @click="emit('pause')"
               >
                 <RiPauseLine size="14" />
               </button>
-              <button v-else type="button" class="icon-btn" title="继续" @click="emit('resume')">
+              <button v-else type="button" class="icon-btn" :title="t('intruder.runsPanel.resumeTitle')" @click="emit('resume')">
                 <RiPlayLine size="14" />
               </button>
               <button
                 type="button"
                 class="icon-btn danger"
-                title="停止"
+                :title="t('intruder.runsPanel.stopTitle')"
                 @click="emit('stop')"
               >
                 <RiStopLine size="14" />
@@ -97,7 +96,7 @@
               v-if="run.status !== 'running'"
               type="button"
               class="icon-btn danger"
-              title="删除该次记录"
+              :title="t('intruder.runsPanel.delTitle')"
               @click="requestDelete(run)"
             >
               <RiDeleteBinLine size="14" />
@@ -107,26 +106,26 @@
       </div>
 
       <div v-if="!runs.length" class="empty">
-        <p>当前目标暂无攻击记录</p>
-        <p class="hint">在右侧编辑模板后点击「开始攻击」</p>
+        <p>{{ t('intruder.runsPanel.emptyTitle') }}</p>
+        <p class="hint">{{ t('intruder.runsPanel.emptyHint') }}</p>
       </div>
     </div>
 
     <GConfirm
       v-model="showClearConfirm"
-      title="清空攻击记录"
-      :content="`清空当前目标的 ${runs.length} 次攻击记录与报文（仅内存）？`"
+      :title="t('intruder.runsPanel.clearConfirmTitle')"
+      :content="t('intruder.runsPanel.clearConfirmContent', { count: runs.length })"
       type="warning"
-      confirm-text="清空"
+      :confirm-text="t('intruder.runsPanel.clearConfirmText')"
       confirm-button-type="danger"
       @confirm="clearRuns"
     />
     <GConfirm
       v-model="showDeleteConfirm"
-      title="删除攻击记录"
+      :title="t('intruder.runsPanel.delConfirmTitle')"
       :content="deleteContent"
       type="warning"
-      confirm-text="删除"
+      :confirm-text="t('intruder.runsPanel.delConfirmText')"
       confirm-button-type="danger"
       @confirm="confirmDelete"
     />
@@ -134,6 +133,9 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import { computed, ref } from 'vue'
 import {
   RiDeleteBinLine,
@@ -145,6 +147,7 @@ import {
 } from '@remixicon/vue'
 
 import GConfirm from '@/components/ui/feedback/GConfirm.vue'
+import GPanelHeader from '@/components/ui/display/GPanelHeader.vue'
 import { intruderStore } from '@/stores/intruder'
 import { intruderTargetsStore } from '@/stores/intruderTargets'
 import type { IntruderRun } from '@/stores/intruderRunModel'
@@ -178,8 +181,8 @@ const canClear = computed(
 
 const deleteContent = computed(() =>
   pendingDeleteRun.value
-    ? `删除 #${pendingDeleteRun.value.runNo} 的攻击记录与报文（仅内存）？`
-    : '确定删除该次攻击记录？'
+    ? t('intruder.runsPanel.delConfirmWith', { no: pendingDeleteRun.value.runNo })
+    : t('intruder.runsPanel.delConfirm')
 )
 
 function progressPercent(run: IntruderRun): number {
@@ -216,18 +219,6 @@ function confirmDelete(): void {
 <style scoped>
 .runs-panel {
   @apply flex flex-col h-full min-h-0 bg-white;
-}
-
-.panel-header {
-  @apply flex items-center justify-between gap-2 px-2 py-1 border-b border-gray-200 bg-gray-50 shrink-0;
-}
-
-.panel-title {
-  @apply flex items-center gap-1 text-xs font-semibold text-gray-700 shrink-0;
-}
-
-.panel-actions {
-  @apply flex items-center gap-1.5;
 }
 
 .count {

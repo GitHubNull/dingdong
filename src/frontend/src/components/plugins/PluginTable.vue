@@ -49,13 +49,15 @@
         >
       </template>
       <template #empty>
-        <GEmpty description="还没有插件，点击上方「添加插件」导入" />
+        <GEmpty :description="t('plugins.table.empty')" />
       </template>
     </GTable>
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { PluginInfo } from '@/services/api'
 import { GTable, GBadge, GEmpty } from '@/components/ui/display'
 import { GSwitch, GNumberInput } from '@/components/ui/basic'
@@ -63,20 +65,22 @@ import type { TableColumn } from '@/components/ui/types'
 
 defineProps<{ plugins: PluginInfo[]; selectedId: string }>()
 
+const { t } = useI18n()
+
 const emit = defineEmits<{
   select: [id: string]
   toggle: [id: string, enabled: boolean]
   priority: [id: string, priority: number]
 }>()
 
-const columns: TableColumn[] = [
-  { key: 'enabled', title: '启用', width: '64px', align: 'center' },
-  { key: 'priority', title: '级别', width: '110px', align: 'center' },
-  { key: 'name', title: '名称', dataIndex: 'name', width: '260px' },
-  { key: 'version', title: '版本', dataIndex: 'version', width: '90px' },
-  { key: 'hooks', title: '钩子', width: '560px' },
-  { key: 'status', title: '状态', width: '96px', align: 'center' }
-]
+const columns = computed<TableColumn[]>(() => [
+  { key: 'enabled', title: t('plugins.table.enabled'), width: '64px', align: 'center' },
+  { key: 'priority', title: t('plugins.table.priority'), width: '110px', align: 'center' },
+  { key: 'name', title: t('plugins.table.name'), dataIndex: 'name', width: '260px' },
+  { key: 'version', title: t('plugins.table.version'), dataIndex: 'version', width: '90px' },
+  { key: 'hooks', title: t('plugins.table.hooks'), width: '560px' },
+  { key: 'status', title: t('plugins.table.status'), width: '96px', align: 'center' }
+])
 
 function handleRowClick(record: PluginInfo) {
   emit('select', record.id)
@@ -84,7 +88,7 @@ function handleRowClick(record: PluginInfo) {
 
 function statusText(status: string): string {
   return (
-    { stopped: '已停止', starting: '启动中', running: '运行中', error: '错误' }[status] || status
+    ({ stopped: t('plugins.table.statusStopped'), starting: t('plugins.table.statusStarting'), running: t('plugins.table.statusRunning'), error: t('plugins.table.statusError') } as Record<string, string>)[status] || status
   )
 }
 

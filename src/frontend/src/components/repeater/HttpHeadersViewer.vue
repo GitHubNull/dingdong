@@ -7,7 +7,7 @@
     <div class="headers-content" :style="fontStyle">
       <div v-if="Object.keys(headers).length === 0" class="empty-headers">
         <RiFileListLine size="16" />
-        <span>无头部信息</span>
+        <span>{{ t('repeater.viewer.noHeaders') }}</span>
       </div>
       <table v-else class="headers-table">
         <thead>
@@ -25,8 +25,8 @@
               <button
                 class="action-btn"
                 @click="copyHeader(name, value)"
-                title="复制"
-                aria-label="复制"
+                :title="t('repeater.viewer.copy')"
+                :aria-label="t('repeater.viewer.copy')"
               >
                 <RiFileCopyLine size="14" />
               </button>
@@ -44,15 +44,18 @@
         :disabled="Object.keys(headers).length === 0"
       >
         <RiFileCopyLine size="14" />
-        复制全部
+        {{ t('repeater.viewer.copyAll') }}
       </button>
-      <span class="header-count">{{ Object.keys(headers).length }} 个头部</span>
+      <span class="header-count">{{ t('repeater.viewer.headerCount', { count: Object.keys(headers).length }) }}</span>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
+
+const { t } = useI18n()
 import { RiFileListLine, RiFileCopyLine } from '@remixicon/vue'
 
 // Props

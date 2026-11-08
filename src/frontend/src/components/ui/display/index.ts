@@ -27,6 +27,10 @@ export { default as GAvatar } from './GAvatar.vue'
 export { default as GEmpty } from './GEmpty.vue'
 export { default as GSkeleton } from './GSkeleton.vue'
 
+// 工作台面板组件
+export { default as GPanelHeader } from './GPanelHeader.vue'
+export { default as GVirtualList } from './GVirtualList.vue'
+
 // 导出相关类型
 export type { 
   TableColumn, 

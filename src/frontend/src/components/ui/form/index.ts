@@ -18,6 +18,7 @@ export { default as GValidation } from './GValidation.vue'
 export { default as GNumberInput } from '../basic/GNumberInput.vue'
 export { default as GSearchInput } from './GSearchInput.vue'
 export { default as GCodeEditor } from './GCodeEditor.vue'
+export { default as GColumnConfigEditor } from './GColumnConfigEditor.vue'
 
 // 导出相关类型
 export type { 

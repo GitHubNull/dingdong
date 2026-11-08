@@ -22,6 +22,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import type { Component } from 'vue'
 import { RiLayoutColumnLine, RiLayoutRowLine, RiWindowLine } from '@remixicon/vue'
@@ -32,6 +33,8 @@ interface Props {
   modelValue: ViewMode
   showLabels?: boolean
 }
+
+const { t } = useI18n()
 
 const props = withDefaults(defineProps<Props>(), {
   showLabels: false
@@ -52,17 +55,17 @@ interface ModeOption {
 const modes = computed<ModeOption[]>(() => [
   {
     value: 'left-right',
-    label: '左右布局',
+    label: t('proxy.intercept.layoutLeft'),
     icon: RiLayoutColumnLine
   },
   {
     value: 'top-bottom',
-    label: '上下布局',
+    label: t('proxy.intercept.layoutTop'),
     icon: RiLayoutRowLine
   },
   {
     value: 'tabs',
-    label: '标签页',
+    label: t('request.viewer.tabsMode'),
     icon: RiWindowLine
   }
 ])

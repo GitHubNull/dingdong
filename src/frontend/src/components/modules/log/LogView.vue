@@ -23,10 +23,13 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, nextTick, ref, watch } from 'vue'
 import { RiFileTextLine } from '@remixicon/vue'
 import { logsStore } from '@/stores/logs'
 import { compileSearch, tokenizeLogEntry, type LogTokenClass } from '@/utils/logHighlight'
+
+const { t } = useI18n()
 
 const containerRef = ref<HTMLElement | null>(null)
 const stickToBottom = ref(true)
@@ -67,15 +70,15 @@ function onScroll(): void {
 
 const notice = computed(() => {
   const parts: string[] = []
-  if (logsStore.truncated.value) parts.push('匹配过多，仅显示部分日志')
-  if (logsStore.dropped.value > 0) parts.push(`已丢弃 ${logsStore.dropped.value} 条（队列已满）`)
-  if (logsStore.trimmedCount.value > 0) parts.push(`视图外另有 ${logsStore.trimmedCount.value} 条`)
+  if (logsStore.truncated.value) parts.push(t('log.view.truncated'))
+  if (logsStore.dropped.value > 0) parts.push(t('log.view.dropped', { count: logsStore.dropped.value }))
+  if (logsStore.trimmedCount.value > 0) parts.push(t('log.view.trimmed', { count: logsStore.trimmedCount.value }))
   return parts.join('；')
 })
 
 const emptyHint = computed(() => {
-  if (logsStore.lastError.value) return `加载失败：${logsStore.lastError.value}`
-  return logsStore.recording.value ? '暂无日志，等待新记录…' : '录制未开启，打开「录制」开关开始记录日志'
+  if (logsStore.lastError.value) return t('log.view.loadFailed', { message: logsStore.lastError.value })
+  return logsStore.recording.value ? t('log.view.emptyRecording') : t('log.view.emptyNotRecording')
 })
 
 function tokenClass(cls: LogTokenClass): string {

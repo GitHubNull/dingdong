@@ -87,6 +87,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import ViewModeToggle from '@/components/common/ViewModeToggle.vue'
 import ResizableSplitter from '@/components/layout/ResizableSplitter.vue'
 import GTabs from '@/components/ui/navigation/GTabs.vue'
@@ -108,10 +109,12 @@ const bottomPanelHeight = ref('45%')
 
 const selectedMessage = wsStore.selectedMessage
 
+const { t } = useI18n()
+
 // 标签页配置（仅在标签页模式下使用）
 const historyTabs = computed(() => [
-  { name: 'list', label: '消息列表', icon: RiListUnordered },
-  { name: 'detail', label: '消息详情', icon: RiInformationLine }
+  { name: 'list', label: t('request.websocket.listTab'), icon: RiListUnordered },
+  { name: 'detail', label: t('request.websocket.detailTab'), icon: RiInformationLine }
 ])
 
 // 视图模式切换处理

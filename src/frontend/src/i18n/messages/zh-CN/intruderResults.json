@@ -1,0 +1,23 @@
+{
+  "intruder": {
+    "results": {
+      "colConfigTitle": "列显示配置",
+      "autoPauseTitle": "此行触发自动暂停",
+      "baseline": "基线",
+      "emptyDefault": "暂无攻击记录"
+    },
+    "resultMsg": {
+      "parseFailed": "原始请求解析失败，按目标模板近似展示",
+      "notCarried": "本次结果未携带请求报文，按目标模板近似展示",
+      "storeRequestsOff": "未记录请求报文（Settings → Attack results → Store requests 关闭），按目标模板近似展示",
+      "storeResponsesOff": "响应正文未记录（Settings → Attack results → Store responses 关闭）"
+    },
+    "cols": {
+      "status": "状态",
+      "length": "长度",
+      "duration": "耗时",
+      "hits": "反射",
+      "error": "错误"
+    }
+  }
+}

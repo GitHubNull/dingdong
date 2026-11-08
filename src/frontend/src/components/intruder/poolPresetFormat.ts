@@ -1,10 +1,19 @@
+import { i18n } from '@/i18n'
 import type { DelayMode, ResourcePool } from '@/services/api'
 
-export const DELAY_MODE_OPTIONS: Array<{ value: DelayMode; label: string; short: string }> = [
-  { value: 'fixed', label: 'Fixed delay（固定延迟）', short: '固定' },
-  { value: 'random', label: 'Random delay（0 至延迟值随机）', short: '随机' },
-  { value: 'increment', label: 'Increment delay（逐请求递增）', short: '递增' }
-]
+const DELAY_MODE_KEYS: Record<DelayMode, { label: string; short: string }> = {
+  fixed: { label: 'intruder.poolFormat.delayFixed', short: 'intruder.poolFormat.fixedShort' },
+  random: { label: 'intruder.poolFormat.delayRandom', short: 'intruder.poolFormat.randomShort' },
+  increment: { label: 'intruder.poolFormat.delayIncrement', short: 'intruder.poolFormat.incrementShort' }
+}
+
+export function delayModeOptions(): Array<{ value: DelayMode; label: string }> {
+  const t = i18n.global.t
+  return (Object.keys(DELAY_MODE_KEYS) as DelayMode[]).map(value => ({
+    value,
+    label: t(DELAY_MODE_KEYS[value].label)
+  }))
+}
 
 export const MAX_POOL_CONCURRENCY = 32
 export const MAX_POOL_DELAY_MS = 60_000
@@ -30,16 +39,18 @@ export interface PoolPresetErrors {
 }
 
 export function delayModeLabel(mode?: DelayMode): string {
-  return DELAY_MODE_OPTIONS.find((option) => option.value === (mode ?? 'fixed'))?.label ?? '固定延迟'
+  const t = i18n.global.t
+  return t(DELAY_MODE_KEYS[mode ?? 'fixed']?.label ?? 'intruder.poolFormat.delayModeFallback')
 }
 
 export function delayModeShort(mode?: DelayMode): string {
-  return DELAY_MODE_OPTIONS.find((option) => option.value === (mode ?? 'fixed'))?.short ?? '固定'
+  const t = i18n.global.t
+  return t(DELAY_MODE_KEYS[mode ?? 'fixed']?.short ?? 'intruder.poolFormat.fixedShort')
 }
 
-export function createPresetDraft(name = '默认池'): PoolPresetDraft {
+export function createPresetDraft(name?: string): PoolPresetDraft {
   return {
-    name,
+    name: name ?? i18n.global.t('intruder.poolDialog.defaultName'),
     concurrency: 4,
     delayMs: 0,
     delayMode: 'fixed',
@@ -70,18 +81,19 @@ export function removeStatus(statuses: number[], index: number): number[] {
 }
 
 export function validatePresetDraft(draft: PoolPresetDraft): PoolPresetErrors {
+  const t = i18n.global.t
   const errors: PoolPresetErrors = {}
   const name = draft.name.trim()
   if (!name) {
-    errors.name = '名称不能为空'
+    errors.name = t('intruder.poolFormat.errNameRequired')
   } else if (name.length > MAX_POOL_NAME_LENGTH) {
-    errors.name = `名称不能超过 ${MAX_POOL_NAME_LENGTH} 个字符`
+    errors.name = t('intruder.poolFormat.errNameTooLong', { max: MAX_POOL_NAME_LENGTH })
   }
   if (!Number.isInteger(draft.concurrency) || draft.concurrency < 1 || draft.concurrency > MAX_POOL_CONCURRENCY) {
-    errors.concurrency = `并发线程需为 1–${MAX_POOL_CONCURRENCY} 的整数`
+    errors.concurrency = t('intruder.poolFormat.errConcurrency', { max: MAX_POOL_CONCURRENCY })
   }
   if (!Number.isInteger(draft.delayMs) || draft.delayMs < 0 || draft.delayMs > MAX_POOL_DELAY_MS) {
-    errors.delayMs = `延迟需为 0–${MAX_POOL_DELAY_MS} 的整数（ms）`
+    errors.delayMs = t('intruder.poolFormat.errDelayMs', { max: MAX_POOL_DELAY_MS })
   }
   if (draft.delayMode === 'increment') {
     if (
@@ -89,14 +101,14 @@ export function validatePresetDraft(draft: PoolPresetDraft): PoolPresetErrors {
       draft.incrementStepMs < 1 ||
       draft.incrementStepMs > MAX_POOL_DELAY_MS
     ) {
-      errors.incrementStepMs = `递增步长需为 1–${MAX_POOL_DELAY_MS} 的整数（ms）`
+      errors.incrementStepMs = t('intruder.poolFormat.errIncrementStep', { max: MAX_POOL_DELAY_MS })
     }
   }
   if (draft.autoThrottle) {
     if (draft.throttleStatuses.length === 0) {
-      errors.throttleStatuses = '自动节流至少需要一个状态码'
+      errors.throttleStatuses = t('intruder.poolFormat.errThrottleRequired')
     } else if (draft.throttleStatuses.some((status) => !Number.isInteger(status) || status < 100 || status > 599)) {
-      errors.throttleStatuses = '状态码需为 100–599 的整数'
+      errors.throttleStatuses = t('intruder.poolFormat.errThrottleStatus')
     }
   }
   return errors
@@ -107,11 +119,14 @@ export function hasPresetErrors(errors: PoolPresetErrors): boolean {
 }
 
 export function poolSummary(pool: ResourcePool): string {
+  const t = i18n.global.t
   const parts = [
-    `并发 ${pool.concurrency}`,
-    `延迟 ${pool.delayMs ?? 0}ms（${delayModeShort(pool.delayMode)}）`
+    t('intruder.poolFormat.summaryConcurrency', { threads: pool.concurrency }),
+    t('intruder.poolFormat.summaryDelay', { ms: pool.delayMs ?? 0, mode: delayModeShort(pool.delayMode) })
   ]
-  if (pool.delayMode === 'increment') parts.push(`步长 ${pool.incrementStepMs ?? 100}ms`)
-  if (pool.autoThrottle) parts.push('自动节流')
+  if (pool.delayMode === 'increment') {
+    parts.push(t('intruder.poolFormat.summaryStep', { ms: pool.incrementStepMs ?? 100 }))
+  }
+  if (pool.autoThrottle) parts.push(t('intruder.poolFormat.autoThrottle'))
   return parts.join(' · ')
 }

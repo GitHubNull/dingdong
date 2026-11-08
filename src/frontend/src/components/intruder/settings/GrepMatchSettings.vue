@@ -1,7 +1,7 @@
 <template>
   <section class="intr-setting-section">
-    <h4 class="intr-section-heading">Grep - Match（响应标志匹配）</h4>
-    <p class="intr-section-desc">结果表为每个表达式生成一列，标记响应中是否命中。</p>
+    <h4 class="intr-section-heading">{{ t('intruder.setGrepMatch.title') }}</h4>
+    <p class="intr-section-desc">{{ t('intruder.setGrepMatch.desc') }}</p>
     <label class="intr-field-label">
       <input
         type="checkbox"
@@ -28,12 +28,15 @@
         :disabled="running"
         @change="update({ excludeHttpHeaders: ($event.target as HTMLInputElement).checked })"
       />
-      Exclude HTTP headers（只匹配响应正文）
+      {{ t('intruder.setGrepMatch.excludeHeaders') }}
     </label>
   </section>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import type { GrepConfig } from '@/services/api'
 import { useIntruderSettings } from '@/components/modules/composables/useIntruderSettings'
 

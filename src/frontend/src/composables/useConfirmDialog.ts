@@ -1,5 +1,7 @@
 import { ref } from 'vue'
 
+import { i18n } from '@/i18n'
+
 interface Position {
   x: number
   y: number
@@ -16,8 +18,8 @@ export function useConfirmDialog() {
   const showDialog = ref(false)
   const dialogMessage = ref('')
   const dialogPosition = ref<Position | undefined>()
-  const dialogConfirmText = ref('确定')
-  const dialogCancelText = ref('取消')
+  const dialogConfirmText = ref(i18n.global.t('common.dialog.confirm'))
+  const dialogCancelText = ref(i18n.global.t('common.dialog.cancel'))
   const dialogPlacement = ref<'top' | 'bottom' | 'center'>('top')
   
   let resolvePromise: ((value: boolean) => void) | null = null
@@ -31,8 +33,8 @@ export function useConfirmDialog() {
       
       // 设置弹窗内容
       dialogMessage.value = options.message
-      dialogConfirmText.value = options.confirmText || '确定'
-      dialogCancelText.value = options.cancelText || '取消'
+      dialogConfirmText.value = options.confirmText || i18n.global.t('common.dialog.confirm')
+      dialogCancelText.value = options.cancelText || i18n.global.t('common.dialog.cancel')
       dialogPlacement.value = options.placement || 'top'
       
       // 计算位置

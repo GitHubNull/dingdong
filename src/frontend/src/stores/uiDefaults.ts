@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n'
 import type { LayoutConfig, Settings, TabItem } from '../types/ui'
 
 /**
@@ -29,7 +30,7 @@ export function createDefaultTabs(): TabItem[] {
   return [
     {
       id: 'proxy-capture',
-      title: '代理抓包',
+      title: i18n.global.t('ui.tabs.proxyCapture'),
       icon: 'fas fa-network-wired',
       closable: false,
       component: 'ProxyCaptureView'

@@ -25,8 +25,11 @@ import { computed } from 'vue'
 import type { IntruderResultRow, RequestItem } from '@/services/api'
 import type { IntruderRun } from '@/stores/intruderRunModel'
 import HttpMessageViewer from '@/components/repeater/HttpMessageViewer.vue'
+import { useMessageTransfer } from '@/composables/useMessageTransfer'
 
 import { buildResultMessage } from './composables/resultMessage'
+
+const { copyText, downloadText } = useMessageTransfer()
 
 const props = defineProps<{
   row: IntruderResultRow
@@ -44,22 +47,19 @@ const message = computed(() => buildResultMessage(props.row, props.run))
 
 async function handleCopy(data: { type: string; content: string }): Promise<void> {
   try {
-    await navigator.clipboard.writeText(data.content)
+    await copyText(data.content)
   } catch {
     // 剪贴板被拒绝时忽略
   }
 }
 
 function handleDownload(data: { type: string; content: string; filename: string }): void {
-  const blob = new Blob([data.content], { type: 'text/plain' })
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = data.filename
-  document.body.appendChild(anchor)
-  anchor.click()
-  document.body.removeChild(anchor)
-  URL.revokeObjectURL(url)
+  downloadText({
+    content: data.content,
+    filename: data.filename,
+    mime: 'text/plain',
+    attachToBody: true
+  })
 }
 </script>
 

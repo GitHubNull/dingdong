@@ -3,12 +3,12 @@
     <div class="pool-body">
       <section class="pool-section">
         <div class="section-head">
-          <h4 class="section-title">当前攻击</h4>
-          <span class="section-hint">启用预设后应用到下一次攻击</span>
+          <h4 class="section-title">{{ t('intruder.poolPanel.currentAttack') }}</h4>
+          <span class="section-hint">{{ t('intruder.poolPanel.hint') }}</span>
         </div>
         <p class="current-summary">
           <span class="current-name" :class="{ muted: !activePreset }">
-            {{ activePreset ? `预设：${activePreset.name}（使用中）` : '未关联预设（沿用当前值）' }}
+            {{ activePreset ? t('intruder.poolPanel.linked', { name: activePreset.name }) : t('intruder.poolPanel.unlinked') }}
           </span>
           <span class="current-values">{{ poolSummary(pool) }}</span>
         </p>
@@ -16,9 +16,9 @@
 
       <section class="pool-section">
         <div class="section-head">
-          <h4 class="section-title">池预设</h4>
+          <h4 class="section-title">{{ t('intruder.poolPanel.presets') }}</h4>
           <button type="button" class="mini-btn" :disabled="running" @click="openCreate">
-            <RiAddLine size="12" />新建
+            <RiAddLine size="12" />{{ t('intruder.poolPanel.addNew') }}
           </button>
         </div>
 
@@ -46,10 +46,10 @@
 
     <GConfirm
       v-model="confirmOpen"
-      title="删除池预设"
+      :title="t('intruder.poolPanel.delTitle')"
       :content="deleteContent"
       type="warning"
-      confirm-text="删除"
+      :confirm-text="t('intruder.poolPanel.confirm')"
       confirm-button-type="danger"
       @confirm="confirmDelete"
     />
@@ -57,6 +57,9 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import { computed, ref, watch } from 'vue'
 import { RiAddLine } from '@remixicon/vue'
 
@@ -92,7 +95,7 @@ const selectedPreset = computed(
 
 const dialogOpen = ref(false)
 const editing = ref<PoolPreset | null>(null)
-const defaultName = computed(() => `池 ${presets.value.length + 1}`)
+const defaultName = computed(() => t('intruder.poolPanel.defaultName', { n: presets.value.length + 1 }))
 
 const confirmOpen = ref(false)
 const pendingDelete = ref<PoolPreset | null>(null)
@@ -101,9 +104,9 @@ const deleteContent = computed(() => {
   if (!target) return ''
   const suffix =
     target.id === activeId.value
-      ? '该预设正在使用中，删除后将取消关联，当前攻击沿用现有参数。'
-      : '删除后不可恢复。'
-  return `确定删除池预设「${target.name}」？${suffix}`
+      ? t('intruder.poolPanel.delInUse')
+      : t('intruder.poolPanel.delSuffix')
+  return t('intruder.poolPanel.delConfirm', { name: target.name, suffix })
 })
 
 watch(

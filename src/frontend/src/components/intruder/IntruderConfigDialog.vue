@@ -11,7 +11,7 @@
     @update:model-value="emit('update:modelValue', $event)"
   >
     <template #header-actions>
-      <span class="estimate">预计请求 {{ estimate.toLocaleString() }} 次</span>
+      <span class="estimate">{{ t('intruder.configDialog.estimate', { count: estimate.toLocaleString() }) }}</span>
     </template>
 
     <GTabs v-model="tab" :tabs="tabs" compact class="config-tabs">
@@ -27,7 +27,7 @@
           @update:sets="handleSets"
         />
         <div v-else-if="tab === 'payloads'" class="empty">
-          请先从 HTTP 历史 / 流量日志 / 报文详情发送攻击目标
+          {{ t('intruder.configDialog.noTargets') }}
         </div>
         <IntruderResourcePoolPanel v-else-if="tab === 'pool'" :running="running" />
         <IntruderSettingsPanel v-else :running="running" />
@@ -37,6 +37,9 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import { computed, ref } from 'vue'
 
 import GModal from '@/components/ui/feedback/GModal.vue'
@@ -67,17 +70,17 @@ const tab = ref<'payloads' | 'pool' | 'settings'>('payloads')
 const { nestedOpen } = useNestedModalGuard()
 
 const tabs = [
-  { name: 'payloads', label: '载荷 Payloads' },
-  { name: 'pool', label: '资源池 Resource pool' },
-  { name: 'settings', label: '设置 Settings' }
+  { name: 'payloads', label: t('intruder.configDialog.tabPayloads') },
+  { name: 'pool', label: t('intruder.configDialog.tabPool') },
+  { name: 'settings', label: t('intruder.configDialog.tabSettings') }
 ]
 
 const title = computed(() => {
   const meta = target.value?.meta
-  if (!meta) return '攻击配置'
+  if (!meta) return t('intruder.configDialog.titleDefault')
   const path = `${meta.host}${meta.path}`
   const short = path.length > 56 ? `${path.slice(0, 56)}…` : path
-  return `攻击配置 — ${short}`
+  return t('intruder.configDialog.titleWith', { name: short })
 })
 
 const positionLabels = computed(() =>

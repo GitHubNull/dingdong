@@ -75,6 +75,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { RiInformationLine, RiListUnordered } from '@remixicon/vue'
 import TrafficToolbar from '@/components/traffic/TrafficToolbar.vue'
@@ -87,6 +88,8 @@ import { trafficSendTargets } from '@/components/traffic/sendTargets'
 import { trafficStore } from '@/stores/traffic'
 import { intruderTargetsStore } from '@/stores/intruderTargets'
 import { apiService, type RequestItem } from '@/services/api'
+
+const { t } = useI18n()
 
 type ViewMode = 'left-right' | 'top-bottom' | 'tabs'
 
@@ -110,8 +113,8 @@ watch(
 )
 
 const trafficTabs = computed(() => [
-  { name: 'list', label: '请求列表', icon: RiListUnordered },
-  { name: 'detail', label: '报文详情', icon: RiInformationLine }
+  { name: 'list', label: t('traffic.tabs.list'), icon: RiListUnordered },
+  { name: 'detail', label: t('traffic.tabs.detail'), icon: RiInformationLine }
 ])
 
 const sendTargets = computed(() =>

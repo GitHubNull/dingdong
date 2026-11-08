@@ -1,3 +1,5 @@
+import type { Locale } from '@/i18n/locale'
+
 /**
  * 设置模块的静态配置：分组结构、默认值与表单状态类型。
  * 仅描述数据，不依赖 Vue 或具体设置组件。
@@ -36,7 +38,7 @@ export interface CertificateSettingsData {
 
 export interface UISettingsData {
   theme: string
-  language: string
+  language: Locale
   fontSize: number
   showLineNumbers: boolean
   enableSyntaxHighlight: boolean
@@ -100,31 +102,31 @@ export type SettingKey = keyof SettingsState
 export const SETTING_GROUPS: SettingGroup[] = [
   {
     name: 'basic',
-    title: '基础设置',
+    title: 'settings.groups.basic',
     items: [
-      { name: 'proxy', title: '代理设置', icon: 'fas fa-exchange-alt', component: 'ProxySettings' },
-      { name: 'certificate', title: '证书管理', icon: 'fas fa-certificate', component: 'CertificateSettings' },
-      { name: 'ui', title: '界面设置', icon: 'fas fa-palette', component: 'UISettings' }
+      { name: 'proxy', title: 'settings.items.proxy', icon: 'fas fa-exchange-alt', component: 'ProxySettings' },
+      { name: 'certificate', title: 'settings.items.certificate', icon: 'fas fa-certificate', component: 'CertificateSettings' },
+      { name: 'ui', title: 'settings.items.ui', icon: 'fas fa-palette', component: 'UISettings' }
     ]
   },
   {
     name: 'network',
-    title: '网络',
+    title: 'settings.groups.network',
     items: [
-      { name: 'networkConnections', title: '连接', icon: 'fas fa-network-wired', component: 'NetworkConnectionsSettings' },
-      { name: 'networkHttp', title: 'HTTP', icon: 'fas fa-globe', component: 'NetworkHttpSettings' },
-      { name: 'networkTls', title: 'TLS', icon: 'fas fa-lock', component: 'NetworkTlsSettings' },
-      { name: 'networkDns', title: 'DNS', icon: 'fas fa-server', component: 'NetworkDnsSettings' }
+      { name: 'networkConnections', title: 'settings.items.networkConnections', icon: 'fas fa-network-wired', component: 'NetworkConnectionsSettings' },
+      { name: 'networkHttp', title: 'settings.items.networkHttp', icon: 'fas fa-globe', component: 'NetworkHttpSettings' },
+      { name: 'networkTls', title: 'settings.items.networkTls', icon: 'fas fa-lock', component: 'NetworkTlsSettings' },
+      { name: 'networkDns', title: 'settings.items.networkDns', icon: 'fas fa-server', component: 'NetworkDnsSettings' }
     ]
   },
   {
     name: 'advanced',
-    title: '高级设置',
+    title: 'settings.groups.advanced',
     items: [
-      { name: 'performance', title: '性能优化', icon: 'fas fa-tachometer-alt', component: 'PerformanceSettings' },
-      { name: 'security', title: '安全设置', icon: 'fas fa-shield-alt', component: 'SecuritySettings' },
-      { name: 'logging', title: '日志设置', icon: 'fas fa-file-alt', component: 'LoggingSettings' },
-      { name: 'advanced', title: '高级选项', icon: 'fas fa-cogs', component: 'AdvancedSettings' }
+      { name: 'performance', title: 'settings.items.performance', icon: 'fas fa-tachometer-alt', component: 'PerformanceSettings' },
+      { name: 'security', title: 'settings.items.security', icon: 'fas fa-shield-alt', component: 'SecuritySettings' },
+      { name: 'logging', title: 'settings.items.logging', icon: 'fas fa-file-alt', component: 'LoggingSettings' },
+      { name: 'advanced', title: 'settings.items.advanced', icon: 'fas fa-cogs', component: 'AdvancedSettings' }
     ]
   }
 ]

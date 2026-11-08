@@ -1,7 +1,7 @@
 <template>
   <GModal
     :model-value="visible"
-    title="服务器证书详情"
+    :title="t('settings.network.tls.certDetail.title')"
     size="large"
     :closable="true"
     @update:model-value="emitClose"
@@ -9,34 +9,41 @@
   >
     <div v-if="detail" class="detail-body">
       <div class="detail-grid">
-        <span class="detail-label">Host</span><span>{{ detail.summary.host }}</span>
-        <span class="detail-label">名称</span><span>{{ detail.summary.name }}</span>
-        <span class="detail-label">颁发者</span><span>{{ detail.summary.issuer }}</span>
-        <span class="detail-label">序列号</span><span class="break-all">{{ detail.serial }}</span>
-        <span class="detail-label">有效期</span>
+        <span class="detail-label">{{ t('settings.network.tls.certDetail.host') }}</span>
+        <span>{{ detail.summary.host }}</span>
+        <span class="detail-label">{{ t('settings.network.tls.certDetail.name') }}</span>
+        <span>{{ detail.summary.name }}</span>
+        <span class="detail-label">{{ t('settings.network.tls.certDetail.issuer') }}</span>
+        <span>{{ detail.summary.issuer }}</span>
+        <span class="detail-label">{{ t('settings.network.tls.certDetail.serial') }}</span>
+        <span class="break-all">{{ detail.serial }}</span>
+        <span class="detail-label">{{ t('settings.network.tls.certDetail.validity') }}</span>
         <span>{{ detail.validFrom }} ~ {{ detail.validTo }}</span>
-        <span class="detail-label">公钥算法</span><span>{{ detail.keyAlgorithm }}</span>
-        <span class="detail-label">SAN</span>
-        <span class="break-all">{{ detail.sans.length ? detail.sans.join('、') : '—' }}</span>
-        <span class="detail-label">首次出现</span><span>{{ detail.summary.firstSeen }}</span>
+        <span class="detail-label">{{ t('settings.network.tls.certDetail.keyAlgorithm') }}</span>
+        <span>{{ detail.keyAlgorithm }}</span>
+        <span class="detail-label">{{ t('settings.network.tls.certDetail.sans') }}</span>
+        <span class="break-all">{{ detail.sans.length ? detail.sans.join(' / ') : '—' }}</span>
+        <span class="detail-label">{{ t('settings.network.tls.certDetail.firstSeen') }}</span>
+        <span>{{ detail.summary.firstSeen }}</span>
       </div>
       <div v-for="(pem, index) in detail.chainPems" :key="index" class="chain-block">
         <div class="chain-header">
-          <span>证书链 #{{ index + 1 }}</span>
-          <GButton size="sm" @click="copy(pem)">复制 PEM</GButton>
+          <span>{{ t('settings.network.tls.certDetail.chainItem', { index: index + 1 }) }}</span>
+          <GButton size="sm" @click="copy(pem)">{{ t('settings.network.common.copyPem') }}</GButton>
         </div>
         <pre class="pem-block">{{ pem }}</pre>
       </div>
     </div>
     <template #footer>
       <div class="modal-footer">
-        <GButton size="sm" @click="emitClose">关闭</GButton>
+        <GButton size="sm" @click="emitClose">{{ t('settings.network.common.close') }}</GButton>
       </div>
     </template>
   </GModal>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
 import { toast } from '@/composables/useToast'
@@ -45,12 +52,16 @@ import type { SeenCertDetail } from '@/services/api/networkTypes'
 defineProps<{ visible: boolean; detail: SeenCertDetail | null }>()
 const emit = defineEmits<{ 'update:visible': [value: boolean]; closed: [] }>()
 
+const { t } = useI18n()
+
 async function copy(pem: string): Promise<void> {
   try {
     await navigator.clipboard.writeText(pem)
-    toast.success('已复制证书 PEM')
+    toast.success(t('settings.network.common.promptCopyOk'))
   } catch (error) {
-    toast.error(`复制失败：${error instanceof Error ? error.message : String(error)}`)
+    toast.error(t('settings.network.common.promptCopyFailed', {
+      message: error instanceof Error ? error.message : String(error)
+    }))
   }
 }
 

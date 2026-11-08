@@ -2,8 +2,11 @@ import { computed, ref } from 'vue'
 import { apiService, type SiteMapRequest } from '@/services/api'
 import { toast } from '@/composables/useToast'
 import { buildSiteMapTree, type SiteMapNode } from './siteMapTree'
+import { useI18n } from 'vue-i18n'
 
-export function useSiteMap() {
+export function useSiteMap(
+) {
+  const { t } = useI18n()
   const loading = ref(false)
   const tree = ref<SiteMapNode[]>([])
   const selectedNode = ref<SiteMapNode | null>(null)
@@ -22,7 +25,7 @@ export function useSiteMap() {
         nodeRequests.value = []
       }
     } catch (error) {
-      toast.error(`加载站点地图失败：${messageOf(error)}`)
+      toast.error(t('target.siteMap.loadFail', { msg: messageOf(error) }))
     } finally {
       loading.value = false
     }
@@ -35,7 +38,7 @@ export function useSiteMap() {
     try {
       nodeRequests.value = await apiService.listSiteMapRequests(node.host, node.pathPrefix ?? undefined)
     } catch (error) {
-      toast.error(`加载节点请求失败：${messageOf(error)}`)
+      toast.error(t('target.siteMap.nodeLoadFail', { msg: messageOf(error) }))
     } finally {
       nodeRequestsLoading.value = false
     }

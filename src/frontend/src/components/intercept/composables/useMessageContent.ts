@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n'
 /**
  * 拦截请求报文内容构建与复制/导出。
  * 保留 RequestMessageViewer 原有的 pretty / raw / hex 三种输出格式。
@@ -16,21 +17,21 @@ export interface InterceptedRequest {
 }
 
 const WS_DIRECTION_LABEL: Record<string, string> = {
-  c2s: '发送 ↑',
-  s2c: '接收 ↓'
+  c2s: 'proxy.intercept.msgViewer.c2s',
+  s2c: 'proxy.intercept.msgViewer.s2c'
 }
 
 const isWsFrame = (request: InterceptedRequest): boolean => request.kind === 'websocket'
 
 /** WS 帧条目渲染为帧布局；binary 帧 body 为 Base64。 */
 const buildWsFrameContent = (request: InterceptedRequest, newline: string): string => {
-  const direction = WS_DIRECTION_LABEL[request.direction || ''] || 'WS 帧'
+  const direction = i18n.global.t(WS_DIRECTION_LABEL[request.direction || ''] || 'proxy.intercept.msgViewer.frameFallback')
   const frameType = request.frameType === 'binary' ? 'BINARY' : 'TEXT'
   let content = `WS ${direction} | ${frameType} | ${request.url}${newline}${newline}`
   const body = request.body || request.requestBody || ''
   if (request.frameType === 'binary') {
     const bytes = body.length > 0 ? Math.floor((body.length * 3) / 4) : 0
-    content += `[二进制帧 ${bytes} 字节，Base64]${newline}${body}`
+    content += `${i18n.global.t('proxy.intercept.msgViewer.binaryFrame', { bytes })}${newline}${body}`
   } else {
     content += body
   }

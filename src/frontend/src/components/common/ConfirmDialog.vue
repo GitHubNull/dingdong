@@ -17,8 +17,8 @@
           <button
             class="bg-transparent border-none text-gray-500 cursor-pointer p-1 rounded transition-colors hover:bg-gray-100 hover:text-gray-700"
             @click="$emit('cancel')"
-            title="关闭"
-            aria-label="关闭"
+            :title="t('common.dialog.close')"
+            :aria-label="t('common.dialog.close')"
           >
             <RiCloseLine size="16" />
           </button>
@@ -42,14 +42,14 @@
             class="px-4 py-2 rounded-md text-sm font-medium cursor-pointer transition-all border bg-gray-50 text-gray-700 border-gray-300 hover:bg-gray-100 hover:border-gray-400"
             @click="$emit('cancel')"
           >
-            {{ cancelText }}
+            {{ displayCancelText }}
           </button>
           <button 
             class="px-4 py-2 rounded-md text-sm font-medium cursor-pointer transition-all border border-transparent"
             :class="confirmButtonClasses"
             @click="$emit('confirm')"
           >
-            {{ confirmText }}
+            {{ displayConfirmText }}
           </button>
         </div>
       </div>
@@ -58,6 +58,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import { RiCloseLine, RiErrorWarningLine, RiCloseCircleLine, RiCheckboxCircleLine, RiInformationLine } from '@remixicon/vue'
 
@@ -75,13 +76,18 @@ interface Emits {
   (e: 'cancel'): void
 }
 
+const { t } = useI18n()
+
 const props = withDefaults(defineProps<Props>(), {
   type: 'info',
-  confirmText: '确定',
-  cancelText: '取消'
+  confirmText: undefined,
+  cancelText: undefined
 })
 
 defineEmits<Emits>()
+
+const displayConfirmText = computed(() => props.confirmText || t('common.dialog.confirm'))
+const displayCancelText = computed(() => props.cancelText || t('common.dialog.cancel'))
 
 const iconClasses = computed(() => {
   switch (props.type) {

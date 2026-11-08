@@ -42,8 +42,8 @@
         <button
           type="button"
           class="menu-btn tool"
-          :title="statusVisible ? '收起状态栏' : '展开状态栏'"
-          :aria-label="statusVisible ? '收起状态栏' : '展开状态栏'"
+          :title="statusVisible ? t('layout.status.collapse') : t('layout.status.expand')"
+          :aria-label="statusVisible ? t('layout.status.collapse') : t('layout.status.expand')"
           :aria-pressed="statusVisible"
           @click="emit('toggle-status')"
         >
@@ -61,6 +61,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import {
   RiArrowLeftRightLine,
   RiFocus3Line,
@@ -97,61 +98,62 @@ interface MenuItem {
 
 // 当前选中菜单
 const currentMenu = navigationStore.currentMenu
+const { t } = useI18n()
 
 // 主要功能菜单
 const mainMenus = computed<MenuItem[]>(() => [
   { 
     name: 'proxy', 
-    title: '代理',
+    title: t('layout.nav.proxy'),
     icon: 'RiArrowLeftRightLine'
   },
   {
     name: 'traffic',
-    title: '流量日志',
+    title: t('layout.nav.traffic'),
     icon: 'RiFileList3Line'
   },
   {
     name: 'repeater',
-    title: '重放',
+    title: t('layout.nav.repeater'),
     icon: 'RiRefreshLine'
   },
   {
     name: 'intruder',
-    title: '入侵器',
+    title: t('layout.nav.intruder'),
     icon: 'RiCrosshairLine'
   },
   {
     name: 'decoder',
-    title: '编解码',
+    title: t('layout.nav.decoder'),
     icon: 'RiBracesLine'
   },
   {
     name: 'target',
-    title: '目标',
+    title: t('layout.nav.target'),
     icon: 'RiFocus3Line'
   },
   {
     name: 'log',
-    title: '日志',
+    title: t('layout.nav.log'),
     icon: 'RiFileTextLine'
   },
   {
     name: 'plugins',
-    title: '插件',
+    title: t('layout.nav.plugins'),
     icon: 'RiPuzzleLine'
   },
   { 
     name: 'settings', 
-    title: '设置',
+    title: t('layout.nav.settings'),
     icon: 'RiSettings3Line'
   }
 ])
 
 // 辅助工具菜单
 const toolMenus = computed<MenuItem[]>(() => [
-  { name: 'help', title: '帮助', icon: 'RiQuestionLine' },
-  { name: 'about', title: '关于', icon: 'RiInformationLine' },
-  { name: 'fullscreen', title: '全屏', icon: 'RiFullscreenLine' }
+  { name: 'help', title: t('layout.nav.help'), icon: 'RiQuestionLine' },
+  { name: 'about', title: t('layout.nav.about'), icon: 'RiInformationLine' },
+  { name: 'fullscreen', title: t('layout.nav.fullscreen'), icon: 'RiFullscreenLine' }
 ])
 
 // 图标组件映射
@@ -216,7 +218,7 @@ const openHelp = () => {
 
 const openAbout = () => {
   console.log('显示关于信息')
-  alert('叮咚 HTTP代理抓包工具 v1.9.0\n\n一款专业的网络抓包和调试工具')
+  alert(t('common.aboutMessage'))
 }
 
 const toggleFullscreen = () => {

@@ -8,45 +8,41 @@
   >
     <div class="form-body">
       <div class="field">
-        <GCheckbox v-model="draft.enabled" label="启用该规则" />
+        <GCheckbox v-model="draft.enabled" :label="t('settings.network.conn.platformAuthModal.enable')" />
       </div>
       <div class="field">
-        <label class="field-label">目标主机（支持 * 与 ? 通配，可带 :端口）</label>
-        <GInput
-          v-model="draft.destinationHost"
-          size="sm"
-          placeholder="如 *.example.com 或 10.0.0.5"
-        />
+        <label class="field-label">{{ t('settings.network.conn.platformAuthModal.host') }}</label>
+        <GInput v-model="draft.destinationHost" size="sm" :placeholder="t('settings.network.conn.platformAuthModal.hostPlaceholder')" />
       </div>
       <div class="grid-2">
         <div class="field">
-          <label class="field-label">认证类型</label>
+          <label class="field-label">{{ t('settings.network.conn.platformAuthModal.type') }}</label>
           <GSelect v-model="draft.authType" size="small" :options="authSelectOptions" />
         </div>
         <div class="field">
-          <label class="field-label">用户名</label>
+          <label class="field-label">{{ t('settings.network.conn.platformAuthModal.username') }}</label>
           <GInput v-model="draft.username" size="sm" />
         </div>
       </div>
       <div class="field">
-        <label class="field-label">密码</label>
+        <label class="field-label">{{ t('settings.network.conn.platformAuthModal.password') }}</label>
         <GInput v-model="draft.password" size="sm" type="password" />
       </div>
       <div class="grid-2">
         <div class="field">
-          <label class="field-label">域（NTLM）</label>
-          <GInput v-model="draft.domain" size="sm" placeholder="如 CORP（可留空）" />
+          <label class="field-label">{{ t('settings.network.conn.platformAuthModal.domain') }}</label>
+          <GInput v-model="draft.domain" size="sm" :placeholder="t('settings.network.conn.platformAuthModal.domainPlaceholder')" />
         </div>
         <div class="field">
-          <label class="field-label">域主机名（NTLM）</label>
-          <GInput v-model="draft.domainHostname" size="sm" placeholder="本机主机名（可留空）" />
+          <label class="field-label">{{ t('settings.network.conn.platformAuthModal.domainHostname') }}</label>
+          <GInput v-model="draft.domainHostname" size="sm" :placeholder="t('settings.network.conn.platformAuthModal.domainHostnamePlaceholder')" />
         </div>
       </div>
     </div>
     <template #footer>
       <div class="modal-footer">
-        <GButton size="sm" @click="emitClose">取消</GButton>
-        <GButton size="sm" variant="primary" @click="emitConfirm">确定</GButton>
+        <GButton size="sm" @click="emitClose">{{ t('settings.network.common.cancel') }}</GButton>
+        <GButton size="sm" variant="primary" @click="emitConfirm">{{ t('settings.network.common.confirm') }}</GButton>
       </div>
     </template>
   </GModal>
@@ -54,12 +50,13 @@
 
 <script setup lang="ts">
 import { computed, reactive, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GCheckbox from '@/components/ui/basic/GCheckbox.vue'
 import GInput from '@/components/ui/basic/GInput.vue'
 import GSelect from '@/components/ui/basic/GSelect.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
-import { AUTH_TYPE_OPTIONS } from './authLabels'
+import { authTypeOptions } from './authLabels'
 import type { PlatformAuthRule } from '@/services/api/networkTypes'
 
 const props = defineProps<{ visible: boolean; initial: PlatformAuthRule }>()
@@ -68,10 +65,13 @@ const emit = defineEmits<{
   confirm: [rule: PlatformAuthRule]
 }>()
 
+const { t } = useI18n()
 const title = computed(() =>
-  props.initial.destinationHost ? '编辑平台认证规则' : '添加平台认证规则'
+  props.initial.destinationHost
+    ? t('settings.network.conn.platformAuthModal.titleEdit')
+    : t('settings.network.conn.platformAuthModal.titleAdd')
 )
-const authSelectOptions = AUTH_TYPE_OPTIONS.map((option) => ({ ...option }))
+const authSelectOptions = computed(() => authTypeOptions(t))
 const draft = reactive<PlatformAuthRule>(clone(props.initial))
 
 watch(

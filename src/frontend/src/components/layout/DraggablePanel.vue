@@ -29,8 +29,8 @@
           @dragstart="handleDragStart"
           @dragend="$emit('dragEnd')"
           @click.stop
-          title="拖拽移动面板"
-          aria-label="拖拽移动面板"
+          :title="t('layout.panel.dragTitle')"
+          :aria-label="t('layout.panel.dragTitle')"
         >
           <RiDraggable size="16" />
         </button>
@@ -39,7 +39,7 @@
           @click.stop="$emit('togglePin', panelId)"
           class="pin-btn"
           :class="{ 'pinned': panelState.pinned }"
-          :title="panelState.pinned ? '取消固定' : '图钉固定'"
+          :title="panelState.pinned ? t('layout.panel.unpin') : t('layout.panel.pin')"
         >
           📌
         </button>
@@ -53,7 +53,10 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import SimplePanel from './SimplePanel.vue'
+
+const { t } = useI18n()
 import { RiDraggable, RiLayoutRowLine } from '@remixicon/vue'
 
 // Props

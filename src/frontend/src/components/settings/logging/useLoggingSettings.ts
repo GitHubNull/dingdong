@@ -1,4 +1,5 @@
 import { onMounted, reactive, ref } from 'vue'
+import { useI18n, type ComposerTranslation } from 'vue-i18n'
 import { toast } from '@/composables/useToast'
 import { ipcApiService } from '@/services/api/ipcApiService'
 import { DEFAULT_LOG_SETTINGS, type LogRotation } from '@/services/api/logTypes'
@@ -16,17 +17,21 @@ export interface LoggingSettingsForm {
   dbLimit: number
 }
 
-export const TIME_FORMAT_PRESETS: Array<{ value: string; label: string }> = [
-  { value: '%Y-%m-%d %H:%M:%S.%.5f', label: '默认（2026-11-02 08:30:00.12345）' },
-  { value: '%Y-%m-%d %H:%M:%S%.3f', label: '毫秒（2026-11-02 08:30:00.123）' },
-  { value: '%Y-%m-%d %H:%M:%S', label: '秒（2026-11-02 08:30:00）' }
-]
+export function timeFormatPresetOptions(t: ComposerTranslation): Array<{ value: string; label: string }> {
+  return [
+    { value: '%Y-%m-%d %H:%M:%S.%.5f', label: t('settings.logging.fmtDefault') },
+    { value: '%Y-%m-%d %H:%M:%S%.3f', label: t('settings.logging.fmtMillis') },
+    { value: '%Y-%m-%d %H:%M:%S', label: t('settings.logging.fmtSeconds') }
+  ]
+}
 
-export const ROTATION_OPTIONS: Array<{ value: LogRotation; label: string }> = [
-  { value: 'none', label: '不滚动（单文件追加）' },
-  { value: 'daily', label: '按天滚动' },
-  { value: 'hourly', label: '按小时滚动' }
-]
+export function rotationOptions(t: ComposerTranslation): Array<{ value: LogRotation; label: string }> {
+  return [
+    { value: 'none', label: t('settings.logging.rotNone') },
+    { value: 'daily', label: t('settings.logging.rotDaily') },
+    { value: 'hourly', label: t('settings.logging.rotHourly') }
+  ]
+}
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
@@ -48,6 +53,7 @@ export function sampleTimeFormat(fmt: string): string {
 }
 
 export function useLoggingSettings() {
+  const { t } = useI18n()
   const loading = ref(false)
   const saving = ref(false)
   const loaded = ref(false)
@@ -60,7 +66,7 @@ export function useLoggingSettings() {
       Object.assign(form, settings)
       loaded.value = true
     } catch (error) {
-      toast.error(`加载日志配置失败：${messageOf(error)}`)
+      toast.error(t('settings.logErr.loadFailed', { msg: messageOf(error) }))
     } finally {
       loading.value = false
     }
@@ -68,18 +74,18 @@ export function useLoggingSettings() {
 
   function validate(): string | null {
     if (form.fileEnabled) {
-      if (!form.fileDir.trim()) return '启用文件日志时必须指定日志目录'
+      if (!form.fileDir.trim()) return t('settings.logErr.needDir')
       if (!/^(\/|[A-Za-z]:[\\/])/.test(form.fileDir.trim())) {
-        return '日志目录必须是绝对路径（如 /var/log/dingdong）'
+        return t('settings.logErr.absDir')
       }
     }
     if (!form.filePrefix.trim() || /[\\/]/.test(form.filePrefix)) {
-      return '日志文件名前缀不能为空且不能包含路径分隔符'
+      return t('settings.logErr.prefixInvalid')
     }
-    if (!form.fileDateFormat.trim()) return '文件名日期格式不能为空'
-    if (!form.timeFormat.trim()) return '日志时间格式不能为空'
+    if (!form.fileDateFormat.trim()) return t('settings.logErr.dateFormatEmpty')
+    if (!form.timeFormat.trim()) return t('settings.logErr.timeFormatEmpty')
     if (!(form.dbLimit >= MIN_DB_LIMIT && form.dbLimit <= MAX_DB_LIMIT)) {
-      return `数据库日志条数上限必须在 ${MIN_DB_LIMIT.toLocaleString()}-${MAX_DB_LIMIT.toLocaleString()} 之间`
+      return t('settings.logErr.dbLimitRange', { min: MIN_DB_LIMIT.toLocaleString(), max: MAX_DB_LIMIT.toLocaleString() })
     }
     return null
   }
@@ -94,10 +100,10 @@ export function useLoggingSettings() {
     try {
       const saved = await ipcApiService.saveLogSettings({ ...form })
       Object.assign(form, saved)
-      toast.success('日志配置已保存')
+      toast.success(t('settings.logErr.saved'))
       return true
     } catch (cause) {
-      toast.error(`保存日志配置失败：${messageOf(cause)}`)
+      toast.error(t('settings.logErr.saveFailed', { msg: messageOf(cause) }))
       return false
     } finally {
       saving.value = false

@@ -8,9 +8,9 @@
       <div class="dialog-header">
         <h3 class="dialog-title">
           <RiPaletteLine size="18" class="dialog-title-icon" />
-          设置颜色标记
+          {{ t('ui.colorMark.title') }}
         </h3>
-        <button class="close-btn" @click="$emit('close')" title="关闭" aria-label="关闭">
+        <button class="close-btn" @click="$emit('close')" :title="t('ui.close')" :aria-label="t('ui.close')">
           <RiCloseLine size="16" />
         </button>
       </div>
@@ -18,17 +18,17 @@
       <div class="dialog-body">
         <div class="request-info" v-if="request">
           <div class="info-row">
-            <span class="label">请求:</span>
+            <span class="label">{{ t('ui.colorMark.request') }}</span>
             <span class="value">{{ request.method }} {{ request.host }}{{ request.path }}</span>
           </div>
           <div class="info-row">
-            <span class="label">状态:</span>
+            <span class="label">{{ t('ui.colorMark.status') }}</span>
             <span class="value">{{ request.statusCode }}</span>
           </div>
         </div>
         
         <div class="color-selection-section">
-          <label class="input-label">选择颜色:</label>
+          <label class="input-label">{{ t('ui.colorMark.selectColor') }}</label>
           <div class="color-grid">
             <div
               v-for="color in colorOptions"
@@ -41,13 +41,13 @@
                 class="color-circle"
                 :style="{ backgroundColor: color.color }"
               ></div>
-              <span class="color-label">{{ color.label }}</span>
+              <span class="color-label">{{ colorMarkLabel(color.value) }}</span>
             </div>
           </div>
         </div>
         
         <div class="preview-section" v-if="selectedColor !== 'none'">
-          <label class="input-label">预览效果:</label>
+          <label class="input-label">{{ t('ui.colorMark.preview') }}</label>
           <div class="preview-request" :class="`color-${selectedColor}`">
             <span class="preview-method">{{ request?.method || 'GET' }}</span>
             <span class="preview-url">{{ request?.host || 'example.com' }}{{ request?.path || '/path' }}</span>
@@ -59,11 +59,11 @@
       <div class="dialog-footer">
         <button class="btn btn-secondary" @click="$emit('close')">
           <RiCloseLine size="14" />
-          取消
+          {{ t('common.cancel') }}
         </button>
         <button class="btn btn-primary" @click="handleSave">
           <RiCheckLine size="14" />
-          应用
+          {{ t('common.apply') }}
         </button>
       </div>
     </div>
@@ -71,10 +71,13 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { ref, watch } from 'vue'
+
+const { t } = useI18n()
 import { RiPaletteLine, RiCloseLine, RiCheckLine } from '@remixicon/vue'
 import type { RequestItem } from '../../services/api'
-import { COLOR_MARK_OPTIONS } from '@/utils/colorMarks'
+import { COLOR_MARK_OPTIONS, colorMarkLabel } from '@/utils/colorMarks'
 
 interface Props {
   show: boolean

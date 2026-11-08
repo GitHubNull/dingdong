@@ -1,6 +1,6 @@
 <template>
   <div class="plugin-config-form">
-    <GEmpty v-if="fields.length === 0" description="该插件没有可配置项" size="small" />
+    <GEmpty v-if="fields.length === 0" :description="t('plugins.config.empty')" size="small" />
     <div v-for="field in fields" :key="field.key" class="config-field">
       <label class="field-label" :title="field.schema.description || ''">
         {{ field.schema.label || field.key }}
@@ -34,18 +34,21 @@
       />
     </div>
     <div v-if="fields.length > 0" class="config-actions">
-      <GButton size="sm" variant="primary" :loading="saving" @click="save">保存配置</GButton>
+      <GButton size="sm" variant="primary" :loading="saving" @click="save">{{ t('plugins.config.save') }}</GButton>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 
 import { apiService } from '@/services/api'
 import type { PluginConfigSchemaField } from '@/services/api'
 import { GButton, GInput, GNumberInput, GSelect, GSwitch, GTextarea } from '@/components/ui/basic'
 import { GEmpty } from '@/components/ui/display'
+
+const { t } = useI18n()
 import { toast } from '@/composables/useToast'
 
 const props = defineProps<{
@@ -76,7 +79,7 @@ async function save() {
   try {
     await apiService.setPluginConfig(props.pluginId, draft.value)
     emit('saved', { ...draft.value })
-    toast.success('插件配置已保存')
+    toast.success(t('plugins.config.saved'))
   } catch (error) {
     toast.error(error instanceof Error ? error.message : String(error))
   } finally {

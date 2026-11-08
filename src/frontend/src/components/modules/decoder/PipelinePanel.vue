@@ -4,26 +4,26 @@
 <template>
   <div class="pipeline-panel">
     <div class="panel-header">
-      <span class="panel-title">转换链</span>
+      <span class="panel-title">{{ t('decoder.pipeline.title') }}</span>
       <span v-if="decoderStore.steps.value.length" class="panel-stats">
-        {{ decoderStore.steps.value.length }} 步
+        {{ t('decoder.pipeline.steps', { count: decoderStore.steps.value.length }) }}
       </span>
       <div class="panel-actions">
         <button
           type="button"
           class="smart-btn"
-          title="自动识别编码并生成转换链"
+          :title="t('decoder.pipeline.detectTitle')"
           :disabled="!canRun"
           @click="onSmart"
         >
           <RiFlashlightLine size="14" />
-          <span>智能识别</span>
+          <span>{{ t('decoder.pipeline.detect') }}</span>
         </button>
         <button
           type="button"
           class="icon-btn"
-          title="清空转换链"
-          aria-label="清空转换链"
+          :title="t('decoder.pipeline.clearTitle')"
+          :aria-label="t('decoder.pipeline.clearAria')"
           :disabled="decoderStore.steps.value.length === 0"
           @click="decoderStore.clearSteps()"
         >
@@ -35,8 +35,8 @@
     <div class="step-list">
       <div v-if="decoderStore.steps.value.length === 0" class="empty-hint">
         <RiFlowChart size="24" />
-        <p>点击底部「添加步骤」构建转换链</p>
-        <p class="empty-sub">或直接使用「智能识别」自动检测编码</p>
+        <p>{{ t('decoder.pipeline.emptyHint') }}</p>
+        <p class="empty-sub">{{ t('decoder.pipeline.emptySub') }}</p>
       </div>
 
       <div
@@ -49,16 +49,16 @@
           <span class="cat-chip" :class="categoryOf(stepId)">{{ categoryLabelOf(stepId) }}</span>
           <span class="step-label">{{ labelOf(stepId) }}</span>
           <div class="step-btns">
-            <button type="button" class="mini-btn" title="上移" aria-label="上移"
+            <button type="button" class="mini-btn" :title="t('decoder.pipeline.moveUp')" :aria-label="t('decoder.pipeline.moveUp')"
                     :disabled="index === 0" @click="decoderStore.moveStep(index, -1)">
               <RiArrowUpLine size="12" />
             </button>
-            <button type="button" class="mini-btn" title="下移" aria-label="下移"
+            <button type="button" class="mini-btn" :title="t('decoder.pipeline.moveDown')" :aria-label="t('decoder.pipeline.moveDown')"
                     :disabled="index === decoderStore.steps.value.length - 1"
                     @click="decoderStore.moveStep(index, 1)">
               <RiArrowDownLine size="12" />
             </button>
-            <button type="button" class="mini-btn danger" title="删除" aria-label="删除"
+            <button type="button" class="mini-btn danger" :title="t('decoder.pipeline.remove')" :aria-label="t('decoder.pipeline.remove')"
                     @click="decoderStore.removeStep(index)">
               <RiCloseLine size="12" />
             </button>
@@ -66,7 +66,7 @@
         </div>
         <div class="step-result" :class="{ error: isError(index) }">
           <template v-if="resultOf(index) === null">
-            <span class="result-muted">被前置错误阻断</span>
+            <span class="result-muted">{{ t('decoder.pipeline.blocked') }}</span>
           </template>
           <template v-else-if="!resultOf(index)!.ok">
             <RiErrorWarningLine size="12" />
@@ -85,7 +85,7 @@
         <template #trigger>
           <button type="button" class="add-btn" :disabled="!canRun">
             <RiAddLine size="14" />
-            <span>添加步骤</span>
+            <span>{{ t('decoder.pipeline.addStep') }}</span>
           </button>
         </template>
         <div class="step-menu">
@@ -106,6 +106,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import {
   RiFlashlightLine, RiCloseLine, RiAddLine, RiArrowUpLine, RiArrowDownLine,
@@ -113,8 +114,10 @@ import {
 } from '@remixicon/vue'
 import GDropdown from '@/components/ui/feedback/GDropdown.vue'
 import GDropdownItem from '@/components/ui/feedback/GDropdownItem.vue'
+
+const { t } = useI18n()
 import { decoderStore } from '@/stores/decoder'
-import { codecSteps, getStep, CATEGORY_LABELS, dataPreview, type CodecCategory } from '@/utils/codec'
+import { codecSteps, getStep, stepLabel, categoryLabel, dataPreview, type CodecCategory } from '@/utils/codec'
 import { useToast } from '@/composables/useToast'
 
 const { success: toastSuccess, warning: toastWarning } = useToast()
@@ -125,13 +128,14 @@ const groupedSteps = computed(() => {
   const order: CodecCategory[] = ['encode', 'decode', 'hash', 'parse']
   return order.map(category => ({
     category,
-    label: CATEGORY_LABELS[category],
+    label: categoryLabel(category),
     steps: codecSteps.filter(step => step.category === category)
   }))
 })
 
 function labelOf(id: string): string {
-  return getStep(id)?.label ?? id
+  const step = getStep(id)
+  return step ? stepLabel(step) : id
 }
 
 function categoryOf(id: string): string {
@@ -140,7 +144,7 @@ function categoryOf(id: string): string {
 
 function categoryLabelOf(id: string): string {
   const cat = getStep(id)?.category
-  return cat ? CATEGORY_LABELS[cat] : '?'
+  return cat ? categoryLabel(cat) : '?'
 }
 
 function resultOf(index: number) {
@@ -163,22 +167,22 @@ function kindOf(index: number): string {
 }
 
 function kindLabelOf(index: number): string {
-  return kindOf(index) === 'bytes' ? '字节' : '文本'
+  return kindOf(index) === 'bytes' ? t('decoder.pipeline.kindBytes') : t('decoder.pipeline.kindText')
 }
 
 function previewOf(index: number): string {
   const r = resultOf(index)
   if (!r || !r.ok) return ''
   const text = dataPreview(r.data, 120)
-  return text || '（空）'
+  return text || t('decoder.pipeline.empty')
 }
 
 function onSmart(): void {
   const detected = decoderStore.applySmart()
   if (detected.length === 0) {
-    toastWarning('未识别到已知编码格式')
+    toastWarning(t('decoder.pipeline.detectNone'))
   } else {
-    toastSuccess(`已识别 ${detected.length} 层编码`)
+    toastSuccess(t('decoder.pipeline.detected', { count: detected.length }))
   }
 }
 </script>

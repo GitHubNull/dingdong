@@ -1,4 +1,5 @@
 import { reactive } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { RequestItem } from '@/services/api'
 import { createDefaultFilterConfig } from '@/composables/requestFilterConfig'
 import { filterRequests } from '@/composables/requestFilterUtils'
@@ -25,7 +26,8 @@ export function filterRepeaterRequests(
 }
 
 export function useRepeaterListFilters(type: 'repeaterOriginal' | 'repeaterHistory') {
-  const filterConfig = getFilterConfig(type)
+  const { t } = useI18n()
+  const filterConfig = getFilterConfig(t, type)
   const filters = reactive<RepeaterListFilters>({
     search: '',
     method: '',

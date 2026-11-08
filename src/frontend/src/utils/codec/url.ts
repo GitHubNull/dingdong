@@ -2,6 +2,8 @@
  * URL 百分号编解码
  */
 
+import { i18n } from '@/i18n'
+
 const encoder = new TextEncoder()
 const FULL_KEEP_RE = /^[A-Za-z0-9]$/
 const HEX_RE = /^[0-9a-fA-F]$/
@@ -36,7 +38,7 @@ export function urlDecodeToBytes(text: string): Uint8Array {
       const h = chars[i + 1]
       const l = chars[i + 2]
       if (h === undefined || l === undefined || !HEX_RE.test(h) || !HEX_RE.test(l)) {
-        throw new Error('URL 解码失败：非法的 % 转义序列')
+        throw new Error(i18n.global.t('decoder.errors.urlEscape'))
       }
       bytes.push((parseInt(h, 16) << 4) | parseInt(l, 16))
       i += 3

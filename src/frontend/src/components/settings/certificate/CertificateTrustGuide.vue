@@ -3,10 +3,10 @@
     <div class="guide-heading">
       <div>
         <span class="guide-eyebrow">TRUST GUIDE</span>
-        <h3>平台信任指南</h3>
-        <p>{{ currentGuide.summary }}</p>
+        <h3>{{ t('settings.certGuide.title') }}</h3>
+        <p>{{ t(currentGuide.summaryKey) }}</p>
       </div>
-      <div class="platform-tabs" role="tablist" aria-label="证书平台指南">
+      <div class="platform-tabs" role="tablist" :aria-label="t('settings.certGuide.tabsAria')">
         <button
           v-for="(guide, key) in certificateGuides"
           :key="key"
@@ -22,16 +22,16 @@
     </div>
 
     <div class="guide-grid">
-      <article v-for="(step, index) in currentGuide.steps" :key="step.title" class="guide-step">
+      <article v-for="(step, index) in currentGuide.steps" :key="step.titleKey" class="guide-step">
         <span class="guide-index">{{ String(index + 1).padStart(2, '0') }}</span>
-        <h4>{{ step.title }}</h4>
-        <p>{{ step.description }}</p>
+        <h4>{{ t(step.titleKey) }}</h4>
+        <p>{{ t(step.descKey) }}</p>
         <div v-if="step.command" class="command-block">
           <code>{{ step.command }}</code>
           <button
             type="button"
-            :title="`复制${step.title}命令`"
-            :aria-label="`复制${step.title}命令`"
+            :title="t('settings.certGuide.copyCmd', { title: t(step.titleKey) })"
+            :aria-label="t('settings.certGuide.copyCmd', { title: t(step.titleKey) })"
             @click="emit('copy', step.command)"
           >
             <RiFileCopyLine size="14" />
@@ -43,6 +43,9 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import { computed, ref } from 'vue'
 import { RiFileCopyLine } from '@remixicon/vue'
 import { certificateGuides, type CertificatePlatform } from './certificateGuides'

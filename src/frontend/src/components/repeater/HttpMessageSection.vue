@@ -11,7 +11,7 @@
           {{ message ? message.method : '---' }}
         </span>
         <span class="url" :title="message ? message.host + message.path : ''">
-          {{ message ? message.host + message.path : '未选择请求' }}
+          {{ message ? message.host + message.path : t('repeater.msgSection.noSelection') }}
         </span>
         <span class="protocol">HTTP/1.1</span>
       </div>
@@ -29,8 +29,8 @@
           class="action-btn"
           :disabled="!message"
           @click="message && emit('send-to-repeater', message)"
-          title="发送到重放"
-          aria-label="发送到重放"
+          :title="t('repeater.msgSection.sendToRepeater')"
+          :aria-label="t('repeater.msgSection.sendToRepeater')"
         >
           <RiSendPlaneLine size="14" />
         </button>
@@ -39,8 +39,8 @@
           class="action-btn"
           :disabled="!message"
           @click="sendToIntruder"
-          title="发送到入侵器"
-          aria-label="发送到入侵器"
+          :title="t('repeater.msgSection.sendToIntruder')"
+          :aria-label="t('repeater.msgSection.sendToIntruder')"
         >
           <RiCrosshairLine size="14" />
         </button>
@@ -48,8 +48,8 @@
           class="action-btn"
           :disabled="!message"
           @click="sendToDecoder"
-          title="发送到编解码器"
-          aria-label="发送到编解码器"
+          :title="t('repeater.msgSection.sendToDecoder')"
+          :aria-label="t('repeater.msgSection.sendToDecoder')"
         >
           <RiBracesLine size="14" />
         </button>
@@ -58,17 +58,17 @@
             <button
               class="action-btn"
               :disabled="captureDisabled"
-              :title="isRender ? '渲染视图不支持截图' : '截图报文可视区'"
-              aria-label="截图报文可视区"
+              :title="isRender ? t('repeater.msgSection.screenshotRender') : t('repeater.msgSection.screenshot')"
+              :aria-label="t('repeater.msgSection.screenshot')"
             >
               <RiScreenshotLine size="14" />
             </button>
           </template>
           <GDropdownItem :disabled="captureDisabled" @click="saveScreenshot">
-            另存为 PNG
+            {{ t('repeater.msgSection.savePng') }}
           </GDropdownItem>
           <GDropdownItem :disabled="captureDisabled" @click="copyScreenshot">
-            复制到剪贴板
+            {{ t('repeater.msgSection.copyClipboard') }}
           </GDropdownItem>
         </GDropdown>
         <button
@@ -76,16 +76,16 @@
           :class="{ active: showLineNumbers }"
           :disabled="!message || isRender"
           @click="showLineNumbers = !showLineNumbers"
-          title="显示/隐藏行号"
-          aria-label="显示/隐藏行号"
+          :title="t('repeater.msgSection.toggleLineNumbers')"
+          :aria-label="t('repeater.msgSection.toggleLineNumbers')"
         >
           <RiListOrdered size="14" />
         </button>
         <button
           class="action-btn"
           @click="emit('open-font-settings')"
-          title="字体设置"
-          aria-label="字体设置"
+          :title="t('repeater.msgSection.fontSettings')"
+          :aria-label="t('repeater.msgSection.fontSettings')"
         >
           <RiQuillPenLine size="14" />
         </button>
@@ -93,8 +93,8 @@
           class="action-btn"
           :disabled="!message"
           @click="copyContent"
-          title="复制"
-          aria-label="复制"
+          :title="t('repeater.msgSection.copy')"
+          :aria-label="t('repeater.msgSection.copy')"
         >
           <RiFileCopyLine size="14" />
         </button>
@@ -102,8 +102,8 @@
           class="action-btn"
           :disabled="!message"
           @click="downloadContent"
-          title="下载"
-          aria-label="下载"
+          :title="t('repeater.msgSection.download')"
+          :aria-label="t('repeater.msgSection.download')"
         >
           <RiDownloadLine size="14" />
         </button>
@@ -172,9 +172,9 @@
       <div v-else class="message-empty">
         <RiFileTextLine v-if="type === 'request'" size="40" class="empty-icon" />
         <RiInboxLine v-else size="40" class="empty-icon" />
-        <p class="empty-title">{{ type === 'request' ? '暂无请求数据' : '暂无响应数据' }}</p>
+        <p class="empty-title">{{ type === 'request' ? t('repeater.msgSection.emptyRequest') : t('repeater.msgSection.emptyResponse') }}</p>
         <p class="empty-hint">
-          {{ type === 'request' ? '在左侧请求列表中选择一条请求查看完整报文' : '该请求暂时没有响应数据' }}
+          {{ type === 'request' ? t('repeater.msgSection.emptyRequestHint') : t('repeater.msgSection.emptyResponseHint') }}
         </p>
       </div>
     </div>
@@ -195,7 +195,10 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
+
+const { t } = useI18n()
 import {
   RiFileCopyLine, RiDownloadLine, RiListOrdered, RiQuillPenLine, RiFileTextLine, RiInboxLine,
   RiScreenshotLine, RiSendPlaneLine, RiBracesLine, RiCrosshairLine
@@ -287,12 +290,12 @@ const captureDisabled = computed(() => !props.message || isRender.value || captu
 
 const displayTabs = computed<Array<{ value: DisplayMode; label: string }>>(() => {
   const tabs: Array<{ value: DisplayMode; label: string }> = [
-    { value: 'raw', label: '原始' },
-    { value: 'pretty', label: '美化' },
-    { value: 'hex', label: '十六进制' }
+    { value: 'raw', label: t('repeater.msgViewer.viewRaw') },
+    { value: 'pretty', label: t('repeater.msgViewer.viewPretty') },
+    { value: 'hex', label: t('repeater.msgViewer.viewHex') }
   ]
   if (props.type === 'response') {
-    tabs.push({ value: 'render', label: '渲染' })
+    tabs.push({ value: 'render', label: t('repeater.msgViewer.viewRender') })
   }
   return tabs
 })

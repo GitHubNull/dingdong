@@ -3,43 +3,43 @@
     <div class="flex min-w-0 items-center gap-1.5">
       <GDropdown placement="top-start">
         <template #trigger>
-          <GButton variant="toolbar" size="xs" icon-only :loading="exporting" title="导出当前页为 XLSX" aria-label="导出当前页为 XLSX">
+          <GButton variant="toolbar" size="xs" icon-only :loading="exporting" :title="t('request.footer.exportPageTitle')" :aria-label="t('request.footer.exportPageTitle')">
             <template #icon><RiFileExcel2Line size="14" /></template>
           </GButton>
         </template>
         <GDropdownItem :disabled="exporting || pageRowsCount === 0" @click="emit('export', false)">
-          导出当前页全部（{{ pageRowsCount }} 行）
+          {{ t('request.footer.exportPageAll', { count: pageRowsCount }) }}
         </GDropdownItem>
         <GDropdownItem :disabled="exporting || selectedOnPageCount === 0" @click="emit('export', true)">
-          仅导出选中（{{ selectedOnPageCount }} 行）
+          {{ t('request.footer.exportSelected', { count: selectedOnPageCount }) }}
         </GDropdownItem>
       </GDropdown>
 
       <GDropdown placement="top-start">
         <template #trigger>
-          <GButton variant="toolbar" size="xs" icon-only :loading="capturing" title="截图当前页表格" aria-label="截图当前页表格">
+          <GButton variant="toolbar" size="xs" icon-only :loading="capturing" :title="t('request.footer.screenshotTitle')" :aria-label="t('request.footer.screenshotTitle')">
             <template #icon><RiScreenshotLine size="14" /></template>
           </GButton>
         </template>
         <GDropdownItem :disabled="capturing || pageRowsCount === 0" @click="emit('save-screenshot')">
-          另存为 PNG
+          {{ t('request.footer.savePng') }}
         </GDropdownItem>
         <GDropdownItem :disabled="capturing || pageRowsCount === 0" @click="emit('copy-screenshot')">
-          复制到剪贴板
+          {{ t('request.footer.copyClipboard') }}
         </GDropdownItem>
       </GDropdown>
 
       <div v-if="updating || unevaluatedCount || failedCount || error || warnings.length" class="flex min-w-0 items-center gap-2 text-xs">
-        <span v-if="updating" class="text-blue-600">远程过滤更新中</span>
-        <span v-if="unevaluatedCount" class="text-gray-500">{{ unevaluatedCount }} 项待评估</span>
-        <span v-if="failedCount" class="text-amber-600">{{ failedCount }} 项未评估</span>
+        <span v-if="updating" class="text-blue-600">{{ t('request.footer.remoteUpdating') }}</span>
+        <span v-if="unevaluatedCount" class="text-gray-500">{{ t('request.footer.pendingItems', { count: unevaluatedCount }) }}</span>
+        <span v-if="failedCount" class="text-amber-600">{{ t('request.footer.failedItems', { count: failedCount }) }}</span>
         <button v-if="warnings.length" type="button" class="text-amber-600 hover:underline" :title="warnings.join('\n')" @click="detailsOpen = true">
-          {{ warnings.length }} 条警告
+          {{ t('request.footer.warningsCount', { count: warnings.length }) }}
         </button>
         <button v-if="error" type="button" class="max-w-[24rem] truncate text-left text-red-600 hover:underline" :title="error" @click="detailsOpen = true">
           {{ error }}
         </button>
-        <GButton v-if="failedCount || error" variant="secondary" size="xs" @click="emit('retry')">重试</GButton>
+        <GButton v-if="failedCount || error" variant="secondary" size="xs" @click="emit('retry')">{{ t('request.footer.retry') }}</GButton>
       </div>
     </div>
 
@@ -55,16 +55,16 @@
       @page-size-change="emit('page-size-change', $event)"
     />
 
-    <GModal v-model="detailsOpen" title="过滤警告" size="large">
+    <GModal v-model="detailsOpen" :title="t('request.footer.filterWarningsTitle')" size="large">
       <div class="space-y-3 text-sm">
         <p v-if="error" class="rounded bg-red-50 p-3 text-red-700 whitespace-pre-wrap break-words">{{ error }}</p>
         <p v-for="(warning, index) in warnings" :key="index" class="rounded bg-amber-50 p-3 font-mono text-xs text-amber-800 whitespace-pre-wrap break-words">
           {{ warning }}
         </p>
-        <p class="text-xs text-gray-500">失败的请求不会被当作匹配；修复后点击列表底部的“重试”重新评估。</p>
+        <p class="text-xs text-gray-500">{{ t('request.footer.failedHint') }}</p>
       </div>
       <template #footer>
-        <GButton size="sm" @click="detailsOpen = false">关闭</GButton>
+        <GButton size="sm" @click="detailsOpen = false">{{ t('request.footer.close') }}</GButton>
       </template>
     </GModal>
   </div>
@@ -72,12 +72,15 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { RiFileExcel2Line, RiScreenshotLine } from '@remixicon/vue'
 import GPagination from '../ui/navigation/GPagination.vue'
 import GButton from '../ui/basic/GButton.vue'
 import GDropdown from '../ui/feedback/GDropdown.vue'
 import GDropdownItem from '../ui/feedback/GDropdownItem.vue'
 import GModal from '../ui/feedback/GModal.vue'
+
+const { t } = useI18n()
 
 const detailsOpen = ref(false)
 

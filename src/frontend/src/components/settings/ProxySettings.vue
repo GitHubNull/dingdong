@@ -1,11 +1,11 @@
 <template>
   <div class="proxy-settings">
     <div class="settings-section">
-      <h4 class="section-title">代理服务器设置</h4>
+      <h4 class="section-title">{{ t('settings.proxyPage.title') }}</h4>
       
       <div class="form-grid">
         <div class="form-item">
-          <label class="form-label">代理端口</label>
+          <label class="form-label">{{ t('settings.proxyPage.port') }}</label>
           <input 
             v-model.number="localSettings.port" 
             type="number" 
@@ -14,7 +14,7 @@
             max="65535"
             @change="emitChange"
           />
-          <p class="form-help">代理服务器监听端口，建议使用8888</p>
+          <p class="form-help">{{ t('settings.proxyPage.portHelp') }}</p>
         </div>
         
         <div class="form-item">
@@ -25,9 +25,9 @@
               class="form-checkbox"
               @change="emitChange"
             />
-            自动启动代理
+            {{ t('settings.proxyPage.autostart') }}
           </label>
-          <p class="form-help">应用启动时自动启动代理服务器</p>
+          <p class="form-help">{{ t('settings.proxyPage.autostartHelp') }}</p>
         </div>
         
         <div class="form-item">
@@ -38,19 +38,19 @@
               class="form-checkbox"
               @change="emitChange"
             />
-            启用HTTPS拦截
+            {{ t('settings.proxyPage.https') }}
           </label>
-          <p class="form-help">拦截和解析HTTPS请求</p>
+          <p class="form-help">{{ t('settings.proxyPage.httpsHelp') }}</p>
         </div>
       </div>
     </div>
 
     <div class="settings-section">
-      <h4 class="section-title">性能设置</h4>
+      <h4 class="section-title">{{ t('settings.proxyPage.perfTitle') }}</h4>
       
       <div class="form-grid">
         <div class="form-item">
-          <label class="form-label">最大连接数</label>
+          <label class="form-label">{{ t('settings.proxyPage.maxConn') }}</label>
           <input 
             v-model.number="localSettings.maxConnections" 
             type="number" 
@@ -59,11 +59,11 @@
             max="10000"
             @change="emitChange"
           />
-          <p class="form-help">代理服务器最大并发连接数</p>
+          <p class="form-help">{{ t('settings.proxyPage.maxConnHelp') }}</p>
         </div>
         
         <div class="form-item">
-          <label class="form-label">超时时间（毫秒）</label>
+          <label class="form-label">{{ t('settings.proxyPage.timeout') }}</label>
           <input 
             v-model.number="localSettings.timeout" 
             type="number" 
@@ -72,18 +72,18 @@
             max="300000"
             @change="emitChange"
           />
-          <p class="form-help">请求超时时间</p>
+          <p class="form-help">{{ t('settings.proxyPage.timeoutHelp') }}</p>
         </div>
         
         <div class="form-item">
-          <label class="form-label">日志级别</label>
+          <label class="form-label">{{ t('settings.proxyPage.logLevel') }}</label>
           <select v-model="localSettings.logLevel" class="form-input" @change="emitChange">
-            <option value="debug">调试</option>
-            <option value="info">信息</option>
-            <option value="warn">警告</option>
-            <option value="error">错误</option>
+            <option value="debug">{{ t('settings.proxyPage.levelDebug') }}</option>
+            <option value="info">{{ t('settings.proxyPage.levelInfo') }}</option>
+            <option value="warn">{{ t('settings.proxyPage.levelWarn') }}</option>
+            <option value="error">{{ t('settings.proxyPage.levelError') }}</option>
           </select>
-          <p class="form-help">代理服务器日志输出级别</p>
+          <p class="form-help">{{ t('settings.proxyPage.logLevelHelp') }}</p>
         </div>
       </div>
     </div>
@@ -91,6 +91,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { ref, watch } from 'vue'
 
 interface ProxySettings {
@@ -110,6 +111,8 @@ interface Emits {
   (e: 'update:modelValue', value: ProxySettings): void
   (e: 'change', key: string, value: any): void
 }
+
+const { t } = useI18n()
 
 const props = defineProps<Props>()
 const emit = defineEmits<Emits>()

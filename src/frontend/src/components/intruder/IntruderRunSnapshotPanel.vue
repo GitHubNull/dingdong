@@ -1,38 +1,38 @@
 <template>
   <div class="run-snapshot-panel">
     <div class="panel-header">
-      <span class="panel-title">#{{ run.runNo }} 攻击记录</span>
+      <span class="panel-title">{{ t('intruder.runSnapshot.title', { no: run.runNo }) }}</span>
       <span class="status-badge" :class="runStatusClass(run.status)">
         {{ runStatusLabel(run.status) }}
       </span>
       <div class="panel-actions">
         <button type="button" class="mini-btn" @click="emit('open-run', run.attackId)">
           <RiFileList3Line size="13" />
-          打开报文
+          {{ t('intruder.runSnapshot.openMsg') }}
         </button>
         <button type="button" class="mini-btn" @click="emit('edit-template')">
           <RiEditLine size="13" />
-          编辑模板
+          {{ t('intruder.runSnapshot.editTemplate') }}
         </button>
       </div>
     </div>
 
     <div class="meta-bar">
       <span>{{ attackTypeLabel(run.attackType) }}</span>
-      <span>{{ run.positionCount }} 个位置</span>
+      <span>{{ t('intruder.runSnapshot.positions', { count: run.positionCount }) }}</span>
       <span class="meta-payload" :title="payloadSummaryLabel(run)">
         Payload: {{ payloadSummaryLabel(run) }}
       </span>
       <span>{{ formatDateTime(run.startedAt) }}</span>
-      <span v-if="run.finishedAt">耗时 {{ formatElapsed(run.startedAt, run.finishedAt) }}</span>
-      <span>请求 {{ run.done }}/{{ run.total }}</span>
-      <span v-if="run.errorCount" class="meta-error">错误 {{ run.errorCount }}</span>
+      <span v-if="run.finishedAt">{{ t('intruder.runSnapshot.elapsed', { t: formatElapsed(run.startedAt, run.finishedAt) }) }}</span>
+      <span>{{ t('intruder.runSnapshot.progress', { done: run.done, total: run.total }) }}</span>
+      <span v-if="run.errorCount" class="meta-error">{{ t('intruder.runSnapshot.errors', { count: run.errorCount }) }}</span>
       <span>
-        Store req {{ run.storeRequests ? '开' : '关' }} · resp
-        {{ run.storeResponses ? '开' : '关' }} · 基线 {{ run.baseline ? '开' : '关' }}
+        Store req {{ t(run.storeRequests ? 'intruder.runSnapshot.on' : 'intruder.runSnapshot.off') }} · resp
+        {{ t(run.storeResponses ? 'intruder.runSnapshot.on' : 'intruder.runSnapshot.off') }} · {{ t('intruder.runSnapshot.storeLine2', { v: t(run.baseline ? 'intruder.runSnapshot.on' : 'intruder.runSnapshot.off') }) }}
       </span>
       <span v-if="run.trimmedCount" class="meta-warn">
-        已裁剪 {{ run.trimmedCount }} 条
+        {{ t('intruder.runSnapshot.trimmed', { count: run.trimmedCount }) }}
       </span>
     </div>
 
@@ -48,6 +48,9 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import { computed, nextTick, ref, watch } from 'vue'
 import { RiEditLine, RiFileList3Line } from '@remixicon/vue'
 

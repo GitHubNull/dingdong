@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { AdvancedFilterMode, AdvancedSearchConfig, FilterConfig, ScriptFilterConfig } from '@/composables/requestFilterTypes'
 import { navigationStore } from '@/stores/navigation'
 import GButton from '@/components/ui/basic/GButton.vue'
@@ -13,17 +14,18 @@ import { createDefaultFilterConfig, normalizeFilterConfig, validateFilterConfig 
 
 const props = withDefaults(
   defineProps<{ modelValue: boolean; filters: FilterConfig; title?: string }>(),
-  { title: '高级过滤' }
+  { title: undefined }
 )
 const emit = defineEmits<{
   'update:modelValue': [value: boolean]
   apply: [filters: FilterConfig]
 }>()
 
-const tabs = [
-  { name: 'settings', label: '过滤设置', icon: RiFilterLine },
-  { name: 'script', label: 'Go 脚本', icon: RiCodeLine }
-]
+const { t } = useI18n()
+const tabs = computed(() => [
+  { name: 'settings', label: t('filter.modal.tabSettings'), icon: RiFilterLine },
+  { name: 'script', label: t('filter.modal.tabScript'), icon: RiCodeLine }
+])
 const activeTab = ref<AdvancedFilterMode>('settings')
 const draft = ref<FilterConfig>(createDefaultFilterConfig())
 const errors = ref<string[]>([])
@@ -55,7 +57,7 @@ async function applyDraft() {
     try {
       await goEditorRef.value?.prepareForApply()
     } catch (error) {
-      errors.value = [`同步脚本库启用状态失败：${error instanceof Error ? error.message : String(error)}`]
+      errors.value = [t('filter.modal.syncScriptFailed', { message: error instanceof Error ? error.message : String(error) })]
       await nextTick()
       errorRef.value?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
       return
@@ -90,17 +92,17 @@ watch(() => props.modelValue, open => {
         <GoScriptFilterEditor ref="goEditorRef" :model-value="draft.script" @update:model-value="updateScript" />
       </div>
       <div v-if="errors.length" ref="errorRef" class="validation-errors" role="alert">
-        <strong>请修正以下过滤条件：</strong>
+        <strong>{{ t('filter.modal.fixErrors') }}</strong>
         <ul><li v-for="error in errors" :key="error">{{ error }}</li></ul>
       </div>
     </div>
     <template #footer>
       <GButton variant="toolbar" size="sm" class="mr-auto" @click="resetDraft">
-        <template #icon><RiRefreshLine size="14" /></template>重置草稿
+        <template #icon><RiRefreshLine size="14" /></template>{{ t('filter.modal.resetDraft') }}
       </GButton>
-      <GButton variant="action" size="sm" @click="close">取消</GButton>
+      <GButton variant="action" size="sm" @click="close">{{ t('filter.modal.cancel') }}</GButton>
       <GButton size="sm" @click="applyDraft">
-        <template #icon><RiCheckLine size="14" /></template>应用
+        <template #icon><RiCheckLine size="14" /></template>{{ t('filter.modal.apply') }}
       </GButton>
     </template>
   </GModal>

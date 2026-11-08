@@ -5,11 +5,11 @@
     <template #header>
       <div class="flex items-center justify-between p-4 bg-gray-50 border-b border-gray-200">
         <div>
-          <h3 class="text-base font-medium text-gray-900 mb-2">响应对比</h3>
+          <h3 class="text-base font-medium text-gray-900 mb-2">{{ t('common.diff.title') }}</h3>
           <div class="flex items-center gap-3 text-sm text-gray-600">
-            <span>原始响应</span>
+            <span>{{ t('common.diff.original') }}</span>
             <span class="font-semibold text-gray-500">vs</span>
-            <span>重放响应</span>
+            <span>{{ t('common.diff.replayed') }}</span>
           </div>
         </div>
         
@@ -20,7 +20,7 @@
             icon="columns"
             @click="viewMode = 'split'"
           >
-            分屏对比
+            {{ t('common.diff.split') }}
           </GButton>
           <GButton 
             :variant="viewMode === 'unified' ? 'primary' : 'secondary'"
@@ -28,7 +28,7 @@
             icon="align-left"
             @click="viewMode = 'unified'"
           >
-            统一视图
+            {{ t('common.diff.unified') }}
           </GButton>
           <GButton 
             :variant="showLineNumbers ? 'primary' : 'secondary'"
@@ -36,7 +36,7 @@
             icon="list-ol"
             @click="showLineNumbers = !showLineNumbers"
           >
-            行号
+            {{ t('common.diff.lineNumbers') }}
           </GButton>
         </div>
       </div>
@@ -48,7 +48,7 @@
       <GCard class="flex-1 flex flex-col overflow-hidden">
         <template #header>
           <div class="flex items-center justify-between px-4 py-3 bg-gray-50 border-b border-gray-200 text-sm">
-            <span class="font-semibold text-gray-700">原始响应</span>
+            <span class="font-semibold text-gray-700">{{ t('common.diff.original') }}</span>
             <span class="text-gray-600 font-mono">{{ formatSize(originalText.length) }}</span>
           </div>
         </template>
@@ -64,7 +64,7 @@
       <GCard class="flex-1 flex flex-col overflow-hidden">
         <template #header>
           <div class="flex items-center justify-between px-4 py-3 bg-gray-50 border-b border-gray-200 text-sm">
-            <span class="font-semibold text-gray-700">重放响应</span>
+            <span class="font-semibold text-gray-700">{{ t('common.diff.replayed') }}</span>
             <span class="text-gray-600 font-mono">{{ formatSize(newText.length) }}</span>
           </div>
         </template>
@@ -87,22 +87,22 @@
         <div class="flex items-center gap-2 text-green-600">
           <RiAddLine size="16" />
           <span>+{{ stats.added }}</span>
-          <span class="text-gray-600 text-xs">增加</span>
+          <span class="text-gray-600 text-xs">{{ t('ui.diff.added') }}</span>
         </div>
         <div class="flex items-center gap-2 text-red-600">
           <RiSubtractLine size="16" />
           <span>-{{ stats.removed }}</span>
-          <span class="text-gray-600 text-xs">删除</span>
+          <span class="text-gray-600 text-xs">{{ t('ui.diff.removed') }}</span>
         </div>
         <div class="flex items-center gap-2 text-yellow-600">
           <RiEditLine size="16" />
           <span>{{ stats.modified }}</span>
-          <span class="text-gray-600 text-xs">修改</span>
+          <span class="text-gray-600 text-xs">{{ t('ui.diff.modified') }}</span>
         </div>
         <div class="flex items-center gap-2 text-blue-600">
           <RiPercentLine size="16" />
           <span>{{ stats.similarity.toFixed(1) }}%</span>
-          <span class="text-gray-600 text-xs">相似度</span>
+          <span class="text-gray-600 text-xs">{{ t('ui.diff.similarity') }}</span>
         </div>
       </div>
     </template>
@@ -110,12 +110,15 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { ref, computed } from 'vue'
 import GCard from '@/components/ui/display/GCard.vue'
 import GButton from '@/components/ui/basic/GButton.vue'
 import { RiAddLine, RiSubtractLine, RiEditLine, RiPercentLine } from '@remixicon/vue'
 
 // Props
+const { t } = useI18n()
+
 const props = defineProps<{
   originalText: string
   newText: string

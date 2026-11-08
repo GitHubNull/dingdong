@@ -3,6 +3,7 @@
  */
 
 import type { CodecData, CodecStepDef } from './types'
+import { i18n } from '@/i18n'
 import { textData, dataToBytes, dataToText, tryUtf8 } from './types'
 import {
   bytesToBase64, bytesToBase64Url, base64ToBytes,
@@ -22,11 +23,12 @@ import { parseJwt, formatJwtText } from './jwt'
 const utf8Text = (data: CodecData): string =>
   data.kind === 'text' ? data.text : new TextDecoder('utf-8', { fatal: true }).decode(data.bytes)
 
-function binaryAwareText(data: CodecData, label: string): string {
+function binaryAwareText(data: CodecData, labelKey: string): string {
   try {
     return utf8Text(data)
   } catch {
-    throw new Error(`${label}需要有效的 UTF-8 文本输入`)
+    const t = i18n.global.t
+    throw new Error(t('decoder.errors.needsUtf8', { label: t(labelKey) }))
   }
 }
 
@@ -51,24 +53,24 @@ const STEPS: CodecStepDef[] = [
     run: (data) => textData(bytesToBase64Url(dataToBytes(data)))
   },
   {
-    id: 'url-full-encode', label: 'URL 全编码', category: 'encode', accepts: 'any',
-    run: (data) => textData(urlFullEncode(binaryAwareText(data, 'URL 编码')))
+    id: 'url-full-encode', label: 'URL 全编码', labelKey: 'decoder.algos.urlFull', category: 'encode', accepts: 'any',
+    run: (data) => textData(urlFullEncode(binaryAwareText(data, 'decoder.binaryLabels.urlEncode')))
   },
   {
-    id: 'url-component-encode', label: 'URL 组件编码', category: 'encode', accepts: 'any',
-    run: (data) => textData(urlComponentEncode(binaryAwareText(data, 'URL 编码')))
+    id: 'url-component-encode', label: 'URL 组件编码', labelKey: 'decoder.algos.urlComponent', category: 'encode', accepts: 'any',
+    run: (data) => textData(urlComponentEncode(binaryAwareText(data, 'decoder.binaryLabels.urlEncode')))
   },
   {
-    id: 'html-encode', label: 'HTML 实体', category: 'encode', accepts: 'any',
-    run: (data) => textData(htmlEntityEncode(binaryAwareText(data, 'HTML 编码')))
+    id: 'html-encode', label: 'HTML 实体', labelKey: 'decoder.algos.htmlEntity', category: 'encode', accepts: 'any',
+    run: (data) => textData(htmlEntityEncode(binaryAwareText(data, 'decoder.binaryLabels.htmlEncode')))
   },
   {
     id: 'hex-encode', label: 'Hex', category: 'encode', accepts: 'any',
     run: (data) => textData(bytesToHex(dataToBytes(data)))
   },
   {
-    id: 'unicode-encode', label: 'Unicode 转义', category: 'encode', accepts: 'any',
-    run: (data) => textData(unicodeEscapeEncode(binaryAwareText(data, 'Unicode 转义')))
+    id: 'unicode-encode', label: 'Unicode 转义', labelKey: 'decoder.algos.unicodeEscape', category: 'encode', accepts: 'any',
+    run: (data) => textData(unicodeEscapeEncode(binaryAwareText(data, 'decoder.binaryLabels.unicodeEscape')))
   },
   {
     id: 'qp-encode', label: 'Quoted-Printable', category: 'encode', accepts: 'any',
@@ -101,7 +103,7 @@ const STEPS: CodecStepDef[] = [
     run: (data) => tryUtf8(urlDecodeToBytes(dataToText(data)))
   },
   {
-    id: 'html-decode', label: 'HTML 实体', category: 'decode', accepts: 'any',
+    id: 'html-decode', label: 'HTML 实体', labelKey: 'decoder.algos.htmlEntity', category: 'decode', accepts: 'any',
     run: (data) => textData(htmlEntityDecode(dataToText(data)))
   },
   {
@@ -109,7 +111,7 @@ const STEPS: CodecStepDef[] = [
     run: (data) => tryUtf8(hexDecodeToBytes(dataToText(data)))
   },
   {
-    id: 'unicode-decode', label: 'Unicode 转义', category: 'decode', accepts: 'any',
+    id: 'unicode-decode', label: 'Unicode 转义', labelKey: 'decoder.algos.unicodeEscape', category: 'decode', accepts: 'any',
     run: (data) => textData(unicodeEscapeDecode(dataToText(data)))
   },
   {
@@ -129,8 +131,8 @@ const STEPS: CodecStepDef[] = [
     run: (data) => tryUtf8(deflateDecode(dataToBytes(data)))
   },
   {
-    id: 'parse-jwt', label: 'JWT 解析', category: 'parse', accepts: 'text',
-    run: (data) => textData(formatJwtText(parseJwt(binaryAwareText(data, 'JWT 解析'))))
+    id: 'parse-jwt', label: 'JWT 解析', labelKey: 'decoder.algos.jwtParse', category: 'parse', accepts: 'text',
+    run: (data) => textData(formatJwtText(parseJwt(binaryAwareText(data, 'decoder.binaryLabels.jwtParse'))))
   },
 
   // ===== 哈希 =====
@@ -150,9 +152,19 @@ export function getStep(id: string): CodecStepDef | undefined {
   return stepMap.get(id)
 }
 
-export const CATEGORY_LABELS: Record<CodecStepDef['category'], string> = {
-  encode: '编码',
-  decode: '解码',
-  hash: '哈希',
-  parse: '解析'
+export const CATEGORY_LABEL_KEYS: Record<CodecStepDef['category'], string> = {
+  encode: 'decoder.categories.encode',
+  decode: 'decoder.categories.decode',
+  hash: 'decoder.categories.hash',
+  parse: 'decoder.categories.parse'
+}
+
+export const CATEGORY_LABELS: Record<CodecStepDef['category'], string> = CATEGORY_LABEL_KEYS
+
+export function stepLabel(step: CodecStepDef): string {
+  return step.labelKey ? i18n.global.t(step.labelKey) : step.label
+}
+
+export function categoryLabel(category: CodecStepDef['category']): string {
+  return i18n.global.t(CATEGORY_LABEL_KEYS[category])
 }

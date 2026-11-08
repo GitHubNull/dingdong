@@ -1,25 +1,21 @@
 <template>
   <section class="card">
-    <header class="card-title">HTTP/1 与 HTTP/2</header>
-    <p class="card-hint">控制出站连接的协议行为（代理上游与重放）。</p>
+    <header class="card-title">{{ t('settings.network.http.proto.title') }}</header>
+    <p class="card-hint">{{ t('settings.network.http.proto.hint') }}</p>
     <div class="flex flex-col gap-1.5">
-      <GCheckbox
-        v-model="section.http1.useKeepAlive"
-        label="服务器支持时对 HTTP/1 使用 keep-alive（关闭 = 每个请求新建连接）"
-      />
-      <GCheckbox
-        v-model="section.http2.prefer"
-        label="服务器支持时默认使用 HTTP/2（关闭 = 强制 HTTP/1.1）"
-      />
+      <GCheckbox v-model="section.http1.useKeepAlive" :label="t('settings.network.http.proto.keepAlive')" />
+      <GCheckbox v-model="section.http2.prefer" :label="t('settings.network.http.proto.http2')" />
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import GCheckbox from '@/components/ui/basic/GCheckbox.vue'
 import type { HttpSection } from '@/services/api/networkTypes'
 import { injectNetworkSection } from './networkContext'
 
+const { t } = useI18n()
 const section = injectNetworkSection<HttpSection>()
 </script>
 

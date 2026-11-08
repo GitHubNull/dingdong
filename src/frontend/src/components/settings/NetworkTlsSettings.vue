@@ -5,15 +5,16 @@
     <ServerCertsCard />
 
     <div class="actions">
-      <GButton :disabled="!dirty" @click="reset">重置</GButton>
+      <GButton :disabled="!dirty" @click="reset">{{ t('settings.network.common.reset') }}</GButton>
       <GButton variant="primary" :loading="saving" :disabled="loading || !dirty" @click="save">
-        保存配置
+        {{ t('settings.network.common.save') }}
       </GButton>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import GButton from '@/components/ui/basic/GButton.vue'
 import TlsNegotiationCard from './network/TlsNegotiationCard.vue'
 import ClientCertCard from './network/ClientCertCard.vue'
@@ -21,6 +22,7 @@ import ServerCertsCard from './network/ServerCertsCard.vue'
 import { provideClientCertStatuses, provideNetworkSection } from './network/networkContext'
 import { useNetworkSection } from './network/useNetworkSection'
 
+const { t } = useI18n()
 const { loading, saving, dirty, clientCertStatuses, form, save, reset } = useNetworkSection('tls')
 provideNetworkSection(form)
 provideClientCertStatuses(clientCertStatuses)

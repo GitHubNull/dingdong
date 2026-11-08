@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n'
 import type { RequestItem } from '@/services/api'
 
 /** 请求列表单元格展示与排序取值工具，纯函数。 */
@@ -50,9 +51,9 @@ export const getCellTooltip = (request: RequestItem, columnKey: string) => {
     case 'url':
       return getFullUrl(request)
     case 'method':
-      return `${request.method} 请求`
+      return i18n.global.t('repeater.fmt.methodRequest', { method: request.method })
     case 'statusCode':
-      return `状态码: ${request.statusCode}`
+      return i18n.global.t('repeater.fmt.statusCode', { code: request.statusCode })
     case 'host':
       return request.host
     case 'path':

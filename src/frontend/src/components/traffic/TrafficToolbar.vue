@@ -9,24 +9,24 @@
           @update:model-value="toggleRecording"
         />
         <span class="text-xs font-medium" :class="trafficStore.recording.value ? 'text-danger-600' : 'text-gray-600'">
-          {{ trafficStore.recording.value ? '录制中' : '已暂停' }}
+          {{ trafficStore.recording.value ? t('traffic.toolbar.recording') : t('traffic.toolbar.paused') }}
         </span>
         <span class="divider" />
         <GButton variant="secondary" size="xs" @click="emit('open-capture-filter')">
           <template #icon><RiFilter3Line size="14" /></template>
-          捕获过滤器
+          {{ t('traffic.toolbar.captureFilter') }}
         </GButton>
       </div>
 
       <span class="flex-1" />
 
-      <span class="text-xs text-gray-500">已记录 {{ trafficStore.total.value }} 条</span>
+      <span class="text-xs text-gray-500">{{ t('traffic.toolbar.recorded', { count: trafficStore.total.value }) }}</span>
       <GButton
         variant="icon"
         size="xs"
         icon-only
-        title="刷新列表"
-        aria-label="刷新列表"
+        :title="t('traffic.toolbar.refreshTitle')"
+        :aria-label="t('traffic.toolbar.refreshTitle')"
         :loading="trafficStore.loading.value"
         @click="refresh"
       >
@@ -37,8 +37,8 @@
         class="tool-btn danger"
         :class="{ confirming: clearConfirming }"
         :disabled="trafficStore.total.value === 0"
-        :title="clearConfirming ? '再次点击确认清空' : '清空流量日志（不影响 HTTP 历史）'"
-        aria-label="清空流量日志"
+        :title="clearConfirming ? t('traffic.toolbar.clearConfirmTitle') : t('traffic.toolbar.clearTitle')"
+        :aria-label="t('traffic.toolbar.clearTitle')"
         @click="clearTraffic"
       >
         <RiDeleteBinLine size="14" />
@@ -53,6 +53,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import { RiDeleteBinLine, RiFilter3Line, RiRefreshLine } from '@remixicon/vue'
 import GButton from '@/components/ui/basic/GButton.vue'
@@ -61,6 +62,8 @@ import ViewModeToggle from '@/components/common/ViewModeToggle.vue'
 import { trafficStore } from '@/stores/traffic'
 
 type ViewMode = 'left-right' | 'top-bottom' | 'tabs'
+
+const { t } = useI18n()
 
 const props = defineProps<{ viewMode: ViewMode }>()
 const emit = defineEmits<{

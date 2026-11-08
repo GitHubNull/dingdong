@@ -1,0 +1,66 @@
+{
+  "plugins": {
+    "detail": {
+      "name": "名称",
+      "version": "版本",
+      "author": "作者",
+      "priority": "级别",
+      "scopes": "作用域",
+      "hooks": "钩子",
+      "description": "描述",
+      "sourceTitle": "源码（{entry}）",
+      "selectPrompt": "选择一个插件查看详情"
+    },
+    "tabs": {
+      "detail": "详情",
+      "config": "配置",
+      "page": "插件页面",
+      "output": "输出",
+      "errors": "错误"
+    },
+    "table": {
+      "enabled": "启用",
+      "priority": "级别",
+      "name": "名称",
+      "version": "版本",
+      "hooks": "钩子",
+      "status": "状态",
+      "statusStopped": "已停止",
+      "statusStarting": "启动中",
+      "statusRunning": "运行中",
+      "statusError": "错误",
+      "empty": "还没有插件，点击上方「添加插件」导入"
+    },
+    "toolbar": {
+      "addTitle": "从目录（选择 plugin.json）或单个 .go 文件导入",
+      "add": "添加插件",
+      "reloadTitle": "重新编译并重启插件进程",
+      "reload": "重载",
+      "remove": "移除",
+      "hint": "级别越小越先执行；相邻插件在钩子里能看到彼此的名称/版本/级别",
+      "removeTitle": "移除插件",
+      "removeContent": "移除后插件文件与配置将从数据目录删除，确定继续吗？",
+      "removeConfirm": "移除"
+    },
+    "config": {
+      "empty": "该插件没有可配置项",
+      "save": "保存配置",
+      "saved": "插件配置已保存"
+    },
+    "output": {
+      "follow": "跟随滚动",
+      "clear": "清空",
+      "empty": "暂无输出"
+    },
+    "uiFrame": {
+      "title": "插件页面",
+      "loading": "插件页面加载中…"
+    },
+    "manager": {
+      "fileFilter": "叮咚插件",
+      "added": "插件 {name} 已添加",
+      "removed": "插件已移除",
+      "reloaded": "插件已重载"
+    }
+  }
+}

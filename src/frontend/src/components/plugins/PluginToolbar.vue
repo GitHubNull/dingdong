@@ -1,16 +1,16 @@
 <template>
   <div class="plugin-toolbar">
-    <GButton size="sm" variant="primary" title="从目录（选择 plugin.json）或单个 .go 文件导入" @click="emit('add')">
-      添加插件
+    <GButton size="sm" variant="primary" :title="t('plugins.toolbar.addTitle')" @click="emit('add')">
+      {{ t('plugins.toolbar.add') }}
     </GButton>
     <GButton
       size="sm"
       variant="secondary"
       :disabled="!selectedId"
-      title="重新编译并重启插件进程"
+      :title="t('plugins.toolbar.reloadTitle')"
       @click="emit('reload', selectedId)"
     >
-      重载
+      {{ t('plugins.toolbar.reload') }}
     </GButton>
     <GButton
       size="sm"
@@ -18,14 +18,14 @@
       :disabled="!selectedId"
       @click="confirmVisible = true"
     >
-      移除
+      {{ t('plugins.toolbar.remove') }}
     </GButton>
-    <span class="toolbar-hint">级别越小越先执行；相邻插件在钩子里能看到彼此的名称/版本/级别</span>
+    <span class="toolbar-hint">{{ t('plugins.toolbar.hint') }}</span>
     <GConfirm
       v-model="confirmVisible"
-      title="移除插件"
-      content="移除后插件文件与配置将从数据目录删除，确定继续吗？"
-      confirm-text="移除"
+      :title="t('plugins.toolbar.removeTitle')"
+      :content="t('plugins.toolbar.removeContent')"
+      :confirm-text="t('plugins.toolbar.removeConfirm')"
       confirm-button-type="danger"
       @confirm="handleRemove"
     />
@@ -33,10 +33,13 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { ref } from 'vue'
 
 import { GButton } from '@/components/ui/basic'
 import { GConfirm } from '@/components/ui/feedback'
+
+const { t } = useI18n()
 
 const props = defineProps<{ selectedId: string }>()
 

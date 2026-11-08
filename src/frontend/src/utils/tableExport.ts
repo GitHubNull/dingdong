@@ -1,5 +1,6 @@
 import * as XLSX from 'xlsx'
 import type { RequestItem } from '../services/api'
+import { i18n } from '@/i18n'
 
 export interface ExportColumn {
   key: string
@@ -12,13 +13,13 @@ const TIME_KEYS = new Set(['dateTime', 'startTime', 'endTime'])
 export function formatExportCell(key: string, record: RequestItem): string | number {
   const raw = (record as unknown as Record<string, unknown>)[key]
   if (raw === null || raw === undefined) return ''
-  if (YES_NO_KEYS.has(key)) return raw ? '是' : '否'
+  if (YES_NO_KEYS.has(key)) return raw ? i18n.global.t('common.yes') : i18n.global.t('common.no')
   if (TIME_KEYS.has(key)) {
     const date = raw instanceof Date ? raw : new Date(raw as string)
     return Number.isNaN(date.getTime()) ? String(raw) : date.toISOString()
   }
   if (typeof raw === 'number' || typeof raw === 'string') return raw
-  if (typeof raw === 'boolean') return raw ? '是' : '否'
+  if (typeof raw === 'boolean') return raw ? i18n.global.t('common.yes') : i18n.global.t('common.no')
   return String(raw)
 }
 
@@ -38,7 +39,7 @@ export function buildTableSheet(
 export function buildTableWorkbook(
   rows: RequestItem[],
   columns: ExportColumn[],
-  sheetName = '当前页'
+  sheetName = i18n.global.t('request.toast.workbookPage')
 ): Uint8Array {
   const sheet = XLSX.utils.json_to_sheet(buildTableSheet(rows, columns))
   const workbook = XLSX.utils.book_new()

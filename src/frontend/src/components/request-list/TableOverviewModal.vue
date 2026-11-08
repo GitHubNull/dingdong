@@ -11,15 +11,15 @@
     @update:model-value="emit('update:modelValue', $event)"
   >
     <template #header>
-      <h3 class="text-lg font-semibold text-gray-900">HTTP历史表格独揽</h3>
+      <h3 class="text-lg font-semibold text-gray-900">{{ t('request.overview.title') }}</h3>
     </template>
 
     <template #header-actions>
       <button
         type="button"
         class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
-        :title="isFullscreen ? '退出全屏' : '全屏显示'"
-        :aria-label="isFullscreen ? '退出全屏' : '全屏显示'"
+        :title="isFullscreen ? t('common.fullscreenExit') : t('common.fullscreenEnter')"
+        :aria-label="isFullscreen ? t('common.fullscreenExit') : t('common.fullscreenEnter')"
         @click="isFullscreen = !isFullscreen"
       >
         <RiFullscreenExitLine v-if="isFullscreen" size="16" />
@@ -88,6 +88,7 @@
 
 <script setup lang="ts">
 import { computed, ref, toRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { RiFullscreenLine, RiFullscreenExitLine } from '@remixicon/vue'
 import type { RequestItem } from '@/services/api'
 import type { FilterConfig } from '@/composables/useRequestFiltering'
@@ -107,6 +108,8 @@ interface Props {
   columnOrder: string[]
   currentSelectedId: string | null
 }
+
+const { t } = useI18n()
 
 const props = defineProps<Props>()
 

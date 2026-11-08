@@ -1,40 +1,40 @@
 <template>
   <section class="card">
-    <header class="card-title">超时</header>
-    <p class="card-hint">用于各种网络任务的超时时间，单位为秒；设为 0 表示该项永不超时。</p>
+    <header class="card-title">{{ t('settings.network.conn.timeout.title') }}</header>
+    <p class="card-hint">{{ t('settings.network.conn.timeout.hint') }}</p>
     <div class="grid-2">
       <div class="field">
-        <label class="field-label">连接（Connect）</label>
+        <label class="field-label">{{ t('settings.network.conn.timeout.connect') }}</label>
         <GNumberInput v-model="timeouts.connect" :min="0" :max="86400" size="small" />
       </div>
       <div class="field">
-        <label class="field-label">常规请求（Normal）</label>
+        <label class="field-label">{{ t('settings.network.conn.timeout.normal') }}</label>
         <GNumberInput v-model="timeouts.normal" :min="0" :max="86400" size="small" />
       </div>
       <div class="field">
-        <label class="field-label">开放式响应（Open-ended）</label>
+        <label class="field-label">{{ t('settings.network.conn.timeout.openEnded') }}</label>
         <GNumberInput v-model="timeouts.openEnded" :min="0" :max="86400" size="small" />
       </div>
       <div class="field">
-        <label class="field-label">域名解析（DNS resolution）</label>
+        <label class="field-label">{{ t('settings.network.conn.timeout.dnsResolution') }}</label>
         <GNumberInput v-model="timeouts.dnsResolution" :min="0" :max="86400" size="small" />
       </div>
       <div class="field">
-        <label class="field-label">失败的域名解析缓存（Failed DNS）</label>
+        <label class="field-label">{{ t('settings.network.conn.timeout.failedDns') }}</label>
         <GNumberInput v-model="timeouts.failedDns" :min="0" :max="86400" size="small" />
       </div>
     </div>
-    <p class="field-hint mt-1">
-      「失败的域名解析缓存」表示解析失败的负缓存保留时长；流式（开放式）响应用独立的空闲超时。
-    </p>
+    <p class="field-hint mt-1">{{ t('settings.network.conn.timeout.help') }}</p>
   </section>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import GNumberInput from '@/components/ui/basic/GNumberInput.vue'
 import type { ConnectionsSection } from '@/services/api/networkTypes'
 import { injectNetworkSection } from './networkContext'
 
+const { t } = useI18n()
 const section = injectNetworkSection<ConnectionsSection>()
 const timeouts = section.timeouts
 </script>

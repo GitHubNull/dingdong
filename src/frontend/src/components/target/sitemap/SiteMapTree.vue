@@ -11,7 +11,7 @@
           v-if="node.children.length > 0"
           type="button"
           class="site-map-tree__toggle"
-          :aria-label="expanded ? '折叠' : '展开'"
+          :aria-label="expanded ? t('target.siteMap.collapse') : t('target.siteMap.expand')"
           @click.stop="expanded = !expanded"
         >
           <RiArrowRightSLine v-if="!expanded" size="14" />
@@ -23,14 +23,14 @@
         <span
           v-if="node.errorCount > 0"
           class="site-map-tree__count site-map-tree__count--error"
-          :title="`错误请求 ${node.errorCount}`"
+          :title="t('target.siteMap.errorCount', { count: node.errorCount })"
         >{{ node.errorCount }}</span>
         <span
           v-if="node.okCount > 0"
           class="site-map-tree__count site-map-tree__count--ok"
-          :title="`成功请求 ${node.okCount}`"
+          :title="t('target.siteMap.okCount', { count: node.okCount })"
         >{{ node.okCount }}</span>
-        <span class="site-map-tree__count" :title="`共 ${node.count} 个请求`">{{ node.count }}</span>
+        <span class="site-map-tree__count" :title="t('target.siteMap.totalCount', { count: node.count })">{{ node.count }}</span>
       </div>
       <SiteMapTree
         v-if="node.children.length > 0"
@@ -44,6 +44,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { ref } from 'vue'
 import {
   RiArrowDownSLine,
@@ -56,6 +57,8 @@ import type { Component } from 'vue'
 import type { SiteMapNode, SiteMapNodeKind } from './siteMapTree'
 
 defineOptions({ name: 'SiteMapTree' })
+
+const { t } = useI18n()
 
 const props = defineProps<{
   nodes: SiteMapNode[]

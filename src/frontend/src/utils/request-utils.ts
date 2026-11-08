@@ -4,6 +4,7 @@
  */
 
 import type { RequestItem } from '../services/api'
+import { i18n } from '@/i18n'
 
 /**
  * 格式化请求URL显示
@@ -191,11 +192,11 @@ export function formatTime(timestamp: Date | string, format: 'time' | 'datetime'
       const hours = Math.floor(minutes / 60)
       const days = Math.floor(hours / 24)
       
-      if (days > 0) return `${days}天前`
-      if (hours > 0) return `${hours}小时前`
-      if (minutes > 0) return `${minutes}分钟前`
-      if (seconds > 0) return `${seconds}秒前`
-      return '刚刚'
+      if (days > 0) return i18n.global.t('common.timeAgo.days', { n: days })
+      if (hours > 0) return i18n.global.t('common.timeAgo.hours', { n: hours })
+      if (minutes > 0) return i18n.global.t('common.timeAgo.minutes', { n: minutes })
+      if (seconds > 0) return i18n.global.t('common.timeAgo.seconds', { n: seconds })
+      return i18n.global.t('common.timeAgo.justNow')
     }
     
     default:

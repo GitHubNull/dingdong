@@ -1,7 +1,7 @@
 <template>
   <GModal
     :model-value="modelValue"
-    :title="editing ? '编辑 Payload' : '添加 Payload'"
+    :title="editing ? t('intruder.itemDialog.titleEdit') : t('intruder.itemDialog.titleAdd')"
     :width="460"
     compact
     @update:model-value="emit('update:modelValue', $event)"
@@ -14,26 +14,29 @@
       @keydown.meta.enter.prevent="save"
     >
       <GTextarea
-        label="Payload 值"
+        :label="t('intruder.itemDialog.valueLabel')"
         :rows="3"
         resize="none"
-        placeholder="输入一个 payload 值"
+        :placeholder="t('intruder.itemDialog.placeholder')"
         :model-value="text"
         :error="error"
         @update:model-value="updateText"
       />
-      <p class="hint">一个条目一个值；首尾空白会被去除。批量添加请使用「粘贴」或「导入」。</p>
-      <p class="hint">Ctrl/Cmd + Enter 保存，Esc 取消。</p>
+      <p class="hint">{{ t('intruder.itemDialog.hint1') }}</p>
+      <p class="hint">{{ t('intruder.itemDialog.hint2') }}</p>
     </form>
 
     <template #footer>
-      <button type="button" class="footer-btn" @click="emit('update:modelValue', false)">取消</button>
-      <button type="submit" form="intruder-payload-item-form" class="footer-btn primary">保存</button>
+      <button type="button" class="footer-btn" @click="emit('update:modelValue', false)">{{ t('intruder.itemDialog.cancel') }}</button>
+      <button type="submit" form="intruder-payload-item-form" class="footer-btn primary">{{ t('intruder.itemDialog.save') }}</button>
     </template>
   </GModal>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 
 import GModal from '@/components/ui/feedback/GModal.vue'
@@ -92,7 +95,7 @@ function updateText(value: string): void {
 function save(): void {
   const value = text.value.trim()
   if (!value) {
-    error.value = 'Payload 不能为空'
+    error.value = t('intruder.itemDialog.emptyError')
     return
   }
   emit('save', value)

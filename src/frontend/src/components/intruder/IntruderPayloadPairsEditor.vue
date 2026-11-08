@@ -1,9 +1,9 @@
 <template>
   <div class="pairs-editor">
     <div class="pairs-head">
-      <span class="field-label">字符替换对（按顺序应用到每个 payload）</span>
+      <span class="field-label">{{ t('intruder.pairsEditor.label') }}</span>
       <button type="button" class="mini-btn" :disabled="running" @click="openAdd">
-        <RiAddLine size="12" />添加
+        <RiAddLine size="12" />{{ t('intruder.pairsEditor.add') }}
       </button>
     </div>
 
@@ -18,21 +18,21 @@
       >
         <span class="pair-from" :title="pair[0]">{{ pair[0] }}</span>
         <RiArrowRightLine size="12" class="pair-arrow" />
-        <span class="pair-to" :title="pair[1]">{{ pair[1] === '' ? '（删除）' : pair[1] }}</span>
-        <button type="button" class="row-btn" title="编辑" :disabled="running" @click.stop="openEdit(index)">
+        <span class="pair-to" :title="pair[1]">{{ pair[1] === '' ? t('intruder.pairsEditor.delPair') : pair[1] }}</span>
+        <button type="button" class="row-btn" :title="t('intruder.pairsEditor.edit')" :disabled="running" @click.stop="openEdit(index)">
           <RiEditLine size="12" />
         </button>
         <button
           type="button"
           class="row-btn danger"
-          title="删除"
+          :title="t('intruder.pairsEditor.del')"
           :disabled="running"
           @click.stop="emit('update:pairs', removePayloadPair(pairs, index))"
         >
           <RiDeleteBinLine size="12" />
         </button>
       </div>
-      <div v-if="!pairs.length" class="pairs-empty">暂无替换对</div>
+      <div v-if="!pairs.length" class="pairs-empty">{{ t('intruder.pairsEditor.empty') }}</div>
     </div>
 
     <IntruderPayloadPairDialog
@@ -45,6 +45,9 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import { ref } from 'vue'
 import { RiAddLine, RiArrowRightLine, RiDeleteBinLine, RiEditLine } from '@remixicon/vue'
 

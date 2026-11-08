@@ -1,7 +1,7 @@
 <template>
   <GModal
     :model-value="modelValue"
-    title="捕获过滤器"
+    :title="t('traffic.captureDialog.title')"
     size="large"
     :mask-closable="!saving"
     @update:model-value="emit('update:modelValue', $event)"
@@ -19,11 +19,11 @@
     <template #footer>
       <div class="flex w-full items-center justify-between gap-2">
         <GButton variant="secondary" size="sm" :disabled="saving" @click="resetDefaults">
-          恢复默认
+          {{ t('traffic.captureDialog.restore') }}
         </GButton>
         <div class="flex items-center gap-2">
-          <GButton variant="secondary" size="sm" :disabled="saving" @click="close">取消</GButton>
-          <GButton variant="primary" size="sm" :loading="saving" @click="save">保存</GButton>
+          <GButton variant="secondary" size="sm" :disabled="saving" @click="close">{{ t('traffic.captureDialog.cancel') }}</GButton>
+          <GButton variant="primary" size="sm" :loading="saving" @click="save">{{ t('traffic.captureDialog.save') }}</GButton>
         </div>
       </div>
     </template>
@@ -31,6 +31,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
@@ -41,6 +42,8 @@ import {
   type TrafficConfig
 } from '@/services/api'
 import { trafficStore } from '@/stores/traffic'
+
+const { t } = useI18n()
 import TrafficCaptureFilterForm from './TrafficCaptureFilterForm.vue'
 
 const props = defineProps<{ modelValue: boolean; filter: CaptureFilter }>()

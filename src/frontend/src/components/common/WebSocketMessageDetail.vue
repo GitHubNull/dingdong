@@ -2,7 +2,7 @@
   <div class="websocket-message-detail">
     <div v-if="!selectedMessage" class="no-selection">
       <RiMessageLine size="28" class="text-gray-300 mb-3" />
-      <p class="text-gray-500">选择一条 WebSocket 消息查看详情</p>
+      <p class="text-gray-500">{{ t('request.wsDetail.empty') }}</p>
     </div>
 
     <div v-else class="message-detail-content">
@@ -10,16 +10,16 @@
         <h4 class="detail-title">
           <RiArrowDownLine v-if="selectedMessage.direction === 'incoming'" size="16" class="text-green-600 mr-1.5" />
           <RiArrowUpLine v-else size="16" class="text-blue-600 mr-1.5" />
-          {{ selectedMessage.direction === 'incoming' ? '接收消息' : '发送消息' }}
+          {{ selectedMessage.direction === 'incoming' ? t('request.wsDetail.incoming') : t('request.wsDetail.outgoing') }}
         </h4>
         <div class="detail-meta">
-          <span class="meta-item">会话 #{{ selectedMessage.sessionId }}</span>
-          <span class="meta-item">类型: {{ typeLabel(selectedMessage.type) }}</span>
-          <span class="meta-item">大小: {{ selectedMessage.size }} bytes</span>
-          <span class="meta-item">时间: {{ formatTime(selectedMessage.timestamp) }}</span>
-          <span v-if="selectedMessage.isModified" class="meta-badge">已修改</span>
-          <span v-if="selectedMessage.isDropped" class="meta-badge dropped">已丢弃</span>
-          <span v-if="selectedMessage.truncated" class="meta-badge truncated">已截断</span>
+          <span class="meta-item">{{ t('request.wsDetail.session', { id: selectedMessage.sessionId }) }}</span>
+          <span class="meta-item">{{ t('request.wsDetail.type', { value: typeLabel(selectedMessage.type) }) }}</span>
+          <span class="meta-item">{{ t('request.wsDetail.size', { size: selectedMessage.size }) }}</span>
+          <span class="meta-item">{{ t('request.wsDetail.time', { time: formatTime(selectedMessage.timestamp) }) }}</span>
+          <span v-if="selectedMessage.isModified" class="meta-badge">{{ t('proxy.intercept.modified') }}</span>
+          <span v-if="selectedMessage.isDropped" class="meta-badge dropped">{{ t('request.wsDetail.dropped') }}</span>
+          <span v-if="selectedMessage.truncated" class="meta-badge truncated">{{ t('request.wsDetail.truncated') }}</span>
         </div>
       </div>
 
@@ -35,12 +35,12 @@
         </button>
         <button v-if="selectedMessage.type === 'binary'" class="download-btn" @click="downloadBinary">
           <RiDownloadLine size="14" class="mr-1" />
-          下载
+          {{ t('common.download') }}
         </button>
       </div>
 
       <div class="detail-body">
-        <div v-if="!frameLoaded" class="loading-hint">加载中…</div>
+        <div v-if="!frameLoaded" class="loading-hint">{{ t('common.loading') }}</div>
         <HttpRawView
           v-else-if="effectiveView !== 'hex'"
           ref="textViewRef"
@@ -50,7 +50,7 @@
           @search-results="onSearchResults"
         />
         <div v-else class="hex-wrapper">
-          <p v-if="hexBytes === null" class="binary-error">数据解码失败</p>
+          <p v-if="hexBytes === null" class="binary-error">{{ t('request.wsDetail.decodeFailed') }}</p>
           <HttpHexView
             v-else
             ref="hexViewRef"
@@ -71,7 +71,7 @@
         :current-index="currentIndex"
         :disabled="findDisabled"
         :show-font-settings="false"
-        placeholder="搜索报文内容（十六进制支持 48 65 / 4865 / 0x48 0x65）…"
+        :placeholder="t('request.wsDetail.searchPlaceholder')"
         @update:options="findOptions = $event"
         @prev="handleFindPrev"
         @next="handleFindNext"
@@ -81,6 +81,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { RiMessageLine, RiArrowDownLine, RiArrowUpLine, RiDownloadLine } from '@remixicon/vue'
 import HttpHexView from '@/components/views/http/HttpHexView.vue'
@@ -98,6 +99,8 @@ import {
 interface Props {
   selectedMessage?: WebSocketMessage | null
 }
+
+const { t } = useI18n()
 
 const props = defineProps<Props>()
 
@@ -138,11 +141,11 @@ const availableViews = computed<{ name: ViewName; label: string }[]>(() => {
   if (!props.selectedMessage) return []
   return isPrintable.value
     ? [
-        { name: 'raw', label: '原始' },
-        { name: 'pretty', label: '美化' },
-        { name: 'hex', label: '十六进制' }
+        { name: 'raw', label: t('request.wsDetail.raw') },
+        { name: 'pretty', label: t('request.wsDetail.pretty') },
+        { name: 'hex', label: t('request.wsDetail.hex') }
       ]
-    : [{ name: 'hex', label: '十六进制' }]
+    : [{ name: 'hex', label: t('request.wsDetail.hex') }]
 })
 const effectiveView = computed<ViewName>(() =>
   availableViews.value.some((view) => view.name === activeView.value)
@@ -185,9 +188,9 @@ const rawContent = computed(() => {
   if (message.type === 'text') return message.text ?? ''
   if (message.type === 'close') {
     const reason = payloadText.value
-    return `关闭帧${reason ? ` · 原因: ${reason}` : ''}（${message.size} bytes）`
+    return t('request.wsDetail.closeFrame', { reason: reason ? t('request.wsDetail.closeReason', { reason }) : '', size: message.size })
   }
-  const line = `${message.type.toUpperCase()} 控制帧（${message.size} bytes）`
+  const line = t('request.wsDetail.controlFrame', { type: message.type.toUpperCase(), size: message.size })
   const text = payloadText.value
   return text && isPrintableText(text) ? `${line}\n${text}` : line
 })

@@ -1,0 +1,48 @@
+{
+  "log": {
+    "module": {
+      "title": "日志",
+      "recording": "录制中",
+      "notRecording": "未录制",
+      "count": "{count} 条"
+    },
+    "timeRange": {
+      "title": "时间范围",
+      "to": "至",
+      "preset5": "近 5 分钟",
+      "preset1h": "近 1 小时",
+      "preset24h": "近 24 小时",
+      "all": "全部",
+      "cancel": "取消",
+      "apply": "应用"
+    },
+    "toolbar": {
+      "record": "录制",
+      "live": "实时刷新",
+      "searchPlaceholder": "搜索日志内容（支持正则）",
+      "lineNumbers": "行号",
+      "refresh": "刷新",
+      "exportTitle": "导出日志",
+      "export": "导出",
+      "durationUnlimited": "不限时",
+      "durationMin": "{n} 分钟",
+      "exportLog": "导出 .log 文本",
+      "exportCsv": "导出 .csv 表格",
+      "clearTitle": "清空日志",
+      "clearConfirmTitle": "再次点击确认清空"
+    },
+    "view": {
+      "truncated": "匹配过多，仅显示部分日志",
+      "dropped": "已丢弃 {count} 条（队列已满）",
+      "trimmed": "视图外另有 {count} 条",
+      "loadFailed": "加载失败：{message}",
+      "emptyRecording": "暂无日志，等待新记录…",
+      "emptyNotRecording": "录制未开启，打开「录制」开关开始记录日志"
+    },
+    "export": {
+      "none": "当前过滤条件下没有可导出的日志",
+      "ok": "已导出 {count} 条日志到 {path}",
+      "failed": "导出失败：{msg}"
+    }
+  }
+}

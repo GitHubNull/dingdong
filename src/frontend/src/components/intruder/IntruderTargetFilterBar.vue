@@ -4,7 +4,7 @@
       v-model="search"
       size="sm"
       clearable
-      placeholder="搜索 URL / 主机 / 路径"
+      :placeholder="t('intruder.filterBar.searchPlaceholder')"
       class="search"
     />
     <GSelect
@@ -14,12 +14,15 @@
       class="method"
       @update:model-value="update('method', String($event))"
     />
-    <GInput v-model="host" size="sm" clearable placeholder="主机" class="host" />
-    <GInput v-model="status" size="sm" clearable placeholder="状态" class="status" />
+    <GInput v-model="host" size="sm" :placeholder="t('intruder.filterBar.host')" class="host" />
+    <GInput v-model="status" size="sm" :placeholder="t('intruder.filterBar.status')" class="status" />
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import { computed } from 'vue'
 
 import GInput from '@/components/ui/basic/GInput.vue'
@@ -32,7 +35,7 @@ const emit = defineEmits<{
 }>()
 
 const methodOptions = [
-  { value: '', label: '所有方法' },
+  { value: '', label: t('intruder.filterBar.allMethods') },
   { value: 'GET', label: 'GET' },
   { value: 'POST', label: 'POST' },
   { value: 'PUT', label: 'PUT' },

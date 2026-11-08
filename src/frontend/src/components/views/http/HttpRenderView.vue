@@ -7,19 +7,19 @@
             class="px-3 py-2 text-sm font-medium border-r border-gray-300 transition-colors flex items-center gap-2"
             :class="viewMode === 'iframe' ? 'bg-blue-500 text-white' : 'bg-white text-gray-700 hover:bg-gray-50'"
             @click="viewMode = 'iframe'"
-            title="iframe预览"
+            :title="t('request.viewer.iframePreview')"
           >
             <RiEyeLine size="14" />
-            预览
+            {{ t('request.viewer.preview') }}
           </button>
           <button 
             class="px-3 py-2 text-sm font-medium transition-colors flex items-center gap-2"
             :class="viewMode === 'source' ? 'bg-blue-500 text-white' : 'bg-white text-gray-700 hover:bg-gray-50'"
             @click="viewMode = 'source'"
-            title="源代码"
+            :title="t('request.viewer.source')"
           >
             <RiCodeLine size="14" />
-            源码
+            {{ t('request.viewer.sourceShort') }}
           </button>
         </div>
         <div v-if="renderInfo" class="flex gap-3">
@@ -31,21 +31,21 @@
         <button 
           class="w-8 h-8 bg-white border border-gray-300 text-gray-600 rounded transition-colors hover:bg-gray-50 hover:text-gray-800 flex items-center justify-center"
           @click="refreshRender"
-          title="刷新"
+          :title="t('common.refresh')"
         >
           <RiRefreshLine size="16" />
         </button>
         <button 
           class="w-8 h-8 bg-white border border-gray-300 text-gray-600 rounded transition-colors hover:bg-gray-50 hover:text-gray-800 flex items-center justify-center"
           @click="openInNewTab"
-          title="在新标签页中打开"
+          :title="t('request.viewer.openInNewTab')"
         >
           <RiExternalLinkLine size="16" />
         </button>
         <button 
           class="w-8 h-8 bg-white border border-gray-300 text-gray-600 rounded transition-colors hover:bg-gray-50 hover:text-gray-800 flex items-center justify-center"
           @click="saveAsFile"
-          title="保存为文件"
+          :title="t('request.viewer.saveAsFile')"
         >
           <RiDownloadLine size="16" />
         </button>
@@ -57,23 +57,23 @@
       <div v-if="viewMode === 'iframe'" class="h-full">
         <div v-if="!isRenderableContent" class="h-full flex flex-col items-center justify-center text-center p-8">
           <RiAlertLine size="28" class="text-amber-500 mb-3" />
-          <h3 class="text-lg font-semibold text-gray-800 mb-2">{{ props.isRequest ? '请求内容' : '无法渲染此内容' }}</h3>
-          <p class="text-sm text-gray-600 mb-4 max-w-md">{{ props.isRequest ? '请求报文已自动切换到源码模式以获得更好的显示效果' : '此内容不包含可渲染的HTML、图片或其他可视化内容' }}</p>
+          <h3 class="text-lg font-semibold text-gray-800 mb-2">{{ props.isRequest ? t('request.viewer.requestContent') : t('request.viewer.cannotRender') }}</h3>
+          <p class="text-sm text-gray-600 mb-4 max-w-md">{{ props.isRequest ? t('request.viewer.requestAutoSwitched') : t('request.viewer.notRenderable') }}</p>
           <GButton variant="primary" @click="viewMode = 'source'">
-            查看源码
+            {{ t('request.viewer.viewSource') }}
           </GButton>
         </div>
         
         <!-- 图片渲染 -->
         <div v-else-if="isImageContent" class="h-full flex flex-col">
           <div class="flex items-center gap-2 p-3 border-b border-gray-200 bg-slate-50">
-            <GButton variant="secondary" size="sm" @click="zoomIn" title="放大">
+            <GButton variant="secondary" size="sm" @click="zoomIn" :title="t('request.viewer.zoomIn')">
               <RiAddLine size="16" />
             </GButton>
-            <GButton variant="secondary" size="sm" @click="zoomOut" title="缩小">
+            <GButton variant="secondary" size="sm" @click="zoomOut" :title="t('request.viewer.zoomOut')">
               <RiSubtractLine size="16" />
             </GButton>
-            <GButton variant="secondary" size="sm" @click="resetZoom" title="重置缩放">
+            <GButton variant="secondary" size="sm" @click="resetZoom" :title="t('request.viewer.resetZoom')">
               <RiRefreshLine size="16" />
             </GButton>
             <span class="text-sm text-gray-600 font-medium ml-2">{{ Math.round(zoomLevel * 100) }}%</span>
@@ -99,7 +99,7 @@
               class="w-full max-h-[70vh] rounded-lg shadow-md"
               @error="onMediaError"
             >
-              <p class="text-center text-gray-600">您的浏览器不支持视频播放</p>
+              <p class="text-center text-gray-600">{{ t('request.viewer.videoUnsupported') }}</p>
             </video>
           </div>
         </div>
@@ -109,14 +109,14 @@
           <div class="w-full max-w-2xl">
             <div class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-6 text-center">
               <RiMusicLine size="28" class="text-indigo-500 mx-auto mb-2" />
-              <h3 class="text-lg font-semibold text-gray-800 mb-4">🎵 音频文件</h3>
+              <h3 class="text-lg font-semibold text-gray-800 mb-4">{{ t('request.viewer.audioFile') }}</h3>
               <audio 
                 controls 
                 :src="mediaDataUrl"
                 class="w-full"
                 @error="onMediaError"
               >
-                <p class="text-gray-600">您的浏览器不支持音频播放</p>
+                <p class="text-gray-600">{{ t('request.viewer.audioUnsupported') }}</p>
               </audio>
             </div>
           </div>
@@ -126,11 +126,11 @@
         <div v-else-if="isPdfContent" class="h-full flex flex-col">
           <div v-if="pdfLoadError" class="h-full flex flex-col items-center justify-center p-4">
             <RiFilePdfLine size="28" class="text-red-500 mb-3" />
-            <h3 class="text-lg font-semibold text-gray-800 mb-2">📄 PDF文档</h3>
-            <p class="text-gray-600 mb-4">无法在此处预览PDF，请下载查看</p>
+            <h3 class="text-lg font-semibold text-gray-800 mb-2">{{ t('request.viewer.pdfDoc') }}</h3>
+            <p class="text-gray-600 mb-4">{{ t('request.viewer.pdfPreviewFail') }}</p>
             <GButton variant="primary" @click="saveAsFile">
               <RiDownloadLine size="16" />
-              下载PDF
+              {{ t('request.viewer.downloadPdf') }}
             </GButton>
           </div>
           <iframe 
@@ -156,8 +156,8 @@
       <div v-else-if="viewMode === 'source'" class="h-full flex flex-col">
         <div class="flex justify-between items-center p-2 border-b border-gray-200 bg-slate-50">
           <div class="flex gap-4 text-xs text-gray-600">
-            <span>行数: {{ lineCount }}</span>
-            <span>字符数: {{ charCount }}</span>
+            <span>{{ t('request.viewer.lineCount', { count: lineCount }) }}</span>
+            <span>{{ t('request.viewer.charCount', { count: charCount }) }}</span>
           </div>
           <div class="flex gap-1">
             <GButton 
@@ -165,7 +165,7 @@
               size="sm"
               @click="toggleLineNumbers"
               :class="{ 'active': showLineNumbers }"
-              title="行号"
+              :title="t('request.viewer.lineNumbers')"
             >
               <RiListOrdered size="14" />
             </GButton>
@@ -174,7 +174,7 @@
               size="sm"
               @click="toggleWordWrap"
               :class="{ 'active': wordWrap }"
-              title="自动换行"
+              :title="t('request.viewer.wordWrap')"
             >
               <RiTextWrap size="14" />
             </GButton>
@@ -182,7 +182,7 @@
               variant="toolbar"
               size="sm"
               @click="copySource"
-              title="复制源码"
+              :title="t('request.viewer.copySource')"
             >
               <RiFileCopyLine size="14" />
             </GButton>
@@ -213,6 +213,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { ref, watch, onMounted } from 'vue'
 import { RiEyeLine, RiCodeLine, RiRefreshLine, RiExternalLinkLine, RiDownloadLine, RiAlertLine, RiAddLine, RiSubtractLine, RiMusicLine, RiFilePdfLine, RiListOrdered, RiTextWrap, RiFileCopyLine } from '@remixicon/vue'
 import GButton from '../../ui/basic/GButton.vue'
@@ -220,6 +221,8 @@ import { useHttpRenderData } from './composables/useHttpRenderData'
 import { formatSize } from './composables/renderUtils'
 
 // Props
+const { t } = useI18n()
+
 const props = defineProps<{
   content: string
   rawBody?: string
