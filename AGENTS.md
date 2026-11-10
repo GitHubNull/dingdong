@@ -414,7 +414,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.17.1**（2026-11-07）。Rust 测试 **419** 项；前端 vitest **455** 个有效用例（61 个 spec 文件）；靶站 cargo test **15** 项。
+- 版本 **1.18.0**（2026-11-10）。Rust 测试 **430** 项；前端 vitest **492** 个有效用例（64 个 spec 文件）；靶站 cargo test **15** 项。
 - 已实现：MITM 抓包与多监听、历史/详情四视图、表格工具、高级过滤/Scope/Go 脚本、拦截队列
   （含 WS 帧 Forward/Drop/Modify/30s）、重放/Hex 编辑/响应对比、证书管理、站点地图、
   Go 插件系统（7 钩子/插件页/配置/UI）、日志页与日志设置、WebSocket 抓包与历史面板、
@@ -427,7 +427,11 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   「发送到编解码器」联动，纯前端零 IPC）、网络设置（Burp Network 四页：连接/HTTP/TLS/DNS
   ——上游代理规则与链式代理、SOCKS5、DNS 覆盖、超时、TLS 版本/套件/客户端证书/证书记录、
   Basic/Digest/NTLM 平台认证与凭据弹窗、流式响应/100-Continue/重定向类型、HTTP/1 keep-alive
-  与 HTTP/2 偏好；作用于代理、重放与入侵器，保存试启失败回滚）、移动端扫码代理配置（状态栏手机按钮 +
+  与 HTTP/2 偏好；作用于代理、重放与入侵器，保存试启失败回滚）、快捷键系统
+  （应用内 capture 分发 + 设置-快捷键页录制/冲突检测/恢复默认 + 逐条系统全局热键
+  tauri-plugin-global-shortcut + 插件 manifest `actions` 声明绑定；持久化 localStorage
+  `dingdong_shortcuts`，默认 Ctrl+1..9 切换九模块；浏览器调试桥/Wayland 全局降级）、
+  移动端扫码代理配置（状态栏手机按钮 +
   `dingdong-proxy://` 二维码 + CA 局域网下发端点 17890 + 3 个 IPC，移动客户端
   App 为子模块 `src/mobile`，Flutter、Android 优先，阶段 3 VPN 抓包
   转发已真机验收）、旧库/CA 导入、开发浏览器调试桥。

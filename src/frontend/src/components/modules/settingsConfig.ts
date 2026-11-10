@@ -95,6 +95,8 @@ export interface SettingsState {
   networkHttp: Record<string, never>
   networkTls: Record<string, never>
   networkDns: Record<string, never>
+  /** 快捷键页自管状态（localStorage dingdong_shortcuts），仅占位同上。 */
+  shortcuts: Record<string, never>
 }
 
 export type SettingKey = keyof SettingsState
@@ -106,7 +108,8 @@ export const SETTING_GROUPS: SettingGroup[] = [
     items: [
       { name: 'proxy', title: 'settings.items.proxy', icon: 'fas fa-exchange-alt', component: 'ProxySettings' },
       { name: 'certificate', title: 'settings.items.certificate', icon: 'fas fa-certificate', component: 'CertificateSettings' },
-      { name: 'ui', title: 'settings.items.ui', icon: 'fas fa-palette', component: 'UISettings' }
+      { name: 'ui', title: 'settings.items.ui', icon: 'fas fa-palette', component: 'UISettings' },
+      { name: 'shortcuts', title: 'settings.items.shortcuts', icon: 'fas fa-keyboard', component: 'ShortcutSettings' }
     ]
   },
   {
@@ -193,5 +196,6 @@ export const createDefaultSettings = (): SettingsState => ({
   networkConnections: {},
   networkHttp: {},
   networkTls: {},
-  networkDns: {}
+  networkDns: {},
+  shortcuts: {}
 })

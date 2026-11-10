@@ -1,0 +1,47 @@
+{
+  "settings": {
+    "shortcuts": {
+      "pageHint": "点击组合键框录制新快捷键；Backspace 清除当前输入；冲突的组合无法保存。",
+      "groups": {
+        "modules": "模块导航",
+        "toggles": "功能开关",
+        "plugins": "插件动作",
+        "orphans": "失效绑定"
+      },
+      "actions": {
+        "moduleProxy": "切换到代理",
+        "moduleTraffic": "切换到流量日志",
+        "moduleTarget": "切换到目标域",
+        "moduleRepeater": "切换到重放器",
+        "moduleIntruder": "切换到入侵器",
+        "moduleDecoder": "切换到编解码器",
+        "moduleLog": "切换到日志",
+        "moduleSettings": "切换到设置",
+        "modulePlugins": "切换到插件",
+        "toggleProxy": "代理启停",
+        "toggleIntercept": "拦截开关"
+      },
+      "recorder": {
+        "recording": "按下组合键…（Esc 取消）",
+        "unbound": "未绑定",
+        "clear": "清除绑定",
+        "clickToRecord": "点击录制新快捷键"
+      },
+      "globalToggle": "全局",
+      "globalHint": "勾选后窗口未聚焦也能触发",
+      "globalUnsupported": "当前环境不支持系统全局热键（浏览器调试桥或 Wayland 会话），全局开关已禁用",
+      "globalFailed": "全局注册失败：{message}",
+      "conflict": "与 {names} 冲突",
+      "conflictBanner": "存在组合键冲突，请先解决后再保存",
+      "conflictBlocked": "保存被阻止：存在组合键冲突",
+      "save": "保存",
+      "saveOk": "快捷键设置已保存",
+      "reset": "恢复默认",
+      "resetDone": "已恢复默认绑定，点击保存后生效",
+      "orphanHint": "以下绑定对应的插件或动作已不存在，触发时会被跳过",
+      "cleanOrphans": "清理失效绑定",
+      "noPluginActions": "以下插件未声明可触发的 actions，无法绑定快捷键：{names}",
+      "pluginTriggerFailed": "插件动作触发失败：{message}"
+    }
+  }
+}

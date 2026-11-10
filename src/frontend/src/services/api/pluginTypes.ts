@@ -1,5 +1,11 @@
 export type PluginStatus = 'stopped' | 'starting' | 'running' | 'error'
 
+export interface PluginActionInfo {
+  id: string
+  title: string
+  description: string
+}
+
 export interface PluginInfo {
   id: string
   name: string
@@ -14,6 +20,8 @@ export interface PluginInfo {
   lastError?: string | null
   hasUi: boolean
   hasConfigSchema: boolean
+  /** manifest 声明的可触发动作清单，可在设置页绑定为快捷键。 */
+  actions: PluginActionInfo[]
 }
 
 export interface PluginLogEntry {

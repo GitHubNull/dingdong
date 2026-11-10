@@ -37,6 +37,10 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 - 跨 IPC body 一律 Base64；响应按 `Content-Encoding` 解压后再 Base64。
 - `get_system_info` 的 memory/runtime/capture 指标是占位零值；状态栏统计来自前端缓存。
 - 拦截规则 `set_intercept_rules` 仅写内存；前端目前未调用/未持久化。
+- `list_plugins` 返回的 `PluginInfo` 含 `actions: [{id,title,description}]`（manifest 声明的
+  可触发动作清单，供设置-快捷键页枚举绑定；纯加法字段，触发复用既有 `call_plugin_action`）。
+- 快捷键：应用内分发与系统全局热键均由前端完成（官方 `global-shortcut` 插件 JS API +
+  capability 权限），无新增命令/事件；绑定持久化在前端 localStorage `dingdong_shortcuts`。
 - WebSocket：`list_websocket_frame_feed` 跨会话扁平帧列表（JOIN 会话取 url/host/TLS/端口，支持方向/类型/会话/URL 搜索与分页，返回 `{rows,total}`）；两处列表都不读 payload，详情才经 `get_websocket_frame`
   取回（text 为明文、binary 为 Base64）；WS 会话/帧入库有 1 MiB 截断标记 `truncated`。
 - 流量日志：`get_traffic_requests(before_id?, limit?)` 用 keyset 分页（按 id 倒序，默认 200、

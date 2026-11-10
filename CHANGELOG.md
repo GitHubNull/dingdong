@@ -3,10 +3,19 @@
 本项目的所有显著变更记录在此文件。格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [Unreleased]
+## [1.18.0] - 2026-11-10
 
 ### Added
 
+- 快捷键系统：应用内快捷键统一分发（仅拦截已注册组合，不干扰现有 Esc/Delete/F3 交互；
+  编辑态守卫），默认 Ctrl+1..9 按底部工具栏顺序切换九大模块，另提供代理启停/拦截开关
+  两个可绑定动作（默认无绑定）。设置新增「快捷键」页：录制改键（Backspace 清除、× 解绑）、
+  冲突检测（红字提示且阻止保存）、恢复默认、逐条「全局」系统热键（tauri-plugin-global-shortcut，
+  注册失败逐行红字提示；浏览器调试桥/Wayland 会话降级禁用）。持久化 localStorage
+  `dingdong_shortcuts`；旧默认布局升级自动迁移且保留已改键与全局标记。
+- 插件快捷键：插件 manifest 新增可选 `actions` 动作清单（≤64 条，声明后必须实现 `onAction`），
+  「设置 → 快捷键」按插件分组枚举动作并可绑定快捷键（含全局热键）触发，复用
+  `call_plugin_action` 链路（wire 协议不变）；插件删除后的遗留绑定进入「失效绑定」区并可一键清理。
 - 设置新增「网络」组四页（参照 Burp Suite Settings→Network）：连接（平台认证规则/
   超时/上游 HTTP 代理/SOCKS5）、HTTP（重定向类型/流式响应/100-continue/HTTP1/HTTP2）、
   TLS（Verify upstream TLS 默认关、版本与套件协商、会话恢复、SNI、PKCS#12/PEM 客户端证书、

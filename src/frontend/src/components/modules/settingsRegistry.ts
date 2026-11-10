@@ -9,6 +9,7 @@ import NetworkConnectionsSettings from '@/components/settings/NetworkConnections
 import NetworkHttpSettings from '@/components/settings/NetworkHttpSettings.vue'
 import NetworkTlsSettings from '@/components/settings/NetworkTlsSettings.vue'
 import NetworkDnsSettings from '@/components/settings/NetworkDnsSettings.vue'
+import ShortcutSettings from '@/components/settings/shortcuts/ShortcutSettings.vue'
 import {
   RiSettings3Line,
   RiArrowLeftRightLine,
@@ -19,6 +20,7 @@ import {
   RiToolsLine,
   RiLinksLine,
   RiGlobalLine,
+  RiKeyboardLine,
   RiLockLine,
   RiServerLine
 } from '@remixicon/vue'
@@ -36,6 +38,7 @@ const iconComponents: Record<string, Component> = {
   'fas fa-file-alt': RiFileTextLine,
   'fas fa-network-wired': RiLinksLine,
   'fas fa-globe': RiGlobalLine,
+  'fas fa-keyboard': RiKeyboardLine,
   'fas fa-lock': RiLockLine,
   'fas fa-server': RiServerLine
 }
@@ -56,7 +59,8 @@ const settingsComponents: Record<string, Component> = {
   NetworkConnectionsSettings,
   NetworkHttpSettings,
   NetworkTlsSettings,
-  NetworkDnsSettings
+  NetworkDnsSettings,
+  ShortcutSettings
 }
 
 export const getSettingsComponent = (componentName: string): Component => {

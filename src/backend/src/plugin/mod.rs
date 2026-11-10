@@ -14,7 +14,7 @@ mod store_io;
 mod wire;
 
 #[allow(unused_imports)]
-pub use manifest::{extract_inline_manifest, PluginManifest};
+pub use manifest::{extract_inline_manifest, PluginActionDecl, PluginManifest};
 #[allow(unused_imports)]
 pub use model::{
     Annotation, ChainInfo, Finding, HookKind, HookScope, PluginLogEntry, PluginRef, PluginStatus,
@@ -30,3 +30,5 @@ pub use store::{PluginStore, StoredPlugin, UiBundle, MAX_PLUGINS};
 mod tests;
 #[cfg(test)]
 mod tests_runtime;
+#[cfg(test)]
+mod tests_shortcuts;

@@ -1,0 +1,47 @@
+{
+  "settings": {
+    "shortcuts": {
+      "pageHint": "Click a combo box to record a new shortcut; Backspace clears the current input; conflicting combos cannot be saved.",
+      "groups": {
+        "modules": "Module navigation",
+        "toggles": "Feature toggles",
+        "plugins": "Plugin actions",
+        "orphans": "Stale bindings"
+      },
+      "actions": {
+        "moduleProxy": "Switch to Proxy",
+        "moduleTraffic": "Switch to Traffic log",
+        "moduleTarget": "Switch to Target scopes",
+        "moduleRepeater": "Switch to Repeater",
+        "moduleIntruder": "Switch to Intruder",
+        "moduleDecoder": "Switch to Decoder",
+        "moduleLog": "Switch to Logs",
+        "moduleSettings": "Switch to Settings",
+        "modulePlugins": "Switch to Plugins",
+        "toggleProxy": "Toggle proxy",
+        "toggleIntercept": "Toggle interception"
+      },
+      "recorder": {
+        "recording": "Press a combo… (Esc to cancel)",
+        "unbound": "Unbound",
+        "clear": "Clear binding",
+        "clickToRecord": "Click to record a new shortcut"
+      },
+      "globalToggle": "Global",
+      "globalHint": "Triggers even when the window is not focused",
+      "globalUnsupported": "System-wide shortcuts are unavailable in this environment (browser debug bridge or Wayland session); global toggles are disabled",
+      "globalFailed": "Global registration failed: {message}",
+      "conflict": "Conflicts with {names}",
+      "conflictBanner": "Combo conflicts detected; resolve them before saving",
+      "conflictBlocked": "Save blocked: combo conflicts detected",
+      "save": "Save",
+      "saveOk": "Shortcut settings saved",
+      "reset": "Reset to defaults",
+      "resetDone": "Default bindings restored; click Save to apply",
+      "orphanHint": "The following bindings reference plugins or actions that no longer exist and will be skipped on trigger",
+      "cleanOrphans": "Remove stale bindings",
+      "noPluginActions": "These plugins declare no triggerable actions and cannot be bound: {names}",
+      "pluginTriggerFailed": "Plugin action failed: {message}"
+    }
+  }
+}

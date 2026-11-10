@@ -16,6 +16,7 @@
       "proxy": "Proxy",
       "certificate": "Certificates",
       "ui": "Appearance",
+      "shortcuts": "Shortcuts",
       "performance": "Performance",
       "security": "Security",
       "logging": "Logging",

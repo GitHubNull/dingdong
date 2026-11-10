@@ -41,6 +41,15 @@ pub struct PluginInfo {
     pub last_error: Option<String>,
     pub has_ui: bool,
     pub has_config_schema: bool,
+    pub actions: Vec<PluginActionInfo>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PluginActionInfo {
+    pub id: String,
+    pub title: String,
+    pub description: String,
 }
 
 impl PluginRuntime {
@@ -248,6 +257,16 @@ impl PluginRuntime {
             last_error,
             has_ui: record.manifest.has_ui(),
             has_config_schema: record.manifest.has_config_schema(),
+            actions: record
+                .manifest
+                .actions
+                .iter()
+                .map(|action| PluginActionInfo {
+                    id: action.id.clone(),
+                    title: action.title.clone(),
+                    description: action.description.clone(),
+                })
+                .collect(),
         }
     }
 

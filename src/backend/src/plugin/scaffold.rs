@@ -307,7 +307,7 @@ fn render_dispatch_arms(manifest: &PluginManifest, source: &str) -> Result<Strin
     if manifest.supports(HookKind::Passive) {
         require("analyze")?;
     }
-    if manifest.ui.is_some() {
+    if manifest.ui.is_some() || manifest.has_actions() {
         require("onAction")?;
         arms.push_str("    case \"action\":\n        value, err := json.Marshal(onAction(f.Action, f.Payload))\n        if err != nil {\n            result.Error = err.Error()\n        } else {\n            result.Value = value\n        }\n");
     }
@@ -356,7 +356,7 @@ pub fn wire_capabilities(manifest: &PluginManifest, source: &str) -> Vec<WireHoo
             caps.push(WireHook::Unload);
         }
     }
-    if manifest.ui.is_some() {
+    if manifest.ui.is_some() || manifest.has_actions() {
         caps.push(WireHook::Action);
     }
     if defines_function(source, "onConfigChanged") {

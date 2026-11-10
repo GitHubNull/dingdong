@@ -12,6 +12,9 @@ const MAX_DESCRIPTION_BYTES: usize = 1024;
 const MAX_AUTHOR_BYTES: usize = 128;
 const MAX_SCHEMA_BYTES: usize = 16 * 1024;
 const SCHEMA_FIELD_TYPES: [&str; 5] = ["string", "number", "boolean", "enum", "textarea"];
+pub const MAX_ACTIONS: usize = 64;
+pub const MAX_ACTION_ID_BYTES: usize = 64;
+pub const MAX_ACTION_TITLE_BYTES: usize = 128;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -35,12 +38,24 @@ pub struct PluginManifest {
     pub config_schema: Option<serde_json::Value>,
     #[serde(default)]
     pub ui: Option<UiSection>,
+    /// 用户可触发的动作清单：设置页据此枚举并可绑定为快捷键，触发时走 call_plugin_action。
+    #[serde(default)]
+    pub actions: Vec<PluginActionDecl>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UiSection {
     pub entry: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PluginActionDecl {
+    pub id: String,
+    pub title: String,
+    #[serde(default)]
+    pub description: String,
 }
 
 fn default_scopes() -> Vec<HookScope> {
@@ -118,6 +133,7 @@ impl PluginManifest {
         if let Some(schema) = &self.config_schema {
             validate_config_schema(schema)?;
         }
+        validate_actions(&self.actions)?;
         Ok(())
     }
 
@@ -127,6 +143,10 @@ impl PluginManifest {
 
     pub fn has_ui(&self) -> bool {
         self.ui.is_some()
+    }
+
+    pub fn has_actions(&self) -> bool {
+        !self.actions.is_empty()
     }
 
     pub fn has_config_schema(&self) -> bool {
@@ -157,6 +177,44 @@ fn validate_entry(entry: &str) -> Result<(), String> {
     }
     if entry.contains('/') || entry.contains('\\') || entry.contains("..") {
         return Err(format!("plugin entry {entry} must be a plain file name"));
+    }
+    Ok(())
+}
+
+fn validate_actions(actions: &[PluginActionDecl]) -> Result<(), String> {
+    if actions.len() > MAX_ACTIONS {
+        return Err(format!("plugin actions exceed {MAX_ACTIONS} entries"));
+    }
+    let mut seen = std::collections::HashSet::new();
+    for action in actions {
+        let id = action.id.trim();
+        if id.is_empty() {
+            return Err("plugin action id is empty".to_string());
+        }
+        if id.len() > MAX_ACTION_ID_BYTES {
+            return Err(format!(
+                "plugin action id exceeds {MAX_ACTION_ID_BYTES} bytes"
+            ));
+        }
+        if !id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+        {
+            return Err(format!(
+                "plugin action id {id} may only contain letters, digits, '-' and '_'"
+            ));
+        }
+        if !seen.insert(id.to_string()) {
+            return Err(format!("plugin action id {id} is duplicated"));
+        }
+        if action.title.trim().is_empty() {
+            return Err(format!("plugin action {id} title is empty"));
+        }
+        if action.title.len() > MAX_ACTION_TITLE_BYTES {
+            return Err(format!(
+                "plugin action {id} title exceeds {MAX_ACTION_TITLE_BYTES} bytes"
+            ));
+        }
     }
     Ok(())
 }
