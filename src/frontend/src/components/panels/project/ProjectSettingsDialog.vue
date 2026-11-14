@@ -35,6 +35,22 @@
       <p v-if="previewError" class="form-error">{{ previewError }}</p>
       <p v-if="dirError" class="form-error">{{ dirError }}</p>
 
+      <div class="limit-field">
+        <div class="limit-row">
+          <span class="field-label">{{ t('common.project.settingsDialog.recentLimit') }}</span>
+          <GNumberInput
+            v-model="recentLimit"
+            class="limit-input"
+            size="small"
+            :min="1"
+            :max="50"
+            :precision="0"
+            controls
+          />
+        </div>
+        <span class="field-hint">{{ t('common.project.settingsDialog.recentLimitHint') }}</span>
+      </div>
+
       <div class="extra-actions">
         <GButton size="sm" variant="secondary" :loading="busy" @click="emit('pin')">
           {{ t('common.project.settingsDialog.pin') }}
@@ -63,6 +79,7 @@ import { useI18n } from 'vue-i18n'
 
 import GButton from '@/components/ui/basic/GButton.vue'
 import GInput from '@/components/ui/basic/GInput.vue'
+import GNumberInput from '@/components/ui/basic/GNumberInput.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
 import { projectStore } from '@/stores/project'
 import type { ProjectSettings, ProjectSettingsInput } from '@/services/api/projectTypes'
@@ -85,6 +102,7 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const tempDir = ref('')
 const template = ref(DEFAULT_TEMPLATE)
+const recentLimit = ref<number | undefined>(9)
 const preview = ref('')
 const previewError = ref('')
 const dirError = ref('')
@@ -97,6 +115,7 @@ watch(
     if (!visible) return
     tempDir.value = props.settings?.temporaryProjectDir ?? ''
     template.value = props.settings?.temporaryProjectNameTemplate ?? DEFAULT_TEMPLATE
+    recentLimit.value = props.settings?.recentProjectsDisplayLimit ?? 9
     previewError.value = ''
     dirError.value = ''
     void updatePreview()
@@ -154,7 +173,8 @@ function submit(): void {
   if (previewError.value) return
   emit('save', {
     temporaryProjectDir: tempDir.value.trim(),
-    temporaryProjectNameTemplate: template.value.trim()
+    temporaryProjectNameTemplate: template.value.trim(),
+    recentProjectsDisplayLimit: Math.round(recentLimit.value ?? 9)
   })
 }
 </script>
@@ -186,6 +206,18 @@ function submit(): void {
 
 .preview-name {
   @apply text-xs text-gray-700;
+}
+
+.limit-field {
+  @apply flex flex-col gap-1.5;
+}
+
+.limit-row {
+  @apply flex items-center justify-between gap-2;
+}
+
+.limit-input {
+  @apply w-24;
 }
 
 .extra-actions {

@@ -35,6 +35,7 @@ pub struct ProjectSettingsDto {
     pub preview_name: String,
     pub autosave_interval_seconds: u64,
     pub recent_projects: Vec<RecentProjectDto>,
+    pub recent_projects_display_limit: usize,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -53,6 +54,8 @@ pub struct ProjectSettingsInput {
     pub temporary_project_dir: Option<String>,
     #[serde(default)]
     pub temporary_project_name_template: Option<String>,
+    #[serde(default)]
+    pub recent_projects_display_limit: Option<usize>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

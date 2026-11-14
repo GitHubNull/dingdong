@@ -89,7 +89,7 @@
       "clearFailed": "Failed to clear requests: "
     },
     "project": {
-      "title": "Project management",
+      "title": "Projects",
       "newProject": "New project",
       "openProject": "Open project",
       "saveProject": "Save",
@@ -112,6 +112,17 @@
       "quickActions": "Quick actions",
       "recent": "Recent projects",
       "empty": "No recent projects",
+      "recentSearchPlaceholder": "Search name or path",
+      "recentNoMatch": "No matching projects",
+      "recentClearSearch": "Clear search",
+      "recentShowing": "Showing {count} / {total}",
+      "recentSortTitle": "Sort",
+      "recentSort": {
+        "recent": "Recent",
+        "oldest": "Oldest",
+        "nameAsc": "Name ↑",
+        "nameDesc": "Name ↓"
+      },
       "enterName": "Enter project name:",
       "saveOk": "Project saved!",
       "saveFail": "Failed to save project: ",
@@ -160,6 +171,8 @@
         "template": "Temporary filename template",
         "templateHint": "chrono time format without the .ddproj suffix; default %Y-%m%d-%H%M%S",
         "preview": "Preview",
+        "recentLimit": "Recent projects shown",
+        "recentLimitHint": "Default 9, range 1–50; up to 50 recent projects are kept, and all matches are shown while searching",
         "save": "Save settings",
         "saved": "Project settings saved",
         "invalidTemplate": "Invalid filename template: ",

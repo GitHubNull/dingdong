@@ -169,6 +169,8 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 
 工程只读放行 `get_project_info`、`get_project_settings`、`preview_temp_project_name`、
 `get_repeater_state`；写类命令与 `pick_directory` 不桥接。
+`get_project_settings` / `save_project_settings` 的工程用户设置含
+`recentProjectsDisplayLimit`（最近工程展示数量，1–50，默认 9；最近工程最多保留 50 条）。
 
 日志与流量日志写类命令在桥中为**只读**（流量日志仅放行 `get_traffic_config`、
 `get_traffic_requests`）；插件命令（含 add/remove/config/action）在 80 个白名单内。

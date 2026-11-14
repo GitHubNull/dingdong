@@ -43,6 +43,9 @@ pub fn save_project_settings(
     if let Some(template) = input.temporary_project_name_template {
         settings.temporary_project_name_template = template.trim().to_string();
     }
+    if let Some(limit) = input.recent_projects_display_limit {
+        settings.recent_projects_display_limit = limit;
+    }
     store.replace(settings)?;
     Ok(settings_dto(&state))
 }
@@ -331,5 +334,6 @@ fn settings_dto(state: &State<'_, AppState>) -> ProjectSettingsDto {
                 last_opened_at: recent.last_opened_at,
             })
             .collect(),
+        recent_projects_display_limit: settings.recent_projects_display_limit,
     }
 }

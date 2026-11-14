@@ -86,35 +86,12 @@
       </button>
     </div>
 
-    <div class="recent-section">
-      <div class="section-title">
-        <RiHistoryLine size="14" />
-        <span>{{ t('common.project.recent') }}</span>
-      </div>
-      <div v-if="settings?.recentProjects.length" class="recent-list">
-        <button
-          v-for="recent in settings.recentProjects"
-          :key="recent.path"
-          type="button"
-          class="recent-item"
-          :title="recent.path"
-          :disabled="busy"
-          @click="openRecent(recent.path)"
-        >
-          <RiFileLine size="13" class="recent-icon" />
-          <span class="recent-body">
-            <span class="recent-name">
-              {{ recent.name }}
-              <span v-if="recent.temporary" class="badge tiny">
-                {{ t('common.project.status.temporary') }}
-              </span>
-            </span>
-            <span class="recent-meta">{{ formatDate(recent.lastOpenedAt) }}</span>
-          </span>
-        </button>
-      </div>
-      <div v-else class="muted recent-empty">{{ t('common.project.empty') }}</div>
-    </div>
+    <ProjectRecentList
+      :projects="settings?.recentProjects ?? []"
+      :limit="settings?.recentProjectsDisplayLimit ?? 9"
+      :busy="busy"
+      @open="openRecent"
+    />
 
     <NewProjectDialog
       v-model="newVisible"
@@ -145,9 +122,7 @@ import {
   RiAddLine,
   RiErrorWarningLine,
   RiFileCopyLine,
-  RiFileLine,
   RiFolderOpenLine,
-  RiHistoryLine,
   RiProjectorLine,
   RiRefreshLine,
   RiSaveLine,
@@ -156,6 +131,7 @@ import {
 
 import NewProjectDialog from './project/NewProjectDialog.vue'
 import ProjectConfirmDialog from './project/ProjectConfirmDialog.vue'
+import ProjectRecentList from './project/ProjectRecentList.vue'
 import ProjectSettingsDialog from './project/ProjectSettingsDialog.vue'
 import { useProjectPanel } from './project/useProjectPanel'
 
@@ -240,10 +216,6 @@ const saveStateClass = computed(() => ({
   @apply bg-amber-100 text-amber-700;
 }
 
-.badge.tiny {
-  @apply ml-1 bg-amber-100 text-amber-700;
-}
-
 .save-state {
   @apply shrink-0 text-[11px] text-green-600;
 }
@@ -306,41 +278,5 @@ const saveStateClass = computed(() => ({
 
 .action-btn.primary {
   @apply border-blue-600 bg-blue-600 text-white hover:bg-blue-700;
-}
-
-.recent-section {
-  @apply border-t border-gray-100 pt-2;
-}
-
-.section-title {
-  @apply mb-1 flex items-center gap-1 text-[11px] font-medium text-gray-500;
-}
-
-.recent-list {
-  @apply flex flex-col gap-0.5;
-}
-
-.recent-item {
-  @apply flex w-full items-start gap-1.5 rounded px-1.5 py-1 text-left hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50;
-}
-
-.recent-icon {
-  @apply mt-0.5 shrink-0 text-gray-400;
-}
-
-.recent-body {
-  @apply flex min-w-0 flex-1 flex-col;
-}
-
-.recent-name {
-  @apply truncate text-[11px] text-gray-700;
-}
-
-.recent-meta {
-  @apply text-[10px] text-gray-400;
-}
-
-.recent-empty {
-  @apply py-2 text-center;
 }
 </style>

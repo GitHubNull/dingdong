@@ -141,7 +141,7 @@ cd src/backend && cargo test
 |---|---|
 | 工程文件 | 默认 `~/.dingdong/projects/<YYYY-MMDD-HHmmss>.ddproj`（目录与文件名模板可在工程设置修改）；单文件 ZIP，含 `project.yaml`、`config/*.yaml`、`state/repeater.yaml`、`data/dingdong.db` |
 | 当前工程工作目录 | `app_data_dir()/projects/work/<uuid>/`（运行期权威副本，含 `session.yaml`；保存/退出后清理，崩溃时启动恢复） |
-| 工程用户设置 | `app_data_dir()/config/projects.yaml`（临时目录、文件名模板、自动保存间隔、最近工程、旧库导入标记） |
+| 工程用户设置 | `app_data_dir()/config/projects.yaml`（临时目录、文件名模板、自动保存间隔、最近工程与展示数量、旧库导入标记） |
 | 待打开工程（兼容） | `app_data_dir()/config/pending-project.yaml`（仅旧版本重启流程遗留；启动时消费并删除，新流程不再写入） |
 | SQLite | 当前工程工作目录 `data/dingdong.db`；旧版全局库 `app_data_dir()/data/dingdong.db` 仅首次升级导入源 |
 | 根 CA | `app_data_dir()/certs/ca.crt`、`ca.key` |
@@ -441,7 +441,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.20.0**（2026-11-14）。Rust 测试 **463** 项；前端 vitest **513** 个有效用例（67 个 spec 文件）；靶站 cargo test **15** 项。
+- 版本 **1.21.0**（2026-11-14）。Rust 测试 **464** 项；前端 vitest **523** 个有效用例（68 个 spec 文件）；靶站 cargo test **15** 项。
 - 已实现：项目工程文件（`.ddproj`，ZIP + YAML 配置/SQLite/Repeater 状态；新建/打开/保存/另存为、
   临时工程、目录与文件名模板、SHA-256/`.bak`/锁/崩溃恢复、项目/用户配置分层；打开/新建为
   进程内热切换 + 前端刷新，带阶段/百分比进度遮罩）、

@@ -36,11 +36,13 @@ export interface ProjectSettings {
   previewName: string
   autosaveIntervalSeconds: number
   recentProjects: RecentProject[]
+  recentProjectsDisplayLimit: number
 }
 
 export interface ProjectSettingsInput {
   temporaryProjectDir?: string
   temporaryProjectNameTemplate?: string
+  recentProjectsDisplayLimit?: number
 }
 
 export interface CreateProjectInput {
@@ -117,6 +119,7 @@ export function normalizeProjectSettings(raw: unknown): ProjectSettings {
         name: String(item.name ?? ''),
         temporary: Boolean(item.temporary),
         lastOpenedAt: String(item.lastOpenedAt ?? '')
-      }))
+      })),
+    recentProjectsDisplayLimit: Number(value.recentProjectsDisplayLimit ?? 9)
   }
 }

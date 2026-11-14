@@ -10,9 +10,11 @@ use super::layout::{default_temp_dir, validate_template, DEFAULT_TEMP_NAME_TEMPL
 
 pub const SETTINGS_VERSION: u32 = 1;
 pub const DEFAULT_AUTOSAVE_SECONDS: u64 = 60;
+pub const DEFAULT_RECENT_DISPLAY_LIMIT: usize = 9;
 const MIN_AUTOSAVE_SECONDS: u64 = 5;
 const MAX_AUTOSAVE_SECONDS: u64 = 600;
-const MAX_RECENT_PROJECTS: usize = 10;
+const MIN_RECENT_DISPLAY_LIMIT: usize = 1;
+const MAX_RECENT_PROJECTS: usize = 50;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -29,6 +31,8 @@ pub struct ProjectUserSettings {
     pub legacy_database_imported: bool,
     #[serde(default)]
     pub recent_projects: Vec<RecentProject>,
+    #[serde(default = "default_recent_display_limit")]
+    pub recent_projects_display_limit: usize,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -50,6 +54,7 @@ impl Default for ProjectUserSettings {
             autosave_interval_seconds: DEFAULT_AUTOSAVE_SECONDS,
             legacy_database_imported: false,
             recent_projects: Vec::new(),
+            recent_projects_display_limit: DEFAULT_RECENT_DISPLAY_LIMIT,
         }
     }
 }
@@ -73,6 +78,13 @@ impl ProjectUserSettings {
         }
         if self.recent_projects.len() > MAX_RECENT_PROJECTS {
             return Err(format!("最近工程最多 {MAX_RECENT_PROJECTS} 条"));
+        }
+        if !(MIN_RECENT_DISPLAY_LIMIT..=MAX_RECENT_PROJECTS)
+            .contains(&self.recent_projects_display_limit)
+        {
+            return Err(format!(
+                "最近工程显示数量必须在 {MIN_RECENT_DISPLAY_LIMIT}-{MAX_RECENT_PROJECTS} 之间"
+            ));
         }
         for recent in &self.recent_projects {
             if recent.path.trim().is_empty() || recent.name.trim().is_empty() {
@@ -214,6 +226,10 @@ fn default_autosave() -> u64 {
     DEFAULT_AUTOSAVE_SECONDS
 }
 
+fn default_recent_display_limit() -> usize {
+    DEFAULT_RECENT_DISPLAY_LIMIT
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -224,8 +240,12 @@ mod tests {
         let path = temp.path().join("config").join("projects.yaml");
         let store = ProjectSettingsStore::load(path.clone());
         assert_eq!(store.snapshot(), ProjectUserSettings::default());
+        assert_eq!(
+            store.snapshot().recent_projects_display_limit,
+            DEFAULT_RECENT_DISPLAY_LIMIT
+        );
 
-        for index in 0..12 {
+        for index in 0..55 {
             store
                 .add_recent(RecentProject {
                     path: format!("/tmp/project-{index}.ddproj"),
@@ -235,10 +255,30 @@ mod tests {
                 })
                 .unwrap();
         }
+        let mut settings = store.snapshot();
+        settings.recent_projects_display_limit = 12;
+        store.replace(settings.clone()).unwrap();
+
         let reloaded = ProjectSettingsStore::load(path);
         let settings = reloaded.snapshot();
-        assert_eq!(settings.recent_projects.len(), 10);
-        assert_eq!(settings.recent_projects[0].name, "project-11");
+        assert_eq!(settings.recent_projects.len(), 50);
+        assert_eq!(settings.recent_projects[0].name, "project-54");
+        assert_eq!(settings.recent_projects_display_limit, 12);
+    }
+
+    #[test]
+    fn rejects_invalid_recent_display_limit() {
+        let settings = ProjectUserSettings {
+            recent_projects_display_limit: 0,
+            ..ProjectUserSettings::default()
+        };
+        assert!(settings.validate().is_err());
+
+        let settings = ProjectUserSettings {
+            recent_projects_display_limit: 51,
+            ..ProjectUserSettings::default()
+        };
+        assert!(settings.validate().is_err());
     }
 
     #[test]
