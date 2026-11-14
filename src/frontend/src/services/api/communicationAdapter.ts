@@ -199,4 +199,21 @@ export interface CommunicationAdapter {
   getSeenServerCertificates?(): Promise<import('./networkTypes').SeenCertSummary[]>
   getSeenServerCertificate?(id: string): Promise<import('./networkTypes').SeenCertDetail>
   respondNetworkCredentials?(challengeId: string, reply: Record<string, string> | null): Promise<void>
+
+  // 工程管理（可选实现）
+  getProjectInfo?(): Promise<import('./projectTypes').ProjectInfo>
+  getProjectSettings?(): Promise<import('./projectTypes').ProjectSettings>
+  saveProjectSettings?(input: import('./projectTypes').ProjectSettingsInput): Promise<import('./projectTypes').ProjectSettings>
+  clearRecentProjects?(): Promise<import('./projectTypes').ProjectSettings>
+  previewTempProjectName?(template: string): Promise<string>
+  openProject?(path: string): Promise<import('./projectTypes').ProjectInfo>
+  createProject?(input: import('./projectTypes').CreateProjectInput): Promise<import('./projectTypes').ProjectInfo>
+  saveProject?(): Promise<import('./projectTypes').ProjectInfo>
+  saveProjectAs?(path: string): Promise<import('./projectTypes').ProjectInfo>
+  pinProjectConfigs?(): Promise<import('./projectTypes').ProjectInfo>
+  getRepeaterState?(): Promise<unknown | null>
+  saveRepeaterState?(data: unknown): Promise<void>
+  pickDirectory?(): Promise<string>
+  onProjectStatusChanged?(callback: (data: import('./projectTypes').ProjectStatusEvent) => void): void
+  setInterceptRules?(rules: unknown[]): Promise<unknown[]>
 }

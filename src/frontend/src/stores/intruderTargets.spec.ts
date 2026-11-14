@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
 
 const memoryStore = new Map<string, string>()
 let failWrites = false
@@ -76,15 +75,13 @@ describe('intruderTargetsStore', () => {
     expect(store.selectedTargetId.value).toBe('t-default')
   })
 
-  it('从旧 v2 键迁移为单目标并保留类型/载荷集/资源池', async () => {
+  it('忽略旧 localStorage 且不再写入目标状态', async () => {
     memoryStore.set(LEGACY_V2, legacyState(template()))
     const store = await loadStore()
     expect(store.targets.value).toHaveLength(1)
-    expect(store.targets.value[0].id).toBe('t-migrated')
-    expect(store.targets.value[0].attackType).toBe('clusterBomb')
-    expect(store.targets.value[0].payloadSets).toHaveLength(2)
-    expect(store.resourcePool.value.concurrency).toBe(8)
-    expect(memoryStore.has(TARGETS_KEY)).toBe(true)
+    expect(store.selectedTarget.value?.templateText).toContain('target.example')
+    expect(store.selectedTargetId.value).toBe('t-default')
+    expect(memoryStore.has(TARGETS_KEY)).toBe(false)
   })
 
   it('addTargets 补全详情并生成含 Host 的模板；重复 requestId 只选中不新增', async () => {
@@ -192,11 +189,9 @@ describe('intruderTargetsStore', () => {
     expect(store.targets.value.some((target) => target.id === targetId)).toBe(true)
   })
 
-  it('写入配额失败时降级且不抛出', async () => {
+  it('编辑模板不写 localStorage', async () => {
     const store = await loadStore()
-    failWrites = true
-    expect(() => store.setTemplate(store.selectedTargetId.value!, template('x'))).not.toThrow()
-    await nextTick()
-    expect(mocks.error).toHaveBeenCalled()
+    store.setTemplate(store.selectedTargetId.value!, template('x'))
+    expect(memoryStore.has(TARGETS_KEY)).toBe(false)
   })
 })

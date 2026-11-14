@@ -13,6 +13,7 @@ const CURRENT_DB_NAME: &str = "dingdong.db";
 
 #[derive(Debug, Clone)]
 pub struct StorageLayout {
+    pub root: PathBuf,
     pub db_path: PathBuf,
     pub cert_dir: PathBuf,
     pub config_dir: PathBuf,
@@ -28,6 +29,7 @@ impl StorageLayout {
             .unwrap_or_else(|| app_data_dir.to_path_buf());
 
         let layout = Self {
+            root: root.clone(),
             db_path: root.join("data").join(CURRENT_DB_NAME),
             cert_dir: root.join("certs"),
             config_dir: root.join("config"),
@@ -111,7 +113,7 @@ fn has_legacy_data(root: &Path) -> bool {
     legacy_database(root).is_some() || root.join("certs").join("ca.crt").exists()
 }
 
-fn copy_database(source: &Path, target: &Path) -> Result<(), String> {
+pub(crate) fn copy_database(source: &Path, target: &Path) -> Result<(), String> {
     let source_connection = Connection::open_with_flags(source, OpenFlags::SQLITE_OPEN_READ_ONLY)
         .map_err(|error| format!("failed to open legacy database: {error}"))?;
     source_connection

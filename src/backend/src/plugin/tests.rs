@@ -75,8 +75,8 @@ fn write_dir_plugin(root: &std::path::Path, name: &str, extra: &str) -> std::pat
     let dir = root.join(name);
     fs::create_dir_all(&dir).unwrap();
     fs::write(
-        dir.join("plugin.json"),
-        format!(r#"{{"name":"{name}","version":"1.0.0","hooks":["preSend"]{extra}}}"#),
+        dir.join("plugin.yaml"),
+        format!("name: {name}\nversion: \"1.0.0\"\nhooks: [preSend]\n{extra}"),
     )
     .unwrap();
     fs::write(dir.join("main.go"), "package main\n").unwrap();
@@ -91,12 +91,29 @@ fn store_adds_directory_plugin_and_enforces_unique_names() {
     let source = write_dir_plugin(temp.path(), "alpha", "");
     let added = store.add_from_path(&source).unwrap();
     assert!(!added.enabled);
-    assert!(store.plugin_dir(&added).join("plugin.json").is_file());
+    assert!(store.plugin_dir(&added).join("plugin.yaml").is_file());
     assert!(store.plugin_dir(&added).join("main.go").is_file());
 
     let duplicate = write_dir_plugin(temp.path(), "alpha", "");
     let error = store.add_from_path(&duplicate).unwrap_err();
     assert!(error.contains("already used"), "{error}");
+}
+
+#[test]
+fn store_imports_legacy_plugin_json_manifest() {
+    let temp = tempfile::tempdir().unwrap();
+    let store = PluginStore::new(&temp.path().join("config")).unwrap();
+    let dir = temp.path().join("legacy");
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(
+        dir.join("plugin.json"),
+        br#"{"name":"legacy","version":"1.0.0","hooks":["preSend"]}"#,
+    )
+    .unwrap();
+    fs::write(dir.join("main.go"), "package main\n").unwrap();
+    let added = store.add_from_path(&dir).unwrap();
+    assert_eq!(added.manifest.name, "legacy");
+    assert!(store.plugin_dir(&added).join("plugin.yaml").is_file());
 }
 
 #[test]
@@ -125,9 +142,9 @@ fn store_sorts_by_priority_then_name() {
     let temp = tempfile::tempdir().unwrap();
     let store = PluginStore::new(&temp.path().join("config")).unwrap();
     for (name, extra) in [
-        ("zeta", r#","priority":100"#),
-        ("beta", r#","priority":100"#),
-        ("gamma", r#","priority":10"#),
+        ("zeta", "priority: 100"),
+        ("beta", "priority: 100"),
+        ("gamma", "priority: 10"),
     ] {
         let dir = write_dir_plugin(temp.path(), name, extra);
         store.add_from_path(&dir).unwrap();
@@ -206,9 +223,12 @@ fn store_rejects_corrupt_store_file() {
     let temp = tempfile::tempdir().unwrap();
     let config = config_dir(temp.path());
     fs::create_dir_all(&config).unwrap();
-    fs::write(config.join("plugins.json"), b"not json").unwrap();
+    fs::write(config.join("plugins.yaml"), b"version: [").unwrap();
     match PluginStore::new(&config) {
-        Err(error) => assert!(error.contains("failed to parse plugin store"), "{error}"),
+        Err(error) => assert!(
+            error.contains("插件") || error.contains("plugin"),
+            "{error}"
+        ),
         Ok(_) => panic!("corrupt plugin store must fail to load"),
     }
 }

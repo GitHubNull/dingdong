@@ -3,6 +3,40 @@
 本项目的所有显著变更记录在此文件。格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.20.0] - 2026-11-14
+
+### Added
+
+- 项目工程文件（`.ddproj`）：单文件 ZIP 内含 `project.yaml` 元数据（格式版本、
+  开始/更新时间、修订号、委托方/测试人员）、项目级 YAML 配置、SQLite 抓包数据与
+  `state/repeater.yaml`；支持新建/打开/保存/另存为、SHA-256 校验、`.bak` 备份、
+  独占锁与崩溃工作目录恢复。
+- 配置分层：Scope、流量日志与拦截规则为项目级配置（缺失时继承用户配置，可固化到工程）；
+  代理监听、网络/TLS、插件、脚本、日志设置等仍为用户级全局配置。
+- 临时工程：启动自动创建，默认目录 `~/.dingdong/projects/`，文件名模板与目录均可配置，
+  默认模板 `%Y-%m%d-%H%M%S` 使用宿主机本地时区渲染；支持预览与校验。
+- Repeater 会话（原始请求、重放历史、选中项）随工程保存并跨机恢复。
+- 插件清单统一为 `plugin.yaml`（旧 `plugin.json` 仅兼容导入/迁移），插件库
+  `plugins.yaml`、插件配置 `config.yaml`；内联清单使用 YAML flow 写法。
+- 工程状态栏与工程设置弹窗、最近工程、临时目录/文件名模板配置。
+
+### Changed
+
+- 所有应用自有配置文件迁移为 YAML（`proxy.yaml`、`scope.yaml`、`traffic.yaml`、
+  `network.yaml`、`plugins.yaml`、`request-filter-scripts.yaml`、`log-settings.yaml`、
+  `log-recording.yaml`）；旧 JSON 启动时自动读取并迁移，原文件保留。
+- 拦截规则保存会真实持久化到项目级 `config/intercept.yaml`（旧版仅本地内存）。
+- Intruder 全部界面会话状态改为仅内存，退出软件即清空；移除相关 localStorage 读写。
+- 数据库增加 `PRAGMA user_version` 结构版本防降级。
+- 打开/新建工程改为进程内热切换 SQLite、项目配置与锁，并刷新前端页面；保存/另存为
+  增加数据库快照、校验、打包与写入阶段进度，打开/新建/保存/另存为均显示全局进度遮罩。
+
+### Fixed
+
+- 修复工程配置、抓包数据与重放会话无法整体保存到其他电脑继续查看/编辑的问题。
+- 修复打开临时工程时调用 `app.restart()` 导致 `tauri dev` 退出、Vite 被关闭，
+  新窗口显示 `Could not connect to localhost: Connection refused` 的问题。
+
 ## [1.19.0] - 2026-11-14
 
 ### Added

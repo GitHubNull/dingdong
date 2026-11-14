@@ -1,10 +1,11 @@
-use std::fs;
 use std::net::{IpAddr, SocketAddr};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 
 use serde::{Deserialize, Serialize};
 use tracing::{info, warn};
+
+use crate::utils::config_io::{load_yaml_or_legacy, write_yaml_atomic, MAX_CONFIG_BYTES};
 
 pub const DEFAULT_HOST: &str = "0.0.0.0";
 pub const DEFAULT_PORT: u16 = 8888;
@@ -163,17 +164,7 @@ impl ProxyConfigStore {
             version: CONFIG_VERSION,
             listeners,
         };
-        let serialized = serde_json::to_vec_pretty(&config)
-            .map_err(|error| format!("序列化监听配置失败: {error}"))?;
-        if let Some(parent) = self.path.parent() {
-            fs::create_dir_all(parent)
-                .map_err(|error| format!("创建配置目录 {} 失败: {error}", parent.display()))?;
-        }
-        let temporary = self.path.with_extension("json.tmp");
-        fs::write(&temporary, serialized)
-            .map_err(|error| format!("写入配置文件 {} 失败: {error}", temporary.display()))?;
-        fs::rename(&temporary, &self.path)
-            .map_err(|error| format!("保存配置文件 {} 失败: {error}", self.path.display()))?;
+        write_yaml_atomic(&self.path, &config)?;
         *self.lock() = config;
         Ok(())
     }
@@ -186,22 +177,13 @@ impl ProxyConfigStore {
 }
 
 fn load_config(path: &Path) -> ProxyConfig {
-    let bytes = match fs::read(path) {
-        Ok(bytes) => bytes,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            return ProxyConfig::default()
-        }
-        Err(error) => {
-            warn!(path = %path.display(), %error, "failed to read proxy config; using defaults");
-            return ProxyConfig::default();
-        }
-    };
-    let config = match serde_json::from_slice::<ProxyConfig>(&bytes) {
-        Ok(config) => config,
-        Err(error) => {
-            warn!(path = %path.display(), %error, "invalid proxy config; using defaults");
-            return ProxyConfig::default();
-        }
+    let legacy = path.with_extension("json");
+    let loaded = load_yaml_or_legacy::<ProxyConfig>(path, &legacy, MAX_CONFIG_BYTES);
+    if let Some(warning) = loaded.warning {
+        warn!(path = %path.display(), %warning, "failed to load proxy config; using defaults");
+    }
+    let Some(config) = loaded.value else {
+        return ProxyConfig::default();
     };
     if config.version != CONFIG_VERSION {
         warn!(
@@ -221,6 +203,7 @@ fn load_config(path: &Path) -> ProxyConfig {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
 
     fn input(host: &str, port: u32) -> ListenerInput {
         ListenerInput {
@@ -276,22 +259,42 @@ mod tests {
     #[test]
     fn config_store_round_trips_and_survives_restart() {
         let temp = tempfile::tempdir().unwrap();
-        let path = temp.path().join("config").join("proxy.json");
+        let path = temp.path().join("config").join("proxy.yaml");
         let store = ProxyConfigStore::load(path.clone());
         assert_eq!(store.snapshot().listeners[0].display(), "0.0.0.0:8888");
 
         store
             .replace(validate_listeners(vec![input("127.0.0.1", 8899)]).unwrap())
             .unwrap();
+        let text = fs::read_to_string(&path).unwrap();
+        assert!(text.contains("listeners:"));
         let reloaded = ProxyConfigStore::load(path);
         assert_eq!(reloaded.snapshot().listeners[0].display(), "127.0.0.1:8899");
     }
 
     #[test]
+    fn legacy_json_is_migrated_to_yaml() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("config").join("proxy.yaml");
+        let legacy = path.with_extension("json");
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(
+            &legacy,
+            br#"{"version":1,"listeners":[{"host":"127.0.0.1","port":8899}]}"#,
+        )
+        .unwrap();
+
+        let store = ProxyConfigStore::load(path.clone());
+        assert_eq!(store.snapshot().listeners[0].display(), "127.0.0.1:8899");
+        assert!(path.exists());
+        assert!(legacy.exists());
+    }
+
+    #[test]
     fn corrupted_config_falls_back_to_default() {
         let temp = tempfile::tempdir().unwrap();
-        let path = temp.path().join("proxy.json");
-        fs::write(&path, b"{not-json").unwrap();
+        let path = temp.path().join("proxy.yaml");
+        fs::write(&path, b"version: [").unwrap();
         let store = ProxyConfigStore::load(path);
         assert_eq!(store.snapshot().listeners[0].display(), "0.0.0.0:8888");
     }
@@ -299,7 +302,7 @@ mod tests {
     #[test]
     fn write_failure_keeps_previous_snapshot() {
         let temp = tempfile::tempdir().unwrap();
-        let path = temp.path().join("proxy.json");
+        let path = temp.path().join("proxy.yaml");
         fs::create_dir(&path).unwrap();
         let store = ProxyConfigStore::load(path);
         let result = store.replace(validate_listeners(vec![input("127.0.0.1", 8899)]).unwrap());

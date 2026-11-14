@@ -30,7 +30,7 @@
       "noticeRuleRemoved": "规则已移除，尚未保存",
       "noticeRuleToggled": "规则状态已更新，尚未保存",
       "noticeAdded": "已添加 {count} 条包含规则，尚未保存",
-      "filterJson": "JSON 文件",
+      "filterJson": "YAML / JSON 文件",
       "filterAll": "所有文件",
       "noticeFileLoaded": "文件已载入草稿，请点击保存应用",
       "openFileFail": "打开文件失败：{message}",

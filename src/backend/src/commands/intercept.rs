@@ -116,6 +116,9 @@ pub async fn set_intercept_rules(
     state: State<'_, AppState>,
     rules: Vec<InterceptRule>,
 ) -> Result<Value, String> {
-    state.intercept.set_rules(rules.clone());
+    state
+        .intercept
+        .set_rules(rules.clone())
+        .map_err(|error| format!("保存拦截规则失败: {error}"))?;
     Ok(json!({ "success": true, "rules": rules }))
 }

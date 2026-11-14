@@ -35,13 +35,13 @@ fn test_manager_with_settings(
     let intercept = Arc::new(InterceptState::without_events());
     let emit: EventSink = Arc::new(|_, _| {});
     let config = Arc::new(ProxyConfigStore::load(
-        temp.path().join("config").join("proxy.json"),
+        temp.path().join("config").join("proxy.yaml"),
     ));
     let traffic = Arc::new(TrafficService::load(
-        temp.path().join("config").join("traffic.json"),
+        temp.path().join("config").join("traffic.yaml"),
     ));
     let store =
-        crate::network::NetworkConfigStore::load(temp.path().join("config").join("network.json"));
+        crate::network::NetworkConfigStore::load(temp.path().join("config").join("network.yaml"));
     let mut settings = store.snapshot();
     mutate(&mut settings);
     store
@@ -58,7 +58,7 @@ fn test_manager_with_settings(
         traffic,
         network,
         scope: Arc::new(crate::scope::ScopeStore::load(
-            temp.path().join("config").join("scope.json"),
+            temp.path().join("config").join("scope.yaml"),
         )),
         config,
     })

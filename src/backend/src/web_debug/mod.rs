@@ -1,5 +1,6 @@
 mod commands;
 mod server;
+mod support;
 
 #[cfg(test)]
 mod tests;

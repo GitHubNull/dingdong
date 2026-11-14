@@ -1,0 +1,122 @@
+export interface ProjectInfo {
+  id: string
+  name: string
+  description: string
+  client: string
+  operator: string
+  tags: string[]
+  temporary: boolean
+  path: string
+  formatVersion: number
+  schemaVersion: number
+  appVersion: string
+  revision: number
+  startTime: string
+  updatedAt: string
+  lastOpenedAt: string | null
+  dirty: boolean
+  saving: boolean
+  lastSavedAt: string | null
+  warning: string | null
+  configFiles: string[]
+}
+
+export interface RecentProject {
+  path: string
+  name: string
+  temporary: boolean
+  lastOpenedAt: string
+}
+
+export interface ProjectSettings {
+  temporaryProjectDir: string
+  defaultTemporaryProjectDir: string
+  effectiveTemporaryProjectDir: string
+  temporaryProjectNameTemplate: string
+  previewName: string
+  autosaveIntervalSeconds: number
+  recentProjects: RecentProject[]
+}
+
+export interface ProjectSettingsInput {
+  temporaryProjectDir?: string
+  temporaryProjectNameTemplate?: string
+}
+
+export interface CreateProjectInput {
+  name: string
+  description?: string
+  client?: string
+  operator?: string
+  path: string
+}
+
+export interface ProjectStatusEvent {
+  dirty: boolean
+  saving: boolean
+  lastSavedAt: string | null
+  revision: number
+  updatedAt: string
+  path: string
+  temporary: boolean
+  error: string | null
+  operation?: string | null
+  stage?: string | null
+  progress?: number | null
+}
+
+export interface ProjectOperationState {
+  operation: string
+  stage: string
+  progress: number
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+export function normalizeProjectInfo(raw: unknown): ProjectInfo {
+  const value = isRecord(raw) ? raw : {}
+  return {
+    id: String(value.id ?? ''),
+    name: String(value.name ?? ''),
+    description: String(value.description ?? ''),
+    client: String(value.client ?? ''),
+    operator: String(value.operator ?? ''),
+    tags: Array.isArray(value.tags) ? value.tags.map(String) : [],
+    temporary: Boolean(value.temporary),
+    path: String(value.path ?? ''),
+    formatVersion: Number(value.formatVersion ?? 0),
+    schemaVersion: Number(value.schemaVersion ?? 0),
+    appVersion: String(value.appVersion ?? ''),
+    revision: Number(value.revision ?? 0),
+    startTime: String(value.startTime ?? ''),
+    updatedAt: String(value.updatedAt ?? ''),
+    lastOpenedAt: typeof value.lastOpenedAt === 'string' ? value.lastOpenedAt : null,
+    dirty: Boolean(value.dirty),
+    saving: Boolean(value.saving),
+    lastSavedAt: typeof value.lastSavedAt === 'string' ? value.lastSavedAt : null,
+    warning: typeof value.warning === 'string' ? value.warning : null,
+    configFiles: Array.isArray(value.configFiles) ? value.configFiles.map(String) : []
+  }
+}
+
+export function normalizeProjectSettings(raw: unknown): ProjectSettings {
+  const value = isRecord(raw) ? raw : {}
+  const recent = Array.isArray(value.recentProjects) ? value.recentProjects : []
+  return {
+    temporaryProjectDir: String(value.temporaryProjectDir ?? ''),
+    defaultTemporaryProjectDir: String(value.defaultTemporaryProjectDir ?? ''),
+    effectiveTemporaryProjectDir: String(value.effectiveTemporaryProjectDir ?? ''),
+    temporaryProjectNameTemplate: String(value.temporaryProjectNameTemplate ?? ''),
+    previewName: String(value.previewName ?? ''),
+    autosaveIntervalSeconds: Number(value.autosaveIntervalSeconds ?? 60),
+    recentProjects: recent
+      .filter(isRecord)
+      .map((item) => ({
+        path: String(item.path ?? ''),
+        name: String(item.name ?? ''),
+        temporary: Boolean(item.temporary),
+        lastOpenedAt: String(item.lastOpenedAt ?? '')
+      }))
+  }
+}

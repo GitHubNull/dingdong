@@ -1,11 +1,12 @@
-//! network.json 配置仓：Mutex 快照 + 分节更新 + tmp/rename 原子写。
+//! network.yaml 配置仓：Mutex 快照 + 分节更新 + tmp/rename 原子写。
 //! 损坏、版本不符或校验失败时整体回落默认（与 proxy/config.rs 同语义）。
 
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 
 use tracing::{info, warn};
+
+use crate::utils::config_io::{load_yaml_or_legacy, write_yaml_atomic, MAX_CONFIG_BYTES};
 
 use super::settings::{
     ConnectionsSection, DnsSection, HttpSection, NetworkSettings, TlsSection, CONFIG_VERSION,
@@ -84,37 +85,20 @@ impl NetworkConfigStore {
 }
 
 fn persist(path: &Path, settings: &NetworkSettings) -> Result<(), String> {
-    let serialized = serde_json::to_vec_pretty(settings)
-        .map_err(|error| format!("序列化网络配置失败: {error}"))?;
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)
-            .map_err(|error| format!("创建配置目录 {} 失败: {error}", parent.display()))?;
-    }
-    let temporary = path.with_extension("json.tmp");
-    fs::write(&temporary, serialized)
-        .map_err(|error| format!("写入配置文件 {} 失败: {error}", temporary.display()))?;
-    fs::rename(&temporary, path)
-        .map_err(|error| format!("保存配置文件 {} 失败: {error}", path.display()))?;
-    Ok(())
+    write_yaml_atomic(path, settings).map_err(|error| format!("保存网络配置失败: {error}"))
 }
 
 fn load_settings(path: &Path) -> NetworkSettings {
-    let bytes = match fs::read(path) {
-        Ok(bytes) => bytes,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            return NetworkSettings::default();
-        }
-        Err(error) => {
-            warn!(path = %path.display(), %error, "failed to read network config; using defaults");
-            return NetworkSettings::default();
-        }
-    };
-    let settings = match serde_json::from_slice::<NetworkSettings>(&bytes) {
-        Ok(settings) => settings,
-        Err(error) => {
-            warn!(path = %path.display(), %error, "invalid network config; using defaults");
-            return NetworkSettings::default();
-        }
+    let loaded = load_yaml_or_legacy::<NetworkSettings>(
+        path,
+        &path.with_extension("json"),
+        MAX_CONFIG_BYTES,
+    );
+    if let Some(warning) = loaded.warning {
+        warn!(path = %path.display(), %warning, "failed to load network config; using defaults");
+    }
+    let Some(settings) = loaded.value else {
+        return NetworkSettings::default();
     };
     if settings.version != CONFIG_VERSION {
         warn!(
@@ -135,11 +119,12 @@ fn load_settings(path: &Path) -> NetworkSettings {
 mod tests {
     use super::*;
     use crate::network::settings::{DnsOverrideRule, UpstreamProxyRule};
+    use std::fs;
 
     #[test]
     fn round_trips_and_survives_restart() {
         let temp = tempfile::tempdir().unwrap();
-        let path = temp.path().join("config").join("network.json");
+        let path = temp.path().join("config").join("network.yaml");
         let store = NetworkConfigStore::load(path.clone());
         assert_eq!(store.snapshot().connections.timeouts.connect, 120);
 
@@ -160,8 +145,8 @@ mod tests {
     #[test]
     fn corrupted_config_falls_back_to_default() {
         let temp = tempfile::tempdir().unwrap();
-        let path = temp.path().join("network.json");
-        fs::write(&path, b"{not-json").unwrap();
+        let path = temp.path().join("network.yaml");
+        fs::write(&path, b"version: [").unwrap();
         let store = NetworkConfigStore::load(path);
         assert_eq!(store.snapshot(), NetworkSettings::default());
     }
@@ -169,12 +154,12 @@ mod tests {
     #[test]
     fn wrong_version_falls_back_to_default() {
         let temp = tempfile::tempdir().unwrap();
-        let path = temp.path().join("network.json");
+        let path = temp.path().join("network.yaml");
         let settings = NetworkSettings {
             version: 99,
             ..NetworkSettings::default()
         };
-        fs::write(&path, serde_json::to_vec(&settings).unwrap()).unwrap();
+        fs::write(&path, serde_yaml::to_string(&settings).unwrap()).unwrap();
         let store = NetworkConfigStore::load(path);
         assert_eq!(store.snapshot(), NetworkSettings::default());
     }
@@ -182,7 +167,7 @@ mod tests {
     #[test]
     fn section_update_preserves_other_sections() {
         let temp = tempfile::tempdir().unwrap();
-        let path = temp.path().join("network.json");
+        let path = temp.path().join("network.yaml");
         let store = NetworkConfigStore::load(path);
 
         let mut http = store.snapshot().http;
@@ -201,7 +186,7 @@ mod tests {
     #[test]
     fn invalid_section_keeps_previous_snapshot() {
         let temp = tempfile::tempdir().unwrap();
-        let path = temp.path().join("network.json");
+        let path = temp.path().join("network.yaml");
         let store = NetworkConfigStore::load(path);
 
         let mut connections = store.snapshot().connections;
@@ -218,7 +203,7 @@ mod tests {
     #[test]
     fn write_failure_keeps_previous_snapshot() {
         let temp = tempfile::tempdir().unwrap();
-        let path = temp.path().join("network.json");
+        let path = temp.path().join("network.yaml");
         fs::create_dir(&path).unwrap();
         let store = NetworkConfigStore::load(path);
         let mut dns = store.snapshot().dns;

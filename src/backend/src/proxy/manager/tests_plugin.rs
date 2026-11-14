@@ -82,7 +82,7 @@ func onRequest(req *Request, scope string, chain *ChainInfo) *RequestMod {
         intercept: Arc::new(InterceptState::without_events()),
         plugins,
         traffic: Arc::new(TrafficService::load(
-            temp.path().join("config").join("traffic.json"),
+            temp.path().join("config").join("traffic.yaml"),
         )),
         proxy_port,
         ws_sessions: crate::proxy::ws_handler::WsSessionRegistry::new(),

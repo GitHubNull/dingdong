@@ -12,6 +12,7 @@ use crate::dto::{LogRecordingStatusDto, LogSettingsInput};
 use crate::logging::file_sink::RollingFileSink;
 use crate::logging::layer::{self, RawLogEvent};
 use crate::logging::settings::{format_log_time, LogConfigStore, LogSettings};
+use crate::utils::config_io::{load_yaml_or_legacy, write_yaml_atomic, MAX_CONFIG_BYTES};
 
 const BATCH_CAP: usize = 512;
 const FLUSH_INTERVAL: std::time::Duration = std::time::Duration::from_millis(250);
@@ -248,22 +249,15 @@ fn now_ms() -> i64 {
 }
 
 fn load_recording(path: &Path) -> RecordingState {
-    let Ok(bytes) = std::fs::read(path) else {
-        return RecordingState::default();
-    };
-    serde_json::from_slice(&bytes).unwrap_or_default()
+    let loaded =
+        load_yaml_or_legacy::<RecordingState>(path, &path.with_extension("json"), MAX_CONFIG_BYTES);
+    loaded.value.unwrap_or_default()
 }
 
 fn persist_recording(path: &Path, state: &RecordingState) {
-    let Ok(serialized) = serde_json::to_vec_pretty(state) else {
-        return;
-    };
-    if let Some(parent) = path.parent() {
-        if std::fs::create_dir_all(parent).is_err() {
-            return;
-        }
+    if let Err(error) = write_yaml_atomic(path, state) {
+        tracing::warn!(path = %path.display(), %error, "failed to persist log recording state");
     }
-    let _ = std::fs::write(path, serialized);
 }
 
 #[cfg(test)]
@@ -273,13 +267,13 @@ mod tests {
     fn service(temp: &tempfile::TempDir) -> LogService {
         let db = Db::new(temp.path().join("data").join("dingdong.db")).unwrap();
         let store = Arc::new(LogConfigStore::load(
-            temp.path().join("config").join("log-settings.json"),
+            temp.path().join("config").join("log-settings.yaml"),
         ));
         LogService::new(
             db,
             store,
             temp.path().join("logs"),
-            temp.path().join("config").join("log-recording.json"),
+            temp.path().join("config").join("log-recording.yaml"),
             layer::init(),
         )
     }
@@ -297,14 +291,14 @@ mod tests {
     #[test]
     fn recording_state_persists_across_instances() {
         let temp = tempfile::tempdir().unwrap();
-        let path = temp.path().join("config").join("log-recording.json");
+        let path = temp.path().join("config").join("log-recording.yaml");
         let first = service(&temp);
         first.set_recording(true, Some(30)).unwrap();
         drop(first);
 
         let db = Db::new(temp.path().join("data").join("dingdong.db")).unwrap();
         let store = Arc::new(LogConfigStore::load(
-            temp.path().join("config").join("log-settings.json"),
+            temp.path().join("config").join("log-settings.yaml"),
         ));
         let second = LogService::new(db, store, temp.path().join("logs"), path, layer::init());
         let state = second.recording_state();

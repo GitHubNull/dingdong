@@ -1,14 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
-import { POOL_STORAGE_KEY, defaultPoolPreset } from '@/components/intruder/intruderPoolStorage'
-
-const memoryStore = new Map<string, string>()
-vi.stubGlobal('localStorage', {
-  getItem: (key: string) => (memoryStore.has(key) ? (memoryStore.get(key) ?? null) : null),
-  setItem: (key: string, value: string) => void memoryStore.set(key, String(value)),
-  removeItem: (key: string) => void memoryStore.delete(key),
-  clear: () => memoryStore.clear()
-})
+import { defaultPoolPreset } from '@/components/intruder/intruderPoolStorage'
 
 async function loadComposable() {
   vi.resetModules()
@@ -16,15 +8,7 @@ async function loadComposable() {
   return module.useIntruderResourcePools()
 }
 
-function flushPersistence() {
-  return new Promise((resolve) => setTimeout(resolve, 0))
-}
-
 describe('useIntruderResourcePools', () => {
-  beforeEach(() => {
-    memoryStore.clear()
-  })
-
   it('新建预设分配递增 id 并保留字段', async () => {
     const pools = await loadComposable()
     expect(pools.presets.value).toEqual([])
@@ -85,29 +69,10 @@ describe('useIntruderResourcePools', () => {
     })
   })
 
-  it('持久化为 v2 对象并保留 activeId', async () => {
+  it('重建后不恢复旧预设（会话态只存内存）', async () => {
     const pools = await loadComposable()
-    const preset = pools.addPreset({ name: '池 1' })
-    pools.setActive(preset.id)
-    await flushPersistence()
-    const stored = JSON.parse(memoryStore.get(POOL_STORAGE_KEY) ?? '{}') as {
-      version?: number
-      activeId?: string | null
-      presets?: Array<{ id: string }>
-    }
-    expect(stored.version).toBe(2)
-    expect(stored.activeId).toBe(preset.id)
-    expect(stored.presets?.[0]?.id).toBe(preset.id)
-  })
-
-  it('读取旧版裸数组并迁移为 activeId:null', async () => {
-    memoryStore.set(
-      POOL_STORAGE_KEY,
-      JSON.stringify([{ ...defaultPoolPreset('旧池'), id: 'pool-7', concurrency: 9 }])
-    )
-    const pools = await loadComposable()
-    expect(pools.activeId.value).toBeNull()
-    expect(pools.presets.value).toHaveLength(1)
-    expect(pools.presets.value[0]).toMatchObject({ id: 'pool-7', name: '旧池', concurrency: 9 })
+    pools.addPreset({ name: '池 1' })
+    const rebuilt = await loadComposable()
+    expect(rebuilt.presets.value).toEqual([])
   })
 })

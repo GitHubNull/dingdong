@@ -1,4 +1,4 @@
-//! network.json 各节校验。错误消息为中文，可直接用于前端 toast。
+//! network.yaml 各节校验。错误消息为中文，可直接用于前端 toast。
 //! `validate_settings` 在加载与保存时都会执行（整体回落语义）；
 //! `ensure_client_cert_files_exist` 只在保存命令里调用（加载时容忍文件暂时不可用）。
 

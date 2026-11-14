@@ -248,7 +248,7 @@ mod tests {
     async fn records_replay_source_and_emits_promoted_event() {
         let temp = tempfile::tempdir().unwrap();
         let db = Db::new(temp.path().join("data").join("dingdong.db")).unwrap();
-        let traffic = TrafficService::load(temp.path().join("traffic.json"));
+        let traffic = TrafficService::load(temp.path().join("traffic.yaml"));
         let (sink, log) = counting_sink();
 
         record_traffic(&db, &traffic, &sink, &facts(), Some(outcome())).await;
@@ -273,7 +273,7 @@ mod tests {
     async fn records_failed_replay_without_response_row() {
         let temp = tempfile::tempdir().unwrap();
         let db = Db::new(temp.path().join("data").join("dingdong.db")).unwrap();
-        let traffic = TrafficService::load(temp.path().join("traffic.json"));
+        let traffic = TrafficService::load(temp.path().join("traffic.yaml"));
         let (sink, log) = counting_sink();
 
         record_traffic(&db, &traffic, &sink, &facts(), None).await;
@@ -295,7 +295,7 @@ mod tests {
     async fn honors_capture_filter_discard_and_pending_promote() {
         let temp = tempfile::tempdir().unwrap();
         let db = Db::new(temp.path().join("data").join("dingdong.db")).unwrap();
-        let traffic = TrafficService::load(temp.path().join("traffic.json"));
+        let traffic = TrafficService::load(temp.path().join("traffic.yaml"));
         let mut config = traffic.config();
         config.filter.source = "proxy".to_string();
         traffic.save_config(config).unwrap();

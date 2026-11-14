@@ -7,6 +7,7 @@ pub mod logs;
 pub mod mobile;
 pub mod network;
 pub mod plugins;
+pub mod project;
 pub mod proxy;
 pub mod replay;
 pub mod requests;

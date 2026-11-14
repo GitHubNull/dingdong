@@ -32,7 +32,7 @@
       "empty": "还没有插件，点击上方「添加插件」导入"
     },
     "toolbar": {
-      "addTitle": "从目录（选择 plugin.json）或单个 .go 文件导入",
+      "addTitle": "从目录（选择 plugin.yaml）或单个 .go 文件导入",
       "add": "添加插件",
       "reloadTitle": "重新编译并重启插件进程",
       "reload": "重载",

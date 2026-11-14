@@ -64,7 +64,7 @@ pub async fn start_harness(ws_intercept_wait: Duration, intercept_enabled: bool)
         intercept: Arc::clone(&intercept),
         plugins,
         traffic: Arc::new(TrafficService::load(
-            temp.path().join("config").join("traffic.json"),
+            temp.path().join("config").join("traffic.yaml"),
         )),
         proxy_port,
         ws_sessions: WsSessionRegistry::new(),

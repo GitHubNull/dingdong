@@ -18,7 +18,7 @@ struct Fixture {
 fn fixture(scope_config: ScopeConfig) -> Fixture {
     let temp = tempfile::tempdir().unwrap();
     let db = Db::new(temp.path().join("dingdong.db")).unwrap();
-    let scope = Arc::new(ScopeStore::load(temp.path().join("scope.json")));
+    let scope = Arc::new(ScopeStore::load(temp.path().join("scope.yaml")));
     scope.replace(scope_config).unwrap();
     let service = FilterService::new(
         db.clone(),

@@ -1,10 +1,16 @@
 mod config;
 mod evaluate;
+#[cfg(test)]
+#[path = "layering_tests.rs"]
+mod layering_tests;
 mod store;
 #[cfg(test)]
 mod tests;
 
 use std::path::PathBuf;
+use std::sync::Arc;
+
+use crate::project::manager::ProjectDirty;
 
 pub use config::TrafficConfig;
 pub use evaluate::{CaptureDecision, CaptureFilterSnapshot, RequestFacts, ResponseFacts};
@@ -16,14 +22,29 @@ pub struct TrafficService {
 }
 
 impl TrafficService {
+    #[cfg(test)]
     pub fn load(path: impl Into<PathBuf>) -> Self {
         Self {
             store: store::TrafficStore::load(path),
         }
     }
 
+    pub fn load_layered(
+        user_path: impl Into<PathBuf>,
+        project_path: Option<PathBuf>,
+        dirty: Option<Arc<ProjectDirty>>,
+    ) -> Self {
+        Self {
+            store: store::TrafficStore::load_layered(user_path, project_path, dirty),
+        }
+    }
+
     pub fn config(&self) -> TrafficConfig {
         self.store.config()
+    }
+
+    pub fn switch_project(&self, project_path: Option<PathBuf>) -> Option<String> {
+        self.store.switch_project(project_path)
     }
 
     pub fn save_config(&self, config: TrafficConfig) -> Result<TrafficConfig, String> {

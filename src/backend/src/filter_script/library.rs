@@ -1,5 +1,4 @@
-use std::fs::{self, OpenOptions};
-use std::io::{ErrorKind, Write};
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard};
@@ -8,9 +7,11 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use chrono::{SecondsFormat, Utc};
 use serde::{Deserialize, Serialize};
 
+use crate::utils::config_io::{load_yaml_or_legacy, write_bytes_atomic};
+
 use super::runner::MAX_SOURCE_BYTES;
 
-const LIBRARY_FILE_NAME: &str = "request-filter-scripts.json";
+const LIBRARY_FILE_NAME: &str = "request-filter-scripts.yaml";
 const MAX_NAME_BYTES: usize = 128;
 const MAX_ID_BYTES: usize = 128;
 const MAX_SCRIPTS: usize = 256;
@@ -148,21 +149,20 @@ impl ScriptLibraryStore {
 }
 
 fn load_library(path: &Path) -> Result<Vec<FilterScript>, String> {
-    let bytes = match fs::read(path) {
-        Ok(bytes) => bytes,
-        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(error) => {
-            return Err(format!(
-                "failed to read script library {}: {error}",
-                path.display()
-            ))
+    let loaded = load_yaml_or_legacy::<Vec<FilterScript>>(
+        path,
+        &path.with_extension("json"),
+        MAX_LIBRARY_BYTES,
+    );
+    let Some(scripts) = loaded.value else {
+        if let Some(warning) = loaded.warning {
+            return Err(warning);
         }
+        return Ok(Vec::new());
     };
-    if bytes.len() as u64 > MAX_LIBRARY_BYTES {
-        return Err(format!("script library {} is too large", path.display()));
+    if let Some(warning) = loaded.warning {
+        tracing::warn!(path = %path.display(), %warning, "script library migrated with warning");
     }
-    let scripts: Vec<FilterScript> = serde_json::from_slice(&bytes)
-        .map_err(|error| format!("failed to parse script library {}: {error}", path.display()))?;
     validate_library(&scripts)
         .map_err(|error| format!("invalid script library {}: {error}", path.display()))?;
     Ok(scripts)
@@ -208,48 +208,12 @@ fn validate_script(script: &FilterScript) -> Result<(), String> {
 }
 
 fn persist(path: &Path, scripts: &[FilterScript]) -> Result<(), String> {
-    let bytes = serde_json::to_vec_pretty(scripts)
+    let serialized = serde_yaml::to_string(scripts)
         .map_err(|error| format!("failed to serialize script library: {error}"))?;
-    if bytes.len() as u64 > MAX_LIBRARY_BYTES {
+    if serialized.len() as u64 > MAX_LIBRARY_BYTES {
         return Err("script library exceeds the 32 MiB limit".to_string());
     }
-    let parent = path
-        .parent()
-        .ok_or_else(|| format!("script library path {} has no parent", path.display()))?;
-    fs::create_dir_all(parent).map_err(|error| {
-        format!(
-            "failed to create config directory {}: {error}",
-            parent.display()
-        )
-    })?;
-    let sequence = ID_SEQUENCE.fetch_add(1, Ordering::Relaxed);
-    let temporary = parent.join(format!(
-        ".request-filter-scripts.{}.{}.tmp",
-        std::process::id(),
-        sequence
-    ));
-    let write_result = (|| -> Result<(), String> {
-        let mut file = OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&temporary)
-            .map_err(|error| format!("failed to create temporary script library: {error}"))?;
-        file.write_all(&bytes)
-            .map_err(|error| format!("failed to write temporary script library: {error}"))?;
-        file.sync_all()
-            .map_err(|error| format!("failed to sync temporary script library: {error}"))?;
-        fs::rename(&temporary, path).map_err(|error| {
-            format!(
-                "failed to replace script library {}: {error}",
-                path.display()
-            )
-        })?;
-        Ok(())
-    })();
-    if write_result.is_err() {
-        let _ = fs::remove_file(&temporary);
-    }
-    write_result
+    write_bytes_atomic(path, serialized.as_bytes())
 }
 
 fn generate_id() -> String {

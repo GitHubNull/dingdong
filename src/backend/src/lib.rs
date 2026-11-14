@@ -12,6 +12,7 @@ mod logging;
 mod mobile;
 mod network;
 mod plugin;
+mod project;
 mod proxy;
 mod replay;
 mod scope;
@@ -23,10 +24,14 @@ mod web_debug;
 
 use tauri::Manager;
 
+use std::sync::atomic::{AtomicBool, Ordering};
+
+static EXIT_SAVE_STARTED: AtomicBool = AtomicBool::new(false);
+
 pub fn run() {
     logging::register_subscriber();
 
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
@@ -37,15 +42,25 @@ pub fn run() {
             let proxy = app_state.proxy.clone();
             let intercept = app_state.intercept.clone();
             let logging = app_state.logging.clone();
+            let project = app_state.project.clone();
+            let resume_proxy = app_state.resume_proxy;
+            let resume_intercept = app_state.resume_intercept;
             app.manage(app_state);
             tauri::async_runtime::spawn(logging.run());
+            tauri::async_runtime::spawn(project.autosave_loop());
 
             #[cfg(debug_assertions)]
             if std::env::var("DINGDONG_WEB_DEBUG").ok().as_deref() == Some("1") {
                 web_debug::start(app.handle().clone());
             }
 
-            if std::env::var("DINGDONG_AUTOSTART_PROXY").ok().as_deref() == Some("1") {
+            if resume_proxy {
+                tauri::async_runtime::spawn(async move {
+                    if let Err(error) = proxy.start_from_config().await {
+                        tracing::error!(%error, "failed to resume proxy after project switch");
+                    }
+                });
+            } else if std::env::var("DINGDONG_AUTOSTART_PROXY").ok().as_deref() == Some("1") {
                 let port = std::env::var("DINGDONG_PROXY_PORT")
                     .ok()
                     .and_then(|value| value.parse::<u16>().ok());
@@ -59,10 +74,11 @@ pub fn run() {
                     }
                 });
             }
-            if std::env::var("DINGDONG_AUTOSTART_INTERCEPT")
-                .ok()
-                .as_deref()
-                == Some("1")
+            if resume_intercept
+                || std::env::var("DINGDONG_AUTOSTART_INTERCEPT")
+                    .ok()
+                    .as_deref()
+                    == Some("1")
             {
                 intercept.set_enabled(true);
             }
@@ -74,9 +90,22 @@ pub fn run() {
             commands::system::open_url,
             commands::system::open_file_dialog,
             commands::system::save_file_dialog,
+            commands::system::pick_directory,
             commands::system::write_binary_file,
             commands::system::read_clipboard_text,
             commands::system::read_text_file,
+            commands::project::get_project_info,
+            commands::project::get_project_settings,
+            commands::project::save_project_settings,
+            commands::project::clear_recent_projects,
+            commands::project::preview_temp_project_name,
+            commands::project::open_project,
+            commands::project::create_project,
+            commands::project::save_project,
+            commands::project::save_project_as,
+            commands::project::pin_project_configs,
+            commands::project::get_repeater_state,
+            commands::project::save_repeater_state,
             commands::filter::filter_requests,
             commands::filter::cancel_request_filter,
             commands::scope::get_scope,
@@ -165,6 +194,30 @@ pub fn run() {
             commands::network::get_seen_server_certificates,
             commands::network::get_seen_server_certificate,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Dingdong");
+        .build(tauri::generate_context!())
+        .expect("error while building Dingdong");
+
+    app.run(|app_handle, event| {
+        if let tauri::RunEvent::ExitRequested { api, code, .. } = event {
+            if code == Some(tauri::RESTART_EXIT_CODE) {
+                return;
+            }
+            let state = app_handle.state::<state::AppState>();
+            if !state.project.has_unsaved() {
+                return;
+            }
+            if EXIT_SAVE_STARTED.swap(true, Ordering::SeqCst) {
+                return;
+            }
+            api.prevent_exit();
+            let handle = app_handle.clone();
+            std::thread::spawn(move || {
+                let state = handle.state::<state::AppState>();
+                if let Err(error) = state.project.flush_for_exit() {
+                    tracing::error!(%error, "failed to save project before exit");
+                }
+                handle.exit(0);
+            });
+        }
+    });
 }

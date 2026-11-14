@@ -24,9 +24,9 @@ fn add_plugin(
     let dir = root.join(name);
     fs::create_dir_all(&dir).unwrap();
     fs::write(
-        dir.join("plugin.json"),
+        dir.join("plugin.yaml"),
         format!(
-            r#"{{"name":"{name}","version":"1.0.0","hooks":{hooks},"priority":{priority},"timeoutMs":{timeout_ms}}}"#
+            "name: {name}\nversion: \"1.0.0\"\nhooks: {hooks}\npriority: {priority}\ntimeoutMs: {timeout_ms}\n"
         ),
     )
     .unwrap();

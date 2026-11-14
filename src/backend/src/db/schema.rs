@@ -5,6 +5,8 @@ use rusqlite::Connection;
 #[path = "params_backfill.rs"]
 mod params_backfill;
 
+pub const SCHEMA_VERSION: i32 = 1;
+
 const SCHEMA_SQL: &str = r#"
 CREATE TABLE IF NOT EXISTS projects (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -250,6 +252,14 @@ const REQUEST_ADDITIVE_COLUMNS: &[(&str, &str)] = &[
 ];
 
 pub fn initialize(conn: &Connection) -> Result<(), String> {
+    let current: i32 = conn
+        .query_row("PRAGMA user_version", [], |row| row.get(0))
+        .map_err(|error| format!("failed to read schema version: {error}"))?;
+    if current > SCHEMA_VERSION {
+        return Err(format!(
+            "工程数据库结构版本 {current} 高于当前应用支持的 {SCHEMA_VERSION}，请升级叮咚"
+        ));
+    }
     conn.execute_batch(SCHEMA_SQL)
         .map_err(|error| format!("failed to initialize schema: {error}"))?;
     ensure_columns(conn)?;
@@ -262,6 +272,8 @@ pub fn initialize(conn: &Connection) -> Result<(), String> {
     backfill(conn)?;
     merge_legacy_sources(conn)?;
     seed_default_project(conn)?;
+    conn.pragma_update(None, "user_version", SCHEMA_VERSION)
+        .map_err(|error| format!("failed to update schema version: {error}"))?;
     Ok(())
 }
 

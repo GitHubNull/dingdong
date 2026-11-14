@@ -1,9 +1,10 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 
 use chrono::{Local, TimeZone};
 use serde::{Deserialize, Serialize};
+
+use crate::utils::config_io::{load_yaml_or_legacy, write_yaml_atomic, MAX_CONFIG_BYTES};
 
 pub const CONFIG_VERSION: u32 = 1;
 pub const DEFAULT_DB_LIMIT: i64 = 640_000;
@@ -97,17 +98,8 @@ impl LogConfigStore {
 
     pub fn replace(&self, settings: LogSettings) -> Result<(), String> {
         validate_settings(&settings)?;
-        let serialized = serde_json::to_vec_pretty(&settings)
-            .map_err(|error| format!("序列化日志配置失败: {error}"))?;
-        if let Some(parent) = self.path.parent() {
-            fs::create_dir_all(parent)
-                .map_err(|error| format!("创建配置目录 {} 失败: {error}", parent.display()))?;
-        }
-        let temporary = self.path.with_extension("json.tmp");
-        fs::write(&temporary, serialized)
-            .map_err(|error| format!("写入配置文件 {} 失败: {error}", temporary.display()))?;
-        fs::rename(&temporary, &self.path)
-            .map_err(|error| format!("保存配置文件 {} 失败: {error}", self.path.display()))?;
+        write_yaml_atomic(&self.path, &settings)
+            .map_err(|error| format!("保存日志配置失败: {error}"))?;
         *self.lock() = settings;
         Ok(())
     }
@@ -190,10 +182,9 @@ fn validate_format(fmt: &str, label: &str) -> Result<(), String> {
 }
 
 fn load_config(path: &Path) -> LogSettings {
-    let Ok(bytes) = fs::read(path) else {
-        return LogSettings::default();
-    };
-    let Ok(config) = serde_json::from_slice::<LogSettings>(&bytes) else {
+    let loaded =
+        load_yaml_or_legacy::<LogSettings>(path, &path.with_extension("json"), MAX_CONFIG_BYTES);
+    let Some(config) = loaded.value else {
         return LogSettings::default();
     };
     if config.version != CONFIG_VERSION {
@@ -225,6 +216,7 @@ fn default_db_limit() -> i64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
 
     #[test]
     fn default_settings_match_spec() {
@@ -239,7 +231,7 @@ mod tests {
     #[test]
     fn settings_round_trip_through_store() {
         let temp = tempfile::tempdir().unwrap();
-        let path = temp.path().join("config").join("log-settings.json");
+        let path = temp.path().join("config").join("log-settings.yaml");
         let store = LogConfigStore::load(path.clone());
         assert_eq!(store.snapshot(), LogSettings::default());
 
@@ -257,8 +249,8 @@ mod tests {
     #[test]
     fn corrupted_config_falls_back_to_default() {
         let temp = tempfile::tempdir().unwrap();
-        let path = temp.path().join("log-settings.json");
-        fs::write(&path, b"{not-json").unwrap();
+        let path = temp.path().join("log-settings.yaml");
+        fs::write(&path, b"version: [").unwrap();
         let store = LogConfigStore::load(path);
         assert_eq!(store.snapshot(), LogSettings::default());
     }

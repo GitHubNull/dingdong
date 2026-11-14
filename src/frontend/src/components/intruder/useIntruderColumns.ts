@@ -25,8 +25,6 @@ export interface ColumnDef {
   extractIndex?: number
 }
 
-const STORAGE_KEY = 'dingdong_intruder_columns'
-
 const LOCAL_COLUMN_KEYS: Record<string, string> = {
   status: 'intruder.cols.status',
   length: 'intruder.cols.length',
@@ -48,17 +46,6 @@ const BASE_COLUMNS: ColumnDef[] = [
 /** 常驻列（不可隐藏）。 */
 const PINNED_KEYS = new Set(['index', 'payloads', 'status'])
 
-function loadHidden(): Record<string, boolean> {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return {}
-    const parsed = JSON.parse(raw) as Record<string, boolean>
-    return parsed && typeof parsed === 'object' ? parsed : {}
-  } catch {
-    return {}
-  }
-}
-
 export interface UseColumnsOptions {
   matchNames: Ref<string[]>
   extractNames: Ref<string[]>
@@ -66,7 +53,7 @@ export interface UseColumnsOptions {
 }
 
 export function useIntruderColumns(options: UseColumnsOptions) {
-  const hidden = ref<Record<string, boolean>>(loadHidden())
+  const hidden = ref<Record<string, boolean>>({})
 
   const columns = computed<ColumnDef[]>(() => {
     const t = i18n.global.t
@@ -124,11 +111,6 @@ export function useIntruderColumns(options: UseColumnsOptions) {
   function toggle(key: string): void {
     if (!canToggle(key)) return
     hidden.value = { ...hidden.value, [key]: !hidden.value[key] }
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(hidden.value))
-    } catch {
-      // 忽略持久化失败
-    }
   }
 
   return { columns, visibleColumns, gridTemplateColumns, hasHidden, isVisible, canToggle, toggle }

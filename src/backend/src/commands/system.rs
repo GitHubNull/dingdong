@@ -94,6 +94,22 @@ pub async fn save_file_dialog(
         .unwrap_or_default())
 }
 
+#[tauri::command]
+pub async fn pick_directory(app: AppHandle) -> AppResult<String> {
+    let (sender, receiver) = oneshot::channel();
+    app.dialog()
+        .file()
+        .set_title("选择目录")
+        .pick_folder(move |path| {
+            let _ = sender.send(path);
+        });
+    let path = receiver.await.map_err(|error| error.to_string())?;
+    Ok(path
+        .and_then(|value| value.into_path().ok())
+        .map(|value| value.display().to_string())
+        .unwrap_or_default())
+}
+
 fn build_save_dialog<R: tauri::Runtime>(
     dialog: FileDialogBuilder<R>,
     default_filename: String,

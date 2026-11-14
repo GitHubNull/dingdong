@@ -183,6 +183,32 @@ async fn stores_and_updates_websocket_sessions_and_frames() {
 }
 
 #[tokio::test]
+async fn switches_database_path_and_writer() {
+    let temp = tempfile::tempdir().unwrap();
+    let first_path = temp.path().join("first").join("dingdong.db");
+    let second_path = temp.path().join("second").join("dingdong.db");
+    std::fs::create_dir_all(second_path.parent().unwrap()).unwrap();
+    let second = Db::new(second_path.clone()).unwrap();
+    drop(second);
+
+    let db = Db::new(first_path.clone()).unwrap();
+    db.insert_request(sample_request()).await.unwrap();
+    assert_eq!(db.request_count().await.unwrap(), 1);
+
+    db.switch_to(second_path.clone()).await.unwrap();
+    assert_eq!(db.path(), second_path);
+    assert_eq!(db.request_count().await.unwrap(), 0);
+
+    db.insert_request(sample_request()).await.unwrap();
+    assert_eq!(db.request_count().await.unwrap(), 1);
+
+    let missing = temp.path().join("missing.db");
+    assert!(db.switch_to(missing).await.is_err());
+    assert_eq!(db.path(), second_path);
+    assert_eq!(db.request_count().await.unwrap(), 1);
+}
+
+#[tokio::test]
 async fn stores_reads_updates_and_deletes_requests() {
     let temp = tempfile::tempdir().unwrap();
     let db = Db::new(temp.path().join("data").join("dingdong.db")).unwrap();

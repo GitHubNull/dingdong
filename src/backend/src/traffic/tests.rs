@@ -10,7 +10,7 @@ use crate::traffic::config::TrafficConfig;
 
 fn service_in_temp() -> (tempfile::TempDir, TrafficService) {
     let temp = tempfile::tempdir().unwrap();
-    let service = TrafficService::load(temp.path().join("traffic.json"));
+    let service = TrafficService::load(temp.path().join("traffic.yaml"));
     (temp, service)
 }
 
@@ -129,7 +129,7 @@ fn filters_plugin_source_by_prefix_and_name() {
 #[test]
 fn normalizes_legacy_websocket_source() {
     let temp = tempfile::tempdir().unwrap();
-    let path = temp.path().join("traffic.json");
+    let path = temp.path().join("traffic.yaml");
     std::fs::write(
         &path,
         r#"{"version":1,"recording":true,"filter":{"source":"websocket"}}"#,
@@ -361,21 +361,21 @@ fn persists_and_reloads_config() {
     config.filter.host_include = "api.example".to_string();
     service.save_config(config.clone()).unwrap();
 
-    let path = temp.path().join("traffic.json");
+    let path = temp.path().join("traffic.yaml");
     assert!(path.exists());
     let reloaded = TrafficService::load(path);
     assert_eq!(reloaded.config(), config);
 
     reloaded.set_recording(true).unwrap();
     assert!(reloaded.config().recording);
-    let reloaded_again = TrafficService::load(temp.path().join("traffic.json"));
+    let reloaded_again = TrafficService::load(temp.path().join("traffic.yaml"));
     assert!(reloaded_again.config().recording);
 }
 
 #[test]
 fn invalid_disk_config_falls_back_to_defaults() {
     let temp = tempfile::tempdir().unwrap();
-    let path = temp.path().join("traffic.json");
+    let path = temp.path().join("traffic.yaml");
     std::fs::write(
         &path,
         r#"{"version":1,"recording":true,"filter":{"pathInclude":"("}}"#,

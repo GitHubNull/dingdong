@@ -19,6 +19,7 @@ pub struct InterceptState {
     emit: EmitEvent,
     enabled: AtomicBool,
     rules: RwLock<Vec<InterceptRule>>,
+    rules_store: Mutex<Option<super::rules_store::InterceptRulesStore>>,
     queue: Mutex<HashMap<String, Arc<PendingIntercept>>>,
     next_id: AtomicU64,
 }
@@ -33,20 +34,38 @@ struct PendingIntercept {
 }
 
 impl InterceptState {
-    pub fn new(app: AppHandle) -> Self {
+    pub fn new_with_store(app: AppHandle, store: super::rules_store::InterceptRulesStore) -> Self {
         let emit_app = app.clone();
-        Self::with_emitter(Arc::new(move |event, payload| {
-            if let Err(error) = emit_app.emit(event, payload) {
-                tracing::warn!(%error, "failed to emit intercept event");
-            }
-        }))
+        let (rules, warning) = store.load();
+        if let Some(warning) = warning {
+            tracing::warn!(%warning, "failed to load intercept rules");
+        }
+        Self::with_emitter_and_rules(
+            Arc::new(move |event, payload| {
+                if let Err(error) = emit_app.emit(event, payload) {
+                    tracing::warn!(%error, "failed to emit intercept event");
+                }
+            }),
+            rules,
+            Some(store),
+        )
     }
 
+    #[cfg(test)]
     fn with_emitter(emit: EmitEvent) -> Self {
+        Self::with_emitter_and_rules(emit, Vec::new(), None)
+    }
+
+    fn with_emitter_and_rules(
+        emit: EmitEvent,
+        rules: Vec<InterceptRule>,
+        rules_store: Option<super::rules_store::InterceptRulesStore>,
+    ) -> Self {
         Self {
             emit,
             enabled: AtomicBool::new(false),
-            rules: RwLock::new(Vec::new()),
+            rules: RwLock::new(rules),
+            rules_store: Mutex::new(rules_store),
             queue: Mutex::new(HashMap::new()),
             next_id: AtomicU64::new(1),
         }
@@ -242,8 +261,37 @@ impl InterceptState {
         self.rules.read().unwrap().clone()
     }
 
-    pub fn set_rules(&self, rules: Vec<InterceptRule>) {
+    pub fn set_rules(&self, rules: Vec<InterceptRule>) -> Result<(), String> {
+        {
+            let store = self
+                .rules_store
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            if let Some(store) = store.as_ref() {
+                store.save(&rules)?;
+            }
+        }
         *self.rules.write().unwrap() = rules;
+        Ok(())
+    }
+
+    pub fn switch_project(
+        &self,
+        store: Option<super::rules_store::InterceptRulesStore>,
+    ) -> Option<String> {
+        let (rules, warning) = match store.as_ref() {
+            Some(store) => store.load(),
+            None => (Vec::new(), None),
+        };
+        let mut guard = self
+            .rules_store
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        *guard = store;
+        drop(guard);
+        *self.rules.write().unwrap() = rules;
+        self.emit_queue();
+        warning
     }
 
     fn release_all(&self) {

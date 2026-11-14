@@ -38,6 +38,32 @@ fn sample_view() -> InterceptView {
     }
 }
 
+#[test]
+fn switch_project_reloads_rules() {
+    let temp = tempfile::tempdir().unwrap();
+    let user_path = temp.path().join("config").join("intercept.yaml");
+    let project_path = temp
+        .path()
+        .join("work")
+        .join("config")
+        .join("intercept.yaml");
+    std::fs::create_dir_all(project_path.parent().unwrap()).unwrap();
+    let store =
+        crate::intercept::InterceptRulesStore::new(user_path, Some(project_path.clone()), None);
+    let rule = InterceptRule {
+        id: "project-rule".to_string(),
+        pattern: "https://example.com/*".to_string(),
+        ..InterceptRule::default()
+    };
+    store.save(&[rule]).unwrap();
+    let state = InterceptState::with_emitter(Arc::new(|_, _| {}));
+    assert!(state.switch_project(Some(store)).is_none());
+    assert_eq!(state.rules().len(), 1);
+    assert_eq!(state.rules()[0].id, "project-rule");
+    assert!(state.switch_project(None).is_none());
+    assert!(state.rules().is_empty());
+}
+
 #[tokio::test]
 async fn modifies_then_forwards_a_queued_request() {
     let state = InterceptState::with_emitter(Arc::new(|_, _| {}));

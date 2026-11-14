@@ -10,6 +10,9 @@
 
 ## 功能
 
+- 项目工程文件：启动自动创建临时 `.ddproj`（默认 `~/.dingdong/projects/`，文件名用本地时间）；
+  新建/打开/保存/另存为、跨机打开继续查看/编辑；工程内含抓包 SQLite、项目级 YAML 配置与
+  Repeater 会话，SHA-256 校验、`.bak` 备份、锁定与崩溃恢复
 - HTTP/HTTPS MITM 抓包，支持同时监听多条 `host:port`；复用已有根 CA，新建 CA 为
   ECDSA P-256，按域名动态签发 ECDSA 站点证书
 - 实时请求/响应列表与详情：原始 / 美化 / 十六进制 / 渲染视图、查找栏、字体设置、
@@ -131,17 +134,21 @@ dpkg-deb -x src/backend/target/release/bundle/deb/Dingdong_*_amd64.deb /tmp/ding
 
 | 内容 | 路径 |
 |---|---|
-| 数据库 | Tauri `app_data_dir()/data/dingdong.db`（Linux 默认 `~/.local/share/com.dingdong.desktop/data/dingdong.db`） |
+| 工程文件 | 默认 `~/.dingdong/projects/<本地时间>.ddproj`（目录/文件名模板可配置） |
+| 当前工程工作目录 | `app_data_dir()/projects/work/<uuid>/`（运行期；退出清理，崩溃恢复） |
+| 工程用户设置 | `app_data_dir()/config/projects.yaml` |
+| 数据库 | 当前工程 `data/dingdong.db`；旧版全局 `app_data_dir()/data/dingdong.db` 仅升级导入 |
 | 根 CA | `app_data_dir()/certs/ca.crt`、`ca.key` |
-| 监听配置 | `app_data_dir()/config/proxy.json`（多条监听地址/端口） |
-| 目标域 | `app_data_dir()/config/scope.json` |
-| 流量日志 | `app_data_dir()/config/traffic.json`（录制开关 + 捕获过滤器） |
-| 脚本库 | `app_data_dir()/config/request-filter-scripts.json` |
+| 监听配置 | `app_data_dir()/config/proxy.yaml`（多条监听地址/端口） |
+| 用户级目标域 | `app_data_dir()/config/scope.yaml`（项目级覆盖在工程内） |
+| 用户级拦截规则 | `app_data_dir()/config/intercept.yaml`（项目级覆盖在工程内） |
+| 用户级流量日志 | `app_data_dir()/config/traffic.yaml`（录制开关 + 捕获过滤器） |
+| 脚本库 | `app_data_dir()/config/request-filter-scripts.yaml` |
 | 脚本编译缓存 | `app_data_dir()/config/filter-script-cache/` |
-| 插件 | `app_data_dir()/config/plugins.json` 与 `config/plugins/<id>/`（含 `config.json`） |
+| 插件 | `app_data_dir()/config/plugins.yaml` 与 `config/plugins/<id>/`（含 `plugin.yaml`、`config.yaml`） |
 | 插件编译缓存 | `app_data_dir()/config/plugin-cache/` |
-| 日志设置/录制 | `app_data_dir()/config/log-settings.json`、`log-recording.json` |
-| 应用日志 | 录制开启时写 SQLite `app_logs`；启用文件 sink 后滚动写 `logs/`（或配置目录） |
+| 日志设置/录制 | `app_data_dir()/config/log-settings.yaml`、`log-recording.yaml` |
+| 应用日志 | 录制开启时写当前工程 SQLite `app_logs`；启用文件 sink 后滚动写 `logs/`（或配置目录） |
 
 环境变量：
 
@@ -246,9 +253,11 @@ make bench-shop-quick ARGS="--display :2"  # 电商靶站冒烟
   的帧不进入拦截队列，超过 1 MiB 的帧入库只保留前 1 MiB（标记 truncated）；不支持
   permessage-deflate 协商（代理会剥离扩展头）。
 - 重放：支持在原始/美化视图直接编辑报文文本、在十六进制视图按字节编辑并重发（包括二进制
-  正文），编辑持久化到本地重放数据；没有新建、导入请求的界面，批量重放/session 未实现。
-- 项目管理 CRUD、HAR/`.pproj` 导入导出未实现；设置页只有证书管理与日志设置接通真实 IPC，
-  代理设置仅写 localStorage，界面/性能/安全/高级为占位；拦截规则弹窗不发送到后端且不持久化。
+  正文），编辑持久化到当前工程 `state/repeater.yaml`；没有新建、导入请求的界面，
+  批量重放/session 未实现。
+- 工程管理：`.ddproj` 新建/打开/保存/另存为、临时工程、目录与文件名模板、配置分层与
+  崩溃恢复已实现；HAR 导入导出未实现。设置页证书管理、日志设置、网络设置四页与界面语言
+  接通真实 IPC，代理设置仅写 localStorage，性能/安全/高级为占位；拦截规则已持久化到项目。
 - 帮助菜单、关于、部分通用工具栏入口为占位。
 - 高级过滤只覆盖当前已加载历史，不是全库分页查询；Go 脚本受信任且非沙箱。
 - 代理启用 hudsucker `http2`，客户端与上游连接均可协商 HTTP/2；请求/响应仍全量缓冲后转发，

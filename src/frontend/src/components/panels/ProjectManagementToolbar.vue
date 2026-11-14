@@ -1,362 +1,346 @@
 <template>
-  <div class="project-management-toolbar">
-    <!-- 项目区域 -->
-    <div class="toolbar-section">
-      <div class="section-header">
-        <RiFolderOpenLine size="16" class="text-blue-600 mr-2" />
-        <span class="font-medium">{{ t('common.project.title') }}</span>
+  <div class="project-panel">
+    <div class="panel-header">
+      <div class="panel-title">
+        <RiProjectorLine size="16" />
+        <span>{{ t('common.project.title') }}</span>
       </div>
-      
-      <div class="section-content">
-        <button class="toolbar-btn primary" @click="newProject">
-          <RiAddLine size="16" class="mr-2" />
-          {{ t('common.project.newProject') }}
+      <div class="header-actions">
+        <button
+          type="button"
+          class="icon-btn"
+          :title="t('common.project.actions.refresh')"
+          :aria-label="t('common.project.actions.refresh')"
+          @click="refresh"
+        >
+          <RiRefreshLine size="15" />
         </button>
-        
-        <button class="toolbar-btn" @click="openProject" :title="t('common.project.openProject')" :aria-label="t('common.project.openProject')">
-          <RiFolderOpenLine size="16" class="mr-2" />
-          {{ t('common.project.openProject') }}
-        </button>
-        
-        <button class="toolbar-btn" @click="saveProject" :disabled="!hasActiveProject">
-          <RiSaveLine size="16" class="mr-2" />
-          {{ t('common.project.saveProject') }}
-        </button>
-        
-        <button class="toolbar-btn" @click="exportProject" :disabled="!hasActiveProject">
-          <RiDownloadLine size="16" class="mr-2" />
-          {{ t('common.project.exportProject') }}
+        <button
+          type="button"
+          class="icon-btn"
+          :title="t('common.project.actions.settings')"
+          :aria-label="t('common.project.actions.settings')"
+          @click="openSettingsDialog"
+        >
+          <RiSettings3Line size="15" />
         </button>
       </div>
     </div>
 
-    <!-- 项目信息 -->
-    <div class="toolbar-section" v-if="currentProject">
-      <div class="section-header">
-        <RiInformationLine size="16" class="text-green-600 mr-2" />
-        <span class="font-medium">{{ t('common.project.info') }}</span>
+    <div v-if="info" class="project-card">
+      <div class="name-row">
+        <span class="project-name" :title="info.name">{{ info.name }}</span>
+        <span v-if="isTemporary" class="badge temp">{{ t('common.project.status.temporary') }}</span>
+        <span class="save-state" :class="saveStateClass">{{ saveStateText }}</span>
       </div>
-      
-      <div class="section-content">
-        <div class="project-info">
-          <div class="info-item">
-            <span class="label">{{ t('common.project.name') }}</span>
-            <span class="value">{{ currentProject.name }}</span>
-          </div>
-          <div class="info-item">
-            <span class="label">{{ t('common.project.createdAt') }}</span>
-            <span class="value">{{ formatDate(currentProject.createdAt) }}</span>
-          </div>
-          <div class="info-item">
-            <span class="label">{{ t('common.project.requestCount') }}</span>
-            <span class="value">{{ currentProject.requestCount || 0 }}</span>
-          </div>
-          <div class="info-item">
-            <span class="label">{{ t('common.project.fileSize') }}</span>
-            <span class="value">{{ formatFileSize(currentProject.fileSize || 0) }}</span>
-          </div>
+      <div class="project-path" :title="info.path">{{ shortPath(info.path) }}</div>
+      <div class="meta-grid">
+        <div class="meta-item">
+          <span class="meta-label">{{ t('common.project.createdAt') }}</span>
+          <span class="meta-value">{{ formatDate(info.startTime) }}</span>
         </div>
+        <div class="meta-item">
+          <span class="meta-label">{{ t('common.project.lastSavedAt') }}</span>
+          <span class="meta-value">{{ lastSavedText }}</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">{{ t('common.project.revision') }}</span>
+          <span class="meta-value">{{ info.revision }}</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">{{ t('common.project.formatVersion') }}</span>
+          <span class="meta-value">{{ info.formatVersion }}</span>
+        </div>
+      </div>
+      <div class="config-line">
+        <span class="meta-label">{{ t('common.project.infoFields.configOverrides') }}</span>
+        <template v-if="configOverrides.length">
+          <span v-for="file in configOverrides" :key="file" class="config-chip">{{ file }}</span>
+        </template>
+        <span v-else class="muted">{{ t('common.project.infoFields.noConfigOverrides') }}</span>
+      </div>
+      <div v-if="info.warning" class="warning">
+        <RiErrorWarningLine size="14" />
+        <span>{{ info.warning }}</span>
       </div>
     </div>
 
-    <!-- 快速操作 -->
-    <div class="toolbar-section">
-      <div class="section-header">
-        <RiLightbulbLine size="16" class="text-yellow-600 mr-2" />
-        <span class="font-medium">{{ t('common.project.quickActions') }}</span>
-      </div>
-      
-      <div class="section-content">
-        <button class="toolbar-btn" @click="clearRequests">
-          <RiDeleteBinLine size="16" class="mr-2" />
-          {{ t('common.legacy.clearRequests') }}
-        </button>
-        
-        <button class="toolbar-btn" @click="importRequests">
-          <RiUploadLine size="16" class="mr-2" />
-          {{ t('common.legacy.importRequests') }}
-        </button>
-        
-        <button class="toolbar-btn" @click="exportRequests">
-          <RiExportLine size="16" class="mr-2" />
-          {{ t('common.legacy.exportRequests') }}
-        </button>
-      </div>
+    <div v-else class="empty">{{ t('common.project.empty') }}</div>
+
+    <div class="action-grid">
+      <button type="button" class="action-btn primary" :disabled="busy" @click="openNewDialog">
+        <RiAddLine size="15" />
+        <span>{{ t('common.project.newProject') }}</span>
+      </button>
+      <button type="button" class="action-btn" :disabled="busy" @click="pickOpenPath">
+        <RiFolderOpenLine size="15" />
+        <span>{{ t('common.project.openProject') }}</span>
+      </button>
+      <button type="button" class="action-btn" :disabled="busy" @click="save">
+        <RiSaveLine size="15" />
+        <span>{{ t('common.project.saveProject') }}</span>
+      </button>
+      <button type="button" class="action-btn" :disabled="busy" @click="saveAs">
+        <RiFileCopyLine size="15" />
+        <span>{{ t('common.project.saveAs') }}</span>
+      </button>
     </div>
 
-    <!-- 最近项目 -->
-    <div class="toolbar-section">
-      <div class="section-header">
-        <RiHistoryLine size="16" class="text-purple-600 mr-2" />
-        <span class="font-medium">{{ t('common.project.recent') }}</span>
+    <div class="recent-section">
+      <div class="section-title">
+        <RiHistoryLine size="14" />
+        <span>{{ t('common.project.recent') }}</span>
       </div>
-      
-      <div class="section-content">
-        <div class="recent-projects" v-if="recentProjects.length > 0">
-          <button 
-            v-for="project in recentProjects" 
-            :key="project.id"
-            class="recent-project-btn"
-            @click="openRecentProject(project)"
-          >
-            <RiFileLine size="14" class="mr-2" />
-            <span>{{ project.name }}</span>
-            <small class="text-xs text-gray-500">{{ formatDate(project.lastOpened) }}</small>
-          </button>
-        </div>
-        <div v-else class="text-gray-500 text-sm text-center py-4">
-          {{ t('common.project.empty') }}
-        </div>
+      <div v-if="settings?.recentProjects.length" class="recent-list">
+        <button
+          v-for="recent in settings.recentProjects"
+          :key="recent.path"
+          type="button"
+          class="recent-item"
+          :title="recent.path"
+          :disabled="busy"
+          @click="openRecent(recent.path)"
+        >
+          <RiFileLine size="13" class="recent-icon" />
+          <span class="recent-body">
+            <span class="recent-name">
+              {{ recent.name }}
+              <span v-if="recent.temporary" class="badge tiny">
+                {{ t('common.project.status.temporary') }}
+              </span>
+            </span>
+            <span class="recent-meta">{{ formatDate(recent.lastOpenedAt) }}</span>
+          </span>
+        </button>
       </div>
+      <div v-else class="muted recent-empty">{{ t('common.project.empty') }}</div>
     </div>
+
+    <NewProjectDialog
+      v-model="newVisible"
+      :busy="busy"
+      @create="createProject"
+    />
+    <ProjectSettingsDialog
+      v-model="settingsVisible"
+      :busy="busy"
+      :settings="settings"
+      @save="saveSettings"
+      @pin="pinConfigs"
+      @clear-recent="clearRecent"
+    />
+    <ProjectConfirmDialog
+      v-model="openConfirmVisible"
+      :busy="busy"
+      :path="pendingOpenPath"
+      @confirm="confirmOpen"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ref, computed, onMounted } from 'vue'
-import { 
-  RiFolderOpenLine, RiAddLine, RiSaveLine, RiDownloadLine, 
-  RiInformationLine, RiLightbulbLine, RiDeleteBinLine, RiUploadLine,
-  RiExportLine, RiHistoryLine, RiFileLine
+import {
+  RiAddLine,
+  RiErrorWarningLine,
+  RiFileCopyLine,
+  RiFileLine,
+  RiFolderOpenLine,
+  RiHistoryLine,
+  RiProjectorLine,
+  RiRefreshLine,
+  RiSaveLine,
+  RiSettings3Line
 } from '@remixicon/vue'
 
-// 项目接口
-interface Project {
-  id: string
-  name: string
-  path?: string
-  createdAt: Date
-  lastOpened: Date
-  requestCount?: number
-  fileSize?: number
-}
+import NewProjectDialog from './project/NewProjectDialog.vue'
+import ProjectConfirmDialog from './project/ProjectConfirmDialog.vue'
+import ProjectSettingsDialog from './project/ProjectSettingsDialog.vue'
+import { useProjectPanel } from './project/useProjectPanel'
 
-// 响应式数据
 const { t } = useI18n()
-const currentProject = ref<Project | null>(null)
-const recentProjects = ref<Project[]>([])
+const {
+  info,
+  settings,
+  busy,
+  newVisible,
+  settingsVisible,
+  openConfirmVisible,
+  pendingOpenPath,
+  isTemporary,
+  configOverrides,
+  lastSavedText,
+  formatDate,
+  shortPath,
+  refresh,
+  openNewDialog,
+  openSettingsDialog,
+  pickOpenPath,
+  confirmOpen,
+  save,
+  saveAs,
+  createProject,
+  saveSettings,
+  pinConfigs,
+  clearRecent,
+  openRecent
+} = useProjectPanel()
 
-// 计算属性
-const hasActiveProject = computed(() => !!currentProject.value)
-
-// 项目操作方法
-const newProject = async () => {
-  const projectName = prompt(t('common.project.enterName'))
-  if (!projectName) return
-
-  const newProj: Project = {
-    id: Date.now().toString(),
-    name: projectName,
-    createdAt: new Date(),
-    lastOpened: new Date(),
-    requestCount: 0,
-    fileSize: 0
-  }
-  
-  currentProject.value = newProj
-  addToRecentProjects(newProj)
-  console.log('创建新项目:', newProj)
-}
-
-const openProject = async () => {
-  try {
-    // 这里应该调用文件选择对话框
-    console.log('Open project file dialog')
-    // Simulate opening a project
-    const mockProject: Project = {
-      id: 'mock-project',
-      name: t('common.project.sampleProject'),
-      createdAt: new Date(Date.now() - 86400000),
-      lastOpened: new Date(),
-      requestCount: 150,
-      fileSize: 2048000
-    }
-    currentProject.value = mockProject
-    addToRecentProjects(mockProject)
-  } catch (error) {
-    console.error('Open project failed:', error)
-  }
-}
-
-const saveProject = async () => {
-  if (!currentProject.value) return
-  
-  try {
-    console.log('Save project:', currentProject.value)
-    // 这里调用保存API
-    alert(t('common.project.saveOk'))
-  } catch (error) {
-    console.error('Save project failed:', error)
-    alert(t('common.project.saveFail') + (error as Error).message)
-  }
-}
-
-const exportProject = async () => {
-  if (!currentProject.value) return
-  
-  try {
-    console.log('Export project:', currentProject.value)
-    // 这里调用导出API
-    alert(t('common.project.exportOk'))
-  } catch (error) {
-    console.error('Export project failed:', error)
-    alert(t('common.project.exportFail') + (error as Error).message)
-  }
-}
-
-const clearRequests = async () => {
-  if (!confirm(t('common.legacy.clearConfirm'))) return
-  
-  try {
-    console.log('Clear requests')
-    // 这里调用清空API
-    if (currentProject.value) {
-      currentProject.value.requestCount = 0
-    }
-    alert(t('common.project.clearOk'))
-  } catch (error) {
-    console.error('Clear requests failed:', error)
-    alert(t('common.legacy.clearFailed') + (error as Error).message)
-  }
-}
-
-const importRequests = async () => {
-  try {
-    console.log('Import requests')
-    // 这里调用文件选择和导入API
-    alert(t('common.project.importOk'))
-  } catch (error) {
-    console.error('Import requests failed:', error)
-    alert(t('common.legacy.importFailed') + (error as Error).message)
-  }
-}
-
-const exportRequests = async () => {
-  try {
-    console.log('Export requests')
-    // 这里调用导出API
-    alert(t('common.project.exportReqOk'))
-  } catch (error) {
-    console.error('Export requests failed:', error)
-    alert(t('common.legacy.exportFailed') + (error as Error).message)
-  }
-}
-
-const openRecentProject = async (project: Project) => {
-  try {
-    currentProject.value = { ...project, lastOpened: new Date() }
-    addToRecentProjects(currentProject.value)
-    console.log('打开最近项目:', project)
-  } catch (error) {
-    console.error('打开最近项目失败:', error)
-    alert(t('common.project.openFail') + (error as Error).message)
-  }
-}
-
-// 工具方法
-const addToRecentProjects = (project: Project) => {
-  const existing = recentProjects.value.findIndex(p => p.id === project.id)
-  if (existing >= 0) {
-    recentProjects.value.splice(existing, 1)
-  }
-  recentProjects.value.unshift(project)
-  
-  // 只保留最近5个项目
-  if (recentProjects.value.length > 5) {
-    recentProjects.value = recentProjects.value.slice(0, 5)
-  }
-  
-  // 保存到localStorage
-  localStorage.setItem('recentProjects', JSON.stringify(recentProjects.value))
-}
-
-const formatDate = (date: Date): string => {
-  return new Date(date).toLocaleDateString('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit'
-  })
-}
-
-const formatFileSize = (bytes: number): string => {
-  if (bytes === 0) return '0 B'
-  const k = 1024
-  const sizes = ['B', 'KB', 'MB', 'GB']
-  const i = Math.floor(Math.log(bytes) / Math.log(k))
-  return `${(bytes / Math.pow(k, i)).toFixed(1)} ${sizes[i]}`
-}
-
-// 生命周期
-onMounted(() => {
-  // 从localStorage恢复最近项目
-  try {
-    const stored = localStorage.getItem('recentProjects')
-    if (stored) {
-      recentProjects.value = JSON.parse(stored).map((p: any) => ({
-        ...p,
-        createdAt: new Date(p.createdAt),
-        lastOpened: new Date(p.lastOpened)
-      }))
-    }
-  } catch (error) {
-    console.warn('恢复最近项目失败:', error)
-  }
+const saveStateText = computed(() => {
+  if (info.value?.saving) return t('common.project.status.saving')
+  if (info.value?.dirty) return t('common.project.status.unsaved')
+  return t('common.project.status.saved')
 })
+
+const saveStateClass = computed(() => ({
+  saving: Boolean(info.value?.saving),
+  dirty: Boolean(info.value?.dirty) && !info.value?.saving
+}))
 </script>
 
 <style scoped>
-.project-management-toolbar {
-  @apply h-full w-full bg-white border-r border-gray-200 p-4 overflow-y-auto;
+.project-panel {
+  @apply flex h-full w-full flex-col gap-3 overflow-y-auto border-r border-gray-200 bg-white p-3;
 }
 
-.toolbar-section {
-  @apply mb-6;
+.panel-header {
+  @apply flex items-center justify-between border-b border-gray-100 pb-2;
 }
 
-.section-header {
-  @apply flex items-center mb-3 pb-2 border-b border-gray-100;
+.panel-title {
+  @apply flex items-center gap-1.5 text-sm font-semibold text-gray-800;
 }
 
-.section-content {
-  @apply space-y-2;
+.header-actions {
+  @apply flex items-center gap-1;
 }
 
-.toolbar-btn {
-  @apply w-full flex items-center justify-start px-3 py-2 text-sm text-gray-700 
-         bg-white border border-gray-200 rounded hover:bg-gray-50 hover:border-gray-300 
-         transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+.icon-btn {
+  @apply flex h-7 w-7 items-center justify-center rounded text-gray-500 hover:bg-gray-100 hover:text-gray-800;
 }
 
-.toolbar-btn.primary {
-  @apply bg-blue-600 text-white border-blue-600 hover:bg-blue-700 hover:border-blue-700;
+.project-card {
+  @apply flex flex-col gap-2 rounded border border-gray-200 bg-gray-50/70 p-2.5;
 }
 
-.project-info {
-  @apply space-y-2;
+.name-row {
+  @apply flex items-center gap-1.5;
 }
 
-.info-item {
-  @apply flex justify-between text-sm;
+.project-name {
+  @apply min-w-0 flex-1 truncate text-sm font-semibold text-gray-900;
 }
 
-.label {
-  @apply text-gray-600 font-medium;
+.badge {
+  @apply shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium;
 }
 
-.value {
-  @apply text-gray-900;
+.badge.temp {
+  @apply bg-amber-100 text-amber-700;
 }
 
-.recent-projects {
-  @apply space-y-1;
+.badge.tiny {
+  @apply ml-1 bg-amber-100 text-amber-700;
 }
 
-.recent-project-btn {
-  @apply w-full flex flex-col items-start px-3 py-2 text-sm text-gray-700 
-         bg-white border border-gray-200 rounded hover:bg-gray-50 hover:border-gray-300 
-         transition-colors;
+.save-state {
+  @apply shrink-0 text-[11px] text-green-600;
+}
+
+.save-state.dirty {
+  @apply text-amber-600;
+}
+
+.save-state.saving {
+  @apply text-blue-600;
+}
+
+.project-path {
+  @apply truncate text-[11px] text-gray-500;
+}
+
+.meta-grid {
+  @apply grid grid-cols-2 gap-x-2 gap-y-1;
+}
+
+.meta-item {
+  @apply flex min-w-0 flex-col;
+}
+
+.meta-label {
+  @apply text-[10px] text-gray-400;
+}
+
+.meta-value {
+  @apply truncate text-[11px] text-gray-700;
+}
+
+.config-line {
+  @apply flex flex-wrap items-center gap-1 border-t border-gray-200 pt-1.5;
+}
+
+.config-chip {
+  @apply rounded bg-blue-50 px-1 py-0.5 text-[10px] text-blue-700;
+}
+
+.warning {
+  @apply flex items-start gap-1 rounded bg-amber-50 px-2 py-1 text-[11px] text-amber-700;
+}
+
+.muted {
+  @apply text-[11px] text-gray-400;
+}
+
+.empty {
+  @apply py-4 text-center text-xs text-gray-400;
+}
+
+.action-grid {
+  @apply grid grid-cols-2 gap-1.5;
+}
+
+.action-btn {
+  @apply flex items-center justify-center gap-1 rounded border border-gray-200 bg-white px-2 py-1.5 text-xs text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+.action-btn.primary {
+  @apply border-blue-600 bg-blue-600 text-white hover:bg-blue-700;
+}
+
+.recent-section {
+  @apply border-t border-gray-100 pt-2;
+}
+
+.section-title {
+  @apply mb-1 flex items-center gap-1 text-[11px] font-medium text-gray-500;
+}
+
+.recent-list {
+  @apply flex flex-col gap-0.5;
+}
+
+.recent-item {
+  @apply flex w-full items-start gap-1.5 rounded px-1.5 py-1 text-left hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+.recent-icon {
+  @apply mt-0.5 shrink-0 text-gray-400;
+}
+
+.recent-body {
+  @apply flex min-w-0 flex-1 flex-col;
+}
+
+.recent-name {
+  @apply truncate text-[11px] text-gray-700;
+}
+
+.recent-meta {
+  @apply text-[10px] text-gray-400;
+}
+
+.recent-empty {
+  @apply py-2 text-center;
 }
 </style>

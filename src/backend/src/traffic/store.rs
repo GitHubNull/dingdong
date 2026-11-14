@@ -1,29 +1,45 @@
-use std::fs;
-use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard};
+
+use crate::project::manager::ProjectDirty;
+use crate::utils::config_io::{
+    load_yaml_or_legacy, read_yaml_file, write_yaml_atomic, MAX_CONFIG_BYTES,
+};
 
 use super::config::TrafficConfig;
 
 pub struct TrafficStore {
-    path: PathBuf,
+    user_path: PathBuf,
+    dirty: Option<Arc<ProjectDirty>>,
     state: Mutex<StoreState>,
 }
 
 struct StoreState {
     config: TrafficConfig,
     load_warning: Option<String>,
+    project_path: Option<PathBuf>,
 }
 
 impl TrafficStore {
+    #[cfg(test)]
     pub fn load(path: impl Into<PathBuf>) -> Self {
-        let path = path.into();
-        let (config, load_warning) = load_from_disk(&path);
+        Self::load_layered(path.into(), None, None)
+    }
+
+    pub fn load_layered(
+        user_path: impl Into<PathBuf>,
+        project_path: Option<PathBuf>,
+        dirty: Option<Arc<ProjectDirty>>,
+    ) -> Self {
+        let user_path = user_path.into();
+        let (config, load_warning) = load_from_disk(&user_path, project_path.as_deref());
         Self {
-            path,
+            user_path,
+            dirty,
             state: Mutex::new(StoreState {
                 config,
                 load_warning,
+                project_path,
             }),
         }
     }
@@ -41,26 +57,24 @@ impl TrafficStore {
     pub fn replace(&self, config: TrafficConfig) -> Result<(), String> {
         let mut state = self.lock();
         config.validate()?;
-        let serialized = serde_json::to_vec_pretty(&config)
-            .map_err(|error| format!("序列化流量日志配置失败: {error}"))?;
-        if let Some(parent) = self.path.parent() {
-            fs::create_dir_all(parent)
-                .map_err(|error| format!("创建配置目录 {} 失败: {error}", parent.display()))?;
-        }
-        let temporary = self.path.with_extension("json.tmp");
-        if let Err(error) = fs::write(&temporary, serialized) {
-            return Err(format!(
-                "写入临时配置 {} 失败: {error}",
-                temporary.display()
-            ));
-        }
-        if let Err(error) = fs::rename(&temporary, &self.path) {
-            let _ = fs::remove_file(&temporary);
-            return Err(format!("替换配置 {} 失败: {error}", self.path.display()));
-        }
+        let target = state.project_path.as_deref().unwrap_or(&self.user_path);
+        write_yaml_atomic(target, &config)
+            .map_err(|error| format!("保存流量日志配置失败: {error}"))?;
         state.config = config;
         state.load_warning = None;
+        if let Some(dirty) = &self.dirty {
+            dirty.mark();
+        }
         Ok(())
+    }
+
+    pub fn switch_project(&self, project_path: Option<PathBuf>) -> Option<String> {
+        let (config, warning) = load_from_disk(&self.user_path, project_path.as_deref());
+        let mut state = self.lock();
+        state.config = config;
+        state.load_warning = warning.clone();
+        state.project_path = project_path;
+        warning
     }
 
     fn lock(&self) -> MutexGuard<'_, StoreState> {
@@ -70,30 +84,51 @@ impl TrafficStore {
     }
 }
 
-fn load_from_disk(path: &Path) -> (TrafficConfig, Option<String>) {
-    let bytes = match fs::read(path) {
-        Ok(bytes) => bytes,
-        Err(error) if error.kind() == ErrorKind::NotFound => {
-            return (TrafficConfig::default(), None);
+fn load_from_disk(
+    user_path: &Path,
+    project_path: Option<&Path>,
+) -> (TrafficConfig, Option<String>) {
+    let mut project_warning = None;
+    if let Some(project_path) = project_path {
+        if project_path.exists() {
+            match read_yaml_file::<TrafficConfig>(project_path, MAX_CONFIG_BYTES) {
+                Ok(Some(config)) => {
+                    let config = config.normalize_legacy();
+                    match config.validate() {
+                        Ok(()) => return (config, None),
+                        Err(error) => {
+                            project_warning =
+                                Some(format!("工程流量日志配置无效，已继承用户配置: {error}"));
+                        }
+                    }
+                }
+                Ok(None) => {}
+                Err(error) => {
+                    project_warning =
+                        Some(format!("工程流量日志配置读取失败，已继承用户配置: {error}"));
+                }
+            }
         }
-        Err(error) => {
-            return (
-                TrafficConfig::default(),
-                Some(format!("读取 {} 失败: {error}", path.display())),
-            );
-        }
+    }
+    let loaded = load_yaml_or_legacy::<TrafficConfig>(
+        user_path,
+        &user_path.with_extension("json"),
+        MAX_CONFIG_BYTES,
+    );
+    let warning = match (project_warning, loaded.warning) {
+        (Some(project), Some(user)) => Some(format!("{project}; {user}")),
+        (Some(project), None) => Some(project),
+        (None, Some(user)) => Some(user),
+        (None, None) => None,
     };
-    match serde_json::from_slice::<TrafficConfig>(&bytes) {
-        Ok(config) => {
+    match loaded.value {
+        Some(config) => {
             let config = config.normalize_legacy();
             match config.validate() {
-                Ok(()) => (config, None),
+                Ok(()) => (config, warning),
                 Err(error) => (TrafficConfig::default(), Some(error)),
             }
         }
-        Err(error) => (
-            TrafficConfig::default(),
-            Some(format!("解析 {} 失败: {error}", path.display())),
-        ),
+        None => (TrafficConfig::default(), warning),
     }
 }

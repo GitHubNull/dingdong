@@ -305,7 +305,7 @@ pub(crate) mod tests {
         let network = Arc::new(
             crate::network::NetworkState::new(
                 crate::network::NetworkConfigStore::load(
-                    temp.path().join("config").join("network.json"),
+                    temp.path().join("config").join("network.yaml"),
                 ),
                 Arc::new(|_: &'static str, _: Value| {}),
             )
@@ -315,11 +315,11 @@ pub(crate) mod tests {
             db,
             plugins,
             Arc::new(crate::traffic::TrafficService::load(
-                temp.path().join("traffic.json"),
+                temp.path().join("traffic.yaml"),
             )),
             network,
             Arc::new(crate::scope::ScopeStore::load(
-                temp.path().join("config").join("scope.json"),
+                temp.path().join("config").join("scope.yaml"),
             )),
             Arc::new(|_: &'static str, _: Value| {}),
         ))
@@ -332,7 +332,7 @@ pub(crate) mod tests {
     pub(crate) fn scope_stub() -> Arc<crate::scope::ScopeStore> {
         let temp = tempfile::tempdir().unwrap();
         Arc::new(crate::scope::ScopeStore::load(
-            temp.path().join("scope.json"),
+            temp.path().join("scope.yaml"),
         ))
     }
 }

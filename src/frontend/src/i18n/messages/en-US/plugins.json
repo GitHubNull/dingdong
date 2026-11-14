@@ -32,7 +32,7 @@
       "empty": "No plugins yet, click \"Add plugin\" above to import"
     },
     "toolbar": {
-      "addTitle": "Import from directory (choose plugin.json) or a single .go file",
+      "addTitle": "Import from directory (choose plugin.yaml) or a single .go file",
       "add": "Add plugin",
       "reloadTitle": "Recompile and restart the plugin process",
       "reload": "Reload",

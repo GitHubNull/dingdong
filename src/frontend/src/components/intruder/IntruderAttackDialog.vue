@@ -143,7 +143,6 @@ const containerRef = ref<HTMLElement>()
 const { leftWidth, horizontalStart, horizontalResize, horizontalEnd } = useResizableLayout(
   containerRef,
   {
-    storageKey: 'dingdong_intruder_attack_dialog_v1',
     defaultLeftWidth: 55,
     minLeftWidth: 30,
     maxLeftWidth: 72
@@ -195,26 +194,8 @@ watch(
 )
 
 type ToggleMode = 'tabs' | 'left-right' | 'top-bottom'
-const VIEW_MODE_KEY = 'dingdong_intruder_attack_view_mode'
 
-function loadViewMode(): ToggleMode {
-  try {
-    const stored = localStorage.getItem(VIEW_MODE_KEY)
-    if (stored === 'tabs' || stored === 'left-right' || stored === 'top-bottom') return stored
-  } catch {
-    // 忽略读取失败
-  }
-  return 'tabs'
-}
-
-const viewMode = ref<ToggleMode>(loadViewMode())
-watch(viewMode, (value) => {
-  try {
-    localStorage.setItem(VIEW_MODE_KEY, value)
-  } catch {
-    // 忽略持久化失败
-  }
-})
+const viewMode = ref<ToggleMode>('tabs')
 
 const viewerMode = computed<'tabs' | 'horizontal' | 'vertical'>(() =>
   viewMode.value === 'left-right'

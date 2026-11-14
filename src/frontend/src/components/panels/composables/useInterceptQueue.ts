@@ -1,21 +1,15 @@
-import { computed, onUnmounted, reactive, ref } from 'vue'
+import { computed, getCurrentInstance, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { apiService } from '@/services/api'
 import { useLogger } from '@/utils/logger'
 import { i18n } from '@/i18n'
+import {
+  fromBackendRule,
+  toBackendRule,
+  type BackendInterceptRule,
+  type InterceptRule
+} from './interceptRuleMapper'
 
-export interface InterceptRule {
-  id: string
-  pattern: string
-  method: string
-  contentType: string
-  matchType: 'wildcard' | 'regex' | 'exact'
-  enabled: boolean
-  lastMatch?: Date
-  /** WS 帧规则：帧类型（text/binary，空=任意） */
-  frameType?: string
-  /** WS 帧规则：方向（c2s/s2c，空=任意） */
-  direction?: string
-}
+export type { InterceptRule } from './interceptRuleMapper'
 
 export interface GlobalSettings {
   interceptEnabled: boolean
@@ -150,16 +144,39 @@ export function useInterceptQueue() {
     }
   }
 
-  const handleRulesSave = (rules: InterceptRule[], settings: GlobalSettings) => {
-    interceptRules.value = rules
-    Object.assign(globalSettings, settings)
-    // 这里可以调用API保存规则到后端
-    logger.info(i18n.global.t('proxy.intercept.log.rulesSaved'), { rules, settings })
+  const handleRulesSave = async (rules: InterceptRule[], settings: GlobalSettings) => {
+    try {
+      const saved = await apiService.setInterceptRules(rules.map(toBackendRule))
+      interceptRules.value = Array.isArray(saved)
+        ? (saved as BackendInterceptRule[]).map(fromBackendRule)
+        : rules
+      Object.assign(globalSettings, settings)
+      logger.info(i18n.global.t('proxy.intercept.log.rulesSaved'), { rules, settings })
+    } catch (error) {
+      logger.error('Failed to save intercept rules', {
+        error: error instanceof Error ? error.message : String(error)
+      })
+    }
   }
 
   const handleRulesChanged = (rules: InterceptRule[]) => {
     interceptRules.value = rules
     // 实时更新规则
+  }
+
+  if (getCurrentInstance()) {
+    onMounted(async () => {
+      try {
+        const stored = await apiService.getInterceptRules()
+        if (Array.isArray(stored) && stored.length > 0) {
+          interceptRules.value = (stored as BackendInterceptRule[]).map(fromBackendRule)
+        }
+      } catch (error) {
+        logger.warn('Failed to load intercept rules', {
+          error: error instanceof Error ? error.message : String(error)
+        })
+      }
+    })
   }
 
   const closeModificationModal = () => {
@@ -254,10 +271,12 @@ export function useInterceptQueue() {
     }
   }
 
-  onUnmounted(() => {
-    apiService.offEvent('interceptQueueUpdated', handleQueueUpdated)
-    apiService.offEvent('interceptStatusChanged', handleStatusChanged)
-  })
+  if (getCurrentInstance()) {
+    onUnmounted(() => {
+      apiService.offEvent('interceptQueueUpdated', handleQueueUpdated)
+      apiService.offEvent('interceptStatusChanged', handleStatusChanged)
+    })
+  }
 
   return {
     interceptEnabled,

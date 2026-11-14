@@ -2,14 +2,15 @@
 
 本文件是 Tauri 命令、事件与浏览器调试桥白名单的**唯一完整表**。其他文档只引用计数。
 
-## 1. 命令（95 个）
+## 1. 命令（108 个）
 
 Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 camelCase 互转。
 注册位置：`src/backend/src/lib.rs` 的 `invoke_handler`。
 
 | 领域 | 命令 |
 |---|---|
-| 系统/文件（8） | `get_app_version`、`get_system_info`、`open_url`、`open_file_dialog`、`save_file_dialog`、`write_binary_file`、`read_clipboard_text`、`read_text_file` |
+| 系统/文件（9） | `get_app_version`、`get_system_info`、`open_url`、`open_file_dialog`、`save_file_dialog`、`pick_directory`、`write_binary_file`、`read_clipboard_text`、`read_text_file` |
+| 工程（12） | `get_project_info`、`get_project_settings`、`save_project_settings`、`clear_recent_projects`、`preview_temp_project_name`、`open_project`、`create_project`、`save_project`、`save_project_as`、`pin_project_configs`、`get_repeater_state`、`save_repeater_state` |
 | 请求（8） | `get_requests`、`get_request`、`delete_request`、`delete_requests`、`clear_requests`、`get_request_count`、`update_request_metadata`、`get_statistics` |
 | 代理（6） | `start_proxy`、`stop_proxy`、`get_proxy_status`、`restart_proxy`、`get_proxy_config`、`save_proxy_listeners` |
 | 拦截（9） | `enable_intercept`、`disable_intercept`、`get_intercept_status`、`get_intercept_queue`、`forward_intercepted_request`、`drop_intercepted_request`、`modify_intercepted_request`、`get_intercept_rules`、`set_intercept_rules` |
@@ -36,7 +37,11 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 - 列表查询只返回元数据，不读 body；详情才读 body。
 - 跨 IPC body 一律 Base64；响应按 `Content-Encoding` 解压后再 Base64。
 - `get_system_info` 的 memory/runtime/capture 指标是占位零值；状态栏统计来自前端缓存。
-- 拦截规则 `set_intercept_rules` 仅写内存；前端目前未调用/未持久化。
+- 拦截规则 `set_intercept_rules` 持久化到项目级 `config/intercept.yaml`（缺失时继承用户级）。
+- 工程命令：`open_project`/`create_project` 成功时保存当前工程，进程内切换 SQLite/项目配置/
+  锁并返回 `ProjectInfoDto`，前端随后刷新页面；不重启应用。`save_project` 原地保存，
+  `save_project_as` 切换当前路径；`get_repeater_state`/`save_repeater_state` 读写当前工程
+  `state/repeater.yaml`。
 - `list_plugins` 返回的 `PluginInfo` 含 `actions: [{id,title,description}]`（manifest 声明的
   可触发动作清单，供设置-快捷键页枚举绑定；纯加法字段，触发复用既有 `call_plugin_action`）。
 - 快捷键：应用内分发与系统全局热键均由前端完成（官方 `global-shortcut` 插件 JS API +
@@ -98,7 +103,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 - 查询上限：`get_replay_history` 默认 100、最大 1000；`list_site_map_requests` 默认 100、
   最大 5000；`get_logs` 默认 500、最大 10,000。前端历史列表初始加载 1000、内存上限 2000。
 
-## 2. 事件（19 个）
+## 2. 事件（20 个）
 
 常量在 `src/backend/src/events.rs`。payload 为平铺 DTO，前端 adapter 解包
 `event.payload`；必要时兼容 `payload.request`。
@@ -124,6 +129,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | `network:configChanged` | `{section, restarted}` | 网络设置保存成功；`section`：`connections`/`http`/`tls`/`dns` |
 | `replay:streamChunk` | `{streamId, data}` | 流式重放正文分块（`data` 为 Base64）；命令返回 `{streaming:true, streamId, statusCode, status, headers}` 后逐块推送 |
 | `replay:streamEnd` | `{streamId, durationMs, truncated}` | 流式重放结束（先落库再发；`truncated` 表示超过 32 MiB 存储上限） |
+| `project:statusChanged` | `{dirty, saving, lastSavedAt, revision, updatedAt, path, temporary, error, operation?, stage?, progress?}` | 工程保存/打开/新建/另存为状态与阶段进度；`operation`/`stage`/`progress` 仅在操作进行时出现；前端工程面板、状态栏与进度遮罩更新；调试桥不转发 |
 
 前端行为：
 
@@ -145,11 +151,11 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | token | 32 字节随机 URL-safe Base64，写入 gitignore 的 `src/backend/target/dingdong-web-debug.json`（0600）；`DINGDONG_WEB_DEBUG_CONFIG` 可覆盖路径（`make ws-e2e` 用于隔离，避免覆盖 dev 实例）；Vite dev server 经 `/__dingdong_debug__/config` 同源提供 |
 | 校验 | 严格校验 loopback Host 与 Vite Origin（`http://localhost:1420` / `http://127.0.0.1:1420`）；不使用通配 CORS 或 cookie |
 | WS 首帧 | 鉴权成功后发送 `debug:ready` 与代理/拦截状态快照 |
-| 白名单 | **76** 个命令 |
+| 白名单 | **80** 个命令 |
 | 事件转发 | **仅 11 个**：`request:captured`、`response:captured`、`proxy:statusChanged`、`intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、`websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、`intruder:progress`、`intruder:finished` |
-| 前端 | `webDebugAdapter` 映射全部 13 个事件名，但桥只推送上述 11 个；断线重连后请求 store 重新加载历史，修改类命令不自动重试 |
+| 前端 | `webDebugAdapter` 映射 15 个事件名，但桥只推送上述 11 个；断线重连后请求 store 重新加载历史，修改类命令不自动重试 |
 
-白名单排除的 16 个命令：
+白名单排除的 28 个命令：
 
 `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
 `get_request_count`、`set_intercept_rules`、`save_log_settings`、`set_log_recording`、
@@ -157,10 +163,15 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 `clear_traffic`、`mobile_adb_install_ca`（写设备副作用）、`save_network_connections`、
 `save_network_http`、`save_network_tls`、`save_network_dns`、`respond_network_credentials`
 （网络设置写类与交互命令；只读放行 `get_network_config`、`get_seen_server_certificates`、
-`get_seen_server_certificate`）。
+`get_seen_server_certificate`）、`save_project`、`save_project_as`、`open_project`、
+`create_project`、`save_project_settings`、`clear_recent_projects`、`pin_project_configs`、
+`save_repeater_state`、`pick_directory`。
+
+工程只读放行 `get_project_info`、`get_project_settings`、`preview_temp_project_name`、
+`get_repeater_state`；写类命令与 `pick_directory` 不桥接。
 
 日志与流量日志写类命令在桥中为**只读**（流量日志仅放行 `get_traffic_config`、
-`get_traffic_requests`）；插件命令（含 add/remove/config/action）在 76 个白名单内。
+`get_traffic_requests`）；插件命令（含 add/remove/config/action）在 80 个白名单内。
 入侵器 4 个命令全量放行；`intruder:progress` / `intruder:finished` 已加入 11 个转发事件
 （只读转发，progress 高频且 payload 较大，浏览器端带宽与内存自担）。
 调试桥只用于开发期浏览器 UI 调试，不得当作生产数据 API，也不得把 8888 代理端口当 UI API。

@@ -1,13 +1,17 @@
-use std::fs;
-use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard};
+
+use crate::project::manager::ProjectDirty;
+use crate::utils::config_io::{
+    load_yaml_or_legacy, read_yaml_file, write_yaml_atomic, MAX_CONFIG_BYTES,
+};
 
 use super::error::ScopeError;
 use super::model::ScopeConfig;
 
 pub struct ScopeStore {
-    path: PathBuf,
+    user_path: PathBuf,
+    dirty: Option<Arc<ProjectDirty>>,
     state: Mutex<StoreState>,
 }
 
@@ -15,19 +19,30 @@ struct StoreState {
     config: ScopeConfig,
     revision: u64,
     load_warning: Option<String>,
+    project_path: Option<PathBuf>,
 }
 
 impl ScopeStore {
-    /// Loads a config, falling back to defaults while retaining any warning.
+    #[cfg(test)]
     pub fn load(path: impl Into<PathBuf>) -> Self {
-        let path = path.into();
-        let (config, load_warning) = load_from_disk(&path);
+        Self::load_layered(path.into(), None, None)
+    }
+
+    pub fn load_layered(
+        user_path: impl Into<PathBuf>,
+        project_path: Option<PathBuf>,
+        dirty: Option<Arc<ProjectDirty>>,
+    ) -> Self {
+        let user_path = user_path.into();
+        let (config, load_warning) = load_from_disk(&user_path, project_path.as_deref());
         Self {
-            path,
+            user_path,
+            dirty,
             state: Mutex::new(StoreState {
                 config,
                 revision: 0,
                 load_warning,
+                project_path,
             }),
         }
     }
@@ -49,31 +64,26 @@ impl ScopeStore {
     pub fn replace(&self, config: ScopeConfig) -> Result<(), ScopeError> {
         let mut state = self.lock();
         config.validate()?;
-        let serialized = serde_json::to_vec_pretty(&config)
-            .map_err(|error| ScopeError::Serialization(error.to_string()))?;
-        if let Some(parent) = self.path.parent() {
-            fs::create_dir_all(parent).map_err(|error| {
-                ScopeError::Io(format!("create directory {}: {error}", parent.display()))
-            })?;
-        }
-        let temporary = self.path.with_extension("json.tmp");
-        if let Err(error) = fs::write(&temporary, serialized) {
-            return Err(ScopeError::Io(format!(
-                "write temporary config {}: {error}",
-                temporary.display()
-            )));
-        }
-        if let Err(error) = fs::rename(&temporary, &self.path) {
-            let _ = fs::remove_file(&temporary);
-            return Err(ScopeError::Io(format!(
-                "replace config {}: {error}",
-                self.path.display()
-            )));
-        }
+        let target = state.project_path.as_deref().unwrap_or(&self.user_path);
+        write_yaml_atomic(target, &config)
+            .map_err(|error| ScopeError::Io(format!("保存目标域配置失败: {error}")))?;
         state.config = config;
         state.revision = state.revision.saturating_add(1);
         state.load_warning = None;
+        if let Some(dirty) = &self.dirty {
+            dirty.mark();
+        }
         Ok(())
+    }
+
+    pub fn switch_project(&self, project_path: Option<PathBuf>) -> Option<String> {
+        let (config, warning) = load_from_disk(&self.user_path, project_path.as_deref());
+        let mut state = self.lock();
+        state.config = config;
+        state.revision = state.revision.saturating_add(1);
+        state.load_warning = warning.clone();
+        state.project_path = project_path;
+        warning
     }
 
     fn lock(&self) -> MutexGuard<'_, StoreState> {
@@ -83,27 +93,45 @@ impl ScopeStore {
     }
 }
 
-fn load_from_disk(path: &Path) -> (ScopeConfig, Option<String>) {
-    let bytes = match fs::read(path) {
-        Ok(bytes) => bytes,
-        Err(error) if error.kind() == ErrorKind::NotFound => {
-            return (ScopeConfig::default(), None);
+fn load_from_disk(user_path: &Path, project_path: Option<&Path>) -> (ScopeConfig, Option<String>) {
+    let mut project_warning = None;
+    if let Some(project_path) = project_path {
+        if project_path.exists() {
+            match read_yaml_file::<ScopeConfig>(project_path, MAX_CONFIG_BYTES) {
+                Ok(Some(config)) => match config.validate() {
+                    Ok(()) => return (config, None),
+                    Err(error) => {
+                        project_warning =
+                            Some(format!("工程目标域配置无效，已继承用户配置: {error}"));
+                    }
+                },
+                Ok(None) => {}
+                Err(error) => {
+                    project_warning =
+                        Some(format!("工程目标域配置读取失败，已继承用户配置: {error}"));
+                }
+            }
         }
-        Err(error) => {
-            return (
-                ScopeConfig::default(),
-                Some(format!("failed to read {}: {error}", path.display())),
-            );
-        }
+    }
+    let loaded = load_yaml_or_legacy::<ScopeConfig>(
+        user_path,
+        &user_path.with_extension("json"),
+        MAX_CONFIG_BYTES,
+    );
+    let warning = match (project_warning, loaded.warning) {
+        (Some(project), Some(user)) => Some(format!("{project}; {user}")),
+        (Some(project), None) => Some(project),
+        (None, Some(user)) => Some(user),
+        (None, None) => None,
     };
-    match serde_json::from_slice::<ScopeConfig>(&bytes) {
-        Ok(config) => match config.validate() {
-            Ok(()) => (config, None),
-            Err(error) => (ScopeConfig::default(), Some(error.to_string())),
+    match loaded.value {
+        Some(config) => match config.validate() {
+            Ok(()) => (config, warning),
+            Err(error) => (
+                ScopeConfig::default(),
+                Some(format!("{error}; 已回退默认目标域配置")),
+            ),
         },
-        Err(error) => (
-            ScopeConfig::default(),
-            Some(format!("failed to parse {}: {error}", path.display())),
-        ),
+        None => (ScopeConfig::default(), warning),
     }
 }

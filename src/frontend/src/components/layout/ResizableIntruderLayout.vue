@@ -48,8 +48,6 @@ const {
   verticalResize,
   verticalEnd
 } = useResizableLayout(containerRef, {
-  storageKey: 'dingdong_intruder_layout_v2',
-  legacy: { key: 'dingdong_intruder_layout', topField: 'editorHeight' },
   defaultLeftWidth: 56,
   defaultTopHeight: 38,
   minLeftWidth: 35,

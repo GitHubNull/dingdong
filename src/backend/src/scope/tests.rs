@@ -256,9 +256,9 @@ fn advanced_control_validates_non_empty_prefix() {
 }
 
 #[test]
-fn store_round_trips_pretty_json_and_updates_revision() {
+fn store_round_trips_yaml_and_updates_revision() {
     let temp = tempfile::tempdir().unwrap();
-    let path = temp.path().join("config").join("scope.json");
+    let path = temp.path().join("config").join("scope.yaml");
     let store = ScopeStore::load(&path);
     assert_eq!(store.revision(), 0);
     assert_eq!(store.load_warning(), None);
@@ -267,11 +267,11 @@ fn store_round_trips_pretty_json_and_updates_revision() {
     store.replace(config.clone()).unwrap();
     assert_eq!(store.revision(), 1);
     assert_eq!(store.snapshot(), config);
-    assert!(!path.with_extension("json.tmp").exists());
-    let json = fs::read_to_string(&path).unwrap();
-    assert!(json.contains("\n  \"advancedControl\""));
-    assert!(json.contains("\"includeSubdomains\""));
-    assert!(json.contains("\"hostOrIpRange\""));
+    assert!(!path.with_extension("yaml.tmp").exists());
+    let yaml = fs::read_to_string(&path).unwrap();
+    assert!(yaml.contains("advancedControl:"));
+    assert!(yaml.contains("includeSubdomains:"));
+    assert!(yaml.contains("hostOrIpRange:"));
 
     let reloaded = ScopeStore::load(&path);
     assert_eq!(reloaded.snapshot(), config);
@@ -282,7 +282,7 @@ fn store_round_trips_pretty_json_and_updates_revision() {
 #[test]
 fn corrupted_and_unsupported_configs_fall_back_with_warning() {
     let temp = tempfile::tempdir().unwrap();
-    let path = temp.path().join("scope.json");
+    let path = temp.path().join("scope.yaml");
     fs::write(&path, b"{not-json").unwrap();
     let store = ScopeStore::load(&path);
     assert_eq!(store.snapshot(), ScopeConfig::default());
@@ -298,9 +298,69 @@ fn corrupted_and_unsupported_configs_fall_back_with_warning() {
 }
 
 #[test]
+fn project_config_overrides_user_and_falls_back() {
+    let temp = tempfile::tempdir().unwrap();
+    let user_path = temp.path().join("config").join("scope.yaml");
+    let project_path = temp.path().join("work").join("config").join("scope.yaml");
+    fs::create_dir_all(user_path.parent().unwrap()).unwrap();
+    fs::create_dir_all(project_path.parent().unwrap()).unwrap();
+    let user_config = simple_config(vec![simple("https://user.example/")], vec![]);
+    let project_config = simple_config(vec![simple("https://project.example/")], vec![]);
+    crate::utils::config_io::write_yaml_atomic(&user_path, &user_config).unwrap();
+    crate::utils::config_io::write_yaml_atomic(&project_path, &project_config).unwrap();
+
+    let store = ScopeStore::load_layered(&user_path, Some(project_path.clone()), None);
+    assert_eq!(
+        store.snapshot().includes[0].prefix,
+        "https://project.example/"
+    );
+    assert!(store.load_warning().is_none());
+
+    fs::remove_file(&project_path).unwrap();
+    let store = ScopeStore::load_layered(&user_path, Some(project_path.clone()), None);
+    assert_eq!(store.snapshot().includes[0].prefix, "https://user.example/");
+
+    fs::write(&project_path, b"version: [").unwrap();
+    let store = ScopeStore::load_layered(&user_path, Some(project_path.clone()), None);
+    assert_eq!(store.snapshot().includes[0].prefix, "https://user.example/");
+    assert!(store.load_warning().is_some());
+
+    let replacement = simple_config(vec![simple("https://saved.example/")], vec![]);
+    store.replace(replacement.clone()).unwrap();
+    assert!(project_path.exists());
+    let reloaded = ScopeStore::load_layered(&user_path, Some(project_path), None);
+    assert_eq!(reloaded.snapshot(), replacement);
+}
+
+#[test]
+fn switch_project_reloads_project_config_and_falls_back_to_user() {
+    let temp = tempfile::tempdir().unwrap();
+    let user_path = temp.path().join("config").join("scope.yaml");
+    let project_a = temp.path().join("a").join("scope.yaml");
+    let project_b = temp.path().join("b").join("scope.yaml");
+    fs::create_dir_all(user_path.parent().unwrap()).unwrap();
+    fs::create_dir_all(project_a.parent().unwrap()).unwrap();
+    let user = simple_config(vec![simple("https://user.example/")], vec![]);
+    let first = simple_config(vec![simple("https://a.example/")], vec![]);
+    let second = simple_config(vec![simple("https://b.example/")], vec![]);
+    crate::utils::config_io::write_yaml_atomic(&user_path, &user).unwrap();
+    crate::utils::config_io::write_yaml_atomic(&project_a, &first).unwrap();
+    crate::utils::config_io::write_yaml_atomic(&project_b, &second).unwrap();
+
+    let store = ScopeStore::load_layered(&user_path, Some(project_a), None);
+    assert_eq!(store.snapshot().includes[0].prefix, "https://a.example/");
+    assert!(store.switch_project(Some(project_b)).is_none());
+    assert_eq!(store.snapshot().includes[0].prefix, "https://b.example/");
+    assert_eq!(store.revision(), 1);
+    assert!(store.switch_project(None).is_none());
+    assert_eq!(store.snapshot().includes[0].prefix, "https://user.example/");
+    assert_eq!(store.revision(), 2);
+}
+
+#[test]
 fn rejected_or_failed_replace_preserves_published_snapshot() {
     let temp = tempfile::tempdir().unwrap();
-    let path = temp.path().join("scope.json");
+    let path = temp.path().join("scope.yaml");
     let store = ScopeStore::load(&path);
     let original = simple_config(vec![simple("https://example.com/")], vec![]);
     store.replace(original.clone()).unwrap();

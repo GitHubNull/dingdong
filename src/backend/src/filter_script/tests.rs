@@ -246,12 +246,12 @@ fn legacy_library_defaults_to_disabled_and_rejects_multiple_enabled() {
     let store = ScriptLibraryStore::new(&config).unwrap();
     store.upsert(script("first", "return true")).unwrap();
     store.upsert(script("second", "return true")).unwrap();
-    let path = config.join("request-filter-scripts.json");
-    let mut value: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    let path = config.join("request-filter-scripts.yaml");
+    let mut value: serde_json::Value = serde_yaml::from_slice(&fs::read(&path).unwrap()).unwrap();
     for item in value.as_array_mut().unwrap() {
         item.as_object_mut().unwrap().remove("enabled");
     }
-    fs::write(&path, serde_json::to_vec(&value).unwrap()).unwrap();
+    fs::write(&path, serde_yaml::to_string(&value).unwrap()).unwrap();
     assert!(ScriptLibraryStore::new(&config)
         .unwrap()
         .list()
@@ -262,7 +262,7 @@ fn legacy_library_defaults_to_disabled_and_rejects_multiple_enabled() {
             .unwrap()
             .insert("enabled".to_string(), true.into());
     }
-    fs::write(&path, serde_json::to_vec(&value).unwrap()).unwrap();
+    fs::write(&path, serde_yaml::to_string(&value).unwrap()).unwrap();
     assert!(ScriptLibraryStore::new(&config).is_err());
 }
 
@@ -273,7 +273,7 @@ fn failed_enabled_persist_does_not_change_memory() {
     let store = ScriptLibraryStore::new(&config).unwrap();
     let saved = store.upsert(script("first", "return true")).unwrap();
     let before = store.list();
-    fs::remove_file(config.join("request-filter-scripts.json")).unwrap();
+    fs::remove_file(config.join("request-filter-scripts.yaml")).unwrap();
     fs::remove_dir(&config).unwrap();
     fs::write(&config, "not a directory").unwrap();
     assert!(store.set_enabled(&saved.id, true).is_err());
@@ -285,10 +285,10 @@ fn corrupted_library_returns_an_error_without_overwriting_it() {
     let temp = tempfile::tempdir().unwrap();
     let config = temp.path().join("config");
     fs::create_dir_all(&config).unwrap();
-    let path = config.join("request-filter-scripts.json");
+    let path = config.join("request-filter-scripts.yaml");
     fs::write(&path, b"{broken-json").unwrap();
     let error = ScriptLibraryStore::new(&config).err().unwrap();
-    assert!(error.contains("failed to parse"), "{error}");
+    assert!(error.contains("解析") || error.contains("parse"), "{error}");
     assert_eq!(fs::read(&path).unwrap(), b"{broken-json");
 }
 

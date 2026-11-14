@@ -164,7 +164,7 @@ async function loadFromFile() {
   localError.value = null
   try {
     const path = await apiService.openFileDialog([
-      { name: t('target.scope.filterJson'), extensions: ['json'] },
+      { name: t('target.scope.filterJson'), extensions: ['yaml', 'yml', 'json'] },
       { name: t('target.scope.filterAll'), extensions: ['*'] }
     ])
     if (!path) return

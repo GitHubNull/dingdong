@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
 use rusqlite::{Connection, OpenFlags};
@@ -9,6 +10,7 @@ pub mod import;
 pub mod log_writer;
 pub mod queries;
 pub mod schema;
+mod switch;
 pub mod time;
 mod traffic_store;
 mod writer;
@@ -30,8 +32,9 @@ pub struct Db {
 }
 
 struct Inner {
-    path: PathBuf,
+    path: RwLock<PathBuf>,
     writer_tx: mpsc::Sender<writer::WriteJob>,
+    mutation_epoch: Arc<AtomicU64>,
 }
 
 impl Db {
@@ -41,22 +44,28 @@ impl Db {
                 .map_err(|error| format!("failed to create database directory: {error}"))?;
         }
 
-        let connection = Connection::open(&path).map_err(|error| error.to_string())?;
-        configure(&connection)?;
-        schema::initialize(&connection)?;
-        time::normalize_timestamps(&connection)?;
-        drop(connection);
+        switch::initialize_database(&path)?;
 
         let (writer_tx, writer_rx) = mpsc::channel(4096);
         let writer_path = path.clone();
+        let mutation_epoch = Arc::new(AtomicU64::new(0));
+        let writer_epoch = Arc::clone(&mutation_epoch);
         std::thread::Builder::new()
             .name("dingdong-db-writer".to_string())
-            .spawn(move || writer::run(writer_path, writer_rx))
+            .spawn(move || writer::run(writer_path, writer_rx, writer_epoch))
             .map_err(|error| format!("failed to spawn storage writer: {error}"))?;
 
         Ok(Self {
-            inner: Arc::new(Inner { path, writer_tx }),
+            inner: Arc::new(Inner {
+                path: RwLock::new(path),
+                writer_tx,
+                mutation_epoch,
+            }),
         })
+    }
+
+    pub fn mutation_epoch(&self) -> u64 {
+        self.inner.mutation_epoch.load(Ordering::Relaxed)
     }
 
     async fn send_job<T>(
@@ -144,7 +153,7 @@ impl Db {
         T: Send + 'static,
         F: FnOnce(&Connection) -> Result<T, String> + Send + 'static,
     {
-        let path = self.inner.path.clone();
+        let path = self.path();
         tokio::task::spawn_blocking(move || {
             let connection = open_read(&path)?;
             query(&connection)
@@ -364,17 +373,6 @@ impl Db {
     }
 }
 
-fn configure(connection: &Connection) -> Result<(), String> {
-    connection
-        .execute_batch(
-            "PRAGMA journal_mode = WAL;
-             PRAGMA synchronous = NORMAL;
-             PRAGMA busy_timeout = 5000;
-             PRAGMA foreign_keys = ON;",
-        )
-        .map_err(|error| error.to_string())
-}
-
 fn open_read(path: &Path) -> Result<Connection, String> {
     let connection = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)
         .map_err(|error| error.to_string())?;
@@ -383,7 +381,6 @@ fn open_read(path: &Path) -> Result<Connection, String> {
         .map_err(|error| error.to_string())?;
     Ok(connection)
 }
-
 #[cfg(test)]
 #[path = "tests.rs"]
 mod tests;

@@ -176,6 +176,13 @@ impl IntruderRunner {
         operation.stop.store(true, Ordering::Relaxed);
         Ok(())
     }
+
+    pub fn stop_all(&self) {
+        let operations = self.operations.lock().unwrap();
+        for operation in operations.values() {
+            operation.stop.store(true, Ordering::Relaxed);
+        }
+    }
 }
 
 pub(crate) fn validate_and_expand(config: &IntruderRunConfig) -> Result<Vec<Vec<String>>, String> {

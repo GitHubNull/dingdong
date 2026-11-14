@@ -88,7 +88,7 @@ mod tests {
     #[test]
     fn refresh_runtime_reflects_saved_settings() {
         let temp = tempfile::tempdir().unwrap();
-        let store = NetworkConfigStore::load(temp.path().join("network.json"));
+        let store = NetworkConfigStore::load(temp.path().join("network.yaml"));
         let state = NetworkState::new(store, noop_sink()).unwrap();
         assert!(state.snapshot().dns.overrides.is_empty());
 
@@ -106,7 +106,7 @@ mod tests {
     #[test]
     fn set_runtime_is_reversible() {
         let temp = tempfile::tempdir().unwrap();
-        let store = NetworkConfigStore::load(temp.path().join("network.json"));
+        let store = NetworkConfigStore::load(temp.path().join("network.yaml"));
         let state = NetworkState::new(store, noop_sink()).unwrap();
         let previous = state.snapshot();
 

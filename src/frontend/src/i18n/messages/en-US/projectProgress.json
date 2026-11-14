@@ -1,0 +1,31 @@
+{
+  "common": {
+    "project": {
+      "progress": {
+        "preparing": "Preparing…",
+        "title": {
+          "default": "Project operation",
+          "open": "Opening project",
+          "create": "Creating project",
+          "save": "Saving project",
+          "saveAs": "Saving project as"
+        },
+        "stages": {
+          "preparing": "Preparing",
+          "prepare": "Validating project file",
+          "extract": "Extracting and checking project data",
+          "stopServices": "Pausing capture services",
+          "saveCurrent": "Saving current project",
+          "switchDatabase": "Switching history database",
+          "switchConfig": "Loading project configuration",
+          "resumeServices": "Resuming capture services",
+          "snapshot": "Creating database snapshot",
+          "hash": "Calculating checksums",
+          "pack": "Packing project file",
+          "replace": "Writing project file",
+          "done": "Done"
+        }
+      }
+    }
+  }
+}

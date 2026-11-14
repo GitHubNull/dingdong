@@ -11,7 +11,7 @@ export function usePluginManager() {
       const path = await apiService.openFileDialog([
         {
           name: t('plugins.manager.fileFilter'),
-          extensions: ['go', 'json']
+          extensions: ['go', 'yaml', 'yml', 'json']
         }
       ])
       if (!path) return

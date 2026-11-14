@@ -1,12 +1,13 @@
-import { onMounted, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { RequestItem } from '@/services/api'
 import { ipcApiService } from '@/services/api/ipcApiService'
+import { registerProjectFlush } from '@/stores/project'
 
-const REPEATER_STORAGE_KEY = 'dingdong_repeater_data'
+const SAVE_DEBOUNCE_MS = 1000
 
 /**
  * 重放器模块的共享状态与持久化：
- * 本地存储、后端历史同步、外部请求注入。
+ * 状态存入当前工程 state/repeater.yaml，不再写 localStorage。
  */
 export function useRepeaterModuleState(getReceivedRequests: () => RequestItem[] | undefined) {
   const originalRequests = ref<RequestItem[]>([])
@@ -18,43 +19,70 @@ export function useRepeaterModuleState(getReceivedRequests: () => RequestItem[] 
   // 显式点选（原始/历史）时递增，用于内容面板区分“重新选择”与“编辑回写”
   const selectionVersion = ref(0)
 
-  // 数据持久化方法
+  let ready = false
+  let timer: ReturnType<typeof setTimeout> | null = null
+  let unregisterFlush: (() => void) | null = null
+
+  const snapshot = () => ({
+    originalRequests: originalRequests.value,
+    replayHistory: replayHistory.value,
+    selectedOriginalId: selectedOriginalId.value,
+    selectedHistoryId: selectedHistoryId.value,
+    timestamp: Date.now()
+  })
+
+  const saveNow = async (): Promise<void> => {
+    if (!ready) return
+    if (timer) {
+      clearTimeout(timer)
+      timer = null
+    }
+    await ipcApiService.saveRepeaterState(snapshot())
+  }
+
   const saveRepeaterData = () => {
-    const data = {
-      originalRequests: originalRequests.value,
-      replayHistory: replayHistory.value,
-      selectedOriginalId: selectedOriginalId.value,
-      selectedHistoryId: selectedHistoryId.value,
-      timestamp: Date.now()
-    }
-    localStorage.setItem(REPEATER_STORAGE_KEY, JSON.stringify(data))
+    if (!ready) return
+    if (timer) clearTimeout(timer)
+    timer = setTimeout(() => {
+      timer = null
+      void saveNow().catch((error) => {
+        console.error('重放器模块 - 保存工程状态失败:', error)
+      })
+    }, SAVE_DEBOUNCE_MS)
   }
 
-  const loadRepeaterData = () => {
+  const loadRepeaterData = async (): Promise<void> => {
     try {
-      const stored = localStorage.getItem(REPEATER_STORAGE_KEY)
-      if (stored) {
-        const data = JSON.parse(stored)
-        const storedRequests: RequestItem[] = data.originalRequests || []
-        const currentIds = new Set(originalRequests.value.map(item => String(item.id)))
-        originalRequests.value = [
-          ...originalRequests.value,
-          ...storedRequests.filter(item => !currentIds.has(String(item.id)))
-        ]
-        replayHistory.value = data.replayHistory || []
-        selectedOriginalId.value = data.selectedOriginalId || null
-        selectedHistoryId.value = data.selectedHistoryId || null
-        console.log('重放器模块 - 已恢复数据:', {
-          originalRequests: originalRequests.value.length,
-          replayHistory: replayHistory.value.length
-        })
-      }
+      const stored = await ipcApiService.getRepeaterState()
+      if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return
+      const data = stored as Record<string, unknown>
+      const storedRequests = Array.isArray(data.originalRequests)
+        ? (data.originalRequests as RequestItem[])
+        : []
+      const currentIds = new Set(originalRequests.value.map((item) => String(item.id)))
+      originalRequests.value = [
+        ...originalRequests.value,
+        ...storedRequests.filter((item) => !currentIds.has(String(item.id)))
+      ]
+      replayHistory.value = Array.isArray(data.replayHistory) ? data.replayHistory : []
+      selectedOriginalId.value =
+        typeof data.selectedOriginalId === 'string' || typeof data.selectedOriginalId === 'number'
+          ? data.selectedOriginalId
+          : null
+      selectedHistoryId.value =
+        typeof data.selectedHistoryId === 'string' || typeof data.selectedHistoryId === 'number'
+          ? data.selectedHistoryId
+          : null
+      console.log('重放器模块 - 已恢复工程数据:', {
+        originalRequests: originalRequests.value.length,
+        replayHistory: replayHistory.value.length
+      })
     } catch (error) {
-      console.error('重放器模块 - 恢复数据失败:', error)
+      console.error('重放器模块 - 恢复工程数据失败:', error)
+      throw error
     }
   }
 
-  // 从后端同步重放历史数据
   const syncReplayHistoryFromBackend = async () => {
     try {
       const backendHistory = await ipcApiService.getReplayHistory({
@@ -63,17 +91,16 @@ export function useRepeaterModuleState(getReceivedRequests: () => RequestItem[] 
       })
 
       if (backendHistory && backendHistory.length > 0) {
-        // 合并本地和后端数据，去重
-        const localBackendIds = new Set(replayHistory.value.map(item => item.backendId).filter(Boolean))
-        const localIds = new Set(replayHistory.value.map(item => item.id))
+        const localBackendIds = new Set(replayHistory.value.map((item) => item.backendId).filter(Boolean))
+        const localIds = new Set(replayHistory.value.map((item) => item.id))
 
-        const newHistoryItems = backendHistory.filter(item => {
-          return !localBackendIds.has(item.id) && !localIds.has(item.id)
-        }).map(item => ({
-          ...item,
-          id: item.id.toString(),
-          backendId: item.id,
-        }))
+        const newHistoryItems = backendHistory
+          .filter((item) => !localBackendIds.has(item.id) && !localIds.has(item.id))
+          .map((item) => ({
+            ...item,
+            id: item.id.toString(),
+            backendId: item.id
+          }))
 
         if (newHistoryItems.length > 0) {
           replayHistory.value = [...newHistoryItems, ...replayHistory.value]
@@ -85,34 +112,46 @@ export function useRepeaterModuleState(getReceivedRequests: () => RequestItem[] 
     }
   }
 
-  // 监听接收到的请求
-  watch(getReceivedRequests, (newRequests) => {
-    if (newRequests && newRequests.length > 0) {
-      newRequests.forEach(request => {
-        const exists = originalRequests.value.find(r => String(r.id) === String(request.id))
-        if (!exists) {
-          originalRequests.value.push({ ...request })
-        }
-      })
+  watch(
+    getReceivedRequests,
+    (newRequests) => {
+      if (newRequests && newRequests.length > 0) {
+        newRequests.forEach((request) => {
+          const exists = originalRequests.value.find((r) => String(r.id) === String(request.id))
+          if (!exists) {
+            originalRequests.value.push({ ...request })
+          }
+        })
+        saveRepeaterData()
+      }
+    },
+    { deep: true, immediate: true }
+  )
 
-      saveRepeaterData()
-    }
-  }, { deep: true, immediate: true })
-
-  // 生命周期
   onMounted(async () => {
-    console.log('重放器模块初始化')
-
-    // 恢复数据
-    loadRepeaterData()
-
-    // 从后端同步历史数据
-    await syncReplayHistoryFromBackend()
-
-    // 监听数据变化，自动保存
-    watch([originalRequests, replayHistory], () => {
+    let loadFailed = false
+    try {
+      await loadRepeaterData()
+    } catch {
+      loadFailed = true
+    }
+    if (!loadFailed) {
+      ready = true
+      await syncReplayHistoryFromBackend()
       saveRepeaterData()
-    }, { deep: true })
+      watch(
+        [originalRequests, replayHistory, selectedOriginalId, selectedHistoryId],
+        () => saveRepeaterData(),
+        { deep: true }
+      )
+    }
+    unregisterFlush = registerProjectFlush(saveNow)
+  })
+
+  onBeforeUnmount(() => {
+    void saveNow().catch(() => undefined)
+    unregisterFlush?.()
+    unregisterFlush = null
   })
 
   return {

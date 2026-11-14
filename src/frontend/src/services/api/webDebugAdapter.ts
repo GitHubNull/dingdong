@@ -19,7 +19,7 @@ import {
   type SiteMapRequest
 } from './sitemapTypes'
 import { WebDebugTransport } from './webDebugTransport'
-import { IntruderWebDebugBase } from './intruderWebDebugBase'
+import { ProjectWebDebugBase } from './projectWebDebugBase'
 import { normalizeProxyQrPayload, type ProxyQrPayload } from './mobileTypes'
 import { i18n } from '@/i18n'
 
@@ -41,7 +41,7 @@ const EVENT_MAP: Record<string, string> = {
   'intruder:finished': 'intruderFinished'
 }
 
-export class WebDebugAdapter extends IntruderWebDebugBase implements CommunicationAdapter {
+export class WebDebugAdapter extends ProjectWebDebugBase implements CommunicationAdapter {
   private readonly transport: WebDebugTransport
   private readonly eventListeners = new Map<string, Function[]>()
 

@@ -1,18 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { computed, ref } from 'vue'
 
 import { useIntruderColumns } from './useIntruderColumns'
-
-const STORAGE_KEY = 'dingdong_intruder_columns'
-
-// 测试环境为 node（无 jsdom）：提供内存版 localStorage 桩
-const memoryStore = new Map<string, string>()
-vi.stubGlobal('localStorage', {
-  getItem: (key: string) => (memoryStore.has(key) ? (memoryStore.get(key) ?? null) : null),
-  setItem: (key: string, value: string) => void memoryStore.set(key, String(value)),
-  removeItem: (key: string) => void memoryStore.delete(key),
-  clear: () => memoryStore.clear()
-})
 
 function makeColumns(matchNames: string[], extractNames: string[], showPayloadHits: boolean) {
   return useIntruderColumns({
@@ -23,10 +12,6 @@ function makeColumns(matchNames: string[], extractNames: string[], showPayloadHi
 }
 
 describe('useIntruderColumns', () => {
-  beforeEach(() => {
-    memoryStore.clear()
-  })
-
   it('列定义顺序：基础列 + 逐规则 match + hits + extract + error', () => {
     const columns = makeColumns(['not found', 'uid='], ['token'], true)
     const kinds = columns.columns.value.map((column) => column.kind)
@@ -57,7 +42,7 @@ describe('useIntruderColumns', () => {
     expect(columns.isVisible('index')).toBe(true)
   })
 
-  it('toggle 后 gridTemplateColumns 与可见列同步，并持久化', () => {
+  it('toggle 后 gridTemplateColumns 与可见列同步，且不持久化', () => {
     const columns = makeColumns(['a'], [], false)
     columns.toggle('duration')
     expect(columns.isVisible('duration')).toBe(false)
@@ -67,15 +52,8 @@ describe('useIntruderColumns', () => {
     expect(columns.gridTemplateColumns.value).toBe(
       columns.visibleColumns.value.map((column) => column.width).join(' ')
     )
-    const stored = JSON.parse(memoryStore.get(STORAGE_KEY) ?? '{}')
-    expect(stored.duration).toBe(true)
-  })
-
-  it('隐藏持久化在重建后恢复', () => {
-    memoryStore.set(STORAGE_KEY, JSON.stringify({ error: true }))
-    const columns = makeColumns([], [], false)
-    expect(columns.isVisible('error')).toBe(false)
-    expect(columns.hasHidden.value).toBe(true)
+    const rebuilt = makeColumns(['a'], [], false)
+    expect(rebuilt.isVisible('duration')).toBe(true)
   })
 
   it('showPayloadHits=false 时不产出 hits 列', () => {

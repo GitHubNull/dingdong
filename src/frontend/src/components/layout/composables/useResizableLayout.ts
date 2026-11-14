@@ -7,7 +7,7 @@ interface StoredLayout {
 }
 
 export interface ResizableLayoutOptions {
-  storageKey: string
+  storageKey?: string
   /** 旧键一次性映射：只读不删，避免降级回滚后无值 */
   legacy?: { key: string; topField?: 'topHeight' | 'editorHeight' }
   defaultLeftWidth?: number
@@ -62,6 +62,7 @@ export function useResizableLayout(
   const topHeight = ref(defaultTopHeight)
 
   function load(): void {
+    if (!storageKey) return
     let stored = readLayout(storageKey)
     if (!stored && legacy) {
       const old = readLayout(legacy.key)
@@ -80,6 +81,7 @@ export function useResizableLayout(
   }
 
   function save(): void {
+    if (!storageKey) return
     try {
       localStorage.setItem(
         storageKey,

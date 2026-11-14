@@ -15,7 +15,7 @@ fn test_plugins(root: &std::path::Path) -> Arc<crate::plugin::PluginRuntime> {
 fn test_network(root: &std::path::Path) -> Arc<crate::network::NetworkState> {
     Arc::new(
         crate::network::NetworkState::new(
-            crate::network::NetworkConfigStore::load(root.join("config").join("network.json")),
+            crate::network::NetworkConfigStore::load(root.join("config").join("network.yaml")),
             Arc::new(|_: &'static str, _: serde_json::Value| {}),
         )
         .unwrap(),
@@ -27,11 +27,11 @@ fn test_service(root: &std::path::Path, db: Db) -> ReplayService {
         db,
         test_plugins(root),
         Arc::new(crate::traffic::TrafficService::load(
-            root.join("traffic.json"),
+            root.join("traffic.yaml"),
         )),
         test_network(root),
         Arc::new(crate::scope::ScopeStore::load(
-            root.join("config").join("scope.json"),
+            root.join("config").join("scope.yaml"),
         )),
         Arc::new(|_: &'static str, _: serde_json::Value| {}),
     )
@@ -231,12 +231,12 @@ async fn streaming_replay_emits_chunks_and_persists_history() {
         crate::plugin::PluginRuntime::new(&temp.path().join("config"), emit.clone()).unwrap(),
     );
     let traffic = Arc::new(crate::traffic::TrafficService::load(
-        temp.path().join("traffic.json"),
+        temp.path().join("traffic.yaml"),
     ));
     let network = Arc::new(
         crate::network::NetworkState::new(
             crate::network::NetworkConfigStore::load(
-                temp.path().join("config").join("network.json"),
+                temp.path().join("config").join("network.yaml"),
             ),
             emit.clone(),
         )
@@ -256,7 +256,7 @@ async fn streaming_replay_emits_chunks_and_persists_history() {
         traffic,
         Arc::clone(&network),
         Arc::new(crate::scope::ScopeStore::load(
-            temp.path().join("config").join("scope.json"),
+            temp.path().join("config").join("scope.yaml"),
         )),
         emit,
     );
@@ -336,12 +336,12 @@ async fn streaming_replay_open_ended_idle_timeout_truncates() {
         crate::plugin::PluginRuntime::new(&temp.path().join("config"), emit.clone()).unwrap(),
     );
     let traffic = Arc::new(crate::traffic::TrafficService::load(
-        temp.path().join("traffic.json"),
+        temp.path().join("traffic.yaml"),
     ));
     let network = Arc::new(
         crate::network::NetworkState::new(
             crate::network::NetworkConfigStore::load(
-                temp.path().join("config").join("network.json"),
+                temp.path().join("config").join("network.yaml"),
             ),
             emit.clone(),
         )
@@ -364,7 +364,7 @@ async fn streaming_replay_open_ended_idle_timeout_truncates() {
         traffic,
         Arc::clone(&network),
         Arc::new(crate::scope::ScopeStore::load(
-            temp.path().join("config").join("scope.json"),
+            temp.path().join("config").join("scope.yaml"),
         )),
         emit,
     );

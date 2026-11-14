@@ -28,7 +28,7 @@ pub fn load_scope_file(path: String) -> Result<ScopeConfig, String> {
 fn read_scope_config(path: &Path) -> Result<ScopeConfig, String> {
     let bytes = fs::read(path)
         .map_err(|error| format!("failed to read scope file {}: {error}", path.display()))?;
-    let config: ScopeConfig = serde_json::from_slice(&bytes)
+    let config: ScopeConfig = serde_yaml::from_slice(&bytes)
         .map_err(|error| format!("failed to parse scope file {}: {error}", path.display()))?;
     config.validate().map_err(|error| error.to_string())?;
     Ok(config)
@@ -42,7 +42,7 @@ mod tests {
     #[test]
     fn load_file_validates_without_replacing_the_store() {
         let temp = tempfile::tempdir().unwrap();
-        let store = ScopeStore::load(temp.path().join("scope.json"));
+        let store = ScopeStore::load(temp.path().join("scope.yaml"));
         let original = ScopeConfig::default();
         store.replace(original.clone()).unwrap();
         let imported = ScopeConfig {
@@ -52,10 +52,14 @@ mod tests {
             }],
             ..ScopeConfig::default()
         };
-        let path = temp.path().join("import.json");
-        fs::write(&path, serde_json::to_vec(&imported).unwrap()).unwrap();
+        let path = temp.path().join("import.yaml");
+        fs::write(&path, serde_yaml::to_string(&imported).unwrap()).unwrap();
         assert_eq!(read_scope_config(&path).unwrap(), imported);
         assert_eq!(store.snapshot(), original);
+
+        let legacy = temp.path().join("import.json");
+        fs::write(&legacy, serde_json::to_vec(&imported).unwrap()).unwrap();
+        assert_eq!(read_scope_config(&legacy).unwrap(), imported);
 
         imported_invalid(&path);
         assert!(read_scope_config(&path).is_err());
@@ -63,6 +67,6 @@ mod tests {
     }
 
     fn imported_invalid(path: &Path) {
-        fs::write(path, br#"{"version":99}"#).unwrap();
+        fs::write(path, b"version: 99\n").unwrap();
     }
 }

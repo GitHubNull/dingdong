@@ -1,53 +1,19 @@
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 
 import type { ResourcePool } from '@/services/api'
 
 import { i18n } from '@/i18n'
 import {
-  POOL_STORAGE_KEY,
   defaultPoolPreset,
-  parsePoolStorage,
-  serializePoolStorage,
   type PoolPreset
 } from '@/components/intruder/intruderPoolStorage'
 
 export type { PoolPreset }
 export { defaultPoolPreset }
 
-function loadInitial() {
-  try {
-    return parsePoolStorage(localStorage.getItem(POOL_STORAGE_KEY))
-  } catch {
-    return parsePoolStorage(null)
-  }
-}
-
-const initial = loadInitial()
-const presets = ref<PoolPreset[]>(initial.presets)
-const activeId = ref<string | null>(initial.activeId)
-let seq = presets.value.reduce((max, preset) => {
-  const numeric = Number(preset.id.replace(/\D/g, ''))
-  return Number.isFinite(numeric) ? Math.max(max, numeric) : max
-}, 0)
-
-watch(
-  [presets, activeId],
-  () => {
-    try {
-      localStorage.setItem(
-        POOL_STORAGE_KEY,
-        serializePoolStorage({
-          version: 2,
-          activeId: activeId.value,
-          presets: presets.value
-        })
-      )
-    } catch {
-      // 存储满时忽略持久化失败
-    }
-  },
-  { deep: true }
-)
+const presets = ref<PoolPreset[]>([])
+const activeId = ref<string | null>(null)
+let seq = 0
 
 function nextId(): string {
   seq += 1

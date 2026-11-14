@@ -32,11 +32,11 @@ fn harness() -> Harness {
         crate::plugin::PluginRuntime::new(&temp.path().join("config"), noop_sink()).unwrap(),
     );
     let traffic = Arc::new(TrafficService::load(
-        temp.path().join("config").join("traffic.json"),
+        temp.path().join("config").join("traffic.yaml"),
     ));
     let network = Arc::new(
         NetworkState::new(
-            NetworkConfigStore::load(temp.path().join("config").join("network.json")),
+            NetworkConfigStore::load(temp.path().join("config").join("network.yaml")),
             noop_sink(),
         )
         .unwrap(),
@@ -50,10 +50,10 @@ fn harness() -> Harness {
         traffic: Arc::clone(&traffic),
         network: Arc::clone(&network),
         scope: Arc::new(crate::scope::ScopeStore::load(
-            temp.path().join("config").join("scope.json"),
+            temp.path().join("config").join("scope.yaml"),
         )),
         config: Arc::new(ProxyConfigStore::load(
-            temp.path().join("config").join("proxy.json"),
+            temp.path().join("config").join("proxy.yaml"),
         )),
     });
     let replay = Arc::new(ReplayService::new(
@@ -62,7 +62,7 @@ fn harness() -> Harness {
         traffic,
         Arc::clone(&network),
         Arc::new(crate::scope::ScopeStore::load(
-            temp.path().join("config").join("scope.json"),
+            temp.path().join("config").join("scope.yaml"),
         )),
         noop_sink(),
     ));

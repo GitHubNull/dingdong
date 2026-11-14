@@ -1,28 +1,27 @@
-import { i18n } from '@/i18n'
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 
 import type { AttackType, PayloadSetConfig, RequestItem, ResourcePool } from '@/services/api'
 import { apiService } from '@/services/api'
 import { toast } from '@/composables/useToast'
+import { i18n } from '@/i18n'
 import { navigationStore } from '@/stores/navigation'
 import { parseTemplate, renderTemplate } from '@/components/intruder/templateMarkers'
 
 import {
-  STORAGE_KEY,
   cloneDefaultSet,
   initialState,
   metaFromBase,
   targetKey,
   toBaseRequest
 } from './intruderTargetModel'
-import type { IntruderTarget, PersistedTargets } from './intruderTargetModel'
+import type { IntruderTarget } from './intruderTargetModel'
 import { intruderRunsStore } from './intruderRuns'
 
 export type { IntruderTarget, IntruderTargetMeta } from './intruderTargetModel'
 
 /**
  * 攻击目标（模块级单例）：每个目标独立保存 § 模板 / 攻击类型 / payload 集。
- * 只持久化模板与瘦元数据，不存完整报文；资源池全局共享。
+ * 仅为内存态；应用退出或重启后清空。
  */
 
 const initial = initialState()
@@ -33,49 +32,6 @@ const resourcePool = ref<ResourcePool>(initial.resourcePool)
 const selectedTarget = computed(
   () => targets.value.find((target) => target.id === selectedTargetId.value) ?? null
 )
-
-let quotaWarned = false
-
-function tryWrite(state: PersistedTargets): boolean {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
-    return true
-  } catch {
-    return false
-  }
-}
-
-function persist(): void {
-  const state: PersistedTargets = {
-    version: 1,
-    selectedTargetId: selectedTargetId.value,
-    resourcePool: resourcePool.value,
-    targets: targets.value
-  }
-  if (tryWrite(state)) {
-    quotaWarned = false
-    return
-  }
-  const selectedOnly = state.targets.map((target) =>
-    target.id === selectedTargetId.value ? target : { ...target, payloadSets: [] }
-  )
-  if (tryWrite({ ...state, targets: selectedOnly })) {
-    if (!quotaWarned) toast.warning(i18n.global.t('intruder.targets.quotaSaveSelected'))
-    quotaWarned = true
-    return
-  }
-  const minimal = state.targets.map((target) => ({ ...target, payloadSets: [] }))
-  if (tryWrite({ ...state, targets: minimal })) {
-    if (!quotaWarned) toast.warning(i18n.global.t('intruder.targets.quotaTemplateOnly'))
-    quotaWarned = true
-    return
-  }
-  if (!quotaWarned) toast.error(i18n.global.t('intruder.targets.persistFail'))
-  quotaWarned = true
-}
-
-watch([targets, selectedTargetId, resourcePool], persist, { deep: true })
-persist()
 
 function uniqueTargetId(request: RequestItem): string {
   const base = request.id !== undefined && request.id !== null && request.id !== ''

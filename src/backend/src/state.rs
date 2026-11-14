@@ -1,3 +1,4 @@
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use tauri::{AppHandle, Manager};
@@ -7,12 +8,15 @@ use crate::db::{Db, StorageLayout};
 use crate::events;
 use crate::filter::FilterService;
 use crate::filter_script::{GoScriptRunner, ScriptLibraryStore};
-use crate::intercept::InterceptState;
+use crate::intercept::{InterceptRulesStore, InterceptState};
 use crate::intruder::IntruderRunner;
 use crate::logging::{LogConfigStore, LogService};
 use crate::mobile::MobileService;
 use crate::network::{NetworkConfigStore, NetworkState};
 use crate::plugin::PluginRuntime;
+use crate::project::bootstrap;
+use crate::project::manager::ProjectService;
+use crate::project::settings::ProjectSettingsStore;
 use crate::proxy::{ProxyConfigStore, ProxyManager};
 use crate::replay::ReplayService;
 use crate::scope::{ScopeEvaluator, ScopeStore};
@@ -34,6 +38,12 @@ pub struct AppState {
     pub traffic: Arc<TrafficService>,
     pub network: Arc<NetworkState>,
     pub mobile: MobileService,
+    pub project: Arc<ProjectService>,
+    pub data_root: PathBuf,
+    pub config_dir: PathBuf,
+    pub home_dir: PathBuf,
+    pub resume_proxy: bool,
+    pub resume_intercept: bool,
 }
 
 impl AppState {
@@ -45,19 +55,72 @@ impl AppState {
         let layout = StorageLayout::resolve(&app_data_dir)?;
         layout.import_legacy(&app_data_dir)?;
 
-        let db = Db::new(layout.db_path.clone())?;
+        let home = app
+            .path()
+            .home_dir()
+            .unwrap_or_else(|_| layout.root.clone());
+        let settings = Arc::new(ProjectSettingsStore::load(
+            layout.config_dir.join("projects.yaml"),
+        ));
+        let bootstrap = bootstrap::bootstrap(
+            &layout.root,
+            &home,
+            &layout.config_dir,
+            &settings,
+            Some(&layout.db_path),
+        )?;
+        let project_config_dir = bootstrap.work_dir.join("config");
+        let mut warning = bootstrap.warning;
+        if let Some(settings_warning) = settings.warning() {
+            warning = Some(match warning {
+                Some(existing) => format!("{existing}; {settings_warning}"),
+                None => settings_warning,
+            });
+        }
+
+        let db = Db::new(crate::project::save::db_path(&bootstrap.work_dir))?;
+        let project = ProjectService::new(
+            db.clone(),
+            bootstrap.work_dir.clone(),
+            bootstrap.project_path,
+            bootstrap.manifest,
+            Arc::clone(&settings),
+            events::app_event_sink(app.clone()),
+            warning,
+        )?;
+        if bootstrap.new_temporary {
+            if let Err(error) = project.save_blocking() {
+                tracing::warn!(%error, "failed to create initial temporary project file");
+                project.add_warning(format!("临时工程文件创建失败，可稍后另存为: {error}"));
+            }
+        }
+        let dirty = project.dirty_tracker();
+
         let cert = Arc::new(CertManager::load_or_create(&layout.cert_dir)?);
-        let intercept = Arc::new(InterceptState::new(app.clone()));
         let plugins = Arc::new(PluginRuntime::new(
             &layout.config_dir,
             events::app_event_sink(app.clone()),
         )?);
-        let traffic = Arc::new(TrafficService::load(layout.config_dir.join("traffic.json")));
+        let traffic = Arc::new(TrafficService::load_layered(
+            layout.config_dir.join("traffic.yaml"),
+            Some(project_config_dir.join("traffic.yaml")),
+            Some(Arc::clone(&dirty)),
+        ));
         let network = Arc::new(NetworkState::new(
-            NetworkConfigStore::load(layout.config_dir.join("network.json")),
+            NetworkConfigStore::load(layout.config_dir.join("network.yaml")),
             events::app_event_sink(app.clone()),
         )?);
-        let scope = Arc::new(ScopeStore::load(layout.config_dir.join("scope.json")));
+        let scope = Arc::new(ScopeStore::load_layered(
+            layout.config_dir.join("scope.yaml"),
+            Some(project_config_dir.join("scope.yaml")),
+            Some(Arc::clone(&dirty)),
+        ));
+        let rules = InterceptRulesStore::new(
+            layout.config_dir.join("intercept.yaml"),
+            Some(project_config_dir.join("intercept.yaml")),
+            Some(Arc::clone(&dirty)),
+        );
+        let intercept = Arc::new(InterceptState::new_with_store(app.clone(), rules));
         let proxy = ProxyManager::new(crate::proxy::ProxyManagerDeps {
             db: db.clone(),
             cert: Arc::clone(&cert),
@@ -67,7 +130,7 @@ impl AppState {
             traffic: Arc::clone(&traffic),
             network: Arc::clone(&network),
             scope: Arc::clone(&scope),
-            config: Arc::new(ProxyConfigStore::load(layout.config_dir.join("proxy.json"))),
+            config: Arc::new(ProxyConfigStore::load(layout.config_dir.join("proxy.yaml"))),
         });
         let replay = Arc::new(ReplayService::new(
             db.clone(),
@@ -95,13 +158,13 @@ impl AppState {
         ));
         let scripts = Arc::new(ScriptLibraryStore::new(&layout.config_dir)?);
         let log_store = Arc::new(LogConfigStore::load(
-            layout.config_dir.join("log-settings.json"),
+            layout.config_dir.join("log-settings.yaml"),
         ));
         let logging = Arc::new(LogService::new(
             db.clone(),
             log_store,
             layout.log_dir.clone(),
-            layout.config_dir.join("log-recording.json"),
+            layout.config_dir.join("log-recording.yaml"),
             crate::logging::init(),
         ));
 
@@ -121,6 +184,12 @@ impl AppState {
             traffic,
             network,
             mobile,
+            project,
+            data_root: layout.root.clone(),
+            config_dir: layout.config_dir.clone(),
+            home_dir: home,
+            resume_proxy: bootstrap.resume_proxy,
+            resume_intercept: bootstrap.resume_intercept,
         })
     }
 }

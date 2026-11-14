@@ -57,12 +57,13 @@
 | `src/backend/src/filter/` | 候选 ID 高级搜索、Scope 与 Go 过滤编排 |
 | `src/backend/src/filter_script/` | Go 编译缓存、分批执行与脚本库 |
 | `src/backend/src/scope/` | 目标域模型、存储、匹配与 DNS 缓存 |
-| `src/backend/src/plugin/` | 插件清单/存储、Go 脚手架、长驻宿主、链执行、被动分析 |
-| `src/backend/src/logging/` | tracing 捕获 Layer、录制 worker、滚动文件 sink、`log-settings.json` |
-| `src/backend/src/traffic/` | 流量日志配置、捕获过滤器、两阶段判定与 `traffic.json` 存储 |
+| `src/backend/src/plugin/` | 插件清单/存储（`plugin.yaml`）、Go 脚手架、长驻宿主、链执行、被动分析 |
+| `src/backend/src/logging/` | tracing 捕获 Layer、录制 worker、滚动文件 sink、`log-settings.yaml` |
+| `src/backend/src/traffic/` | 流量日志配置、捕获过滤器、两阶段判定与 `traffic.yaml` 存储 |
 | `src/backend/src/intruder/` | 入侵器：payload 展开/变体迭代/runner/变体应用；复用 replay 执行内核 |
 | `src/backend/src/network/` | 网络设置（Burp Network 四页）：配置仓/校验/运行时快照、自定义连接器（SOCKS/链式代理/DNS 覆盖/超时）、TLS 工厂（版本/套件/客户端证书/证书记录）、认证引擎（Basic/Digest/NTLM）、HTTP 行为判定（流式/100/重定向类型） |
 | `src/backend/src/db/` | schema（含 `websocket_sessions`/`websocket_frames`）、单写线程、`queries/`、时间归一化、旧库导入 |
+| `src/backend/src/project/` | 工程文件格式（`.ddproj` ZIP）、manifest/校验和/锁/备份、工作目录与会话、临时工程、保存/另存为/打开/崩溃恢复、`state/repeater.yaml` |
 | `src/backend/src/cert/` | CA 加载/生成、信息、Linux/macOS/Windows 安装 |
 | `src/backend/src/dto/`、`utils/` | IPC 返回结构与内部工具 |
 | `src/backend/src/web_debug/` | 仅 debug 构建的本机浏览器调试桥 |
@@ -138,22 +139,27 @@ cd src/backend && cargo test
 
 | 内容 | 位置 |
 |---|---|
-| SQLite | Tauri `app_data_dir()/data/dingdong.db`（Linux 默认 `~/.local/share/com.dingdong.desktop/data/`） |
+| 工程文件 | 默认 `~/.dingdong/projects/<YYYY-MMDD-HHmmss>.ddproj`（目录与文件名模板可在工程设置修改）；单文件 ZIP，含 `project.yaml`、`config/*.yaml`、`state/repeater.yaml`、`data/dingdong.db` |
+| 当前工程工作目录 | `app_data_dir()/projects/work/<uuid>/`（运行期权威副本，含 `session.yaml`；保存/退出后清理，崩溃时启动恢复） |
+| 工程用户设置 | `app_data_dir()/config/projects.yaml`（临时目录、文件名模板、自动保存间隔、最近工程、旧库导入标记） |
+| 待打开工程（兼容） | `app_data_dir()/config/pending-project.yaml`（仅旧版本重启流程遗留；启动时消费并删除，新流程不再写入） |
+| SQLite | 当前工程工作目录 `data/dingdong.db`；旧版全局库 `app_data_dir()/data/dingdong.db` 仅首次升级导入源 |
 | 根 CA | `app_data_dir()/certs/ca.crt`、`ca.key` |
-| 监听配置 | `app_data_dir()/config/proxy.json`（多条 `{host,port}`，桌面端与浏览器调试桥共享） |
-| 网络设置 | `app_data_dir()/config/network.json`（Burp Network 四页全部配置，含上游代理/SOCKS/TLS/客户端证书/DNS 覆盖，原子写回） |
-| 目标域 | `app_data_dir()/config/scope.json`（只影响历史过滤、脚本与插件 passive 的 `InScope`） |
-| 流量日志配置 | `app_data_dir()/config/traffic.json`（录制开关 + 捕获过滤器，原子写回） |
-| 脚本库 | `app_data_dir()/config/request-filter-scripts.json` |
+| 监听配置 | `app_data_dir()/config/proxy.yaml`（多条 `{host,port}`，桌面端与浏览器调试桥共享） |
+| 网络设置 | `app_data_dir()/config/network.yaml`（Burp Network 四页全部配置，含上游代理/SOCKS/TLS/客户端证书/DNS 覆盖，原子写回） |
+| 用户级目标域 | `app_data_dir()/config/scope.yaml`（只影响历史过滤、脚本与插件 passive 的 `InScope`；项目级覆盖在工程 `config/scope.yaml`） |
+| 用户级拦截规则 | `app_data_dir()/config/intercept.yaml`（项目级覆盖在工程 `config/intercept.yaml`） |
+| 用户级流量日志配置 | `app_data_dir()/config/traffic.yaml`（录制开关 + 捕获过滤器；项目级覆盖在工程 `config/traffic.yaml`） |
+| 脚本库 | `app_data_dir()/config/request-filter-scripts.yaml` |
 | 脚本编译缓存 | `app_data_dir()/config/filter-script-cache/` |
-| 插件 | `app_data_dir()/config/plugins.json` 与 `config/plugins/<id>/`（含 config.json） |
+| 插件 | `app_data_dir()/config/plugins.yaml` 与 `config/plugins/<id>/`（含 `plugin.yaml`、`config.yaml`；旧 `plugin.json` 仅兼容导入） |
 | 插件编译缓存 | `app_data_dir()/config/plugin-cache/` |
-| 日志配置 | `app_data_dir()/config/log-settings.json` 与 `config/log-recording.json` |
-| 应用日志 | stderr（开发时终端）+ SQLite `app_logs`（录制开启时批量写入）；启用文件 sink 后滚动写 `logs/` |
+| 日志配置 | `app_data_dir()/config/log-settings.yaml` 与 `config/log-recording.yaml` |
+| 应用日志 | stderr（开发时终端）+ 当前工程 SQLite `app_logs`（录制开启时批量写入）；启用文件 sink 后滚动写 `logs/` |
 
 环境变量：`DINGDONG_DATA_DIR` 覆盖数据目录；`DINGDONG_LEGACY_DIR` 指定旧库导入来源；
 `DINGDONG_AUTOSTART_PROXY=1` 用于无 UI 验收，配 `DINGDONG_PROXY_PORT=8899` 时临时只监听
-`0.0.0.0:8899`（不写配置文件），否则按 `config/proxy.json` 启动；
+`0.0.0.0:8899`（不写配置文件），否则按 `config/proxy.yaml` 启动；
 `DINGDONG_AUTOSTART_INTERCEPT=1` 自动开启拦截。默认监听 `0.0.0.0:8888`，可配置多条监听地址。
 `DINGDONG_WEB_DEBUG=1` 仅在 debug 构建启用浏览器调试桥；`DINGDONG_WEB_DEBUG_PORT`
 覆盖默认 **1421**，服务只绑定 loopback，release 设置这些变量无效。
@@ -192,13 +198,13 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 - Scope 由「目标 → 目标域」显式保存，exclude 优先，只影响历史过滤和脚本/插件 passive 的
   `InScope`；Go 是受信任本地脚本而非沙箱，按源码哈希缓存并分批执行，不引入 Go 应用后端。
   编辑器使用 CodeMirror 6，脚本库最多一条 enabled、允许全停；瞬态/未保存脚本 Apply 时清空库启用选择。
-- 事件（19 个）：`request:captured`、`response:captured`、`proxy:statusChanged`
+- 事件（20 个）：`request:captured`、`response:captured`、`proxy:statusChanged`
   （`{running, port, listeners:[{host,port,running}]}`）、`intercept:statusChanged`、
   `intercept:queueUpdated`、`request:updated`、`plugin:statusChanged`、`plugin:output`、
   `plugin:finding`、`traffic:entryPromoted`、`websocket:sessionCaptured`、
   `websocket:frameCaptured`、`websocket:sessionClosed`、`intruder:progress`、
   `intruder:finished`、`network:configChanged`、`network:credentialsRequired`、
-  `replay:streamChunk`、`replay:streamEnd`。
+  `replay:streamChunk`、`replay:streamEnd`、`project:statusChanged`。
 - 前端请求事件 50ms 批量合并；响应事件可能早于批次到达，store 会暂存并在入表时合并。
   初始加载 1000 条，内存上限 2000 条，表格分页 50/100/200/500。
 - WebSocket 历史为 Burp 风格跨会话扁平帧表（`list_websocket_frame_feed`，10 列 + 方向/类型/会话/URL
@@ -243,14 +249,17 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 - 测试靶标：`tools/perf-shop` 0.3.0 提供 `/api/ws/{echo,live,support,large,close,stats}`
   与「实时中心」「WS 实验室」页面；`ws-probe` 支持代理 CONNECT/ws/wss/自定义 CA。
   `make ws-e2e` 用真实靶站 + debug 叮咚 + 调试桥跑 42 项断言（不在 `make verify`）。
-- 当前 IPC 契约共 **95 个命令、19 个事件**；浏览器调试桥白名单 **76 个命令**（排除
+- 当前 IPC 契约共 **108 个命令、20 个事件**；浏览器调试桥白名单 **80 个命令**（排除
   `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
   `get_request_count`、`set_intercept_rules`、日志写类命令 `save_log_settings`、
   `set_log_recording`、`clear_logs`，以及流量日志写类命令 `save_traffic_config`、
   `set_traffic_recording`、`remove_traffic_entries`、`clear_traffic`、`mobile_adb_install_ca`
   （写设备副作用），以及网络写类命令 `save_network_connections`、`save_network_http`、
-  `save_network_tls`、`save_network_dns`、`respond_network_credentials`
-  ——日志、流量日志与网络配置桥接均为只读）。
+  `save_network_tls`、`save_network_dns`、`respond_network_credentials`，以及工程写类命令
+  `save_project`、`save_project_as`、`open_project`、`create_project`、
+  `save_project_settings`、`clear_recent_projects`、`pin_project_configs`、
+  `save_repeater_state`、`pick_directory`
+  ——工程、日志、流量日志与网络写操作均不桥接，浏览器端只读）。
 - 调试桥只转发 **11 个事件**：`request:captured`、`response:captured`、`proxy:statusChanged`、
   `intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、
   `websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、
@@ -287,10 +296,14 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
     会漏扫。
 18. Go 脚本与插件是**受信任本地代码，不是沙箱**；不得在文档/UI 中宣称隔离，也不得运行
     不可信来源。
+19. 应用自有运行时配置统一 YAML（旧 JSON 只作迁移读取）；工程文件格式变更必须提高
+    `formatVersion` 并同步 `doc/开发/工程文件格式.md`。
 
 ## 7. 数据库
 
 - 最终 schema 集中在 `src/backend/src/db/schema.rs`，不再使用独立迁移文件。
+- 数据库结构版本用 `PRAGMA user_version` 记录（当前 1）；初始化时高于支持版本直接拒绝，
+  0 或当前版本才写入 1，禁止降级打开。
 - 启动时 `CREATE TABLE/INDEX IF NOT EXISTS`，并按固定顺序维护：
   1. `ensure_columns`：只对 `requests` 用 `PRAGMA table_info` 补齐缺失列；
   2. Body 参数标记回填：每批 200 条处理旧数据；
@@ -364,6 +377,14 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 56 | `withDefaults(defineProps<...>(), { placeholder: t(...) })` 引用局部变量 | `defineProps` 被编译器提升到 setup 外，dev 能跑但 `pnpm build`/`make build` 直接报 “cannot reference locally declared variables”；默认值改到模板回退（`placeholder || t(...)`） |
 | 57 | 写 `.truncate { @apply truncate; }` 这类与工具类同名的选择器 | Tailwind 生产构建报 “circular dependency”（dev 不报错）；手写等效 CSS（`overflow/text-overflow/white-space`） |
 | 58 | 从 `vue` 导入 `defineProps`/`defineEmits` 编译器宏 | 宏无需导入；导入会在 dev 终端打 “no longer needs to be imported” 告警 |
+| 59 | 认为新增应用配置可以继续写 `.json` | 应用自有配置统一 YAML；旧 JSON 只作启动迁移读取，迁移后仍保留原文件 |
+| 60 | 手工解 ZIP 改 `.ddproj` 里的 YAML 再塞回去 | manifest 记录 SHA-256，改动会导致打开被拒；应通过工程内 UI 修改并保存 |
+| 61 | 打开/新建工程前不停代理、不 flush Repeater | 前端先 flush Repeater；后端停止代理/拦截、保存当前工程后再热切换，否则可能丢最后写入 |
+| 66 | 以为打开/新建工程会重启应用 | 现为进程内切换数据库与项目配置并刷新前端；`tauri dev` 下重启会退出 tauri-dev 链并杀死 Vite，导致 `localhost:1420` 连接失败 |
+| 62 | 以为调试桥能保存/切换工程 | `project:statusChanged` 不转发；工程写命令与 `save_repeater_state` 不在白名单 |
+| 63 | 继续生成/读取 `plugin.json` 作为新插件清单 | 新插件统一 `plugin.yaml`（旧 JSON 仅兼容导入）；插件库 `plugins.yaml`、配置 `config.yaml` |
+| 64 | 给 Intruder 重新加 localStorage 持久化 | 目标/记录/payload/资源池/设置/布局全部仅内存，退出即清空；启动会清理旧 `dingdong_intruder_*` 键 |
+| 65 | 临时工程文件名用 UTC 或直接拼接后缀模板 | 模板经 `chrono::Local` 用宿主机本地时区渲染；模板只决定不含 `.ddproj` 的 basename，且需校验非法字符/保留名 |
 
 ## 9. 变更工作流
 
@@ -392,6 +413,12 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 4. 新文件立即满足行数门禁。
 5. 更新 [`doc/ai/前端模块.md`](doc/ai/前端模块.md)；占位/mock 在功能状态中标注。
 
+### 修改工程文件格式
+1. 改 `project/format.rs` 的 `formatVersion`/字段/校验；旧版本读取必须保留或提供迁移。
+2. 同步 `project/archive*` 打包/解包、`manager` 保存流程、`project.yaml` 文档与示例。
+3. 补格式/校验/恢复/兼容测试；更新 [`doc/开发/工程文件格式.md`](doc/开发/工程文件格式.md)。
+4. 工程 DB 结构变更同时提高 `db/schema.rs::SCHEMA_VERSION` 并按数据库流程补测试。
+
 ### 新增数据库字段或表
 1. 改 `db/schema.rs` 与相关 INSERT/SELECT。
 2. 同步 `RequestInsert`/`ResponseInsert`、查询映射、DTO、前端 `RequestItem`。
@@ -414,8 +441,11 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.19.0**（2026-11-14）。Rust 测试 **430** 项；前端 vitest **521** 个有效用例（67 个 spec 文件）；靶站 cargo test **15** 项。
-- 已实现：MITM 抓包与多监听、历史/详情四视图、表格工具、高级过滤/Scope/Go 脚本、拦截队列
+- 版本 **1.20.0**（2026-11-14）。Rust 测试 **463** 项；前端 vitest **513** 个有效用例（67 个 spec 文件）；靶站 cargo test **15** 项。
+- 已实现：项目工程文件（`.ddproj`，ZIP + YAML 配置/SQLite/Repeater 状态；新建/打开/保存/另存为、
+  临时工程、目录与文件名模板、SHA-256/`.bak`/锁/崩溃恢复、项目/用户配置分层；打开/新建为
+  进程内热切换 + 前端刷新，带阶段/百分比进度遮罩）、
+  MITM 抓包与多监听、历史/详情四视图、表格工具、高级过滤/Scope/Go 脚本、拦截队列
   （含 WS 帧 Forward/Drop/Modify/30s）、重放/报文编辑/响应对比、证书管理、站点地图、
   Go 插件系统（7 钩子/插件页/配置/UI）、日志页与日志设置、WebSocket 抓包与历史面板、
   流量日志（只读、捕获/显示过滤器、来源三值、发送到重放）、入侵器（Intruder，全量对标
@@ -474,7 +504,8 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   （method/url/header 名/值/body 任意选区；未成对 § 按字面），baseline 也从模板解析；单变体
   破坏结构 → 错误行继续。编辑器带行号 gutter（`wrap="off"`），支持任意选区 Add §。攻击开始
   自动弹出全屏报文弹窗（结果表 + 报文详情，关闭不停止，可从记录行重开）；run/报文仅内存
-  （5000 行 + 32M 字符预算，run 元数据保留、报文裁剪标记），重启清空。4 攻击类型
+  （5000 行 + 32M 字符预算，run 元数据保留、报文裁剪标记），**目标/settings/payload 集/
+  资源池/列/布局/弹窗视图也全部仅内存**，退出软件或切换工程即清空，不写 localStorage/工程。4 攻击类型
   （Sniper/Battering ram/Pitchfork/Cluster bomb）由 `VariantIter` 惰性展开；payload 单集上限
   2 万、总攻击上限 20 万（前后端同逻辑校验）；执行复用 replay 共享内核（不写库不记流量）；
   进度经 `intruder:progress` 聚合事件（50ms/20 条）推送。「发送到入侵器」入口：HTTP 历史工具栏/
@@ -491,7 +522,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 - 设置页：证书管理、日志设置、网络设置四页（连接/HTTP/TLS/DNS）接真实 IPC；界面设置的
   语言切换真实（中/英，持久化 `dingdong_settings.ui.language`）；代理设置只写 localStorage
   （真实监听配置在状态栏）；性能/安全/高级 3 页占位；设置页底部保存只写 localStorage。
-  网络设置页内保存（整节提交）→ 试启失败回滚 → 落盘 `config/network.json` → 重建代理/重放
+  网络设置页内保存（整节提交）→ 试启失败回滚 → 落盘 `config/network.yaml` → 重建代理/重放
   客户端；平台认证挑战经 `network:credentialsRequired` 弹窗应答（120s 超时）。
   已知限制（平台能力，非缺陷）：rustls 无 TLS1.0/1.1、弱套件与 unsafe 重协商；无 PKCS#11；
   wss 上游不走链式代理/DNS 覆盖；SOCKS 仅 v5；重放/入侵器经上游代理仅 Basic；
@@ -502,21 +533,23 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   组件用 `useI18n()` 的 `t`，模块级代码（store/纯 utils/被 spec 直接调用的 composable）
   用 `i18n.global.t`，模块级选项常量改为 `(t) => [...]` 工厂，惰性数据用 `label`+`labelKey`
   回退 + helper。
-- 拦截：队列/编辑/30s 自动放行真实（HTTP 与 WS 数据帧同队列）；规则保存命令只写内存，
-  前端规则弹窗只改本地、未调用后端，默认全拦截；规则不持久化；WS 控制帧（Ping/Pong/Close）
-  永不拦截。
+- 拦截：队列/编辑/30s 自动放行真实（HTTP 与 WS 数据帧同队列）；规则保存经
+  `set_intercept_rules` 持久化为项目级 `config/intercept.yaml`（缺失时继承用户级），
+  前端规则弹窗保存后回读后端；默认空规则=全部拦截；WS 控制帧（Ping/Pong/Close）永不拦截。
 - 重放：发送/历史/三种视图编辑（原始/美化文本编辑 + Hex 字节编辑）/二进制正文/响应对比真实；
-  编辑持久化到本地重放数据（`dingdong_repeater_data`，不写回后端历史库）；历史删除/清空仅前端；页面头部
-  “重放请求”按钮是 no-op，真正发送在重放工具栏；无批量/session、新建/导入。
-- 插件：导入/启停/优先级/重载/配置/UI/输出/错误真实；passive findings 无前端列表；
-  导入记录 SHA-256 但加载/启动不校验；非沙箱。
+  编辑持久化到当前工程 `state/repeater.yaml`（跨机随工程迁移，不写回后端历史库）；
+  历史删除/清空仅前端；页面头部“重放请求”按钮是 no-op，真正发送在重放工具栏；
+  无批量/session、新建/导入。窗口分割布局仍存本机 localStorage。
+- 插件：导入/启停/优先级/重载/配置/UI/输出/错误真实；清单为 `plugin.yaml`
+  （旧 `plugin.json` 仅兼容导入），插件库 `plugins.yaml`、配置 `config.yaml`；
+  passive findings 无前端列表；导入记录 SHA-256 但加载/启动不校验；非沙箱。
 - 日志：录制/实时刷新/搜索/导出/滚动文件真实；录制关闭期间日志丢弃；DEBUG/TRACE 需
   `RUST_LOG`；导出上限 5 万行；搜索扫描上限 10 万条。
-- Mock/占位：项目管理 CRUD/导入导出、帮助/关于、通用工具栏若干入口、
+- Mock/占位：HAR 导入导出、帮助/关于、通用工具栏若干入口、
   `ToolsPanel`/`ToolbarPanel`（未挂载）；状态栏内存/时间指标未接入，现有统计来自前端缓存；
   `get_system_info` 的 memory/runtime/capture 返回占位零值。
-- 未实现：批量重放/session、HAR/`.pproj` 导入导出、项目 CRUD、请求/响应
-  保留策略、代理正文大小上限（流式存储聚合上限 32 MiB 除外）。
+- 未实现：批量重放/session、HAR 导入导出、工程加密、请求/响应保留策略、
+  代理正文大小上限（流式存储聚合上限 32 MiB 除外）。
 - 平台：上游/客户端均可协商 HTTP/2；Windows/macOS 证书安装代码已实现但未真机验证；
   当前只交付 Linux `.deb`。
 - `Cargo.toml` 的 `rust-version = "1.77"` 与实际依赖要求（≥1.86）不一致，当前按 Rust 1.97.1
@@ -548,6 +581,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 | `doc/ai/扩展工作流.md` | 新增命令/事件/组件/DB 字段/插件的步骤 |
 | `doc/开发/README.md` | 人类开发者入口与文档地图 |
 | `doc/开发/快速开始.md` | 环境、构建、运行、调试桥、首次抓包、验收 |
+| `doc/开发/工程文件格式.md` | `.ddproj` ZIP/YAML schema、版本/校验/锁/备份/恢复 |
 | `doc/开发/架构导读.md` | 叙述式架构与设计取舍 |
 | `doc/开发/前端开发.md` | 前端分层、store、adapter、约定、常见坑 |
 | `doc/开发/后端开发.md` | 后端模块、命令、DB、代理、证书、事件、测试 |
@@ -558,6 +592,8 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 | `doc/开发/路线图.md` | 1.0–1.9 时间线、缺口、后续候选 |
 | `doc/使用/README.md` | 用户手册入口、界面地图、安全边界 |
 | `doc/使用/快速开始.md` | 安装、监听、CA、代理、首次抓包、重放 |
+| `doc/使用/工程文件.md` | 临时工程、新建/打开/保存/另存为、配置分层、跨机 |
+| `doc/使用/入侵器.md` | 入侵器功能与“会话状态退出即清空”说明 |
 | `doc/使用/证书安装.md` | 下载页、Linux/NSS/Firefox、macOS/Windows、curl |
 | `doc/使用/抓包与历史.md` | 多监听、历史表、详情四视图、导出/截图、站点地图 |
 | `doc/使用/拦截.md` | 规则、队列、Forward/Drop/Modify、30s、规则限制 |

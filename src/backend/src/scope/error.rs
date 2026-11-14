@@ -21,7 +21,6 @@ pub enum ScopeError {
         host: String,
     },
     Io(String),
-    Serialization(String),
 }
 
 impl fmt::Display for ScopeError {
@@ -46,9 +45,6 @@ impl fmt::Display for ScopeError {
             }
             Self::DnsTimeout { host } => write!(formatter, "DNS resolution timed out for {host}"),
             Self::Io(message) => write!(formatter, "scope config I/O error: {message}"),
-            Self::Serialization(message) => {
-                write!(formatter, "scope config serialization error: {message}")
-            }
         }
     }
 }

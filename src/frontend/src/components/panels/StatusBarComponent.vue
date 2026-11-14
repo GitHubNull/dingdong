@@ -14,6 +14,8 @@
     </div>
 
     <div class="status-center">
+      <ProjectStatusDisplay />
+
       <MobileQrButton />
 
       <ProxyListenerControl />
@@ -44,6 +46,7 @@
 import { useI18n } from 'vue-i18n'
 import { RiArrowLeftSLine, RiArrowRightSLine } from '@remixicon/vue'
 import ProxyListenerControl from '@/components/status/ProxyListenerControl.vue'
+import ProjectStatusDisplay from '@/components/status/ProjectStatusDisplay.vue'
 import MobileQrButton from '@/components/status/MobileQrButton.vue'
 import HttpStatsDisplay from '@/components/status/HttpStatsDisplay.vue'
 import WsStatsDisplay from '@/components/status/WsStatsDisplay.vue'

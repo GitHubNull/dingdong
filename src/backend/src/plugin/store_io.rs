@@ -9,9 +9,11 @@ use sha2::{Digest, Sha256};
 
 use super::manifest::PluginManifest;
 use super::store::{StoreFile, StoredPlugin, MAX_PLUGINS};
+use crate::utils::config_io::load_yaml_or_legacy;
 
 const MAX_STORE_BYTES: u64 = 1024 * 1024;
 const MAX_SOURCE_BYTES: u64 = 128 * 1024;
+const MANIFEST_FILE_NAME: &str = "plugin.yaml";
 pub(super) const MAX_UI_FILE_BYTES: u64 = 256 * 1024;
 static ID_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
@@ -54,9 +56,9 @@ pub(super) fn materialize_plugin(
 ) -> Result<(), String> {
     fs::create_dir_all(target_dir)
         .map_err(|error| format!("failed to create plugin directory: {error}"))?;
-    let manifest_bytes = serde_json::to_vec_pretty(manifest)
+    let manifest_bytes = serde_yaml::to_string(manifest)
         .map_err(|error| format!("failed to encode plugin manifest: {error}"))?;
-    fs::write(target_dir.join("plugin.json"), manifest_bytes)
+    fs::write(target_dir.join(MANIFEST_FILE_NAME), manifest_bytes)
         .map_err(|error| format!("failed to write plugin manifest: {error}"))?;
     fs::write(target_dir.join(&manifest.entry), source)
         .map_err(|error| format!("failed to write plugin source: {error}"))?;
@@ -156,21 +158,17 @@ pub(super) fn sort_plugins(plugins: &mut [StoredPlugin]) {
 }
 
 pub(super) fn load_store(path: &Path) -> Result<Vec<StoredPlugin>, String> {
-    let bytes = match fs::read(path) {
-        Ok(bytes) => bytes,
-        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(error) => {
-            return Err(format!(
-                "failed to read plugin store {}: {error}",
-                path.display()
-            ))
+    let loaded =
+        load_yaml_or_legacy::<StoreFile>(path, &path.with_extension("json"), MAX_STORE_BYTES);
+    let Some(store) = loaded.value else {
+        if let Some(warning) = loaded.warning {
+            return Err(warning);
         }
+        return Ok(Vec::new());
     };
-    if bytes.len() as u64 > MAX_STORE_BYTES {
-        return Err(format!("plugin store {} is too large", path.display()));
+    if let Some(warning) = loaded.warning {
+        tracing::warn!(path = %path.display(), %warning, "plugin store migrated with warning");
     }
-    let store: StoreFile = serde_json::from_slice(&bytes)
-        .map_err(|error| format!("failed to parse plugin store {}: {error}", path.display()))?;
     if store.version != 1 {
         return Err(format!(
             "unsupported plugin store version {}",
@@ -207,9 +205,9 @@ pub(super) fn persist(path: &Path, plugins: &[StoredPlugin]) -> Result<(), Strin
         version: 1,
         plugins: plugins.to_vec(),
     };
-    let bytes = serde_json::to_vec_pretty(&store)
+    let bytes = serde_yaml::to_string(&store)
         .map_err(|error| format!("failed to serialize plugin store: {error}"))?;
-    atomic_write(path, &bytes)
+    atomic_write(path, bytes.as_bytes())
 }
 
 pub(super) fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), String> {

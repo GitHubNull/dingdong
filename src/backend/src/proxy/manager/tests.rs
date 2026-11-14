@@ -36,15 +36,15 @@ fn test_manager(temp: &TempDir) -> ProxyManager {
     let intercept = Arc::new(InterceptState::without_events());
     let emit: EventSink = Arc::new(|_, _| {});
     let config = Arc::new(ProxyConfigStore::load(
-        temp.path().join("config").join("proxy.json"),
+        temp.path().join("config").join("proxy.yaml"),
     ));
     let traffic = Arc::new(TrafficService::load(
-        temp.path().join("config").join("traffic.json"),
+        temp.path().join("config").join("traffic.yaml"),
     ));
     let network = Arc::new(
         crate::network::NetworkState::new(
             crate::network::NetworkConfigStore::load(
-                temp.path().join("config").join("network.json"),
+                temp.path().join("config").join("network.yaml"),
             ),
             emit.clone(),
         )
@@ -59,7 +59,7 @@ fn test_manager(temp: &TempDir) -> ProxyManager {
         traffic,
         network,
         scope: Arc::new(crate::scope::ScopeStore::load(
-            temp.path().join("config").join("scope.json"),
+            temp.path().join("config").join("scope.yaml"),
         )),
         config,
     })
@@ -67,7 +67,7 @@ fn test_manager(temp: &TempDir) -> ProxyManager {
 
 fn test_traffic(temp: &TempDir) -> Arc<TrafficService> {
     Arc::new(TrafficService::load(
-        temp.path().join("config").join("traffic.json"),
+        temp.path().join("config").join("traffic.yaml"),
     ))
 }
 

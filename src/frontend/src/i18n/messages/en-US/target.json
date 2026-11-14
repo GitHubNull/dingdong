@@ -30,7 +30,7 @@
       "noticeRuleRemoved": "Rule removed, not saved yet",
       "noticeRuleToggled": "Rule state updated, not saved yet",
       "noticeAdded": "Added {count} include rules, not saved yet",
-      "filterJson": "JSON Files",
+      "filterJson": "YAML / JSON files",
       "filterAll": "All Files",
       "noticeFileLoaded": "File loaded into draft; click Save to apply",
       "openFileFail": "Failed to open file: {message}",

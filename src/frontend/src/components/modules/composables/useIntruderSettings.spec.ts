@@ -41,40 +41,23 @@ describe('useIntruderSettings', () => {
     expect(settings.grepPayloads.value.matchPreUrlEncoded).toBe(true)
   })
 
-  it('持久化缺失字段 merge 默认值', async () => {
+  it('忽略旧持久化键并保持默认值', async () => {
     memoryStore.set(
       STORAGE_KEY,
       JSON.stringify({ errorHandling: { retries: 7, retryPauseMs: 100 } })
     )
+    memoryStore.set(
+      LEGACY_KEY,
+      JSON.stringify({ grepMatch: ['foo'], grepExtract: [] })
+    )
     const settings = await loadSettings()
-    expect(settings.errorHandling.value.retries).toBe(7)
-    expect(settings.errorHandling.value.retryPauseMs).toBe(100)
-    expect(settings.redirects.value.policy).toBe('always')
-    expect(settings.attackResults.value.baseline).toBe(true)
-    // 未持久化 grep 时回填 Burp 默认表达式
+    expect(settings.errorHandling.value.retries).toBe(3)
     expect(settings.grep.value.match).toEqual(['not found', 'unknown', 'uid=', 'c:\\', 'varchar'])
   })
 
-  it('从旧版整体状态键迁移 grepMatch/grepExtract（一次性）', async () => {
-    memoryStore.set(
-      LEGACY_KEY,
-      JSON.stringify({
-        grepMatch: ['foo', 'bar'],
-        grepExtract: [{ name: 'token', regex: 'token=(\\w+)', group: 1 }]
-      })
-    )
-    const settings = await loadSettings()
-    expect(settings.grep.value.match).toEqual(['foo', 'bar'])
-    expect(settings.grep.value.extract).toEqual([{ name: 'token', regex: 'token=(\\w+)', group: 1 }])
-    expect(settings.grep.value.matchType).toBe('simpleString')
-  })
-
-  it('修改后写回持久化键', async () => {
+  it('修改设置不写 localStorage', async () => {
     const settings = await loadSettings()
     settings.redirects.value = { ...settings.redirects.value, policy: 'never' }
-    await vi.waitFor(() => {
-      const stored = JSON.parse(memoryStore.get(STORAGE_KEY) ?? '{}')
-      expect(stored.redirects?.policy).toBe('never')
-    })
+    expect(memoryStore.has(STORAGE_KEY)).toBe(false)
   })
 })

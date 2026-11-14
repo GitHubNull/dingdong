@@ -1,0 +1,31 @@
+{
+  "common": {
+    "project": {
+      "progress": {
+        "preparing": "准备中…",
+        "title": {
+          "default": "工程操作",
+          "open": "正在打开工程",
+          "create": "正在新建工程",
+          "save": "正在保存工程",
+          "saveAs": "正在另存为工程"
+        },
+        "stages": {
+          "preparing": "准备中",
+          "prepare": "校验工程文件",
+          "extract": "解压并检查工程数据",
+          "stopServices": "暂停抓包服务",
+          "saveCurrent": "保存当前工程",
+          "switchDatabase": "切换历史数据库",
+          "switchConfig": "加载项目配置",
+          "resumeServices": "恢复抓包服务",
+          "snapshot": "生成数据库快照",
+          "hash": "计算校验和",
+          "pack": "打包工程文件",
+          "replace": "写入工程文件",
+          "done": "完成"
+        }
+      }
+    }
+  }
+}

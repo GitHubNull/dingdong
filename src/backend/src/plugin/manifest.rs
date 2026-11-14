@@ -76,7 +76,7 @@ fn default_entry() -> String {
 
 impl PluginManifest {
     pub fn parse(bytes: &[u8]) -> Result<Self, String> {
-        let manifest: PluginManifest = serde_json::from_slice(bytes)
+        let manifest: PluginManifest = serde_yaml::from_slice(bytes)
             .map_err(|error| format!("failed to parse plugin manifest: {error}"))?;
         manifest.validate()?;
         Ok(manifest)

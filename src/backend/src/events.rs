@@ -24,6 +24,7 @@ pub const NETWORK_CREDENTIALS_REQUIRED: &str = "network:credentialsRequired";
 pub const NETWORK_CONFIG_CHANGED: &str = "network:configChanged";
 pub const REPLAY_STREAM_CHUNK: &str = "replay:streamChunk";
 pub const REPLAY_STREAM_END: &str = "replay:streamEnd";
+pub const PROJECT_STATUS_CHANGED: &str = "project:statusChanged";
 
 pub type EventSink = Arc<dyn Fn(&'static str, Value) + Send + Sync>;
 

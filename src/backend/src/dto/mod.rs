@@ -4,6 +4,7 @@ pub mod intruder_settings;
 mod log;
 mod mobile;
 mod network;
+mod project;
 mod replay;
 mod request;
 mod sitemap;
@@ -28,6 +29,10 @@ pub use mobile::ProxyQrPayload;
 pub use network::{
     CredentialReplyInput, NetworkConfigDto, NetworkSaveResultDto, SeenCertDetailDto,
     SeenCertSummaryDto,
+};
+pub use project::{
+    CreateProjectInput, ProjectInfoDto, ProjectSettingsDto, ProjectSettingsInput, RecentProjectDto,
+    SaveProjectAsInput,
 };
 pub use replay::ReplayRecordDto;
 pub use request::{RequestDto, RequestWithResponse, ResponseDto};

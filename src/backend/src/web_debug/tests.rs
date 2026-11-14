@@ -68,6 +68,15 @@ fn command_surface_is_explicit() {
     assert!(commands::is_supported("get_lan_addresses"));
     assert!(commands::is_supported("get_proxy_qr_payload"));
     assert!(commands::is_supported("get_ca_pem"));
+    assert!(commands::is_supported("get_project_info"));
+    assert!(commands::is_supported("get_project_settings"));
+    assert!(commands::is_supported("preview_temp_project_name"));
+    assert!(commands::is_supported("get_repeater_state"));
+    assert!(!commands::is_supported("save_project"));
+    assert!(!commands::is_supported("save_project_as"));
+    assert!(!commands::is_supported("open_project"));
+    assert!(!commands::is_supported("create_project"));
+    assert!(!commands::is_supported("save_repeater_state"));
     assert!(!commands::is_supported("save_traffic_config"));
     assert!(!commands::is_supported("set_traffic_recording"));
     assert!(!commands::is_supported("remove_traffic_entries"));

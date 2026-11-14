@@ -1,8 +1,9 @@
-use serde::{de::DeserializeOwned, Serialize};
 use serde_json::Value;
 use tauri::{AppHandle, Manager};
 
 use crate::{commands, state::AppState};
+
+use super::support::{optional, parse, serialize};
 
 pub fn is_supported(name: &str) -> bool {
     matches!(
@@ -83,6 +84,10 @@ pub fn is_supported(name: &str) -> bool {
             | "get_network_config"
             | "get_seen_server_certificates"
             | "get_seen_server_certificate"
+            | "get_project_info"
+            | "get_project_settings"
+            | "preview_temp_project_name"
+            | "get_repeater_state"
     )
 }
 
@@ -374,23 +379,12 @@ pub async fn dispatch(app: AppHandle, name: &str, args: Value) -> Result<Value, 
             state,
             parse(&args, "id")?,
         )?),
+        "get_project_info" => serialize(commands::project::get_project_info(state)),
+        "get_project_settings" => serialize(commands::project::get_project_settings(state)),
+        "preview_temp_project_name" => serialize(commands::project::preview_temp_project_name(
+            parse(&args, "template")?,
+        )?),
+        "get_repeater_state" => serialize(commands::project::get_repeater_state(state)?),
         _ => Err(format!("unsupported web debug command: {name}")),
     }
-}
-
-fn parse<T: DeserializeOwned>(args: &Value, key: &str) -> Result<T, String> {
-    let value = args
-        .get(key)
-        .ok_or_else(|| format!("missing argument: {key}"))?;
-    serde_json::from_value(value.clone())
-        .map_err(|error| format!("invalid argument {key}: {error}"))
-}
-
-fn optional<T: DeserializeOwned>(args: &Value, key: &str) -> Result<Option<T>, String> {
-    serde_json::from_value(args.get(key).cloned().unwrap_or(Value::Null))
-        .map_err(|error| format!("invalid argument {key}: {error}"))
-}
-
-fn serialize<T: Serialize>(value: T) -> Result<Value, String> {
-    serde_json::to_value(value).map_err(|error| error.to_string())
 }

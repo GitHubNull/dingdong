@@ -1,5 +1,7 @@
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
 
 use rusqlite::{params, Connection};
 use tokio::sync::{mpsc, oneshot};
@@ -7,6 +9,7 @@ use tracing::{error, warn};
 
 mod http_writer;
 mod replay_writer;
+mod switch;
 mod ws_writer;
 
 pub use http_writer::{insert_request, insert_response};
@@ -169,10 +172,14 @@ pub enum WriteJob {
     ClearLogs {
         reply: Reply<()>,
     },
+    Switch {
+        path: PathBuf,
+        reply: Reply<()>,
+    },
 }
 
-pub fn run(path: PathBuf, mut receiver: mpsc::Receiver<WriteJob>) {
-    let connection = match open_writer(&path) {
+pub fn run(path: PathBuf, mut receiver: mpsc::Receiver<WriteJob>, mutation_epoch: Arc<AtomicU64>) {
+    let mut connection = match open_writer(&path) {
         Ok(connection) => connection,
         Err(error) => {
             error!(%error, "failed to open storage writer");
@@ -189,6 +196,10 @@ pub fn run(path: PathBuf, mut receiver: mpsc::Receiver<WriteJob>) {
     let mut log_batches: u32 = 0;
 
     while let Some(job) = receiver.blocking_recv() {
+        let counts_as_mutation = !matches!(
+            job,
+            WriteJob::InsertLogs { .. } | WriteJob::ClearLogs { .. } | WriteJob::Switch { .. }
+        );
         match job {
             WriteJob::InsertRequest { data, reply } => {
                 next_sequence += 1;
@@ -348,11 +359,21 @@ pub fn run(path: PathBuf, mut receiver: mpsc::Receiver<WriteJob>) {
                 let result = crate::db::log_writer::clear_logs(&connection);
                 let _ = reply.send(result);
             }
+            WriteJob::Switch { path, reply } => {
+                let result = switch::switch_database(&mut connection, &path, &mut next_sequence);
+                if result.is_ok() {
+                    log_batches = 0;
+                }
+                let _ = reply.send(result);
+            }
+        }
+        if counts_as_mutation {
+            mutation_epoch.fetch_add(1, Ordering::Relaxed);
         }
     }
 }
 
-fn open_writer(path: &PathBuf) -> Result<Connection, String> {
+fn open_writer(path: &Path) -> Result<Connection, String> {
     let connection = Connection::open(path).map_err(|error| error.to_string())?;
     connection
         .execute_batch(
