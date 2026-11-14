@@ -219,9 +219,11 @@ import { RiEyeLine, RiCodeLine, RiRefreshLine, RiExternalLinkLine, RiDownloadLin
 import GButton from '../../ui/basic/GButton.vue'
 import { useHttpRenderData } from './composables/useHttpRenderData'
 import { formatSize } from './composables/renderUtils'
+import { useMessageTransfer } from '@/composables/useMessageTransfer'
 
 // Props
 const { t } = useI18n()
+const { downloadText } = useMessageTransfer()
 
 const props = defineProps<{
   content: string
@@ -275,18 +277,12 @@ const openInNewTab = () => {
   }
 }
 
-const saveAsFile = () => {
-  const blob = new Blob([responseBody.value], { 
-    type: renderInfo.value?.contentType || 'text/html' 
+const saveAsFile = async () => {
+  await downloadText({
+    content: responseBody.value,
+    filename: `response-${Date.now()}.html`,
+    filters: [{ name: 'HTML', extensions: ['html'] }]
   })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `response-${Date.now()}.html`
-  document.body.appendChild(a)
-  a.click()
-  document.body.removeChild(a)
-  URL.revokeObjectURL(url)
 }
 
 const toggleLineNumbers = () => {

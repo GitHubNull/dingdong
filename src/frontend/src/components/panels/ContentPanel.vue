@@ -131,12 +131,7 @@ const handleCopy = async (data: { type: string, content: string }) => {
   }
 }
 
-const handleDownload = (data: { type: string, content: string, filename: string }) => {
-  downloadText({
-    content: data.content,
-    filename: data.filename,
-    mime: 'text/plain',
-    attachToBody: true
-  })
+const handleDownload = async (data: { type: string, content: string, filename: string }) => {
+  await downloadText({ content: data.content, filename: data.filename })
 }
 </script>

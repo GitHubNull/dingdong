@@ -4,8 +4,10 @@ import {
   buildMessageBytes,
   bytesToBodyString,
   bodyStringToBytes,
-  parseMessageBytes
+  parseMessageBytes,
+  textToMessageBytes
 } from './messageBytes'
+import { buildMessageContent } from './useMessageContent'
 
 function request(overrides: Partial<RequestItem> = {}): RequestItem {
   return {
@@ -94,5 +96,67 @@ describe('message byte editing', () => {
     const original = request()
     const corrupted = new TextEncoder().encode('not http\r\n\r\nbody')
     expect(parseMessageBytes(original, 'request', corrupted)).toBeNull()
+  })
+})
+
+describe('editor text to wire bytes', () => {
+  it('normalizes LF and CR line endings to CRLF', () => {
+    const text = new TextDecoder().decode(textToMessageBytes('a\nb\r\nc\rd'))
+    expect(text).toBe('a\r\nb\r\nc\r\nd')
+  })
+
+  it('keeps a trailing blank line', () => {
+    const text = new TextDecoder().decode(textToMessageBytes('a\n'))
+    expect(text).toBe('a\r\n')
+  })
+
+  it('parses an edited header line back into host, url and body', () => {
+    const original = request()
+    const edited = 'POST /upload HTTP/1.1\nHost: edited.example.com\nContent-Type: text/plain\n\nhello\nworld'
+    const parsed = parseMessageBytes(original, 'request', textToMessageBytes(edited))
+    expect(parsed?.host).toBe('edited.example.com')
+    expect(parsed?.url).toBe('http://edited.example.com/upload')
+    expect(parsed?.path).toBe('/upload')
+    expect(parsed?.headers?.Host).toBe('edited.example.com')
+    expect(parsed?.requestBody).toBe('hello\r\nworld')
+  })
+
+  it('keeps host free of port and carries it in targetPort and url', () => {
+    const original = request()
+    const edited = 'GET /api/products HTTP/1.1\nHost: 127.0.0.1:18080\n\n'
+    const parsed = parseMessageBytes(original, 'request', textToMessageBytes(edited))
+    expect(parsed?.host).toBe('127.0.0.1')
+    expect(parsed?.targetPort).toBe(18080)
+    expect(parsed?.url).toBe('http://127.0.0.1:18080/api/products')
+  })
+
+  it('round-trips built message bytes through editor text', () => {
+    const original = request()
+    const raw = buildMessageBytes(original, 'request')
+    const editorText = new TextDecoder().decode(raw.bytes).replace(/\r\n/g, '\n')
+    const parsed = parseMessageBytes(original, 'request', textToMessageBytes(editorText))
+    expect(parsed?.method).toBe('POST')
+    expect(parsed?.path).toBe('/upload')
+    expect(parsed?.requestBody).toBe('hello')
+  })
+
+  it('parses an edited response status line', () => {
+    const original = request()
+    const edited = 'HTTP/1.1 404 Not Found\nContent-Type: text/plain\n\nmissing'
+    const parsed = parseMessageBytes(original, 'response', textToMessageBytes(edited))
+    expect(parsed?.statusCode).toBe(404)
+    expect(parsed?.responseBody).toBe('missing')
+  })
+
+  it('displays a body-less message with a real blank separator line', () => {
+    const raw = buildMessageContent(request({ method: 'GET', requestBody: '' }), 'request')
+    expect(raw.endsWith('\r\n\r\n')).toBe(true)
+    const parsed = parseMessageBytes(
+      request({ method: 'GET', requestBody: '' }),
+      'request',
+      textToMessageBytes(raw)
+    )
+    expect(parsed?.path).toBe('/upload')
+    expect(parsed?.requestBody).toBe('')
   })
 })

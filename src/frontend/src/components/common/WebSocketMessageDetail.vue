@@ -89,6 +89,7 @@ import HttpRawView from '@/components/views/http/HttpRawView.vue'
 import HttpMessageFindBar from '@/components/repeater/HttpMessageFindBar.vue'
 import type { WebSocketMessage, WsFrameType } from '@/services/api'
 import { base64ToBytes } from '@/utils/encoding'
+import { useMessageTransfer } from '@/composables/useMessageTransfer'
 import {
   framePayloadBytes,
   framePayloadText,
@@ -101,6 +102,7 @@ interface Props {
 }
 
 const { t } = useI18n()
+const { downloadBytes } = useMessageTransfer()
 
 const props = defineProps<Props>()
 
@@ -232,19 +234,12 @@ const handleFindPrev = () => {
   activeViewRef()?.findPrevious()
 }
 
-const downloadBinary = () => {
+const downloadBinary = async () => {
   const message = props.selectedMessage
   if (!message || message.dataBase64 === undefined) return
   const bytes = base64ToBytes(message.dataBase64)
   if (!bytes) return
-  const url = URL.createObjectURL(new Blob([bytes]))
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = `ws-frame-${message.id}.bin`
-  document.body.appendChild(anchor)
-  anchor.click()
-  document.body.removeChild(anchor)
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  await downloadBytes({ data: bytes, filename: `ws-frame-${message.id}.bin` })
 }
 </script>
 

@@ -41,6 +41,12 @@
     "copyFailed": "Copy failed",
     "saveSuccess": "Saved",
     "saveFailed": "Save failed",
+    "saveFile": {
+      "txtFilter": "Text files",
+      "binFilter": "Binary files",
+      "saved": "Saved to {path}",
+      "failed": "Failed to save file: {msg}"
+    },
     "deleteFailed": "Delete failed",
     "importFailed": "Import failed",
     "exportFailed": "Export failed",

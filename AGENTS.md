@@ -323,7 +323,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 15 | 用 Chrome dev 验证就认为 UI 完成 | 生产是 WebKitGTK，卡片切换/弹窗需在打包产物实测 |
 | 16 | 修改前后端契约只改一侧 | 同步 `tauriApi`、adapter、DTO、事件与文档 |
 | 17 | 在已删除的生成绑定目录里找 API | API 在 `src/frontend/src/services/api/tauriApi.ts` |
-| 18 | 把重放器当完整请求编辑器 | 仅支持 Hex 字节编辑；没有新建/导入或表单编辑 |
+| 18 | 把重放器当完整请求编辑器 | 原始/美化视图可文本编辑（Ctrl+D 删行、行号悬浮复制、软换行/换行符开关），Hex 视图可字节编辑；没有新建/导入或表单编辑 |
 | 19 | 认为拦截规则保存已生效/持久化 | 保存命令只写内存；前端规则弹窗只改本地，未调用后端；默认全拦截，重启丢失 |
 | 20 | 用 `logs/` 找运行日志 | 只有启用文件 sink 且录制开启才写 `logs/`；否则看 stderr 或日志页 |
 | 21 | 认为日志始终入库 | 录制关闭期间日志被丢弃，不补写 |
@@ -414,9 +414,9 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.18.0**（2026-11-10）。Rust 测试 **430** 项；前端 vitest **492** 个有效用例（64 个 spec 文件）；靶站 cargo test **15** 项。
+- 版本 **1.19.0**（2026-11-14）。Rust 测试 **430** 项；前端 vitest **521** 个有效用例（67 个 spec 文件）；靶站 cargo test **15** 项。
 - 已实现：MITM 抓包与多监听、历史/详情四视图、表格工具、高级过滤/Scope/Go 脚本、拦截队列
-  （含 WS 帧 Forward/Drop/Modify/30s）、重放/Hex 编辑/响应对比、证书管理、站点地图、
+  （含 WS 帧 Forward/Drop/Modify/30s）、重放/报文编辑/响应对比、证书管理、站点地图、
   Go 插件系统（7 钩子/插件页/配置/UI）、日志页与日志设置、WebSocket 抓包与历史面板、
   流量日志（只读、捕获/显示过滤器、来源三值、发送到重放）、入侵器（Intruder，全量对标
   Burp：4 攻击类型、§ 位置、7 种 payload + processing + 字符级 URL 编码、Resource pool
@@ -505,7 +505,8 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 - 拦截：队列/编辑/30s 自动放行真实（HTTP 与 WS 数据帧同队列）；规则保存命令只写内存，
   前端规则弹窗只改本地、未调用后端，默认全拦截；规则不持久化；WS 控制帧（Ping/Pong/Close）
   永不拦截。
-- 重放：发送/历史/Hex 编辑/二进制正文/响应对比真实；历史删除/清空仅前端；页面头部
+- 重放：发送/历史/三种视图编辑（原始/美化文本编辑 + Hex 字节编辑）/二进制正文/响应对比真实；
+  编辑持久化到本地重放数据（`dingdong_repeater_data`，不写回后端历史库）；历史删除/清空仅前端；页面头部
   “重放请求”按钮是 no-op，真正发送在重放工具栏；无批量/session、新建/导入。
 - 插件：导入/启停/优先级/重载/配置/UI/输出/错误真实；passive findings 无前端列表；
   导入记录 SHA-256 但加载/启动不校验；非沙箱。
@@ -560,7 +561,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 | `doc/使用/证书安装.md` | 下载页、Linux/NSS/Firefox、macOS/Windows、curl |
 | `doc/使用/抓包与历史.md` | 多监听、历史表、详情四视图、导出/截图、站点地图 |
 | `doc/使用/拦截.md` | 规则、队列、Forward/Drop/Modify、30s、规则限制 |
-| `doc/使用/重放.md` | 发送、Hex 编辑、历史、响应对比、限制 |
+| `doc/使用/重放.md` | 发送、三种视图编辑、历史、响应对比、限制 |
 | `doc/使用/流量日志.md` | 只读查看、捕获/显示过滤器、发送到重放 |
 | `doc/使用/过滤与目标域.md` | 快速/高级过滤、Go 脚本库、Scope 语义 |
 | `doc/使用/插件.md` | 导入/启停/优先级/配置/页面/输出/安全 |

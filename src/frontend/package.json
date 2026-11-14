@@ -1,6 +1,6 @@
 {
   "name": "dingdong-frontend",
-  "version": "1.18.0",
+  "version": "1.19.0",
   "type": "module",
   "description": "HTTP(S)+WebSocket proxy capture and replay security testing tool frontend",
   "scripts": {
@@ -16,8 +16,10 @@
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "6.11.1",
     "@codemirror/lang-go": "^6.0.1",
     "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "6.43.15",
     "@noble/hashes": "^1.8.0",
     "@remixicon/vue": "^4.6.0",
     "@tauri-apps/api": "^2.12.2",

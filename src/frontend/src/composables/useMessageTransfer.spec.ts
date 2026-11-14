@@ -3,22 +3,44 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useMessageTransfer } from './useMessageTransfer'
 
+const mocks = vi.hoisted(() => ({
+  saveBinaryFile: vi.fn(),
+  toastSuccess: vi.fn(),
+  toastError: vi.fn()
+}))
+
+vi.mock('@/services/api/ipcApiService', () => ({
+  ipcApiService: { saveBinaryFile: mocks.saveBinaryFile }
+}))
+
+vi.mock('@/composables/useToast', () => ({
+  toast: { success: mocks.toastSuccess, error: mocks.toastError }
+}))
+
+vi.mock('@/i18n', () => ({
+  i18n: {
+    global: {
+      t: (key: string, params?: Record<string, string>) =>
+        params ? `${key}|${JSON.stringify(params)}` : key
+    }
+  }
+}))
+
+interface SaveBinaryOptions {
+  defaultPath: string
+  filters: { name: string; extensions: string[] }[]
+}
+
 const writeText = vi.fn()
-const createObjectURL = vi.fn((_blob: Blob) => 'blob:message')
-const revokeObjectURL = vi.fn()
 
 describe('useMessageTransfer', () => {
   beforeEach(() => {
     vi.stubGlobal('navigator', { clipboard: { writeText } })
-    vi.stubGlobal('URL', { createObjectURL, revokeObjectURL })
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
   })
 
   afterEach(() => {
-    vi.restoreAllMocks()
     vi.unstubAllGlobals()
     vi.clearAllMocks()
-    document.body.innerHTML = ''
   })
 
   it('copies text through the clipboard', async () => {
@@ -36,56 +58,64 @@ describe('useMessageTransfer', () => {
     await expect(useMessageTransfer().copyText('secret')).rejects.toBe(error)
   })
 
-  it('downloads with the default MIME without attaching to the body', () => {
-    let attachedDuringClick: boolean | undefined
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
-      attachedDuringClick = document.body.contains(this)
-      expect(this.download).toBe('message.txt')
-      expect(this.href).toBe('blob:message')
+  it('saves UTF-8 encoded text through the IPC save dialog', async () => {
+    mocks.saveBinaryFile.mockResolvedValue('/tmp/message.txt')
+
+    const path = await useMessageTransfer().downloadText({
+      content: '请求内容',
+      filename: 'message.txt'
     })
 
-    useMessageTransfer().downloadText({ content: 'hello', filename: 'message.txt' })
-
-    const blob = createObjectURL.mock.calls[0][0] as Blob
-    expect(blob.type).toBe('text/plain')
-    expect(attachedDuringClick).toBe(false)
-    expect(document.body.querySelector('a')).toBeNull()
-    expect(revokeObjectURL).toHaveBeenCalledWith('blob:message')
+    expect(path).toBe('/tmp/message.txt')
+    const [data, options] = mocks.saveBinaryFile.mock.calls[0] as [Uint8Array, SaveBinaryOptions]
+    expect(new TextDecoder().decode(data)).toBe('请求内容')
+    expect(options.defaultPath).toBe('message.txt')
+    expect(options.filters).toEqual([{ name: 'common.saveFile.txtFilter', extensions: ['txt'] }])
+    expect(mocks.toastSuccess).toHaveBeenCalledWith('common.saveFile.saved|{"path":"/tmp/message.txt"}')
+    expect(mocks.toastError).not.toHaveBeenCalled()
   })
 
-  it('honors custom MIME and temporary body attachment', () => {
-    let attachedDuringClick: boolean | undefined
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
-      attachedDuringClick = document.body.contains(this)
-    })
+  it('passes custom filters through', async () => {
+    mocks.saveBinaryFile.mockResolvedValue('/tmp/output.html')
 
-    useMessageTransfer().downloadText({
-      content: 'hello',
-      filename: 'message.txt',
-      mime: 'text/plain;charset=utf-8',
-      attachToBody: true
-    })
+    const filters = [{ name: 'HTML', extensions: ['html'] }]
+    await useMessageTransfer().downloadText({ content: '<html></html>', filename: 'output.html', filters })
 
-    const blob = createObjectURL.mock.calls[0][0] as Blob
-    expect(blob.type).toBe('text/plain;charset=utf-8')
-    expect(attachedDuringClick).toBe(true)
-    expect(document.body.querySelector('a')).toBeNull()
-    expect(revokeObjectURL).toHaveBeenCalledWith('blob:message')
+    const [, options] = mocks.saveBinaryFile.mock.calls[0] as [Uint8Array, SaveBinaryOptions]
+    expect(options.filters).toEqual(filters)
   })
 
-  it('removes the anchor and revokes the URL when clicking fails', () => {
-    const error = new Error('click failed')
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {
-      throw error
-    })
+  it('stays silent when the user cancels the save dialog', async () => {
+    mocks.saveBinaryFile.mockResolvedValue('')
 
-    expect(() => useMessageTransfer().downloadText({
-      content: 'hello',
-      filename: 'message.txt',
-      attachToBody: true
-    })).toThrow(error)
+    const path = await useMessageTransfer().downloadText({ content: 'hello', filename: 'message.txt' })
 
-    expect(document.body.querySelector('a')).toBeNull()
-    expect(revokeObjectURL).toHaveBeenCalledWith('blob:message')
+    expect(path).toBe('')
+    expect(mocks.toastSuccess).not.toHaveBeenCalled()
+    expect(mocks.toastError).not.toHaveBeenCalled()
+  })
+
+  it('reports save failures without throwing', async () => {
+    mocks.saveBinaryFile.mockRejectedValue(new Error('disk full'))
+
+    const path = await useMessageTransfer().downloadText({ content: 'hello', filename: 'message.txt' })
+
+    expect(path).toBe('')
+    expect(mocks.toastError).toHaveBeenCalledWith('common.saveFile.failed|{"msg":"disk full"}')
+    expect(mocks.toastSuccess).not.toHaveBeenCalled()
+  })
+
+  it('saves raw bytes with the binary default filter', async () => {
+    mocks.saveBinaryFile.mockResolvedValue('/tmp/frame.bin')
+
+    const data = new Uint8Array([0, 1, 2, 255])
+    const path = await useMessageTransfer().downloadBytes({ data, filename: 'frame.bin' })
+
+    expect(path).toBe('/tmp/frame.bin')
+    const [savedData, options] = mocks.saveBinaryFile.mock.calls[0] as [Uint8Array, SaveBinaryOptions]
+    expect(savedData).toBe(data)
+    expect(options.defaultPath).toBe('frame.bin')
+    expect(options.filters).toEqual([{ name: 'common.saveFile.binFilter', extensions: ['bin'] }])
+    expect(mocks.toastSuccess).toHaveBeenCalledWith('common.saveFile.saved|{"path":"/tmp/frame.bin"}')
   })
 })

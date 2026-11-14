@@ -19,9 +19,11 @@
       <label class="body-label">{{ t('proxy.intercept.wsFrame.bodyLabel') }}</label>
       <textarea
         v-if="frame?.frameType !== 'binary'"
+        ref="frameTextareaRef"
         v-model="frameText"
         class="frame-textarea"
         spellcheck="false"
+        @keydown="onFrameKeydown"
       />
       <div v-else class="hex-editor-wrap">
         <HttpHexView
@@ -56,7 +58,8 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
+import { deleteLineAt, isDeleteLineShortcut } from '@/utils/deleteLine'
 
 const { t } = useI18n()
 import { ipcApiService } from '@/services/api/ipcApiService'
@@ -85,6 +88,7 @@ const emit = defineEmits<{
 const frame = ref<WsQueueFrame | null>(null)
 const originalText = ref('')
 const frameText = ref('')
+const frameTextareaRef = ref<HTMLTextAreaElement>()
 const originalBytes = ref<Uint8Array>(new Uint8Array())
 const frameBytes = ref<Uint8Array>(new Uint8Array())
 const loadError = ref('')
@@ -142,6 +146,18 @@ const resetToOriginal = () => {
 
 const onBytesUpdate = (bytes: Uint8Array) => {
   frameBytes.value = bytes
+}
+
+const onFrameKeydown = (event: KeyboardEvent) => {
+  if (!isDeleteLineShortcut(event)) return
+  event.preventDefault()
+  const textarea = event.target as HTMLTextAreaElement
+  const result = deleteLineAt(textarea.value, textarea.selectionStart, textarea.selectionEnd)
+  frameText.value = result.text
+  nextTick(() => {
+    frameTextareaRef.value?.focus()
+    frameTextareaRef.value?.setSelectionRange(result.caret, result.caret)
+  })
 }
 
 const forwardOriginal = async () => {

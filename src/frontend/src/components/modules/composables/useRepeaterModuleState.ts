@@ -15,6 +15,8 @@ export function useRepeaterModuleState(getReceivedRequests: () => RequestItem[] 
   const selectedHistoryId = ref<string | number | null>(null)
   const selectedRepeaterRequest = ref<RequestItem | null>(null)
   const selectedRepeaterResponse = ref<any | null>(null)
+  // 显式点选（原始/历史）时递增，用于内容面板区分“重新选择”与“编辑回写”
+  const selectionVersion = ref(0)
 
   // 数据持久化方法
   const saveRepeaterData = () => {
@@ -120,6 +122,7 @@ export function useRepeaterModuleState(getReceivedRequests: () => RequestItem[] 
     selectedHistoryId,
     selectedRepeaterRequest,
     selectedRepeaterResponse,
+    selectionVersion,
     saveRepeaterData
   }
 }

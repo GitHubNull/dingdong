@@ -100,8 +100,8 @@ export function useRequestListCopyActions(selectedItems: ComputedRef<RequestItem
 
   const downloadRawHttp = async (request: RequestItem) => {
     try {
-      downloadHttpRaw(request, true) // 包含请求和响应
-      toast.success(t('request.toast.downloadRawOk'))
+      const path = await downloadHttpRaw(request, true) // 包含请求和响应
+      if (path) toast.success(t('request.toast.downloadRawOk'))
     } catch (error) {
       console.error('下载HTTP原始报文失败:', error)
       toast.error(t('request.toast.downloadFail', { msg: error instanceof Error ? error.message : t('request.toast.unknownError') }))

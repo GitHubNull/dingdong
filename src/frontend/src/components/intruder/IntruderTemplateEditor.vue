@@ -22,6 +22,7 @@
         spellcheck="false"
         wrap="off"
         @input="handleInput"
+        @keydown="handleKeydown"
         @scroll="syncScroll"
       ></textarea>
     </div>
@@ -29,8 +30,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 
+import { deleteLineAt, isDeleteLineShortcut } from '@/utils/deleteLine'
 import type { RenderedMarker } from './templateMarkers'
 
 interface Props {
@@ -89,6 +91,21 @@ const highlightSegments = computed<Segment[]>(() => {
 const handleInput = (event: Event) => {
   const target = event.target as HTMLTextAreaElement
   emit('update:text', target.value)
+}
+
+const handleKeydown = (event: KeyboardEvent) => {
+  if (props.readonly || !isDeleteLineShortcut(event)) return
+  event.preventDefault()
+  const textarea = event.target as HTMLTextAreaElement
+  const result = deleteLineAt(textarea.value, textarea.selectionStart, textarea.selectionEnd)
+  emit('update:text', result.text)
+  nextTick(() => {
+    const element = textareaRef.value
+    if (!element) return
+    element.focus()
+    element.setSelectionRange(result.caret, result.caret)
+    syncScroll()
+  })
 }
 
 const syncScroll = () => {

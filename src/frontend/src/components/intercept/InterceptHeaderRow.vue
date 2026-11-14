@@ -6,12 +6,14 @@
       class="header-key"
       :placeholder="t('proxy.intercept.headers.namePlaceholder')"
       @blur="onKeyBlur"
+      @keydown="onDeleteLine"
     />
     <input 
       v-model="headerValue" 
       type="text" 
       class="header-value" 
       :placeholder="t('proxy.intercept.headers.valuePlaceholder')"
+      @keydown="onDeleteLine"
     />
     <button @click="$emit('remove')" class="delete-header-btn">
       <RiDeleteBinLine size="16" />
@@ -25,6 +27,7 @@ import { computed } from 'vue'
 
 const { t } = useI18n()
 import { RiDeleteBinLine } from '@remixicon/vue'
+import { isDeleteLineShortcut } from '@/utils/deleteLine'
 
 interface Props {
   headerKey: string
@@ -50,7 +53,20 @@ const headerValue = computed({
   set: (value: string) => emit('update:value', value)
 })
 
+let removedByShortcut = false
+
+const onDeleteLine = (event: KeyboardEvent) => {
+  if (!isDeleteLineShortcut(event)) return
+  event.preventDefault()
+  removedByShortcut = true
+  emit('remove')
+}
+
 const onKeyBlur = (event: FocusEvent) => {
+  if (removedByShortcut) {
+    removedByShortcut = false
+    return
+  }
   emit('rename', (event.target as HTMLInputElement).value)
 }
 </script>

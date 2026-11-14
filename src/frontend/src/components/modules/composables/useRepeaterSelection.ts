@@ -1,5 +1,9 @@
 import type { Ref } from 'vue'
 import type { RequestItem } from '@/services/api'
+import {
+  getReplayOriginalRequestId,
+  normalizeReplayHistoryItem
+} from '@/components/repeater/composables/replayHistoryUtils'
 
 interface UseRepeaterSelectionOptions {
   originalRequests: Ref<RequestItem[]>
@@ -7,6 +11,7 @@ interface UseRepeaterSelectionOptions {
   selectedHistoryId: Ref<string | number | null>
   selectedRepeaterRequest: Ref<RequestItem | null>
   selectedRepeaterResponse: Ref<any | null>
+  selectionVersion: Ref<number>
   saveRepeaterData: () => void
 }
 
@@ -28,11 +33,14 @@ export function useRepeaterSelection(options: UseRepeaterSelectionOptions) {
     selectedHistoryId,
     selectedRepeaterRequest,
     selectedRepeaterResponse,
+    selectionVersion,
     saveRepeaterData
   } = options
 
   const handleSelectOriginal = (request: RequestItem) => {
     selectedOriginalId.value = request.id
+    selectedHistoryId.value = null
+    selectionVersion.value += 1
     selectedRepeaterRequest.value = request
 
     // 处理原始请求的响应数据
@@ -60,9 +68,44 @@ export function useRepeaterSelection(options: UseRepeaterSelectionOptions) {
     }
   }
 
+  const normalizeHistoryRequest = (item: any): RequestItem => {
+    const base = item.request || item.originalRequest || item
+    const originalId = getReplayOriginalRequestId(item)
+    const original = originalRequests.value.find(request =>
+      String(request.id) === originalId || String(request.id) === String(base?.id)
+    )
+    const normalizedItem = normalizeReplayHistoryItem(item)
+    const definedBase = Object.fromEntries(
+      Object.entries(base || {}).filter(([, value]) => value !== undefined && value !== null)
+    ) as Partial<RequestItem>
+    const merged = {
+      ...(original || {}),
+      ...definedBase
+    } as RequestItem
+
+    const url = String(merged.url || normalizedItem.url || '')
+    const host = merged.host || normalizedItem.host || original?.host || ''
+    const path = merged.path && !/^https?:\/\//i.test(merged.path)
+      ? merged.path
+      : normalizedItem.path || original?.path || ''
+    const scheme = merged.isTLS || /^https:/i.test(url) ? 'https' : 'http'
+    const fullUrl = url || (host ? `${scheme}://${host}${path}` : path)
+
+    return {
+      ...merged,
+      id: String(merged.id ?? originalId ?? item.id ?? ''),
+      host,
+      path,
+      url: fullUrl,
+      requestBody: merged.requestBody || String(base?.body ?? ''),
+      requestBodyBase64: merged.requestBodyBase64 ?? original?.requestBodyBase64
+    }
+  }
+
   const handleSelectHistory = (item: any) => {
     selectedHistoryId.value = item.id
-    selectedRepeaterRequest.value = item.request || item
+    selectionVersion.value += 1
+    selectedRepeaterRequest.value = normalizeHistoryRequest(item)
 
     if (item.response) {
       let decodedResponseBody = item.response.body

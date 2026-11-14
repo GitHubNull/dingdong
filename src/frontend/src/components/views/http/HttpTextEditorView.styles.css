@@ -1,0 +1,137 @@
+.http-text-editor {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.http-text-editor .cm-host {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+
+.http-text-editor .cm-editor {
+  height: 100%;
+  background: #ffffff;
+  color: #1f2937;
+}
+
+.http-text-editor .cm-editor.cm-focused {
+  outline: none;
+}
+
+.http-text-editor .cm-scroller {
+  overflow: auto;
+  font-family: var(--http-editor-font-family, 'JetBrains Mono', 'Monaco', 'Consolas', monospace);
+  font-size: var(--http-editor-font-size, 13px);
+  line-height: var(--http-editor-line-height, 1.4);
+}
+
+.http-text-editor .cm-content {
+  padding: 12px 0;
+  caret-color: #1f2937;
+}
+
+.http-text-editor .cm-line {
+  padding: 0 12px;
+}
+
+.http-text-editor .cm-gutters {
+  background: #f8fafc;
+  color: #94a3b8;
+  border-right: 1px solid #e2e8f0;
+  user-select: none;
+}
+
+.http-text-editor .cm-copy-gutter {
+  min-width: 64px;
+}
+
+.http-text-editor .cm-copy-gutter .cm-gutterElement {
+  padding: 0 4px 0 8px;
+}
+
+.http-text-editor .cm-copy-gutter-line {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 56px;
+}
+
+.http-text-editor .cm-copy-gutter-number {
+  font-family: inherit;
+  text-align: right;
+}
+
+.http-text-editor .cm-copy-gutter-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  opacity: 0;
+  color: #64748b;
+  cursor: pointer;
+  transition: opacity 0.12s ease, background-color 0.12s ease;
+}
+
+.http-text-editor .cm-gutterElement:hover .cm-copy-gutter-copy {
+  opacity: 0.85;
+}
+
+.http-text-editor .cm-copy-gutter-copy:hover {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.http-text-editor .cm-copy-gutter-copied .cm-copy-gutter-copy {
+  opacity: 1;
+  color: #16a34a;
+}
+
+.http-text-editor .cm-copy-gutter-icon-check {
+  display: none;
+}
+
+.http-text-editor .cm-copy-gutter-copied .cm-copy-gutter-icon-copy {
+  display: none;
+}
+
+.http-text-editor .cm-copy-gutter-copied .cm-copy-gutter-icon-check {
+  display: block;
+}
+
+.http-text-editor .cm-eol-mark {
+  color: #94a3b8;
+  opacity: 0.65;
+  font-size: 0.85em;
+  padding-left: 2px;
+  user-select: none;
+}
+
+.http-text-editor .cm-search-match {
+  background: #fde68a;
+  border-radius: 2px;
+}
+
+.http-text-editor .cm-search-current {
+  background: #f59e0b;
+  color: #ffffff;
+}
+
+.http-text-editor .cm-activeLine {
+  background: rgba(59, 130, 246, 0.05);
+}
+
+.http-text-editor .cm-activeLineGutter {
+  background: #eef2ff;
+}
+
+.http-text-editor .cm-selectionBackground,
+.http-text-editor .cm-content ::selection {
+  background: #bfdbfe;
+}

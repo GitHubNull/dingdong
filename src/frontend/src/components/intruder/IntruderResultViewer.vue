@@ -53,13 +53,8 @@ async function handleCopy(data: { type: string; content: string }): Promise<void
   }
 }
 
-function handleDownload(data: { type: string; content: string; filename: string }): void {
-  downloadText({
-    content: data.content,
-    filename: data.filename,
-    mime: 'text/plain',
-    attachToBody: true
-  })
+async function handleDownload(data: { type: string; content: string; filename: string }): Promise<void> {
+  await downloadText({ content: data.content, filename: data.filename })
 }
 </script>
 

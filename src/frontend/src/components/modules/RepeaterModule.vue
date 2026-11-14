@@ -75,6 +75,7 @@
               ref="contentPanelRef"
               :selected-request="selectedRepeaterRequest"
               :selected-response="selectedRepeaterResponse"
+              :selection-version="selectionVersion"
               @replay="handleReplayRequest"
               @update-request="handleUpdateRequest"
               @replay-completed="handleReplayCompleted"
@@ -135,6 +136,7 @@ const {
   selectedHistoryId,
   selectedRepeaterRequest,
   selectedRepeaterResponse,
+  selectionVersion,
   saveRepeaterData
 } = useRepeaterModuleState(() => props.receivedRequests)
 
@@ -163,6 +165,7 @@ const {
   selectedHistoryId,
   selectedRepeaterRequest,
   selectedRepeaterResponse,
+  selectionVersion,
   saveRepeaterData
 })
 
@@ -210,7 +213,11 @@ const {
   copyRequest
 } = useRepeaterActions({
   selectedOriginalId,
+  selectedHistoryId,
   selectedRepeaterRequest,
+  originalRequests,
+  replayHistory,
+  saveRepeaterData,
   handleDeleteOriginalRequests
 })
 </script>

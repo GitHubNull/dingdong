@@ -55,6 +55,11 @@ export function bytesToBodyString(bytes: Uint8Array, contentType: string): strin
   return new TextDecoder('utf-8').decode(bytes)
 }
 
+/** 编辑器文本（LF/CRLF 混合）→ 线缆字节：统一为 CRLF 行结束符。 */
+export function textToMessageBytes(text: string): Uint8Array {
+  return new TextEncoder().encode(text.replace(/\r\n|\r|\n/g, '\r\n'))
+}
+
 export function buildMessageBytes(message: RequestItem | null, type: MessageType): RawMessage {
   if (!message) return { bytes: new Uint8Array(), bodyOffset: 0 }
   const headers = messageHeaders(message, type)
@@ -113,14 +118,18 @@ export function parseMessageBytes(
     if (!match) return null
     const [, method, path] = match
     const contentType = headerValue(headers, 'content-type')
-    const host = headerValue(headers, 'host') || message.host
+    const hostHeader = headerValue(headers, 'host') || message.host
+    const portMatch = /^(\[[^\]]+\]|[^:]+):(\d+)$/.exec(hostHeader)
+    const host = portMatch ? portMatch[1] : hostHeader
+    const targetPort = portMatch ? Number(portMatch[2]) : message.targetPort
     const scheme = message.isTLS || /^https:/i.test(message.url) ? 'https' : 'http'
     return {
       ...message,
       method,
       path,
       host,
-      url: `${scheme}://${host}${path}`,
+      targetPort,
+      url: `${scheme}://${hostHeader}${path}`,
       headers,
       requestBody: bytesToBodyString(bodyBytes, contentType),
       requestBodyBase64: bytesToBase64(bodyBytes),

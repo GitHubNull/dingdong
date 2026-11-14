@@ -40,6 +40,9 @@ export function buildMessageContent(message: RequestItem | null, type: MessageTy
   lines.push('')
   if (body) {
     lines.push(String(body))
+  } else {
+    // 无正文也须保留分隔空行，原始文本才能与线缆字节（\r\n\r\n）互转
+    lines.push('')
   }
   return lines.join('\r\n')
 }

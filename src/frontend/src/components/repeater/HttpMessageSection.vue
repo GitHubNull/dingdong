@@ -71,16 +71,13 @@
             {{ t('repeater.msgSection.copyClipboard') }}
           </GDropdownItem>
         </GDropdown>
-        <button
-          class="action-btn"
-          :class="{ active: showLineNumbers }"
-          :disabled="!message || isRender"
-          @click="showLineNumbers = !showLineNumbers"
-          :title="t('repeater.msgSection.toggleLineNumbers')"
-          :aria-label="t('repeater.msgSection.toggleLineNumbers')"
-        >
-          <RiListOrdered size="14" />
-        </button>
+        <HttpMessageViewToggles
+          v-model:show-eol="showEol"
+          v-model:soft-wrap="softWrap"
+          v-model:show-line-numbers="showLineNumbers"
+          :text-disabled="!message || isRender || displayMode === 'hex'"
+          :line-numbers-disabled="!message || isRender"
+        />
         <button
           class="action-btn"
           @click="emit('open-font-settings')"
@@ -123,6 +120,10 @@
       </button>
     </div>
 
+    <div v-if="editNotice" class="edit-notice" :class="{ error: textEditError }">
+      {{ editNotice }}
+    </div>
+
     <!-- 报文体 -->
     <div ref="messageBodyRef" class="message-body">
       <template v-if="message">
@@ -132,9 +133,13 @@
           :content="generateContent()"
           :font-settings="fontSettings"
           :show-line-numbers="showLineNumbers"
+          :soft-wrap="softWrap"
+          :show-eol="showEol"
+          :editable="canEditText"
           :search-query="searchQuery"
           :search-options="searchOptions"
           @search-results="onSearchResults"
+          @update-text="handleTextEdited"
         />
         <HttpPrettyView
           v-else-if="displayMode === 'pretty'"
@@ -142,9 +147,13 @@
           :raw-content="generateContent()"
           :font-settings="fontSettings"
           :show-line-numbers="showLineNumbers"
+          :soft-wrap="softWrap"
+          :show-eol="showEol"
+          :editable="canEditText"
           :search-query="searchQuery"
           :search-options="searchOptions"
           @search-results="onSearchResults"
+          @update-text="handleTextEdited"
         />
         <HttpHexView
           v-else-if="displayMode === 'hex'"
@@ -200,15 +209,16 @@ import { computed, ref, watch } from 'vue'
 
 const { t } = useI18n()
 import {
-  RiFileCopyLine, RiDownloadLine, RiListOrdered, RiQuillPenLine, RiFileTextLine, RiInboxLine,
+  RiFileCopyLine, RiDownloadLine, RiQuillPenLine, RiFileTextLine, RiInboxLine,
   RiScreenshotLine, RiSendPlaneLine, RiBracesLine, RiCrosshairLine
 } from '@remixicon/vue'
 import type { RequestItem } from '../../services/api'
 import { getMethodClass, getStatusClass } from '../../utils/request-utils'
+import { isBinaryContentType } from '../../utils/encoding'
 import { decoderStore } from '@/stores/decoder'
 import { intruderTargetsStore } from '@/stores/intruderTargets'
 import { useMessageContent } from './composables/useMessageContent'
-import { buildMessageBytes } from './composables/messageBytes'
+import { buildMessageBytes, parseMessageBytes, textToMessageBytes } from './composables/messageBytes'
 import { useMessageScreenshot } from './composables/useMessageScreenshot'
 import GDropdown from '../ui/feedback/GDropdown.vue'
 import GDropdownItem from '../ui/feedback/GDropdownItem.vue'
@@ -217,6 +227,7 @@ import HttpPrettyView from '../views/http/HttpPrettyView.vue'
 import HttpRawView from '../views/http/HttpRawView.vue'
 import HttpRenderView from '../views/http/HttpRenderView.vue'
 import HttpMessageFindBar from './HttpMessageFindBar.vue'
+import HttpMessageViewToggles from './HttpMessageViewToggles.vue'
 
 type DisplayMode = 'raw' | 'pretty' | 'hex' | 'render'
 
@@ -273,6 +284,9 @@ const {
 
 const rawMessage = computed(() => buildMessageBytes(props.message, props.type))
 const showLineNumbers = ref(true)
+const softWrap = ref(true)
+const showEol = ref(false)
+const textEditError = ref(false)
 const searchQuery = ref('')
 const searchOptions = ref<SearchOptions>({ regex: false, caseSensitive: false, autoScroll: true })
 const resultCount = ref(0)
@@ -280,6 +294,46 @@ const currentIndex = ref(0)
 const textViewRef = ref<{ findNext: () => void; findPrevious: () => void } | null>(null)
 
 const isRender = computed(() => props.displayMode === 'render')
+
+const editBlockReason = computed<'binary' | 'encoded' | null>(() => {
+  if (props.readonly || !props.message) return null
+  const headers = props.type === 'request'
+    ? props.message.headers
+    : props.message.responseHeaders
+  const encoding = Object.entries(headers || {})
+    .find(([key]) => key.toLowerCase() === 'content-encoding')?.[1]
+  const body = props.type === 'request' ? props.message.requestBody : props.message.responseBody
+  const rawBase64 = props.type === 'request'
+    ? props.message.requestBodyBase64
+    : props.message.responseBodyBase64
+  if (!body && !rawBase64) return null
+  if (encoding && String(encoding).toLowerCase() !== 'identity') return 'encoded'
+  if (isBinaryContentType(contentType.value)) return 'binary'
+  return null
+})
+
+const canEditText = computed(() => !props.readonly && !editBlockReason.value)
+
+const editNotice = computed(() => {
+  if (props.readonly || !props.message) return ''
+  if (props.displayMode === 'hex' || isRender.value) return ''
+  if (textEditError.value) return t('repeater.msgSection.editorInvalid')
+  if (editBlockReason.value === 'encoded') return t('repeater.msgSection.editBlockedEncoded')
+  if (editBlockReason.value === 'binary') return t('repeater.msgSection.editBlockedBinary')
+  return ''
+})
+
+const handleTextEdited = (text: string) => {
+  if (!props.message || !canEditText.value) return
+  const bytes = textToMessageBytes(text)
+  const updated = parseMessageBytes(props.message, props.type, bytes)
+  if (!updated) {
+    textEditError.value = true
+    return
+  }
+  textEditError.value = false
+  emit('update-bytes', bytes)
+}
 
 const messageBodyRef = ref<HTMLElement | null>(null)
 const { capturing, saveScreenshot, copyScreenshot } = useMessageScreenshot(
@@ -334,6 +388,10 @@ watch(isRender, (render) => {
     resultCount.value = 0
     currentIndex.value = 0
   }
+})
+
+watch(() => [props.message?.id, props.type, props.displayMode], () => {
+  textEditError.value = false
 })
 </script>
 

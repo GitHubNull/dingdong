@@ -138,12 +138,11 @@ async function copyOutput(): Promise<void> {
   }
 }
 
-function exportOutput(): void {
+async function exportOutput(): Promise<void> {
   if (!finalData.value) return
-  downloadText({
+  await downloadText({
     content: displayText.value,
-    filename: `decoder-output-${Date.now()}.txt`,
-    mime: 'text/plain;charset=utf-8'
+    filename: `decoder-output-${Date.now()}.txt`
   })
 }
 </script>

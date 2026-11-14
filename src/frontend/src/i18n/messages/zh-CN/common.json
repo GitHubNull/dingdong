@@ -41,6 +41,12 @@
     "copyFailed": "复制失败",
     "saveSuccess": "保存成功",
     "saveFailed": "保存失败",
+    "saveFile": {
+      "txtFilter": "文本文件",
+      "binFilter": "二进制文件",
+      "saved": "已保存到 {path}",
+      "failed": "保存文件失败：{msg}"
+    },
     "deleteFailed": "删除失败",
     "importFailed": "导入失败",
     "exportFailed": "导出失败",

@@ -59,6 +59,7 @@ const { copyText, downloadText } = useMessageTransfer()
 interface Props {
   selectedRequest?: RequestItem | null
   selectedResponse?: any | null
+  selectionVersion?: number
 }
 
 const props = defineProps<Props>()
@@ -84,7 +85,7 @@ const { start: startReplayStream, cancel: cancelReplayStream } = useReplayStream
   (value) => { isReplaying.value = value }
 )
 
-watch(() => props.selectedRequest, () => {
+watch(() => props.selectionVersion, () => {
   currentResponse.value = null
   cancelReplayStream()
 })
@@ -205,13 +206,8 @@ const handleCopy = async (data: { type: string, content: string }) => {
   }
 }
 
-const handleDownload = (data: { type: string, content: string, filename: string }) => {
-  downloadText({
-    content: data.content,
-    filename: data.filename,
-    mime: 'text/plain',
-    attachToBody: true
-  })
+const handleDownload = async (data: { type: string, content: string, filename: string }) => {
+  await downloadText({ content: data.content, filename: data.filename })
 }
 </script>
 

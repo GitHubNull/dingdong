@@ -4,6 +4,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
+import { deleteLineAt, isDeleteLineShortcut } from '@/utils/deleteLine'
 
 // Props
 const props = withDefaults(defineProps<{
@@ -65,6 +66,15 @@ const createFallbackEditor = () => {
   textarea.addEventListener('input', (e) => {
     const target = e.target as HTMLTextAreaElement
     emit('change', target.value)
+  })
+
+  textarea.addEventListener('keydown', (e) => {
+    if (props.readOnly || !isDeleteLineShortcut(e)) return
+    e.preventDefault()
+    const result = deleteLineAt(textarea.value, textarea.selectionStart, textarea.selectionEnd)
+    textarea.value = result.text
+    textarea.setSelectionRange(result.caret, result.caret)
+    emit('change', result.text)
   })
   
   textarea.addEventListener('focus', () => {

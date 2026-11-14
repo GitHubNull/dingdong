@@ -1,4 +1,5 @@
 import { i18n } from '@/i18n'
+import { useMessageTransfer } from '@/composables/useMessageTransfer'
 /**
  * 拦截请求报文内容构建与复制/导出。
  * 保留 RequestMessageViewer 原有的 pretty / raw / hex 三种输出格式。
@@ -42,6 +43,8 @@ export function useMessageContent(
   getRequest: () => InterceptedRequest | null | undefined,
   getActiveTab: () => string
 ) {
+  const { downloadText } = useMessageTransfer()
+
   const getPrettyContent = (): string => {
     const request = getRequest()
     if (!request) return ''
@@ -158,16 +161,14 @@ export function useMessageContent(
     }
   }
 
-  const exportContent = (): void => {
+  const exportContent = async (): Promise<void> => {
     const content = getActiveContent()
+    if (!content) return
 
-    const blob = new Blob([content], { type: 'text/plain' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `request_${getRequest()?.id || 'unknown'}_${getActiveTab()}.txt`
-    a.click()
-    URL.revokeObjectURL(url)
+    await downloadText({
+      content,
+      filename: `request_${getRequest()?.id || 'unknown'}_${getActiveTab()}.txt`
+    })
   }
 
   return {

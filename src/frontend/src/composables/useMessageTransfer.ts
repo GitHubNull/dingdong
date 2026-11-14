@@ -1,8 +1,18 @@
+import { ipcApiService } from '@/services/api/ipcApiService'
+import { toast } from '@/composables/useToast'
+import { i18n } from '@/i18n'
+import type { FileFilter } from '@/services/api'
+
 export interface DownloadTextOptions {
   content: string
   filename: string
-  mime?: string
-  attachToBody?: boolean
+  filters?: FileFilter[]
+}
+
+export interface DownloadBytesOptions {
+  data: Uint8Array
+  filename: string
+  filters?: FileFilter[]
 }
 
 export function useMessageTransfer() {
@@ -10,28 +20,34 @@ export function useMessageTransfer() {
     await navigator.clipboard.writeText(text)
   }
 
-  function downloadText({
-    content,
-    filename,
-    mime = 'text/plain',
-    attachToBody = false
-  }: DownloadTextOptions): void {
-    const blob = new Blob([content], { type: mime })
-    const url = URL.createObjectURL(blob)
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = filename
-    if (attachToBody) document.body.appendChild(anchor)
+  async function saveFile(data: Uint8Array, filename: string, filters: FileFilter[]): Promise<string> {
     try {
-      anchor.click()
-    } finally {
-      try {
-        if (attachToBody) document.body.removeChild(anchor)
-      } finally {
-        URL.revokeObjectURL(url)
-      }
+      const path = await ipcApiService.saveBinaryFile(data, { defaultPath: filename, filters })
+      if (!path) return ''
+      toast.success(i18n.global.t('common.saveFile.saved', { path }))
+      return path
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error)
+      toast.error(i18n.global.t('common.saveFile.failed', { msg }))
+      return ''
     }
   }
 
-  return { copyText, downloadText }
+  async function downloadText({ content, filename, filters }: DownloadTextOptions): Promise<string> {
+    return saveFile(
+      new TextEncoder().encode(content),
+      filename,
+      filters ?? [{ name: i18n.global.t('common.saveFile.txtFilter'), extensions: ['txt'] }]
+    )
+  }
+
+  async function downloadBytes({ data, filename, filters }: DownloadBytesOptions): Promise<string> {
+    return saveFile(
+      data,
+      filename,
+      filters ?? [{ name: i18n.global.t('common.saveFile.binFilter'), extensions: ['bin'] }]
+    )
+  }
+
+  return { copyText, downloadText, downloadBytes }
 }
