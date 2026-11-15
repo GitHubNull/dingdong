@@ -26,10 +26,10 @@
       </CollapsibleSidebar>
     </template>
 
-    <!-- 右侧：常规工具栏 -->
+    <!-- 右侧：插件入口导航 -->
     <template #east>
       <CollapsibleSidebar :open="eastOpen" :width="250" position="right">
-        <CommonToolbar />
+        <PluginTabSidebar />
       </CollapsibleSidebar>
     </template>
 
@@ -42,10 +42,12 @@
       />
     </template>
 
-    <!-- 中间：数据显示区（卡片布局） -->
+    <!-- 中间：插件工作区或模块卡片 -->
     <template #center>
       <div class="relative h-full w-full">
+        <PluginWorkspace v-if="activePluginTab" :plugin-id="activePluginTab" />
         <CardLayout
+          v-else
           :cards="menuCards"
           :initial-card="currentMenu"
           :show-navigation="false"
@@ -112,7 +114,8 @@ import CardLayout from './swing/CardLayout.vue'
 // 组件导入
 import StatusBarComponent from '@/components/panels/StatusBarComponent.vue'
 import ProjectManagementToolbar from '@/components/panels/ProjectManagementToolbar.vue'
-import CommonToolbar from '@/components/panels/CommonToolbar.vue'
+import PluginTabSidebar from '@/components/plugins/PluginTabSidebar.vue'
+import PluginWorkspace from '@/components/plugins/PluginWorkspace.vue'
 import MenuToolbar from '@/components/panels/MenuToolbar.vue'
 import CollapsibleSidebar from './CollapsibleSidebar.vue'
 import ProxyModule from '@/components/modules/ProxyModule.vue'
@@ -130,6 +133,7 @@ import { navigationStore } from '@/stores/navigation'
 
 // 当前选中的菜单
 const currentMenu = navigationStore.currentMenu
+const activePluginTab = navigationStore.activePluginTab
 const { t } = useI18n()
 
 // 代理列表发送到重放器的请求

@@ -76,6 +76,10 @@ export abstract class PluginIpcApiBase {
     return this.ipcCall('plugins.passive', () => this.pluginCall('runPluginPassive', id, ids))
   }
 
+  logPluginUiMessage(id: string, message: string): Promise<void> {
+    return this.ipcCall('plugins.logUiMessage', () => this.pluginCall('logPluginUiMessage', id, message))
+  }
+
   onRequestUpdated(callback: (data: any) => void): void {
     this.adapterOf().on('requestUpdated', callback)
   }

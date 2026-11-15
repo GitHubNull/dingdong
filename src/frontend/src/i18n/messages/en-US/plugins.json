@@ -8,15 +8,18 @@
       "scopes": "Scopes",
       "hooks": "Hooks",
       "description": "Description",
-      "sourceTitle": "Source ({entry})",
       "selectPrompt": "Select a plugin to view details"
     },
-    "tabs": {
-      "detail": "Details",
-      "config": "Config",
-      "page": "Plugin page",
-      "output": "Output",
-      "errors": "Errors"
+    "meta": {
+      "title": "Plugin metadata"
+    },
+    "nav": {
+      "title": "Plugins",
+      "empty": "No plugins with a UI yet"
+    },
+    "workspace": {
+      "missing": "Plugin not found or removed",
+      "fallbackHint": "This plugin ships no custom UI. The form below is generated from its configSchema."
     },
     "table": {
       "enabled": "Enabled",
@@ -46,11 +49,6 @@
       "empty": "This plugin has no configurable options",
       "save": "Save config",
       "saved": "Plugin config saved"
-    },
-    "output": {
-      "follow": "Follow scroll",
-      "clear": "Clear",
-      "empty": "No output yet"
     },
     "uiFrame": {
       "title": "Plugin page",

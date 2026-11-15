@@ -179,4 +179,50 @@ pub fn push_log(
         PLUGIN_OUTPUT,
         serde_json::json!({ "id": plugin_id, "entry": entry }),
     );
+    // 插件输出/错误默认进入全局日志（与 Burp 全局 log 一致）；
+    // 录制关闭时由日志系统丢弃，不另做缓存。
+    // tracing 的 event! 级别必须编译期常量，按级别分发到静态宏。
+    match tracing_level(level) {
+        tracing::Level::ERROR => tracing::error!(
+            target: "plugin_output", plugin = %plugin_id, stream = %stream, "{}", entry.message
+        ),
+        tracing::Level::WARN => tracing::warn!(
+            target: "plugin_output", plugin = %plugin_id, stream = %stream, "{}", entry.message
+        ),
+        tracing::Level::DEBUG => tracing::debug!(
+            target: "plugin_output", plugin = %plugin_id, stream = %stream, "{}", entry.message
+        ),
+        tracing::Level::TRACE => tracing::trace!(
+            target: "plugin_output", plugin = %plugin_id, stream = %stream, "{}", entry.message
+        ),
+        _ => tracing::info!(
+            target: "plugin_output", plugin = %plugin_id, stream = %stream, "{}", entry.message
+        ),
+    }
+}
+
+fn tracing_level(level: &str) -> tracing::Level {
+    match level.to_ascii_lowercase().as_str() {
+        "trace" => tracing::Level::TRACE,
+        "debug" => tracing::Level::DEBUG,
+        "warn" | "warning" => tracing::Level::WARN,
+        "error" => tracing::Level::ERROR,
+        _ => tracing::Level::INFO,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::tracing_level;
+
+    #[test]
+    fn plugin_log_levels_map_to_tracing_levels() {
+        assert_eq!(tracing_level("error"), tracing::Level::ERROR);
+        assert_eq!(tracing_level("WARN"), tracing::Level::WARN);
+        assert_eq!(tracing_level("warning"), tracing::Level::WARN);
+        assert_eq!(tracing_level("debug"), tracing::Level::DEBUG);
+        assert_eq!(tracing_level("trace"), tracing::Level::TRACE);
+        assert_eq!(tracing_level("info"), tracing::Level::INFO);
+        assert_eq!(tracing_level("nonsense"), tracing::Level::INFO);
+    }
 }

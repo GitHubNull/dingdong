@@ -92,6 +92,7 @@ export interface CommunicationAdapter {
   callPluginAction?(id: string, action: string, payload?: unknown): Promise<unknown>
   getPluginUi?(id: string): Promise<PluginUiBundle>
   runPluginPassive?(id: string, ids: number[]): Promise<PluginPassiveResult>
+  logPluginUiMessage?(id: string, message: string): Promise<void>
   
   // 重放功能
   replayRequest(request: any, config?: any): Promise<any>

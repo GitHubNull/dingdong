@@ -2,7 +2,7 @@
 
 本文件是 Tauri 命令、事件与浏览器调试桥白名单的**唯一完整表**。其他文档只引用计数。
 
-## 1. 命令（108 个）
+## 1. 命令（109 个）
 
 Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 camelCase 互转。
 注册位置：`src/backend/src/lib.rs` 的 `invoke_handler`。
@@ -20,7 +20,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | 脚本库（5） | `get_filter_script_library`、`upsert_filter_script`、`set_filter_script_enabled`、`delete_filter_script`、`load_filter_script_file` |
 | 目标域（3） | `get_scope`、`save_scope`、`load_scope_file` |
 | 站点地图（2） | `list_site_map`、`list_site_map_requests` |
-| 插件（14） | `list_plugins`、`add_plugin`、`remove_plugin`、`set_plugin_enabled`、`set_plugin_priority`、`reload_plugin`、`get_plugin_output`、`clear_plugin_output`、`get_plugin_source`、`get_plugin_config`、`set_plugin_config`、`call_plugin_action`、`get_plugin_ui`、`run_plugin_passive` |
+| 插件（15） | `list_plugins`、`add_plugin`、`remove_plugin`、`set_plugin_enabled`、`set_plugin_priority`、`reload_plugin`、`get_plugin_output`、`clear_plugin_output`、`get_plugin_source`、`get_plugin_config`、`set_plugin_config`、`call_plugin_action`、`get_plugin_ui`、`run_plugin_passive`、`log_plugin_ui_message` |
 | 日志（6） | `get_log_settings`、`save_log_settings`、`set_log_recording`、`get_log_recording_status`、`get_logs`、`clear_logs` |
 | 流量日志（6） | `get_traffic_config`、`save_traffic_config`、`set_traffic_recording`、`get_traffic_requests`、`remove_traffic_entries`、`clear_traffic` |
 | 证书（2） | `get_ca_certificate_info`、`install_ca_certificate` |
@@ -43,7 +43,10 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
   `save_project_as` 切换当前路径；`get_repeater_state`/`save_repeater_state` 读写当前工程
   `state/repeater.yaml`。
 - `list_plugins` 返回的 `PluginInfo` 含 `actions: [{id,title,description}]`（manifest 声明的
-  可触发动作清单，供设置-快捷键页枚举绑定；纯加法字段，触发复用既有 `call_plugin_action`）。
+  可触发动作清单，供设置-快捷键页枚举绑定；纯加法字段，触发复用既有 `call_plugin_action`），
+  以及 `icon: string|null`（`ui.icon`）与 `configSchema`（无 UI 插件的前端兜底表单）。
+- `log_plugin_ui_message(id, message)`：插件 UI `window.dingdong.log()` 写全局日志
+  （`target=plugin_ui`，≤4 KiB）；属日志写类命令，不在浏览器调试桥白名单内。
 - 快捷键：应用内分发与系统全局热键均由前端完成（官方 `global-shortcut` 插件 JS API +
   capability 权限），无新增命令/事件；绑定持久化在前端 localStorage `dingdong_shortcuts`。
 - WebSocket：`list_websocket_frame_feed` 跨会话扁平帧列表（JOIN 会话取 url/host/TLS/端口，支持方向/类型/会话/URL 搜索与分页，返回 `{rows,total}`）；两处列表都不读 payload，详情才经 `get_websocket_frame`
@@ -155,7 +158,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | 事件转发 | **仅 11 个**：`request:captured`、`response:captured`、`proxy:statusChanged`、`intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、`websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、`intruder:progress`、`intruder:finished` |
 | 前端 | `webDebugAdapter` 映射 15 个事件名，但桥只推送上述 11 个；断线重连后请求 store 重新加载历史，修改类命令不自动重试 |
 
-白名单排除的 28 个命令：
+白名单排除的 29 个命令：
 
 `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
 `get_request_count`、`set_intercept_rules`、`save_log_settings`、`set_log_recording`、
@@ -165,7 +168,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 （网络设置写类与交互命令；只读放行 `get_network_config`、`get_seen_server_certificates`、
 `get_seen_server_certificate`）、`save_project`、`save_project_as`、`open_project`、
 `create_project`、`save_project_settings`、`clear_recent_projects`、`pin_project_configs`、
-`save_repeater_state`、`pick_directory`。
+`save_repeater_state`、`pick_directory`、`log_plugin_ui_message`（日志写类）。
 
 工程只读放行 `get_project_info`、`get_project_settings`、`preview_temp_project_name`、
 `get_repeater_state`；写类命令与 `pick_directory` 不桥接。
@@ -173,7 +176,8 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 `recentProjectsDisplayLimit`（最近工程展示数量，1–50，默认 9；最近工程最多保留 50 条）。
 
 日志与流量日志写类命令在桥中为**只读**（流量日志仅放行 `get_traffic_config`、
-`get_traffic_requests`）；插件命令（含 add/remove/config/action）在 80 个白名单内。
+`get_traffic_requests`）；插件命令（含 add/remove/config/action）在 80 个白名单内，
+唯一例外是日志写类 `log_plugin_ui_message`（插件 UI 的 `dingdong.log` 在桥下静默失败）。
 入侵器 4 个命令全量放行；`intruder:progress` / `intruder:finished` 已加入 11 个转发事件
 （只读转发，progress 高频且 payload 较大，浏览器端带宽与内存自担）。
 调试桥只用于开发期浏览器 UI 调试，不得当作生产数据 API，也不得把 8888 代理端口当 UI API。

@@ -8,15 +8,18 @@
       "scopes": "作用域",
       "hooks": "钩子",
       "description": "描述",
-      "sourceTitle": "源码（{entry}）",
       "selectPrompt": "选择一个插件查看详情"
     },
-    "tabs": {
-      "detail": "详情",
-      "config": "配置",
-      "page": "插件页面",
-      "output": "输出",
-      "errors": "错误"
+    "meta": {
+      "title": "插件元数据"
+    },
+    "nav": {
+      "title": "插件",
+      "empty": "暂无带界面的插件"
+    },
+    "workspace": {
+      "missing": "插件不存在或已移除",
+      "fallbackHint": "该插件未提供自定义界面，以下为根据 configSchema 自动生成的配置表单。"
     },
     "table": {
       "enabled": "启用",
@@ -46,11 +49,6 @@
       "empty": "该插件没有可配置项",
       "save": "保存配置",
       "saved": "插件配置已保存"
-    },
-    "output": {
-      "follow": "跟随滚动",
-      "clear": "清空",
-      "empty": "暂无输出"
     },
     "uiFrame": {
       "title": "插件页面",

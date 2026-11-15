@@ -63,4 +63,8 @@ export class PluginAdapterBase {
   runPluginPassive(id: string, ids: number[]): Promise<PluginPassiveResult> {
     return pluginApi.runPluginPassive(id, ids)
   }
+
+  logPluginUiMessage(id: string, message: string): Promise<void> {
+    return pluginApi.logPluginUiMessage(id, message)
+  }
 }

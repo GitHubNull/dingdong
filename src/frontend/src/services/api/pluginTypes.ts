@@ -20,6 +20,10 @@ export interface PluginInfo {
   lastError?: string | null
   hasUi: boolean
   hasConfigSchema: boolean
+  /** `ui.icon` 内置图标名；缺省时前端用名称首字符徽标兜底。 */
+  icon?: string | null
+  /** manifest `configSchema` 原文；无自定义 UI 的插件据此渲染兜底配置表单。 */
+  configSchema?: PluginConfigSchema | null
   /** manifest 声明的可触发动作清单，可在设置页绑定为快捷键。 */
   actions: PluginActionInfo[]
 }

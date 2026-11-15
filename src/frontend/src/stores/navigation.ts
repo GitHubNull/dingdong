@@ -4,14 +4,22 @@ export type MainModule = 'proxy' | 'traffic' | 'target' | 'repeater' | 'intruder
 
 const modules: MainModule[] = ['proxy', 'traffic', 'target', 'repeater', 'intruder', 'decoder', 'log', 'settings', 'plugins']
 const currentMenu = ref<MainModule>('proxy')
+const activePluginTab = ref('')
 
 function openModule(moduleName: string): void {
   if (modules.includes(moduleName as MainModule)) {
     currentMenu.value = moduleName as MainModule
+    activePluginTab.value = ''
   }
+}
+
+function openPluginTab(id: string): void {
+  activePluginTab.value = id
 }
 
 export const navigationStore = {
   currentMenu,
-  openModule
+  activePluginTab,
+  openModule,
+  openPluginTab
 }

@@ -159,6 +159,7 @@ pub fn run() {
             commands::plugins::get_plugin_config,
             commands::plugins::set_plugin_config,
             commands::plugins::call_plugin_action,
+            commands::plugins::log_plugin_ui_message,
             commands::plugins::get_plugin_ui,
             commands::plugins::run_plugin_passive,
             commands::sitemap::list_site_map,

@@ -232,7 +232,9 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   设置 + Go 脚本）；无 Burp 式容量上限与正文截断。
 - 插件：Go 子进程长驻，7 钩子按（priority, name）链式执行；实时钩子 200ms/链 1s，fail-open；
   encode 失败中止 replay/Forward；passive 分批 100 条 / 32 MiB / 15s。前端 passive findings
-  只存内存，无列表 UI。
+  只存内存，无列表 UI。右侧栏为插件入口导航（`ui.icon` 内置图标或首字符徽标），点击进入
+  插件自掌控工作区（全幅 sandbox iframe；仅有 `configSchema` 时显示兜底配置表单）；
+  插件输出/错误与 UI `dingdong.log` 默认进全局日志（`target=plugin_output`/`plugin_ui`）。
 - 站点地图：「目标 → 站点地图」按需经 `list_site_map` / `list_site_map_requests` 从全量
   历史聚合（只查 host/path 等元数据，不读 body），前端构建 域名→目录→URL 树；
   tab 激活或点刷新时拉取，无后台定时任务；右表单击行经报文详情弹窗查看完整报文。
@@ -249,7 +251,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 - 测试靶标：`tools/perf-shop` 0.3.0 提供 `/api/ws/{echo,live,support,large,close,stats}`
   与「实时中心」「WS 实验室」页面；`ws-probe` 支持代理 CONNECT/ws/wss/自定义 CA。
   `make ws-e2e` 用真实靶站 + debug 叮咚 + 调试桥跑 42 项断言（不在 `make verify`）。
-- 当前 IPC 契约共 **108 个命令、20 个事件**；浏览器调试桥白名单 **80 个命令**（排除
+- 当前 IPC 契约共 **109 个命令、20 个事件**；浏览器调试桥白名单 **80 个命令**（排除
   `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
   `get_request_count`、`set_intercept_rules`、日志写类命令 `save_log_settings`、
   `set_log_recording`、`clear_logs`，以及流量日志写类命令 `save_traffic_config`、
@@ -447,7 +449,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   进程内热切换 + 前端刷新，带阶段/百分比进度遮罩）、
   MITM 抓包与多监听、历史/详情四视图、表格工具、高级过滤/Scope/Go 脚本、拦截队列
   （含 WS 帧 Forward/Drop/Modify/30s）、重放/报文编辑/响应对比、证书管理、站点地图、
-  Go 插件系统（7 钩子/插件页/配置/UI）、日志页与日志设置、WebSocket 抓包与历史面板、
+  Go 插件系统（7 钩子/右侧入口栏与插件自掌控工作区/兜底配置表单/输出进全局日志）、日志页与日志设置、WebSocket 抓包与历史面板、
   流量日志（只读、捕获/显示过滤器、来源三值、发送到重放）、入侵器（Intruder，全量对标
   Burp：4 攻击类型、§ 位置、7 种 payload + processing + 字符级 URL 编码、Resource pool
   三模式延迟/自动节流/池预设、九段 Settings、重试/baseline/auto-pause/重定向策略/攻击级
@@ -540,7 +542,8 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   编辑持久化到当前工程 `state/repeater.yaml`（跨机随工程迁移，不写回后端历史库）；
   历史删除/清空仅前端；页面头部“重放请求”按钮是 no-op，真正发送在重放工具栏；
   无批量/session、新建/导入。窗口分割布局仍存本机 localStorage。
-- 插件：导入/启停/优先级/重载/配置/UI/输出/错误真实；清单为 `plugin.yaml`
+- 插件：导入/启停/优先级/重载/配置/UI/日志真实；管理页为表格 + 只读元数据（无源码/
+  配置/输出页签）；右侧入口栏 + 插件自掌控工作区；清单为 `plugin.yaml`
   （旧 `plugin.json` 仅兼容导入），插件库 `plugins.yaml`、配置 `config.yaml`；
   passive findings 无前端列表；导入记录 SHA-256 但加载/启动不校验；非沙箱。
 - 日志：录制/实时刷新/搜索/导出/滚动文件真实；录制关闭期间日志丢弃；DEBUG/TRACE 需
@@ -600,7 +603,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 | `doc/使用/重放.md` | 发送、三种视图编辑、历史、响应对比、限制 |
 | `doc/使用/流量日志.md` | 只读查看、捕获/显示过滤器、发送到重放 |
 | `doc/使用/过滤与目标域.md` | 快速/高级过滤、Go 脚本库、Scope 语义 |
-| `doc/使用/插件.md` | 导入/启停/优先级/配置/页面/输出/安全 |
+| `doc/使用/插件.md` | 入口栏/工作区、导入/启停/优先级、配置与全局日志、安全 |
 | `doc/使用/日志.md` | 录制、搜索/级别/时间、导出/清空、录制门控 |
 | `doc/使用/设置.md` | 逐页真实状态（真实/localStorage/占位） |
 | `doc/使用/数据与路径.md` | 数据/证书/config/logs 路径、环境变量、备份迁移 |

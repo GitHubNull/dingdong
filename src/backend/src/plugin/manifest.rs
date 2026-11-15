@@ -16,6 +16,13 @@ pub const MAX_ACTIONS: usize = 64;
 pub const MAX_ACTION_ID_BYTES: usize = 64;
 pub const MAX_ACTION_TITLE_BYTES: usize = 128;
 
+/// 插件入口图标允许值；前端 `utils/pluginIcons.ts` 维护同名映射，
+/// 新增/删除需两边同步并在 `doc/ai/插件系统.md` 更新。
+pub const UI_ICONS: [&str; 20] = [
+    "puzzle", "shield", "bug", "search", "eye", "lock", "key", "code", "database", "globe",
+    "robot", "wand", "filter", "flag", "tools", "chart", "file", "link", "flash", "fire",
+];
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginManifest {
@@ -47,6 +54,8 @@ pub struct PluginManifest {
 #[serde(rename_all = "camelCase")]
 pub struct UiSection {
     pub entry: String,
+    #[serde(default)]
+    pub icon: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -129,6 +138,7 @@ impl PluginManifest {
         validate_entry(&self.entry)?;
         if let Some(ui) = &self.ui {
             validate_ui_entry(&ui.entry)?;
+            validate_ui_icon(ui.icon.as_deref())?;
         }
         if let Some(schema) = &self.config_schema {
             validate_config_schema(schema)?;
@@ -232,6 +242,19 @@ fn validate_ui_entry(entry: &str) -> Result<(), String> {
         return Err(format!("plugin ui entry {entry} must stay inside ui/"));
     }
     Ok(())
+}
+
+fn validate_ui_icon(icon: Option<&str>) -> Result<(), String> {
+    let Some(icon) = icon else {
+        return Ok(());
+    };
+    if UI_ICONS.contains(&icon) {
+        return Ok(());
+    }
+    Err(format!(
+        "plugin ui icon {icon} is not supported (allowed: {})",
+        UI_ICONS.join(", ")
+    ))
 }
 
 fn validate_config_schema(schema: &serde_json::Value) -> Result<(), String> {

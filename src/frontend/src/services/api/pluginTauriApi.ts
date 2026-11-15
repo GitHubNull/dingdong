@@ -67,3 +67,7 @@ export async function getPluginUi(id: string): Promise<PluginUiBundle> {
 export async function runPluginPassive(id: string, ids: number[]): Promise<PluginPassiveResult> {
   return invoke<PluginPassiveResult>('run_plugin_passive', { id, ids })
 }
+
+export async function logPluginUiMessage(id: string, message: string): Promise<void> {
+  await invoke('log_plugin_ui_message', { id, message })
+}

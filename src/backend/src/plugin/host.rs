@@ -10,7 +10,8 @@ use tokio::process::{Child, ChildStdin, Command};
 use tokio::sync::{oneshot, Mutex as AsyncMutex};
 
 use super::host_io::{
-    spawn_stderr_reader, spawn_stdout_reader, validate_hooks, write_line, PendingMap, READY_ID,
+    push_log, spawn_stderr_reader, spawn_stdout_reader, validate_hooks, write_line, PendingMap,
+    READY_ID,
 };
 use super::logbuf::LogBuffer;
 use super::manifest::PluginManifest;
@@ -19,7 +20,7 @@ use super::protocol::{
     outcome_for, HelloFrame, HookOutcome, Invoke, InvokeFrame, PluginFrame, WireHook,
 };
 use super::scaffold::PLUGIN_PROTOCOL_VERSION;
-use crate::events::{EventSink, PLUGIN_OUTPUT, PLUGIN_STATUS_CHANGED};
+use crate::events::{EventSink, PLUGIN_STATUS_CHANGED};
 
 const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(5);
 const LOAD_TIMEOUT: Duration = Duration::from_secs(5);
@@ -357,14 +358,13 @@ impl PluginHost {
     }
 
     fn log_runtime(&self, level: &str, message: &str) {
-        let entry = self
-            .logbuf
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .push("runtime", level, message);
-        (self.emit)(
-            PLUGIN_OUTPUT,
-            serde_json::json!({ "id": self.id, "entry": entry }),
+        push_log(
+            &self.logbuf,
+            &self.emit,
+            &self.id,
+            "runtime",
+            level,
+            message,
         );
     }
 

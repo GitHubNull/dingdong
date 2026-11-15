@@ -101,6 +101,25 @@ pub async fn call_plugin_action(
         .await
 }
 
+const MAX_UI_LOG_BYTES: usize = 4 * 1024;
+
+#[tauri::command]
+pub async fn log_plugin_ui_message(
+    state: State<'_, AppState>,
+    id: String,
+    message: String,
+) -> Result<(), String> {
+    if state.plugins.store().get(&id).is_none() {
+        return Err(format!("plugin {id} does not exist"));
+    }
+    let mut end = message.len().min(MAX_UI_LOG_BYTES);
+    while !message.is_char_boundary(end) {
+        end -= 1;
+    }
+    tracing::info!(target: "plugin_ui", plugin = %id, "{}", &message[..end]);
+    Ok(())
+}
+
 #[tauri::command]
 pub async fn get_plugin_ui(state: State<'_, AppState>, id: String) -> Result<UiBundle, String> {
     let Some(record) = state.plugins.store().get(&id) else {

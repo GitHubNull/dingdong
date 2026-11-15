@@ -10,6 +10,7 @@ import {
   callPluginAction,
   getPluginOutput,
   listPlugins,
+  logPluginUiMessage,
   runPluginPassive,
   setPluginEnabled,
   setPluginPriority
@@ -70,6 +71,15 @@ describe('pluginTauriApi', () => {
     mockedInvoke.mockResolvedValue({ id: 'p1' })
     await addPlugin('/tmp/plugin')
     expect(invoke).toHaveBeenCalledWith('add_plugin', { path: '/tmp/plugin' })
+  })
+
+  it('log_plugin_ui_message passes id and message', async () => {
+    mockedInvoke.mockResolvedValue(undefined)
+    await logPluginUiMessage('p1', 'hello from ui')
+    expect(invoke).toHaveBeenCalledWith('log_plugin_ui_message', {
+      id: 'p1',
+      message: 'hello from ui'
+    })
   })
 })
 

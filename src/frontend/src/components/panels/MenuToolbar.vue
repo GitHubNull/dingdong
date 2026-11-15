@@ -8,10 +8,10 @@
           :key="menu.name"
           type="button"
           class="menu-btn"
-          :class="{ active: currentMenu === menu.name }"
+          :class="{ active: !activePluginTab && currentMenu === menu.name }"
           :title="menu.title"
           :aria-label="menu.title"
-          :aria-current="currentMenu === menu.name ? 'page' : undefined"
+          :aria-current="!activePluginTab && currentMenu === menu.name ? 'page' : undefined"
           @click="selectMenu(menu.name)"
         >
           <component :is="getIconComponent(menu.icon)" size="16" class="menu-icon" />
@@ -98,6 +98,7 @@ interface MenuItem {
 
 // 当前选中菜单
 const currentMenu = navigationStore.currentMenu
+const activePluginTab = navigationStore.activePluginTab
 const { t } = useI18n()
 
 // 主要功能菜单
@@ -185,7 +186,7 @@ const emit = defineEmits<{
 
 // 菜单选择方法
 const selectMenu = (menuName: string) => {
-  if (currentMenu.value === menuName) return
+  if (!activePluginTab.value && currentMenu.value === menuName) return
 
   navigationStore.openModule(menuName)
   emit('menu-change', menuName)

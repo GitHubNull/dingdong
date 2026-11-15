@@ -97,9 +97,13 @@ async function routeRequest(
           data.payload?.payload
         )
         break
-      case 'log':
-        onLog(String(data.payload?.message ?? ''))
+      case 'log': {
+        const message = String(data.payload?.message ?? '')
+        onLog(message)
+        // 浏览器调试桥未桥接该写命令，失败不影响插件页
+        await apiService.logPluginUiMessage?.(pluginId, message).catch(() => {})
         break
+      }
       default:
         throw new Error(`unsupported bridge method: ${data.method}`)
     }

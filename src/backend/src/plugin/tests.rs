@@ -48,6 +48,30 @@ fn manifest_rejects_traversal_entries() {
 }
 
 #[test]
+fn manifest_validates_ui_icon() {
+    let ok = PluginManifest::parse(
+        br#"{"name":"demo","version":"1","hooks":["preSend"],"ui":{"entry":"ui/index.html","icon":"bug"}}"#,
+    )
+    .unwrap();
+    assert_eq!(
+        ok.ui.as_ref().and_then(|ui| ui.icon.as_deref()),
+        Some("bug")
+    );
+
+    let no_icon = PluginManifest::parse(
+        br#"{"name":"demo","version":"1","hooks":["preSend"],"ui":{"entry":"ui/index.html"}}"#,
+    )
+    .unwrap();
+    assert!(no_icon.ui.as_ref().unwrap().icon.is_none());
+
+    let error = PluginManifest::parse(
+        br#"{"name":"demo","version":"1","hooks":["preSend"],"ui":{"entry":"ui/index.html","icon":"skull"}}"#,
+    )
+    .unwrap_err();
+    assert!(error.contains("not supported"), "{error}");
+}
+
+#[test]
 fn manifest_validates_config_schema_field_types() {
     let error = PluginManifest::parse(
         br#"{"name":"demo","version":"1","hooks":["preSend"],"configSchema":{"properties":{"k":{"type":"funky"}}}}"#,

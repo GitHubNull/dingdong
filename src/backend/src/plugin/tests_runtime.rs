@@ -261,3 +261,28 @@ func analyze(item *HistoryItem) *Finding {
     assert_eq!(result.findings[0].severity, "high");
     assert!(result.errors.is_empty());
 }
+
+#[tokio::test]
+async fn plugin_info_exposes_ui_icon_and_config_schema() {
+    let temp = tempfile::tempdir().unwrap();
+    let runtime = PluginRuntime::new(&temp.path().join("config"), sink()).unwrap();
+    let dir = temp.path().join("with-ui");
+    fs::create_dir_all(dir.join("ui")).unwrap();
+    fs::write(dir.join("ui/index.html"), "<html></html>").unwrap();
+    fs::write(
+        dir.join("plugin.yaml"),
+        "name: with-ui\nversion: \"1.0.0\"\nhooks: [preSend]\nui:\n  entry: ui/index.html\n  icon: bug\nconfigSchema:\n  properties:\n    headerValue:\n      type: string\n",
+    )
+    .unwrap();
+    fs::write(
+        dir.join("main.go"),
+        "func onRequest(req *Request, scope string, chain *ChainInfo) *RequestMod { return nil }\nfunc onAction(action string, payload []byte) any { return nil }\n",
+    )
+    .unwrap();
+
+    let info = runtime.add_plugin(&dir).unwrap();
+    assert!(info.has_ui);
+    assert_eq!(info.icon.as_deref(), Some("bug"));
+    let schema = info.config_schema.expect("config schema should be exposed");
+    assert!(schema.get("properties").is_some());
+}

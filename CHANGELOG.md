@@ -3,6 +3,36 @@
 本项目的所有显著变更记录在此文件。格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.22.0] - 2026-11-15
+
+### Added
+
+- 插件清单 `plugin.yaml` 支持可选 `ui.icon`（内置图标集 20 个，导入时校验非法规格），
+  缺省时入口显示插件名称首字符彩色徽标。
+- 右侧栏新增「插件」入口导航：声明 `ui.entry` 或 `configSchema` 的插件生成入口
+  （禁用的置灰仍可打开），点击后中间区域切换为插件自掌控工作区（身份栏 + 全幅
+  sandbox iframe），底部模块菜单不高亮，切换任一模块即退出工作区。
+- 仅声明 `configSchema`、未提供自定义页面的插件，在入口工作区显示自动生成的兜底
+  配置表单（保存经 `set_plugin_config`，运行中的插件收到 `onConfigChanged`）。
+- 新 IPC `log_plugin_ui_message`：插件页面 `window.dingdong.log()` 转发到全局日志
+  （target `plugin_ui`，单条截断 4 KiB；浏览器调试桥不桥接，桥下静默失败）。
+
+### Changed
+
+- 插件输出与错误（`logf`/`logErrorf`、stderr、运行时错误）默认写入全局日志
+  （「日志」模块，target `plugin_output`），录制关闭时与全局日志规则一致丢弃；
+  插件可在自己的页面内另建专用日志视图。
+- 底部「插件」管理页改为工具栏 + 表格 + 只读元数据面板（名称/版本/作者/级别/
+  作用域/钩子/描述/最近错误），不再显示源码、配置、页面、输出、错误页签。
+- `PluginInfo` 新增 `icon` 与 `configSchema` 字段，供右侧入口与兜底表单直接使用；
+  IPC 命令总数为 109 个（调试桥白名单不变，仍排除日志写类命令）。
+
+### Removed
+
+- 删除右侧通用工具栏（`CommonToolbar`，其请求操作/过滤器/工具/统计等为占位或
+  与主界面重复的功能）；右侧栏只保留插件入口导航。
+- 删除插件详情的源码预览、`PluginDetailTabs` 与 `PluginOutputView` 组件。
+
 ## [1.21.0] - 2026-11-14
 
 ### Added

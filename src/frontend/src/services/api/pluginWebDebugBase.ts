@@ -103,4 +103,8 @@ export abstract class PluginWebDebugBase {
   runPluginPassive(id: string, ids: number[]): Promise<PluginPassiveResult> {
     return this.pluginTransport().invoke('run_plugin_passive', { id, ids })
   }
+
+  async logPluginUiMessage(id: string, message: string): Promise<void> {
+    await this.pluginTransport().invoke('log_plugin_ui_message', { id, message })
+  }
 }

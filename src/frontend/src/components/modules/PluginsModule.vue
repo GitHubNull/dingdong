@@ -16,49 +16,31 @@
           @priority="changePriority"
         />
       </div>
-      <PluginDetailTabs
-        :plugin="selectedPlugin"
-        :output-entries="selectedOutput"
-        @clear-output="clearOutput"
-      />
+      <PluginMetaPanel :plugin="selectedPlugin" />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, watch } from 'vue'
+import { computed, onMounted } from 'vue'
 
 import { pluginsStore } from '@/stores/plugins'
 import { usePluginManager } from './composables/usePluginManager'
 import PluginToolbar from '@/components/plugins/PluginToolbar.vue'
 import PluginTable from '@/components/plugins/PluginTable.vue'
-import PluginDetailTabs from '@/components/plugins/PluginDetailTabs.vue'
+import PluginMetaPanel from '@/components/plugins/PluginMetaPanel.vue'
 
-const { plugins, selectedId, outputs } = pluginsStore
+const { plugins, selectedId } = pluginsStore
 const { addPlugin, removePlugin, toggleEnabled, changePriority, reloadPlugin } = usePluginManager()
 
 const selectedPlugin = computed(
   () => plugins.value.find((plugin) => plugin.id === selectedId.value) ?? null
 )
 
-const selectedOutput = computed(() =>
-  selectedId.value ? (outputs.get(selectedId.value) ?? []) : []
-)
-
-watch(selectedId, (id) => {
-  if (id) void pluginsStore.loadOutput(id)
-})
-
 onMounted(() => {
   pluginsStore.subscribe()
-  void pluginsStore.load().then(() => {
-    if (selectedId.value) void pluginsStore.loadOutput(selectedId.value)
-  })
+  void pluginsStore.load()
 })
-
-function clearOutput(id: string) {
-  void pluginsStore.clearOutput(id)
-}
 </script>
 
 <style scoped>
@@ -67,7 +49,7 @@ function clearOutput(id: string) {
 }
 
 .plugins-body {
-  @apply grid min-h-0 flex-1 grid-rows-[1fr_280px];
+  @apply grid min-h-0 flex-1 grid-rows-[1fr_220px];
 }
 
 .plugins-list {

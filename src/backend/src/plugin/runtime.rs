@@ -41,6 +41,10 @@ pub struct PluginInfo {
     pub last_error: Option<String>,
     pub has_ui: bool,
     pub has_config_schema: bool,
+    /// 入口图标（`ui.icon` 内置图标名）；缺省时前端用名称首字符徽标兜底。
+    pub icon: Option<String>,
+    /// `configSchema` 原文；供无自定义 UI 的插件渲染兜底配置表单。
+    pub config_schema: Option<serde_json::Value>,
     pub actions: Vec<PluginActionInfo>,
 }
 
@@ -257,6 +261,8 @@ impl PluginRuntime {
             last_error,
             has_ui: record.manifest.has_ui(),
             has_config_schema: record.manifest.has_config_schema(),
+            icon: record.manifest.ui.as_ref().and_then(|ui| ui.icon.clone()),
+            config_schema: record.manifest.config_schema.clone(),
             actions: record
                 .manifest
                 .actions
