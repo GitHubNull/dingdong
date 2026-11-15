@@ -8,6 +8,7 @@ import {
   DD_ICON_INNER,
   DD_ICON_NAMES,
   DD_ICON_NAME_SET,
+  DD_ICON_SOLID_INNER,
   isDdIconName
 } from './ddIconRegistry'
 import { DD_ICON_NAMES_NAV } from './ddIconNamesNav'
@@ -50,6 +51,17 @@ describe('DdIcon 注册表', () => {
     }
   })
 
+  it('实心变体与线性变体名称一一对应', () => {
+    for (const name of DD_ICON_NAMES) {
+      const solid = DD_ICON_SOLID_INNER[name]
+      expect(solid, name).toBeTruthy()
+      expect(solid, name).not.toContain('<svg')
+      expect(solid, name).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
+      expect(solid, name).not.toMatch(/rgb(a)?\(/)
+    }
+    expect(Object.keys(DD_ICON_SOLID_INNER)).toHaveLength(DD_ICON_NAMES.length)
+  })
+
   it('isDdIconName 只认登记名称', () => {
     expect(isDdIconName(DD_ICON_NAMES_NAV[0])).toBe(true)
     expect(isDdIconName('dd-not-exist')).toBe(false)
@@ -82,6 +94,15 @@ describe('DdIcon 组件', () => {
   it('未知名称渲染空 SVG 不抛错', () => {
     const wrapper = mount(DdIcon, { props: { name: 'dd-proxy' as never } })
     expect(wrapper.find('svg').exists()).toBe(true)
+  })
+
+  it('variant=solid 渲染实心根（fill 继承自组件根 svg）', () => {
+    const wrapper = mount(DdIcon, { props: { name: 'dd-proxy', variant: 'solid' } })
+    const svg = wrapper.find('svg.dd-icon--solid')
+    expect(svg.exists()).toBe(true)
+    expect(svg.attributes('fill')).toBe('currentColor')
+    expect(svg.attributes('stroke')).toBeUndefined()
+    expect(svg.find('path').exists()).toBe(true)
   })
 })
 

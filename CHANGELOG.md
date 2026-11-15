@@ -13,6 +13,9 @@
   组件 `@/components/ui/icon`（`<DdIcon name size>` + `ddIconComponent` 包装），
   零依赖校验 `pnpm run icons:check`（已并入 `make lint`，含 icon-preview.html 评审页生成）。
   通用控件图标继续用 RemixIcon，规范见 `doc/ai/图标体系.md`
+- DdIcon 实心变体：60 个图标各配实心版（`assets/icons/solid/`，`evenodd` 真镂空 +
+  一处琥珀填充点缀），`<DdIcon variant="solid">` 切换；评审页每格线性/实心并排对照，
+  默认触点仍用线性风，实心供将来按场景选用
 
 ### Changed
 

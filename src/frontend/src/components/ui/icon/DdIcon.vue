@@ -1,20 +1,37 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { DD_ICON_INNER, type DdIconName } from './ddIconRegistry'
+import { DD_ICON_INNER, DD_ICON_SOLID_INNER, type DdIconName } from './ddIconRegistry'
 
 const props = withDefaults(
   defineProps<{
     name: DdIconName
     size?: number | string
+    /** line=线性（默认，RemixIcon 兼容）；solid=实心剪影 */
+    variant?: 'line' | 'solid'
   }>(),
-  { size: 24 }
+  { size: 24, variant: 'line' }
 )
 
-const inner = computed(() => DD_ICON_INNER[props.name] ?? '')
+const inner = computed(
+  () =>
+    (props.variant === 'solid' ? DD_ICON_SOLID_INNER[props.name] : DD_ICON_INNER[props.name]) ?? ''
+)
 </script>
 
 <template>
   <svg
+    v-if="variant === 'solid'"
+    class="dd-icon dd-icon--solid"
+    :width="size"
+    :height="size"
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    xmlns="http://www.w3.org/2000/svg"
+    aria-hidden="true"
+    v-html="inner"
+  />
+  <svg
+    v-else
     class="dd-icon"
     :width="size"
     :height="size"
@@ -37,8 +54,14 @@ const inner = computed(() => DD_ICON_INNER[props.name] ?? '')
   flex-shrink: 0;
 }
 
-/* 品牌点缀段（琥珀），源文件中以 class="dd-accent" 标记 */
-.dd-icon :deep(.dd-accent) {
+/* 线性版品牌点缀段（琥珀），源文件中以 class="dd-accent" 标记 */
+.dd-icon:not(.dd-icon--solid) :deep(.dd-accent) {
   stroke: #f59e0b;
+}
+
+/* 实心版点缀段为填充色块 */
+.dd-icon--solid :deep(.dd-accent) {
+  fill: #f59e0b;
+  stroke: none;
 }
 </style>

@@ -25,6 +25,11 @@ const modules = import.meta.glob('../../../assets/icons/dd-*.svg', {
   eager: true
 }) as Record<string, string>
 
+const solidModules = import.meta.glob('../../../assets/icons/solid/dd-*.svg', {
+  as: 'raw',
+  eager: true
+}) as Record<string, string>
+
 function toName(path: string): string {
   return path.replace(/^.*\//, '').replace(/\.svg$/, '')
 }
@@ -39,4 +44,9 @@ function extractInner(svg: string): string {
 /** 图标内层片段（已剥外层标签，可直接嵌入 <svg viewBox="0 0 24 24">）。 */
 export const DD_ICON_INNER: Record<DdIconName, string> = Object.fromEntries(
   Object.entries(modules).map(([path, svg]) => [toName(path), extractInner(svg)])
+) as Record<DdIconName, string>
+
+/** 实心变体内层片段；key 集合与线性版一致（scripts/check-icons.mjs 强校验）。 */
+export const DD_ICON_SOLID_INNER: Record<DdIconName, string> = Object.fromEntries(
+  Object.entries(solidModules).map(([path, svg]) => [toName(path), extractInner(svg)])
 ) as Record<DdIconName, string>

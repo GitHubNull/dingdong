@@ -4,10 +4,12 @@
  *
  * 校验规则：
  *  1. 文件名符合 dd-<kebab>.svg；
- *  2. 根 <svg> 带 viewBox="0 0 24 24"、fill="none"、stroke="currentColor"、round 端点；
+ *  2. 线性版：根 <svg> 带 viewBox="0 0 24 24"、fill="none"、stroke="currentColor"、round 端点；
+ *     实心版（solid/ 子目录）：根 <svg> 带 viewBox 且 fill="currentColor"（剪影 + evenodd 镂空）；
  *  3. 无内联颜色（hex/rgb/named-color），点缀段用 class="dd-accent" 标记；
  *  4. 磁盘上的 SVG 与 ddIconNames*.ts 清单完全一致（无缺失、无孤儿）；
- *  5. 生成 src/frontend/icon-preview.html 评审页（深/浅底 + RemixIcon 对照）。
+ *  5. 实心版与线性版名称集合一一对应；
+ *  6. 生成 src/frontend/icon-preview.html 评审页（深/浅底、线性/实心并排、RemixIcon 对照）。
  *
  * 用法：node scripts/check-icons.mjs   （由 src/frontend `pnpm run icons:check` 调用）
  */
@@ -17,6 +19,7 @@ import { fileURLToPath } from 'node:url'
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 const iconsDir = join(repoRoot, 'src/frontend/src/assets/icons')
+const solidDir = join(iconsDir, 'solid')
 const iconDir = join(repoRoot, 'src/frontend/src/components/ui/icon')
 const previewPath = join(repoRoot, 'src/frontend/icon-preview.html')
 
@@ -33,13 +36,27 @@ function fail(msg) {
   errors.push(msg)
 }
 
-// ---- 1. 收集磁盘 SVG ----
+// ---- 1. 收集磁盘 SVG（线性 + 实心） ----
 const svgFiles = existsSync(iconsDir)
   ? readdirSync(iconsDir).filter((f) => f.endsWith('.svg')).sort()
   : []
 if (!svgFiles.length) fail(`目录不存在或无 SVG：${iconsDir}`)
 
 const svgs = new Map()
+const solidSvgs = new Map()
+
+function checkCommon(file, content, tag) {
+  if (!/^<svg[\s>][\s\S]*<\/svg>$/.test(content)) fail(`${tag}${file}: 必须是单一 <svg> 根元素`)
+  if (!/viewBox="0 0 24 24"/.test(content)) fail(`${tag}${file}: 缺少 viewBox="0 0 24 24"`)
+  const stripped = content
+    .replace(/class="[^"]*"/g, '')
+    .replace(/currentColor/g, '')
+    .replace(/fill="none"/g, '')
+  if (/#[0-9a-fA-F]{3,8}\b/.test(stripped) || /rgb(a)?\(/.test(stripped) || /(stroke|fill)="(?!currentColor|none)[a-z]+"/.test(stripped)) {
+    fail(`${tag}${file}: 存在内联颜色，点缀段请用 class="dd-accent"`)
+  }
+}
+
 for (const file of svgFiles) {
   const name = file.replace(/\.svg$/, '')
   if (!/^dd-[a-z0-9]+(-[a-z0-9]+)*\.svg$/.test(file)) {
@@ -48,21 +65,36 @@ for (const file of svgFiles) {
   }
   const content = readFileSync(join(iconsDir, file), 'utf8').trim()
   svgs.set(name, content)
+  checkCommon(file, content, '')
 
-  if (!/^<svg[\s>][\s\S]*<\/svg>$/.test(content)) fail(`${file}: 必须是单一 <svg> 根元素`)
-  if (!/viewBox="0 0 24 24"/.test(content)) fail(`${file}: 缺少 viewBox="0 0 24 24"`)
   if (!/<svg[^>]*\bfill="none"/.test(content)) fail(`${file}: 根 <svg> 需 fill="none"`)
   if (!/<svg[^>]*\bstroke="currentColor"/.test(content)) fail(`${file}: 根 <svg> 需 stroke="currentColor"`)
   if (!/<svg[^>]*stroke-linecap="round"/.test(content)) fail(`${file}: 根 <svg> 需 stroke-linecap="round"`)
   if (!/<svg[^>]*stroke-linejoin="round"/.test(content)) fail(`${file}: 根 <svg> 需 stroke-linejoin="round"`)
-  // 内联颜色：允许 currentColor 与 none，其余一律拒绝（点缀用 class="dd-accent"）
-  const stripped = content
-    .replace(/class="[^"]*"/g, '')
-    .replace(/currentColor/g, '')
-    .replace(/fill="none"/g, '')
-  if (/#[0-9a-fA-F]{3,8}\b/.test(stripped) || /rgb(a)?\(/.test(stripped) || /stroke="(?!currentColor)[a-z]+"/.test(stripped)) {
-    fail(`${file}: 存在内联颜色，点缀段请用 class="dd-accent"`)
+}
+
+const solidFiles = existsSync(solidDir)
+  ? readdirSync(solidDir).filter((f) => f.endsWith('.svg')).sort()
+  : []
+for (const file of solidFiles) {
+  const name = file.replace(/\.svg$/, '')
+  const tag = 'solid/'
+  if (!/^dd-[a-z0-9]+(-[a-z0-9]+)*\.svg$/.test(file)) {
+    fail(`文件名不符合 dd-<kebab>.svg 规范：${tag}${file}`)
+    continue
   }
+  const content = readFileSync(join(solidDir, file), 'utf8').trim()
+  solidSvgs.set(name, content)
+  checkCommon(file, content, tag)
+  if (!/<svg[^>]*\bfill="currentColor"/.test(content)) fail(`${tag}${file}: 根 <svg> 需 fill="currentColor"`)
+}
+
+// 实心/线性名称一一对应
+for (const name of svgs.keys()) {
+  if (!solidSvgs.has(name)) fail(`缺少实心变体：solid/${name}.svg`)
+}
+for (const name of solidSvgs.keys()) {
+  if (!svgs.has(name)) fail(`孤儿实心变体：solid/${name}.svg 没有对应线性版`)
 }
 
 // ---- 2. 与名称清单交叉核对 ----
@@ -95,6 +127,8 @@ if (errors.length) {
 const toInner = (svg) => svg.replace(/<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').trim()
 const toSvg = (svg) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${toInner(svg)}</svg>`
+const toSolidSvg = (svg) =>
+  `<svg viewBox="0 0 24 24" fill="currentColor">${toInner(svg)}</svg>`
 const groups = NAME_LIST_FILES.map((f) => ({
   title: f.replace(/^ddIconNames/, '').replace(/\.ts$/, ''),
   names: [...listed.entries()].filter(([, src]) => src === f).map(([name]) => name)
@@ -102,7 +136,7 @@ const groups = NAME_LIST_FILES.map((f) => ({
 
 const cell = (name, size) => `
     <div class="cell">
-      <div class="glyph" style="font-size:${size}px">${toSvg(svgs.get(name))}</div>
+      <div class="glyph" style="font-size:${size}px">${toSvg(svgs.get(name))}${toSolidSvg(solidSvgs.get(name))}</div>
       <div class="label">${name}</div>
     </div>`
 
@@ -143,8 +177,8 @@ const html = `<!DOCTYPE html>
 </head>
 <body>
 <header>
-  <h1>DdIcon 图标评审页（${svgs.size} 个）</h1>
-  <p>由 scripts/check-icons.mjs 生成；改动 SVG 后重新运行 pnpm run icons:check。上半浅色、下半深色。</p>
+  <h1>DdIcon 图标评审页（${svgs.size} 个 × 线性/实心）</h1>
+  <p>由 scripts/check-icons.mjs 生成；改动 SVG 后重新运行 pnpm run icons:check。每格左线性右实心；上半浅色、下半深色。</p>
 </header>
 ${groups.map(section).join('\n')}
 <section class="accent-note"><h2>对照</h2><div class="grid">${remixCompare}</div></section>
