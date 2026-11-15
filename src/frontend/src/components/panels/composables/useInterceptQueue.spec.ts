@@ -136,9 +136,6 @@ describe('useInterceptQueue WS entries', () => {
     expect(entry.responseHeaders).toEqual({ 'Content-Type': 'application/json' })
     expect(entry.responseBody).toBe('{"error":"missing"}')
     expect(queue.getStatusClass(entry.statusCode)).toBe('status-4xx')
-
-    queue.modifyRequest('intercept-r1')
-    expect(queue.selectedModificationKind.value).toBe('response')
   })
 
   it('counts enabled request and response rules', async () => {
@@ -166,28 +163,5 @@ describe('useInterceptQueue WS entries', () => {
     const { getMethodClass } = useInterceptQueue()
     expect(getMethodClass('WS')).toBe('method-ws')
     expect(getMethodClass('GET')).toBe('method-get')
-  })
-
-  it('selects the modification kind based on the queued item', async () => {
-    const { queue, onQueueUpdated } = await setup()
-    onQueueUpdated([
-      {
-        id: 'intercept-9',
-        method: 'WS',
-        url: 'wss://example.com/ws',
-        timestamp: '2026-11-02T08:00:00Z',
-        headers: {},
-        kind: 'websocket',
-        direction: 'c2s',
-        frame_type: 'text'
-      }
-    ])
-
-    queue.modifyRequest('intercept-9')
-    expect(queue.selectedModificationKind.value).toBe('websocket')
-    expect(queue.showModificationModal.value).toBe(true)
-
-    queue.modifyRequest('missing-id')
-    expect(queue.selectedModificationKind.value).toBe('http')
   })
 })

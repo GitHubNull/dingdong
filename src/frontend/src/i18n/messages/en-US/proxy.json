@@ -10,7 +10,6 @@
       "empty": "No intercepted requests",
       "emptyHint": "Requests matching the rules will appear here once interception is enabled",
       "modified": "Modified",
-      "modify": "Modify",
       "forward": "Forward",
       "drop": "Drop",
       "byteCount": "{count} bytes",
@@ -139,72 +138,10 @@
       "forwardSelected": "Forward",
       "dropSelectedTitle": "Drop selected request",
       "dropSelected": "Drop",
-      "modifySelectedTitle": "Modify selected request",
-      "modifySelected": "Modify",
-      "editor": {
-        "reset": "Reset",
-        "modeEdit": "Edit",
-        "modeDiff": "Diff",
-        "search": "Search",
-        "diffTitle": "Original vs Modified",
-        "saveMod": "Save modifications",
-        "fwdOriginal": "Forward original",
-        "fwdModified": "Forward modified",
-        "drop": "Drop",
-        "tabRequest": "Request",
-        "tabResponse": "Response",
-        "notFound": "Intercepted request not found: {id}",
-        "originalLabel": "Original request:",
-        "modifiedLabel": "Modified request:"
-      },
       "headers": {
         "namePlaceholder": "Header name",
         "valuePlaceholder": "Header value",
         "addHeader": "Add header"
-      },
-      "reqTab": {
-        "methodUrl": "HTTP method & URL",
-        "urlPlaceholder": "Enter URL",
-        "reqHeaders": "Request headers",
-        "reqBody": "Request body"
-      },
-      "respTab": {
-        "statusCode": "Status code",
-        "respHeaders": "Response headers",
-        "respBody": "Response body"
-      },
-      "searchBox": {
-        "placeholder": "Search message content...",
-        "clear": "Clear search",
-        "prev": "Previous match (Shift+F3)",
-        "next": "Next match (F3)",
-        "options": "Advanced search options",
-        "ignoreCase": "Ignore case",
-        "regex": "Regex",
-        "autoJump": "Auto jump to match",
-        "wholeWord": "Whole word"
-      },
-      "msgViewer": {
-        "titleFallback": "Request details",
-        "searchTitle": "Search message content",
-        "copy": "Copy content",
-        "export": "Export content",
-        "wrap": "Word wrap",
-        "empty": "Select an intercepted request",
-        "modify": "Modify request",
-        "forward": "Forward request",
-        "drop": "Drop request",
-        "viewPretty": "Pretty",
-        "viewRaw": "Raw",
-        "viewHex": "Hex",
-        "c2s": "Send ↑",
-        "s2c": "Recv ↓",
-        "frameFallback": "WS frame",
-        "binaryFrame": "[Binary frame {bytes} bytes, Base64]",
-        "copyFailed": "Failed to copy content"
-      },
-      "modModal": {
-        "title": "Modify intercepted request"
       },
       "wsFrame": {
         "send": "Send",
@@ -234,7 +171,12 @@
       "errors": {
         "readOnlyBridge": "The browser debug bridge is read-only; intercept configuration cannot be modified"
       },
-      "msgViewerCopyFailed": "Failed to copy content"
+      "msgViewerCopyFailed": "Failed to copy content",
+      "inline": {
+        "reset": "Restore",
+        "editHint": "Edit the message in the viewer above; Forward sends the modified content",
+        "parseError": "Invalid message format. Restore or fix it before forwarding modifications"
+      }
     }
   }
 }

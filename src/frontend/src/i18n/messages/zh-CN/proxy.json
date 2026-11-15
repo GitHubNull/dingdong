@@ -10,7 +10,6 @@
       "empty": "没有被拦截的请求",
       "emptyHint": "启用拦截后，匹配规则的请求将出现在这里",
       "modified": "已修改",
-      "modify": "修改",
       "forward": "转发",
       "drop": "丢弃",
       "byteCount": "{count} 字节",
@@ -139,72 +138,10 @@
       "forwardSelected": "转发选中",
       "dropSelectedTitle": "丢弃选中的请求",
       "dropSelected": "丢弃选中",
-      "modifySelectedTitle": "修改选中的请求",
-      "modifySelected": "修改选中",
-      "editor": {
-        "reset": "重置",
-        "modeEdit": "编辑",
-        "modeDiff": "对比",
-        "search": "搜索",
-        "diffTitle": "原始 vs 修改",
-        "saveMod": "保存修改",
-        "fwdOriginal": "转发原始",
-        "fwdModified": "转发修改",
-        "drop": "丢弃",
-        "tabRequest": "请求",
-        "tabResponse": "响应",
-        "notFound": "未找到被拦截的请求: {id}",
-        "originalLabel": "原始请求:",
-        "modifiedLabel": "修改后请求:"
-      },
       "headers": {
         "namePlaceholder": "Header名称",
         "valuePlaceholder": "Header值",
         "addHeader": "添加Header"
-      },
-      "reqTab": {
-        "methodUrl": "HTTP方法和URL",
-        "urlPlaceholder": "输入URL",
-        "reqHeaders": "请求头",
-        "reqBody": "请求体"
-      },
-      "respTab": {
-        "statusCode": "状态码",
-        "respHeaders": "响应头",
-        "respBody": "响应体"
-      },
-      "searchBox": {
-        "placeholder": "搜索报文内容...",
-        "clear": "清除搜索",
-        "prev": "上一个匹配项 (Shift+F3)",
-        "next": "下一个匹配项 (F3)",
-        "options": "高级搜索选项",
-        "ignoreCase": "忽略大小写",
-        "regex": "正则表达式",
-        "autoJump": "自动跳转到匹配项",
-        "wholeWord": "整词匹配"
-      },
-      "msgViewer": {
-        "titleFallback": "请求详情",
-        "searchTitle": "搜索报文内容",
-        "copy": "复制内容",
-        "export": "导出内容",
-        "wrap": "自动换行",
-        "empty": "请选择一个拦截的请求",
-        "modify": "修改请求",
-        "forward": "转发请求",
-        "drop": "丢弃请求",
-        "viewPretty": "美化",
-        "viewRaw": "原始",
-        "viewHex": "十六进制",
-        "c2s": "发送 ↑",
-        "s2c": "接收 ↓",
-        "frameFallback": "WS 帧",
-        "binaryFrame": "[二进制帧 {bytes} 字节，Base64]",
-        "copyFailed": "复制内容失败"
-      },
-      "modModal": {
-        "title": "修改拦截请求"
       },
       "wsFrame": {
         "send": "发送",
@@ -234,7 +171,12 @@
       "errors": {
         "readOnlyBridge": "浏览器调试桥为只读，无法修改拦截配置"
       },
-      "msgViewerCopyFailed": "复制内容失败"
+      "msgViewerCopyFailed": "复制内容失败",
+      "inline": {
+        "reset": "恢复原状",
+        "editHint": "选中后可直接在上方查看器中编辑报文，转发时发送修改后的内容",
+        "parseError": "报文格式无效，无法转发修改，请恢复原状或修正格式"
+      }
     }
   }
 }

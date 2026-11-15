@@ -26,6 +26,8 @@ export interface InterceptedRequest {
   responseBody?: string
   responseContentType?: string
   responseLength?: number
+  bodyDecoded?: boolean
+  decodedBodyBase64?: string
 }
 
 /** 拦截开关、队列、配置与转发/丢弃动作。 */
@@ -35,9 +37,6 @@ export function useInterceptQueue() {
   const interceptEnabled = ref(false)
   const selectedRequestId = ref<string | null>(null)
   const showRulesModal = ref(false)
-  const showModificationModal = ref(false)
-  const selectedRequestForModification = ref('')
-  const selectedModificationKind = ref<InterceptEntryKind>('http')
   const rulesSaveError = ref('')
   const interceptConfig = ref<InterceptConfig>(defaultInterceptConfig())
   const interceptQueue = ref<InterceptedRequest[]>([])
@@ -61,16 +60,6 @@ export function useInterceptQueue() {
 
   const selectRequest = (request: InterceptedRequest) => {
     selectedRequestId.value = request.id
-  }
-
-  const kindOf = (item?: InterceptedRequest): InterceptEntryKind =>
-    item?.kind === 'websocket' || item?.kind === 'response' ? item.kind : 'http'
-
-  const modifyRequest = (requestId: string) => {
-    const item = interceptQueue.value.find(req => req.id === requestId)
-    selectedModificationKind.value = kindOf(item)
-    selectedRequestForModification.value = requestId
-    showModificationModal.value = true
   }
 
   const isWsEntry = (request: InterceptedRequest): boolean => request.kind === 'websocket'
@@ -151,27 +140,12 @@ export function useInterceptQueue() {
     showRulesModal.value = true
   }
 
-  const closeModificationModal = () => {
-    showModificationModal.value = false
-    selectedRequestForModification.value = ''
-    selectedModificationKind.value = 'http'
-  }
-
-  const handleModalForward = (id: string) => {
-    // 编辑器内部已完成转发/丢弃 API，这里只同步本地队列
-    removeFromQueue(id)
-  }
-
   const forwardSelected = () => {
     if (selectedRequestId.value) forwardRequest(selectedRequestId.value)
   }
 
   const dropSelected = () => {
     if (selectedRequestId.value) dropRequest(selectedRequestId.value)
-  }
-
-  const modifySelected = () => {
-    if (selectedRequestId.value) modifyRequest(selectedRequestId.value)
   }
 
   const getMethodClass = (method: string): string => {
@@ -217,7 +191,9 @@ export function useInterceptQueue() {
     responseHeaders: item.response_headers ?? item.responseHeaders ?? {},
     responseBody: item.response_body ?? item.responseBody ?? '',
     responseContentType: item.response_content_type ?? item.responseContentType,
-    responseLength: item.responseLength ?? item.response_length
+    responseLength: item.responseLength ?? item.response_length,
+    bodyDecoded: item.bodyDecoded ?? item.body_decoded,
+    decodedBodyBase64: item.decodedBodyBase64 ?? item.decoded_body_base64
   })
 
   const handleQueueUpdated = (queue: any[]) => {
@@ -259,9 +235,6 @@ export function useInterceptQueue() {
     interceptEnabled,
     selectedRequestId,
     showRulesModal,
-    showModificationModal,
-    selectedRequestForModification,
-    selectedModificationKind,
     interceptConfig,
     rulesCount,
     rulesSaveError,
@@ -269,7 +242,6 @@ export function useInterceptQueue() {
     selectedRequest,
     toggleIntercept,
     selectRequest,
-    modifyRequest,
     isWsEntry,
     isResponseEntry,
     removeFromQueue,
@@ -279,11 +251,8 @@ export function useInterceptQueue() {
     dropAll,
     handleRulesSave,
     openRulesModal,
-    closeModificationModal,
-    handleModalForward,
     forwardSelected,
     dropSelected,
-    modifySelected,
     getMethodClass,
     getStatusClass,
     formatTime,

@@ -457,7 +457,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.21.0**（2026-11-14）。Rust 测试 **464** 项；前端 vitest **523** 个有效用例（68 个 spec 文件）；靶站 cargo test **15** 项。
+- 版本 **1.23.0**（2026-11-16）。Rust 测试 **464** 项；前端 vitest **558** 个有效用例（73 个 spec 文件）；靶站 cargo test **15** 项。
 - 已实现：项目工程文件（`.ddproj`，ZIP + YAML 配置/SQLite/Repeater 状态；新建/打开/保存/另存为、
   临时工程、目录与文件名模板、SHA-256/`.bak`/锁/崩溃恢复、项目/用户配置分层；打开/新建为
   进程内热切换 + 前端刷新，带阶段/百分比进度遮罩）、
@@ -553,7 +553,10 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   Burp 式规则表（And/Or、正则、排序、启停）真实生效并经 `set_intercept_config` 持久化为
   项目级 `config/intercept.yaml` v2（缺失时继承用户级）；WS 有 c2s/s2c/仅 Scope 开关，
   Content-Length 自动更新可选；响应 Drop 返回 502，WS 控制帧（Ping/Pong/Close）永不拦截，
-  流式响应不进响应拦截。
+  流式响应不进响应拦截。交互为 Burp 式内联编辑：选中条目后右侧报文查看器直接可编辑
+  （复用重放器 `HttpMessageSection` raw/pretty/hex），底部「恢复原状/丢弃/转发」，
+  编辑后转发提交 `modified_request`/`modified_response`（body 走 bodyBase64 无损链路），
+  无修改弹窗。
 - 重放：发送/历史/三种视图编辑（原始/美化文本编辑 + Hex 字节编辑）/二进制正文/响应对比真实；
   编辑持久化到当前工程 `state/repeater.yaml`（跨机随工程迁移，不写回后端历史库）；
   历史删除/清空仅前端；页面头部“重放请求”按钮是 no-op，真正发送在重放工具栏；

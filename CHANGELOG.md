@@ -3,6 +3,31 @@
 本项目的所有显著变更记录在此文件。格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.23.0] - 2026-11-16
+
+### Added
+
+- 拦截面板内联报文编辑（Burp 风格）：选中队列条目后右侧报文查看器直接可编辑
+  （复用重放器原始/美化/十六进制编辑与查找，二进制 body 走 Base64 无损链路），
+  底部「恢复原状 / 丢弃请求 / 转发请求」一体操作栏；编辑后转发自动提交修改
+  （Content-Length 由后端按配置自动更新，插件已解码体改动时自动回编码），
+  未修改则原样转发；WebSocket 帧沿用内联帧编辑器。删除旧只读查看器与
+  「修改请求」弹窗及其 15+ 个附属组件/composable。
+- 拦截规则引擎 v2（Burp 式）：请求/响应两张独立规则表（逐行 And/Or 左结合、
+  Rust 正则条件、禁用行跳过、排序与启停，空启用表 = 全拦截），WebSocket
+  c2s/s2c 与「仅拦截 Scope 内消息」开关，请求/响应 Content-Length 自动更新开关；
+  整体校验后持久化为项目级 `config/intercept.yaml` v2，v1 配置启动自动迁移。
+
+### Changed
+
+- 工程管理侧栏拆分为上下双卡片并优化滚动。
+
+### Fixed
+
+- 修复拦截「转发请求」首次点击静默失败、需点两次才生效的问题：`modify_intercepted_request`
+  会广播 `queueUpdated`，前端以全新对象重放整条队列导致编辑快照被清空、转发链
+  NPE 落入静默 catch；编辑器改为按条目 id 监听并在 await 前捕获编辑状态。
+
 ## [1.22.0] - 2026-11-15
 
 ### Added

@@ -12,7 +12,6 @@
       @set-layout="setLayoutDirection"
       @forward-selected="forwardSelected"
       @drop-selected="dropSelected"
-      @modify-selected="modifySelected"
       @forward-all="forwardAll"
       @drop-all="dropAll"
       @open-rules="openRulesModal"
@@ -91,22 +90,15 @@
                 <div class="item-footer">
                   <span class="item-time">{{ formatTime(request.timestamp) }}</span>
                   <div class="item-actions">
-                    <button 
-                      class="queue-action-btn modify-btn" 
-                      @click.stop="modifyRequest(request.id)"
-                      :title="t('proxy.intercept.modify')"
-                    >
-                      <RiEditLine size="12" />
-                    </button>
-                    <button 
-                      class="queue-action-btn forward-btn" 
+                    <button
+                      class="queue-action-btn forward-btn"
                       @click.stop="forwardRequest(request.id)"
                       :title="t('proxy.intercept.forward')"
                     >
                       <RiSendPlaneLine size="12" />
                     </button>
-                    <button 
-                      class="queue-action-btn drop-btn" 
+                    <button
+                      class="queue-action-btn drop-btn"
                       @click.stop="dropRequest(request.id)"
                       :title="t('proxy.intercept.drop')"
                     >
@@ -120,28 +112,18 @@
         </template>
         
         <template #second>
-          <!-- HTTP报文查看器部分 -->
+          <!-- 内联可编辑报文查看器（选中条目后直接编辑，转发/丢弃一体） -->
           <div class="message-section">
-            <InterceptResponseViewer
-              v-if="selectedRequest && isResponseEntry(selectedRequest)"
-              :response-data="selectedRequest"
-              @modify="modifyRequest"
-              @forward="forwardRequest"
-              @drop="dropRequest"
-            />
-            <RequestMessageViewer
-              v-else
-              :request-data="selectedRequest"
-              @modify="modifyRequest"
-              @forward="forwardRequest"
-              @drop="dropRequest"
+            <InterceptMessageEditor
+              :entry="selectedRequest"
+              @done="handleEditorDone"
             />
           </div>
         </template>
       </GSplitter>
     </div>
   </div>
-  
+
   <!-- 拦截规则配置弹窗 -->
   <InterceptRulesModal
     :visible="showRulesModal"
@@ -151,24 +133,13 @@
     @close="showRulesModal = false"
     @save="handleRulesSave"
   />
-  
-  <!-- 请求修改弹窗 -->
-  <RequestModificationModal
-    :visible="showModificationModal"
-    :request-id="selectedRequestForModification"
-    :kind="selectedModificationKind"
-    @close="closeModificationModal"
-    @forward="handleModalForward"
-  />
 </template>
 
 <script setup lang="ts">
 import { onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import RequestMessageViewer from '../intercept/RequestMessageViewer.vue'
-import InterceptResponseViewer from '../intercept/InterceptResponseViewer.vue'
+import InterceptMessageEditor from '../intercept/InterceptMessageEditor.vue'
 import InterceptRulesModal from '../intercept/InterceptRulesModal.vue'
-import RequestModificationModal from '../intercept/RequestModificationModal.vue'
 import InterceptPanelHeader from './InterceptPanelHeader.vue'
 import GSplitter from '../ui/layout/GSplitter.vue'
 import { 
@@ -186,9 +157,6 @@ const {
   interceptEnabled,
   selectedRequestId,
   showRulesModal,
-  showModificationModal,
-  selectedRequestForModification,
-  selectedModificationKind,
   interceptConfig,
   rulesCount,
   rulesSaveError,
@@ -196,25 +164,26 @@ const {
   selectedRequest,
   toggleIntercept,
   selectRequest,
-  modifyRequest,
   isWsEntry,
   isResponseEntry,
+  removeFromQueue,
   forwardRequest,
   dropRequest,
   forwardAll,
   dropAll,
   handleRulesSave,
   openRulesModal,
-  closeModificationModal,
-  handleModalForward,
   forwardSelected,
   dropSelected,
-  modifySelected,
   getMethodClass,
   getStatusClass,
   formatTime,
   loadInterceptState
 } = useInterceptQueue()
+
+const handleEditorDone = (id: string) => {
+  removeFromQueue(id)
+}
 
 const {
   layoutDirection,

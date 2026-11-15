@@ -87,16 +87,6 @@
           <RiCloseLine size="16" class="mr-1" />
           {{ t('proxy.intercept.dropSelected') }}
         </button>
-        
-        <button 
-          class="action-btn selected-btn" 
-          @click="$emit('modify-selected')" 
-          :disabled="!hasSelection"
-          :title="t('proxy.intercept.modifySelectedTitle')"
-        >
-          <RiEditLine size="16" class="mr-1" />
-          {{ t('proxy.intercept.modifySelected') }}
-        </button>
       </div>
       
       <!-- 分割线 -->
@@ -124,7 +114,6 @@ import {
   RiArrowRightLine,
   RiDeleteBinLine,
   RiFileList3Line,
-  RiEditLine,
   RiSendPlaneLine,
   RiCloseLine,
   RiLayoutRowLine,
@@ -149,7 +138,6 @@ defineEmits<{
   'set-layout': [direction: 'horizontal' | 'vertical']
   'forward-selected': []
   'drop-selected': []
-  'modify-selected': []
   'forward-all': []
   'drop-all': []
   'open-rules': []
