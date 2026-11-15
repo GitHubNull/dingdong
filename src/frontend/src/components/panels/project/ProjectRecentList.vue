@@ -143,11 +143,11 @@ function formatDate(value: string): string {
 
 <style scoped>
 .recent-section {
-  @apply border-t border-gray-100 pt-2;
+  @apply flex min-h-[180px] flex-1 flex-col gap-1 rounded-lg border border-gray-200 bg-white p-2.5;
 }
 
 .recent-header {
-  @apply mb-1 flex items-center justify-between gap-1;
+  @apply flex items-center justify-between gap-1;
 }
 
 .section-title {
@@ -163,7 +163,7 @@ function formatDate(value: string): string {
 }
 
 .recent-search {
-  @apply mb-1;
+  @apply shrink-0;
 }
 
 .recent-search :deep(input) {
@@ -171,11 +171,11 @@ function formatDate(value: string): string {
 }
 
 .recent-count {
-  @apply mb-0.5 text-right text-[10px] text-gray-400;
+  @apply shrink-0 text-right text-[10px] text-gray-400;
 }
 
 .recent-list {
-  @apply flex flex-col gap-0.5;
+  @apply flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto scrollbar-thin pr-0.5;
 }
 
 .recent-item {
@@ -211,7 +211,7 @@ function formatDate(value: string): string {
 }
 
 .recent-empty {
-  @apply flex flex-col items-center gap-1 py-3 text-center text-[11px] text-gray-400;
+  @apply flex flex-1 flex-col items-center justify-center gap-1 py-3 text-center text-[11px] text-gray-400;
 }
 
 .empty-icon {

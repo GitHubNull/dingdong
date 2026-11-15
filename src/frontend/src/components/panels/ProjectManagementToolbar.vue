@@ -1,90 +1,92 @@
 <template>
   <div class="project-panel">
-    <div class="panel-header">
-      <div class="panel-title">
-        <RiProjectorLine size="16" />
-        <span>{{ t('common.project.title') }}</span>
+    <section class="project-summary">
+      <div class="panel-header">
+        <div class="panel-title">
+          <RiProjectorLine size="16" />
+          <span>{{ t('common.project.title') }}</span>
+        </div>
+        <div class="header-actions">
+          <button
+            type="button"
+            class="icon-btn"
+            :title="t('common.project.actions.refresh')"
+            :aria-label="t('common.project.actions.refresh')"
+            @click="refresh"
+          >
+            <RiRefreshLine size="15" />
+          </button>
+          <button
+            type="button"
+            class="icon-btn"
+            :title="t('common.project.actions.settings')"
+            :aria-label="t('common.project.actions.settings')"
+            @click="openSettingsDialog"
+          >
+            <RiSettings3Line size="15" />
+          </button>
+        </div>
       </div>
-      <div class="header-actions">
-        <button
-          type="button"
-          class="icon-btn"
-          :title="t('common.project.actions.refresh')"
-          :aria-label="t('common.project.actions.refresh')"
-          @click="refresh"
-        >
-          <RiRefreshLine size="15" />
+
+      <div v-if="info" class="project-card">
+        <div class="name-row">
+          <span class="project-name" :title="info.name">{{ info.name }}</span>
+          <span v-if="isTemporary" class="badge temp">{{ t('common.project.status.temporary') }}</span>
+          <span class="save-state" :class="saveStateClass">{{ saveStateText }}</span>
+        </div>
+        <div class="project-path" :title="info.path">{{ shortPath(info.path) }}</div>
+        <div class="meta-grid">
+          <div class="meta-item wide">
+            <span class="meta-label">{{ t('common.project.createdAt') }}</span>
+            <span class="meta-value">{{ formatDate(info.startTime) }}</span>
+          </div>
+          <div class="meta-item wide">
+            <span class="meta-label">{{ t('common.project.lastSavedAt') }}</span>
+            <span class="meta-value">{{ lastSavedText }}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">{{ t('common.project.revision') }}</span>
+            <span class="meta-value">{{ info.revision }}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">{{ t('common.project.formatVersion') }}</span>
+            <span class="meta-value">{{ info.formatVersion }}</span>
+          </div>
+        </div>
+        <div class="config-line">
+          <span class="meta-label">{{ t('common.project.infoFields.configOverrides') }}</span>
+          <template v-if="configOverrides.length">
+            <span v-for="file in configOverrides" :key="file" class="config-chip">{{ file }}</span>
+          </template>
+          <span v-else class="muted">{{ t('common.project.infoFields.noConfigOverrides') }}</span>
+        </div>
+        <div v-if="info.warning" class="warning">
+          <RiErrorWarningLine size="14" />
+          <span class="warning-text">{{ info.warning }}</span>
+        </div>
+      </div>
+
+      <div v-else class="empty">{{ t('common.project.empty') }}</div>
+
+      <div class="action-grid">
+        <button type="button" class="action-btn primary" :disabled="busy" @click="openNewDialog">
+          <RiAddLine size="15" />
+          <span>{{ t('common.project.newProject') }}</span>
         </button>
-        <button
-          type="button"
-          class="icon-btn"
-          :title="t('common.project.actions.settings')"
-          :aria-label="t('common.project.actions.settings')"
-          @click="openSettingsDialog"
-        >
-          <RiSettings3Line size="15" />
+        <button type="button" class="action-btn" :disabled="busy" @click="pickOpenPath">
+          <RiFolderOpenLine size="15" />
+          <span>{{ t('common.project.openProject') }}</span>
+        </button>
+        <button type="button" class="action-btn" :disabled="busy" @click="save">
+          <RiSaveLine size="15" />
+          <span>{{ t('common.project.saveProject') }}</span>
+        </button>
+        <button type="button" class="action-btn" :disabled="busy" @click="saveAs">
+          <RiFileCopyLine size="15" />
+          <span>{{ t('common.project.saveAs') }}</span>
         </button>
       </div>
-    </div>
-
-    <div v-if="info" class="project-card">
-      <div class="name-row">
-        <span class="project-name" :title="info.name">{{ info.name }}</span>
-        <span v-if="isTemporary" class="badge temp">{{ t('common.project.status.temporary') }}</span>
-        <span class="save-state" :class="saveStateClass">{{ saveStateText }}</span>
-      </div>
-      <div class="project-path" :title="info.path">{{ shortPath(info.path) }}</div>
-      <div class="meta-grid">
-        <div class="meta-item">
-          <span class="meta-label">{{ t('common.project.createdAt') }}</span>
-          <span class="meta-value">{{ formatDate(info.startTime) }}</span>
-        </div>
-        <div class="meta-item">
-          <span class="meta-label">{{ t('common.project.lastSavedAt') }}</span>
-          <span class="meta-value">{{ lastSavedText }}</span>
-        </div>
-        <div class="meta-item">
-          <span class="meta-label">{{ t('common.project.revision') }}</span>
-          <span class="meta-value">{{ info.revision }}</span>
-        </div>
-        <div class="meta-item">
-          <span class="meta-label">{{ t('common.project.formatVersion') }}</span>
-          <span class="meta-value">{{ info.formatVersion }}</span>
-        </div>
-      </div>
-      <div class="config-line">
-        <span class="meta-label">{{ t('common.project.infoFields.configOverrides') }}</span>
-        <template v-if="configOverrides.length">
-          <span v-for="file in configOverrides" :key="file" class="config-chip">{{ file }}</span>
-        </template>
-        <span v-else class="muted">{{ t('common.project.infoFields.noConfigOverrides') }}</span>
-      </div>
-      <div v-if="info.warning" class="warning">
-        <RiErrorWarningLine size="14" />
-        <span>{{ info.warning }}</span>
-      </div>
-    </div>
-
-    <div v-else class="empty">{{ t('common.project.empty') }}</div>
-
-    <div class="action-grid">
-      <button type="button" class="action-btn primary" :disabled="busy" @click="openNewDialog">
-        <RiAddLine size="15" />
-        <span>{{ t('common.project.newProject') }}</span>
-      </button>
-      <button type="button" class="action-btn" :disabled="busy" @click="pickOpenPath">
-        <RiFolderOpenLine size="15" />
-        <span>{{ t('common.project.openProject') }}</span>
-      </button>
-      <button type="button" class="action-btn" :disabled="busy" @click="save">
-        <RiSaveLine size="15" />
-        <span>{{ t('common.project.saveProject') }}</span>
-      </button>
-      <button type="button" class="action-btn" :disabled="busy" @click="saveAs">
-        <RiFileCopyLine size="15" />
-        <span>{{ t('common.project.saveAs') }}</span>
-      </button>
-    </div>
+    </section>
 
     <ProjectRecentList
       :projects="settings?.recentProjects ?? []"
@@ -177,7 +179,11 @@ const saveStateClass = computed(() => ({
 
 <style scoped>
 .project-panel {
-  @apply flex h-full w-full flex-col gap-3 overflow-y-auto border-r border-gray-200 bg-white p-3;
+  @apply flex h-full w-full flex-col gap-2 overflow-y-auto scrollbar-thin border-r border-gray-200 bg-gray-100 p-2;
+}
+
+.project-summary {
+  @apply flex flex-none flex-col gap-2 rounded-lg border border-gray-200 bg-white p-2.5;
 }
 
 .panel-header {
@@ -240,6 +246,10 @@ const saveStateClass = computed(() => ({
   @apply flex min-w-0 flex-col;
 }
 
+.meta-item.wide {
+  @apply col-span-2;
+}
+
 .meta-label {
   @apply text-[10px] text-gray-400;
 }
@@ -257,7 +267,11 @@ const saveStateClass = computed(() => ({
 }
 
 .warning {
-  @apply flex items-start gap-1 rounded bg-amber-50 px-2 py-1 text-[11px] text-amber-700;
+  @apply flex min-w-0 items-start gap-1 rounded bg-amber-50 px-2 py-1 text-[11px] text-amber-700;
+}
+
+.warning-text {
+  @apply min-w-0 break-all;
 }
 
 .muted {
