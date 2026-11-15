@@ -54,8 +54,19 @@ async fn finish_buffered(
         }
     };
 
+    let editing = state.intercept.editing();
     if let Some(modifications) = pending.modified_response.as_ref() {
-        apply_response_modifications(&mut parts, &mut collected, modifications);
+        apply_response_modifications(
+            &mut parts,
+            &mut collected,
+            modifications,
+            editing.update_content_length_on_response,
+        );
+    }
+    if let Err(response) =
+        super::response_intercept::apply(&state, &pending, &mut parts, &mut collected).await
+    {
+        return response;
     }
 
     if state

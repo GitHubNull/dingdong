@@ -65,15 +65,6 @@ export interface ModifiedResponse {
   body?: string
 }
 
-export interface InterceptRule {
-  id: string
-  enabled: boolean
-  name: string
-  pattern: string
-  condition: 'url' | 'method' | 'header' | 'body'
-  action: 'forward' | 'drop' | 'modify'
-}
-
 export interface InterceptedRequestRaw {
   id: string
   timestamp: string
@@ -82,11 +73,19 @@ export interface InterceptedRequestRaw {
   headers: Record<string, string>
   body: string
   is_modified: boolean
+  kind?: 'http' | 'websocket' | 'response'
+  intercepted?: boolean
   modified_request?: ModifiedRequest
   modified_response?: ModifiedResponse
   bodyDecoded?: boolean
   decodedBodyBase64?: string
   decodedBy?: string[]
+  statusCode?: number
+  responseStatus?: string
+  responseHeaders?: Record<string, string>
+  responseBody?: string
+  responseContentType?: string
+  responseLength?: number
 }
 
 export interface InterceptAction {

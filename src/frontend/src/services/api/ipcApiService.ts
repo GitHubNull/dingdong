@@ -4,7 +4,6 @@ import type {
   FileFilter,
   FilterResult,
   FilterScript,
-  InterceptRule,
   ProxyListenerConfig,
   RequestFilterOperationConfig,
   RequestItem,
@@ -248,10 +247,6 @@ export class IPCApiService extends ProjectIpcApiBase {
 
   async getInterceptQueue(): Promise<any[]> {
     return this.call('intercept.queue', () => this.adapter.getInterceptQueue())
-  }
-
-  async getInterceptRules(): Promise<InterceptRule[]> {
-    return this.call('intercept.rules', () => this.adapter.getInterceptRules())
   }
 
   async resetSequenceNumbers(): Promise<void> {

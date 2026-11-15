@@ -19,57 +19,102 @@
       "interceptRequest": "Intercept requests",
       "enabled": "Enabled",
       "disabled": "Disabled",
-      "queueCount": "Queue: {count} requests",
       "rules": {
         "title": "Intercept rules",
-        "listTitle": "Rule list",
-        "addRule": "Add rule",
-        "empty": "No intercept rules",
-        "emptyHint": "All requests are intercepted when no rules are configured",
-        "urlPattern": "URL pattern:",
-        "urlPlaceholder": "e.g. *.example.com/api/* or a regex",
-        "method": "Method:",
-        "allMethods": "All methods",
-        "contentType": "Content type:",
-        "ctPlaceholder": "e.g. application/json (optional)",
-        "matchType": "Match type:",
-        "wildcard": "Wildcard",
-        "regexOpt": "Regex",
-        "exact": "Exact",
-        "frameType": "Frame type:",
-        "frameAny": "Any (HTTP & WS)",
-        "frameText": "WS text frame",
-        "frameBinary": "WS binary frame",
-        "direction": "WS direction:",
-        "dirAny": "Any direction",
-        "dirC2s": "Send (client→server)",
-        "dirS2c": "Receive (server→client)",
-        "testRule": "Test rule",
-        "deleteRule": "Delete rule",
-        "lastMatch": "Last match: {time}",
-        "globalTitle": "Global settings",
-        "wsNote": "WebSocket control frames (Ping/Pong/Close) always pass through and are never intercepted; only text/binary data frames can be intercepted.",
-        "enable": "Enable interception",
-        "enableHint": "Turning this off stops all request interception",
-        "autoForward": "Auto-forward unmatched requests",
-        "autoForwardHint": "Requests matching no rule are forwarded automatically",
-        "queueLimit": "Queue size limit:",
-        "queueDesc": "Maximum intercept queue size",
+        "tabs": {
+          "request": "Request rules",
+          "response": "Response rules",
+          "websocket": "WebSocket"
+        },
+        "requestSectionTitle": "Request interception rules",
+        "responseSectionTitle": "Response interception rules",
+        "sectionToggle": "Enable interception",
+        "sectionHint": "Rules are combined in order; an enabled side with no rules intercepts everything",
+        "globalOff": "Master interception is off: rules are saved but take effect only after re-enabling interception",
+        "toolbar": {
+          "add": "Add",
+          "edit": "Edit",
+          "remove": "Remove",
+          "up": "Move up",
+          "down": "Move down"
+        },
+        "table": {
+          "enabled": "Enabled",
+          "operator": "Joins",
+          "matchType": "Match type",
+          "relationship": "Match relationship",
+          "condition": "Match condition (regex)",
+          "hint": "Rules evaluate left-associative from top to bottom; the first enabled row's operator is ignored and disabled rows are skipped."
+        },
+        "empty": "No rules",
+        "emptyHint": "With interception enabled and no rules, every message on this side is paused",
+        "operations": {
+          "and": "And",
+          "or": "Or"
+        },
+        "matchTypes": {
+          "domainName": "Domain name",
+          "ipAddress": "Client IP",
+          "protocol": "Protocol",
+          "httpMethod": "HTTP method",
+          "url": "URL",
+          "fileExtension": "File extension",
+          "cookieName": "Cookie name",
+          "cookieValue": "Cookie value",
+          "anyHeader": "Any header",
+          "body": "Body text",
+          "paramName": "Parameter name",
+          "paramValue": "Parameter value",
+          "contentTypeHeader": "Content-Type header",
+          "listenerPort": "Listener port",
+          "statusCode": "Status code",
+          "request": "Request"
+        },
+        "relationships": {
+          "matches": "Matches",
+          "doesNotMatch": "Does not match",
+          "inTargetScope": "Is in target scope",
+          "wasModified": "Was modified",
+          "wasIntercepted": "Was intercepted"
+        },
+        "editor": {
+          "titleAdd": "Add intercept rule",
+          "titleEdit": "Edit intercept rule",
+          "operator": "Joins previous row",
+          "matchType": "Match type",
+          "relationship": "Match relationship",
+          "condition": "Match condition",
+          "conditionPlaceholder": "Enter a Rust regex, e.g. ^https://api\\.example\\.com/",
+          "conditionHint": "Case-sensitive; backreferences and look-around are not supported.",
+          "firstOperatorHint": "The first enabled rule has no preceding connector.",
+          "errorEmpty": "Match condition is required",
+          "errorRegex": "Invalid regex: {error}",
+          "save": "Save rule"
+        },
+        "validation": {
+          "phaseRequest": "Request",
+          "phaseResponse": "Response",
+          "ruleLabel": "{phase} rule {index}",
+          "empty": "{label}: match condition is required",
+          "regex": "{label}: invalid regex ({error})"
+        },
+        "ws": {
+          "c2s": "Intercept client → server messages",
+          "c2sHint": "When off, WS data frames sent by the client pass through.",
+          "s2c": "Intercept server → client messages",
+          "s2cHint": "When off, WS data frames returned by the server pass through.",
+          "onlyInScope": "Only intercept messages in target scope",
+          "onlyInScopeHint": "Pause data frames only for URLs inside Scope.",
+          "note": "Ping/Pong/Close control frames always pass through; WS handshakes still follow HTTP request rules."
+        },
+        "editing": {
+          "title": "Editing options",
+          "requestCL": "Update Content-Length when request body changes",
+          "responseCL": "Update Content-Length when response body changes",
+          "hint": "When off, Content-Length / Transfer-Encoding are removed so the connection layer recalculates framing."
+        },
         "cancel": "Cancel",
-        "save": "Save configuration",
-        "notConfigured": "Not configured",
-        "mtWildcard": "Wildcard",
-        "mtRegex": "Regex",
-        "mtExact": "Exact",
-        "methodPrefix": " | method: {m}",
-        "ctPrefix": " | type: {t}",
-        "wsBinary": "binary",
-        "wsText": "text",
-        "dirSend": "send",
-        "dirRecv": "receive",
-        "matchLabel": "{type} match: {pattern}",
-        "wsPrefix": " | WS frame: {f}",
-        "dirPrefix": " | direction: {d}"
+        "save": "Save"
       },
       "config": "Configure",
       "urlPattern": "URL pattern",
@@ -87,7 +132,6 @@
       "interceptToggle": "Intercept {state}",
       "stateOn": "on",
       "stateOff": "off",
-      "queueInfo": "Queue: {count} requests",
       "selectedPrefix": "Selected:",
       "layoutLeft": "Left-right layout",
       "layoutTop": "Top-bottom layout",
@@ -156,7 +200,8 @@
         "c2s": "Send ↑",
         "s2c": "Recv ↓",
         "frameFallback": "WS frame",
-        "binaryFrame": "[Binary frame {bytes} bytes, Base64]"
+        "binaryFrame": "[Binary frame {bytes} bytes, Base64]",
+        "copyFailed": "Failed to copy content"
       },
       "modModal": {
         "title": "Modify intercepted request"
@@ -184,7 +229,12 @@
         "droppedAll": "All requests dropped",
         "rulesSaved": "Intercept rules saved",
         "initDone": "Intercept panel initialized"
-      }
+      },
+      "responseChip": "Response",
+      "errors": {
+        "readOnlyBridge": "The browser debug bridge is read-only; intercept configuration cannot be modified"
+      },
+      "msgViewerCopyFailed": "Failed to copy content"
     }
   }
 }

@@ -27,7 +27,7 @@ pub fn is_supported(name: &str) -> bool {
             | "forward_intercepted_request"
             | "drop_intercepted_request"
             | "modify_intercepted_request"
-            | "get_intercept_rules"
+            | "get_intercept_config"
             | "replay_request"
             | "get_replay_history"
             | "list_site_map"
@@ -160,7 +160,9 @@ pub async fn dispatch(app: AppHandle, name: &str, args: Value) -> Result<Value, 
             )
             .await?,
         ),
-        "get_intercept_rules" => serialize(commands::intercept::get_intercept_rules(state).await?),
+        "get_intercept_config" => {
+            serialize(commands::intercept::get_intercept_config(state).await?)
+        }
         "replay_request" => {
             serialize(commands::replay::replay_request(state, parse(&args, "request_data")?).await?)
         }

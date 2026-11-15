@@ -3,7 +3,7 @@ use base64::Engine;
 use serde_json::{json, Value};
 use tauri::State;
 
-use crate::intercept::InterceptRule;
+use crate::intercept::InterceptConfig;
 use crate::plugin::{HookKind, WireHook};
 use crate::proxy::encode_for_intercept;
 use crate::state::AppState;
@@ -107,18 +107,18 @@ pub async fn modify_intercepted_request(
 }
 
 #[tauri::command]
-pub async fn get_intercept_rules(state: State<'_, AppState>) -> Result<Vec<InterceptRule>, String> {
-    Ok(state.intercept.rules())
+pub async fn get_intercept_config(state: State<'_, AppState>) -> Result<InterceptConfig, String> {
+    Ok(state.intercept.config())
 }
 
 #[tauri::command]
-pub async fn set_intercept_rules(
+pub async fn set_intercept_config(
     state: State<'_, AppState>,
-    rules: Vec<InterceptRule>,
-) -> Result<Value, String> {
+    config: InterceptConfig,
+) -> Result<InterceptConfig, String> {
     state
         .intercept
-        .set_rules(rules.clone())
-        .map_err(|error| format!("保存拦截规则失败: {error}"))?;
-    Ok(json!({ "success": true, "rules": rules }))
+        .set_config(config)
+        .map_err(|error| format!("保存拦截配置失败: {error}"))?;
+    Ok(state.intercept.config())
 }

@@ -19,7 +19,12 @@
 }
 
 .queue-title {
-  @apply text-sm font-medium text-gray-700;
+  @apply text-sm font-medium text-gray-700 flex items-center gap-2;
+}
+
+.queue-count {
+  @apply inline-flex items-center justify-center min-w-[20px] h-5 px-1.5
+         rounded-full bg-gray-100 text-xs font-semibold text-gray-600;
 }
 
 .queue-list {
@@ -121,4 +126,28 @@
 
 .message-section {
   @apply h-full flex flex-col;
+}
+
+.status-badge {
+  @apply px-2 py-0.5 rounded text-xs font-semibold text-white;
+}
+
+.status-2xx {
+  @apply bg-green-600;
+}
+
+.status-3xx {
+  @apply bg-blue-600;
+}
+
+.status-4xx {
+  @apply bg-orange-500;
+}
+
+.status-5xx {
+  @apply bg-red-600;
+}
+
+.status-unknown {
+  @apply bg-gray-500;
 }

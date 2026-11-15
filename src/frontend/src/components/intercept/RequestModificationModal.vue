@@ -41,7 +41,7 @@ import { RiEditLine, RiCloseLine } from '@remixicon/vue'
 const props = defineProps<{
   visible: boolean
   requestId: string
-  kind?: 'http' | 'websocket'
+  kind?: 'http' | 'websocket' | 'response'
 }>()
 
 // Emits

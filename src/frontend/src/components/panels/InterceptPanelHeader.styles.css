@@ -72,6 +72,16 @@
          hover:bg-gray-50 transition-colors flex items-center;
 }
 
-.rules-btn {
-  @apply bg-blue-50 border-blue-300 text-blue-600 hover:bg-blue-100;
+.rules-icon-btn {
+  @apply relative px-3 py-2 text-sm font-medium border border-gray-300 rounded-md
+         bg-white text-gray-600 hover:bg-gray-50 transition-colors flex items-center;
+}
+
+.rules-icon-btn:hover {
+  @apply text-blue-600 border-blue-300;
+}
+
+.rules-badge {
+  @apply absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full
+         bg-blue-600 text-white text-[10px] leading-4 font-semibold text-center;
 }

@@ -8,7 +8,7 @@ use crate::dto::{
     CreateProjectInput, ProjectInfoDto, ProjectSettingsDto, ProjectSettingsInput, RecentProjectDto,
     SaveProjectAsInput,
 };
-use crate::intercept::InterceptRulesStore;
+use crate::intercept::InterceptConfigStore;
 use crate::project::bootstrap;
 use crate::project::layout::{default_temp_dir, ensure_private_dir, temp_project_file_name};
 use crate::project::lock::ProjectFileLock;
@@ -209,12 +209,12 @@ fn switch_project_configs(state: &AppState, work_dir: &Path) -> Option<String> {
     let traffic_warning = state
         .traffic
         .switch_project(Some(config_dir.join("traffic.yaml")));
-    let rules = InterceptRulesStore::new(
+    let intercept_store = InterceptConfigStore::new(
         state.config_dir.join("intercept.yaml"),
         Some(config_dir.join("intercept.yaml")),
         Some(state.project.dirty_tracker()),
     );
-    let intercept_warning = state.intercept.switch_project(Some(rules));
+    let intercept_warning = state.intercept.switch_project(Some(intercept_store));
     let warnings: Vec<String> = [scope_warning, traffic_warning, intercept_warning]
         .into_iter()
         .flatten()
@@ -267,8 +267,8 @@ pub fn pin_project_configs(state: State<'_, AppState>) -> Result<ProjectInfoDto,
     ensure_private_dir(&config_dir)?;
     write_yaml_atomic(&config_dir.join("scope.yaml"), &state.scope.snapshot())?;
     write_yaml_atomic(&config_dir.join("traffic.yaml"), &state.traffic.config())?;
-    let rules_store = InterceptRulesStore::new(config_dir.join("intercept.yaml"), None, None);
-    rules_store.save(&state.intercept.rules())?;
+    let intercept_store = InterceptConfigStore::new(config_dir.join("intercept.yaml"), None, None);
+    intercept_store.save(&state.intercept.config())?;
     state.project.dirty_tracker().mark();
     Ok(info_dto(state.project.snapshot()))
 }

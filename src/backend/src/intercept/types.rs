@@ -109,6 +109,10 @@ pub struct InterceptView {
     pub data_sequence: i64,
     #[serde(rename = "statusCode")]
     pub status_code: i64,
+    pub response_status: String,
+    pub response_headers: HashMap<String, String>,
+    pub response_body: String,
+    pub response_content_type: String,
     #[serde(rename = "responseLength")]
     pub response_length: i64,
     pub duration: i64,
@@ -156,8 +160,55 @@ impl InterceptView {
         self.is_modified = true;
         self.is_modified_camel = true;
         self.modified_request = Some(request.clone());
-        if response.is_some() {
-            self.modified_response = response;
+        if let Some(response) = response {
+            self.mark_response_modified(&response);
         }
     }
+
+    pub fn mark_response_modified(&mut self, response: &ModifiedResponse) {
+        let mut status_changed = false;
+        if let Some(code) = response.status_code {
+            self.status_code = code;
+            status_changed = true;
+        }
+        if let Some(headers) = &response.headers {
+            self.response_headers = headers.clone();
+            if let Some(content_type) = super::conditions::header_value(headers, "content-type") {
+                self.response_content_type = content_type.to_string();
+            }
+        }
+        if let Some(content_type) = &response.content_type {
+            self.response_content_type = content_type.clone();
+        }
+        if let Some(body) = &response.body {
+            self.response_body = body.clone();
+            self.response_length = body.len() as i64;
+        }
+        if let Some(status) = &response.status {
+            self.response_status = if self.status_code > 0 {
+                format!("{} {}", self.status_code, status)
+            } else {
+                status.clone()
+            };
+        } else if status_changed {
+            self.response_status = canonical_status(self.status_code);
+        }
+        self.is_modified = true;
+        self.is_modified_camel = true;
+        self.modified_response = Some(response.clone());
+    }
+}
+
+fn canonical_status(code: i64) -> String {
+    let Ok(code) = u16::try_from(code) else {
+        return code.to_string();
+    };
+    http::StatusCode::from_u16(code)
+        .ok()
+        .and_then(|status| {
+            status
+                .canonical_reason()
+                .map(|reason| format!("{code} {reason}"))
+        })
+        .unwrap_or_else(|| code.to_string())
 }

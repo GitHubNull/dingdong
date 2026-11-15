@@ -1,11 +1,13 @@
+mod intercept_wait;
 mod network_bridge;
 mod response_flow;
+mod response_intercept;
 mod types;
 
 pub use network_bridge::NetworkBridge;
 
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
@@ -18,7 +20,7 @@ use tracing::warn;
 use crate::db::RequestInsert;
 use crate::dto::RequestDto;
 use crate::events;
-use crate::intercept::InterceptAction;
+use crate::intercept::{RequestFacts, RuleInput};
 use crate::plugin::{HookKind, HookScope, WireHook};
 use crate::utils::http_decode::header_value;
 
@@ -100,13 +102,32 @@ impl HttpHandler for CaptureHandler {
         let mut meta = request_meta(&parts, &headers);
         let mut is_modified = false;
         let mut modified_response = None;
+        let mut request_was_intercepted = false;
+        let mut request_was_modified = false;
         let content_type = header_value(&headers, "content-type");
+        let client_ip = context.client_addr.ip().to_string();
+        let listener_port = self.state.proxy_port;
+        let in_scope = self.state.intercept.in_scope(&meta.url);
+        let input = RuleInput {
+            request: RequestFacts {
+                method: parts.method.as_str(),
+                url: &meta.url,
+                host: &meta.host,
+                scheme: &meta.scheme,
+                client_ip: &client_ip,
+                listener_port,
+                headers: &headers,
+                body: &collected,
+                content_type: &content_type,
+                in_scope,
+            },
+            response: None,
+            request_was_modified: false,
+            request_was_intercepted: false,
+        };
 
-        if self
-            .state
-            .intercept
-            .matches(parts.method.as_str(), &meta.url, &meta.host, &content_type)
-        {
+        if self.state.intercept.request_matches(input) {
+            request_was_intercepted = true;
             let queued_at = now();
             let mut view = build_intercept_view(&parts, &headers, &collected, &meta, &queued_at);
             if self.state.plugins.has_hook(HookKind::Decode, None) {
@@ -129,14 +150,8 @@ impl HttpHandler for CaptureHandler {
                 }
             }
             let (request_id, receiver) = self.state.intercept.enqueue(view);
-            let action = match tokio::time::timeout(Duration::from_secs(30), receiver).await {
-                Ok(Ok(action)) => action,
-                _ => {
-                    self.state.intercept.remove(&request_id);
-                    warn!(request_id = %request_id, "intercept wait timed out; forwarding original request");
-                    InterceptAction::forward()
-                }
-            };
+            let action =
+                intercept_wait::wait_action(&self.state.intercept, request_id, receiver).await;
 
             if action.action == "drop" {
                 return Response::builder()
@@ -146,8 +161,17 @@ impl HttpHandler for CaptureHandler {
                     .into();
             }
             if let Some(modifications) = action.modified_request {
-                is_modified =
-                    apply_request_modifications(&mut parts, &mut collected, &modifications);
+                let changed = apply_request_modifications(
+                    &mut parts,
+                    &mut collected,
+                    &modifications,
+                    self.state
+                        .intercept
+                        .editing()
+                        .update_content_length_on_request,
+                );
+                is_modified = changed;
+                request_was_modified = changed;
                 headers = headers_to_map(&parts.headers);
                 meta = request_meta(&parts, &headers);
             }
@@ -204,7 +228,7 @@ impl HttpHandler for CaptureHandler {
             timestamp: timestamp.clone(),
             port: i64::from(meta.port),
             listen_port: Some(i64::from(self.state.proxy_port)),
-            ip_address: Some(context.client_addr.ip().to_string()),
+            ip_address: Some(client_ip.clone()),
             is_tls: meta.scheme.eq_ignore_ascii_case("https"),
             has_params: meta.query.is_some(),
             has_body_params,
@@ -252,6 +276,10 @@ impl HttpHandler for CaptureHandler {
                     request_view: view,
                     request_dto: dto,
                     traffic_pending,
+                    request_was_intercepted,
+                    request_was_modified,
+                    client_ip,
+                    listener_port,
                 });
             }
             Err(error) => warn!(%error, "failed to persist proxied request"),

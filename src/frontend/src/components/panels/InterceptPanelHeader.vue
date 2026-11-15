@@ -16,9 +16,6 @@
       
       <!-- 状态信息 -->
       <div class="status-info">
-        <span class="status-text">
-          {{ t('proxy.intercept.queueInfo', { count: queueLength }) }}
-        </span>
         <span v-if="selectedRequest" class="selected-text">
           {{ t('proxy.intercept.selectedPrefix') }} {{ selectedRequest.method }} {{ truncateUrl(selectedRequest.url) }}
         </span>
@@ -26,6 +23,18 @@
     </div>
     
     <div class="header-right">
+      <!-- 拦截规则配置入口 -->
+      <button
+        class="rules-icon-btn"
+        @click="$emit('open-rules')"
+        :title="t('proxy.intercept.rules.title')"
+        :aria-label="t('proxy.intercept.rules.title')"
+        type="button"
+      >
+        <RiFileList3Line size="16" />
+        <span v-if="rulesCount > 0" class="rules-badge">{{ rulesCount }}</span>
+      </button>
+
       <!-- 布局切换按钮组 -->
       <div class="layout-controls">
         <button 
@@ -103,12 +112,6 @@
         <RiDeleteBinLine size="16" class="mr-1" />
         {{ t('proxy.intercept.dropAll') }}
       </button>
-      
-      <!-- {{ t('proxy.intercept.rules') }}配置按钮 -->
-      <button class="action-btn rules-btn" @click="$emit('open-rules')">
-        <RiFilterLine size="16" class="mr-1" />
-        {{ t('proxy.intercept.rules') }}
-      </button>
     </div>
   </div>
 </template>
@@ -120,7 +123,7 @@ import {
   RiPlayLine,
   RiArrowRightLine,
   RiDeleteBinLine,
-  RiFilterLine,
+  RiFileList3Line,
   RiEditLine,
   RiSendPlaneLine,
   RiCloseLine,
@@ -134,6 +137,7 @@ interface Props {
   selectedRequest: { method: string; url: string } | null
   hasSelection: boolean
   layoutDirection: 'horizontal' | 'vertical'
+  rulesCount: number
 }
 
 defineProps<Props>()

@@ -1,5 +1,6 @@
 import { projectTauriApi } from './projectTauriApi'
 import { interceptTauriApi } from './interceptTauriApi'
+import type { InterceptConfig } from './interceptTypes'
 import type {
   CreateProjectInput,
   ProjectInfo,
@@ -10,8 +11,12 @@ import type {
 import { IntruderAdapterBase } from './intruderAdapterBase'
 
 export class ProjectAdapterBase extends IntruderAdapterBase {
-  setInterceptRules(rules: unknown[]): Promise<unknown[]> {
-    return interceptTauriApi.setRules(rules)
+  getInterceptConfig(): Promise<InterceptConfig> {
+    return interceptTauriApi.getConfig()
+  }
+
+  setInterceptConfig(config: InterceptConfig): Promise<InterceptConfig> {
+    return interceptTauriApi.setConfig(config)
   }
   getProjectInfo(): Promise<ProjectInfo> {
     return projectTauriApi.getInfo()

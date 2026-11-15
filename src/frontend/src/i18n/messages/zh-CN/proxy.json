@@ -19,57 +19,102 @@
       "interceptRequest": "拦截请求",
       "enabled": "已启用",
       "disabled": "已禁用",
-      "queueCount": "队列中: {count} 个请求",
       "rules": {
-        "title": "拦截规则配置",
-        "listTitle": "拦截规则列表",
-        "addRule": "添加规则",
-        "empty": "暂无拦截规则",
-        "emptyHint": "未配置规则时将拦截所有请求",
-        "urlPattern": "URL模式:",
-        "urlPlaceholder": "例如: *.example.com/api/* 或 正则表达式",
-        "method": "请求方法:",
-        "allMethods": "所有方法",
-        "contentType": "内容类型:",
-        "ctPlaceholder": "例如: application/json (可选)",
-        "matchType": "规则类型:",
-        "wildcard": "通配符匹配",
-        "regexOpt": "正则表达式",
-        "exact": "精确匹配",
-        "frameType": "帧类型:",
-        "frameAny": "任意（HTTP 与 WS）",
-        "frameText": "WS 文本帧",
-        "frameBinary": "WS 二进制帧",
-        "direction": "WS 方向:",
-        "dirAny": "任意方向",
-        "dirC2s": "发送（客户端→服务端）",
-        "dirS2c": "接收（服务端→客户端）",
-        "testRule": "测试规则",
-        "deleteRule": "删除规则",
-        "lastMatch": "最后匹配: {time}",
-        "globalTitle": "全局设置",
-        "wsNote": "WebSocket 控制帧（Ping/Pong/Close）始终直通，不参与拦截；仅文本/二进制数据帧可被拦截。",
-        "enable": "启用拦截功能",
-        "enableHint": "关闭后将停止所有请求拦截",
-        "autoForward": "自动转发未匹配请求",
-        "autoForwardHint": "不匹配任何规则的请求将自动转发",
-        "queueLimit": "队列大小限制:",
-        "queueDesc": "最大拦截队列大小",
+        "title": "拦截规则",
+        "tabs": {
+          "request": "请求规则",
+          "response": "响应规则",
+          "websocket": "WebSocket"
+        },
+        "requestSectionTitle": "请求拦截规则",
+        "responseSectionTitle": "响应拦截规则",
+        "sectionToggle": "启用该侧拦截",
+        "sectionHint": "按顺序组合规则；该侧未启用任何规则时拦截全部报文",
+        "globalOff": "总拦截已关闭：规则可以保存，但需在拦截面板开启总拦截后才生效",
+        "toolbar": {
+          "add": "添加",
+          "edit": "编辑",
+          "remove": "删除",
+          "up": "上移",
+          "down": "下移"
+        },
+        "table": {
+          "enabled": "启用",
+          "operator": "与上一行",
+          "matchType": "匹配类型",
+          "relationship": "匹配关系",
+          "condition": "匹配条件（正则）",
+          "hint": "规则从上到下左结合求值；首条启用规则的连接符不生效，禁用的规则会被跳过。"
+        },
+        "empty": "暂无规则",
+        "emptyHint": "该侧开启拦截且规则为空时，将拦截全部报文",
+        "operations": {
+          "and": "And（且）",
+          "or": "Or（或）"
+        },
+        "matchTypes": {
+          "domainName": "域名",
+          "ipAddress": "客户端 IP",
+          "protocol": "协议",
+          "httpMethod": "HTTP 方法",
+          "url": "URL",
+          "fileExtension": "文件扩展名",
+          "cookieName": "Cookie 名",
+          "cookieValue": "Cookie 值",
+          "anyHeader": "任意请求头",
+          "body": "正文字符串",
+          "paramName": "参数名",
+          "paramValue": "参数值",
+          "contentTypeHeader": "Content-Type 头",
+          "listenerPort": "监听端口",
+          "statusCode": "状态码",
+          "request": "关联请求"
+        },
+        "relationships": {
+          "matches": "匹配",
+          "doesNotMatch": "不匹配",
+          "inTargetScope": "在目标域内",
+          "wasModified": "曾被修改",
+          "wasIntercepted": "曾被拦截"
+        },
+        "editor": {
+          "titleAdd": "添加拦截规则",
+          "titleEdit": "编辑拦截规则",
+          "operator": "与上一行关系",
+          "matchType": "匹配类型",
+          "relationship": "匹配关系",
+          "condition": "匹配条件",
+          "conditionPlaceholder": "输入 Rust 正则，例如 ^https://api\\.example\\.com/",
+          "conditionHint": "大小写敏感，不支持反向引用与前后瞻。",
+          "firstOperatorHint": "首条启用规则不参与连接运算。",
+          "errorEmpty": "匹配条件不能为空",
+          "errorRegex": "正则无效：{error}",
+          "save": "保存规则"
+        },
+        "validation": {
+          "phaseRequest": "请求",
+          "phaseResponse": "响应",
+          "ruleLabel": "{phase}规则 {index}",
+          "empty": "{label}：匹配条件不能为空",
+          "regex": "{label}：正则无效（{error}）"
+        },
+        "ws": {
+          "c2s": "拦截客户端 → 服务端消息",
+          "c2sHint": "关闭后客户端发送的 WS 数据帧直接转发。",
+          "s2c": "拦截服务端 → 客户端消息",
+          "s2cHint": "关闭后服务端返回的 WS 数据帧直接转发。",
+          "onlyInScope": "仅拦截目标域内的消息",
+          "onlyInScopeHint": "只对 Scope 命中的 URL 暂停数据帧。",
+          "note": "Ping/Pong/Close 控制帧始终直通；WS 握手仍按 HTTP 请求规则处理。"
+        },
+        "editing": {
+          "title": "编辑选项",
+          "requestCL": "请求正文变化时自动更新 Content-Length",
+          "responseCL": "响应正文变化时自动更新 Content-Length",
+          "hint": "关闭后转发时删除 Content-Length / Transfer-Encoding，交由连接层重新决定长度。"
+        },
         "cancel": "取消",
-        "save": "保存配置",
-        "notConfigured": "未配置规则",
-        "mtWildcard": "通配符",
-        "mtRegex": "正则",
-        "mtExact": "精确",
-        "methodPrefix": " | 方法: {m}",
-        "ctPrefix": " | 类型: {t}",
-        "wsBinary": "二进制",
-        "wsText": "文本",
-        "dirSend": "发送",
-        "dirRecv": "接收",
-        "matchLabel": "{type}匹配: {pattern}",
-        "wsPrefix": " | WS帧: {f}",
-        "dirPrefix": " | 方向: {d}"
+        "save": "保存"
       },
       "config": "配置",
       "urlPattern": "URL 模式",
@@ -87,7 +132,6 @@
       "interceptToggle": "拦截{state}",
       "stateOn": "开启",
       "stateOff": "关闭",
-      "queueInfo": "队列: {count} 个请求",
       "selectedPrefix": "已选中:",
       "layoutLeft": "左右布局",
       "layoutTop": "上下布局",
@@ -156,7 +200,8 @@
         "c2s": "发送 ↑",
         "s2c": "接收 ↓",
         "frameFallback": "WS 帧",
-        "binaryFrame": "[二进制帧 {bytes} 字节，Base64]"
+        "binaryFrame": "[二进制帧 {bytes} 字节，Base64]",
+        "copyFailed": "复制内容失败"
       },
       "modModal": {
         "title": "修改拦截请求"
@@ -184,7 +229,12 @@
         "droppedAll": "所有请求已丢弃",
         "rulesSaved": "拦截规则已保存",
         "initDone": "拦截面板初始化完成"
-      }
+      },
+      "responseChip": "响应",
+      "errors": {
+        "readOnlyBridge": "浏览器调试桥为只读，无法修改拦截配置"
+      },
+      "msgViewerCopyFailed": "复制内容失败"
     }
   }
 }

@@ -7,6 +7,7 @@
       :selected-request="selectedRequest"
       :has-selection="!!selectedRequestId"
       :layout-direction="layoutDirection"
+      :rules-count="rulesCount"
       @toggle="toggleIntercept"
       @set-layout="setLayoutDirection"
       @forward-selected="forwardSelected"
@@ -14,7 +15,7 @@
       @modify-selected="modifySelected"
       @forward-all="forwardAll"
       @drop-all="dropAll"
-      @open-rules="showRulesModal = true"
+      @open-rules="openRulesModal"
     />
     
     <!-- 主内容区域 - 可调整分割布局 -->
@@ -32,7 +33,10 @@
           <!-- 拦截队列部分 -->
           <div class="queue-section">
             <div class="queue-header">
-              <h4 class="queue-title">{{ t('proxy.intercept.queueTitle') }}</h4>
+              <h4 class="queue-title">
+                {{ t('proxy.intercept.queueTitle') }}
+                <span class="queue-count">{{ interceptQueue.length }}</span>
+              </h4>
             </div>
             
             <div class="queue-list">
@@ -53,7 +57,14 @@
                 @click="selectRequest(request)"
               >
                 <div class="item-header">
-                  <span class="method-badge" :class="getMethodClass(request.method)">
+                  <span
+                    v-if="isResponseEntry(request)"
+                    class="status-badge"
+                    :class="getStatusClass(request.statusCode)"
+                  >
+                    {{ request.statusCode ?? '---' }}
+                  </span>
+                  <span v-else class="method-badge" :class="getMethodClass(request.method)">
                     <template v-if="isWsEntry(request)">
                       WS {{ request.direction === 'c2s' ? '↑' : '↓' }}
                     </template>
@@ -61,6 +72,9 @@
                   </span>
                   <span v-if="isWsEntry(request)" class="frame-type-chip">
                     {{ request.frameType === 'binary' ? 'BINARY' : 'TEXT' }}
+                  </span>
+                  <span v-if="isResponseEntry(request)" class="frame-type-chip">
+                    {{ request.responseStatus || t('proxy.intercept.responseChip') }}
                   </span>
                   <RiEditLine v-if="request.is_modified" size="12" class="text-orange-500 ml-1" :title="t('proxy.intercept.modified')" />
                 </div>
@@ -108,7 +122,15 @@
         <template #second>
           <!-- HTTP报文查看器部分 -->
           <div class="message-section">
+            <InterceptResponseViewer
+              v-if="selectedRequest && isResponseEntry(selectedRequest)"
+              :response-data="selectedRequest"
+              @modify="modifyRequest"
+              @forward="forwardRequest"
+              @drop="dropRequest"
+            />
             <RequestMessageViewer
+              v-else
               :request-data="selectedRequest"
               @modify="modifyRequest"
               @forward="forwardRequest"
@@ -123,11 +145,11 @@
   <!-- 拦截规则配置弹窗 -->
   <InterceptRulesModal
     :visible="showRulesModal"
-    :initial-rules="interceptRules"
-    :initial-settings="globalSettings"
+    :config="interceptConfig"
+    :intercept-enabled="interceptEnabled"
+    :save-error="rulesSaveError"
     @close="showRulesModal = false"
     @save="handleRulesSave"
-    @rules-changed="handleRulesChanged"
   />
   
   <!-- 请求修改弹窗 -->
@@ -144,6 +166,7 @@
 import { onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import RequestMessageViewer from '../intercept/RequestMessageViewer.vue'
+import InterceptResponseViewer from '../intercept/InterceptResponseViewer.vue'
 import InterceptRulesModal from '../intercept/InterceptRulesModal.vue'
 import RequestModificationModal from '../intercept/RequestModificationModal.vue'
 import InterceptPanelHeader from './InterceptPanelHeader.vue'
@@ -166,26 +189,29 @@ const {
   showModificationModal,
   selectedRequestForModification,
   selectedModificationKind,
-  interceptRules,
+  interceptConfig,
+  rulesCount,
+  rulesSaveError,
   interceptQueue,
-  globalSettings,
   selectedRequest,
   toggleIntercept,
   selectRequest,
   modifyRequest,
   isWsEntry,
+  isResponseEntry,
   forwardRequest,
   dropRequest,
   forwardAll,
   dropAll,
   handleRulesSave,
-  handleRulesChanged,
+  openRulesModal,
   closeModificationModal,
   handleModalForward,
   forwardSelected,
   dropSelected,
   modifySelected,
   getMethodClass,
+  getStatusClass,
   formatTime,
   loadInterceptState
 } = useInterceptQueue()

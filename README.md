@@ -22,7 +22,7 @@
   监听端口、时间与大小条件，以及多字段正则/大小写/全词/正反向搜索；「过滤设置」与
   「Go 脚本」按 Apply 时当前页签互斥生效
 - 独立「目标 → 目标域」页面：Include/Exclude、子域，以及 Protocol / Host or IP range /
-  Port / File 高级规则；Scope 只影响历史过滤与脚本 `InScope`
+  Port / File 高级规则；Scope 影响历史过滤、脚本 `InScope`，以及拦截的 Scope 条件
 - Go 脚本过滤与脚本库：`func matches(item *HistoryItem) bool`，CodeMirror 6 高亮与
   `HistoryItem` 字段补全，单条快速启用（允许全停）、编译缓存、超时、取消与失败重试
 - Go 子进程插件系统：`preSend`/`postReceive` 代理改写、`decode`/`encode` 加解密回路、
@@ -33,7 +33,8 @@
 - 表格工具：当前页导出 XLSX（全部或选中行）、当前页表格截图（另存 PNG / 复制到
   系统剪贴板）、大窗口表格概览（自带搜索过滤、列配置、序号列/多选开关、全屏切换、
   分页与本页导出/截图）；报文区可截图当前正文可视区
-- 拦截队列：Forward / Drop / Modify 请求与响应，30 秒未处理自动放行
+- 拦截队列：HTTP / WebSocket / 响应条目共用 Forward / Drop / Modify，30 秒未处理自动放行；
+  Burp 式请求/响应规则表（正则、And/Or、排序）、WS 方向与 Scope 开关、Content-Length 自动更新
 - WebSocket 抓包与拦截：握手（升级 GET + 合成 101）入 HTTP 历史，全帧（text/binary/
   ping/pong/close）入库；历史面板按会话/方向/类型筛选，binary 以 Hex 查看；文本/二进制
   数据帧可 Forward / Drop / Modify（30s 超时）、控制帧始终直通
@@ -84,7 +85,7 @@ DINGDONG_WEB_DEBUG=1 make dev
 # DINGDONG_WEB_DEBUG_PORT 可覆盖调试桥端口；release 构建设置无效
 ```
 
-调试桥命令白名单 70 个、只转发 11 个事件（抓包、响应、代理/拦截状态、拦截队列、WS 会话/帧、入侵器进度/结束、
+调试桥命令白名单 80 个、只转发 11 个事件（抓包、响应、代理/拦截状态、拦截队列、WS 会话/帧、入侵器进度/结束、
 流量日志提升）。
 
 产物：`src/backend/target/release/bundle/deb/Dingdong_*_amd64.deb`
@@ -119,10 +120,11 @@ dpkg-deb -x src/backend/target/release/bundle/deb/Dingdong_*_amd64.deb /tmp/ding
 5. 点击「高级过滤」，在当前「过滤设置」或「Go 脚本」页签点击「应用」，只启用该模式；弹窗外
    快速条件仍会继续生效。过滤通过异步远程管线执行，只覆盖当前已加载历史，页脚显示更新中、
    待评估和失败数量并可重试。Go 脚本以当前用户权限运行，不是沙箱，只能运行受信任源码。
-6. 底部进入「目标 → 目标域」，维护 Include/Exclude 与高级规则并显式保存。Scope 只用于历史
-   in-scope 过滤和脚本 `InScope`，不会阻止抓包、拦截或重放。
-7. 需要篡改时打开「拦截」开关，命中请求会进入队列；可转发原始、转发修改或丢弃。
-   当前版本规则弹窗只保存在界面本地，开启拦截实际拦截全部请求；规则不持久化。
+6. 底部进入「目标 → 目标域」，维护 Include/Exclude 与高级规则并显式保存。Scope 影响历史
+   in-scope 过滤、脚本 `InScope`、拦截规则 URL `Is in target scope` 与 WS「仅拦截 Scope 内
+   消息」，不会阻止抓包或重放。
+7. 需要篡改时打开「拦截」开关，命中规则会进入队列；可转发原始、转发修改或丢弃。规则保存
+   到工程 `config/intercept.yaml` v2（缺失继承用户级），随工程持久化。
 8. 右键请求选择「发送到重放器」，在「重放」页把选中请求原样发送，查看响应与重放历史。
 9. 需要扩展能力时打开「插件」页，导入 Go 插件并启用；插件是受信任本地代码，不是沙箱。
 10. 需要查看应用运行日志时打开「日志」页，开启录制；录制关闭期间日志不会入库/写文件。
@@ -141,7 +143,7 @@ dpkg-deb -x src/backend/target/release/bundle/deb/Dingdong_*_amd64.deb /tmp/ding
 | 根 CA | `app_data_dir()/certs/ca.crt`、`ca.key` |
 | 监听配置 | `app_data_dir()/config/proxy.yaml`（多条监听地址/端口） |
 | 用户级目标域 | `app_data_dir()/config/scope.yaml`（项目级覆盖在工程内） |
-| 用户级拦截规则 | `app_data_dir()/config/intercept.yaml`（项目级覆盖在工程内） |
+| 用户级拦截配置 | `app_data_dir()/config/intercept.yaml`（项目级覆盖在工程内） |
 | 用户级流量日志 | `app_data_dir()/config/traffic.yaml`（录制开关 + 捕获过滤器） |
 | 脚本库 | `app_data_dir()/config/request-filter-scripts.yaml` |
 | 脚本编译缓存 | `app_data_dir()/config/filter-script-cache/` |
@@ -257,11 +259,11 @@ make bench-shop-quick ARGS="--display :2"  # 电商靶站冒烟
   批量重放/session 未实现。
 - 工程管理：`.ddproj` 新建/打开/保存/另存为、临时工程、目录与文件名模板、配置分层与
   崩溃恢复已实现；HAR 导入导出未实现。设置页证书管理、日志设置、网络设置四页与界面语言
-  接通真实 IPC，代理设置仅写 localStorage，性能/安全/高级为占位；拦截规则已持久化到项目。
+  接通真实 IPC，代理设置仅写 localStorage，性能/安全/高级为占位；拦截配置 v2 已持久化到项目。
 - 帮助菜单、关于、全屏等底部工具项为占位；右侧栏只提供插件入口。
 - 高级过滤只覆盖当前已加载历史，不是全库分页查询；Go 脚本受信任且非沙箱。
-- 代理启用 hudsucker `http2`，客户端与上游连接均可协商 HTTP/2；请求/响应仍全量缓冲后转发，
-  无流式/正文大小上限。
+- 代理启用 hudsucker `http2`，客户端与上游连接均可协商 HTTP/2；请求/响应默认全量缓冲后转发，
+  命中流式规则的响应边收边转发；响应拦截只作用于全量缓冲响应，响应 Drop 返回合成 502。
 - Windows/macOS 证书安装代码已实现但未在真机验证；当前只交付 Linux `.deb`。
 - 顶部状态栏暂不显示内存/时间指标（内存采样未接入，后续按需加回）。
 - `Cargo.toml` 的 `rust-version = "1.77"` 与实际依赖要求（≥1.86）不一致，构建前请使用

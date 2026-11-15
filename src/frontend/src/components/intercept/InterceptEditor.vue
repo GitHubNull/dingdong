@@ -48,7 +48,10 @@
         @click="activeTab = tab.key"
       >
         {{ tab.label }}
-        <span v-if="hasModifications && tab.key === 'request'" class="modified-indicator">*</span>
+        <span
+          v-if="hasModifications && tab.key === (isResponseEntry ? 'response' : 'request')"
+          class="modified-indicator"
+        >*</span>
       </button>
     </div>
 
@@ -174,6 +177,8 @@ const {
   headerKeys,
   responseHeaderKeys,
   hasModifications,
+  responseHasModifications,
+  isResponseEntry,
   bodyDecoded,
   tabs,
   resetToOriginal,
@@ -214,6 +219,8 @@ const {
   getRequestId: () => props.requestId,
   modifiedData,
   modifiedResponse,
+  isResponseEntry: () => isResponseEntry.value,
+  hasResponseModifications: () => responseHasModifications.value,
   shouldEncodeBody: () =>
     bodyDecoded.value && modifiedData.body !== (originalData.value?.body ?? ''),
   onForward: (id, action) => emit('forward', id, action)

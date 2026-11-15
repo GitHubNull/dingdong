@@ -21,6 +21,7 @@ import {
 import { WebDebugTransport } from './webDebugTransport'
 import { ProjectWebDebugBase } from './projectWebDebugBase'
 import { normalizeProxyQrPayload, type ProxyQrPayload } from './mobileTypes'
+import type { InterceptConfig } from './interceptTypes'
 import { i18n } from '@/i18n'
 
 const EVENT_MAP: Record<string, string> = {
@@ -240,9 +241,8 @@ export class WebDebugAdapter extends ProjectWebDebugBase implements Communicatio
     return this.transport.invoke('open_url', { url })
   }
 
-  async getInterceptRules(): Promise<any[]> {
-    const rules = await this.transport.invoke<any[]>('get_intercept_rules')
-    return Array.isArray(rules) ? rules : []
+  async getInterceptConfig(): Promise<InterceptConfig> {
+    return this.transport.invoke<InterceptConfig>('get_intercept_config')
   }
 
   async getInterceptQueue(): Promise<any[]> {

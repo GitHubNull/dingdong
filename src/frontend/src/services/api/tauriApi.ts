@@ -178,10 +178,6 @@ class TauriApiService {
     return invoke('replay_request', { requestData })
   }
 
-  async getInterceptRules(): Promise<any[]> {
-    const rules = await invoke<any[]>('get_intercept_rules')
-    return Array.isArray(rules) ? rules : []
-  }
 
   async resetSequenceNumbers(): Promise<void> {}
 

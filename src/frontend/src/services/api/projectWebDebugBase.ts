@@ -6,6 +6,7 @@ import type {
   ProjectStatusEvent
 } from './projectTypes'
 import { IntruderWebDebugBase } from './intruderWebDebugBase'
+import type { InterceptConfig } from './interceptTypes'
 
 const WRITE_OPS = '调试桥仅支持工程信息只读查看，工程保存/切换请使用桌面窗口'
 
@@ -30,7 +31,11 @@ export abstract class ProjectWebDebugBase extends IntruderWebDebugBase {
     return this.wsTransport().invoke('get_repeater_state')
   }
 
-  setInterceptRules(_rules: unknown[]): Promise<unknown[]> {
+  async getInterceptConfig(): Promise<InterceptConfig> {
+    return this.wsTransport().invoke('get_intercept_config')
+  }
+
+  setInterceptConfig(_config: InterceptConfig): Promise<InterceptConfig> {
     return Promise.reject(new Error(WRITE_OPS))
   }
 

@@ -9,6 +9,18 @@ use super::model::ScopeRule;
 /// rule returns `ScopeError::DnsRequired`; use `ScopeEvaluator` in that case.
 pub fn is_in_scope(config: &ScopeConfig, url: &str) -> Result<bool, ScopeError> {
     config.validate()?;
+    // WS 会话 URL 是 ws/wss 协议；Scope 只建模 http/https，
+    // 按安全等级归一化后再比对（ws→http、wss→https）。
+    let normalized;
+    let url = if let Some(rest) = url.strip_prefix("ws://") {
+        normalized = format!("http://{rest}");
+        normalized.as_str()
+    } else if let Some(rest) = url.strip_prefix("wss://") {
+        normalized = format!("https://{rest}");
+        normalized.as_str()
+    } else {
+        url
+    };
     let target = Target::parse(url)?;
 
     for rule in config.excludes.iter().filter(|rule| rule.enabled) {

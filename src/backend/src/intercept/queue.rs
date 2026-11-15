@@ -7,8 +7,11 @@ use tauri::{AppHandle, Emitter};
 use tokio::sync::oneshot;
 
 use crate::events;
+use crate::scope::ScopeStore;
 
-use super::rules::{any_rule_matches, any_ws_rule_matches, InterceptRule};
+use super::config_store::InterceptConfigStore;
+use super::matcher::{CompiledRules, RuleInput};
+use super::rules::{EditingConfig, InterceptConfig, RulePhase, RULES_VERSION};
 use super::types::{
     InterceptAction, InterceptView, ModifiedFrame, ModifiedRequest, ModifiedResponse,
 };
@@ -18,8 +21,10 @@ type EmitEvent = Arc<dyn Fn(&'static str, Value) + Send + Sync>;
 pub struct InterceptState {
     emit: EmitEvent,
     enabled: AtomicBool,
-    rules: RwLock<Vec<InterceptRule>>,
-    rules_store: Mutex<Option<super::rules_store::InterceptRulesStore>>,
+    config: RwLock<InterceptConfig>,
+    compiled: RwLock<CompiledRules>,
+    config_store: Mutex<Option<InterceptConfigStore>>,
+    scope: Option<Arc<ScopeStore>>,
     queue: Mutex<HashMap<String, Arc<PendingIntercept>>>,
     next_id: AtomicU64,
 }
@@ -34,38 +39,47 @@ struct PendingIntercept {
 }
 
 impl InterceptState {
-    pub fn new_with_store(app: AppHandle, store: super::rules_store::InterceptRulesStore) -> Self {
+    pub fn new_with_store(
+        app: AppHandle,
+        store: InterceptConfigStore,
+        scope: Option<Arc<ScopeStore>>,
+    ) -> Self {
         let emit_app = app.clone();
-        let (rules, warning) = store.load();
+        let (config, warning) = store.load();
         if let Some(warning) = warning {
-            tracing::warn!(%warning, "failed to load intercept rules");
+            tracing::warn!(%warning, "failed to load intercept config");
         }
-        Self::with_emitter_and_rules(
+        Self::with_emitter_and_config(
             Arc::new(move |event, payload| {
                 if let Err(error) = emit_app.emit(event, payload) {
                     tracing::warn!(%error, "failed to emit intercept event");
                 }
             }),
-            rules,
+            config,
             Some(store),
+            scope,
         )
     }
 
     #[cfg(test)]
     fn with_emitter(emit: EmitEvent) -> Self {
-        Self::with_emitter_and_rules(emit, Vec::new(), None)
+        Self::with_emitter_and_config(emit, InterceptConfig::default(), None, None)
     }
 
-    fn with_emitter_and_rules(
+    fn with_emitter_and_config(
         emit: EmitEvent,
-        rules: Vec<InterceptRule>,
-        rules_store: Option<super::rules_store::InterceptRulesStore>,
+        config: InterceptConfig,
+        config_store: Option<InterceptConfigStore>,
+        scope: Option<Arc<ScopeStore>>,
     ) -> Self {
+        let compiled = CompiledRules::compile(&config);
         Self {
             emit,
             enabled: AtomicBool::new(false),
-            rules: RwLock::new(rules),
-            rules_store: Mutex::new(rules_store),
+            config: RwLock::new(config),
+            compiled: RwLock::new(compiled),
+            config_store: Mutex::new(config_store),
+            scope,
             queue: Mutex::new(HashMap::new()),
             next_id: AtomicU64::new(1),
         }
@@ -89,20 +103,74 @@ impl InterceptState {
         self.emit_queue();
     }
 
-    pub fn matches(&self, method: &str, url: &str, host: &str, content_type: &str) -> bool {
+    pub fn request_matches(&self, input: RuleInput<'_>) -> bool {
         if !self.is_enabled() {
             return false;
         }
-        let rules = self.rules.read().unwrap();
-        any_rule_matches(&rules, method, url, host, content_type)
+        self.compiled
+            .read()
+            .unwrap()
+            .evaluate(RulePhase::Request, &input)
     }
 
-    pub fn matches_ws(&self, url: &str, host: &str, frame_type: &str, direction: &str) -> bool {
+    pub fn response_matches(&self, input: RuleInput<'_>) -> bool {
         if !self.is_enabled() {
             return false;
         }
-        let rules = self.rules.read().unwrap();
-        any_ws_rule_matches(&rules, url, host, frame_type, direction)
+        self.compiled
+            .read()
+            .unwrap()
+            .evaluate(RulePhase::Response, &input)
+    }
+
+    pub fn ws_matches(&self, url: &str, direction: &str) -> bool {
+        if !self.is_enabled() {
+            return false;
+        }
+        let (enabled, only_in_scope) = {
+            let config = self.config.read().unwrap();
+            let enabled = match direction {
+                "c2s" => config.websocket.intercept_client_to_server,
+                "s2c" => config.websocket.intercept_server_to_client,
+                _ => true,
+            };
+            (enabled, config.websocket.only_in_scope)
+        };
+        enabled && (!only_in_scope || self.in_scope(url))
+    }
+
+    pub fn in_scope(&self, url: &str) -> bool {
+        let Some(scope) = &self.scope else {
+            return false;
+        };
+        crate::scope::is_in_scope(&scope.snapshot(), url).unwrap_or(false)
+    }
+
+    pub fn config(&self) -> InterceptConfig {
+        self.config.read().unwrap().clone()
+    }
+
+    pub fn editing(&self) -> EditingConfig {
+        self.config.read().unwrap().editing.clone()
+    }
+
+    pub fn set_config(&self, mut config: InterceptConfig) -> Result<(), String> {
+        config.version = RULES_VERSION;
+        config.ensure_ids();
+        config.validate()?;
+        let compiled = CompiledRules::compile(&config);
+        {
+            let store = self
+                .config_store
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            if let Some(store) = store.as_ref() {
+                store.save(&config)?;
+            }
+        }
+        *self.config.write().unwrap() = config;
+        *self.compiled.write().unwrap() = compiled;
+        Ok(())
     }
 
     pub fn enqueue(&self, mut view: InterceptView) -> (String, oneshot::Receiver<InterceptAction>) {
@@ -221,6 +289,24 @@ impl InterceptState {
             return Ok(());
         }
 
+        if pending.view.lock().unwrap().kind == "response" {
+            let response_value = payload
+                .get("modified_response")
+                .or_else(|| payload.get("modifiedResponse"))
+                .cloned()
+                .unwrap_or_else(|| payload.clone());
+            let response: ModifiedResponse = serde_json::from_value(response_value)
+                .map_err(|error| format!("invalid response modifications: {error}"))?;
+            *pending.modified_response.lock().unwrap() = Some(response.clone());
+            pending
+                .view
+                .lock()
+                .unwrap()
+                .mark_response_modified(&response);
+            self.emit_queue();
+            return Ok(());
+        }
+
         let request_value = payload
             .get("modified_request")
             .cloned()
@@ -257,39 +343,18 @@ impl InterceptState {
         entries.into_iter().map(|(_, view)| view).collect()
     }
 
-    pub fn rules(&self) -> Vec<InterceptRule> {
-        self.rules.read().unwrap().clone()
-    }
-
-    pub fn set_rules(&self, rules: Vec<InterceptRule>) -> Result<(), String> {
-        {
-            let store = self
-                .rules_store
-                .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner());
-            if let Some(store) = store.as_ref() {
-                store.save(&rules)?;
-            }
-        }
-        *self.rules.write().unwrap() = rules;
-        Ok(())
-    }
-
-    pub fn switch_project(
-        &self,
-        store: Option<super::rules_store::InterceptRulesStore>,
-    ) -> Option<String> {
-        let (rules, warning) = match store.as_ref() {
+    pub fn switch_project(&self, store: Option<InterceptConfigStore>) -> Option<String> {
+        let (config, warning) = match store.as_ref() {
             Some(store) => store.load(),
-            None => (Vec::new(), None),
+            None => (InterceptConfig::default(), None),
         };
-        let mut guard = self
-            .rules_store
+        let compiled = CompiledRules::compile(&config);
+        *self
+            .config_store
             .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        *guard = store;
-        drop(guard);
-        *self.rules.write().unwrap() = rules;
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = store;
+        *self.config.write().unwrap() = config;
+        *self.compiled.write().unwrap() = compiled;
         self.emit_queue();
         warning
     }

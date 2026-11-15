@@ -1,7 +1,12 @@
 import { invoke } from '@tauri-apps/api/core'
+import type { InterceptConfig } from './interceptTypes'
 
 export const interceptTauriApi = {
-  setRules(rules: unknown[]): Promise<unknown[]> {
-    return invoke<unknown[]>('set_intercept_rules', { rules })
+  getConfig(): Promise<InterceptConfig> {
+    return invoke<InterceptConfig>('get_intercept_config')
+  },
+
+  setConfig(config: InterceptConfig): Promise<InterceptConfig> {
+    return invoke<InterceptConfig>('set_intercept_config', { config })
   }
 }

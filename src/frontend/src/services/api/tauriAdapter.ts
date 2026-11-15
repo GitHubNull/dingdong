@@ -219,9 +219,6 @@ export class TauriAdapter extends ProjectAdapterBase implements CommunicationAda
     return dispatchAdapterCall(this, method, params)
   }
 
-  async getInterceptRules(): Promise<any[]> {
-    return tauriApi.getInterceptRules()
-  }
 
   async getInterceptQueue(): Promise<any[]> {
     return tauriApi.getInterceptQueue()

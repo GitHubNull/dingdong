@@ -6,6 +6,7 @@ import type {
   ProjectStatusEvent
 } from './projectTypes'
 import { MobileIpcApiBase } from './mobileIpcBase'
+import type { InterceptConfig } from './interceptTypes'
 import { i18n } from '@/i18n'
 
 export abstract class ProjectIpcApiBase extends MobileIpcApiBase {
@@ -27,8 +28,18 @@ export abstract class ProjectIpcApiBase extends MobileIpcApiBase {
     return this.ipcCall('project.clearRecent', () => this.projectCall('clearRecentProjects'))
   }
 
-  setInterceptRules(rules: unknown[]): Promise<unknown[]> {
-    return this.ipcCall('intercept.setRules', () => this.projectCall('setInterceptRules', rules))
+  getInterceptConfig(): Promise<InterceptConfig> {
+    return this.ipcCall('intercept.config', () => this.projectCall('getInterceptConfig'))
+  }
+
+  setInterceptConfig(config: InterceptConfig): Promise<InterceptConfig> {
+    return this.ipcCall('intercept.setConfig', () => {
+      const adapter = this.adapterOf()
+      if (!adapter.setInterceptConfig) {
+        throw new Error(i18n.global.t('proxy.intercept.errors.readOnlyBridge'))
+      }
+      return adapter.setInterceptConfig(config)
+    })
   }
 
   previewTempProjectName(template: string): Promise<string> {

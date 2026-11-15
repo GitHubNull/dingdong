@@ -76,10 +76,7 @@ impl WsCaptureHandler {
             capture_frame(&self.state, session, direction, frame_type, &payload, false).await;
 
         let interceptable = payload.len() <= MAX_WS_INTERCEPT_BYTES
-            && self
-                .state
-                .intercept
-                .matches_ws(&session.url, &session.host, frame_type, direction);
+            && self.state.intercept.ws_matches(&session.url, direction);
         if !interceptable {
             return match sink.send(message).await {
                 Ok(()) => FrameDisposition::Continue,

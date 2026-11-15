@@ -13,7 +13,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | 工程（12） | `get_project_info`、`get_project_settings`、`save_project_settings`、`clear_recent_projects`、`preview_temp_project_name`、`open_project`、`create_project`、`save_project`、`save_project_as`、`pin_project_configs`、`get_repeater_state`、`save_repeater_state` |
 | 请求（8） | `get_requests`、`get_request`、`delete_request`、`delete_requests`、`clear_requests`、`get_request_count`、`update_request_metadata`、`get_statistics` |
 | 代理（6） | `start_proxy`、`stop_proxy`、`get_proxy_status`、`restart_proxy`、`get_proxy_config`、`save_proxy_listeners` |
-| 拦截（9） | `enable_intercept`、`disable_intercept`、`get_intercept_status`、`get_intercept_queue`、`forward_intercepted_request`、`drop_intercepted_request`、`modify_intercepted_request`、`get_intercept_rules`、`set_intercept_rules` |
+| 拦截（9） | `enable_intercept`、`disable_intercept`、`get_intercept_status`、`get_intercept_queue`、`forward_intercepted_request`、`drop_intercepted_request`、`modify_intercepted_request`、`get_intercept_config`、`set_intercept_config` |
 | 重放（2） | `replay_request`、`get_replay_history` |
 | 入侵器（4） | `intruder_run`、`intruder_pause`、`intruder_resume`、`intruder_stop` |
 | 过滤（2） | `filter_requests`、`cancel_request_filter` |
@@ -37,7 +37,8 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 - 列表查询只返回元数据，不读 body；详情才读 body。
 - 跨 IPC body 一律 Base64；响应按 `Content-Encoding` 解压后再 Base64。
 - `get_system_info` 的 memory/runtime/capture 指标是占位零值；状态栏统计来自前端缓存。
-- 拦截规则 `set_intercept_rules` 持久化到项目级 `config/intercept.yaml`（缺失时继承用户级）。
+- 拦截配置 `set_intercept_config` 整体保存到项目级 `config/intercept.yaml` v2（缺失时继承
+  用户级），先校验启用规则正则，非法配置拒绝保存并返回可读错误。
 - 工程命令：`open_project`/`create_project` 成功时保存当前工程，进程内切换 SQLite/项目配置/
   锁并返回 `ProjectInfoDto`，前端随后刷新页面；不重启应用。`save_project` 原地保存，
   `save_project_as` 切换当前路径；`get_repeater_state`/`save_repeater_state` 读写当前工程
@@ -117,7 +118,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | `response:captured` | `ResponseDto`（平铺，`body` 恒为空串） | 响应处理/入库后发出 |
 | `proxy:statusChanged` | `{running, port, listeners:[{host,port,running}]}` | 代理启停/监听变化；`port` 为首个监听端口，停止为 0 |
 | `intercept:statusChanged` | `{enabled}` | 拦截开关 |
-| `intercept:queueUpdated` | `InterceptView[]` | 队列快照，携带 `body` / `requestBody` 与解码字段 |
+| `intercept:queueUpdated` | `InterceptView[]` | 队列快照，携带 `body` / `requestBody` 与解码字段；HTTP `kind=http`、WS `kind=websocket`、响应条目 `kind=response`（响应字段为 `responseHeaders` / `responseBody` / `responseStatus`） |
 | `request:updated` | `{id, note, color}` | 插件 annotate 打标后行刷新 |
 | `plugin:statusChanged` | `{id, status, error?}` | `status`：`stopped` / `starting` / `running` / `error` |
 | `plugin:output` | `{id, entry:{seq,ts,stream,level,message}}` | 插件输出/错误流 |
@@ -161,7 +162,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 白名单排除的 29 个命令：
 
 `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
-`get_request_count`、`set_intercept_rules`、`save_log_settings`、`set_log_recording`、
+`get_request_count`、`set_intercept_config`、`save_log_settings`、`set_log_recording`、
 `clear_logs`、`save_traffic_config`、`set_traffic_recording`、`remove_traffic_entries`、
 `clear_traffic`、`mobile_adb_install_ca`（写设备副作用）、`save_network_connections`、
 `save_network_http`、`save_network_tls`、`save_network_dns`、`respond_network_credentials`

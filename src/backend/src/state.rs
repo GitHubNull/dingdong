@@ -8,7 +8,7 @@ use crate::db::{Db, StorageLayout};
 use crate::events;
 use crate::filter::FilterService;
 use crate::filter_script::{GoScriptRunner, ScriptLibraryStore};
-use crate::intercept::{InterceptRulesStore, InterceptState};
+use crate::intercept::{InterceptConfigStore, InterceptState};
 use crate::intruder::IntruderRunner;
 use crate::logging::{LogConfigStore, LogService};
 use crate::mobile::MobileService;
@@ -115,12 +115,16 @@ impl AppState {
             Some(project_config_dir.join("scope.yaml")),
             Some(Arc::clone(&dirty)),
         ));
-        let rules = InterceptRulesStore::new(
+        let intercept_store = InterceptConfigStore::new(
             layout.config_dir.join("intercept.yaml"),
             Some(project_config_dir.join("intercept.yaml")),
             Some(Arc::clone(&dirty)),
         );
-        let intercept = Arc::new(InterceptState::new_with_store(app.clone(), rules));
+        let intercept = Arc::new(InterceptState::new_with_store(
+            app.clone(),
+            intercept_store,
+            Some(Arc::clone(&scope)),
+        ));
         let proxy = ProxyManager::new(crate::proxy::ProxyManagerDeps {
             db: db.clone(),
             cert: Arc::clone(&cert),

@@ -1,9 +1,13 @@
+mod conditions;
+mod config_store;
+mod legacy;
+mod matcher;
 mod queue;
 mod rules;
-mod rules_store;
 mod types;
 
+pub use config_store::InterceptConfigStore;
+pub use matcher::{RequestFacts, ResponseFacts, RuleInput};
 pub use queue::InterceptState;
-pub use rules::InterceptRule;
-pub use rules_store::InterceptRulesStore;
+pub use rules::InterceptConfig;
 pub use types::{InterceptAction, InterceptView, ModifiedFrame, ModifiedRequest, ModifiedResponse};

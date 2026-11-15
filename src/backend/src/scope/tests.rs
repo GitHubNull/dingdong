@@ -43,6 +43,23 @@ fn exclude_takes_priority_over_include() {
 }
 
 #[test]
+fn websocket_urls_normalize_to_http_schemes() {
+    let config = simple_config(vec![simple("http://example.com:18080/")], vec![]);
+    assert!(is_in_scope(&config, "ws://example.com:18080/ws").unwrap());
+    assert!(!is_in_scope(&config, "ws://example.com:18081/ws").unwrap());
+    assert!(!is_in_scope(&config, "ws://other.test:18080/ws").unwrap());
+
+    let tls_config = simple_config(vec![simple("https://example.com/")], vec![]);
+    assert!(is_in_scope(&tls_config, "wss://example.com/ws").unwrap());
+    assert!(!is_in_scope(&tls_config, "ws://example.com/ws").unwrap());
+
+    // 高级规则只约束声明的字段；host-only 规则不区分 ws/wss。
+    let advanced_host = advanced_config(advanced("example\\.com"));
+    assert!(is_in_scope(&advanced_host, "wss://example.com/ws").unwrap());
+    assert!(is_in_scope(&advanced_host, "ws://example.com/ws").unwrap());
+}
+
+#[test]
 fn no_enabled_include_means_out_of_scope() {
     let mut disabled = simple("https://example.com/");
     disabled.enabled = false;

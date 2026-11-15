@@ -30,4 +30,8 @@ pub struct Pending {
     pub request_view: RequestHook,
     pub request_dto: RequestDto,
     pub traffic_pending: Option<CaptureFilterSnapshot>,
+    pub request_was_intercepted: bool,
+    pub request_was_modified: bool,
+    pub client_ip: String,
+    pub listener_port: u16,
 }

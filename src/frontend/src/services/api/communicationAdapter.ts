@@ -8,6 +8,7 @@ import type {
   ScopeConfig
 } from './apiTypes'
 import type { SiteMapHost, SiteMapRequest } from './sitemapTypes'
+import type { InterceptConfig } from './interceptTypes'
 import type { LogPage, LogQueryParams, LogRecordingStatus, LogSettings } from './logTypes'
 import type { WebSocketMessage, WsFrameFeedPage, WsFrameFeedQuery, WsSession, WsStats } from './wsTypes'
 import type { TrafficConfig, TrafficPage } from './trafficTypes'
@@ -116,8 +117,8 @@ export interface CommunicationAdapter {
   // 通用调用方法 - 用于兼容多种IPC调用方式
   call(method: string, params?: any): Promise<any>
   
-  // 拦截规则和队列管理
-  getInterceptRules(): Promise<any[]>
+  // 拦截配置和队列管理
+  getInterceptConfig(): Promise<InterceptConfig>
   getInterceptQueue(): Promise<any[]>
 
   // 请求元数据更新（备注、颜色标记等，可选实现）
@@ -216,5 +217,5 @@ export interface CommunicationAdapter {
   saveRepeaterState?(data: unknown): Promise<void>
   pickDirectory?(): Promise<string>
   onProjectStatusChanged?(callback: (data: import('./projectTypes').ProjectStatusEvent) => void): void
-  setInterceptRules?(rules: unknown[]): Promise<unknown[]>
+  setInterceptConfig?(config: InterceptConfig): Promise<InterceptConfig>
 }

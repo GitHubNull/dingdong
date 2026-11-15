@@ -147,8 +147,8 @@ cd src/backend && cargo test
 | 根 CA | `app_data_dir()/certs/ca.crt`、`ca.key` |
 | 监听配置 | `app_data_dir()/config/proxy.yaml`（多条 `{host,port}`，桌面端与浏览器调试桥共享） |
 | 网络设置 | `app_data_dir()/config/network.yaml`（Burp Network 四页全部配置，含上游代理/SOCKS/TLS/客户端证书/DNS 覆盖，原子写回） |
-| 用户级目标域 | `app_data_dir()/config/scope.yaml`（只影响历史过滤、脚本与插件 passive 的 `InScope`；项目级覆盖在工程 `config/scope.yaml`） |
-| 用户级拦截规则 | `app_data_dir()/config/intercept.yaml`（项目级覆盖在工程 `config/intercept.yaml`） |
+| 用户级目标域 | `app_data_dir()/config/scope.yaml`（影响历史过滤、脚本与插件 passive 的 `InScope`，以及拦截规则 URL `Is in target scope` 与 WS「仅拦截 Scope 内消息」；项目级覆盖在工程 `config/scope.yaml`） |
+| 用户级拦截配置 | `app_data_dir()/config/intercept.yaml`（项目级覆盖在工程 `config/intercept.yaml`） |
 | 用户级流量日志配置 | `app_data_dir()/config/traffic.yaml`（录制开关 + 捕获过滤器；项目级覆盖在工程 `config/traffic.yaml`） |
 | 脚本库 | `app_data_dir()/config/request-filter-scripts.yaml` |
 | 脚本编译缓存 | `app_data_dir()/config/filter-script-cache/` |
@@ -182,7 +182,8 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
               │        │  （拦截块后挂插件 preSend/postReceive 链，fail-open；
               │        │    写库后异步 annotate 打标）
               │        │
-              │        └─ 命中拦截规则 ──▶ 内存队列 ──▶ UI Forward / Drop / Modify（30s 超时）
+              │        └─ 请求命中规则 / 缓冲响应命中响应规则 / WS 数据帧
+              │             ──▶ 内存队列 ──▶ UI Forward / Drop / Modify（30s 超时）
               │
               └─ Tauri events ──▶ tauriAdapter ──▶ stores ──▶ UI
                          └─▶ debug-only broadcast ──▶ webDebugAdapter（仅 11 个事件）
@@ -190,13 +191,20 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 
 - 抓包 `request:captured` / `response:captured` 事件**不携带 body**；列表查询也不读 body，
   详情按需 `get_request`，响应先按 `Content-Encoding` 解压再 Base64。拦截队列快照
-  `intercept:queueUpdated` 例外：其 `InterceptView` 携带 `body` / `requestBody` 供编辑。
+  `intercept:queueUpdated` 例外：其 `InterceptView` 携带 `body` / `requestBody` 供编辑；
+  响应条目另有 `kind="response"` 与 `responseHeaders` / `responseBody` / `responseStatus`。
+- 拦截配置 v2（`get_intercept_config` / `set_intercept_config`）分请求、响应两张规则表
+  （左结合 And/Or、正则条件、禁用行跳过、空启用表=全拦截），WebSocket 方向与「仅拦截
+  Scope 内消息」开关，以及请求/响应 Content-Length 自动更新；保存整体校验后写
+  项目级 `config/intercept.yaml`。响应 Drop 返回合成 502；命中流式规则的响应不进入响应拦截。
 - 高级过滤的「过滤设置 / Go 脚本」按 Apply 时当前页签互斥生效；弹窗外快速搜索、方法、Host、
   状态码分组在两种模式下都继续 AND。设置模式由前端执行元数据条件，再经 `filter_requests` 对
   当前已加载候选 IDs 异步执行正文搜索和 Scope；Go 模式只执行当前脚本，全停时零 IPC 直接通过。
   后端只返回匹配/失败 IDs，只有正文搜索或 Go 启用时才批量读 body。
-- Scope 由「目标 → 目标域」显式保存，exclude 优先，只影响历史过滤和脚本/插件 passive 的
-  `InScope`；Go 是受信任本地脚本而非沙箱，按源码哈希缓存并分批执行，不引入 Go 应用后端。
+- Scope 由「目标 → 目标域」显式保存，exclude 优先，影响历史过滤、脚本/插件 passive 的
+  `InScope`，以及拦截规则 URL `Is in target scope` 与 WS「仅拦截 Scope 内消息」；Scope
+  匹配只建模 http/https，WS 会话 URL 按安全等级归一化（ws→http、wss→https）后比对。
+  Go 是受信任本地脚本而非沙箱，按源码哈希缓存并分批执行，不引入 Go 应用后端。
   编辑器使用 CodeMirror 6，脚本库最多一条 enabled、允许全停；瞬态/未保存脚本 Apply 时清空库启用选择。
 - 事件（20 个）：`request:captured`、`response:captured`、`proxy:statusChanged`
   （`{running, port, listeners:[{host,port,running}]}`）、`intercept:statusChanged`、
@@ -253,7 +261,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   `make ws-e2e` 用真实靶站 + debug 叮咚 + 调试桥跑 42 项断言（不在 `make verify`）。
 - 当前 IPC 契约共 **109 个命令、20 个事件**；浏览器调试桥白名单 **80 个命令**（排除
   `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
-  `get_request_count`、`set_intercept_rules`、日志写类命令 `save_log_settings`、
+  `get_request_count`、`set_intercept_config`、日志写类命令 `save_log_settings`、
   `set_log_recording`、`clear_logs`，以及流量日志写类命令 `save_traffic_config`、
   `set_traffic_recording`、`remove_traffic_entries`、`clear_traffic`、`mobile_adb_install_ca`
   （写设备副作用），以及网络写类命令 `save_network_connections`、`save_network_http`、
@@ -339,7 +347,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 16 | 修改前后端契约只改一侧 | 同步 `tauriApi`、adapter、DTO、事件与文档 |
 | 17 | 在已删除的生成绑定目录里找 API | API 在 `src/frontend/src/services/api/tauriApi.ts` |
 | 18 | 把重放器当完整请求编辑器 | 原始/美化视图可文本编辑（Ctrl+D 删行、行号悬浮复制、软换行/换行符开关），Hex 视图可字节编辑；没有新建/导入或表单编辑 |
-| 19 | 认为拦截规则保存已生效/持久化 | 保存命令只写内存；前端规则弹窗只改本地，未调用后端；默认全拦截，重启丢失 |
+| 19 | 认为拦截规则保存不生效或仍是旧通配符 | `set_intercept_config` 整体校验后写 v2 配置并持久化；v1 启动自动迁移并告警；默认空规则=全部拦截 |
 | 20 | 用 `logs/` 找运行日志 | 只有启用文件 sink 且录制开启才写 `logs/`；否则看 stderr 或日志页 |
 | 21 | 认为日志始终入库 | 录制关闭期间日志被丢弃，不补写 |
 | 22 | 移动 `doc/` 后忘记门禁配置 | 同步 `scripts/file-length-limits.json` 与所有文档索引 |
@@ -383,6 +391,12 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 60 | 手工解 ZIP 改 `.ddproj` 里的 YAML 再塞回去 | manifest 记录 SHA-256，改动会导致打开被拒；应通过工程内 UI 修改并保存 |
 | 61 | 打开/新建工程前不停代理、不 flush Repeater | 前端先 flush Repeater；后端停止代理/拦截、保存当前工程后再热切换，否则可能丢最后写入 |
 | 66 | 以为打开/新建工程会重启应用 | 现为进程内切换数据库与项目配置并刷新前端；`tauri dev` 下重启会退出 tauri-dev 链并杀死 Vite，导致 `localhost:1420` 连接失败 |
+| 67 | 把拦截规则条件写成通配符或忽略 And/Or | 条件是 Rust 正则（大小写敏感、无前后瞻/反向引用）；按行顺序左结合求值，首条启用行操作符忽略，禁用行跳过，空启用表=全拦截 |
+| 68 | 以为流式响应也能响应拦截 | 响应拦截只在全量缓冲响应生效；命中 HTTP → Streaming 的响应直接放行 |
+| 69 | 以为 InScope 判定会做 DNS 解析 | Scope 匹配用快照与缓存，不触发 DNS；需要解析目标 IP 的高级规则按不在范围处理 |
+| 70 | 响应拦截后丢弃当成无响应 | 响应 Drop 向客户端返回合成 502，且该响应不写入 HTTP 历史 |
+| 71 | 把 `kind=response` 队列条目的响应字段当请求字段 | 响应条目复用请求身份字段展示 URL/方法，真实响应用 `responseHeaders` / `responseBody` / `responseStatus`，编辑提交只带 `modified_response` |
+| 72 | 局部提交拦截规则或 WS 开关 | 前端保存整份 `InterceptConfig`（请求/响应规则、WS、编辑选项），非法正则整体拒绝并保留旧配置 |
 | 62 | 以为调试桥能保存/切换工程 | `project:statusChanged` 不转发；工程写命令与 `save_repeater_state` 不在白名单 |
 | 63 | 继续生成/读取 `plugin.json` 作为新插件清单 | 新插件统一 `plugin.yaml`（旧 JSON 仅兼容导入）；插件库 `plugins.yaml`、配置 `config.yaml` |
 | 64 | 给 Intruder 重新加 localStorage 持久化 | 目标/记录/payload/资源池/设置/布局全部仅内存，退出即清空；启动会清理旧 `dingdong_intruder_*` 键 |
@@ -535,9 +549,11 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   组件用 `useI18n()` 的 `t`，模块级代码（store/纯 utils/被 spec 直接调用的 composable）
   用 `i18n.global.t`，模块级选项常量改为 `(t) => [...]` 工厂，惰性数据用 `label`+`labelKey`
   回退 + helper。
-- 拦截：队列/编辑/30s 自动放行真实（HTTP 与 WS 数据帧同队列）；规则保存经
-  `set_intercept_rules` 持久化为项目级 `config/intercept.yaml`（缺失时继承用户级），
-  前端规则弹窗保存后回读后端；默认空规则=全部拦截；WS 控制帧（Ping/Pong/Close）永不拦截。
+- 拦截：HTTP 请求、缓冲响应与 WS 数据帧共用内存队列/编辑/30s 自动放行；请求/响应两张
+  Burp 式规则表（And/Or、正则、排序、启停）真实生效并经 `set_intercept_config` 持久化为
+  项目级 `config/intercept.yaml` v2（缺失时继承用户级）；WS 有 c2s/s2c/仅 Scope 开关，
+  Content-Length 自动更新可选；响应 Drop 返回 502，WS 控制帧（Ping/Pong/Close）永不拦截，
+  流式响应不进响应拦截。
 - 重放：发送/历史/三种视图编辑（原始/美化文本编辑 + Hex 字节编辑）/二进制正文/响应对比真实；
   编辑持久化到当前工程 `state/repeater.yaml`（跨机随工程迁移，不写回后端历史库）；
   历史删除/清空仅前端；页面头部“重放请求”按钮是 no-op，真正发送在重放工具栏；

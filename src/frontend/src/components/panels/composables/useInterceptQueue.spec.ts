@@ -5,10 +5,31 @@ const mocks = vi.hoisted(() => ({
   onInterceptStatusChanged: vi.fn(),
   getInterceptStatus: vi.fn(),
   getInterceptQueue: vi.fn(),
+  getInterceptConfig: vi.fn(),
   offEvent: vi.fn()
 }))
 
-vi.mock('@/services/api', () => ({ apiService: mocks }))
+const DEFAULT_CONFIG = {
+  version: 2,
+  request: { enabled: true, rules: [] },
+  response: { enabled: false, rules: [] },
+  websocket: {
+    interceptClientToServer: true,
+    interceptServerToClient: true,
+    onlyInScope: false
+  },
+  editing: {
+    updateContentLengthOnRequest: true,
+    updateContentLengthOnResponse: true
+  }
+}
+
+vi.mock('@/services/api', () => ({
+  apiService: mocks,
+  defaultInterceptConfig: () => DEFAULT_CONFIG,
+  countEnabledRules: (config: typeof DEFAULT_CONFIG) =>
+    [...config.request.rules, ...config.response.rules].filter((rule: any) => rule.enabled).length
+}))
 vi.mock('@/utils/logger', () => ({
   useLogger: () => ({ info: vi.fn(), error: vi.fn(), warn: vi.fn() })
 }))
@@ -20,6 +41,7 @@ describe('useInterceptQueue WS entries', () => {
     Object.values(mocks).forEach((mock) => mock.mockReset())
     mocks.getInterceptStatus.mockResolvedValue({ enabled: false })
     mocks.getInterceptQueue.mockResolvedValue([])
+    mocks.getInterceptConfig.mockResolvedValue(DEFAULT_CONFIG)
   })
 
   const setup = async () => {
@@ -85,6 +107,59 @@ describe('useInterceptQueue WS entries', () => {
       }
     ])
     expect(queue.interceptQueue.value[0].frameType).toBe('binary')
+  })
+
+  it('maps response entries with status and response body fields', async () => {
+    const { queue, onQueueUpdated } = await setup()
+    onQueueUpdated([
+      {
+        id: 'intercept-r1',
+        method: 'POST',
+        url: 'https://example.com/api',
+        timestamp: '2026-11-02T08:00:00Z',
+        headers: { Host: 'example.com' },
+        kind: 'response',
+        statusCode: 404,
+        response_status: '404 Not Found',
+        response_headers: { 'Content-Type': 'application/json' },
+        response_body: '{"error":"missing"}',
+        response_content_type: 'application/json',
+        response_length: 18
+      }
+    ])
+
+    const entry = queue.interceptQueue.value[0]
+    expect(entry.kind).toBe('response')
+    expect(queue.isResponseEntry(entry)).toBe(true)
+    expect(entry.statusCode).toBe(404)
+    expect(entry.responseStatus).toBe('404 Not Found')
+    expect(entry.responseHeaders).toEqual({ 'Content-Type': 'application/json' })
+    expect(entry.responseBody).toBe('{"error":"missing"}')
+    expect(queue.getStatusClass(entry.statusCode)).toBe('status-4xx')
+
+    queue.modifyRequest('intercept-r1')
+    expect(queue.selectedModificationKind.value).toBe('response')
+  })
+
+  it('counts enabled request and response rules', async () => {
+    mocks.getInterceptConfig.mockResolvedValue({
+      ...DEFAULT_CONFIG,
+      request: {
+        enabled: true,
+        rules: [
+          { id: 'a', enabled: true, operator: 'and', matchType: 'url', relationship: 'matches', condition: 'a' },
+          { id: 'b', enabled: false, operator: 'or', matchType: 'url', relationship: 'matches', condition: 'b' }
+        ]
+      },
+      response: {
+        enabled: true,
+        rules: [
+          { id: 'c', enabled: true, operator: 'and', matchType: 'statusCode', relationship: 'matches', condition: '200' }
+        ]
+      }
+    })
+    const { queue } = await setup()
+    expect(queue.rulesCount.value).toBe(2)
   })
 
   it('resolves the WS method badge class', () => {

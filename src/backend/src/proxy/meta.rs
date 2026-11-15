@@ -91,6 +91,7 @@ pub fn apply_request_modifications(
     parts: &mut http::request::Parts,
     body: &mut Vec<u8>,
     modifications: &ModifiedRequest,
+    update_content_length: bool,
 ) -> bool {
     let mut changed = false;
 
@@ -127,16 +128,37 @@ pub fn apply_request_modifications(
         changed = true;
     }
     if changed {
-        parts.headers.remove(header::CONTENT_LENGTH);
         parts.headers.remove(header::TRANSFER_ENCODING);
+        update_content_length_header(&mut parts.headers, body.len(), update_content_length);
     }
     changed
+}
+
+fn update_content_length_header(headers: &mut HeaderMap, length: usize, update: bool) {
+    if !update {
+        headers.remove(header::CONTENT_LENGTH);
+        return;
+    }
+    let had_length = headers.contains_key(header::CONTENT_LENGTH);
+    if !had_length && length == 0 {
+        headers.remove(header::CONTENT_LENGTH);
+        return;
+    }
+    match HeaderValue::from_str(&length.to_string()) {
+        Ok(value) => {
+            headers.insert(header::CONTENT_LENGTH, value);
+        }
+        Err(_) => {
+            headers.remove(header::CONTENT_LENGTH);
+        }
+    }
 }
 
 pub fn apply_response_modifications(
     parts: &mut http::response::Parts,
     body: &mut Vec<u8>,
     modifications: &ModifiedResponse,
+    update_content_length: bool,
 ) -> bool {
     let mut changed = false;
 
@@ -163,8 +185,8 @@ pub fn apply_response_modifications(
         changed = true;
     }
     if changed {
-        parts.headers.remove(header::CONTENT_LENGTH);
         parts.headers.remove(header::TRANSFER_ENCODING);
+        update_content_length_header(&mut parts.headers, body.len(), update_content_length);
     }
     changed
 }
@@ -204,8 +226,73 @@ pub fn build_intercept_view(
         is_tls: meta.scheme.eq_ignore_ascii_case("https"),
         data_sequence: 0,
         status_code: 0,
+        response_status: String::new(),
+        response_headers: HashMap::new(),
+        response_body: String::new(),
+        response_content_type: String::new(),
         response_length: 0,
         duration: 0,
+        modified_request: None,
+        modified_response: None,
+        decoded_body_base64: None,
+        decoded_by: Vec::new(),
+        body_decoded: false,
+    }
+}
+
+pub struct ResponseViewData<'a> {
+    pub parts: &'a http::response::Parts,
+    pub headers: &'a HashMap<String, String>,
+    pub body: &'a [u8],
+}
+
+pub fn build_response_intercept_view(
+    request: &RequestDto,
+    request_headers: &HashMap<String, String>,
+    request_body: &[u8],
+    response: ResponseViewData<'_>,
+    duration: i64,
+    timestamp: &str,
+) -> InterceptView {
+    let request_body = String::from_utf8_lossy(request_body).to_string();
+    let response_body = String::from_utf8_lossy(response.body).to_string();
+    let status = response.parts.status;
+    let status_text = status
+        .canonical_reason()
+        .map(|reason| format!("{} {}", status.as_u16(), reason))
+        .unwrap_or_else(|| status.as_u16().to_string());
+    InterceptView {
+        id: String::new(),
+        method: request.method.clone(),
+        url: request.url.clone(),
+        host: request.host.clone(),
+        path: request.path.clone(),
+        headers: request_headers.clone(),
+        body: request_body.clone(),
+        request_body,
+        content_type: request.content_type.clone(),
+        kind: "response".to_string(),
+        direction: None,
+        frame_type: None,
+        session_id: None,
+        frame_id: None,
+        timestamp: timestamp.to_string(),
+        date_time: timestamp.to_string(),
+        is_modified: false,
+        is_modified_camel: false,
+        intercepted: true,
+        target_port: request.port as u16,
+        has_params: request.has_params,
+        has_params_camel: request.has_params,
+        is_tls: request.is_tls,
+        data_sequence: request.data_sequence,
+        status_code: i64::from(status.as_u16()),
+        response_status: status_text,
+        response_headers: response.headers.clone(),
+        response_body,
+        response_content_type: header_value(response.headers, "content-type"),
+        response_length: response.body.len() as i64,
+        duration,
         modified_request: None,
         modified_response: None,
         decoded_body_base64: None,
