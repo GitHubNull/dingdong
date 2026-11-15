@@ -23,7 +23,7 @@
 | UI | Tailwind CSS 3.4.17（原子化，不依赖组件库） |
 | 状态 | 业务 store 为普通 `reactive` / `ref` 模块；Pinia 2.3.1 仅遗留代码使用 |
 | 多语言 | vue-i18n 11（`legacy: false`）；仅 `zh-CN`（默认）/`en-US`，词典按域分文件（`src/frontend/src/i18n/messages/`），deepMerge 组装 |
-| 图标 | `@remixicon/vue`（业务组件按需直接导入） |
+| 图标 | 通用控件用 `@remixicon/vue` 按需导入；品牌/领域图标用自制 DdIcon 体系（`src/frontend/src/assets/icons/dd-*.svg`，规范见 [`doc/ai/图标体系.md`](doc/ai/图标体系.md)） |
 | 存储 | SQLite，`rusqlite` bundled + WAL，单写线程 |
 | TLS | `rustls` + `rcgen`（复用已有根 CA；新生成 CA 为 ECDSA P-256，按域名签发 ECDSA 叶证书） |
 | 重放 | `reqwest`（rustls，不自动解压，30s 超时） |
@@ -282,8 +282,10 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 1. 后端只写 `src/backend/`；仓库不存在 Go 后端，不得重新引入。
 2. 构建只用 Tauri（`pnpm tauri build` / `make build`）。
 3. 前端包管理只用 `pnpm`，不生成 `package-lock.json`、`yarn.lock`。
-4. 图标只用 `@remixicon/vue`，业务组件按需直接导入；旧 `fas fa-*` 图标经
-   `src/frontend/src/utils/fasIconMap.ts` 映射。`utils/iconUtils.ts` 当前无引用，不要新增依赖。
+4. 通用图标只用 `@remixicon/vue`（或旧 `fas fa-*` 经 `src/frontend/src/utils/fasIconMap.ts` 映射）；
+   品牌/领域图标（模块入口、插件、领域操作、状态/空态）用自制 DdIcon 体系（`@/components/ui/icon`，
+   SVG 源在 `src/frontend/src/assets/icons/`，规范见 [`doc/ai/图标体系.md`](doc/ai/图标体系.md)）；
+   `utils/iconUtils.ts` 当前无引用，不要新增依赖。
 5. `RequestItem` 等公共类型从 `@/services/api` 导入；`src/frontend/src/types` 是历史重复定义，
    不要新增引用。
 6. 路径别名 `@` 指向 `src/`，改动同步 `vite.config.ts` 与 `tsconfig.json`。
@@ -593,6 +595,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 | `doc/ai/架构与数据流.md` | 运行时架构、抓包/拦截/重放/插件/日志数据流 |
 | `doc/ai/后端模块.md` | 后端逐模块职责、关键文件、不变量 |
 | `doc/ai/前端模块.md` | 七模块、stores、composables、adapter 链、占位组件 |
+| `doc/ai/图标体系.md` | DdIcon 自制图标规范、清单、使用方式、新增流程 |
 | `doc/ai/IPC契约.md` | 95 命令、19 事件、调试桥 76 白名单与 11 转发事件 |
 | `doc/ai/数据与配置.md` | 9 表/索引、启动维护、数据路径、config 文件、环境变量 |
 | `doc/ai/过滤与目标域.md` | 高级过滤、Scope/DNS、Go 脚本契约与限额 |

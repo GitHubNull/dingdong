@@ -22,7 +22,7 @@
           {{ t('request.batch.sendToRepeater') }}
         </button>
         <button class="action-btn intruder-btn" type="button" @click="$emit('send-to-intruder')">
-          <RiCrosshairLine size="14" />
+          <DdIcon name="dd-intruder" size="14" />
           {{ t('request.contextMenu.sendToIntruder') }}
         </button>
       </div>
@@ -32,7 +32,8 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { RiCrosshairLine, RiDeleteBinLine, RiSendPlaneLine } from '@remixicon/vue'
+import { RiDeleteBinLine, RiSendPlaneLine } from '@remixicon/vue'
+import { DdIcon } from '@/components/ui/icon'
 
 interface Props {
   selectedCount: number

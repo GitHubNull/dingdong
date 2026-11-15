@@ -1,49 +1,32 @@
 import type { Component } from 'vue'
-import {
-  RiBarChartLine,
-  RiBugLine,
-  RiCodeLine,
-  RiDatabase2Line,
-  RiEyeLine,
-  RiFileTextLine,
-  RiFilter3Line,
-  RiFireLine,
-  RiFlag2Line,
-  RiFlashlightLine,
-  RiGlobalLine,
-  RiKey2Line,
-  RiLinkM,
-  RiLock2Line,
-  RiMagicLine,
-  RiPuzzle2Line,
-  RiRobot2Line,
-  RiSearchLine,
-  RiShieldCheckLine,
-  RiToolsLine
-} from '@remixicon/vue'
+import { ddIconComponent } from '@/components/ui/icon/ddIconComponent'
+import type { DdIconName } from '@/components/ui/icon'
 
-/** 与后端 `plugin/manifest.rs::UI_ICONS` 一一对应，新增/删除需两边同步。 */
-const PLUGIN_ICON_COMPONENTS: Record<string, Component> = {
-  puzzle: RiPuzzle2Line,
-  shield: RiShieldCheckLine,
-  bug: RiBugLine,
-  search: RiSearchLine,
-  eye: RiEyeLine,
-  lock: RiLock2Line,
-  key: RiKey2Line,
-  code: RiCodeLine,
-  database: RiDatabase2Line,
-  globe: RiGlobalLine,
-  robot: RiRobot2Line,
-  wand: RiMagicLine,
-  filter: RiFilter3Line,
-  flag: RiFlag2Line,
-  tools: RiToolsLine,
-  chart: RiBarChartLine,
-  file: RiFileTextLine,
-  link: RiLinkM,
-  flash: RiFlashlightLine,
-  fire: RiFireLine
+/**
+ * 插件 manifest icon 键 → DdIcon 名称映射。
+ * 键与后端 plugin/manifest.rs::UI_ICONS 一一对应，不得随意增删改名。
+ */
+const PLUGIN_ICON_NAMES: Record<string, DdIconName> = {
+  puzzle: 'dd-puzzle',
+  shield: 'dd-shield',
+  bug: 'dd-bug',
+  search: 'dd-search',
+  eye: 'dd-eye',
+  lock: 'dd-lock',
+  key: 'dd-key',
+  code: 'dd-code',
+  database: 'dd-database',
+  globe: 'dd-globe',
+  robot: 'dd-robot',
+  wand: 'dd-wand',
+  filter: 'dd-filter',
+  flag: 'dd-flag',
+  tools: 'dd-tools',
+  chart: 'dd-chart',
+  file: 'dd-file',
+  link: 'dd-link',
+  flash: 'dd-flash',
+  fire: 'dd-fire'
 }
 
 const BADGE_COLORS = [
@@ -57,9 +40,16 @@ const BADGE_COLORS = [
   '#6366f1'
 ]
 
-export function pluginIconComponent(icon: string | null | undefined): Component | null {
+/** 插件 icon 键 → DdIcon 名称；未识别返回 null。 */
+export function pluginIconName(icon: string | null | undefined): DdIconName | null {
   if (!icon) return null
-  return PLUGIN_ICON_COMPONENTS[icon] ?? null
+  return PLUGIN_ICON_NAMES[icon] ?? null
+}
+
+/** 插件 icon 键 → 可渲染组件（透传 size/class 等 attrs）。 */
+export function pluginIconComponent(icon: string | null | undefined): Component | null {
+  const name = pluginIconName(icon)
+  return name ? ddIconComponent(name) : null
 }
 
 /** 缺省图标兜底：插件名称首字符（按字符而非字节，兼容中文）。 */

@@ -52,6 +52,7 @@ lint:
 	@echo "Running linters..."
 	cd src/backend && cargo fmt --check && cargo clippy --all-targets -- -D warnings
 	cd src/frontend && pnpm run lint
+	cd src/frontend && pnpm run icons:check
 
 fmt:
 	cd src/backend && cargo fmt

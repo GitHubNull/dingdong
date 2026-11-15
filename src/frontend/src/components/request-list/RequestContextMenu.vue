@@ -22,7 +22,7 @@
       </div>
 
       <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleBatchSendToIntruder">
-        <RiCrosshairLine size="14" />
+        <DdIcon name="dd-intruder" size="14" />
         {{ t('request.contextMenu.batchSendToIntruder') }}
       </div>
 
@@ -106,7 +106,7 @@
     </div>
 
     <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleSendToIntruder">
-      <RiCrosshairLine size="14" />
+      <DdIcon name="dd-intruder" size="14" />
       {{ t('request.contextMenu.sendToIntruder') }}
     </div>
 
@@ -228,7 +228,8 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { RiSendPlaneLine, RiDownloadLine, RiFileCopyLine, RiArrowRightSLine, RiPaletteLine, RiDeleteBinLine, RiEditLine, RiCrosshairLine } from '@remixicon/vue'
+import { RiSendPlaneLine, RiDownloadLine, RiFileCopyLine, RiArrowRightSLine, RiPaletteLine, RiDeleteBinLine, RiEditLine } from '@remixicon/vue'
+import { DdIcon } from '@/components/ui/icon'
 import type { RequestItem } from '../../services/api'
 
 const { t } = useI18n()
@@ -241,7 +242,6 @@ interface Props {
   selectedCount?: number // 当前选中的请求数量
   isMultiSelection?: boolean // 是否多选模式
 }
-
 interface Emits {
   (e: 'send-to-repeater', request: RequestItem): void
   (e: 'send-to-intruder', request: RequestItem): void

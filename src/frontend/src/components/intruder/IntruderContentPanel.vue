@@ -16,7 +16,7 @@
     @open-run="emit('open-run', $event)"
   />
   <div v-else class="empty">
-    <RiCrosshairLine size="26" />
+    <DdIcon name="dd-intruder" size="26" />
     <p>{{ t('intruder.contentPanel.intro') }}</p>
     <p class="hint">{{ t('intruder.contentPanel.hint') }}</p>
   </div>
@@ -26,7 +26,7 @@
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
-import { RiCrosshairLine } from '@remixicon/vue'
+import { DdIcon } from '@/components/ui/icon'
 
 import { intruderStore } from '@/stores/intruder'
 import { intruderTargetsStore } from '@/stores/intruderTargets'

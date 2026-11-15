@@ -33,12 +33,10 @@
 import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import {
-  RiAlertLine,
-  RiInboxLine,
   RiLockLine,
-  RiSearchLine,
   RiWifiOffLine
 } from '@remixicon/vue'
+import { ddIconComponent } from '@/components/ui/icon/ddIconComponent'
 import { resolveFasIcon } from '../../../utils/fasIconMap'
 import type { Component } from 'vue'
 
@@ -67,11 +65,11 @@ const emptyClasses = computed(() => {
 })
 
 const typeIconMap: Record<NonNullable<EmptyProps['type']>, Component> = {
-  default: RiInboxLine,
-  search: RiSearchLine,
+  default: ddIconComponent('dd-empty-box'),
+  search: ddIconComponent('dd-empty-search'),
   network: RiWifiOffLine,
   permission: RiLockLine,
-  error: RiAlertLine
+  error: ddIconComponent('dd-empty-error')
 }
 
 // 优先使用 icon 属性（支持 'fas fa-xxx' 或短名），否则按类型取语义图标

@@ -7,7 +7,7 @@
       :aria-label="t('mobile.qr.title')"
       @click="open = true"
     >
-      <RiSmartphoneLine size="16" />
+      <DdIcon name="dd-mobile-qr" size="16" />
     </button>
     <QrCodeModal v-model="open" />
   </div>
@@ -16,7 +16,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { ref } from 'vue'
-import { RiSmartphoneLine } from '@remixicon/vue'
+import { DdIcon } from '@/components/ui/icon'
 import QrCodeModal from '@/components/mobile/QrCodeModal.vue'
 
 const { t } = useI18n()

@@ -42,7 +42,7 @@
           :title="t('repeater.msgSection.sendToIntruder')"
           :aria-label="t('repeater.msgSection.sendToIntruder')"
         >
-          <RiCrosshairLine size="14" />
+          <DdIcon name="dd-intruder" size="14" />
         </button>
         <button
           class="action-btn"
@@ -210,8 +210,9 @@ import { computed, ref, watch } from 'vue'
 const { t } = useI18n()
 import {
   RiFileCopyLine, RiDownloadLine, RiQuillPenLine, RiFileTextLine, RiInboxLine,
-  RiScreenshotLine, RiSendPlaneLine, RiBracesLine, RiCrosshairLine
+  RiScreenshotLine, RiSendPlaneLine, RiBracesLine
 } from '@remixicon/vue'
+import { DdIcon } from '@/components/ui/icon'
 import type { RequestItem } from '../../services/api'
 import { getMethodClass, getStatusClass } from '../../utils/request-utils'
 import { isBinaryContentType } from '../../utils/encoding'

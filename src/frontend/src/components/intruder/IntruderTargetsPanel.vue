@@ -2,7 +2,7 @@
   <div class="targets-panel">
     <div class="panel-header">
       <span class="panel-title">
-        <RiCrosshairLine size="14" />
+        <DdIcon name="dd-intruder" size="14" />
         {{ t('intruder.targetsPanel.title') }}
       </span>
       <div class="panel-actions">
@@ -53,7 +53,8 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 import { computed, ref } from 'vue'
-import { RiCrosshairLine, RiDeleteBinLine } from '@remixicon/vue'
+import { RiDeleteBinLine } from '@remixicon/vue'
+import { DdIcon } from '@/components/ui/icon'
 
 import GConfirm from '@/components/ui/feedback/GConfirm.vue'
 import IntruderTargetList from './IntruderTargetList.vue'

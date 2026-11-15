@@ -1,7 +1,7 @@
 <template>
   <div class="plugin-tab-sidebar">
     <div class="panel-header">
-      <RiPuzzleLine size="16" class="panel-icon" />
+      <DdIcon name="dd-plugins" size="16" class="panel-icon" />
       <span class="panel-title">{{ t('plugins.nav.title') }}</span>
     </div>
 
@@ -41,9 +41,9 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiPuzzleLine } from '@remixicon/vue'
 
 import { GEmpty } from '@/components/ui/display'
+import { DdIcon } from '@/components/ui/icon'
 import type { PluginInfo } from '@/services/api'
 import { navigationStore } from '@/stores/navigation'
 import { pluginsStore } from '@/stores/plugins'

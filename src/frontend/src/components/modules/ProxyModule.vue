@@ -32,8 +32,9 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiHand, RiHistoryLine, RiArrowLeftRightLine } from '@remixicon/vue'
 import GTabs from '@/components/ui/navigation/GTabs.vue'
+import { ddIconComponent } from '@/components/ui/icon/ddIconComponent'
+import type { DdIconName } from '@/components/ui/icon'
 import InterceptPanel from '@/components/panels/InterceptPanel.vue'
 import HttpHistoryPanel from '@/components/panels/HttpHistoryPanel.vue'
 import WebSocketHistoryPanel from '@/components/panels/WebSocketHistoryPanel.vue'
@@ -50,11 +51,13 @@ const activeTab = ref('http-history')
 // 选中的请求
 const selectedRequest = ref<RequestItem | null>(null)
 
-// 标签页配置（icon 传 Ri 组件对象，GTabs 用 <component :is> 渲染）
+// 标签页配置（GTabs 用 <component :is> 渲染，dd-* 品牌图标经包装组件传入）
+const ddTabIcon = (name: DdIconName) => ddIconComponent(name)
+
 const proxyTabs = computed(() => [
-  { name: 'intercept', label: t('proxy.tabs.intercept'), icon: RiHand },
-  { name: 'http-history', label: t('proxy.tabs.httpHistory'), icon: RiHistoryLine },
-  { name: 'websocket-history', label: t('proxy.tabs.websocketHistory'), icon: RiArrowLeftRightLine }
+  { name: 'intercept', label: t('proxy.tabs.intercept'), icon: ddTabIcon('dd-intercept') },
+  { name: 'http-history', label: t('proxy.tabs.httpHistory'), icon: ddTabIcon('dd-history') },
+  { name: 'websocket-history', label: t('proxy.tabs.websocketHistory'), icon: ddTabIcon('dd-websocket') }
 ])
 
 // 标签页切换处理

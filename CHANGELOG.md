@@ -3,6 +3,23 @@
 本项目的所有显著变更记录在此文件。格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [Unreleased]
+
+### Added
+
+- 自制 DdIcon 品牌图标体系（60 个，24px 线稿、RemixIcon 兼容风格 + 琥珀品牌点缀）：
+  主导航 9 模块、插件图标 20 个（键名与后端 `UI_ICONS` 一一对应）、领域功能 16 个、
+  状态/空态 9 个、路线图预留 6 个；SVG 源在 `src/frontend/src/assets/icons/`，
+  组件 `@/components/ui/icon`（`<DdIcon name size>` + `ddIconComponent` 包装），
+  零依赖校验 `pnpm run icons:check`（已并入 `make lint`，含 icon-preview.html 评审页生成）。
+  通用控件图标继续用 RemixIcon，规范见 `doc/ai/图标体系.md`
+
+### Changed
+
+- 主导航、代理/目标模块页签、插件入口栏、状态栏手机入口、GEmpty 空态、
+  「发送到入侵器」入口等品牌触点改用 DdIcon 自制图标；
+  `resolveFasIcon`/`pluginIconComponent` 兼容 dd-* 名称，调用方无需改动
+
 ## [1.24.0] - 2026-11-16
 
 ### Added

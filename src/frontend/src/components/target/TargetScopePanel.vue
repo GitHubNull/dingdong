@@ -2,7 +2,7 @@
   <div class="scope-panel">
     <header class="scope-header">
       <div>
-        <h2 class="scope-title"><RiFocus3Line size="18" />{{ t('target.scope.title') }}</h2>
+        <h2 class="scope-title"><DdIcon name="dd-scope" size="18" />{{ t('target.scope.title') }}</h2>
         <p class="scope-description">{{ t('target.scope.description') }}</p>
       </div>
       <div class="scope-header-actions">
@@ -76,7 +76,8 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, onMounted, ref } from 'vue'
-import { RiArrowGoBackLine, RiFocus3Line, RiLoader4Line, RiSaveLine } from '@remixicon/vue'
+import { RiArrowGoBackLine, RiLoader4Line, RiSaveLine } from '@remixicon/vue'
+import { DdIcon } from '@/components/ui/icon'
 import { apiService } from '@/services/api'
 import type { ScopeRule } from '@/services/api'
 import { scopeStore } from '@/stores/scope'

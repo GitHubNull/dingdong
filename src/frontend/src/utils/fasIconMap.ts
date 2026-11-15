@@ -5,6 +5,8 @@
  * 支持两种输入：'fas fa-search' 与短名 'search'。
  */
 import type { Component } from 'vue'
+import { ddIconComponent } from '@/components/ui/icon/ddIconComponent'
+import { isDdIconName } from '@/components/ui/icon'
 import {
   RiAddCircleLine,
   RiAddLine,
@@ -187,11 +189,14 @@ const fasIconMap: Record<string, Component> = {
 }
 
 /**
- * 将 'fas fa-xxx' 或短名 'xxx' 解析为 Remix Icon 组件。
+ * 将 'fas fa-xxx'、短名 'xxx' 或 'dd-<kebab>' 解析为图标组件。
  * 未知名称返回 null，由调用方决定兜底策略。
  */
 export function resolveFasIcon(name?: string | null): Component | null {
   if (!name) return null
+  if (name.startsWith('dd-')) {
+    return isDdIconName(name) ? ddIconComponent(name) : null
+  }
   const key = name.startsWith('fas ') ? name : `fas fa-${name}`
   return fasIconMap[key] ?? null
 }

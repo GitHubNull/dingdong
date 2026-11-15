@@ -75,7 +75,7 @@ describe('PluginTabSidebar', () => {
     expect(wrapper.text()).not.toContain('HooksOnly')
   })
 
-  it('图标缺省时用名称首字符徽标兜底，声明图标时渲染 Remix 图标', () => {
+  it('图标缺省时用名称首字符徽标兜底，声明图标时渲染自制 DdIcon', () => {
     pluginsStore.plugins.value = [
       plugin({ id: 'a', name: 'Alpha', hasUi: true }),
       plugin({ id: 'b', name: 'Bravo', hasUi: true, icon: 'bug' })

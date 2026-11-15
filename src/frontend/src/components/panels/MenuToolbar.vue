@@ -14,7 +14,8 @@
           :aria-current="!activePluginTab && currentMenu === menu.name ? 'page' : undefined"
           @click="selectMenu(menu.name)"
         >
-          <component :is="getIconComponent(menu.icon)" size="16" class="menu-icon" />
+          <DdIcon v-if="menu.icon.startsWith('dd-')" :name="asDdName(menu.icon)" size="16" class="menu-icon" />
+          <component :is="getIconComponent(menu.icon)" v-else size="16" class="menu-icon" />
           <span v-if="menu.badge" class="menu-badge">{{ menu.badge }}</span>
         </button>
       </div>
@@ -63,21 +64,13 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
-  RiArrowLeftRightLine,
-  RiFocus3Line,
-  RiFileTextLine,
-  RiFileList3Line,
-  RiRefreshLine,
-  RiCrosshairLine,
-  RiBracesLine,
-  RiSettings3Line,
-  RiPuzzleLine,
   RiQuestionLine,
   RiInformationLine,
   RiFullscreenLine,
   RiArrowUpSLine,
   RiArrowDownSLine
 } from '@remixicon/vue'
+import { DdIcon, type DdIconName } from '@/components/ui/icon'
 import { navigationStore } from '@/stores/navigation'
 
 interface Props {
@@ -101,52 +94,52 @@ const currentMenu = navigationStore.currentMenu
 const activePluginTab = navigationStore.activePluginTab
 const { t } = useI18n()
 
-// 主要功能菜单
+// 主要功能菜单（dd-* 为自制 DdIcon 品牌图标）
 const mainMenus = computed<MenuItem[]>(() => [
-  { 
-    name: 'proxy', 
+  {
+    name: 'proxy',
     title: t('layout.nav.proxy'),
-    icon: 'RiArrowLeftRightLine'
+    icon: 'dd-proxy'
   },
   {
     name: 'traffic',
     title: t('layout.nav.traffic'),
-    icon: 'RiFileList3Line'
+    icon: 'dd-traffic'
   },
   {
     name: 'repeater',
     title: t('layout.nav.repeater'),
-    icon: 'RiRefreshLine'
+    icon: 'dd-repeater'
   },
   {
     name: 'intruder',
     title: t('layout.nav.intruder'),
-    icon: 'RiCrosshairLine'
+    icon: 'dd-intruder'
   },
   {
     name: 'decoder',
     title: t('layout.nav.decoder'),
-    icon: 'RiBracesLine'
+    icon: 'dd-decoder'
   },
   {
     name: 'target',
     title: t('layout.nav.target'),
-    icon: 'RiFocus3Line'
+    icon: 'dd-target'
   },
   {
     name: 'log',
     title: t('layout.nav.log'),
-    icon: 'RiFileTextLine'
+    icon: 'dd-log'
   },
   {
     name: 'plugins',
     title: t('layout.nav.plugins'),
-    icon: 'RiPuzzleLine'
+    icon: 'dd-plugins'
   },
-  { 
-    name: 'settings', 
+  {
+    name: 'settings',
     title: t('layout.nav.settings'),
-    icon: 'RiSettings3Line'
+    icon: 'dd-settings'
   }
 ])
 
@@ -157,17 +150,8 @@ const toolMenus = computed<MenuItem[]>(() => [
   { name: 'fullscreen', title: t('layout.nav.fullscreen'), icon: 'RiFullscreenLine' }
 ])
 
-// 图标组件映射
+// 辅助菜单图标组件映射（dd-* 品牌图标不经过此表）
 const iconComponents = {
-  'RiArrowLeftRightLine': RiArrowLeftRightLine,
-  'RiFocus3Line': RiFocus3Line,
-  'RiFileTextLine': RiFileTextLine,
-  'RiFileList3Line': RiFileList3Line,
-  'RiRefreshLine': RiRefreshLine,
-  'RiCrosshairLine': RiCrosshairLine,
-  'RiBracesLine': RiBracesLine,
-  'RiSettings3Line': RiSettings3Line,
-  'RiPuzzleLine': RiPuzzleLine,
   'RiQuestionLine': RiQuestionLine,
   'RiInformationLine': RiInformationLine,
   'RiFullscreenLine': RiFullscreenLine
@@ -177,6 +161,8 @@ const iconComponents = {
 const getIconComponent = (iconName: string) => {
   return iconComponents[iconName as keyof typeof iconComponents] || RiQuestionLine
 }
+
+const asDdName = (name: string): DdIconName => name as DdIconName
 
 // 定义emits
 const emit = defineEmits<{
