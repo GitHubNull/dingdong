@@ -5,14 +5,15 @@ use serde_json::Value;
 use tauri::State;
 
 use crate::dto::{
-    CreateProjectInput, ProjectInfoDto, ProjectSettingsDto, ProjectSettingsInput, RecentProjectDto,
-    SaveProjectAsInput,
+    CreateProjectInput, ProjectFilePeekDto, ProjectInfoDto, ProjectSettingsDto,
+    ProjectSettingsInput, RecentProjectDto, SaveProjectAsInput,
 };
 use crate::intercept::InterceptConfigStore;
 use crate::project::bootstrap;
 use crate::project::layout::{default_temp_dir, ensure_private_dir, temp_project_file_name};
 use crate::project::lock::ProjectFileLock;
 use crate::project::manager::ProjectSnapshot;
+use crate::project::peek::peek_project_file as peek_file_metadata;
 use crate::project::save::manifest_from_work_dir;
 use crate::state::AppState;
 use crate::utils::config_io::write_yaml_atomic;
@@ -59,6 +60,11 @@ pub fn clear_recent_projects(state: State<'_, AppState>) -> Result<ProjectSettin
 #[tauri::command]
 pub fn preview_temp_project_name(template: String) -> Result<String, String> {
     temp_project_file_name(&template, Local::now())
+}
+
+#[tauri::command]
+pub fn peek_project_file(path: String) -> ProjectFilePeekDto {
+    peek_file_metadata(Path::new(&path))
 }
 
 #[tauri::command]

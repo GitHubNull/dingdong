@@ -208,6 +208,7 @@ export interface CommunicationAdapter {
   saveProjectSettings?(input: import('./projectTypes').ProjectSettingsInput): Promise<import('./projectTypes').ProjectSettings>
   clearRecentProjects?(): Promise<import('./projectTypes').ProjectSettings>
   previewTempProjectName?(template: string): Promise<string>
+  peekProjectFile?(path: string): Promise<import('./projectTypes').ProjectFilePeek>
   openProject?(path: string): Promise<import('./projectTypes').ProjectInfo>
   createProject?(input: import('./projectTypes').CreateProjectInput): Promise<import('./projectTypes').ProjectInfo>
   saveProject?(): Promise<import('./projectTypes').ProjectInfo>

@@ -2,9 +2,11 @@ import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 
 import {
+  normalizeProjectFilePeek,
   normalizeProjectInfo,
   normalizeProjectSettings,
   type CreateProjectInput,
+  type ProjectFilePeek,
   type ProjectInfo,
   type ProjectSettings,
   type ProjectSettingsInput,
@@ -51,6 +53,10 @@ class ProjectTauriApiService {
 
   async previewTempProjectName(template: string): Promise<string> {
     return invoke<string>('preview_temp_project_name', { template })
+  }
+
+  async peekProjectFile(path: string): Promise<ProjectFilePeek> {
+    return normalizeProjectFilePeek(await invoke('peek_project_file', { path }))
   }
 
   async openProject(path: string): Promise<ProjectInfo> {

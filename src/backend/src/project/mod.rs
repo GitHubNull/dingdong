@@ -7,6 +7,7 @@ pub mod lock;
 pub mod manager;
 mod manager_types;
 pub mod open;
+pub mod peek;
 pub mod pending;
 pub mod recovery;
 pub mod save;

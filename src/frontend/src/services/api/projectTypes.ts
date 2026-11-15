@@ -28,6 +28,26 @@ export interface RecentProject {
   lastOpenedAt: string
 }
 
+export interface ProjectFilePeek {
+  path: string
+  name: string
+  description: string
+  client: string
+  operator: string
+  tags: string[]
+  temporary: boolean
+  startTime: string
+  updatedAt: string
+  lastOpenedAt: string | null
+  revision: number
+  formatVersion: number
+  schemaVersion: number
+  appVersion: string
+  fileSizeBytes: number | null
+  fileModifiedAt: string | null
+  error: string | null
+}
+
 export interface ProjectSettings {
   temporaryProjectDir: string
   defaultTemporaryProjectDir: string
@@ -99,6 +119,30 @@ export function normalizeProjectInfo(raw: unknown): ProjectInfo {
     lastSavedAt: typeof value.lastSavedAt === 'string' ? value.lastSavedAt : null,
     warning: typeof value.warning === 'string' ? value.warning : null,
     configFiles: Array.isArray(value.configFiles) ? value.configFiles.map(String) : []
+  }
+}
+
+export function normalizeProjectFilePeek(raw: unknown): ProjectFilePeek {
+  const value = isRecord(raw) ? raw : {}
+  return {
+    path: String(value.path ?? ''),
+    name: String(value.name ?? ''),
+    description: String(value.description ?? ''),
+    client: String(value.client ?? ''),
+    operator: String(value.operator ?? ''),
+    tags: Array.isArray(value.tags) ? value.tags.map(String) : [],
+    temporary: Boolean(value.temporary),
+    startTime: String(value.startTime ?? ''),
+    updatedAt: String(value.updatedAt ?? ''),
+    lastOpenedAt: typeof value.lastOpenedAt === 'string' ? value.lastOpenedAt : null,
+    revision: Number(value.revision ?? 0),
+    formatVersion: Number(value.formatVersion ?? 0),
+    schemaVersion: Number(value.schemaVersion ?? 0),
+    appVersion: String(value.appVersion ?? ''),
+    fileSizeBytes: typeof value.fileSizeBytes === 'number' ? value.fileSizeBytes : null,
+    fileModifiedAt:
+      typeof value.fileModifiedAt === 'string' ? value.fileModifiedAt : null,
+    error: typeof value.error === 'string' ? value.error : null
   }
 }
 

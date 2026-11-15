@@ -31,8 +31,8 @@ pub use network::{
     SeenCertSummaryDto,
 };
 pub use project::{
-    CreateProjectInput, ProjectInfoDto, ProjectSettingsDto, ProjectSettingsInput, RecentProjectDto,
-    SaveProjectAsInput,
+    CreateProjectInput, ProjectFilePeekDto, ProjectInfoDto, ProjectSettingsDto,
+    ProjectSettingsInput, RecentProjectDto, SaveProjectAsInput,
 };
 pub use replay::ReplayRecordDto;
 pub use request::{RequestDto, RequestWithResponse, ResponseDto};

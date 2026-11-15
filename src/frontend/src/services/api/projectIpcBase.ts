@@ -1,5 +1,6 @@
 import type {
   CreateProjectInput,
+  ProjectFilePeek,
   ProjectInfo,
   ProjectSettings,
   ProjectSettingsInput,
@@ -46,6 +47,10 @@ export abstract class ProjectIpcApiBase extends MobileIpcApiBase {
     return this.ipcCall('project.previewName', () =>
       this.projectCall('previewTempProjectName', template)
     )
+  }
+
+  peekProjectFile(path: string): Promise<ProjectFilePeek> {
+    return this.ipcCall('project.peek', () => this.projectCall('peekProjectFile', path))
   }
 
   openProject(path: string): Promise<ProjectInfo> {

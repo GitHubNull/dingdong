@@ -32,30 +32,44 @@
     </template>
 
     <div v-if="visible.length" class="recent-list">
-      <button
+      <GTooltip
         v-for="recent in visible"
         :key="recent.path"
-        type="button"
-        class="recent-item"
-        :title="recent.path"
-        :disabled="busy"
-        @click="emit('open', recent.path)"
+        placement="right"
+        :arrow="false"
+        :width="340"
+        class="recent-tip"
       >
-        <RiFileLine size="13" class="recent-icon" />
-        <span class="recent-body">
-          <span class="recent-name">
-            <span
-              v-for="segment in segmentsOf(recent.name)"
-              :key="segment.key"
-              :class="{ 'recent-match': segment.match }"
-            >{{ segment.text }}</span>
-            <span v-if="recent.temporary" class="badge tiny">
-              {{ t('common.project.status.temporary') }}
+        <button
+          type="button"
+          class="recent-item"
+          :disabled="busy"
+          @mouseenter="ensurePeek(recent.path)"
+          @click="emit('open', recent.path)"
+        >
+          <RiFileLine size="13" class="recent-icon" />
+          <span class="recent-body">
+            <span class="recent-name">
+              <span
+                v-for="segment in segmentsOf(recent.name)"
+                :key="segment.key"
+                :class="{ 'recent-match': segment.match }"
+              >{{ segment.text }}</span>
+              <span v-if="recent.temporary" class="badge tiny">
+                {{ t('common.project.status.temporary') }}
+              </span>
             </span>
+            <span class="recent-meta">{{ formatDate(recent.lastOpenedAt) }}</span>
           </span>
-          <span class="recent-meta">{{ formatDate(recent.lastOpenedAt) }}</span>
-        </span>
-      </button>
+        </button>
+        <template #content>
+          <ProjectMetaCard
+            :peek="peekCache.get(recent.path) ?? null"
+            :loading="peekLoading.has(recent.path)"
+            dark
+          />
+        </template>
+      </GTooltip>
     </div>
 
     <div v-else-if="projects.length" class="recent-empty">
@@ -74,7 +88,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   RiFileLine,
@@ -84,8 +98,11 @@ import {
 
 import GSearchInput from '@/components/ui/form/GSearchInput.vue'
 import GSelect from '@/components/ui/basic/GSelect.vue'
-import type { RecentProject } from '@/services/api/projectTypes'
+import GTooltip from '@/components/ui/feedback/GTooltip.vue'
+import { apiService } from '@/services/api'
+import type { ProjectFilePeek, RecentProject } from '@/services/api/projectTypes'
 
+import ProjectMetaCard from './ProjectMetaCard.vue'
 import {
   filterAndSortRecentProjects,
   highlightSegments,
@@ -106,6 +123,18 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const query = ref('')
 const sort = ref<RecentProjectSort>('recent')
+const peekCache = reactive(new Map<string, ProjectFilePeek>())
+const peekLoading = reactive(new Set<string>())
+
+function ensurePeek(path: string): void {
+  if (peekCache.has(path) || peekLoading.has(path)) return
+  peekLoading.add(path)
+  apiService
+    .peekProjectFile(path)
+    .then((result) => peekCache.set(path, result))
+    .catch(() => undefined)
+    .finally(() => peekLoading.delete(path))
+}
 
 const sortOptions = computed(() => [
   { value: 'recent', label: t('common.project.recentSort.recent') },
@@ -176,6 +205,10 @@ function formatDate(value: string): string {
 
 .recent-list {
   @apply flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto scrollbar-thin pr-0.5;
+}
+
+.recent-tip {
+  @apply flex w-full min-w-0 flex-col;
 }
 
 .recent-item {

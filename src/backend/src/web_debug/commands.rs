@@ -87,6 +87,7 @@ pub fn is_supported(name: &str) -> bool {
             | "get_project_info"
             | "get_project_settings"
             | "preview_temp_project_name"
+            | "peek_project_file"
             | "get_repeater_state"
     )
 }
@@ -386,6 +387,9 @@ pub async fn dispatch(app: AppHandle, name: &str, args: Value) -> Result<Value, 
         "preview_temp_project_name" => serialize(commands::project::preview_temp_project_name(
             parse(&args, "template")?,
         )?),
+        "peek_project_file" => {
+            serialize(commands::project::peek_project_file(parse(&args, "path")?))
+        }
         "get_repeater_state" => serialize(commands::project::get_repeater_state(state)?),
         _ => Err(format!("unsupported web debug command: {name}")),
     }

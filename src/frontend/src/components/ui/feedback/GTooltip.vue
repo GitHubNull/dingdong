@@ -13,7 +13,7 @@
           v-if="visible"
           ref="tooltipContentRef"
           :class="tooltipClasses"
-          :style="tooltipStyle"
+          :style="popupStyle"
         >
           <div class="g-tooltip__content">
             <slot name="content">
@@ -37,6 +37,8 @@ interface Props {
   disabled?: boolean
   arrow?: boolean
   delay?: number
+  /** 弹层宽度（数字按 px）；长内容（如完整路径）用内联样式放宽 max-width */
+  width?: number | string
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -62,6 +64,15 @@ const tooltipClasses = computed(() => {
   ]
 
   return baseClasses.join(' ')
+})
+
+const popupStyle = computed(() => {
+  const style: Record<string, string> = { ...tooltipStyle.value }
+  if (props.width !== undefined) {
+    style.width = typeof props.width === 'number' ? `${props.width}px` : props.width
+    style.maxWidth = '95vw'
+  }
+  return style
 })
 
 const showTooltip = () => {

@@ -225,6 +225,10 @@ defineExpose({ handleBodyScroll })
   @apply p-1;
 }
 
+.g-modal--compact .g-modal__body {
+  @apply px-4 py-3;
+}
+
 .g-modal--compact .g-modal__footer {
   @apply gap-2 px-4 py-2;
 }

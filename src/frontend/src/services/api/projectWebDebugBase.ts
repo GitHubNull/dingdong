@@ -1,5 +1,6 @@
 import type {
   CreateProjectInput,
+  ProjectFilePeek,
   ProjectInfo,
   ProjectSettings,
   ProjectSettingsInput,
@@ -25,6 +26,10 @@ export abstract class ProjectWebDebugBase extends IntruderWebDebugBase {
 
   async previewTempProjectName(template: string): Promise<string> {
     return this.wsTransport().invoke('preview_temp_project_name', { template })
+  }
+
+  async peekProjectFile(path: string): Promise<ProjectFilePeek> {
+    return this.wsTransport().invoke('peek_project_file', { path })
   }
 
   async getRepeaterState(): Promise<unknown | null> {

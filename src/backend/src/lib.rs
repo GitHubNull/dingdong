@@ -99,6 +99,7 @@ pub fn run() {
             commands::project::save_project_settings,
             commands::project::clear_recent_projects,
             commands::project::preview_temp_project_name,
+            commands::project::peek_project_file,
             commands::project::open_project,
             commands::project::create_project,
             commands::project::save_project,

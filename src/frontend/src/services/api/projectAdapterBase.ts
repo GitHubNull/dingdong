@@ -3,6 +3,7 @@ import { interceptTauriApi } from './interceptTauriApi'
 import type { InterceptConfig } from './interceptTypes'
 import type {
   CreateProjectInput,
+  ProjectFilePeek,
   ProjectInfo,
   ProjectSettings,
   ProjectSettingsInput,
@@ -36,6 +37,10 @@ export class ProjectAdapterBase extends IntruderAdapterBase {
 
   previewTempProjectName(template: string): Promise<string> {
     return projectTauriApi.previewTempProjectName(template)
+  }
+
+  peekProjectFile(path: string): Promise<ProjectFilePeek> {
+    return projectTauriApi.peekProjectFile(path)
   }
 
   openProject(path: string): Promise<ProjectInfo> {

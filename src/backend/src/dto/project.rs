@@ -40,6 +40,28 @@ pub struct ProjectSettingsDto {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct ProjectFilePeekDto {
+    pub path: String,
+    pub name: String,
+    pub description: String,
+    pub client: String,
+    pub operator: String,
+    pub tags: Vec<String>,
+    pub temporary: bool,
+    pub start_time: String,
+    pub updated_at: String,
+    pub last_opened_at: Option<String>,
+    pub revision: u64,
+    pub format_version: u32,
+    pub schema_version: u32,
+    pub app_version: String,
+    pub file_size_bytes: Option<u64>,
+    pub file_modified_at: Option<String>,
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct RecentProjectDto {
     pub path: String,
     pub name: String,
