@@ -13,7 +13,7 @@
         "moduleTraffic": "切换到流量日志",
         "moduleTarget": "切换到目标域",
         "moduleRepeater": "切换到重放器",
-        "moduleIntruder": "切换到入侵器",
+        "moduleIntruder": "切换到攻击",
         "moduleDecoder": "切换到编解码器",
         "moduleLog": "切换到日志",
         "moduleSettings": "切换到设置",

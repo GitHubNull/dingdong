@@ -10,6 +10,7 @@ import NetworkHttpSettings from '@/components/settings/NetworkHttpSettings.vue'
 import NetworkTlsSettings from '@/components/settings/NetworkTlsSettings.vue'
 import NetworkDnsSettings from '@/components/settings/NetworkDnsSettings.vue'
 import ShortcutSettings from '@/components/settings/shortcuts/ShortcutSettings.vue'
+import ProjectBackupSettings from '@/components/settings/ProjectBackupSettings.vue'
 import {
   RiSettings3Line,
   RiArrowLeftRightLine,
@@ -22,7 +23,8 @@ import {
   RiGlobalLine,
   RiKeyboardLine,
   RiLockLine,
-  RiServerLine
+  RiServerLine,
+  RiHistoryLine
 } from '@remixicon/vue'
 import type { Component } from 'vue'
 
@@ -40,7 +42,8 @@ const iconComponents: Record<string, Component> = {
   'fas fa-globe': RiGlobalLine,
   'fas fa-keyboard': RiKeyboardLine,
   'fas fa-lock': RiLockLine,
-  'fas fa-server': RiServerLine
+  'fas fa-server': RiServerLine,
+  'fas fa-history': RiHistoryLine
 }
 
 export const getIconComponent = (iconName: string): Component => {
@@ -60,7 +63,8 @@ const settingsComponents: Record<string, Component> = {
   NetworkHttpSettings,
   NetworkTlsSettings,
   NetworkDnsSettings,
-  ShortcutSettings
+  ShortcutSettings,
+  ProjectBackupSettings
 }
 
 export const getSettingsComponent = (componentName: string): Component => {

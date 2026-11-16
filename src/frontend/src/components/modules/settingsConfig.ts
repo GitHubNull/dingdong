@@ -90,6 +90,8 @@ export interface SettingsState {
   security: SecuritySettingsData
   advanced: AdvancedSettingsData
   logging: LoggingSettingsData
+  /** 工程备份页自管状态（config/projects.yaml 经真实 IPC），这里仅占位。 */
+  projectBackup: Record<string, never>
   /** 网络设置四页经真实 IPC 自管状态，这里仅占位以满足设置模块的动态 v-model 绑定。 */
   networkConnections: Record<string, never>
   networkHttp: Record<string, never>
@@ -109,7 +111,8 @@ export const SETTING_GROUPS: SettingGroup[] = [
       { name: 'proxy', title: 'settings.items.proxy', icon: 'fas fa-exchange-alt', component: 'ProxySettings' },
       { name: 'certificate', title: 'settings.items.certificate', icon: 'fas fa-certificate', component: 'CertificateSettings' },
       { name: 'ui', title: 'settings.items.ui', icon: 'fas fa-palette', component: 'UISettings' },
-      { name: 'shortcuts', title: 'settings.items.shortcuts', icon: 'fas fa-keyboard', component: 'ShortcutSettings' }
+      { name: 'shortcuts', title: 'settings.items.shortcuts', icon: 'fas fa-keyboard', component: 'ShortcutSettings' },
+      { name: 'projectBackup', title: 'settings.items.projectBackup', icon: 'fas fa-history', component: 'ProjectBackupSettings' }
     ]
   },
   {
@@ -197,5 +200,6 @@ export const createDefaultSettings = (): SettingsState => ({
   networkHttp: {},
   networkTls: {},
   networkDns: {},
+  projectBackup: {},
   shortcuts: {}
 })

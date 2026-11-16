@@ -30,8 +30,8 @@ export function trafficSendTargets(handlers: TrafficSendHandlers): TrafficSendTa
     },
     {
       id: 'intruder',
-      label: '发送到入侵器',
-      title: '在入侵器中打开所选请求',
+      label: '发送到攻击',
+      title: '在攻击模块中打开所选请求',
       labelKey: 'traffic.send.intruder',
       titleKey: 'traffic.send.intruderTitle',
       send: handlers.intruder

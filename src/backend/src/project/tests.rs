@@ -7,6 +7,7 @@ use serde_json::json;
 use crate::db::Db;
 use crate::events::EventSink;
 
+use super::backup::BackupOutcome;
 use super::bootstrap;
 use super::format::{ProjectManifest, ProjectMetadata};
 use super::layout::{default_temp_dir, work_root};
@@ -193,6 +194,119 @@ fn corrupt_project_restores_from_backup() {
         .unwrap()
         .flatten()
         .any(|entry| entry.file_name().to_string_lossy().contains(".corrupt-")));
+}
+
+#[tokio::test]
+async fn backup_writes_single_backup_file() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let work = work_root(root).join("session");
+    std::fs::create_dir_all(work.join("data")).unwrap();
+    let db = Db::new(super::save::db_path(&work)).unwrap();
+    let project_path = root.join("auto-backup.ddproj");
+    let service = ProjectService::new(
+        db,
+        work,
+        project_path.clone(),
+        new_manifest("auto-backup", false),
+        settings_store(root),
+        sink(),
+        None,
+    )
+    .unwrap();
+    service.save_blocking().unwrap();
+
+    assert_eq!(service.backup_now().await.unwrap(), BackupOutcome::Written);
+    let backup_path = root.join("auto-backup.ddproj.backup");
+    assert!(backup_path.is_file());
+    assert_eq!(
+        std::fs::read(&backup_path).unwrap(),
+        std::fs::read(&project_path).unwrap()
+    );
+
+    service
+        .write_repeater_state(json!({"backupMarker": 1}))
+        .unwrap();
+    assert!(service.has_unsaved());
+    service.backup_now().await.unwrap();
+    assert!(!service.has_unsaved());
+    assert_eq!(
+        std::fs::read(&backup_path).unwrap(),
+        std::fs::read(&project_path).unwrap()
+    );
+}
+
+#[tokio::test]
+async fn backup_skips_temporary_project() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let work = work_root(root).join("session");
+    std::fs::create_dir_all(work.join("data")).unwrap();
+    let db = Db::new(super::save::db_path(&work)).unwrap();
+    let project_path = root.join("temp-case.ddproj");
+    let service = ProjectService::new(
+        db,
+        work,
+        project_path.clone(),
+        new_manifest("temp-case", true),
+        settings_store(root),
+        sink(),
+        None,
+    )
+    .unwrap();
+
+    assert_eq!(
+        service.backup_now().await.unwrap(),
+        BackupOutcome::SkippedTemporary
+    );
+    assert!(!root.join("temp-case.ddproj.backup").exists());
+}
+
+#[tokio::test]
+#[ignore = "manual smoke: waits ~75s for the backup tick loop"]
+async fn backup_loop_smoke_runs_periodically() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    std::fs::create_dir_all(root.join("config")).unwrap();
+    let project_path = root.join("smoke.ddproj");
+    let work = bootstrap::create_project(
+        root,
+        project_path.clone(),
+        "smoke".to_string(),
+        String::new(),
+        String::new(),
+        String::new(),
+    )
+    .unwrap();
+    let db = Db::new(super::save::db_path(&work)).unwrap();
+    let manifest = super::save::manifest_from_work_dir(&work).unwrap();
+    let settings = settings_store(root);
+    let mut user = settings.snapshot();
+    user.backup_enabled = true;
+    user.backup_interval_seconds = super::settings::MIN_BACKUP_INTERVAL_SECONDS;
+    settings.replace(user).unwrap();
+    let service = ProjectService::new(
+        db,
+        work,
+        project_path.clone(),
+        manifest,
+        Arc::clone(&settings),
+        sink(),
+        None,
+    )
+    .unwrap();
+    service.save_blocking().unwrap();
+    let backup = root.join("smoke.ddproj.backup");
+    assert!(!backup.exists());
+    let handle = Arc::clone(&service);
+    let loop_task = tokio::spawn(handle.backup_loop());
+    tokio::time::sleep(std::time::Duration::from_secs(75)).await;
+    loop_task.abort();
+    assert!(backup.is_file(), "backup was not created by the tick loop");
+    assert_eq!(
+        std::fs::read(&backup).unwrap(),
+        std::fs::read(&project_path).unwrap()
+    );
 }
 
 #[test]

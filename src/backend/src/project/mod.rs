@@ -1,5 +1,6 @@
 pub mod archive;
 mod archive_files;
+pub mod backup;
 pub mod bootstrap;
 pub mod format;
 pub mod layout;

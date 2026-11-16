@@ -55,6 +55,8 @@ export interface ProjectSettings {
   temporaryProjectNameTemplate: string
   previewName: string
   autosaveIntervalSeconds: number
+  backupEnabled: boolean
+  backupIntervalSeconds: number
   recentProjects: RecentProject[]
   recentProjectsDisplayLimit: number
 }
@@ -62,6 +64,8 @@ export interface ProjectSettings {
 export interface ProjectSettingsInput {
   temporaryProjectDir?: string
   temporaryProjectNameTemplate?: string
+  backupEnabled?: boolean
+  backupIntervalSeconds?: number
   recentProjectsDisplayLimit?: number
 }
 
@@ -156,6 +160,8 @@ export function normalizeProjectSettings(raw: unknown): ProjectSettings {
     temporaryProjectNameTemplate: String(value.temporaryProjectNameTemplate ?? ''),
     previewName: String(value.previewName ?? ''),
     autosaveIntervalSeconds: Number(value.autosaveIntervalSeconds ?? 60),
+    backupEnabled: value.backupEnabled === undefined ? true : Boolean(value.backupEnabled),
+    backupIntervalSeconds: Number(value.backupIntervalSeconds ?? 900),
     recentProjects: recent
       .filter(isRecord)
       .map((item) => ({

@@ -26,7 +26,7 @@
       "noTargets": "请先从 HTTP 历史 / 流量日志 / 报文详情发送攻击目标"
     },
     "contentPanel": {
-      "intro": "从 HTTP 历史 / 流量日志 / 报文详情发送请求到入侵器",
+      "intro": "从 HTTP 历史 / 流量日志 / 报文详情发送请求到攻击模块",
       "hint": "选中目标后在此编辑 § 模板；选中攻击记录查看该次配置"
     },
     "itemDialog": {
@@ -198,7 +198,7 @@
       "running": "攻击进行中",
       "noMatch": "无匹配目标",
       "empty": "暂无攻击目标",
-      "emptyHint": "从 HTTP 历史 / 流量日志 / 报文详情「发送到入侵器」",
+      "emptyHint": "从 HTTP 历史 / 流量日志 / 报文详情「发送到攻击」",
       "runsCol": "运行"
     },
     "targetsPanel": {
@@ -262,7 +262,7 @@
       "quotaSaveSelected": "本地存储空间不足，仅保存选中目标的载荷集",
       "quotaTemplateOnly": "本地存储空间不足，载荷集未保存（模板与类型已保存）",
       "persistFail": "攻击目标持久化失败：本地存储空间不足",
-      "sentOk": "已发送 {count} 个请求到入侵器，可在右侧编辑模板并标记 §",
+      "sentOk": "已发送 {count} 个请求到攻击模块，可在右侧编辑模板并标记 §",
       "binarySkipped": "部分目标正文为二进制，未写入模板",
       "alreadyThere": "该请求已在攻击目标中"
     },

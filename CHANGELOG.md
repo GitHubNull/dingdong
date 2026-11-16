@@ -5,8 +5,16 @@
 
 ## [Unreleased]
 
+## [1.25.0] - 2026-11-16
+
 ### Added
 
+- 工程文件自动备份（Burp 风格）：设置-基础设置新增「工程备份」页，可开关（默认开启）
+  并配置间隔（1–90 分钟，默认 15）；后台每 15s 巡检，到期先把未保存变更落盘，再原子
+  复制为同目录单文件 `<工程>.ddproj.backup`（每周期覆盖，崩溃/断电不留半份备份）；
+  临时工程跳过并显示提示；关闭或切换工程时重置计时，设置改动 ≤15s 生效。配置写入
+  `config/projects.yaml`（`backupEnabled` / `backupIntervalSeconds`，旧配置缺字段取默认），
+  无新增 IPC 命令/事件。
 - 自制 DdIcon 品牌图标体系（60 个，24px 线稿、RemixIcon 兼容风格 + 琥珀品牌点缀）：
   主导航 9 模块、插件图标 20 个（键名与后端 `UI_ICONS` 一一对应）、领域功能 16 个、
   状态/空态 9 个、路线图预留 6 个；SVG 源在 `src/frontend/src/assets/icons/`，
@@ -19,8 +27,11 @@
 
 ### Changed
 
+- 中文界面将「入侵器」统一更名为「攻击」：底部导航、发送到攻击入口、攻击工作台文案、
+  快捷键动作与相关文档/索引同步；内部代码标识与英文文案保持 Intruder，命令、事件与
+  数据契约不变。
 - 主导航、代理/目标模块页签、插件入口栏、状态栏手机入口、GEmpty 空态、
-  「发送到入侵器」入口等品牌触点改用 DdIcon 自制图标；
+  「发送到攻击」入口等品牌触点改用 DdIcon 自制图标；
   `resolveFasIcon`/`pluginIconComponent` 兼容 dd-* 名称，调用方无需改动
 
 ## [1.24.0] - 2026-11-16
@@ -157,7 +168,7 @@
   （剪贴板写入失败自动回退 `execCommand('copy')`，成功显示对勾、失败 toast）；
   软换行开关（默认开）；换行符 EOL 显示开关（默认关）；开关顺序 EOL → 软换行 → 行号。
 - Ctrl+D 删除光标所在行：重放/历史原始与美化视图、拦截请求头行、拦截正文与
-  WebSocket 文本帧输入框、入侵器模板编辑器（§ 标记随文本重算）。
+  WebSocket 文本帧输入框、攻击模板编辑器（§ 标记随文本重算）。
 - 另存为/下载统一走系统原生保存对话框（`saveBinaryFile` IPC）：请求/响应原文、WS 帧、
   Decoder 输出、render HTML 等经 `useMessageTransfer.downloadText/downloadBytes` 保存，
   成功/失败 toast，用户取消不提示成功。
@@ -194,14 +205,14 @@
   超时/上游 HTTP 代理/SOCKS5）、HTTP（重定向类型/流式响应/100-continue/HTTP1/HTTP2）、
   TLS（Verify upstream TLS 默认关、版本与套件协商、会话恢复、SNI、PKCS#12/PEM 客户端证书、
   已见服务器证书）、DNS（IP 版本偏好/解析覆盖）；配置存 `config/network.json`，作用于
-  代理上游、重放与入侵器。
+  代理上游、重放与攻击。
 - 认证：Basic/Digest（RFC 7616）/NTLM v1&v2（含 SPNEGO）自动重试与凭据弹窗
   （`network:credentialsRequired` / `respond_network_credentials`，120s 超时）。
 - 上游代理 CONNECT 隧道（Basic/NTLM 多轮）与 SOCKS5 拨号（域名/本地解析、绕过列表），
   支持 DNS 覆盖、连接/空闲超时与 IP 版本偏好。
 - 流式响应直通（URL 前缀/高级 Scope；存储开关 tee 聚合 32MiB 后入库）。
 - 已知限制：rustls 无 TLS1.0/1.1、弱套件与 unsafe 重协商；客户端证书无 PKCS#11；
-  wss 上游不走链式代理/DNS 覆盖；重放/入侵器经上游代理仅 Basic（reqwest 限制）。
+  wss 上游不走链式代理/DNS 覆盖；重放/攻击经上游代理仅 Basic（reqwest 限制）。
 
 ## [1.17.1] - 2026-11-07
 
@@ -230,7 +241,7 @@
 
 ### Added
 
-- 入侵器攻击工作台重构为三级模型「攻击目标 → 每次攻击配置（run）→ 该次报文」：
+- 攻击工作台重构为三级模型「攻击目标 → 每次攻击配置（run）→ 该次报文」：
   攻击记录按目标一一对应；run 保存模板/攻击类型/载荷摘要/Grep 列名快照；攻击开始自动
   打开全屏报文弹窗（结果表 + 请求/响应详情），关闭不停止，可从记录行重开。
 - 攻击位置改为模板原文任意选区：成对 § + 干净模板 raw UTF-8 字节偏移，后端按原始模板
@@ -242,7 +253,7 @@
 - 资源池预设表格：行内开关互斥表示当前生效池（打开即应用、关闭取消关联）、单击行查看
   只读配置、双击/新建弹窗编辑、删除确认；`dingdong_intruder_pools` 升级为 v2
   `{version, activeId, presets}` 并兼容旧裸数组。
-- 「发送到入侵器」入口覆盖 HTTP 历史工具栏/右键、流量日志分发目标、流量与重放报文工具栏。
+- 「发送到攻击」入口覆盖 HTTP 历史工具栏/右键、流量日志分发目标、流量与重放报文工具栏。
 
 ### Changed
 
@@ -346,7 +357,7 @@
 ### Added
 
 - 编解码器（对标 Burp Suite Decoder 并增强）：与「重放」「设置」同级的一级页面
-  （底部菜单「入侵器」之后新增入口），纯前端实现、零 IPC 改动。三栏流水线布局——
+  （底部菜单「攻击」之后新增入口），纯前端实现、零 IPC 改动。三栏流水线布局——
   左输入（Text/Hex 模式切换、文件导入、复制、清空）｜中转换链（每步可视化卡片，
   可上移/下移/删除，输出含文本/字节徽标与预览，错误步骤红标阻断后续）｜右输出
   （文本/Hex 视图，Hex 为 hexdump 格式，超 64KB 截断提示，复制/导出）。
@@ -367,23 +378,23 @@
 
 ### Added
 
-- 入侵器（对标 Burp Suite Intruder）：与「重放」「设置」同级的一级页面（底部菜单
+- 攻击（对标 Burp Suite Intruder）：与「重放」「设置」同级的一级页面（底部菜单
   「重放」之后新增入口），Burp 式布局——左侧请求编辑器 + 攻击结果上下排布，右侧
   竖排 tab（Payloads / Resource pool / Settings）。支持 4 种攻击类型
   （Sniper / Battering ram / Pitchfork / Cluster bomb）、§ 位置标记
   （Auto § / Clear § / Add §，字段内 UTF-8 字节偏移）、7 种 payload 类型与
   processing 规则（含启用开关与上下移排序）、Payload encoding 字符级 URL 编码、
   Simple list 列表操作（Paste / Load… / Clear / Add / Dedup）。
-- 入侵器 Resource pool：并发 1-32、延迟三模式（Fixed / Random / Increment + 步长）、
+- 攻击 Resource pool：并发 1-32、延迟三模式（Fixed / Random / Increment + 步长）、
   Automatic throttling（命中状态码自动加倍延迟）、本地池预设（新建/编辑/应用）。
-- 入侵器 Settings 对标 Burp 九段：Request headers、Error handling（网络错误重试
+- 攻击 Settings 对标 Burp 九段：Request headers、Error handling（网络错误重试
   N 次 + 间隔）、Attack results（Store requests/responses、baseline 对照请求）、
   Auto-pause（appears/missing 表达式命中自动暂停，可继续）、Grep-Match
   （Simple/Regex + 大小写 + 排除响应头，结果表逐规则列）、Grep-Extract
   （捕获组 + 最大长度 + 规则排序）、Grep-Payloads（payload 反射标记）、
   Redirections（Never / On-site / In-scope / Always）、HTTP（连接复用 / 偏好 HTTP/2）。
   攻击级 reqwest Client（重放共享内核零行为变化），in-scope 重定向接目标域求值。
-- 入侵器结果表：Grep 逐规则 boolean 列、payload 反射列、列显示配置（localStorage
+- 攻击结果表：Grep 逐规则 boolean 列、payload 反射列、列显示配置（localStorage
   持久化）、baseline 行高亮、自动暂停行 ⚑ 标记；详情面板请求/响应分段（请求视图
   依赖 Store requests）。
 - 新 IPC 命令 `read_text_file`（读文本文件返回 Base64，上限 4MB，供 payload/表达式

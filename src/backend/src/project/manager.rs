@@ -17,6 +17,8 @@ use super::save::file_mtime_ms;
 use super::settings::{ProjectSettingsStore, ProjectUserSettings, RecentProject};
 use super::state_file::RepeaterStateFile;
 
+#[path = "manager_backup.rs"]
+mod manager_backup;
 #[path = "manager_save.rs"]
 mod manager_save;
 #[path = "manager_switch.rs"]

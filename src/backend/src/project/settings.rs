@@ -10,6 +10,9 @@ use super::layout::{default_temp_dir, validate_template, DEFAULT_TEMP_NAME_TEMPL
 
 pub const SETTINGS_VERSION: u32 = 1;
 pub const DEFAULT_AUTOSAVE_SECONDS: u64 = 60;
+pub const DEFAULT_BACKUP_INTERVAL_SECONDS: u64 = 900;
+pub const MIN_BACKUP_INTERVAL_SECONDS: u64 = 60;
+pub const MAX_BACKUP_INTERVAL_SECONDS: u64 = 5400;
 pub const DEFAULT_RECENT_DISPLAY_LIMIT: usize = 9;
 const MIN_AUTOSAVE_SECONDS: u64 = 5;
 const MAX_AUTOSAVE_SECONDS: u64 = 600;
@@ -27,6 +30,10 @@ pub struct ProjectUserSettings {
     pub temporary_project_name_template: String,
     #[serde(default = "default_autosave")]
     pub autosave_interval_seconds: u64,
+    #[serde(default = "default_backup_enabled")]
+    pub backup_enabled: bool,
+    #[serde(default = "default_backup_interval")]
+    pub backup_interval_seconds: u64,
     #[serde(default)]
     pub legacy_database_imported: bool,
     #[serde(default)]
@@ -52,6 +59,8 @@ impl Default for ProjectUserSettings {
             temporary_project_dir: String::new(),
             temporary_project_name_template: DEFAULT_TEMP_NAME_TEMPLATE.to_string(),
             autosave_interval_seconds: DEFAULT_AUTOSAVE_SECONDS,
+            backup_enabled: true,
+            backup_interval_seconds: DEFAULT_BACKUP_INTERVAL_SECONDS,
             legacy_database_imported: false,
             recent_projects: Vec::new(),
             recent_projects_display_limit: DEFAULT_RECENT_DISPLAY_LIMIT,
@@ -74,6 +83,13 @@ impl ProjectUserSettings {
         {
             return Err(format!(
                 "自动保存间隔必须在 {MIN_AUTOSAVE_SECONDS}-{MAX_AUTOSAVE_SECONDS} 秒之间"
+            ));
+        }
+        if !(MIN_BACKUP_INTERVAL_SECONDS..=MAX_BACKUP_INTERVAL_SECONDS)
+            .contains(&self.backup_interval_seconds)
+        {
+            return Err(format!(
+                "自动备份间隔必须在 {MIN_BACKUP_INTERVAL_SECONDS}-{MAX_BACKUP_INTERVAL_SECONDS} 秒之间"
             ));
         }
         if self.recent_projects.len() > MAX_RECENT_PROJECTS {
@@ -226,6 +242,14 @@ fn default_autosave() -> u64 {
     DEFAULT_AUTOSAVE_SECONDS
 }
 
+fn default_backup_enabled() -> bool {
+    true
+}
+
+fn default_backup_interval() -> u64 {
+    DEFAULT_BACKUP_INTERVAL_SECONDS
+}
+
 fn default_recent_display_limit() -> usize {
     DEFAULT_RECENT_DISPLAY_LIMIT
 }
@@ -307,5 +331,44 @@ mod tests {
         let settings = ProjectUserSettings::default();
         let dir = settings.effective_temp_dir(Path::new("/home/demo"));
         assert_eq!(dir, Path::new("/home/demo/.dingdong/projects"));
+    }
+
+    #[test]
+    fn backup_defaults_and_interval_bounds() {
+        let settings = ProjectUserSettings::default();
+        assert!(settings.backup_enabled);
+        assert_eq!(
+            settings.backup_interval_seconds,
+            DEFAULT_BACKUP_INTERVAL_SECONDS
+        );
+        assert!(settings.validate().is_ok());
+
+        let below = ProjectUserSettings {
+            backup_interval_seconds: MIN_BACKUP_INTERVAL_SECONDS - 1,
+            ..ProjectUserSettings::default()
+        };
+        assert!(below.validate().is_err());
+
+        let above = ProjectUserSettings {
+            backup_interval_seconds: MAX_BACKUP_INTERVAL_SECONDS + 1,
+            ..ProjectUserSettings::default()
+        };
+        assert!(above.validate().is_err());
+    }
+
+    #[test]
+    fn missing_backup_fields_fall_back_to_defaults() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("config").join("projects.yaml");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, "recentProjectsDisplayLimit: 5\n").unwrap();
+
+        let settings = ProjectSettingsStore::load(path).snapshot();
+        assert!(settings.backup_enabled);
+        assert_eq!(
+            settings.backup_interval_seconds,
+            DEFAULT_BACKUP_INTERVAL_SECONDS
+        );
+        assert_eq!(settings.recent_projects_display_limit, 5);
     }
 }

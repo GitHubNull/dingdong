@@ -41,7 +41,7 @@
 | `src/frontend/src/` | Vue 业务实现 |
 | `src/frontend/src/components/` | 布局、请求列表、详情、拦截、重放、设置、目标域、日志、插件、流量日志、WebSocket 帧表与 `ui/` 基础控件 |
 | `src/frontend/src/components/traffic/` | 流量日志工具条、只读列表、捕获过滤器表单与分发目标注册表 |
-| `src/frontend/src/components/intruder/` | 入侵器工作台：紧凑目标过滤条与目标表、攻击记录（每次攻击配置 run 列表 + 模板/类型/载荷摘要快照）、行号 § 模板编辑器（任意选区）、攻击报文全屏弹窗（结果表 + 报文详情）、配置弹窗（载荷：配置目标下拉 + 条目列表/增改弹窗 + 逐条预览；资源池：预设表格 + 启用开关 + 双击编辑弹窗；设置） |
+| `src/frontend/src/components/intruder/` | 攻击工作台：紧凑目标过滤条与目标表、攻击记录（每次攻击配置 run 列表 + 模板/类型/载荷摘要快照）、行号 § 模板编辑器（任意选区）、攻击报文全屏弹窗（结果表 + 报文详情）、配置弹窗（载荷：配置目标下拉 + 条目列表/增改弹窗 + 逐条预览；资源池：预设表格 + 启用开关 + 双击编辑弹窗；设置） |
 | `src/frontend/src/composables/` | 过滤、选择、长按、远程过滤、报文查看、Toast 等组合式逻辑 |
 | `src/frontend/src/stores/` | 请求列表、事件批处理、统计与筛选、Scope、日志、插件、流量日志、WebSocket 会话/帧等状态 |
 | `src/frontend/src/services/api/` | 通信层：Tauri/开发 Web adapter、`ipcApiService`、类型与映射 |
@@ -60,7 +60,7 @@
 | `src/backend/src/plugin/` | 插件清单/存储（`plugin.yaml`）、Go 脚手架、长驻宿主、链执行、被动分析 |
 | `src/backend/src/logging/` | tracing 捕获 Layer、录制 worker、滚动文件 sink、`log-settings.yaml` |
 | `src/backend/src/traffic/` | 流量日志配置、捕获过滤器、两阶段判定与 `traffic.yaml` 存储 |
-| `src/backend/src/intruder/` | 入侵器：payload 展开/变体迭代/runner/变体应用；复用 replay 执行内核 |
+| `src/backend/src/intruder/` | 攻击：payload 展开/变体迭代/runner/变体应用；复用 replay 执行内核 |
 | `src/backend/src/network/` | 网络设置（Burp Network 四页）：配置仓/校验/运行时快照、自定义连接器（SOCKS/链式代理/DNS 覆盖/超时）、TLS 工厂（版本/套件/客户端证书/证书记录）、认证引擎（Basic/Digest/NTLM）、HTTP 行为判定（流式/100/重定向类型） |
 | `src/backend/src/db/` | schema（含 `websocket_sessions`/`websocket_frames`）、单写线程、`queries/`、时间归一化、旧库导入 |
 | `src/backend/src/project/` | 工程文件格式（`.ddproj` ZIP）、manifest/校验和/锁/备份、工作目录与会话、临时工程、保存/另存为/打开/崩溃恢复、`state/repeater.yaml` |
@@ -141,7 +141,7 @@ cd src/backend && cargo test
 |---|---|
 | 工程文件 | 默认 `~/.dingdong/projects/<YYYY-MMDD-HHmmss>.ddproj`（目录与文件名模板可在工程设置修改）；单文件 ZIP，含 `project.yaml`、`config/*.yaml`、`state/repeater.yaml`、`data/dingdong.db` |
 | 当前工程工作目录 | `app_data_dir()/projects/work/<uuid>/`（运行期权威副本，含 `session.yaml`；保存/退出后清理，崩溃时启动恢复） |
-| 工程用户设置 | `app_data_dir()/config/projects.yaml`（临时目录、文件名模板、自动保存间隔、最近工程与展示数量、旧库导入标记） |
+| 工程用户设置 | `app_data_dir()/config/projects.yaml`（临时目录、文件名模板、自动保存间隔、自动备份开关与间隔、最近工程与展示数量、旧库导入标记） |
 | 待打开工程（兼容） | `app_data_dir()/config/pending-project.yaml`（仅旧版本重启流程遗留；启动时消费并删除，新流程不再写入） |
 | SQLite | 当前工程工作目录 `data/dingdong.db`；旧版全局库 `app_data_dir()/data/dingdong.db` 仅首次升级导入源 |
 | 根 CA | `app_data_dir()/certs/ca.crt`、`ca.key` |
@@ -273,7 +273,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 - 调试桥只转发 **11 个事件**：`request:captured`、`response:captured`、`proxy:statusChanged`、
   `intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、
   `websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、
-  `intruder:progress`、`intruder:finished`（入侵器事件为只读转发；progress 高频且
+  `intruder:progress`、`intruder:finished`（攻击事件为只读转发；progress 高频且
   payload 较大，浏览器端带宽与内存自担）；插件/日志事件不会到浏览器。
 - 完整命令/事件表见 [`doc/ai/IPC契约.md`](doc/ai/IPC契约.md)。
 
@@ -362,7 +362,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 33 | 让客户端与上游端到端协商 WS 扩展 | `capture_handshake` 剥掉 `Sec-WebSocket-Extensions`：中间 tungstenite 不支持 permessage-deflate，协商出压缩帧会报 `Reserved bits are non-zero` 断流（Burp 同款取舍） |
 | 34 | 把 `Sending after closing is not allowed` 当连接故障 | 双向共享 tungstenite 状态机，一方收到 Close 后另一方向的竞争写入会报此错；应视为良性跳过该帧继续读流，让收到 Close 的方向写入关闭码（晚到的关闭码会覆盖错误终结） |
 | 35 | 认为状态栏 WS 统计会自动跟库对齐 | 帧数由 `frameCaptured` 本地累加，会话总数/活跃数只在 `init`/刷新时取 DB 快照；会话事件须本地增减（`websocket.ts` 已处理） |
-| 25 | 认为设置页都已接后端 | 证书管理、日志设置、网络设置四页、界面语言切换真实；代理仅 localStorage；性能/安全/高级 3 页占位 |
+| 25 | 认为设置页都已接后端 | 证书管理、日志设置、网络设置四页、工程备份、界面语言切换真实；代理仅 localStorage；性能/安全/高级 3 页占位 |
 | 26 | 认为 passive findings 有 UI | 后端/API 有，前端只存内存最近 200 条，无列表 |
 | 27 | 认为重放页头部按钮会发送 | 头部“重放请求”只打印日志；真正发送在重放工具栏 |
 | 28 | 认为上游只支持 HTTP/1.1 | hudsucker 启用 `http2`，客户端与上游均可协商 H2；未命中流式规则的响应全量缓冲 |
@@ -459,14 +459,14 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.23.0**（2026-11-16）。Rust 测试 **464** 项；前端 vitest **558** 个有效用例（73 个 spec 文件）；靶站 cargo test **15** 项。
+- 版本 **1.25.0**（2026-11-16）。Rust 测试 **492** 项；前端 vitest **575** 个有效用例（75 个 spec 文件）；靶站 cargo test **15** 项。
 - 已实现：项目工程文件（`.ddproj`，ZIP + YAML 配置/SQLite/Repeater 状态；新建/打开/保存/另存为、
   临时工程、目录与文件名模板、SHA-256/`.bak`/锁/崩溃恢复、项目/用户配置分层；打开/新建为
   进程内热切换 + 前端刷新，带阶段/百分比进度遮罩）、
   MITM 抓包与多监听、历史/详情四视图、表格工具、高级过滤/Scope/Go 脚本、拦截队列
   （含 WS 帧 Forward/Drop/Modify/30s）、重放/报文编辑/响应对比、证书管理、站点地图、
   Go 插件系统（7 钩子/右侧入口栏与插件自掌控工作区/兜底配置表单/输出进全局日志）、日志页与日志设置、WebSocket 抓包与历史面板、
-  流量日志（只读、捕获/显示过滤器、来源三值、发送到重放）、入侵器（Intruder，全量对标
+  流量日志（只读、捕获/显示过滤器、来源三值、发送到重放）、攻击（Intruder，全量对标
   Burp：4 攻击类型、§ 位置、7 种 payload + processing + 字符级 URL 编码、Resource pool
   三模式延迟/自动节流/池预设、九段 Settings、重试/baseline/auto-pause/重定向策略/攻击级
   HTTP Client、Grep 逐规则结果列与列显示配置）、编解码器（Decoder，对标 Burp 并增强：
@@ -475,7 +475,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   「发送到编解码器」联动，纯前端零 IPC）、网络设置（Burp Network 四页：连接/HTTP/TLS/DNS
   ——上游代理规则与链式代理、SOCKS5、DNS 覆盖、超时、TLS 版本/套件/客户端证书/证书记录、
   Basic/Digest/NTLM 平台认证与凭据弹窗、流式响应/100-Continue/重定向类型、HTTP/1 keep-alive
-  与 HTTP/2 偏好；作用于代理、重放与入侵器，保存试启失败回滚）、快捷键系统
+  与 HTTP/2 偏好；作用于代理、重放与攻击，保存试启失败回滚）、快捷键系统
   （应用内 capture 分发 + 设置-快捷键页录制/冲突检测/恢复默认 + 逐条系统全局热键
   tauri-plugin-global-shortcut + 插件 manifest `actions` 声明绑定；持久化 localStorage
   `dingdong_shortcuts`，默认 Ctrl+1..9 切换九模块；浏览器调试桥/Wayland 全局降级）、
@@ -511,7 +511,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   时保留字节态走 Hex 视图；算法全部 throw 由 store 逐步捕获显示；输入计算 300ms 防抖；
   历史仅存内存（上限 50）；「发送到编解码器」按钮在 `HttpMessageSection.vue` 工具栏
   （流量详情与重放器共用组件），经 `decoderStore.sendToDecoder` 切页。
-- 入侵器：三级模型「攻击目标 → 每次攻击配置（run）→ 该次报文」。左上目标表（紧凑单行过滤条、
+- 攻击：三级模型「攻击目标 → 每次攻击配置（run）→ 该次报文」。左上目标表（紧凑单行过滤条、
   无复选框；删除目标级联删除其内存 runs/rows，有记录时确认），左下攻击记录 = 每次攻击配置
   （runNo 每目标递增不回收；模板/攻击类型/载荷摘要/Grep 列名快照；运行中显示进度），右侧目标
   模板编辑或 run 模板快照；载荷/资源池/设置收进配置弹窗。载荷用配置目标下拉选集（不再用集标签页），
@@ -526,7 +526,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   资源池/列/布局/弹窗视图也全部仅内存**，退出软件或切换工程即清空，不写 localStorage/工程。4 攻击类型
   （Sniper/Battering ram/Pitchfork/Cluster bomb）由 `VariantIter` 惰性展开；payload 单集上限
   2 万、总攻击上限 20 万（前后端同逻辑校验）；执行复用 replay 共享内核（不写库不记流量）；
-  进度经 `intruder:progress` 聚合事件（50ms/20 条）推送。「发送到入侵器」入口：HTTP 历史工具栏/
+  进度经 `intruder:progress` 聚合事件（50ms/20 条）推送。「发送到攻击」入口：HTTP 历史工具栏/
   右键、流量日志分发目标、流量与重放报文工具栏（直连 `intruderTargetsStore`，经
   `getRequestDetail` 补全正文后去重）。已知简化见 [`doc/ai/功能状态.md`](doc/ai/功能状态.md)。
 - 流量日志：只读（报文查看器与 Hex 不可编辑，空态仍显示查看器与可用查找栏）；来源为
@@ -537,13 +537,15 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 - WebSocket 验证：12 项无头 E2E（握手/帧/截断/拦截/超时/backlog/扩展剥离/并发）纳入
   `cargo test`；`make ws-e2e` 真实靶站 42 项断言（含 wss、双向 Modify、扩展头和实时推送）。
   `tools/perf-shop` 0.3.0 的 WS 场景仅面向本机、无鉴权，不得公网暴露。
-- 设置页：证书管理、日志设置、网络设置四页（连接/HTTP/TLS/DNS）接真实 IPC；界面设置的
+- 设置页：证书管理、日志设置、网络设置四页（连接/HTTP/TLS/DNS）、工程备份接真实 IPC；界面设置的
   语言切换真实（中/英，持久化 `dingdong_settings.ui.language`）；代理设置只写 localStorage
   （真实监听配置在状态栏）；性能/安全/高级 3 页占位；设置页底部保存只写 localStorage。
+  工程备份页控制开关与间隔（1–90 分钟，默认 15，最长 1.5 小时，写入 `config/projects.yaml`），
+  后台每 15s 巡检，到期先按需保存再复制 `<工程>.ddproj.backup`（单文件覆盖，仅磁盘工程）。
   网络设置页内保存（整节提交）→ 试启失败回滚 → 落盘 `config/network.yaml` → 重建代理/重放
   客户端；平台认证挑战经 `network:credentialsRequired` 弹窗应答（120s 超时）。
   已知限制（平台能力，非缺陷）：rustls 无 TLS1.0/1.1、弱套件与 unsafe 重协商；无 PKCS#11；
-  wss 上游不走链式代理/DNS 覆盖；SOCKS 仅 v5；重放/入侵器经上游代理仅 Basic；
+  wss 上游不走链式代理/DNS 覆盖；SOCKS 仅 v5；重放/攻击经上游代理仅 Basic；
   SOCKS→HTTP 链式仅代理栈；「项目级 override」映射为全局；rustls `all` 与 `default`
   套件集一致；无 PKCS#12 样本自动化测试。
 - 多语言：桌面 UI 全部界面文案经 vue-i18n（默认中文，设置 → 界面设置切换英文），词典按域
@@ -618,7 +620,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 | `doc/使用/README.md` | 用户手册入口、界面地图、安全边界 |
 | `doc/使用/快速开始.md` | 安装、监听、CA、代理、首次抓包、重放 |
 | `doc/使用/工程文件.md` | 临时工程、新建/打开/保存/另存为、配置分层、跨机 |
-| `doc/使用/入侵器.md` | 入侵器功能与“会话状态退出即清空”说明 |
+| `doc/使用/攻击.md` | 攻击功能与“会话状态退出即清空”说明 |
 | `doc/使用/证书安装.md` | 下载页、Linux/NSS/Firefox、macOS/Windows、curl |
 | `doc/使用/抓包与历史.md` | 多监听、历史表、详情四视图、导出/截图、站点地图 |
 | `doc/使用/拦截.md` | 规则、队列、Forward/Drop/Modify、30s、规则限制 |

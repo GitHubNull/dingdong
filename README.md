@@ -85,7 +85,7 @@ DINGDONG_WEB_DEBUG=1 make dev
 # DINGDONG_WEB_DEBUG_PORT 可覆盖调试桥端口；release 构建设置无效
 ```
 
-调试桥命令白名单 80 个、只转发 11 个事件（抓包、响应、代理/拦截状态、拦截队列、WS 会话/帧、入侵器进度/结束、
+调试桥命令白名单 80 个、只转发 11 个事件（抓包、响应、代理/拦截状态、拦截队列、WS 会话/帧、攻击进度/结束、
 流量日志提升）。
 
 产物：`src/backend/target/release/bundle/deb/Dingdong_*_amd64.deb`

@@ -15,7 +15,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | 代理（6） | `start_proxy`、`stop_proxy`、`get_proxy_status`、`restart_proxy`、`get_proxy_config`、`save_proxy_listeners` |
 | 拦截（9） | `enable_intercept`、`disable_intercept`、`get_intercept_status`、`get_intercept_queue`、`forward_intercepted_request`、`drop_intercepted_request`、`modify_intercepted_request`、`get_intercept_config`、`set_intercept_config` |
 | 重放（2） | `replay_request`、`get_replay_history` |
-| 入侵器（4） | `intruder_run`、`intruder_pause`、`intruder_resume`、`intruder_stop` |
+| 攻击（4） | `intruder_run`、`intruder_pause`、`intruder_resume`、`intruder_stop` |
 | 过滤（2） | `filter_requests`、`cancel_request_filter` |
 | 脚本库（5） | `get_filter_script_library`、`upsert_filter_script`、`set_filter_script_enabled`、`delete_filter_script`、`load_filter_script_file` |
 | 目标域（3） | `get_scope`、`save_scope`、`load_scope_file` |
@@ -55,13 +55,13 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 - 流量日志：`get_traffic_requests(before_id?, limit?)` 用 keyset 分页（按 id 倒序，默认 200、
   最大 500），返回 `{items, total, hasMore}`（camelCase）；`save_traffic_config` 校验失败返回
   可读错误；清空/移除只把 `logger_captured` 置 0，不删除 HTTP 历史。
-- 入侵器：位置为**干净模板的 UTF-8 字节偏移**（`field:"raw"`，需同时提供 `template_text`）；
+- 攻击：位置为**干净模板的 UTF-8 字节偏移**（`field:"raw"`，需同时提供 `template_text`）；
   后端按原始模板字节从后往前 splice 后重新解析 method/url/headers/body（任意选区；未成对 §
   按字面），baseline 也从模板解析；单变体破坏结构 → 错误行继续。旧字段位置
   （`method` / `url` / `body` / `header:<Name>`）保留兼容，不得与 raw 混用；`template_text`
   缺省走旧路径。payload 集单集上限 20,000、总攻击上限 200,000，超限 `intruder_run` 返回可读
   错误；攻击经 replay 共享内核（`execute_with`）发请求，不写重放历史、不写流量日志，结果仅内存。
-- 入侵器 `IntruderRunConfig`（serde 默认值保旧 JSON 兼容）：
+- 攻击 `IntruderRunConfig`（serde 默认值保旧 JSON 兼容）：
   - `template_text`：干净模板文本（无 §）；提供时 `positions[]` 必须全部为 `raw`；
   - `positions[]`：raw 位置（干净模板 UTF-8 字节偏移 `start`/`end`）；
   - `resource_pool`：`concurrency`、`delay_ms`、
@@ -84,7 +84,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
     inScope 用目标域求值、失败按不在域内）、`process_cookies`（契约占位）；
   - `http`：`override`、`reuse_http1_connections`（false → 每请求新连接）、
     `prefer_http2`（默认 ALPN 近似）。
-- 入侵器 `IntruderResultRow` 扩展（均可选/可跳过序列化）：`payload_hits:[bool]`、
+- 攻击 `IntruderResultRow` 扩展（均可选/可跳过序列化）：`payload_hits:[bool]`、
   `is_baseline`、`request_base64`（`store_requests` 开启时含原始请求报文）、
   `auto_pause`。
 - 移动端：`get_proxy_qr_payload` 返回 `{url, ips, port, running, caUrl, caPort, fp}`（camelCase）；
@@ -127,7 +127,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | `websocket:frameCaptured` | `WsFrameDto`（无 payload，含 `preview`） | 数据帧入库后发出；Ping/Pong/Close 也入库并广播 |
 | `websocket:sessionClosed` | `{id, status, closeCode?, closeReason?, endedAt?}` | 会话关闭（正常/异常） |
 | `traffic:entryPromoted` | `RequestDto`（平铺，`logger_captured=true`） | 代理：响应阶段通过捕获过滤器、写库成功后发出；重放：条目进入流量日志时发出（含失败重放，`status_code=0` / `has_response=false`）；前端置顶合并 |
-| `intruder:progress` | `{attackId, done, total, results:[IntruderResultRow]}` | 入侵器批量攻击进度；runner 每 50ms 或满 20 条聚合发一次 |
+| `intruder:progress` | `{attackId, done, total, results:[IntruderResultRow]}` | 攻击批量攻击进度；runner 每 50ms 或满 20 条聚合发一次 |
 | `intruder:finished` | `{attackId, reason, total, errorCount}` | 攻击结束；`reason`：`completed` / `stopped` |
 | `network:credentialsRequired` | `{challengeId, host, authType, realm, scheme, authScope, timeoutMs}` | 平台认证失败且开启「提示凭据」；前端弹窗经 `respond_network_credentials` 应答（120s 超时） |
 | `network:configChanged` | `{section, restarted}` | 网络设置保存成功；`section`：`connections`/`http`/`tls`/`dns` |
@@ -174,12 +174,14 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 工程只读放行 `get_project_info`、`get_project_settings`、`preview_temp_project_name`、
 `peek_project_file`、`get_repeater_state`；写类命令与 `pick_directory` 不桥接。
 `get_project_settings` / `save_project_settings` 的工程用户设置含
-`recentProjectsDisplayLimit`（最近工程展示数量，1–50，默认 9；最近工程最多保留 50 条）。
+`recentProjectsDisplayLimit`（最近工程展示数量，1–50，默认 9；最近工程最多保留 50 条）、
+`backupEnabled`（自动备份开关，默认 `true`）与 `backupIntervalSeconds`（备份间隔，
+60–5400 秒，默认 900）。
 
 日志与流量日志写类命令在桥中为**只读**（流量日志仅放行 `get_traffic_config`、
 `get_traffic_requests`）；插件命令（含 add/remove/config/action）在 81 个白名单内，
 唯一例外是日志写类 `log_plugin_ui_message`（插件 UI 的 `dingdong.log` 在桥下静默失败）。
-入侵器 4 个命令全量放行；`intruder:progress` / `intruder:finished` 已加入 11 个转发事件
+攻击 4 个命令全量放行；`intruder:progress` / `intruder:finished` 已加入 11 个转发事件
 （只读转发，progress 高频且 payload 较大，浏览器端带宽与内存自担）。
 调试桥只用于开发期浏览器 UI 调试，不得当作生产数据 API，也不得把 8888 代理端口当 UI API。
 

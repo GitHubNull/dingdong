@@ -17,6 +17,7 @@
       "certificate": "证书管理",
       "ui": "界面设置",
       "shortcuts": "快捷键",
+      "projectBackup": "工程备份",
       "performance": "性能优化",
       "security": "安全设置",
       "logging": "日志设置",
@@ -32,6 +33,23 @@
       "languageHelp": "选择后立即生效，并在下次启动时保持。",
       "zhCN": "中文",
       "enUS": "English"
+    },
+    "projectBackup": {
+      "title": "工程备份",
+      "desc": "按固定间隔把当前工程文件复制为独立备份，防止程序异常或突然断电导致数据丢失。",
+      "enable": "启用自动备份",
+      "enableHint": "默认开启；关闭后不再生成周期备份。",
+      "interval": "备份间隔",
+      "intervalUnit": "分钟",
+      "intervalHint": "默认 15 分钟，最长 90 分钟（1.5 小时）。",
+      "path": "备份文件",
+      "pathHint": "位于工程文件同目录，文件名为「<工程名>.ddproj.backup」，每次备份覆盖旧副本。",
+      "tempHint": "当前为临时工程，自动备份不会执行；保存为磁盘工程后按此设置生效。",
+      "save": "保存工程备份设置",
+      "saved": "工程备份设置已保存",
+      "loadFailed": "读取工程备份设置失败：{msg}",
+      "saveFailed": "保存工程备份设置失败：{msg}",
+      "invalidRange": "备份间隔必须在 1–90 分钟之间"
     },
     "advanced": {
       "title": "高级选项",

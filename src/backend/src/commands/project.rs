@@ -44,6 +44,12 @@ pub fn save_project_settings(
     if let Some(template) = input.temporary_project_name_template {
         settings.temporary_project_name_template = template.trim().to_string();
     }
+    if let Some(enabled) = input.backup_enabled {
+        settings.backup_enabled = enabled;
+    }
+    if let Some(seconds) = input.backup_interval_seconds {
+        settings.backup_interval_seconds = seconds;
+    }
     if let Some(limit) = input.recent_projects_display_limit {
         settings.recent_projects_display_limit = limit;
     }
@@ -330,6 +336,8 @@ fn settings_dto(state: &State<'_, AppState>) -> ProjectSettingsDto {
         temporary_project_name_template: settings.temporary_project_name_template,
         preview_name,
         autosave_interval_seconds: settings.autosave_interval_seconds,
+        backup_enabled: settings.backup_enabled,
+        backup_interval_seconds: settings.backup_interval_seconds,
         recent_projects: settings
             .recent_projects
             .into_iter()

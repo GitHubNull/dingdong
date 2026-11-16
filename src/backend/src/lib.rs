@@ -47,7 +47,9 @@ pub fn run() {
             let resume_intercept = app_state.resume_intercept;
             app.manage(app_state);
             tauri::async_runtime::spawn(logging.run());
+            let backup_project = std::sync::Arc::clone(&project);
             tauri::async_runtime::spawn(project.autosave_loop());
+            tauri::async_runtime::spawn(backup_project.backup_loop());
 
             #[cfg(debug_assertions)]
             if std::env::var("DINGDONG_WEB_DEBUG").ok().as_deref() == Some("1") {

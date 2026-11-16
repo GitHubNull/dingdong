@@ -267,7 +267,7 @@
       "noWsStats": "适配器不支持 WebSocket 统计",
       "noWsClear": "适配器不支持清空 WebSocket 历史",
       "noWsOp": "适配器不支持 WebSocket 操作 {method}",
-      "noIntruderOp": "适配器不支持入侵器操作 {method}",
+      "noIntruderOp": "适配器不支持攻击操作 {method}",
       "noLogOp": "适配器不支持日志操作 {method}",
       "noMobileOp": "适配器不支持移动端操作 {method}",
       "noPluginOp": "适配器不支持插件操作 {method}",

@@ -17,6 +17,7 @@
       "certificate": "Certificates",
       "ui": "Appearance",
       "shortcuts": "Shortcuts",
+      "projectBackup": "Project backup",
       "performance": "Performance",
       "security": "Security",
       "logging": "Logging",
@@ -32,6 +33,23 @@
       "languageHelp": "Applies immediately and persists across restarts.",
       "zhCN": "中文",
       "enUS": "English"
+    },
+    "projectBackup": {
+      "title": "Project backup",
+      "desc": "Periodically copies the current project file to an independent backup, protecting against crashes or power loss.",
+      "enable": "Enable automatic backup",
+      "enableHint": "Enabled by default. When disabled, no periodic backups are created.",
+      "interval": "Backup interval",
+      "intervalUnit": "minutes",
+      "intervalHint": "Default 15 minutes, maximum 90 minutes (1.5 hours).",
+      "path": "Backup file",
+      "pathHint": "Stored next to the project file as \"<project>.ddproj.backup\" and overwritten on each backup.",
+      "tempHint": "The current project is temporary, so automatic backup does not run. It applies once the project is saved to disk.",
+      "save": "Save backup settings",
+      "saved": "Backup settings saved",
+      "loadFailed": "Failed to load backup settings: {msg}",
+      "saveFailed": "Failed to save backup settings: {msg}",
+      "invalidRange": "Backup interval must be between 1 and 90 minutes"
     },
     "advanced": {
       "title": "Advanced",

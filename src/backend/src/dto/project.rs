@@ -34,6 +34,8 @@ pub struct ProjectSettingsDto {
     pub temporary_project_name_template: String,
     pub preview_name: String,
     pub autosave_interval_seconds: u64,
+    pub backup_enabled: bool,
+    pub backup_interval_seconds: u64,
     pub recent_projects: Vec<RecentProjectDto>,
     pub recent_projects_display_limit: usize,
 }
@@ -76,6 +78,10 @@ pub struct ProjectSettingsInput {
     pub temporary_project_dir: Option<String>,
     #[serde(default)]
     pub temporary_project_name_template: Option<String>,
+    #[serde(default)]
+    pub backup_enabled: Option<bool>,
+    #[serde(default)]
+    pub backup_interval_seconds: Option<u64>,
     #[serde(default)]
     pub recent_projects_display_limit: Option<usize>,
 }

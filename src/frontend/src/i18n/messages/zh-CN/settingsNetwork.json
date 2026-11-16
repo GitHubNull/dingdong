@@ -120,7 +120,7 @@
       "http": {
         "redirects": {
           "title": "允许的重定向类型",
-          "hint": "控制配置为跟随重定向的场景（重放器、入侵器）识别哪些重定向类型。",
+          "hint": "控制配置为跟随重定向的场景（重放器、攻击）识别哪些重定向类型。",
           "status3xx": "带 Location 头的 3xx 状态码",
           "refreshHeader": "Refresh 响应头",
           "metaRefresh": "HTML meta refresh 标签",
@@ -129,7 +129,7 @@
         },
         "streaming": {
           "title": "流式响应",
-          "hint": "指定哪些 URL 返回「流式」响应（不终止的响应）。代理会边接收边直通给客户端；重放器实时更新响应面板；入侵器等其他工具遇到流式响应直接关闭连接。",
+          "hint": "指定哪些 URL 返回「流式」响应（不终止的响应）。代理会边接收边直通给客户端；重放器实时更新响应面板；攻击等其他工具遇到流式响应直接关闭连接。",
           "advancedScope": "使用高级 Scope 控制（按目标域含入规则判定）",
           "prefix": "URL 前缀",
           "includeSubdomains": "包含子域",
