@@ -6,16 +6,24 @@
   <GModal
     :model-value="modelValue"
     :size="isFullscreen ? 'fullscreen' : 'xlarge'"
+    compact-header
     :mask-closable="false"
     :close-on-escape="false"
     body-class="g-modal__body--flush"
     @update:model-value="emit('update:modelValue', $event)"
   >
     <template #header>
-      <h3 class="text-lg font-semibold text-gray-900">{{ t('request.detail.title') }}</h3>
+      <h3 class="text-base font-semibold text-gray-900">{{ t('request.detail.title') }}</h3>
     </template>
 
     <template #header-actions>
+      <ViewModeToggle
+        v-model="toggleMode"
+        variant="accent"
+        class="mr-1"
+        :group-label="t('proxy.layoutGroups.message.label')"
+        :group-description="t('proxy.layoutGroups.message.description')"
+      />
       <button
         type="button"
         class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
@@ -29,7 +37,12 @@
     </template>
 
     <div class="relative h-full min-h-0">
-      <ContentPanel :selected-request="detail" :readonly="readonly" @update-request="detail = $event" />
+      <ContentPanel
+        :selected-request="detail"
+        :readonly="readonly"
+        hide-toolbar
+        @update-request="detail = $event"
+      />
       <div
         v-if="loading"
         class="absolute inset-0 flex items-center justify-center bg-white/70"
@@ -41,14 +54,16 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RiFullscreenLine, RiFullscreenExitLine } from '@remixicon/vue'
 import type { RequestItem } from '@/services/api'
 import { apiService } from '@/services/api'
 import { toast } from '@/composables/useToast'
+import { viewLayoutStore } from '@/stores/viewLayout'
 import GModal from '../ui/feedback/GModal.vue'
 import ContentPanel from '../panels/ContentPanel.vue'
+import ViewModeToggle from '../common/ViewModeToggle.vue'
 
 interface Props {
   modelValue: boolean
@@ -69,6 +84,14 @@ const { t } = useI18n()
 const isFullscreen = ref(false)
 const detail = ref<RequestItem | null>(null)
 const loading = ref(false)
+
+// 报文布局与主界面共享（与代理页签栏、流量日志联动）
+const toggleMode = computed<'left-right' | 'top-bottom' | 'tabs'>({
+  get: () => viewLayoutStore.messageViewMode.value,
+  set: (value) => {
+    viewLayoutStore.messageViewMode.value = value
+  }
+})
 
 let loadedId: RequestItem['id'] | null = null
 let loadToken = 0

@@ -63,6 +63,8 @@ interface Props {
   size?: 'small' | 'medium' | 'large' | 'xlarge' | 'fullscreen'
   bodyClass?: string
   compact?: boolean
+  /** 仅压缩页头内边距，不影响正文与页脚 */
+  compactHeader?: boolean
 }
 
 const { t } = useI18n()
@@ -73,7 +75,8 @@ const props = withDefaults(defineProps<Props>(), {
   closeOnEscape: true,
   destroyOnClose: false,
   size: 'medium',
-  compact: false
+  compact: false,
+  compactHeader: false
 })
 
 const emit = defineEmits<{
@@ -86,7 +89,8 @@ const modalClasses = computed(() => {
   const baseClasses = [
     'g-modal',
     'bg-white rounded-lg shadow-2xl transform transition-all',
-    ...(props.compact ? ['g-modal--compact'] : [])
+    ...(props.compact ? ['g-modal--compact'] : []),
+    ...(props.compactHeader ? ['g-modal--compact-header'] : [])
   ]
 
   // Size classes
@@ -231,6 +235,10 @@ defineExpose({ handleBodyScroll })
 
 .g-modal--compact .g-modal__footer {
   @apply gap-2 px-4 py-2;
+}
+
+.g-modal--compact-header .g-modal__header {
+  @apply px-4 py-2;
 }
 
 /* Transition animations */
