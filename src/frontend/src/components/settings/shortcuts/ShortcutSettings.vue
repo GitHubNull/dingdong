@@ -104,7 +104,7 @@ const allGroups = computed(() => [...builtinGroups.value, ...pluginGroups.value]
 
 <style scoped>
 .shortcut-settings {
-  @apply max-w-[860px] mx-auto space-y-3 p-2;
+  @apply space-y-3;
 }
 .banner {
   @apply text-xs rounded border px-3 py-2;

@@ -114,7 +114,7 @@ const timeFormatExample = computed(() => sampleTimeFormat(form.timeFormat))
 
 <style scoped>
 .logging-settings {
-  @apply max-w-[860px] mx-auto space-y-4 p-2;
+  @apply space-y-4;
 }
 .card {
   @apply bg-white border border-gray-200 rounded-lg p-3;

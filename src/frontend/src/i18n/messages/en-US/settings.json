@@ -7,6 +7,9 @@
     "resetConfirm": "Reset the current settings? This cannot be undone.",
     "saveSuccess": "Settings saved.",
     "saveFailed": "Failed to save settings: {message}",
+    "searchPlaceholder": "Search settings…",
+    "searchEmpty": "No matching settings",
+    "searchClear": "Clear search",
     "groups": {
       "basic": "General",
       "advanced": "Advanced",
@@ -26,6 +29,21 @@
       "networkHttp": "HTTP",
       "networkTls": "TLS",
       "networkDns": "DNS"
+    },
+    "itemKeywords": {
+      "proxy": "port listen autostart auto start https intercept max connections concurrency timeout log level",
+      "certificate": "ca root certificate fingerprint sha-256 trust nss install download pem x.509",
+      "ui": "appearance language chinese english font size line height monospace preview",
+      "shortcuts": "shortcut hotkey global binding record conflict reset plugin action",
+      "projectBackup": "project backup auto backup interval minutes ddproj",
+      "networkConnections": "connection platform authentication basic digest ntlm credentials timeout upstream proxy socks5 bypass",
+      "networkHttp": "redirect 3xx refresh meta streaming 100 continue expect keep-alive http/2 http/1.1",
+      "networkTls": "tls ssl certificate verify client pem server cipher suite session resume sni negotiation",
+      "networkDns": "dns ipv4 ipv6 resolution override hosts hostname",
+      "performance": "performance cache compression threads",
+      "security": "security authentication rate limit hosts",
+      "logging": "log file rotation time format database limit recording dir prefix",
+      "advanced": "advanced debug metrics custom headers"
     },
     "ui": {
       "title": "Appearance",

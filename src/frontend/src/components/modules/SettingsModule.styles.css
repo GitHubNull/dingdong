@@ -29,8 +29,24 @@
   @apply bg-blue-600 text-white border-blue-600 hover:bg-blue-700 hover:border-blue-700;
 }
 
+.menu-search {
+  @apply px-4 py-3 border-b border-gray-100;
+}
+
 .menu-content {
   @apply flex-1 min-h-0 p-4 overflow-y-auto;
+}
+
+.menu-empty {
+  @apply flex flex-col items-center gap-2 py-6 text-xs text-gray-400;
+}
+
+.menu-empty-clear {
+  @apply text-xs text-blue-600 hover:text-blue-700;
+}
+
+.highlight {
+  @apply text-blue-600 font-semibold;
 }
 
 .menu-group {

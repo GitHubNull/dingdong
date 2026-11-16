@@ -17,9 +17,25 @@
             </h3>
           </div>
           
+          <div class="menu-search">
+            <GSearchInput
+              v-model="searchQuery"
+              size="sm"
+              :show-settings="false"
+              :placeholder="t('settings.searchPlaceholder')"
+              @enter="selectFirstMatch"
+            />
+          </div>
+
           <div class="menu-content">
-            <div class="menu-group" v-for="group in settingsGroups" :key="group.name">
-              <div class="group-title">{{ group.title }}</div>
+            <div class="menu-group" v-for="group in filteredGroups" :key="group.name">
+              <div class="group-title">
+                <span
+                  v-for="(segment, index) in highlightSegments(group.title, searchQuery)"
+                  :key="index"
+                  :class="{ highlight: segment.match }"
+                >{{ segment.text }}</span>
+              </div>
               <div class="group-items">
                 <button 
                   v-for="item in group.items"
@@ -29,9 +45,23 @@
                   @click="selectSetting(item.name)"
                 >
                   <component :is="getIconComponent(item.icon)" size="16" class="mr-2" />
-                  <span>{{ item.title }}</span>
+                  <span>
+                    <span
+                      v-for="(segment, index) in highlightSegments(item.title, searchQuery)"
+                      :key="index"
+                      :class="{ highlight: segment.match }"
+                    >{{ segment.text }}</span>
+                  </span>
                 </button>
               </div>
+            </div>
+
+            <div v-if="searchQuery.trim() && !filteredGroups.length" class="menu-empty">
+              <RiSearchLine size="20" />
+              <span>{{ t('settings.searchEmpty') }}</span>
+              <button type="button" class="menu-empty-clear" @click="searchQuery = ''">
+                {{ t('settings.searchClear') }}
+              </button>
             </div>
           </div>
         </div>
@@ -72,14 +102,21 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BorderLayout from '@/components/layout/swing/BorderLayout.vue'
-import { RiSettings3Line, RiArrowGoBackLine, RiSaveLine } from '@remixicon/vue'
+import GSearchInput from '@/components/ui/form/GSearchInput.vue'
+import {
+  RiSettings3Line,
+  RiArrowGoBackLine,
+  RiSaveLine,
+  RiSearchLine
+} from '@remixicon/vue'
 import { useSettingsForm } from './composables/useSettingsForm'
 import { getIconComponent, getSettingsComponent } from './settingsRegistry'
+import { filterSettingGroups, highlightSegments } from './settingsSearch'
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 const {
   currentSetting,
   settings,
@@ -91,11 +128,33 @@ const {
   saveSettings
 } = useSettingsForm()
 
+const searchQuery = ref('')
+
+const keywordList = (name: string): string[] => {
+  const key = `settings.itemKeywords.${name}`
+  if (!te(key)) return []
+  return t(key).split(/\s+/).filter(Boolean)
+}
+
 const settingsGroups = computed(() => settingGroups.value.map(group => ({
   ...group,
   title: t(group.title),
-  items: group.items.map(item => ({ ...item, title: t(item.title) }))
+  items: group.items.map(item => ({
+    ...item,
+    title: t(item.title),
+    keywords: keywordList(item.name)
+  }))
 })))
+
+const filteredGroups = computed(() =>
+  filterSettingGroups(settingsGroups.value, searchQuery.value)
+)
+
+const selectFirstMatch = () => {
+  const first = filteredGroups.value[0]?.items[0]
+  if (first) selectSetting(first.name)
+}
+
 const currentSettingTitle = computed(() => t(currentSettingItem.value.title))
 const currentSettingComponent = computed(() =>
   getSettingsComponent(currentSettingItem.value.component)

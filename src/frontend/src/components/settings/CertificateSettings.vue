@@ -98,7 +98,7 @@ const copyGuideCommand = (command: string) => {
 
 <style scoped>
 .certificate-settings {
-  @apply mx-auto w-full max-w-[1440px] space-y-4;
+  @apply space-y-4;
 }
 
 .certificate-header {
