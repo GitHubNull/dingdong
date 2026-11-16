@@ -84,6 +84,8 @@ export interface LoggingSettingsData {
 
 export interface SettingsState {
   proxy: ProxySettingsData
+  /** 拦截规则页经真实 IPC 自管状态（与拦截面板弹窗共用配置），这里仅占位。 */
+  intercept: Record<string, never>
   certificate: CertificateSettingsData
   ui: UISettingsData
   performance: PerformanceSettingsData
@@ -109,6 +111,7 @@ export const SETTING_GROUPS: SettingGroup[] = [
     title: 'settings.groups.basic',
     items: [
       { name: 'proxy', title: 'settings.items.proxy', icon: 'fas fa-exchange-alt', component: 'ProxySettings' },
+      { name: 'intercept', title: 'settings.items.intercept', icon: 'dd-intercept-rules', component: 'InterceptSettings' },
       { name: 'certificate', title: 'settings.items.certificate', icon: 'fas fa-certificate', component: 'CertificateSettings' },
       { name: 'ui', title: 'settings.items.ui', icon: 'fas fa-palette', component: 'UISettings' },
       { name: 'shortcuts', title: 'settings.items.shortcuts', icon: 'fas fa-keyboard', component: 'ShortcutSettings' },
@@ -147,6 +150,7 @@ export const createDefaultSettings = (): SettingsState => ({
     maxConnections: 1000,
     timeout: 30000
   },
+  intercept: {},
   certificate: {
     autoInstall: true,
     rootCAPath: '',

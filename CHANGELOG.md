@@ -5,6 +5,21 @@
 
 ## [Unreleased]
 
+### Added
+
+- 设置页新增「基础设置 → 拦截规则」：与拦截面板头部的规则弹窗共用同一份
+  请求/响应/WebSocket 规则与编辑选项配置（`get_intercept_config` /
+  `set_intercept_config`），整份保存到当前工程 `config/intercept.yaml` v2；页面不控制
+  总拦截开关，关闭时显示提示条。规则编辑区抽取为共享组件 `InterceptRulesEditor`，弹窗与
+  设置页复用，含 `validate`/`snapshot` 接口与 10 个新增单测
+- 新增 DdIcon `dd-intercept-rules`（三条规则清单线 + 琥珀暂停双竖条，线性/实心双版本），
+  用于展示「拦截规则」语义；DdIcon 体系增至 61 个
+
+### Changed
+
+- 拦截面板头部「拦截规则」按钮由文件列表图标（`RiFileList3Line`）更换为
+  `dd-intercept-rules`，与设置页导航图标一致
+
 ## [1.28.0] - 2026-11-16
 
 ### Added

@@ -17,6 +17,7 @@
     },
     "items": {
       "proxy": "代理设置",
+      "intercept": "拦截规则",
       "certificate": "证书管理",
       "ui": "界面设置",
       "shortcuts": "快捷键",
@@ -32,6 +33,7 @@
     },
     "itemKeywords": {
       "proxy": "端口 port 监听 listen 自动启动 autostart https 拦截 最大连接 并发 超时 timeout 日志级别",
+      "intercept": "拦截 规则 请求 响应 websocket 正则 regex 目标域 scope content-length 工程",
       "certificate": "ca 根证书 证书 指纹 sha-256 信任 trust nss 安装 install 下载 download pem x.509",
       "ui": "界面 外观 语言 language 中文 英文 字体 font 字号 行高 等宽 预览 preview",
       "shortcuts": "快捷键 热键 hotkey 全局 global 绑定 录制 record 冲突 恢复默认 插件动作",
@@ -101,6 +103,16 @@
       "levelWarn": "警告",
       "levelError": "错误",
       "logLevelHelp": "代理服务器日志输出级别"
+    },
+    "interceptPage": {
+      "title": "拦截规则",
+      "desc": "与拦截面板的规则入口共用同一份配置，随当前工程保存，保存后立即生效。",
+      "globalOff": "总拦截当前已关闭：规则可以保存，但需在拦截面板开启总拦截后才会生效。",
+      "save": "保存拦截规则",
+      "saved": "拦截规则已保存",
+      "loadFailed": "读取拦截规则失败：{message}",
+      "saveFailed": "保存拦截规则失败：{message}",
+      "projectHint": "保存到当前工程 config/intercept.yaml"
     },
     "certPage": {
       "title": "证书",

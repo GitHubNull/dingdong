@@ -17,6 +17,7 @@
     },
     "items": {
       "proxy": "Proxy",
+      "intercept": "Intercept rules",
       "certificate": "Certificates",
       "ui": "Appearance",
       "shortcuts": "Shortcuts",
@@ -32,6 +33,7 @@
     },
     "itemKeywords": {
       "proxy": "port listen autostart auto start https intercept max connections concurrency timeout log level",
+      "intercept": "intercept rules request response websocket regex target scope content-length project",
       "certificate": "ca root certificate fingerprint sha-256 trust nss install download pem x.509",
       "ui": "appearance language chinese english font size line height monospace preview",
       "shortcuts": "shortcut hotkey global binding record conflict reset plugin action",
@@ -101,6 +103,16 @@
       "levelWarn": "Warning",
       "levelError": "Error",
       "logLevelHelp": "Proxy server log output level"
+    },
+    "interceptPage": {
+      "title": "Intercept rules",
+      "desc": "Shares the same configuration as the Intercept panel's rules dialog. Saved with the current project and applied immediately.",
+      "globalOff": "Intercept is currently off. Rules can be saved, but they take effect only after intercept is enabled in the Intercept panel.",
+      "save": "Save intercept rules",
+      "saved": "Intercept rules saved",
+      "loadFailed": "Failed to load intercept rules: {message}",
+      "saveFailed": "Failed to save intercept rules: {message}",
+      "projectHint": "Saved to the current project's config/intercept.yaml"
     },
     "certPage": {
       "title": "Certificate",

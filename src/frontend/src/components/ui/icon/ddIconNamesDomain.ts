@@ -5,6 +5,7 @@
 export const DD_ICON_NAMES_DOMAIN = [
   // C 类：领域功能
   'dd-intercept',
+  'dd-intercept-rules',
   'dd-forward',
   'dd-drop',
   'dd-certificate',

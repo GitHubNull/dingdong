@@ -1,4 +1,5 @@
 import ProxySettings from '@/components/settings/ProxySettings.vue'
+import InterceptSettings from '@/components/settings/InterceptSettings.vue'
 import CertificateSettings from '@/components/settings/CertificateSettings.vue'
 import UISettings from '@/components/settings/UISettings.vue'
 import PerformanceSettings from '@/components/settings/PerformanceSettings.vue'
@@ -27,10 +28,12 @@ import {
   RiHistoryLine
 } from '@remixicon/vue'
 import type { Component } from 'vue'
+import { ddIconComponent } from '@/components/ui/icon/ddIconComponent'
 
 /** 历史图标键 → remixicon 组件映射 */
 const iconComponents: Record<string, Component> = {
   'fas fa-exchange-alt': RiArrowLeftRightLine,
+  'dd-intercept-rules': ddIconComponent('dd-intercept-rules'),
   'fas fa-certificate': RiShieldCheckLine,
   'fas fa-palette': RiPaletteLine,
   'fas fa-tachometer-alt': RiSpeedLine,
@@ -53,6 +56,7 @@ export const getIconComponent = (iconName: string): Component => {
 /** 组件名字符串 → 导入的组件对象（:is 直接给字符串无法解析 script setup 导入的组件） */
 const settingsComponents: Record<string, Component> = {
   ProxySettings,
+  InterceptSettings,
   CertificateSettings,
   UISettings,
   PerformanceSettings,

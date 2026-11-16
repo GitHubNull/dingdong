@@ -31,7 +31,7 @@
         :aria-label="t('proxy.intercept.rules.title')"
         type="button"
       >
-        <RiFileList3Line size="16" />
+        <DdIcon name="dd-intercept-rules" size="16" />
         <span v-if="rulesCount > 0" class="rules-badge">{{ rulesCount }}</span>
       </button>
 
@@ -108,12 +108,12 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { DdIcon } from '@/components/ui/icon'
 import {
   RiPauseLine,
   RiPlayLine,
   RiArrowRightLine,
   RiDeleteBinLine,
-  RiFileList3Line,
   RiSendPlaneLine,
   RiCloseLine,
   RiLayoutRowLine,
