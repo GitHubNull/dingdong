@@ -127,7 +127,9 @@
       "enableMultiSelect": "Enable multi-select",
       "multiSelect": "Multi-select",
       "columnConfig": "Column settings",
-      "wsHandshake": "WebSocket handshake; view frames on the WebSocket History tab"
+      "wsHandshake": "WebSocket handshake; view frames on the WebSocket History tab",
+      "empty": "No request data",
+      "emptyHint": "Start the proxy and browse through it; captured requests will appear here in real time"
     },
     "detail": {
       "title": "HTTP Message Details",

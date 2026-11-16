@@ -1,15 +1,5 @@
 <template>
   <div class="websocket-history-panel">
-    <!-- 视图模式切换工具栏 -->
-    <div class="history-header">
-      <div class="header-right">
-        <ViewModeToggle
-          v-model="viewMode"
-          @mode-change="handleViewModeChange"
-        />
-      </div>
-    </div>
-
     <!-- 内容区域 - 根据视图模式动态切换布局 -->
     <div class="history-content" :class="`layout-${viewMode}`">
       <!-- 左右布局模式 -->
@@ -86,21 +76,19 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import ViewModeToggle from '@/components/common/ViewModeToggle.vue'
 import ResizableSplitter from '@/components/layout/ResizableSplitter.vue'
 import GTabs from '@/components/ui/navigation/GTabs.vue'
 import WebSocketFrameTable from '@/components/websocket/WebSocketFrameTable.vue'
 import WebSocketMessageDetail from '@/components/common/WebSocketMessageDetail.vue'
 import { RiListUnordered, RiInformationLine } from '@remixicon/vue'
 import { wsStore } from '@/stores/websocket'
+import { viewLayoutStore } from '@/stores/viewLayout'
 import type { WebSocketMessage } from '@/services/api'
 
-type ViewMode = 'left-right' | 'top-bottom' | 'tabs'
-
-// 视图模式状态
-const viewMode = ref<ViewMode>('top-bottom')
+// 视图模式状态（切换组在代理页签栏右侧，状态经共享 store）
+const viewMode = viewLayoutStore.websocketViewMode
 const activeTabsSubTab = ref('list')
 
 // 面板尺寸控制
@@ -117,13 +105,12 @@ const historyTabs = computed(() => [
   { name: 'detail', label: t('request.websocket.detailTab'), icon: RiInformationLine }
 ])
 
-// 视图模式切换处理
-const handleViewModeChange = (mode: ViewMode) => {
-  viewMode.value = mode
+// 切换到标签页模式时，已有选中消息则自动跳到详情子标签
+watch(viewMode, (mode) => {
   if (mode === 'tabs' && selectedMessage.value) {
     activeTabsSubTab.value = 'detail'
   }
-}
+})
 
 // 可拖拽分割条处理
 const handleHorizontalResize = (delta: number) => {
@@ -176,14 +163,6 @@ onMounted(() => {
 <style scoped>
 .websocket-history-panel {
   @apply h-full w-full flex flex-col bg-white;
-}
-
-.history-header {
-  @apply flex items-center justify-end px-3 py-1.5 bg-gray-50 border-b border-gray-200 flex-shrink-0;
-}
-
-.header-right {
-  @apply flex items-center gap-2;
 }
 
 .history-content {

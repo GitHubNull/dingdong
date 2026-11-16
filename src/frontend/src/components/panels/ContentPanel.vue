@@ -5,7 +5,15 @@
 <template>
   <div class="h-full flex flex-col bg-white rounded-lg overflow-hidden">
     <!-- 功能按钮工具栏：视图模式切换（与面板头部切换组同一组件，图标/顺序一致） -->
-    <GToolbar variant="dense" height="32" padding="2px 12px" background="light" :buttonSpacing="12" :gap="20">
+    <GToolbar
+      v-if="!hideToolbar"
+      variant="dense"
+      height="32"
+      padding="2px 12px"
+      background="light"
+      :buttonSpacing="12"
+      :gap="20"
+    >
       <template #right>
         <ViewModeToggle v-model="toggleMode" />
       </template>
@@ -49,6 +57,7 @@ import GToolbar from '../ui/display/GToolbar.vue'
 import type { RequestItem } from '../../services/api'
 import { parseMessageBytes } from '../repeater/composables/messageBytes'
 import { useMessageTransfer } from '../../composables/useMessageTransfer'
+import { viewLayoutStore } from '@/stores/viewLayout'
 
 const { copyText, downloadText } = useMessageTransfer()
 
@@ -56,10 +65,13 @@ const { copyText, downloadText } = useMessageTransfer()
 interface Props {
   selectedRequest?: RequestItem | null
   readonly?: boolean
+  /** 隐藏自带工具栏（切换组在代理页签栏时使用） */
+  hideToolbar?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  readonly: false
+  readonly: false,
+  hideToolbar: false
 })
 const emit = defineEmits<{
   'send-to-repeater': [requests: RequestItem[]]
@@ -69,8 +81,12 @@ const emit = defineEmits<{
 type ContentViewMode = 'tabs' | 'vertical' | 'horizontal'
 type ToggleValue = 'left-right' | 'top-bottom' | 'tabs'
 
-// 状态
-const viewMode = ref<ContentViewMode>('tabs')
+// 状态（报文区布局经共享 store，顶栏切换组与其他面板联动）
+const viewMode = computed<ContentViewMode>(() => {
+  if (viewLayoutStore.messageViewMode.value === 'left-right') return 'horizontal'
+  if (viewLayoutStore.messageViewMode.value === 'top-bottom') return 'vertical'
+  return 'tabs'
+})
 const showFontSettings = ref(false)
 
 const fontSettings = ref({
@@ -81,13 +97,9 @@ const fontSettings = ref({
 
 // 面板布局值 <-> 报文区布局值映射
 const toggleMode = computed<ToggleValue>({
-  get: () => {
-    if (viewMode.value === 'horizontal') return 'left-right'
-    if (viewMode.value === 'vertical') return 'top-bottom'
-    return 'tabs'
-  },
+  get: () => viewLayoutStore.messageViewMode.value,
   set: (value: ToggleValue) => {
-    viewMode.value = value === 'left-right' ? 'horizontal' : value === 'top-bottom' ? 'vertical' : 'tabs'
+    viewLayoutStore.messageViewMode.value = value
   }
 })
 

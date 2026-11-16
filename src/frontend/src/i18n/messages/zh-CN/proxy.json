@@ -5,6 +5,16 @@
       "httpHistory": "HTTP历史",
       "websocketHistory": "WebSocket历史"
     },
+    "layoutGroups": {
+      "page": {
+        "label": "页面布局",
+        "description": "切换当前页签的列表与详情排布方式"
+      },
+      "message": {
+        "label": "报文布局",
+        "description": "切换请求报文与响应报文的排布方式"
+      }
+    },
     "intercept": {
       "queueTitle": "等待处理的请求",
       "empty": "没有被拦截的请求",

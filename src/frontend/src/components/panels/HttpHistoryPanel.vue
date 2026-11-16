@@ -1,12 +1,5 @@
 <template>
   <div class="http-history-panel">
-    <div class="history-header">
-      <ViewModeToggle
-        v-model="viewMode"
-        @mode-change="handleViewModeChange"
-      />
-    </div>
-
     <!-- 内容区域 - 根据视图模式动态切换布局 -->
     <div class="history-content" :class="`layout-${viewMode}`">
       <!-- 左右布局模式 -->
@@ -30,7 +23,7 @@
         <div class="request-detail-container" :style="{ width: rightPanelWidth }">
           <ContentPanel
             :selected-request="selectedRequest"
-            :show-header="false"
+            hide-toolbar
             class="content-panel-embedded"
             @send-to-repeater="handleSendToRepeater"
             @update-request="handleRequestUpdate"
@@ -59,7 +52,7 @@
         <div class="request-detail-container bottom" :style="{ height: bottomPanelHeight }">
           <ContentPanel
             :selected-request="selectedRequest"
-            :show-header="false"
+            hide-toolbar
             class="content-panel-embedded"
             @send-to-repeater="handleSendToRepeater"
             @update-request="handleRequestUpdate"
@@ -91,7 +84,7 @@
           <div v-show="activeTabsSubTab === 'detail'" class="tab-content">
             <ContentPanel
               :selected-request="selectedRequest"
-              :show-header="false"
+              hide-toolbar
               class="content-panel-embedded"
               @send-to-repeater="handleSendToRepeater"
               @update-request="handleRequestUpdate"
@@ -106,16 +99,14 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import ViewModeToggle from '@/components/common/ViewModeToggle.vue'
 import EnhancedRequestListPanel from '@/components/panels/EnhancedRequestListPanel.vue'
 import ContentPanel from '@/components/panels/ContentPanel.vue'
 import ResizableSplitter from '@/components/layout/ResizableSplitter.vue'
 import GTabs from '@/components/ui/navigation/GTabs.vue'
 import type { RequestItem } from '@/services/api'
 import { requestsStore } from '@/stores/requests'
+import { viewLayoutStore } from '@/stores/viewLayout'
 import { RiListUnordered, RiInformationLine } from '@remixicon/vue'
-
-type ViewMode = 'left-right' | 'top-bottom' | 'tabs'
 
 interface Props {
   selectedRequest?: RequestItem | null
@@ -129,8 +120,8 @@ const emit = defineEmits<{
   'send-to-repeater': [requests: RequestItem[]]
 }>()
 
-// 视图模式状态
-const viewMode = ref<ViewMode>('left-right')
+// 视图模式状态（切换组在代理页签栏右侧，状态经共享 store）
+const viewMode = viewLayoutStore.historyViewMode
 const activeTabsSubTab = ref('list')
 
 // 面板尺寸控制
@@ -152,16 +143,12 @@ const filteredRequests = computed(() => {
   return requestsStore.requests.value || []
 })
 
-// 视图模式切换处理
-const handleViewModeChange = (mode: ViewMode) => {
-  console.log('HTTP历史面板 - 视图模式切换:', mode)
-  viewMode.value = mode
-  
-  // 在标签页模式下，如果有选中的请求，自动切换到详情标签
+// 切换到标签页模式时，已有选中请求则自动跳到详情子标签
+watch(viewMode, (mode) => {
   if (mode === 'tabs' && selectedRequest.value) {
     activeTabsSubTab.value = 'detail'
   }
-}
+})
 
 // 可拖拽分割条处理
 const handleHorizontalResize = (delta: number) => {
@@ -239,10 +226,6 @@ onMounted(() => {
 <style scoped>
 .http-history-panel {
   @apply h-full w-full flex flex-col bg-white;
-}
-
-.history-header {
-  @apply flex items-center justify-end px-3 py-1 bg-gray-50 border-b border-gray-200 flex-shrink-0;
 }
 
 .history-content {

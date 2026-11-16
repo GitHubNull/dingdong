@@ -16,6 +16,7 @@
     :show-resize-handle="true"
     :show-border="true"
     fill-height
+    :empty-text="t('request.table.empty')" :empty-hint="t('request.table.emptyHint')"
     table-layout="fixed"
     class="h-full"
     @row-click="handleRowClick"

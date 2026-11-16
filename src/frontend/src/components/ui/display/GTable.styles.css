@@ -160,6 +160,32 @@
   @apply min-h-[96px] flex items-center justify-center;
 }
 
+/* 填充高度且无数据时，空态在表头以下剩余空间垂直居中 */
+.g-table__container--fill.g-table__container--empty {
+  display: flex;
+  flex-direction: column;
+}
+
+.g-table__container--fill.g-table__container--empty .g-table__empty {
+  flex: 1;
+}
+
+.g-table__empty-inner {
+  @apply flex flex-col items-center justify-center px-6 py-8 text-center;
+}
+
+.g-table__empty-icon {
+  @apply mb-3 text-gray-300;
+}
+
+.g-table__empty-title {
+  @apply m-0 text-[15px] text-gray-600;
+}
+
+.g-table__empty-hint {
+  @apply m-0 mt-1 text-[13px] text-gray-400;
+}
+
 .g-table__footer {
   @apply flex items-center justify-between px-3 py-1.5 border-t border-gray-200 bg-gray-50;
 }

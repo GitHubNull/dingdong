@@ -127,7 +127,9 @@
       "enableMultiSelect": "开启多选",
       "multiSelect": "多选",
       "columnConfig": "列配置",
-      "wsHandshake": "WebSocket 握手：帧请在 WebSocket历史 标签页查看"
+      "wsHandshake": "WebSocket 握手：帧请在 WebSocket历史 标签页查看",
+      "empty": "暂无请求数据",
+      "emptyHint": "启动代理并通过代理访问目标站点后，捕获的请求会实时显示在这里"
     },
     "detail": {
       "title": "HTTP 报文详情",

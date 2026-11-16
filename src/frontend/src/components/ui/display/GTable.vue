@@ -14,7 +14,10 @@
 
     <!-- Table Container -->
     <div
-      :class="['g-table__container', { 'g-table__container--fill': fillHeight }]"
+      :class="['g-table__container', {
+        'g-table__container--fill': fillHeight,
+        'g-table__container--empty': !sortedData || sortedData.length === 0
+      }]"
       :style="{ maxHeight: fillHeight ? 'none' : props.maxHeight, overflow: 'auto', width: '100%' }"
     >
       <table v-if="safeColumns.length > 0" :class="tableClasses" :style="tableStyle">
@@ -123,9 +126,10 @@
       <!-- Empty State -->
       <div v-if="!sortedData || sortedData.length === 0" class="g-table__empty">
         <slot name="empty">
-          <div class="text-gray-500 text-center">
-            <RiInboxLine size="32" class="mb-1.5 text-gray-300" />
-            <p class="text-sm">{{ t('ui.table.empty') }}</p>
+          <div class="g-table__empty-inner">
+            <RiInboxLine size="40" class="g-table__empty-icon" />
+            <p class="g-table__empty-title">{{ emptyText || t('ui.table.empty') }}</p>
+            <p v-if="emptyHint" class="g-table__empty-hint">{{ emptyHint }}</p>
           </div>
         </slot>
       </div>
@@ -190,6 +194,10 @@ interface Props {
   maxHeight?: string
   fillHeight?: boolean
   tableLayout?: 'auto' | 'fixed'
+  /** 空态标题（默认 ui.table.empty） */
+  emptyText?: string
+  /** 空态提示（可选第二行说明） */
+  emptyHint?: string
 }
 
 const props = withDefaults(defineProps<Props>(), {

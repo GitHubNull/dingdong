@@ -1,5 +1,10 @@
 <template>
-  <div :class="['view-mode-toggle', { compact: !showLabels }]">
+  <div
+    :class="['view-mode-toggle', { compact: !showLabels, accent: variant === 'accent' }]"
+    :role="groupLabel ? 'group' : undefined"
+    :aria-label="groupLabel || undefined"
+    :title="groupTitle"
+  >
     <div class="toggle-group">
       <button
         v-for="mode in modes"
@@ -10,8 +15,8 @@
           { 'active': modelValue === mode.value }
         ]"
         @click="changeMode(mode.value)"
-        :title="mode.label"
-        :aria-label="mode.label"
+        :title="modeTitle(mode)"
+        :aria-label="modeTitle(mode)"
         :aria-pressed="modelValue === mode.value"
       >
         <component :is="mode.icon" size="14" />
@@ -32,12 +37,21 @@ type ViewMode = 'left-right' | 'top-bottom' | 'tabs'
 interface Props {
   modelValue: ViewMode
   showLabels?: boolean
+  /** 组名（用于整组提示与按钮提示前缀，如「页面布局 · 左右布局」） */
+  groupLabel?: string
+  /** 整组功能说明（悬停组面板时显示） */
+  groupDescription?: string
+  /** 视觉变体：accent 为浅蓝底，用于与相邻切换组区分 */
+  variant?: 'default' | 'accent'
 }
 
 const { t } = useI18n()
 
 const props = withDefaults(defineProps<Props>(), {
-  showLabels: false
+  showLabels: false,
+  groupLabel: '',
+  groupDescription: '',
+  variant: 'default'
 })
 
 const emit = defineEmits<{
@@ -69,6 +83,14 @@ const modes = computed<ModeOption[]>(() => [
     icon: RiWindowLine
   }
 ])
+
+const groupTitle = computed(() => {
+  if (!props.groupLabel) return undefined
+  return props.groupDescription ? `${props.groupLabel} · ${props.groupDescription}` : props.groupLabel
+})
+
+const modeTitle = (mode: ModeOption) =>
+  props.groupLabel ? `${props.groupLabel} · ${mode.label}` : mode.label
 
 // 模式切换处理
 const changeMode = (mode: ViewMode) => {
@@ -121,6 +143,23 @@ const changeMode = (mode: ViewMode) => {
 
 .view-mode-toggle.compact .toggle-btn.active {
   @apply bg-blue-100 text-blue-700 shadow-none;
+}
+
+/* 强调变体（紧凑形态）：浅蓝面板，与默认白底灰边组形成区分 */
+.view-mode-toggle.compact.accent .toggle-group {
+  @apply bg-blue-50 border-blue-200;
+}
+
+.view-mode-toggle.compact.accent .toggle-btn {
+  @apply hover:bg-blue-100 hover:text-gray-900;
+}
+
+.view-mode-toggle.compact.accent .toggle-btn:not(:last-child) {
+  @apply border-blue-200;
+}
+
+.view-mode-toggle.compact.accent .toggle-btn.active {
+  @apply bg-white text-blue-700 shadow-sm;
 }
 
 /* 响应式设计 */

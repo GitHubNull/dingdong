@@ -7,6 +7,23 @@
       compact
       @tab-change="handleTabChange"
     >
+      <!-- 页签栏右侧布局切换组：页面布局（HTTP/WS 历史）+ 报文布局（HTTP 历史） -->
+      <template #actions>
+        <ViewModeToggle
+          v-if="activeTab !== 'intercept'"
+          v-model="pageLayout"
+          :group-label="t('proxy.layoutGroups.page.label')"
+          :group-description="t('proxy.layoutGroups.page.description')"
+        />
+        <ViewModeToggle
+          v-if="activeTab === 'http-history'"
+          v-model="messageLayout"
+          variant="accent"
+          :group-label="t('proxy.layoutGroups.message.label')"
+          :group-description="t('proxy.layoutGroups.message.description')"
+        />
+      </template>
+
       <!-- 拦截标签页 -->
       <div v-show="activeTab === 'intercept'" class="tab-content">
         <InterceptPanel />
@@ -33,6 +50,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import GTabs from '@/components/ui/navigation/GTabs.vue'
+import ViewModeToggle from '@/components/common/ViewModeToggle.vue'
 import { ddIconComponent } from '@/components/ui/icon/ddIconComponent'
 import type { DdIconName } from '@/components/ui/icon'
 import InterceptPanel from '@/components/panels/InterceptPanel.vue'
@@ -41,12 +59,29 @@ import WebSocketHistoryPanel from '@/components/panels/WebSocketHistoryPanel.vue
 import type { RequestItem } from '@/services/api'
 import { requestsStore } from '@/stores/requests'
 import { wsStore } from '@/stores/websocket'
+import { viewLayoutStore, type ViewMode } from '@/stores/viewLayout'
 import { apiService } from '@/services/api'
 
 const { t } = useI18n()
 
 // 活动标签页
 const activeTab = ref('http-history')
+
+// 页签栏布局切换组（HTTP/WS 历史共用「页面布局」组，按当前页签写入各自状态）
+const pageLayout = computed<ViewMode>({
+  get: () => activeTab.value === 'websocket-history'
+    ? viewLayoutStore.websocketViewMode.value
+    : viewLayoutStore.historyViewMode.value,
+  set: (value) => {
+    if (activeTab.value === 'websocket-history') viewLayoutStore.websocketViewMode.value = value
+    else viewLayoutStore.historyViewMode.value = value
+  }
+})
+
+const messageLayout = computed<ViewMode>({
+  get: () => viewLayoutStore.messageViewMode.value,
+  set: (value) => { viewLayoutStore.messageViewMode.value = value }
+})
 
 // 选中的请求
 const selectedRequest = ref<RequestItem | null>(null)

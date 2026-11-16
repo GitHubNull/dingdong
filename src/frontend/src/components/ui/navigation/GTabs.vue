@@ -21,6 +21,9 @@
         />
         {{ tab.label }}
       </button>
+      <div v-if="$slots.actions" class="g-tabs__nav-actions">
+        <slot name="actions" />
+      </div>
     </div>
     <div class="g-tabs__content">
       <slot />
@@ -118,6 +121,16 @@ const setActiveTab = (tabName: string) => {
 
 .g-tabs__nav-icon {
   flex-shrink: 0;
+}
+
+.g-tabs__nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-left: auto;
+  padding: 0 0.75rem 0 0.5rem;
+  flex-shrink: 0;
+  align-self: center;
 }
 
 .g-tabs__content {
