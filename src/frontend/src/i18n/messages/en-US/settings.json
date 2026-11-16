@@ -31,6 +31,7 @@
       "title": "Appearance",
       "language": "Display language",
       "languageHelp": "Applies immediately and persists across restarts.",
+      "fontHelp": "Applies to all message viewers (HTTP history, traffic log, Repeater, Intercept, Intruder and WebSocket frames). Changes take effect immediately and are saved automatically. Font dialogs in panel toolbars still adjust only the current panel temporarily.",
       "zhCN": "中文",
       "enUS": "English"
     },

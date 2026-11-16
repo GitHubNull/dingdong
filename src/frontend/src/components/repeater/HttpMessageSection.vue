@@ -198,7 +198,6 @@
       @update:options="searchOptions = $event"
       @prev="onPrev"
       @next="onNext"
-      @open-font-settings="emit('open-font-settings')"
     />
   </div>
 </template>

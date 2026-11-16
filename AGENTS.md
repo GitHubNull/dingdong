@@ -362,7 +362,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 33 | 让客户端与上游端到端协商 WS 扩展 | `capture_handshake` 剥掉 `Sec-WebSocket-Extensions`：中间 tungstenite 不支持 permessage-deflate，协商出压缩帧会报 `Reserved bits are non-zero` 断流（Burp 同款取舍） |
 | 34 | 把 `Sending after closing is not allowed` 当连接故障 | 双向共享 tungstenite 状态机，一方收到 Close 后另一方向的竞争写入会报此错；应视为良性跳过该帧继续读流，让收到 Close 的方向写入关闭码（晚到的关闭码会覆盖错误终结） |
 | 35 | 认为状态栏 WS 统计会自动跟库对齐 | 帧数由 `frameCaptured` 本地累加，会话总数/活跃数只在 `init`/刷新时取 DB 快照；会话事件须本地增减（`websocket.ts` 已处理） |
-| 25 | 认为设置页都已接后端 | 证书管理、日志设置、网络设置四页、工程备份、界面语言切换真实；代理仅 localStorage；性能/安全/高级 3 页占位 |
+| 25 | 认为设置页都已接后端 | 证书管理、日志设置、网络设置四页、工程备份、界面语言切换、报文等宽字体真实；代理仅 localStorage；性能/安全/高级 3 页占位 |
 | 26 | 认为 passive findings 有 UI | 后端/API 有，前端只存内存最近 200 条，无列表 |
 | 27 | 认为重放页头部按钮会发送 | 头部“重放请求”只打印日志；真正发送在重放工具栏 |
 | 28 | 认为上游只支持 HTTP/1.1 | hudsucker 启用 `http2`，客户端与上游均可协商 H2；未命中流式规则的响应全量缓冲 |
@@ -538,8 +538,10 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   `cargo test`；`make ws-e2e` 真实靶站 42 项断言（含 wss、双向 Modify、扩展头和实时推送）。
   `tools/perf-shop` 0.3.0 的 WS 场景仅面向本机、无鉴权，不得公网暴露。
 - 设置页：证书管理、日志设置、网络设置四页（连接/HTTP/TLS/DNS）、工程备份接真实 IPC；界面设置的
-  语言切换真实（中/英，持久化 `dingdong_settings.ui.language`）；代理设置只写 localStorage
-  （真实监听配置在状态栏）；性能/安全/高级 3 页占位；设置页底部保存只写 localStorage。
+  语言切换真实（中/英，持久化 `dingdong_settings.ui.language`）、报文等宽字体（字体族/字号/行高，
+  持久化 `dingdong_settings.ui.codeFont`，作用于各报文查看器；面板工具栏字体弹窗仅临时调整）；
+  代理设置只写 localStorage（真实监听配置在状态栏）；性能/安全/高级 3 页占位；设置页底部保存
+  只写 localStorage（语言与字体在改动时已即时持久化）。
   工程备份页控制开关与间隔（1–90 分钟，默认 15，最长 1.5 小时，写入 `config/projects.yaml`），
   后台每 15s 巡检，到期先按需保存再复制 `<工程>.ddproj.backup`（单文件覆盖，仅磁盘工程）。
   网络设置页内保存（整节提交）→ 试启失败回滚 → 落盘 `config/network.yaml` → 重建代理/重放

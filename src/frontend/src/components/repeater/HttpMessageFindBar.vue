@@ -21,13 +21,6 @@
             />
             <span>{{ item.label }}</span>
           </label>
-          <template v-if="showFontSettings">
-            <div class="menu-divider"></div>
-            <button class="menu-item" @click="openFontSettings">
-              <RiFontSize size="14" />
-              {{ t('repeater.findBar.fontSettings') }}
-            </button>
-          </template>
         </div>
       </template>
     </div>
@@ -83,7 +76,7 @@ import { ref } from 'vue'
 
 const { t } = useI18n()
 import {
-  RiSettingsLine, RiFontSize, RiSearchLine, RiCloseLine, RiArrowUpLine, RiArrowDownLine
+  RiSettingsLine, RiSearchLine, RiCloseLine, RiArrowUpLine, RiArrowDownLine
 } from '@remixicon/vue'
 
 interface FindOptions {
@@ -98,14 +91,12 @@ interface Props {
   resultCount: number
   currentIndex: number
   disabled?: boolean
-  showFontSettings?: boolean
   topBorder?: boolean
   placeholder?: string
 }
 
 const props = withDefaults(defineProps<Props>(), {
   disabled: false,
-  showFontSettings: true,
   topBorder: true,
 })
 
@@ -114,7 +105,6 @@ const emit = defineEmits<{
   'update:options': [options: FindOptions]
   prev: []
   next: []
-  'open-font-settings': []
 }>()
 
 const menuOpen = ref(false)
@@ -136,11 +126,6 @@ const toggleOption = (key: keyof FindOptions, event: Event) => {
 
 const clear = () => {
   emit('update:modelValue', '')
-}
-
-const openFontSettings = () => {
-  menuOpen.value = false
-  emit('open-font-settings')
 }
 </script>
 
@@ -181,14 +166,6 @@ const openFontSettings = () => {
 
 .menu-check input {
   @apply accent-blue-600;
-}
-
-.menu-divider {
-  @apply my-1 border-t border-gray-100;
-}
-
-.menu-item {
-  @apply w-full flex items-center gap-2 px-2 py-1.5 text-sm text-gray-700 rounded hover:bg-gray-50;
 }
 
 .search-box {

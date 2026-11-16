@@ -45,6 +45,7 @@
           v-else-if="effectiveView !== 'hex'"
           ref="textViewRef"
           :content="effectiveView === 'pretty' ? prettyContent : rawContent"
+          :font-settings="codeFontSettings"
           :search-query="findQuery"
           :search-options="findOptions"
           @search-results="onSearchResults"
@@ -57,6 +58,7 @@
             :content="''"
             :bytes="hexBytes"
             :editable="false"
+            :font-settings="codeFontSettings"
             :search-query="findQuery"
             :search-options="findOptions"
             @search-results="onSearchResults"
@@ -70,7 +72,6 @@
         :result-count="resultCount"
         :current-index="currentIndex"
         :disabled="findDisabled"
-        :show-font-settings="false"
         :placeholder="t('request.wsDetail.searchPlaceholder')"
         @update:options="findOptions = $event"
         @prev="handleFindPrev"
@@ -87,6 +88,7 @@ import { RiMessageLine, RiArrowDownLine, RiArrowUpLine, RiDownloadLine } from '@
 import HttpHexView from '@/components/views/http/HttpHexView.vue'
 import HttpRawView from '@/components/views/http/HttpRawView.vue'
 import HttpMessageFindBar from '@/components/repeater/HttpMessageFindBar.vue'
+import { codeFontSettings } from '@/stores/codeFont'
 import type { WebSocketMessage, WsFrameType } from '@/services/api'
 import { base64ToBytes } from '@/utils/encoding'
 import { useMessageTransfer } from '@/composables/useMessageTransfer'

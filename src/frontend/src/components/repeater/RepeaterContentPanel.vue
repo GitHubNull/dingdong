@@ -52,6 +52,7 @@ import { decodeResponseBody } from '../../utils/encoding'
 import { parseMessageBytes } from './composables/messageBytes'
 import { useReplayStream } from './composables/useReplayStream'
 import { useMessageTransfer } from '../../composables/useMessageTransfer'
+import { snapshotCodeFont } from '@/stores/codeFont'
 
 const { copyText, downloadText } = useMessageTransfer()
 
@@ -90,11 +91,7 @@ watch(() => props.selectionVersion, () => {
   cancelReplayStream()
 })
 
-const fontSettings = ref({
-  family: 'JetBrains Mono, Monaco, Consolas, monospace',
-  size: 13,
-  lineHeight: 1.4
-})
+const fontSettings = ref(snapshotCodeFont())
 
 // 事件处理
 const handleSendRequest = async () => {

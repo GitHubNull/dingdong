@@ -11,7 +11,6 @@
     },
     "findBar": {
       "settings": "搜索设置",
-      "fontSettings": "字体设置…",
       "placeholder": "搜索内容…",
       "regex": "正则表达式",
       "caseSensitive": "区分大小写",

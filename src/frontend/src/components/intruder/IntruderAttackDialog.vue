@@ -119,6 +119,7 @@ import FontSettingsDialog from '@/components/common/FontSettingsDialog.vue'
 import ResizableSplitter from '@/components/layout/ResizableSplitter.vue'
 import { useResizableLayout } from '@/components/layout/composables/useResizableLayout'
 import { intruderStore } from '@/stores/intruder'
+import { snapshotCodeFont } from '@/stores/codeFont'
 
 import IntruderResultsTable from './IntruderResultsTable.vue'
 import IntruderResultViewer from './IntruderResultViewer.vue'
@@ -205,11 +206,7 @@ const viewerMode = computed<'tabs' | 'horizontal' | 'vertical'>(() =>
       : 'tabs'
 )
 
-const fontSettings = ref({
-  family: 'JetBrains Mono, Monaco, Consolas, monospace',
-  size: 13,
-  lineHeight: 1.4
-})
+const fontSettings = ref(snapshotCodeFont())
 const showFontSettings = ref(false)
 
 function handleFontUpdate(settings: typeof fontSettings.value): void {

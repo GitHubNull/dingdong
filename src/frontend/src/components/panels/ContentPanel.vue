@@ -57,6 +57,7 @@ import GToolbar from '../ui/display/GToolbar.vue'
 import type { RequestItem } from '../../services/api'
 import { parseMessageBytes } from '../repeater/composables/messageBytes'
 import { useMessageTransfer } from '../../composables/useMessageTransfer'
+import { snapshotCodeFont } from '@/stores/codeFont'
 import { viewLayoutStore } from '@/stores/viewLayout'
 
 const { copyText, downloadText } = useMessageTransfer()
@@ -89,11 +90,7 @@ const viewMode = computed<ContentViewMode>(() => {
 })
 const showFontSettings = ref(false)
 
-const fontSettings = ref({
-  family: 'JetBrains Mono, Monaco, Consolas, monospace',
-  size: 13,
-  lineHeight: 1.4
-})
+const fontSettings = ref(snapshotCodeFont())
 
 // 面板布局值 <-> 报文区布局值映射
 const toggleMode = computed<ToggleValue>({

@@ -86,6 +86,7 @@ import { reactive, computed } from 'vue'
 import GButton from '../ui/basic/GButton.vue'
 import GSelect from '../ui/basic/GSelect.vue'
 import GModal from '../ui/feedback/GModal.vue'
+import { CODE_FONT_FAMILY_OPTIONS, DEFAULT_CODE_FONT } from '@/stores/codeFontModel'
 
 // Props
 interface Props {
@@ -112,10 +113,7 @@ const emit = defineEmits<Emits>()
 
 // 字体选项
 const fontFamilyOptions = computed(() => [
-  { label: 'JetBrains Mono', value: 'JetBrains Mono, Monaco, Consolas, monospace' },
-  { label: 'Monaco', value: 'Monaco, Consolas, monospace' },
-  { label: 'Consolas', value: 'Consolas, monospace' },
-  { label: 'Courier New', value: '"Courier New", monospace' },
+  ...CODE_FONT_FAMILY_OPTIONS,
   { label: t('common.font.systemDefault'), value: 'monospace' }
 ])
 
@@ -132,11 +130,7 @@ const localSettings = reactive({
 })
 
 // 默认设置
-const defaultSettings = {
-  family: 'JetBrains Mono, Monaco, Consolas, monospace',
-  size: 13,
-  lineHeight: 1.4
-}
+const defaultSettings = DEFAULT_CODE_FONT
 
 // 事件处理
 const handleChange = () => {

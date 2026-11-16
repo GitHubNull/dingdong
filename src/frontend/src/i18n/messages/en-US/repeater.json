@@ -11,7 +11,6 @@
     },
     "findBar": {
       "settings": "Search settings",
-      "fontSettings": "Font settings…",
       "placeholder": "Search content…",
       "regex": "Regex",
       "caseSensitive": "Case sensitive",

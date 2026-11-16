@@ -106,6 +106,7 @@ import FontSettingsDialog from '@/components/common/FontSettingsDialog.vue'
 import WsFrameEditor from './WsFrameEditor.vue'
 import { parseMessageBytes, buildMessageBytes } from '@/components/repeater/composables/messageBytes'
 import { useMessageTransfer } from '@/composables/useMessageTransfer'
+import { snapshotCodeFont } from '@/stores/codeFont'
 import { ipcApiService } from '@/services/api/ipcApiService'
 import type { RequestItem } from '@/services/api'
 import type { InterceptedRequest } from '../panels/composables/useInterceptQueue'
@@ -142,11 +143,7 @@ const parseError = ref(false)
 const busy = ref(false)
 const showFontSettings = ref(false)
 const displayMode = ref<DisplayMode>('raw')
-const fontSettings = ref({
-  family: 'JetBrains Mono, Monaco, Consolas, monospace',
-  size: 13,
-  lineHeight: 1.4
-})
+const fontSettings = ref(snapshotCodeFont())
 
 const dirty = computed(() =>
   editedBytes.value !== null && !bytesEqual(editedBytes.value, baselineBytes.value)

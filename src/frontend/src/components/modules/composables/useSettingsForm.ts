@@ -2,6 +2,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { i18n, setLocale } from '@/i18n'
 import { normalizeLocale } from '@/i18n/locale'
 import { loadStoredSettings, saveStoredSettings } from '@/services/settingsStorage'
+import { resetCodeFont, snapshotCodeFont } from '@/stores/codeFont'
 import {
   createDefaultSettings,
   SETTING_GROUPS,
@@ -39,11 +40,13 @@ export function useSettingsForm() {
   const resetCurrentSettings = () => {
     if (!confirm(i18n.global.t('settings.resetConfirm'))) return
     loadDefaultSettings(currentSetting.value)
+    if (currentSetting.value === 'ui') resetCodeFont()
   }
 
   const saveSettings = async () => {
     try {
-      saveStoredSettings(settings)
+      const ui = { ...settings.ui, codeFont: snapshotCodeFont() }
+      saveStoredSettings({ ...settings, ui })
       alert(i18n.global.t('settings.saveSuccess'))
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
