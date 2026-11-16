@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>叮咚 App 图标 · 方案对比</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 1440px; font-family: "Noto Sans CJK SC", "Source Han Sans SC", system-ui, sans-serif;
+         background: #0b1220; color: #e5edf8; padding: 48px 56px 64px; }
+  .page-title { font-size: 30px; font-weight: 700; letter-spacing: .5px; }
+  .page-sub { margin-top: 8px; font-size: 14px; color: #8ea2bd; }
+  .section { margin-top: 44px; }
+  .section-title { font-size: 16px; font-weight: 600; color: #a9bcd6; letter-spacing: .4px; margin-bottom: 16px; }
+
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+  .cards.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .card { background: linear-gradient(180deg, #121c2e 0%, #0e1726 100%); border: 1px solid #1e2c44;
+          border-radius: 18px; padding: 26px 26px 22px; }
+  .card-head { display: flex; align-items: flex-start; gap: 22px; }
+  .card-head img.big { width: 176px; height: 176px; filter: drop-shadow(0 10px 22px rgba(0,0,0,.55)); }
+  .meta { padding-top: 4px; }
+  .badge { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: 1px;
+           padding: 3px 9px; border-radius: 999px; background: #1b2a42; color: #7fb3ff; }
+  .card h2 { font-size: 22px; margin: 10px 0 6px; }
+  .card .desc { font-size: 13px; line-height: 1.7; color: #93a6c0; }
+  .tags { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { font-size: 11px; color: #9fb4d0; border: 1px solid #24344e; border-radius: 6px; padding: 2px 7px; }
+  .sizes { margin-top: 20px; display: flex; align-items: flex-end; gap: 14px; min-height: 84px;
+           background: #0a1322; border: 1px solid #1a2740; border-radius: 10px; padding: 12px 16px; }
+  .sizes figure { text-align: center; }
+  .sizes img { display: block; image-rendering: auto; }
+  .sizes figcaption { margin-top: 6px; font-size: 10px; color: #6f849f; }
+  .pix { image-rendering: pixelated; }
+  .bottom-row { display: flex; align-items: center; gap: 26px; margin-top: 18px; }
+  .bottom-row .label { font-size: 11px; color: #6f849f; margin-bottom: 6px; }
+  .phone-ic { width: 76px; height: 76px; border-radius: 18px; }
+  .adaptive { width: 76px; height: 76px; border-radius: 50%; }
+  .adaptive-hard { width: 76px; height: 76px; border-radius: 50%; overflow: hidden; -webkit-mask-image: radial-gradient(circle, #000 66%, transparent 67%); }
+
+  .light-strip { background: #f4f6f9; border-radius: 14px; padding: 22px 26px; display: flex; align-items: flex-end; gap: 24px; }
+  .light-strip img { filter: drop-shadow(0 6px 14px rgba(20,40,80,.18)); }
+  .light-strip figure { text-align: center; }
+  .light-strip figcaption { margin-top: 8px; font-size: 10px; color: #7d8a9c; }
+
+  .mock { display: grid; grid-template-columns: 1.15fr 1fr; gap: 24px; }
+  .pane { border-radius: 16px; overflow: hidden; border: 1px solid #1e2c44; }
+  .pane-title { font-size: 12px; color: #8598b3; padding: 10px 14px; background: #0e1726; border-bottom: 1px solid #1a2740; }
+  .desktop { height: 330px; background:
+       radial-gradient(900px 420px at 18% 10%, #1d3a63 0%, transparent 60%),
+       radial-gradient(700px 380px at 85% 85%, #3a2160 0%, transparent 55%),
+       linear-gradient(160deg, #101c31 0%, #0a1120 100%);
+       padding: 36px 34px; }
+  .grid { display: grid; grid-template-columns: repeat(6, 72px); gap: 26px 30px; }
+  .grid figure { text-align: center; }
+  .grid figcaption { font-size: 11px; color: #cfdaea; margin-top: 7px; text-shadow: 0 1px 2px rgba(0,0,0,.8); }
+  .grid .app { width: 64px; height: 64px; border-radius: 15px; display: block; object-fit: cover; }
+  .placeholder { display: inline-flex; align-items: center; justify-content: center; }
+  .p1 { background: linear-gradient(145deg,#ff9d5c,#e0561f); }
+  .p2 { background: linear-gradient(145deg,#5ad1a0,#1c8f66); }
+  .p3 { background: linear-gradient(145deg,#8ea6ff,#4d63d8); }
+  .p4 { background: linear-gradient(145deg,#f2d06b,#c9971d); }
+  .p5 { background: linear-gradient(145deg,#b9c3cf,#7c8898); }
+  .p6 { background: linear-gradient(145deg,#f58ac2,#c33f86); }
+  .dock-wrap { height: 330px; display: flex; flex-direction: column; justify-content: flex-end;
+       background: linear-gradient(180deg,#2b2440 0%, #151129 100%); padding-bottom: 26px; }
+  .dock { margin: 0 auto; display: flex; align-items: flex-end; gap: 12px; padding: 10px 14px;
+          background: rgba(255,255,255,.13); border: 1px solid rgba(255,255,255,.18);
+          border-radius: 20px; backdrop-filter: blur(14px); }
+  .dock img { width: 52px; height: 52px; border-radius: 12px; }
+  .taskbar-wrap { height: 170px; display: flex; flex-direction: column; justify-content: flex-end; }
+  .taskbar { height: 48px; background: #eef1f6; border-top: 1px solid #d6dbe4; display: flex; align-items: center; gap: 10px; padding: 0 16px; }
+  .taskbar .start { width: 22px; height: 22px; border-radius: 6px; background: linear-gradient(135deg,#4aa3ff,#1367d6); }
+  .taskbar img { width: 30px; height: 30px; border-radius: 7px; }
+  .taskbar .ph { width: 30px; height: 30px; border-radius: 7px; }
+  .taskbar .search { margin-left: auto; width: 130px; height: 26px; border-radius: 6px; border: 1px solid #ccd3de; background: #f8fafc;
+                     font-size: 11px; color: #8b95a5; display: flex; align-items: center; padding-left: 10px; }
+  .note { margin-top: 10px; font-size: 11px; color: #62748e; }
+</style>
+</head>
+<body>
+  <div class="page-title">叮咚 App 图标 · 方案对比</div>
+  <div class="page-sub">1024px 母版 · 桌面 ico/icns/PNG 全套 · 移动端 iOS/Android 三件套 · 初版三套 + 追加 D · 青铜云钟（墨夜 / 墨青）</div>
+
+  <div class="section">
+    <div class="section-title">三套方案（深色底）</div>
+    <div class="cards">
+      <div class="card">
+        <div class="card-head">
+          <img class="big" src="../final/set-A/icons/icon.png" alt="A">
+          <div class="meta">
+            <span class="badge">方案 A</span>
+            <h2>D · 铃</h2>
+            <div class="desc">品牌延续。深海军蓝渐变底上，冰蓝金属 D 内嵌铃铛负形，金色菱形击槌点睛。</div>
+            <div class="tags"><span class="tag">深色高级</span><span class="tag">金属质感</span><span class="tag">最稳妥</span></div>
+          </div>
+        </div>
+        <div class="sizes">
+          <figure><img src="../final/set-A/icons/128x128.png" width="96" height="96" alt=""><figcaption>96</figcaption></figure>
+          <figure><img src="../final/set-A/icons/64x64.png" width="64" height="64" alt=""><figcaption>64</figcaption></figure>
+          <figure><img src="../final/set-A/icons/32x32.png" width="32" height="32" alt=""><figcaption>32</figcaption></figure>
+          <figure><img class="pix" src="../final/set-A/icons/32x32.png" width="64" height="64" alt=""><figcaption>32 · 2×</figcaption></figure>
+        </div>
+        <div class="bottom-row">
+          <div><div class="label">iOS / 旧版</div><img class="phone-ic" src="../final/set-A/mobile/icon.png" alt=""></div>
+          <div><div class="label">Android 自适应</div><img class="adaptive" src="../final/set-A/mobile/adaptive-preview.png" alt=""></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <img class="big" src="../final/set-B/icons/icon.png" alt="B">
+          <div class="meta">
+            <span class="badge">方案 B</span>
+            <h2>铃铛符号</h2>
+            <div class="desc">极简几何。亮蓝 squircle 上只用两段干净弧线与圆点构成铃铛，大留白、无字母。</div>
+            <div class="tags"><span class="tag">亮色现代</span><span class="tag">最醒目</span><span class="tag">小尺寸最佳</span></div>
+          </div>
+        </div>
+        <div class="sizes">
+          <figure><img src="../final/set-B/icons/128x128.png" width="96" height="96" alt=""><figcaption>96</figcaption></figure>
+          <figure><img src="../final/set-B/icons/64x64.png" width="64" height="64" alt=""><figcaption>64</figcaption></figure>
+          <figure><img src="../final/set-B/icons/32x32.png" width="32" height="32" alt=""><figcaption>32</figcaption></figure>
+          <figure><img class="pix" src="../final/set-B/icons/32x32.png" width="64" height="64" alt=""><figcaption>32 · 2×</figcaption></figure>
+        </div>
+        <div class="bottom-row">
+          <div><div class="label">iOS / 旧版</div><img class="phone-ic" src="../final/set-B/mobile/icon.png" alt=""></div>
+          <div><div class="label">Android 自适应</div><img class="adaptive" src="../final/set-B/mobile/adaptive-preview.png" alt=""></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <img class="big" src="../final/set-C/icons/icon.png" alt="C">
+          <div class="meta">
+            <span class="badge">方案 C</span>
+            <h2>拦截之盾</h2>
+            <div class="desc">安全气质。石墨黑玻璃底，拉丝金属盾牌轮廓内上下对向流量箭头，中央一点电光青。</div>
+            <div class="tags"><span class="tag">金属/玻璃</span><span class="tag">最专业</span><span class="tag">安全工具感</span></div>
+          </div>
+        </div>
+        <div class="sizes">
+          <figure><img src="../final/set-C/icons/128x128.png" width="96" height="96" alt=""><figcaption>96</figcaption></figure>
+          <figure><img src="../final/set-C/icons/64x64.png" width="64" height="64" alt=""><figcaption>64</figcaption></figure>
+          <figure><img src="../final/set-C/icons/32x32.png" width="32" height="32" alt=""><figcaption>32</figcaption></figure>
+          <figure><img class="pix" src="../final/set-C/icons/32x32.png" width="64" height="64" alt=""><figcaption>32 · 2×</figcaption></figure>
+        </div>
+        <div class="bottom-row">
+          <div><div class="label">iOS / 旧版</div><img class="phone-ic" src="../final/set-C/mobile/icon.png" alt=""></div>
+          <div><div class="label">Android 自适应</div><img class="adaptive" src="../final/set-C/mobile/adaptive-preview.png" alt=""></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">追加方案 · 青铜云钟 D（墨夜 / 墨青）</div>
+    <div class="cards two">
+      <div class="card">
+        <div class="card-head">
+          <img class="big" src="../setD/final/master-ink.png" alt="D ink">
+          <div class="meta">
+            <span class="badge">方案 D · 墨夜</span>
+            <h2>墨夜 · 金钟</h2>
+            <div class="desc">近黑净底，金线最亮；顶部鎏金祥云钮，中央阳刻小篆「出入平安」（真实字形），两侧回纹与云头下摆。当前仓库图标即此版。</div>
+            <div class="tags"><span class="tag">高对比</span><span class="tag">小尺寸最佳</span><span class="tag">镇宅重器</span></div>
+          </div>
+        </div>
+        <div class="sizes">
+          <figure><img src="../setD/final/ladder-ink/96.png" width="96" height="96" alt=""><figcaption>96</figcaption></figure>
+          <figure><img src="../setD/final/ladder-ink/64.png" width="64" height="64" alt=""><figcaption>64</figcaption></figure>
+          <figure><img src="../setD/final/ladder-ink/32.png" width="32" height="32" alt=""><figcaption>32</figcaption></figure>
+          <figure><img class="pix" src="../setD/final/ladder-ink/32.png" width="64" height="64" alt=""><figcaption>32 · 2×</figcaption></figure>
+        </div>
+        <div class="bottom-row">
+          <div><div class="label">iOS / 旧版</div><img class="phone-ic" src="../setD/final/mobile-ink/icon.png" alt=""></div>
+          <div><div class="label">Android 自适应</div><img class="adaptive" src="../setD/final/mobile-ink/adaptive-preview.png" alt=""></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <img class="big" src="../setD/final/master-dark.png" alt="D dark">
+          <div class="meta">
+            <span class="badge">方案 D · 墨青</span>
+            <h2>墨青 · 金钟</h2>
+            <div class="desc">深青玉渐变底 + 柔和暖金光晕，青铜锈色层次最丰富，重器气质最足。早期方向稿，中央铭文为示意。</div>
+            <div class="tags"><span class="tag">深色高级</span><span class="tag">金属质感</span><span class="tag">对比最强</span></div>
+          </div>
+        </div>
+        <div class="sizes">
+          <figure><img src="../setD/final/ladder-dark/96.png" width="96" height="96" alt=""><figcaption>96</figcaption></figure>
+          <figure><img src="../setD/final/ladder-dark/64.png" width="64" height="64" alt=""><figcaption>64</figcaption></figure>
+          <figure><img src="../setD/final/ladder-dark/32.png" width="32" height="32" alt=""><figcaption>32</figcaption></figure>
+          <figure><img class="pix" src="../setD/final/ladder-dark/32.png" width="64" height="64" alt=""><figcaption>32 · 2×</figcaption></figure>
+        </div>
+        <div class="bottom-row">
+          <div><div class="label">iOS / 旧版</div><img class="phone-ic" src="../setD/final/mobile-dark/icon.png" alt=""></div>
+          <div><div class="label">Android 自适应</div><img class="adaptive" src="../setD/final/mobile-dark/adaptive-preview.png" alt=""></div>
+        </div>
+      </div>
+    </div>
+    <div class="note">墨夜版已替换为当前仓库图标（桌面与移动端均已生成）；墨青版为早期方向稿，铭文为示意，若改选可用同一流程刻真实字形。</div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">浅色底对照（含当前图标）</div>
+    <div class="light-strip">
+      <figure><img src="../final/set-A/icons/128x128.png" width="128" height="128" alt=""><figcaption>A · D 铃</figcaption></figure>
+      <figure><img src="../final/set-B/icons/128x128.png" width="128" height="128" alt=""><figcaption>B · 铃铛符号</figcaption></figure>
+      <figure><img src="../final/set-C/icons/128x128.png" width="128" height="128" alt=""><figcaption>C · 拦截之盾</figcaption></figure>
+      <figure><img src="../setD/final/master-ink.png" width="128" height="128" alt=""><figcaption>D · 墨夜金钟</figcaption></figure>
+      <figure><img src="../setD/final/master-dark.png" width="128" height="128" alt=""><figcaption>D · 墨青金钟</figcaption></figure>
+      <figure><img src="current.png" width="128" height="128" alt=""><figcaption>当前线上图标</figcaption></figure>
+      <figure><img src="../final/set-A/icons/32x32.png" width="32" height="32" alt=""><figcaption>A · 32</figcaption></figure>
+      <figure><img src="../final/set-B/icons/32x32.png" width="32" height="32" alt=""><figcaption>B · 32</figcaption></figure>
+      <figure><img src="../final/set-C/icons/32x32.png" width="32" height="32" alt=""><figcaption>C · 32</figcaption></figure>
+      <figure><img src="../setD/final/ladder-ink/32.png" width="32" height="32" alt=""><figcaption>D · 墨夜</figcaption></figure>
+      <figure><img src="../setD/final/ladder-dark/32.png" width="32" height="32" alt=""><figcaption>D · 墨青</figcaption></figure>
+      <figure><img src="current.png" width="32" height="32" alt=""><figcaption>当前 · 32</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">真实场景模拟</div>
+    <div class="mock">
+      <div class="pane">
+        <div class="pane-title">Linux 应用网格（深色）· 64px</div>
+        <div class="desktop">
+          <div class="grid">
+            <figure><span class="app placeholder p1"><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M4 17h16v2H4zM6 3h12v3H6zm-2 5h4l2 7H4zm12 0h4l-2 7h-4z"/></svg></span><figcaption>终端</figcaption></figure>
+            <figure><span class="app placeholder p2"><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M5 19V5h10l4 4v10zM8 12h8v2H8z"/></svg></span><figcaption>文件</figcaption></figure>
+            <figure><img class="app" src="../final/set-A/icons/128x128.png" alt=""><figcaption>方案 A</figcaption></figure>
+            <figure><img class="app" src="../final/set-B/icons/128x128.png" alt=""><figcaption>方案 B</figcaption></figure>
+            <figure><img class="app" src="../final/set-C/icons/128x128.png" alt=""><figcaption>方案 C</figcaption></figure>
+            <figure><span class="app placeholder p3"><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="12" r="8" fill="none" stroke="#fff" stroke-width="2.4"/></svg></span><figcaption>浏览器</figcaption></figure>
+            <figure><span class="app placeholder p4"><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M12 3l2.6 6.2L21 10l-5 4.4L17.3 21 12 17.6 6.7 21 8 14.4 3 10l6.4-.8z"/></svg></span><figcaption>商店</figcaption></figure>
+            <figure><span class="app placeholder p5"><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M4 5h16v10H4zm2 12h12v2H6z"/></svg></span><figcaption>监视器</figcaption></figure>
+            <figure><span class="app placeholder p6"><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M12 4a5 5 0 015 5v3l2 3H5l2-3V9a5 5 0 015-5zm-2 13h4a2 2 0 01-4 0z"/></svg></span><figcaption>提醒</figcaption></figure>
+            <figure><img class="app" src="../setD/final/ladder-ink/96.png" alt=""><figcaption>方案 D · 墨夜</figcaption></figure>
+            <figure><span class="app placeholder p1"><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M3 6h18v12H3zm2 2v8h14V8z"/></svg></span><figcaption>编辑器</figcaption></figure>
+            <figure><img class="app" src="../setD/final/ladder-dark/96.png" alt=""><figcaption>方案 D · 墨青</figcaption></figure>
+          </div>
+        </div>
+      </div>
+      <div class="pane">
+        <div class="pane-title">macOS Dock（深色）· 52px</div>
+        <div class="dock-wrap">
+          <div class="dock">
+            <span class="placeholder ph p1" style="width:52px;height:52px;border-radius:12px"></span>
+            <span class="placeholder ph p2" style="width:52px;height:52px;border-radius:12px"></span>
+            <span class="placeholder ph p3" style="width:52px;height:52px;border-radius:12px"></span>
+            <img src="../final/set-A/icons/128x128.png" alt="">
+            <img src="../final/set-B/icons/128x128.png" alt="">
+            <img src="../final/set-C/icons/128x128.png" alt="">
+            <img src="../setD/final/ladder-ink/96.png" alt="">
+            <img src="../setD/final/ladder-dark/96.png" alt="">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="pane">
+      <div class="pane-title">Windows 任务栏（浅色）· 30px</div>
+      <div class="taskbar-wrap">
+        <div class="taskbar">
+          <span class="start"></span>
+          <span class="search">搜索</span>
+          <span class="ph placeholder p1" style="width:30px;height:30px;border-radius:7px"></span>
+          <span class="ph placeholder p2" style="width:30px;height:30px;border-radius:7px"></span>
+          <img src="../final/set-A/icons/32x32.png" alt="">
+          <img src="../final/set-B/icons/32x32.png" alt="">
+          <img src="../final/set-C/icons/32x32.png" alt="">
+          <img src="../setD/final/ladder-ink/32.png" alt="">
+          <img src="../setD/final/ladder-dark/32.png" alt="">
+          <span class="ph placeholder p3" style="width:30px;height:30px;border-radius:7px"></span>
+          <span class="ph placeholder p4" style="width:30px;height:30px;border-radius:7px"></span>
+        </div>
+      </div>
+    </div>
+    <div class="note">注：任务栏/应用网格中的占位图标仅作比例参照；A/B/C/D 各套叮咚图标同场显示，便于横向比较。</div>
+  </div>
+</body>
+</html>

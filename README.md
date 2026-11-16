@@ -221,13 +221,15 @@ make verify        # type-check + lint + check-size + test
 Markdown 超过 500 行仅触发 `make check-size` 警告，不阻断构建。
 `scripts/file-length-baseline.json` 必须保持为空。
 
-应用图标母版为 `src/backend/icons/source.png`（1024×1024 RGBA，金属/玻璃质感为栅格设计稿，
-不再维护 SVG 源），修改后在 `src/frontend` 重新生成平台图标：
+应用图标母版为 `src/backend/icons/source.png`（1024×1024 RGBA，青铜鎏金云钮与阳刻小篆「出入平安」
+的栅格设计稿，不再维护 SVG 源），修改后在 `src/frontend` 重新生成平台图标：
 
 ```bash
 cd src/frontend
 TAURI_APP_PATH=../backend pnpm tauri icon ../backend/icons/source.png
 ```
+
+图标方案成品与对比预览页存档在 `design/app-icon/`，直接打开 `design/app-icon/preview/index.html` 查看。
 
 ## 性能基准
 

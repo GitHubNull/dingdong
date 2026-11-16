@@ -71,6 +71,7 @@
 | `src/backend/src/web_debug/` | 仅 debug 构建的本机浏览器调试桥 |
 | `src/backend/src/events.rs`、`state.rs`、`error.rs` | 事件常量、共享状态、错误类型 |
 | `scripts/` | 行数门禁、性能基准与阈值 |
+| `design/app-icon/` | App 图标设计存档：A/B/C/D 成品（尺寸阶梯、桌面与移动端预览）与对比页 `preview/index.html`；当前选用 D「墨夜 · 金钟」 |
 | `doc/README.md` | 文档中心（AI / 开发者 / 使用者三层导航） |
 | `doc/ai/` | AI 编码代理参考：架构、模块、IPC、数据、功能状态、专题 |
 | `doc/开发/` | 人类开发者：快速开始、架构导读、前后端/插件开发、测试与基准、路线图 |
