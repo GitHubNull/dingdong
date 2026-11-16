@@ -84,6 +84,10 @@ func onRequest(req *Request, scope string, chain *ChainInfo) *RequestMod {
         traffic: Arc::new(TrafficService::load(
             temp.path().join("config").join("traffic.yaml"),
         )),
+        mock: Arc::new(crate::mock::MockService::new(
+            None,
+            temp.path().join("mock-script-cache"),
+        )),
         proxy_port,
         ws_sessions: crate::proxy::ws_handler::WsSessionRegistry::new(),
         ws_intercept_wait: crate::proxy::ws_handler::DEFAULT_WS_INTERCEPT_WAIT,

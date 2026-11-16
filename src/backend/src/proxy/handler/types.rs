@@ -6,6 +6,7 @@ use crate::db::Db;
 use crate::dto::RequestDto;
 use crate::events::EventSink;
 use crate::intercept::{InterceptState, ModifiedResponse};
+use crate::mock::MockService;
 use crate::plugin::{PluginRuntime, RequestHook};
 use crate::traffic::{CaptureFilterSnapshot, TrafficService};
 
@@ -17,6 +18,7 @@ pub struct CaptureState {
     pub intercept: Arc<InterceptState>,
     pub plugins: Arc<PluginRuntime>,
     pub traffic: Arc<TrafficService>,
+    pub mock: Arc<MockService>,
     pub proxy_port: u16,
     pub ws_sessions: super::super::ws_handler::WsSessionRegistry,
     pub ws_intercept_wait: Duration,

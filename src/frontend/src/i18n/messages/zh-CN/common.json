@@ -290,7 +290,8 @@
       "webDebugBadConfig": "Web 调试配置格式无效",
       "wsAuthTimeout": "Web 调试 WebSocket 鉴权超时",
       "wsConnectFail": "Web 调试 WebSocket 连接失败",
-      "wsAuthFail": "Web 调试 WebSocket 鉴权失败或连接已关闭"
+      "wsAuthFail": "Web 调试 WebSocket 鉴权失败或连接已关闭",
+      "noMockOp": "适配器不支持 Mock 操作 {method}"
     }
   }
 }

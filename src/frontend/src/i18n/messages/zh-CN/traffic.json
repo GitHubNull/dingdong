@@ -63,7 +63,9 @@
       "repeater": "发送到重放器",
       "repeaterTitle": "在重放器中打开所选请求",
       "intruder": "发送到攻击",
-      "intruderTitle": "在攻击模块中打开所选请求"
+      "intruderTitle": "在攻击模块中打开所选请求",
+      "mock": "发送到 Mock",
+      "mockTitle": "用所选请求预填 Mock 规则"
     }
   }
 }

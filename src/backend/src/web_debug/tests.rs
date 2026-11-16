@@ -70,6 +70,10 @@ fn command_surface_is_explicit() {
     assert!(commands::is_supported("get_ca_pem"));
     assert!(commands::is_supported("get_intercept_config"));
     assert!(!commands::is_supported("set_intercept_config"));
+    assert!(commands::is_supported("get_mock_config"));
+    assert!(commands::is_supported("load_mock_script_file"));
+    assert!(!commands::is_supported("save_mock_config"));
+    assert!(!commands::is_supported("test_mock_script"));
     assert!(commands::is_supported("get_project_info"));
     assert!(commands::is_supported("get_project_settings"));
     assert!(commands::is_supported("preview_temp_project_name"));

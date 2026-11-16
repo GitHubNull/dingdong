@@ -11,7 +11,7 @@ import type {
 import type { SiteMapHost, SiteMapRequest } from './sitemapTypes'
 import { tauriApi } from './tauriApi'
 import { filterTauriApi } from './filterTauriApi'
-import { ProjectAdapterBase } from './projectAdapterBase'
+import { MockAdapterBase } from './mockAdapterBase'
 import { projectTauriApi } from './projectTauriApi'
 import { intruderTauriApi } from './intruderTauriApi'
 import { trafficTauriApi } from './trafficTauriApi'
@@ -25,7 +25,7 @@ import { logger } from '../../utils/logger'
 /**
  * Tauri 适配器 - 使用 Tauri invoke/event 与 Rust 后端通信
  */
-export class TauriAdapter extends ProjectAdapterBase implements CommunicationAdapter {
+export class TauriAdapter extends MockAdapterBase implements CommunicationAdapter {
   private connected = false
   private eventListeners: Map<string, Function[]> = new Map()
 

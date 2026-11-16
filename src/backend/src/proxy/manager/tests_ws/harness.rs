@@ -66,6 +66,10 @@ pub async fn start_harness(ws_intercept_wait: Duration, intercept_enabled: bool)
         traffic: Arc::new(TrafficService::load(
             temp.path().join("config").join("traffic.yaml"),
         )),
+        mock: Arc::new(crate::mock::MockService::new(
+            None,
+            temp.path().join("mock-script-cache"),
+        )),
         proxy_port,
         ws_sessions: WsSessionRegistry::new(),
         ws_intercept_wait,

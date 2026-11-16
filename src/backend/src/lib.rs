@@ -10,6 +10,7 @@ mod intercept;
 mod intruder;
 mod logging;
 mod mobile;
+mod mock;
 mod network;
 mod plugin;
 mod project;
@@ -144,6 +145,10 @@ pub fn run() {
             commands::intercept::modify_intercepted_request,
             commands::intercept::get_intercept_config,
             commands::intercept::set_intercept_config,
+            commands::mock::get_mock_config,
+            commands::mock::save_mock_config,
+            commands::mock::load_mock_script_file,
+            commands::mock::test_mock_script,
             commands::replay::replay_request,
             commands::replay::get_replay_history,
             commands::intruder::intruder_run,

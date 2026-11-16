@@ -1,6 +1,7 @@
 mod commands;
 mod server;
 mod support;
+mod whitelist;
 
 #[cfg(test)]
 mod tests;

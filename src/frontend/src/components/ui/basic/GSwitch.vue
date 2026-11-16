@@ -13,7 +13,7 @@
         <!-- Loading icon -->
         <RiLoader4Line
           v-if="loading"
-          size="12"
+          :size="iconSize"
           class="g-switch__loading-icon"
         />
 
@@ -22,7 +22,7 @@
           <component
             :is="switchIcon"
             v-if="switchIcon"
-            size="12"
+            :size="iconSize"
             class="g-switch__icon"
           />
         </template>
@@ -79,7 +79,7 @@ const wrapperClasses = computed(() => {
 const switchClasses = computed(() => {
   const baseClasses = [
     'g-switch',
-    'relative inline-flex items-center rounded-full transition-colors duration-200'
+    'inline-flex items-center rounded-full p-0.5 transition-colors duration-200'
   ]
 
   // Size classes
@@ -119,7 +119,7 @@ const switchClasses = computed(() => {
 const thumbClasses = computed(() => {
   const baseClasses = [
     'g-switch__thumb',
-    'absolute bg-white rounded-full shadow-sm transition-transform duration-200 flex items-center justify-center'
+    'bg-white rounded-full shadow ring-1 ring-black/5 transition-transform duration-200 flex shrink-0 items-center justify-center'
   ]
 
   // Size classes
@@ -129,11 +129,11 @@ const thumbClasses = computed(() => {
     large: 'w-5 h-5'
   }
 
-  // Position classes
+  // 滑轨已用 p-0.5 留出内边距，位移量 = 轨道宽 - 内边距 - 圆点宽
   const positionClasses = {
-    small: props.modelValue ? 'translate-x-4' : 'translate-x-0.5',
-    medium: props.modelValue ? 'translate-x-5' : 'translate-x-0.5',
-    large: props.modelValue ? 'translate-x-6' : 'translate-x-0.5'
+    small: props.modelValue ? 'translate-x-4' : 'translate-x-0',
+    medium: props.modelValue ? 'translate-x-5' : 'translate-x-0',
+    large: props.modelValue ? 'translate-x-6' : 'translate-x-0'
   }
 
   return [
@@ -142,6 +142,8 @@ const thumbClasses = computed(() => {
     positionClasses[props.size]
   ].join(' ')
 })
+
+const iconSize = computed(() => (props.size === 'small' ? '10' : '12'))
 
 const switchIcon = computed<Component | null>(() => {
   return resolveFasIcon(props.modelValue ? props.checkedIcon : props.uncheckedIcon)
@@ -167,14 +169,5 @@ const handleChange = (event: Event) => {
 
 .g-switch__loading {
   @apply text-xs text-gray-400;
-}
-
-/* Ensure proper positioning */
-.g-switch {
-  @apply border-2 border-transparent;
-}
-
-.g-switch__thumb {
-  @apply top-0.5 left-0.5;
 }
 </style>

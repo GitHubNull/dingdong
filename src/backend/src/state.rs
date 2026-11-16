@@ -12,6 +12,7 @@ use crate::intercept::{InterceptConfigStore, InterceptState};
 use crate::intruder::IntruderRunner;
 use crate::logging::{LogConfigStore, LogService};
 use crate::mobile::MobileService;
+use crate::mock::{MockService, MockStore};
 use crate::network::{NetworkConfigStore, NetworkState};
 use crate::plugin::PluginRuntime;
 use crate::project::bootstrap;
@@ -37,6 +38,7 @@ pub struct AppState {
     pub logging: Arc<LogService>,
     pub traffic: Arc<TrafficService>,
     pub network: Arc<NetworkState>,
+    pub mock: Arc<MockService>,
     pub mobile: MobileService,
     pub project: Arc<ProjectService>,
     pub data_root: PathBuf,
@@ -125,6 +127,14 @@ impl AppState {
             intercept_store,
             Some(Arc::clone(&scope)),
         ));
+        let mock = Arc::new(MockService::new(
+            Some(MockStore::new(
+                layout.config_dir.join("mock.yaml"),
+                Some(project_config_dir.join("mock.yaml")),
+                Some(Arc::clone(&dirty)),
+            )),
+            layout.config_dir.join("mock-script-cache"),
+        ));
         let proxy = ProxyManager::new(crate::proxy::ProxyManagerDeps {
             db: db.clone(),
             cert: Arc::clone(&cert),
@@ -134,6 +144,7 @@ impl AppState {
             traffic: Arc::clone(&traffic),
             network: Arc::clone(&network),
             scope: Arc::clone(&scope),
+            mock: Arc::clone(&mock),
             config: Arc::new(ProxyConfigStore::load(layout.config_dir.join("proxy.yaml"))),
         });
         let replay = Arc::new(ReplayService::new(
@@ -187,6 +198,7 @@ impl AppState {
             logging,
             traffic,
             network,
+            mock,
             mobile,
             project,
             data_root: layout.root.clone(),

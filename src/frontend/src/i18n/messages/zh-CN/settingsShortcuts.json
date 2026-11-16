@@ -19,7 +19,8 @@
         "moduleSettings": "切换到设置",
         "modulePlugins": "切换到插件",
         "toggleProxy": "代理启停",
-        "toggleIntercept": "拦截开关"
+        "toggleIntercept": "拦截开关",
+        "moduleMock": "切换到 Mock"
       },
       "recorder": {
         "recording": "按下组合键…（Esc 取消）",

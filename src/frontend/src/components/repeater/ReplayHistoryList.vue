@@ -55,6 +55,15 @@
           <GButton
             variant="toolbar"
             size="sm"
+            @click.stop="sendToMock(record)"
+            :title="t('request.contextMenu.sendToMock')"
+            :aria-label="t('request.contextMenu.sendToMock')"
+          >
+            <DdIcon name="dd-mock" size="16" />
+          </GButton>
+          <GButton
+            variant="toolbar"
+            size="sm"
             @click.stop="deleteItem(record)"
             :title="t('repeater.history.deleteRecordTitle')"
             class="delete-btn"
@@ -90,8 +99,10 @@ import { replayHistoryColumns } from '../request-list/columns/requestColumns'
 import FilterComponent from '../common/FilterComponent.vue'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
+import { DdIcon } from '@/components/ui/icon'
 import { RiRefreshLine, RiArrowLeftRightLine, RiDeleteBinLine } from '@remixicon/vue'
 import type { RequestItem } from '@/services/api'
+import { mockStore } from '@/stores/mock'
 import { filterRepeaterRequests, useRepeaterListFilters } from './composables/useRepeaterListFilters'
 import { normalizeReplayHistoryItem } from './composables/replayHistoryUtils'
 
@@ -141,6 +152,7 @@ const handleDelete = (records: any[]) => {
 }
 const replayAgain = (record: any) => emit('replay-again', record)
 const compare = (record: any) => emit('compare', record)
+const sendToMock = (record: any) => { void mockStore.prefillFromRequests([record]) }
 const deleteItem = (record: any) => emit('delete', record)
 
 const formatTime = (timestamp: number | string): string => {

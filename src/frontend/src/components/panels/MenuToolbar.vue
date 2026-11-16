@@ -112,6 +112,11 @@ const mainMenus = computed<MenuItem[]>(() => [
     icon: 'dd-repeater'
   },
   {
+    name: 'mock',
+    title: t('layout.nav.mock'),
+    icon: 'dd-mock'
+  },
+  {
     name: 'intruder',
     title: t('layout.nav.intruder'),
     icon: 'dd-intruder'

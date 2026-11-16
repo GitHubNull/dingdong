@@ -26,6 +26,11 @@
         {{ t('request.contextMenu.batchSendToIntruder') }}
       </div>
 
+      <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleBatchSendToMock">
+        <DdIcon name="dd-mock" size="14" />
+        {{ t('request.contextMenu.batchSendToMock') }}
+      </div>
+
       <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleBatchExport">
         <RiDownloadLine size="14" />
         {{ t('request.contextMenu.batchExport') }}
@@ -108,6 +113,11 @@
     <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleSendToIntruder">
       <DdIcon name="dd-intruder" size="14" />
       {{ t('request.contextMenu.sendToIntruder') }}
+    </div>
+
+    <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleSendToMock">
+      <DdIcon name="dd-mock" size="14" />
+      {{ t('request.contextMenu.sendToMock') }}
     </div>
 
     <!-- 复制选项子菜单 -->
@@ -230,6 +240,7 @@
 import { useI18n } from 'vue-i18n'
 import { RiSendPlaneLine, RiDownloadLine, RiFileCopyLine, RiArrowRightSLine, RiPaletteLine, RiDeleteBinLine, RiEditLine } from '@remixicon/vue'
 import { DdIcon } from '@/components/ui/icon'
+import { useRequestSendActions } from './composables/useRequestSendActions'
 import type { RequestItem } from '../../services/api'
 
 const { t } = useI18n()
@@ -245,6 +256,7 @@ interface Props {
 interface Emits {
   (e: 'send-to-repeater', request: RequestItem): void
   (e: 'send-to-intruder', request: RequestItem): void
+  (e: 'send-to-mock', request: RequestItem): void
   (e: 'copy-request', request: RequestItem): void
   (e: 'copy-url', request: RequestItem): void
   (e: 'copy-curl', request: RequestItem): void
@@ -258,6 +270,7 @@ interface Emits {
   (e: 'delete', request: RequestItem): void
   (e: 'batch-send-to-repeater'): void
   (e: 'batch-send-to-intruder'): void
+  (e: 'batch-send-to-mock'): void
   (e: 'batch-export'): void
   (e: 'batch-delete'): void
   (e: 'batch-copy-urls'): void
@@ -269,19 +282,14 @@ interface Emits {
 const props = defineProps<Props>()
 const emit = defineEmits<Emits>()
 
-const handleSendToRepeater = () => {
-  if (props.request) {
-    emit('send-to-repeater', props.request)
-    emit('close')
-  }
-}
-
-const handleSendToIntruder = () => {
-  if (props.request) {
-    emit('send-to-intruder', props.request)
-    emit('close')
-  }
-}
+const {
+  handleSendToRepeater,
+  handleSendToIntruder,
+  handleSendToMock,
+  handleBatchSendToRepeater,
+  handleBatchSendToIntruder,
+  handleBatchSendToMock
+} = useRequestSendActions(props, emit)
 
 const handleCopyRequest = () => {
   if (props.request) {
@@ -362,16 +370,6 @@ const handleDownloadRawHttp = () => {
 }
 
 // 批量操作处理方法
-const handleBatchSendToRepeater = () => {
-  emit('batch-send-to-repeater')
-  emit('close')
-}
-
-const handleBatchSendToIntruder = () => {
-  emit('batch-send-to-intruder')
-  emit('close')
-}
-
 const handleBatchExport = () => {
   emit('batch-export')
   emit('close')

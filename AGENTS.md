@@ -42,6 +42,7 @@
 | `src/frontend/src/components/` | 布局、请求列表、详情、拦截、重放、设置、目标域、日志、插件、流量日志、WebSocket 帧表与 `ui/` 基础控件 |
 | `src/frontend/src/components/traffic/` | 流量日志工具条、只读列表、捕获过滤器表单与分发目标注册表 |
 | `src/frontend/src/components/intruder/` | 攻击工作台：紧凑目标过滤条与目标表、攻击记录（每次攻击配置 run 列表 + 模板/类型/载荷摘要快照）、行号 § 模板编辑器（任意选区）、攻击报文全屏弹窗（结果表 + 报文详情）、配置弹窗（载荷：配置目标下拉 + 条目列表/增改弹窗 + 逐条预览；资源池：预设表格 + 启用开关 + 双击编辑弹窗；设置） |
+| `src/frontend/src/components/mock/` | Mock 模块：规则列表、规则编辑器（静态/Go 脚本/转发三种响应子编辑器）、静态响应报文三视图往返（`composables/staticResponseMessage.ts`）、脚本测试弹窗 |
 | `src/frontend/src/composables/` | 过滤、选择、长按、远程过滤、报文查看、Toast 等组合式逻辑 |
 | `src/frontend/src/stores/` | 请求列表、事件批处理、统计与筛选、Scope、日志、插件、流量日志、WebSocket 会话/帧等状态 |
 | `src/frontend/src/services/api/` | 通信层：Tauri/开发 Web adapter、`ipcApiService`、类型与映射 |
@@ -50,7 +51,7 @@
 | `src/frontend/src/router/`、`views/` | 单页入口与主视图 |
 | `src/frontend/src/types/` | 历史遗留类型定义，业务代码不再新增引用 |
 | `src/backend/` | Rust 后端、Tauri 配置、capabilities、图标 |
-| `src/backend/src/commands/` | Tauri 命令（代理/请求/拦截/重放/证书/系统/文件/过滤/Scope/站点地图/日志/插件/流量日志/WebSocket） |
+| `src/backend/src/commands/` | Tauri 命令（代理/请求/拦截/重放/证书/系统/文件/过滤/Scope/站点地图/日志/插件/流量日志/WebSocket/Mock） |
 | `src/backend/src/proxy/` | hudsucker MITM、CA authority、捕获 handler、WS 握手/帧捕获与拦截仲裁（`ws_handler.rs`）、跳过规则、上游 TLS |
 | `src/backend/src/intercept/` | 内存队列、规则匹配、拦截 DTO |
 | `src/backend/src/replay/` | 重放执行与历史 |
@@ -61,6 +62,7 @@
 | `src/backend/src/logging/` | tracing 捕获 Layer、录制 worker、滚动文件 sink、`log-settings.yaml` |
 | `src/backend/src/traffic/` | 流量日志配置、捕获过滤器、两阶段判定与 `traffic.yaml` 存储 |
 | `src/backend/src/intruder/` | 攻击：payload 展开/变体迭代/runner/变体应用；复用 replay 执行内核 |
+| `src/backend/src/mock/` | HTTP Mock：规则模型/五种匹配、分层 `mock.yaml` 存储、静态/Go 脚本/转发三种响应解析、Go 脚本编译缓存与超时执行 |
 | `src/backend/src/network/` | 网络设置（Burp Network 四页）：配置仓/校验/运行时快照、自定义连接器（SOCKS/链式代理/DNS 覆盖/超时）、TLS 工厂（版本/套件/客户端证书/证书记录）、认证引擎（Basic/Digest/NTLM）、HTTP 行为判定（流式/100/重定向类型） |
 | `src/backend/src/db/` | schema（含 `websocket_sessions`/`websocket_frames`）、单写线程、`queries/`、时间归一化、旧库导入 |
 | `src/backend/src/project/` | 工程文件格式（`.ddproj` ZIP）、manifest/校验和/锁/备份、工作目录与会话、临时工程、保存/另存为/打开/崩溃恢复、`state/repeater.yaml` |
@@ -150,6 +152,7 @@ cd src/backend && cargo test
 | 用户级目标域 | `app_data_dir()/config/scope.yaml`（影响历史过滤、脚本与插件 passive 的 `InScope`，以及拦截规则 URL `Is in target scope` 与 WS「仅拦截 Scope 内消息」；项目级覆盖在工程 `config/scope.yaml`） |
 | 用户级拦截配置 | `app_data_dir()/config/intercept.yaml`（项目级覆盖在工程 `config/intercept.yaml`） |
 | 用户级流量日志配置 | `app_data_dir()/config/traffic.yaml`（录制开关 + 捕获过滤器；项目级覆盖在工程 `config/traffic.yaml`） |
+| 用户级 Mock 配置 | `app_data_dir()/config/mock.yaml`（全局开关、规则、超时与规则上限；项目级覆盖在工程 `config/mock.yaml`；Go 脚本编译缓存在 `config/mock-script-cache/`） |
 | 脚本库 | `app_data_dir()/config/request-filter-scripts.yaml` |
 | 脚本编译缓存 | `app_data_dir()/config/filter-script-cache/` |
 | 插件 | `app_data_dir()/config/plugins.yaml` 与 `config/plugins/<id>/`（含 `plugin.yaml`、`config.yaml`；旧 `plugin.json` 仅兼容导入） |
@@ -246,6 +249,17 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 - 站点地图：「目标 → 站点地图」按需经 `list_site_map` / `list_site_map_requests` 从全量
   历史聚合（只查 host/path 等元数据，不读 body），前端构建 域名→目录→URL 树；
   tab 激活或点刷新时拉取，无后台定时任务；右表单击行经报文详情弹窗查看完整报文。
+- Mock（HTTP）：PreSend 插件之后、请求入库前按（priority, 列表序）取首条命中；五种 URL
+  匹配（equals/contains/regex 全匹配/startsWith/endsWith）+ 可选方法（忽略大小写），
+  全局开关关闭或规则禁用时不命中；不作用于 CONNECT 与 WS 升级。命中后 `requests.note`
+  写 `[Mock] <规则名>`，照常入库、发 `request:captured` 并进流量日志。响应三模式：
+  static/script 按 `delayMs` 延迟后合成响应，经 `finish_buffered` 走完响应拦截、
+  PostReceive 插件、入库与 `response:captured`；forward 仅改写上游 scheme/authority/Host
+  （历史 URL 保持原地址）。Go 脚本只写 `handle(MockRequest) (*MockResponse, error)`，
+  每次命中起独立短进程，源码哈希编译缓存（`config/mock-script-cache/`），受
+  `scriptTimeoutMs` 超时保护；脚本/编译错误合成 500 `text/plain`（含错误信息），
+  转发目标非法合成 502。保存整体校验后原子替换内存快照，写工程级 `config/mock.yaml`
+  （无工程写用户级）。
 - 代理启用 hudsucker `http2`，客户端与上游连接均可协商 HTTP/2；自定义 upstream connector
   同时启用 HTTP/1.1 + HTTP/2。默认请求/响应全量缓冲；命中「HTTP → Streaming」规则的响应
   改为 tee 流式直通（Open-ended 空闲超时终止；入库聚合上限 32 MiB，超出只截断存储不截断
@@ -259,17 +273,18 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 - 测试靶标：`tools/perf-shop` 0.3.0 提供 `/api/ws/{echo,live,support,large,close,stats}`
   与「实时中心」「WS 实验室」页面；`ws-probe` 支持代理 CONNECT/ws/wss/自定义 CA。
   `make ws-e2e` 用真实靶站 + debug 叮咚 + 调试桥跑 42 项断言（不在 `make verify`）。
-- 当前 IPC 契约共 **110 个命令、20 个事件**；浏览器调试桥白名单 **81 个命令**（排除
+- 当前 IPC 契约共 **114 个命令、20 个事件**；浏览器调试桥白名单 **83 个命令**（排除
   `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
   `get_request_count`、`set_intercept_config`、日志写类命令 `save_log_settings`、
   `set_log_recording`、`clear_logs`，以及流量日志写类命令 `save_traffic_config`、
   `set_traffic_recording`、`remove_traffic_entries`、`clear_traffic`、`mobile_adb_install_ca`
   （写设备副作用），以及网络写类命令 `save_network_connections`、`save_network_http`、
-  `save_network_tls`、`save_network_dns`、`respond_network_credentials`，以及工程写类命令
+  `save_network_tls`、`save_network_dns`、`respond_network_credentials`，以及 Mock 写类/
+  脚本执行命令 `save_mock_config`、`test_mock_script`，以及工程写类命令
   `save_project`、`save_project_as`、`open_project`、`create_project`、
   `save_project_settings`、`clear_recent_projects`、`pin_project_configs`、
   `save_repeater_state`、`pick_directory`
-  ——工程、日志、流量日志与网络写操作均不桥接，浏览器端只读）。
+  ——工程、日志、流量日志、网络与 Mock 写操作均不桥接，浏览器端只读）。
 - 调试桥只转发 **11 个事件**：`request:captured`、`response:captured`、`proxy:statusChanged`、
   `intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、
   `websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、
@@ -459,7 +474,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.28.0**（2026-11-16）。Rust 测试 **492** 项；前端 vitest **596** 个有效用例（78 个 spec 文件）；靶站 cargo test **15** 项。
+- 版本 **1.28.0**（2026-11-16）。Rust 测试 **516** 项；前端 vitest **630** 个有效用例（83 个 spec 文件）；靶站 cargo test **15** 项。
 - 已实现：项目工程文件（`.ddproj`，ZIP + YAML 配置/SQLite/Repeater 状态；新建/打开/保存/另存为、
   临时工程、目录与文件名模板、SHA-256/`.bak`/锁/崩溃恢复、项目/用户配置分层；打开/新建为
   进程内热切换 + 前端刷新，带阶段/百分比进度遮罩）、
@@ -478,7 +493,8 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   与 HTTP/2 偏好；作用于代理、重放与攻击，保存试启失败回滚）、快捷键系统
   （应用内 capture 分发 + 设置-快捷键页录制/冲突检测/恢复默认 + 逐条系统全局热键
   tauri-plugin-global-shortcut + 插件 manifest `actions` 声明绑定；持久化 localStorage
-  `dingdong_shortcuts`，默认 Ctrl+1..9 切换九模块；浏览器调试桥/Wayland 全局降级）、
+  `dingdong_shortcuts`，默认 Ctrl+1..9 切换前九个模块、Ctrl+0 切换 Mock；浏览器调试桥/
+  Wayland 全局降级）、
   移动端扫码代理配置（状态栏手机按钮 +
   `dingdong-proxy://` 二维码 + CA 局域网下发端点 17890 + 3 个 IPC，移动客户端
   App 为子模块 `src/mobile`，Flutter、Android 优先，阶段 3 VPN 抓包
@@ -534,6 +550,15 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   （`X-Dingdong-Plugin` 头归因）；捕获过滤器的来源条件支持插件名精确匹配，仅设置模式，
   显示过滤器支持设置 + Go 脚本；清空/移除只清标记；无 Burp 式 100MB 容量上限与 1MB
   正文截断；显示过滤器只作用于已加载条目。
+- Mock：独立模块（入口与重放同级，快捷键默认 Ctrl+0）；规则 CRUD/启停/优先级/排序、
+  五种 URL 匹配 + 可选方法、静态/Go 脚本/转发三种响应、全局开关、逐规则延迟、脚本超时与
+  规则上限设置、JSON 导入导出（内部仍为 YAML）；命中照常入 HTTP 历史并以
+  `[Mock] <规则名>` 标注；「发送到 Mock」支持 HTTP 历史单条/批量、流量日志分发目标与
+  重放历史记录（经详情补全、剔除 `content-length`/`transfer-encoding`/`content-encoding`、
+  最多 20 条）。静态响应编辑器经 `staticResponseMessage.ts` 与
+  `messageBytes.parseMessageBytes` 做 raw/pretty/hex 往返。已知限制：Go 脚本每次命中起
+  短进程（首次含编译耗时）、响应头用 map（重复头如多 `Set-Cookie` 折叠）、无拖拽排序/
+  多配置集/Mock 独立事件；旧版本打开含 `config/mock.yaml` 的工程会忽略该文件。
 - WebSocket 验证：12 项无头 E2E（握手/帧/截断/拦截/超时/backlog/扩展剥离/并发）纳入
   `cargo test`；`make ws-e2e` 真实靶站 42 项断言（含 wss、双向 Modify、扩展头和实时推送）。
   `tools/perf-shop` 0.3.0 的 WS 场景仅面向本机、无鉴权，不得公网暴露。
@@ -575,7 +600,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   passive findings 无前端列表；导入记录 SHA-256 但加载/启动不校验；非沙箱。
 - 日志：录制/实时刷新/搜索/导出/滚动文件真实；录制关闭期间日志丢弃；DEBUG/TRACE 需
   `RUST_LOG`；导出上限 5 万行；搜索扫描上限 10 万条。
-- Mock/占位：HAR 导入导出、帮助/关于、通用工具栏若干入口、
+- 占位/Mock：HAR 导入导出、帮助/关于、通用工具栏若干入口、
   `ToolsPanel`/`ToolbarPanel`（未挂载）；状态栏内存/时间指标未接入，现有统计来自前端缓存；
   `get_system_info` 的 memory/runtime/capture 返回占位零值。
 - 未实现：批量重放/session、HAR 导入导出、工程加密、请求/响应保留策略、
@@ -600,9 +625,9 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 | `doc/ai/项目概览.md` | 定位、版本、技术栈、仓库地图、模块清单 |
 | `doc/ai/架构与数据流.md` | 运行时架构、抓包/拦截/重放/插件/日志数据流 |
 | `doc/ai/后端模块.md` | 后端逐模块职责、关键文件、不变量 |
-| `doc/ai/前端模块.md` | 七模块、stores、composables、adapter 链、占位组件 |
+| `doc/ai/前端模块.md` | 十模块、stores、composables、adapter 链、占位组件 |
 | `doc/ai/图标体系.md` | DdIcon 自制图标规范、清单、使用方式、新增流程 |
-| `doc/ai/IPC契约.md` | 95 命令、19 事件、调试桥 76 白名单与 11 转发事件 |
+| `doc/ai/IPC契约.md` | 114 命令、20 事件、调试桥 83 白名单与 11 转发事件 |
 | `doc/ai/数据与配置.md` | 9 表/索引、启动维护、数据路径、config 文件、环境变量 |
 | `doc/ai/过滤与目标域.md` | 高级过滤、Scope/DNS、Go 脚本契约与限额 |
 | `doc/ai/插件系统.md` | 插件 manifest、7 钩子、优先级链、协议、限额 |
@@ -629,13 +654,14 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 | `doc/使用/抓包与历史.md` | 多监听、历史表、详情四视图、导出/截图、站点地图 |
 | `doc/使用/拦截.md` | 规则、队列、Forward/Drop/Modify、30s、规则限制 |
 | `doc/使用/重放.md` | 发送、三种视图编辑、历史、响应对比、限制 |
+| `doc/使用/Mock.md` | 规则语义、三种响应、Go 脚本契约/示例、导入导出、发送到 Mock、限制 |
 | `doc/使用/流量日志.md` | 只读查看、捕获/显示过滤器、发送到重放 |
 | `doc/使用/过滤与目标域.md` | 快速/高级过滤、Go 脚本库、Scope 语义 |
 | `doc/使用/插件.md` | 入口栏/工作区、导入/启停/优先级、配置与全局日志、安全 |
 | `doc/使用/日志.md` | 录制、搜索/级别/时间、导出/清空、录制门控 |
 | `doc/使用/设置.md` | 逐页真实状态（真实/localStorage/占位） |
 | `doc/使用/数据与路径.md` | 数据/证书/config/logs 路径、环境变量、备份迁移 |
-| `doc/使用/常见问题.md` | CA、端口、日志为空、Go/插件编译、Mock 项 |
+| `doc/使用/常见问题.md` | CA、端口、日志为空、Go/插件编译、占位项 |
 | `doc/performance/` | 代理性能基线报告存档 |
 | `doc/legacy/` | 迁移前历史资料（仅供行为参考，索引见 `doc/legacy/README.md`） |
 | `doc/img/` | 历史截图/设计图，仅服务 legacy 文档 |

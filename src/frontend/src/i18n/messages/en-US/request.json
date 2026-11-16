@@ -80,7 +80,9 @@
         "purple": "Purple",
         "cyan": "Cyan",
         "pink": "Pink"
-      }
+      },
+      "sendToMock": "Send to Mock",
+      "batchSendToMock": "Send selected to Mock"
     },
     "websocket": {
       "listTab": "Message List",
@@ -95,7 +97,8 @@
       "moreActions": "More actions",
       "copyAsCurl": "Copy as cURL",
       "exportRequest": "Export request",
-      "deleteAction": "Delete"
+      "deleteAction": "Delete",
+      "sendToMock": "Send to Mock"
     },
     "header": {
       "clearHistory": "Clear all history",

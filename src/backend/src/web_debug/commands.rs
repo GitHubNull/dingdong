@@ -5,92 +5,7 @@ use crate::{commands, state::AppState};
 
 use super::support::{optional, parse, serialize};
 
-pub fn is_supported(name: &str) -> bool {
-    matches!(
-        name,
-        "get_requests"
-            | "get_request"
-            | "delete_requests"
-            | "clear_requests"
-            | "update_request_metadata"
-            | "get_statistics"
-            | "start_proxy"
-            | "stop_proxy"
-            | "restart_proxy"
-            | "get_proxy_status"
-            | "get_proxy_config"
-            | "save_proxy_listeners"
-            | "enable_intercept"
-            | "disable_intercept"
-            | "get_intercept_status"
-            | "get_intercept_queue"
-            | "forward_intercepted_request"
-            | "drop_intercepted_request"
-            | "modify_intercepted_request"
-            | "get_intercept_config"
-            | "replay_request"
-            | "get_replay_history"
-            | "list_site_map"
-            | "list_site_map_requests"
-            | "get_ca_certificate_info"
-            | "install_ca_certificate"
-            | "get_system_info"
-            | "open_url"
-            | "open_file_dialog"
-            | "read_clipboard_text"
-            | "read_text_file"
-            | "filter_requests"
-            | "cancel_request_filter"
-            | "intruder_run"
-            | "intruder_pause"
-            | "intruder_resume"
-            | "intruder_stop"
-            | "get_scope"
-            | "save_scope"
-            | "load_scope_file"
-            | "get_filter_script_library"
-            | "upsert_filter_script"
-            | "set_filter_script_enabled"
-            | "delete_filter_script"
-            | "load_filter_script_file"
-            | "list_plugins"
-            | "add_plugin"
-            | "remove_plugin"
-            | "set_plugin_enabled"
-            | "set_plugin_priority"
-            | "reload_plugin"
-            | "get_plugin_output"
-            | "clear_plugin_output"
-            | "get_plugin_source"
-            | "get_plugin_config"
-            | "set_plugin_config"
-            | "call_plugin_action"
-            | "get_plugin_ui"
-            | "run_plugin_passive"
-            | "get_log_settings"
-            | "get_log_recording_status"
-            | "get_logs"
-            | "get_websocket_sessions"
-            | "get_websocket_frames"
-            | "list_websocket_frame_feed"
-            | "get_websocket_frame"
-            | "get_websocket_stats"
-            | "clear_websocket_history"
-            | "get_traffic_config"
-            | "get_traffic_requests"
-            | "get_lan_addresses"
-            | "get_proxy_qr_payload"
-            | "get_ca_pem"
-            | "get_network_config"
-            | "get_seen_server_certificates"
-            | "get_seen_server_certificate"
-            | "get_project_info"
-            | "get_project_settings"
-            | "preview_temp_project_name"
-            | "peek_project_file"
-            | "get_repeater_state"
-    )
-}
+pub use super::whitelist::is_supported;
 
 pub async fn dispatch(app: AppHandle, name: &str, args: Value) -> Result<Value, String> {
     if !args.is_object() {
@@ -163,6 +78,10 @@ pub async fn dispatch(app: AppHandle, name: &str, args: Value) -> Result<Value, 
         ),
         "get_intercept_config" => {
             serialize(commands::intercept::get_intercept_config(state).await?)
+        }
+        "get_mock_config" => serialize(commands::mock::get_mock_config(state)),
+        "load_mock_script_file" => {
+            serialize(commands::mock::load_mock_script_file(parse(&args, "path")?))
         }
         "replay_request" => {
             serialize(commands::replay::replay_request(state, parse(&args, "request_data")?).await?)

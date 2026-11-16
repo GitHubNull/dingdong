@@ -9,6 +9,7 @@ use crate::dto::{
     ProjectSettingsInput, RecentProjectDto, SaveProjectAsInput,
 };
 use crate::intercept::InterceptConfigStore;
+use crate::mock::MockStore;
 use crate::project::bootstrap;
 use crate::project::layout::{default_temp_dir, ensure_private_dir, temp_project_file_name};
 use crate::project::lock::ProjectFileLock;
@@ -227,10 +228,21 @@ fn switch_project_configs(state: &AppState, work_dir: &Path) -> Option<String> {
         Some(state.project.dirty_tracker()),
     );
     let intercept_warning = state.intercept.switch_project(Some(intercept_store));
-    let warnings: Vec<String> = [scope_warning, traffic_warning, intercept_warning]
-        .into_iter()
-        .flatten()
-        .collect();
+    let mock_store = MockStore::new(
+        state.config_dir.join("mock.yaml"),
+        Some(config_dir.join("mock.yaml")),
+        Some(state.project.dirty_tracker()),
+    );
+    let mock_warning = state.mock.switch_project(Some(mock_store));
+    let warnings: Vec<String> = [
+        scope_warning,
+        traffic_warning,
+        intercept_warning,
+        mock_warning,
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
     (!warnings.is_empty()).then(|| warnings.join("; "))
 }
 
@@ -281,6 +293,7 @@ pub fn pin_project_configs(state: State<'_, AppState>) -> Result<ProjectInfoDto,
     write_yaml_atomic(&config_dir.join("traffic.yaml"), &state.traffic.config())?;
     let intercept_store = InterceptConfigStore::new(config_dir.join("intercept.yaml"), None, None);
     intercept_store.save(&state.intercept.config())?;
+    MockStore::new(config_dir.join("mock.yaml"), None, None).save(&state.mock.config())?;
     state.project.dirty_tracker().mark();
     Ok(info_dto(state.project.snapshot()))
 }

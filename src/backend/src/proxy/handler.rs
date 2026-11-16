@@ -7,13 +7,13 @@ mod types;
 pub use network_bridge::NetworkBridge;
 
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
 use http_body_util::BodyExt;
-use hudsucker::hyper::header;
-use hudsucker::hyper::{Method, Request, Response, StatusCode};
+use hudsucker::hyper::header::{self, HeaderName, HeaderValue};
+use hudsucker::hyper::{Method, Request, Response, StatusCode, Uri};
 use hudsucker::{Body, HttpContext, HttpHandler, RequestOrResponse};
 use tracing::warn;
 
@@ -21,6 +21,7 @@ use crate::db::RequestInsert;
 use crate::dto::RequestDto;
 use crate::events;
 use crate::intercept::{RequestFacts, RuleInput};
+use crate::mock::{MockAction, MockPayload, ScriptRequest};
 use crate::plugin::{HookKind, HookScope, WireHook};
 use crate::utils::http_decode::header_value;
 
@@ -209,6 +210,16 @@ impl HttpHandler for CaptureHandler {
             }
         }
 
+        let mock = self
+            .state
+            .mock
+            .resolve(&ScriptRequest {
+                method: parts.method.as_str(),
+                url: &meta.url,
+                headers: &headers,
+                body: &collected,
+            })
+            .await;
         let content_type = non_empty(header_value(&headers, "content-type"));
         let has_body_params =
             params::has_body_params(content_type.as_deref().unwrap_or_default(), &collected);
@@ -239,7 +250,9 @@ impl HttpHandler for CaptureHandler {
             start_time: Some(timestamp.clone()),
             end_time: None,
             page_title: None,
-            note: None,
+            note: mock
+                .as_ref()
+                .map(|resolution| format!("[Mock] {}", resolution.rule_name)),
             color: None,
             source: plugin_source.unwrap_or_else(|| "proxy".to_string()),
             logger_captured: false,
@@ -249,6 +262,7 @@ impl HttpHandler for CaptureHandler {
             traffic_bridge::decide_request(&self.state.traffic, &data);
         data.logger_captured = logger_captured;
 
+        let mut pending = None;
         match self.state.db.insert_request(data.clone()).await {
             Ok((request_id, sequence)) => {
                 let view = plugin_bridge::request_hook(
@@ -269,7 +283,7 @@ impl HttpHandler for CaptureHandler {
                 if let Ok(payload) = serde_json::to_value(&dto) {
                     (self.state.emit)(events::REQUEST_CAPTURED, payload);
                 }
-                self.pending = Some(Pending {
+                let value = Pending {
                     request_id,
                     start: started,
                     modified_response,
@@ -280,9 +294,53 @@ impl HttpHandler for CaptureHandler {
                     request_was_modified,
                     client_ip,
                     listener_port,
-                });
+                };
+                self.pending = Some(value.clone());
+                pending = Some(value);
             }
             Err(error) => warn!(%error, "failed to persist proxied request"),
+        }
+
+        if let Some(resolution) = mock {
+            match resolution.action {
+                MockAction::Forward { authority, use_ssl } => {
+                    let scheme = if use_ssl { "https" } else { "http" };
+                    let path = parts
+                        .uri
+                        .path_and_query()
+                        .map(|value| value.as_str().to_string())
+                        .unwrap_or_else(|| "/".to_string());
+                    match Uri::builder()
+                        .scheme(scheme)
+                        .authority(authority.as_str())
+                        .path_and_query(path)
+                        .build()
+                    {
+                        Ok(uri) => parts.uri = uri,
+                        Err(error) => warn!(%error, %authority, "mock forward URI invalid"),
+                    }
+                    if let Ok(value) = HeaderValue::from_str(&authority) {
+                        parts.headers.insert(header::HOST, value);
+                    }
+                }
+                MockAction::Respond(payload) => {
+                    if resolution.delay_ms > 0 {
+                        tokio::time::sleep(Duration::from_millis(resolution.delay_ms)).await;
+                    }
+                    let response = mock_response(payload);
+                    let Some(pending) = pending else {
+                        return response.into();
+                    };
+                    self.pending = None;
+                    return response_flow::finish_buffered(
+                        Arc::clone(&self.state),
+                        pending,
+                        response,
+                    )
+                    .await
+                    .into();
+                }
+            }
         }
 
         parts.headers.remove(header::TRANSFER_ENCODING);
@@ -302,4 +360,24 @@ impl HttpHandler for CaptureHandler {
         let response = bridge.on_response(&pending.request_view, response).await;
         response_flow::finish_response(Arc::clone(&self.state), pending, response).await
     }
+}
+
+fn mock_response(payload: MockPayload) -> Response<Body> {
+    let status = StatusCode::from_u16(payload.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
+    let length = payload.body.len();
+    let mut response = Response::new(Body::from(payload.body));
+    *response.status_mut() = status;
+    let headers = response.headers_mut();
+    for (name, value) in payload.headers {
+        let (Ok(name), Ok(value)) = (
+            HeaderName::from_bytes(name.as_bytes()),
+            HeaderValue::from_str(&value),
+        ) else {
+            continue;
+        };
+        headers.insert(name, value);
+    }
+    headers.remove(header::TRANSFER_ENCODING);
+    headers.insert(header::CONTENT_LENGTH, HeaderValue::from(length));
+    response
 }

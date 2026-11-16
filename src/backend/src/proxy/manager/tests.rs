@@ -61,6 +61,10 @@ fn test_manager(temp: &TempDir) -> ProxyManager {
         scope: Arc::new(crate::scope::ScopeStore::load(
             temp.path().join("config").join("scope.yaml"),
         )),
+        mock: Arc::new(crate::mock::MockService::new(
+            None,
+            temp.path().join("config").join("mock-script-cache"),
+        )),
         config,
     })
 }
@@ -119,6 +123,10 @@ async fn captures_http_request_and_response_into_database() {
         intercept: Arc::new(InterceptState::without_events()),
         plugins: test_plugins(&temp),
         traffic,
+        mock: Arc::new(crate::mock::MockService::new(
+            None,
+            temp.path().join("mock-script-cache"),
+        )),
         proxy_port,
         ws_sessions: crate::proxy::ws_handler::WsSessionRegistry::new(),
         ws_intercept_wait: crate::proxy::ws_handler::DEFAULT_WS_INTERCEPT_WAIT,

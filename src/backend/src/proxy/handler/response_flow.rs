@@ -40,7 +40,7 @@ pub async fn finish_response(
     finish_buffered(state, pending, response).await
 }
 
-async fn finish_buffered(
+pub(super) async fn finish_buffered(
     state: Arc<CaptureState>,
     pending: Pending,
     response: Response<Body>,

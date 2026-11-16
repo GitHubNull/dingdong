@@ -63,7 +63,9 @@
       "repeater": "Send to Repeater",
       "repeaterTitle": "Open selected requests in Repeater",
       "intruder": "Send to Intruder",
-      "intruderTitle": "Open selected requests in Intruder"
+      "intruderTitle": "Open selected requests in Intruder",
+      "mock": "Send to Mock",
+      "mockTitle": "Prefill Mock rules from selected requests"
     }
   }
 }

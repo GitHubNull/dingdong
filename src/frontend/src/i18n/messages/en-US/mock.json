@@ -1,0 +1,138 @@
+{
+  "mock": {
+    "panel": {
+      "title": "Mock",
+      "subtitle": "Return local responses or forward matched requests to another upstream",
+      "global": "Enabled",
+      "globalOn": "Enabled: rules apply to HTTP requests through the proxy",
+      "globalOff": "Disabled: all requests go straight upstream",
+      "searchPlaceholder": "Search name, method or URL",
+      "add": "Add rule",
+      "import": "Import",
+      "export": "Export",
+      "settings": "Mock settings",
+      "save": "Save",
+      "saved": "Saved",
+      "unsaved": "Unsaved",
+      "count": "{count} / {max} rules",
+      "timeout": "Script timeout {seconds}s",
+      "loading": "Loading…",
+      "globalOffHint": "Mock is globally disabled; rules will not apply",
+      "saveHint": "Changes take effect after saving"
+    },
+    "settingsDialog": {
+      "title": "Mock settings",
+      "scriptTimeout": "Script timeout (seconds)",
+      "scriptTimeoutHint": "Maximum runtime for a single Go script, 1–120 seconds.",
+      "maxRules": "Rule limit",
+      "maxRulesHint": "1–5000 rules; the rule count at save time must not exceed it.",
+      "cancel": "Cancel",
+      "apply": "Apply"
+    },
+    "list": {
+      "title": "Rules",
+      "empty": "No rules yet",
+      "emptyHint": "Click \"Add rule\", or use \"Send to Mock\" from HTTP history, traffic log or replay history.",
+      "noMatch": "No matching rules",
+      "anyMethod": "Any",
+      "enable": "Enable rule",
+      "priority": "Priority",
+      "delete": "Delete rule",
+      "confirmTitle": "Delete rule",
+      "confirmContent": "Delete rule \"{name}\"? This takes effect after saving.",
+      "unnamed": "Unnamed rule"
+    },
+    "matchTypes": {
+      "equals": "Equals",
+      "contains": "Contains",
+      "regex": "Regex",
+      "startsWith": "Starts with",
+      "endsWith": "Ends with"
+    },
+    "responseTypes": {
+      "static": "Static",
+      "script": "Go script",
+      "forward": "Forward"
+    },
+    "editor": {
+      "emptyTitle": "Select a rule",
+      "emptyHint": "Select a rule on the left to edit, or add a new one.",
+      "name": "Name",
+      "namePlaceholder": "e.g. mock-login",
+      "enabled": "Enabled",
+      "priority": "Priority",
+      "priorityHint": "Lower values win; ties follow list order, first match applies.",
+      "method": "Method",
+      "methodAny": "Any method",
+      "matchType": "Match type",
+      "pattern": "URL",
+      "patternPlaceholder": "https://api.example.com/login",
+      "regexHint": "Rust regex, full match (\\A(?:…)\\z), case-sensitive.",
+      "responseType": "Response",
+      "disabledHint": "This rule is disabled and will not match."
+    },
+    "static": {
+      "hint": "Edit the raw response directly: status line first, then headers, blank line, body.",
+      "parseError": "Cannot parse the message: check the status line, headers and the blank line separator.",
+      "limits": "Status 100–599, delay up to 60 s, body up to 2 MiB.",
+      "delay": "Delay (ms)"
+    },
+    "script": {
+      "hint": "Implement only handle. The runner already imports the standard library (bytes, md5, sha256, base64, json, fmt, url, regexp, sort, strconv, strings, time, ...); do not add package/import. Panics are recovered and returned as a 500 response with stack.",
+      "insertTemplate": "Insert template",
+      "import": "Import .go",
+      "test": "Test",
+      "timeout": "Timeout {seconds}s; each hit runs a short-lived process, including compile time on first use.",
+      "templateInserted": "Script template inserted"
+    },
+    "forward": {
+      "host": "Upstream host",
+      "hostPlaceholder": "127.0.0.1 or upstream.local",
+      "port": "Port",
+      "useSsl": "Use HTTPS to the upstream",
+      "hint": "Only the real upstream target (including the Host header) is rewritten; the recorded URL stays unchanged."
+    },
+    "test": {
+      "title": "Test Mock script",
+      "method": "Method",
+      "url": "URL",
+      "urlPlaceholder": "https://api.example.com/login",
+      "headers": "Headers (one Name: Value per line)",
+      "headersPlaceholder": "Content-Type: application/json",
+      "body": "Request body",
+      "run": "Run",
+      "running": "Running…",
+      "result": "Response",
+      "noResult": "Fill in a request and click \"Run\" to see the result.",
+      "stderr": "stderr",
+      "duration": "Took {ms} ms",
+      "urlRequired": "URL is required",
+      "close": "Close"
+    },
+    "toast": {
+      "saved": "Mock configuration saved",
+      "invalidJson": "Import failed: {msg}",
+      "ruleLimit": "Rule limit reached ({limit}); cannot add more",
+      "prefilled": "Created {count} Mock rule(s); save to apply",
+      "prefillCapped": "Only the first {count} rule(s) were created",
+      "imported": "Mock configuration imported",
+      "importFailed": "Import failed: {msg}",
+      "exported": "Mock configuration exported",
+      "exportFailed": "Export failed: {msg}",
+      "scriptImported": "Script imported",
+      "scriptImportFailed": "Script import failed: {msg}"
+    },
+    "rules": {
+      "defaultName": "Rule {index}"
+    },
+    "context": {
+      "sendToMock": "Send to Mock",
+      "batchSendToMock": "Send selected to Mock"
+    },
+    "importConfirm": {
+      "title": "Import Mock configuration",
+      "content": "Importing replaces all current rules with the file contents (unsaved changes are lost). Continue?",
+      "confirm": "Import and save"
+    }
+  }
+}

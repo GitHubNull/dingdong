@@ -14,6 +14,7 @@ import type { WebSocketMessage, WsFrameFeedPage, WsFrameFeedQuery, WsSession, Ws
 import type { TrafficConfig, TrafficPage } from './trafficTypes'
 import type { AdbInstallResult, ProxyQrPayload } from './mobileTypes'
 import type { IntruderRunConfig } from './intruderTypes'
+import type { MockConfig, MockScriptTestRequest, MockScriptTestResult } from './mockTypes'
 import type {
   ConnectionsSection,
   DnsSection,
@@ -219,4 +220,10 @@ export interface CommunicationAdapter {
   pickDirectory?(): Promise<string>
   onProjectStatusChanged?(callback: (data: import('./projectTypes').ProjectStatusEvent) => void): void
   setInterceptConfig?(config: InterceptConfig): Promise<InterceptConfig>
+
+  // Mock 规则（可选实现）
+  getMockConfig?(): Promise<MockConfig>
+  saveMockConfig?(config: MockConfig): Promise<MockConfig>
+  loadMockScriptFile?(path: string): Promise<string>
+  testMockScript?(source: string, request: MockScriptTestRequest): Promise<MockScriptTestResult>
 }

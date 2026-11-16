@@ -19,7 +19,8 @@
         "moduleSettings": "Switch to Settings",
         "modulePlugins": "Switch to Plugins",
         "toggleProxy": "Toggle proxy",
-        "toggleIntercept": "Toggle interception"
+        "toggleIntercept": "Toggle interception",
+        "moduleMock": "Switch to Mock"
       },
       "recorder": {
         "recording": "Press a combo… (Esc to cancel)",

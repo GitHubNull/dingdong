@@ -102,7 +102,8 @@ describe('shortcutsStore init', () => {
   it('loads default builtin bindings on first init', async () => {
     await shortcutsStore.init()
     expect(shortcutsStore.draft.value.builtin['module.proxy']).toEqual({ combo: 'Ctrl+1', global: false })
-    expect(Object.keys(shortcutsStore.draft.value.builtin)).toHaveLength(9)
+    expect(shortcutsStore.draft.value.builtin['module.mock']).toEqual({ combo: 'Ctrl+0', global: false })
+    expect(Object.keys(shortcutsStore.draft.value.builtin)).toHaveLength(10)
   })
 
   it('reloads persisted bindings including plugin section', async () => {
@@ -118,6 +119,7 @@ describe('shortcutsStore init', () => {
     // 内置绑定与持久化合并：持久化覆盖默认值，其余回默认
     expect(shortcutsStore.bindings.value.builtin['module.proxy']).toEqual({ combo: 'Alt+X', global: false })
     expect(shortcutsStore.bindings.value.builtin['module.traffic']).toEqual({ combo: 'Ctrl+2', global: false })
+    expect(shortcutsStore.bindings.value.builtin['module.mock']).toEqual({ combo: 'Ctrl+0', global: false })
     expect(shortcutsStore.bindings.value.plugin['p1::ping']).toEqual({ combo: 'Alt+P', global: true })
   })
 

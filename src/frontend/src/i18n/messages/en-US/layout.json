@@ -12,7 +12,8 @@
       "settings": "Settings",
       "help": "Help",
       "about": "About",
-      "fullscreen": "Fullscreen"
+      "fullscreen": "Fullscreen",
+      "mock": "Mock"
     },
     "status": {
       "collapse": "Collapse status bar",

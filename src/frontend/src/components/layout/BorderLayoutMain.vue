@@ -80,6 +80,11 @@
             <RepeaterModule :received-requests="repeaterRequests" />
           </template>
 
+          <!-- Mock 规则卡片 -->
+          <template #mock>
+            <MockModule />
+          </template>
+
           <!-- 入侵器卡片 -->
           <template #intruder>
             <IntruderModule @send-to-repeater="handleSendToRepeater" />
@@ -122,6 +127,7 @@ import ProxyModule from '@/components/modules/ProxyModule.vue'
 import TrafficModule from '@/components/modules/TrafficModule.vue'
 import TargetModule from '@/components/modules/TargetModule.vue'
 import RepeaterModule from '@/components/modules/RepeaterModule.vue'
+import MockModule from '@/components/modules/MockModule.vue'
 import IntruderModule from '@/components/modules/IntruderModule.vue'
 import DecoderModule from '@/components/modules/DecoderModule.vue'
 import LogModule from '@/components/modules/LogModule.vue'
@@ -174,6 +180,7 @@ const menuCards = computed(() => [
   { name: 'proxy', title: t('layout.nav.proxy'), icon: 'fas fa-exchange-alt' },
   { name: 'traffic', title: t('layout.nav.traffic') },
   { name: 'repeater', title: t('layout.nav.repeater'), icon: 'fas fa-redo' },
+  { name: 'mock', title: t('layout.nav.mock') },
   { name: 'intruder', title: t('layout.nav.intruder') },
   { name: 'decoder', title: t('layout.nav.decoder') },
   { name: 'target', title: t('layout.nav.target') },

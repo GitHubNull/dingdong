@@ -87,6 +87,7 @@ import GTabs from '@/components/ui/navigation/GTabs.vue'
 import { trafficSendTargets } from '@/components/traffic/sendTargets'
 import { trafficStore } from '@/stores/traffic'
 import { intruderTargetsStore } from '@/stores/intruderTargets'
+import { mockStore } from '@/stores/mock'
 import { apiService, type RequestItem } from '@/services/api'
 
 const { t } = useI18n()
@@ -122,6 +123,9 @@ const sendTargets = computed(() =>
     repeater: (requests) => emit('send-to-repeater', requests),
     intruder: (requests) => {
       void intruderTargetsStore.addTargets(requests)
+    },
+    mock: (requests) => {
+      void mockStore.prefillFromRequests(requests)
     }
   })
 )

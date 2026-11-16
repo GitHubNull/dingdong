@@ -2,7 +2,7 @@
 
 本文件是 Tauri 命令、事件与浏览器调试桥白名单的**唯一完整表**。其他文档只引用计数。
 
-## 1. 命令（110 个）
+## 1. 命令（114 个）
 
 Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 camelCase 互转。
 注册位置：`src/backend/src/lib.rs` 的 `invoke_handler`。
@@ -27,6 +27,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | 移动端（4） | `get_lan_addresses`、`get_proxy_qr_payload`、`get_ca_pem`、`mobile_adb_install_ca` |
 | WebSocket（6） | `get_websocket_sessions`、`get_websocket_frames`、`list_websocket_frame_feed`、`get_websocket_frame`、`get_websocket_stats`、`clear_websocket_history` |
 | 网络设置（8） | `get_network_config`、`save_network_connections`、`save_network_http`、`save_network_tls`、`save_network_dns`、`respond_network_credentials`、`get_seen_server_certificates`、`get_seen_server_certificate` |
+| Mock（4） | `get_mock_config`、`save_mock_config`、`load_mock_script_file`、`test_mock_script` |
 
 约定：
 
@@ -104,6 +105,12 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
   重建重放客户端并广播 `network:configChanged`。`respond_network_credentials(challengeId,
   reply?)` 应答凭据弹窗（reply 为 null=放弃；120s 无应答自动放行原 401）。
   `get_seen_server_certificates` 返回内存中最多 500 条唯一服务器证书（重启清空）。
+- Mock：`save_mock_config(config)` 整体校验后写工程级 `config/mock.yaml`（无工程写用户级），
+  非法正则/超限规则/超限脚本或正文整体拒绝并返回可读错误；返回生效配置。
+  `load_mock_script_file(path)` 读取 ≤128 KiB 的 `.go` 源文件；`test_mock_script(source,
+  request)` 执行一次脚本（`request` 为 `{method,url,headers,bodyBase64}`），返回
+  `{status,headers,bodyBase64,durationMs,stderr}`，不写库、不应用 `delayMs`。
+  命中规则由代理内部完成，无独立事件；`requests.note` 为 `[Mock] <规则名>`。
 - 查询上限：`get_replay_history` 默认 100、最大 1000；`list_site_map_requests` 默认 100、
   最大 5000；`get_logs` 默认 500、最大 10,000。前端历史列表初始加载 1000、内存上限 2000。
 
@@ -155,11 +162,11 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | token | 32 字节随机 URL-safe Base64，写入 gitignore 的 `src/backend/target/dingdong-web-debug.json`（0600）；`DINGDONG_WEB_DEBUG_CONFIG` 可覆盖路径（`make ws-e2e` 用于隔离，避免覆盖 dev 实例）；Vite dev server 经 `/__dingdong_debug__/config` 同源提供 |
 | 校验 | 严格校验 loopback Host 与 Vite Origin（`http://localhost:1420` / `http://127.0.0.1:1420`）；不使用通配 CORS 或 cookie |
 | WS 首帧 | 鉴权成功后发送 `debug:ready` 与代理/拦截状态快照 |
-| 白名单 | **81** 个命令 |
+| 白名单 | **83** 个命令 |
 | 事件转发 | **仅 11 个**：`request:captured`、`response:captured`、`proxy:statusChanged`、`intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、`websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、`intruder:progress`、`intruder:finished` |
 | 前端 | `webDebugAdapter` 映射 15 个事件名，但桥只推送上述 11 个；断线重连后请求 store 重新加载历史，修改类命令不自动重试 |
 
-白名单排除的 29 个命令：
+白名单排除的 31 个命令：
 
 `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
 `get_request_count`、`set_intercept_config`、`save_log_settings`、`set_log_recording`、
@@ -167,7 +174,8 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 `clear_traffic`、`mobile_adb_install_ca`（写设备副作用）、`save_network_connections`、
 `save_network_http`、`save_network_tls`、`save_network_dns`、`respond_network_credentials`
 （网络设置写类与交互命令；只读放行 `get_network_config`、`get_seen_server_certificates`、
-`get_seen_server_certificate`）、`save_project`、`save_project_as`、`open_project`、
+`get_seen_server_certificate`）、`save_mock_config`、`test_mock_script`（Mock 写类/脚本
+执行；只读放行 `get_mock_config`、`load_mock_script_file`）、`save_project`、`save_project_as`、`open_project`、
 `create_project`、`save_project_settings`、`clear_recent_projects`、`pin_project_configs`、
 `save_repeater_state`、`pick_directory`、`log_plugin_ui_message`（日志写类）。
 
@@ -179,7 +187,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 60–5400 秒，默认 900）。
 
 日志与流量日志写类命令在桥中为**只读**（流量日志仅放行 `get_traffic_config`、
-`get_traffic_requests`）；插件命令（含 add/remove/config/action）在 81 个白名单内，
+`get_traffic_requests`）；插件命令（含 add/remove/config/action）在 83 个白名单内，
 唯一例外是日志写类 `log_plugin_ui_message`（插件 UI 的 `dingdong.log` 在桥下静默失败）。
 攻击 4 个命令全量放行；`intruder:progress` / `intruder:finished` 已加入 11 个转发事件
 （只读转发，progress 高频且 payload 较大，浏览器端带宽与内存自担）。

@@ -52,6 +52,10 @@ fn harness() -> Harness {
         scope: Arc::new(crate::scope::ScopeStore::load(
             temp.path().join("config").join("scope.yaml"),
         )),
+        mock: Arc::new(crate::mock::MockService::new(
+            None,
+            temp.path().join("config").join("mock-script-cache"),
+        )),
         config: Arc::new(ProxyConfigStore::load(
             temp.path().join("config").join("proxy.yaml"),
         )),

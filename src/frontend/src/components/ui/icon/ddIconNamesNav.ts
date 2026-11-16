@@ -7,6 +7,7 @@ export const DD_ICON_NAMES_NAV = [
   'dd-proxy',
   'dd-traffic',
   'dd-repeater',
+  'dd-mock',
   'dd-intruder',
   'dd-decoder',
   'dd-target',

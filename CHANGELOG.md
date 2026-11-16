@@ -7,13 +7,25 @@
 
 ### Added
 
+- 新增 HTTP Mock 模块（对标 helloMocker）：入口与「重放」同级，默认快捷键 Ctrl+0。
+  代理请求命中规则时不访问真实上游——按「等于 / 包含 / 正则 / 前缀 / 后缀 + 可选方法」
+  匹配，规则按优先级与列表顺序首条命中；响应支持静态报文（状态 / 头 / 正文 / 延迟）、
+  Go 脚本（`handle(req) (*MockResponse, error)`，panic/超时合成含错误栈的 500）与转发
+  上游（仅改写真实上游，历史 URL 不变）。命中照常入库并备注 `[Mock] <规则名>`，复用
+  响应拦截、插件、流量日志与 captured 事件；支持规则启停/优先级、总开关、脚本超时
+  （1–120 秒）与规则上限（1–5000）、JSON 导入导出、从 HTTP 历史/流量日志/重放历史
+  「发送到 Mock」预填，以及用户级/工程级 `config/mock.yaml` 分层持久化。新增 4 个 IPC
+  命令（共 114 个），浏览器调试桥只放行只读的 `get_mock_config` /
+  `load_mock_script_file`
 - 设置页新增「基础设置 → 拦截规则」：与拦截面板头部的规则弹窗共用同一份
   请求/响应/WebSocket 规则与编辑选项配置（`get_intercept_config` /
   `set_intercept_config`），整份保存到当前工程 `config/intercept.yaml` v2；页面不控制
   总拦截开关，关闭时显示提示条。规则编辑区抽取为共享组件 `InterceptRulesEditor`，弹窗与
   设置页复用，含 `validate`/`snapshot` 接口与 10 个新增单测
 - 新增 DdIcon `dd-intercept-rules`（三条规则清单线 + 琥珀暂停双竖条，线性/实心双版本），
-  用于展示「拦截规则」语义；DdIcon 体系增至 61 个
+  用于展示「拦截规则」语义
+- 新增 DdIcon `dd-mock`（窗口 + 琥珀闪电，线性/实心双版本），用于 Mock 模块入口与
+  「发送到 Mock」各入口；DdIcon 体系增至 62 个
 
 ### Changed
 

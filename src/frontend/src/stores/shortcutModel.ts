@@ -23,7 +23,10 @@ export interface ShortcutsPersisted {
 
 export const SHORTCUTS_STORAGE_KEY = 'dingdong_shortcuts'
 
-/** 底部工具栏（MenuToolbar mainMenus）的模块顺序；Ctrl+1..9 默认绑定与设置页行序都与它对齐。 */
+/**
+ * 底部工具栏（MenuToolbar mainMenus）的模块顺序；Ctrl+1..9 默认绑定与设置页行序都与它对齐。
+ * `mock` 追加在末尾以保住既有 Ctrl+1..9 的保存值，默认绑定单独用 Ctrl+0。
+ */
 export const MODULE_TOOLBAR_ORDER = [
   'proxy',
   'traffic',
@@ -34,6 +37,7 @@ export const MODULE_TOOLBAR_ORDER = [
   'log',
   'plugins',
   'settings',
+  'mock',
 ] as const
 
 export function makeBinding(combo = '', global = false): ShortcutBinding {
@@ -63,11 +67,15 @@ function sanitizeMap(raw: unknown, expectPluginKeys: boolean): ShortcutBindingMa
   return result
 }
 
-/** 内置动作默认绑定：Ctrl+1..9 依次切换九大模块（顺序与底部工具栏一致）。 */
+function defaultComboForIndex(index: number): string {
+  return `Ctrl+${(index + 1) % 10}`
+}
+
+/** 内置动作默认绑定：前九个模块 Ctrl+1..9，第十个（Mock）Ctrl+0。 */
 export function defaultBuiltinBindings(): ShortcutBindingMap {
   const bindings: ShortcutBindingMap = {}
   MODULE_TOOLBAR_ORDER.forEach((module, index) => {
-    bindings[`module.${module}`] = makeBinding(`Ctrl+${index + 1}`, false)
+    bindings[`module.${module}`] = makeBinding(defaultComboForIndex(index), false)
   })
   return bindings
 }
@@ -90,7 +98,7 @@ const LEGACY_MODULE_COMBOS: Record<string, string> = {
 }
 
 const DEFAULT_COMBOS_BY_MODULE: Record<string, string> = Object.fromEntries(
-  MODULE_TOOLBAR_ORDER.map((module, index) => [module, `Ctrl+${index + 1}`]),
+  MODULE_TOOLBAR_ORDER.map((module, index) => [module, defaultComboForIndex(index)]),
 )
 
 function remapLegacyModuleCombos(builtin: ShortcutBindingMap): ShortcutBindingMap {

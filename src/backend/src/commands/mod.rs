@@ -5,6 +5,7 @@ pub mod intercept;
 pub mod intruder;
 pub mod logs;
 pub mod mobile;
+pub mod mock;
 pub mod network;
 pub mod plugins;
 pub mod project;

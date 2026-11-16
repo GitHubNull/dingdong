@@ -7,6 +7,7 @@ interface RequestListSelectionWiringOptions {
   onRequestSelect: (request: RequestItem) => void
   onSendToRepeater: (requests: RequestItem[]) => void
   onSendToIntruder: (requests: RequestItem[]) => void
+  onSendToMock: (requests: RequestItem[]) => void
 }
 
 export function useRequestListSelectionWiring(options: RequestListSelectionWiringOptions) {
@@ -55,6 +56,18 @@ export function useRequestListSelectionWiring(options: RequestListSelectionWirin
     sendToIntruder(selection.selectedItems.value)
   }
 
+  const sendToMock = (requests?: RequestItem[]) => {
+    options.onSendToMock(requests || selection.selectedItems.value)
+  }
+
+  const handleSendToMock = (request: RequestItem) => {
+    sendToMock([request])
+  }
+
+  const handleBatchSendToMock = () => {
+    sendToMock(selection.selectedItems.value)
+  }
+
   return {
     selectedIds: selection.selectedIds,
     currentSelectedId: selection.currentSelectedId,
@@ -71,6 +84,9 @@ export function useRequestListSelectionWiring(options: RequestListSelectionWirin
     handleBatchSendToRepeater,
     sendToIntruder,
     handleSendToIntruder,
-    handleBatchSendToIntruder
+    handleBatchSendToIntruder,
+    sendToMock,
+    handleSendToMock,
+    handleBatchSendToMock
   }
 }

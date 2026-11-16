@@ -25,6 +25,10 @@
           <DdIcon name="dd-intruder" size="14" />
           {{ t('request.contextMenu.sendToIntruder') }}
         </button>
+        <button class="action-btn mock-btn" type="button" @click="$emit('send-to-mock')">
+          <DdIcon name="dd-mock" size="14" />
+          {{ t('request.contextMenu.sendToMock') }}
+        </button>
       </div>
     </div>
   </div>
@@ -43,6 +47,7 @@ interface Emits {
   (e: 'bulk-delete'): void
   (e: 'send-to-repeater'): void
   (e: 'send-to-intruder'): void
+  (e: 'send-to-mock'): void
 }
 
 defineProps<Props>()

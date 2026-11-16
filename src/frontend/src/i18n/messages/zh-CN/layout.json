@@ -12,7 +12,8 @@
       "settings": "设置",
       "help": "帮助",
       "about": "关于",
-      "fullscreen": "全屏"
+      "fullscreen": "全屏",
+      "mock": "Mock"
     },
     "status": {
       "collapse": "收起状态栏",

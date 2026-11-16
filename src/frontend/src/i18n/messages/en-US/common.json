@@ -290,7 +290,8 @@
       "webDebugBadConfig": "Invalid web debug config format",
       "wsAuthTimeout": "Web debug WebSocket authentication timed out",
       "wsConnectFail": "Web debug WebSocket connection failed",
-      "wsAuthFail": "Web debug WebSocket authentication failed or connection closed"
+      "wsAuthFail": "Web debug WebSocket authentication failed or connection closed",
+      "noMockOp": "Adapter does not support Mock operation {method}"
     }
   }
 }

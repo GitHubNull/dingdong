@@ -27,6 +27,7 @@ const MODULE_LABEL_KEYS: Record<(typeof MODULE_TOOLBAR_ORDER)[number], string> =
   log: 'moduleLog',
   settings: 'moduleSettings',
   plugins: 'modulePlugins',
+  mock: 'moduleMock',
 }
 
 export const BUILTIN_ACTIONS: ShortcutActionDef[] = [

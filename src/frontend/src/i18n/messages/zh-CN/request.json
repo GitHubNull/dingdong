@@ -80,7 +80,9 @@
         "purple": "紫色",
         "cyan": "青色",
         "pink": "粉色"
-      }
+      },
+      "sendToMock": "发送到 Mock",
+      "batchSendToMock": "批量发送到 Mock"
     },
     "websocket": {
       "listTab": "消息列表",
@@ -95,7 +97,8 @@
       "moreActions": "更多操作",
       "copyAsCurl": "复制为cURL",
       "exportRequest": "导出请求",
-      "deleteAction": "删除"
+      "deleteAction": "删除",
+      "sendToMock": "发送到 Mock"
     },
     "header": {
       "clearHistory": "清空所有历史记录",
