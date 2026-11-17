@@ -143,8 +143,8 @@ watch(searchOptions, (newOptions) => {
 const inputClasses = computed(() => {
   const baseClasses = [
     'w-full',
-    props.size === 'sm' ? 'pl-8 py-1.5' : 'pl-9 py-2',
-    'border', 'border-gray-300', 'rounded-lg', 'text-sm',
+    props.size === 'sm' ? 'pl-8 py-1.5 text-xs' : 'pl-9 py-2 text-sm',
+    'border', 'border-gray-300', 'rounded-lg',
     'placeholder-gray-400', 'transition-all', 'duration-200', 'outline-none',
     'focus:border-primary-500', 'focus:ring-2', 'focus:ring-primary-500', 'focus:ring-opacity-20'
   ]

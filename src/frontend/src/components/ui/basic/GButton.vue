@@ -137,7 +137,7 @@ const buttonClasses = computed(() => {
     sm: (() => {
       if (props.iconOnly) return 'h-7 w-7 p-0'
       if (props.layout === 'vertical') return 'px-3 py-1.5 text-xs'
-      return 'px-3 py-1.5 text-sm'
+      return 'px-3 py-1 text-sm'
     })(),
     md: (() => {
       if (props.iconOnly) return 'h-8 w-8 p-0'
