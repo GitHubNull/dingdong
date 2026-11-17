@@ -65,7 +65,9 @@
       "intruder": "Send to Intruder",
       "intruderTitle": "Open selected requests in Intruder",
       "mock": "Send to Mock",
-      "mockTitle": "Prefill Mock rules from selected requests"
+      "mockTitle": "Prefill Mock rules from selected requests",
+      "hammer": "Send to Hammer",
+      "hammerTitle": "Open selected request in concurrent test"
     }
   }
 }

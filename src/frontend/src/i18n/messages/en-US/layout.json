@@ -5,6 +5,7 @@
       "traffic": "Logger",
       "repeater": "Repeater",
       "intruder": "Intruder",
+      "hammer": "Hammer",
       "decoder": "Decoder",
       "target": "Target",
       "log": "Logs",

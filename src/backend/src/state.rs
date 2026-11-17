@@ -8,6 +8,7 @@ use crate::db::{Db, StorageLayout};
 use crate::events;
 use crate::filter::FilterService;
 use crate::filter_script::{GoScriptRunner, ScriptLibraryStore};
+use crate::hammer::HammerService;
 use crate::intercept::{InterceptConfigStore, InterceptState};
 use crate::intruder::IntruderRunner;
 use crate::logging::{LogConfigStore, LogService};
@@ -30,6 +31,7 @@ pub struct AppState {
     pub intercept: Arc<InterceptState>,
     pub replay: Arc<ReplayService>,
     pub intruder: Arc<IntruderRunner>,
+    pub hammer: Arc<HammerService>,
     pub scope: Arc<ScopeStore>,
     pub filter: Arc<FilterService>,
     pub scripts: Arc<ScriptLibraryStore>,
@@ -160,6 +162,10 @@ impl AppState {
             Arc::clone(&scope),
             events::app_event_sink(app.clone()),
         ));
+        let hammer = HammerService::new(
+            layout.config_dir.join("hammer-script-cache"),
+            events::app_event_sink(app.clone()),
+        );
         let scope_evaluator = Arc::new(ScopeEvaluator::new());
         let mobile = MobileService::new(Arc::clone(&cert));
         let go_runner = Arc::new(GoScriptRunner::new(
@@ -190,6 +196,7 @@ impl AppState {
             intercept,
             replay,
             intruder,
+            hammer,
             scope,
             filter,
             scripts,

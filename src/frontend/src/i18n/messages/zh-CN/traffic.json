@@ -65,7 +65,9 @@
       "intruder": "发送到攻击",
       "intruderTitle": "在攻击模块中打开所选请求",
       "mock": "发送到 Mock",
-      "mockTitle": "用所选请求预填 Mock 规则"
+      "mockTitle": "用所选请求预填 Mock 规则",
+      "hammer": "发送到并发测试",
+      "hammerTitle": "在并发测试中打开所选请求"
     }
   }
 }

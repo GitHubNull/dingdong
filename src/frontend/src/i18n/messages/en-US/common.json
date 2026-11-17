@@ -291,7 +291,8 @@
       "wsAuthTimeout": "Web debug WebSocket authentication timed out",
       "wsConnectFail": "Web debug WebSocket connection failed",
       "wsAuthFail": "Web debug WebSocket authentication failed or connection closed",
-      "noMockOp": "Adapter does not support Mock operation {method}"
+      "noMockOp": "Adapter does not support Mock operation {method}",
+      "noHammerOp": "Adapter does not support concurrent test operation {method}"
     }
   }
 }

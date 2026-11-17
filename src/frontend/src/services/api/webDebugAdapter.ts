@@ -19,30 +19,13 @@ import {
   type SiteMapRequest
 } from './sitemapTypes'
 import { WebDebugTransport } from './webDebugTransport'
-import { MockWebDebugBase } from './mockWebDebugBase'
+import { HammerWebDebugBase } from './hammerWebDebugBase'
 import { normalizeProxyQrPayload, type ProxyQrPayload } from './mobileTypes'
 import type { InterceptConfig } from './interceptTypes'
+import { WEB_DEBUG_EVENT_MAP } from './webDebugEventMap'
 import { i18n } from '@/i18n'
 
-const EVENT_MAP: Record<string, string> = {
-  'request:captured': 'requestCaptured',
-  'response:captured': 'responseCaptured',
-  'proxy:statusChanged': 'proxyStatus',
-  'intercept:statusChanged': 'interceptStatusChanged',
-  'intercept:queueUpdated': 'interceptQueueUpdated',
-  'request:updated': 'requestUpdated',
-  'plugin:statusChanged': 'pluginStatusChanged',
-  'plugin:output': 'pluginOutput',
-  'plugin:finding': 'pluginFinding',
-  'websocket:sessionCaptured': 'websocketSessionCaptured',
-  'websocket:frameCaptured': 'websocketFrameCaptured',
-  'websocket:sessionClosed': 'websocketSessionClosed',
-  'traffic:entryPromoted': 'trafficEntryPromoted',
-  'intruder:progress': 'intruderProgress',
-  'intruder:finished': 'intruderFinished'
-}
-
-export class WebDebugAdapter extends MockWebDebugBase implements CommunicationAdapter {
+export class WebDebugAdapter extends HammerWebDebugBase implements CommunicationAdapter {
   private readonly transport: WebDebugTransport
   private readonly eventListeners = new Map<string, Function[]>()
 
@@ -333,7 +316,7 @@ export class WebDebugAdapter extends MockWebDebugBase implements CommunicationAd
   }
 
   private handleTransportEvent(event: string, payload: unknown): void {
-    const mapped = EVENT_MAP[event]
+    const mapped = WEB_DEBUG_EVENT_MAP[event]
     if (mapped) this.emit(mapped, payload)
   }
 

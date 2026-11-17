@@ -16,6 +16,7 @@ export interface TrafficSendHandlers {
   repeater: TrafficSendHandler
   intruder: TrafficSendHandler
   mock: TrafficSendHandler
+  hammer: TrafficSendHandler
 }
 
 /** 流量日志的分发目标注册表；新目标（插件等）在此追加即可。 */
@@ -44,6 +45,14 @@ export function trafficSendTargets(handlers: TrafficSendHandlers): TrafficSendTa
       labelKey: 'traffic.send.mock',
       titleKey: 'traffic.send.mockTitle',
       send: handlers.mock
+    },
+    {
+      id: 'hammer',
+      label: '发送到并发测试',
+      title: '在并发测试中打开所选请求',
+      labelKey: 'traffic.send.hammer',
+      titleKey: 'traffic.send.hammerTitle',
+      send: handlers.hammer
     }
   ]
 }

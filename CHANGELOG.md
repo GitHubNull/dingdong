@@ -5,6 +5,42 @@
 
 ## [Unreleased]
 
+## [1.30.0] - 2026-11-17
+
+### Added
+
+- 新增「并发测试」模块（对标 [TurboHammer](https://github.com/GitHubNull/TurboHammer)，MIT）：
+  入口与「重放」同级，内部代号 `hammer`。用于竞态条件、限流失效、幂等性缺陷等
+  并发触发式安全测试。Rust tokio 引擎（N 个 VU worker、连接池预连接、HTTP/1.1
+  管道批量先写后读、Blast 首批公平份额全排干、每请求超时、优雅停止排空）+
+  Go 脚本宿主子进程（固定 main.go 胶水 + `hammer/hammer` API 包 + 用户 `Attack()`
+  脚本三件套，stdlib only，按源码哈希编译缓存于
+  `config/hammer-script-cache/`）；脚本经 `hammer.SetConcurrency/SetPipeline/
+  SetTimeout/SetBlast/SetBlastDelay` 声明引擎配置，`hammer.Queue(req, cb)` 排队
+  请求，回调按响应设 `MarkColor/MarkNote`、`MarkIssue`（按类型去重）。11 个内置
+  模板（优惠券/秒杀订单/上传/注册/幂等/会话/限流/数据一致性/转账/工作流/VPS 重装）。
+  前端：配置面板（请求报文编辑 + Go 脚本编辑器 + 模板下拉 + 协议/端口 + 粘贴智能
+  解析 curl/原始报文）、8 列实时结果表（虚拟滚动、排序、过滤、行背景标记、详情
+  弹窗、自动跟随）、统计栏（总数/成功率/avg/max/min/RPS）、HTML/Markdown 导出。
+  结果 FIFO 10 万行全内存，退出即清空；新增 5 个 IPC 命令（共 119 个）与 5 个事件
+  （共 25 个），浏览器调试桥 5 命令全量放行、5 事件加入转发
+- 「发送到并发测试」入口：HTTP 历史右键、流量日志分发目标、重放历史记录，
+  载入请求报文并切换到并发测试模块
+- 新增 DdIcon `dd-hammer`（法槌 + 琥珀火花，线性/实心双版本），用于并发测试模块
+  入口与各「发送到并发测试」入口；DdIcon 体系增至 63 个
+
+### Fixed
+
+- 修复请求报文以裸 `\n\n` 结尾且无正文时 `parse_raw_request` 越界 panic：前端
+  CodeMirror 会把 `\r\n` 规范为 `\n`，经 UI 发送的报文必触发该 panic（调试桥连接
+  被直接断开），现按实际终止符长度（`\r\n\r\n` / `\n\n`）取正文并补 2 个回归测试
+- 修复模块导航栏（MenuToolbar）缺少「并发测试」入口，模块无法从顶栏切换
+
+### Changed
+
+- 并发测试工具栏字段（模板/协议/端口）标签并排放到输入框左侧，副标题改为
+  标题旁 ⓘ 悬浮提示，工具栏压缩为单行
+
 ## [1.29.0] - 2026-11-17
 
 ### Added

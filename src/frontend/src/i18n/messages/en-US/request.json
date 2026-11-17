@@ -82,6 +82,7 @@
         "pink": "Pink"
       },
       "sendToMock": "Send to Mock",
+      "sendToHammer": "Send to Hammer",
       "batchSendToMock": "Send selected to Mock"
     },
     "websocket": {

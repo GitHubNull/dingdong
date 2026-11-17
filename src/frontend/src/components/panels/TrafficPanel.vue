@@ -85,6 +85,7 @@ import ContentPanel from '@/components/panels/ContentPanel.vue'
 import ResizableSplitter from '@/components/layout/ResizableSplitter.vue'
 import GTabs from '@/components/ui/navigation/GTabs.vue'
 import { trafficSendTargets } from '@/components/traffic/sendTargets'
+import { sendRequestToHammer } from '@/components/hammer/sendToHammer'
 import { trafficStore } from '@/stores/traffic'
 import { intruderTargetsStore } from '@/stores/intruderTargets'
 import { mockStore } from '@/stores/mock'
@@ -126,6 +127,9 @@ const sendTargets = computed(() =>
     },
     mock: (requests) => {
       void mockStore.prefillFromRequests(requests)
+    },
+    hammer: (requests) => {
+      if (requests.length) void sendRequestToHammer(requests[0])
     }
   })
 )

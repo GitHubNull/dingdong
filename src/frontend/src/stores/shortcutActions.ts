@@ -23,6 +23,7 @@ const MODULE_LABEL_KEYS: Record<(typeof MODULE_TOOLBAR_ORDER)[number], string> =
   target: 'moduleTarget',
   repeater: 'moduleRepeater',
   intruder: 'moduleIntruder',
+  hammer: 'moduleHammer',
   decoder: 'moduleDecoder',
   log: 'moduleLog',
   settings: 'moduleSettings',

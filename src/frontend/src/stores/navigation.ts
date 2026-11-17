@@ -1,8 +1,8 @@
 import { ref } from 'vue'
 
-export type MainModule = 'proxy' | 'traffic' | 'target' | 'repeater' | 'mock' | 'intruder' | 'decoder' | 'log' | 'settings' | 'plugins'
+export type MainModule = 'proxy' | 'traffic' | 'target' | 'repeater' | 'mock' | 'intruder' | 'hammer' | 'decoder' | 'log' | 'settings' | 'plugins'
 
-const modules: MainModule[] = ['proxy', 'traffic', 'target', 'repeater', 'mock', 'intruder', 'decoder', 'log', 'settings', 'plugins']
+const modules: MainModule[] = ['proxy', 'traffic', 'target', 'repeater', 'mock', 'intruder', 'hammer', 'decoder', 'log', 'settings', 'plugins']
 const currentMenu = ref<MainModule>('proxy')
 const activePluginTab = ref('')
 

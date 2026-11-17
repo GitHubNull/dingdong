@@ -4,6 +4,7 @@ interface RequestSendEmits {
   (e: 'send-to-repeater', request: RequestItem): void
   (e: 'send-to-intruder', request: RequestItem): void
   (e: 'send-to-mock', request: RequestItem): void
+  (e: 'send-to-hammer', request: RequestItem): void
   (e: 'batch-send-to-repeater'): void
   (e: 'batch-send-to-intruder'): void
   (e: 'batch-send-to-mock'): void
@@ -30,6 +31,7 @@ export function useRequestSendActions(
     handleSendToRepeater: () => withRequest((request) => emit('send-to-repeater', request)),
     handleSendToIntruder: () => withRequest((request) => emit('send-to-intruder', request)),
     handleSendToMock: () => withRequest((request) => emit('send-to-mock', request)),
+    handleSendToHammer: () => withRequest((request) => emit('send-to-hammer', request)),
     handleBatchSendToRepeater: () => batch(() => emit('batch-send-to-repeater')),
     handleBatchSendToIntruder: () => batch(() => emit('batch-send-to-intruder')),
     handleBatchSendToMock: () => batch(() => emit('batch-send-to-mock'))

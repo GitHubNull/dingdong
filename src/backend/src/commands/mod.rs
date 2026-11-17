@@ -1,6 +1,7 @@
 pub mod cert;
 pub mod filter;
 pub mod filter_script;
+pub mod hammer;
 pub mod intercept;
 pub mod intruder;
 pub mod logs;

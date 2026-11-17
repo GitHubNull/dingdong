@@ -2,6 +2,7 @@ import { tauriApi } from './tauriApi'
 import { wsTauriApi } from './wsTauriApi'
 import { trafficTauriApi } from './trafficTauriApi'
 import { intruderTauriApi } from './intruderTauriApi'
+import { hammerTauriApi } from './hammerTauriApi'
 import { networkTauriApi } from './networkTauriApi'
 import { replayStreamTauriApi } from './replayStreamTauriApi'
 
@@ -23,6 +24,11 @@ const EVENT_BINDERS: Record<string, (_callback: EventCallback) => void> = {
   trafficEntryPromoted: (callback) => trafficTauriApi.onEntryPromoted(callback),
   intruderProgress: (callback) => intruderTauriApi.onProgress(callback),
   intruderFinished: (callback) => intruderTauriApi.onFinished(callback),
+  hammerStatusChanged: (callback) => hammerTauriApi.onStatusChanged(callback),
+  hammerProgress: (callback) => hammerTauriApi.onProgress(callback),
+  hammerLog: (callback) => hammerTauriApi.onLog(callback),
+  hammerIssue: (callback) => hammerTauriApi.onIssue(callback),
+  hammerFinished: (callback) => hammerTauriApi.onFinished(callback),
   networkCredentialsRequired: (callback) => networkTauriApi.onCredentialsRequired(callback),
   networkConfigChanged: (callback) => networkTauriApi.onConfigChanged(callback),
   replayStreamChunk: (callback) => replayStreamTauriApi.onChunk(callback),

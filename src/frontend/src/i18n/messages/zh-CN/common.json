@@ -291,7 +291,8 @@
       "wsAuthTimeout": "Web 调试 WebSocket 鉴权超时",
       "wsConnectFail": "Web 调试 WebSocket 连接失败",
       "wsAuthFail": "Web 调试 WebSocket 鉴权失败或连接已关闭",
-      "noMockOp": "适配器不支持 Mock 操作 {method}"
+      "noMockOp": "适配器不支持 Mock 操作 {method}",
+      "noHammerOp": "适配器不支持并发测试操作 {method}"
     }
   }
 }

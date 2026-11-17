@@ -20,7 +20,8 @@
         "modulePlugins": "Switch to Plugins",
         "toggleProxy": "Toggle proxy",
         "toggleIntercept": "Toggle interception",
-        "moduleMock": "Switch to Mock"
+        "moduleMock": "Switch to Mock",
+        "moduleHammer": "Switch to Hammer"
       },
       "recorder": {
         "recording": "Press a combo… (Esc to cancel)",

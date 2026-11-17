@@ -88,6 +88,7 @@
       @send-to-repeater="handleSendToRepeater"
       @send-to-intruder="handleSendToIntruder"
       @send-to-mock="handleSendToMock"
+      @send-to-hammer="handleSendToHammer"
       @copy-request="copyRequest"
       @copy-url="copyUrl"
       @copy-curl="copyCurl"
@@ -161,6 +162,7 @@ import { requestsStore } from '../../stores/requests'
 import { requestListFilterStore } from '../../stores/requestListFilters'
 import { intruderTargetsStore } from '../../stores/intruderTargets'
 import { mockStore } from '../../stores/mock'
+import { sendRequestToHammer } from '../hammer/sendToHammer'
 import { useRequestFiltering } from '../../composables/useRequestFiltering'
 import { useRequestListSelectionWiring } from './composables/useRequestListSelectionWiring'
 import { useRequestListPaging } from './composables/useRequestListPaging'
@@ -250,13 +252,15 @@ const {
   handleSendToIntruder,
   handleBatchSendToIntruder,
   handleSendToMock,
-  handleBatchSendToMock
+  handleBatchSendToMock,
+  handleSendToHammer
 } = useRequestListSelectionWiring({
   requests: sortedAndFilteredRequests,
   onRequestSelect: request => emit('request-select', request),
   onSendToRepeater: requests => emit('send-to-repeater', requests),
   onSendToIntruder: requests => { if (requests.length) void intruderTargetsStore.addTargets(requests) },
-  onSendToMock: requests => { void mockStore.prefillFromRequests(requests) }
+  onSendToMock: requests => { void mockStore.prefillFromRequests(requests) },
+  onSendToHammer: requests => { if (requests.length) void sendRequestToHammer(requests[0]) }
 })
 
 // 表格勾选列同步到选择集合

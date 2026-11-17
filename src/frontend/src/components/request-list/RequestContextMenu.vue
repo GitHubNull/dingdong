@@ -120,6 +120,11 @@
       {{ t('request.contextMenu.sendToMock') }}
     </div>
 
+    <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleSendToHammer">
+      <DdIcon name="dd-hammer" size="14" />
+      {{ t('request.contextMenu.sendToHammer') }}
+    </div>
+
     <!-- 复制选项子菜单 -->
     <div class="relative group">
       <div class="flex items-center justify-between gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100">
@@ -257,6 +262,7 @@ interface Emits {
   (e: 'send-to-repeater', request: RequestItem): void
   (e: 'send-to-intruder', request: RequestItem): void
   (e: 'send-to-mock', request: RequestItem): void
+  (e: 'send-to-hammer', request: RequestItem): void
   (e: 'copy-request', request: RequestItem): void
   (e: 'copy-url', request: RequestItem): void
   (e: 'copy-curl', request: RequestItem): void
@@ -286,85 +292,32 @@ const {
   handleSendToRepeater,
   handleSendToIntruder,
   handleSendToMock,
+  handleSendToHammer,
   handleBatchSendToRepeater,
   handleBatchSendToIntruder,
   handleBatchSendToMock
 } = useRequestSendActions(props, emit)
 
-const handleCopyRequest = () => {
-  if (props.request) {
-    emit('copy-request', props.request)
-    emit('close')
-  }
+const withRequest = (fn: (request: RequestItem) => void, close = true) => () => {
+  if (!props.request) return
+  fn(props.request)
+  if (close) emit('close')
 }
 
-const handleCopyUrl = () => {
-  if (props.request) {
-    emit('copy-url', props.request)
-    emit('close')
-  }
-}
-
-const handleCopyCurl = () => {
-  if (props.request) {
-    emit('copy-curl', props.request)
-    emit('close')
-  }
-}
-
-const handleAddNote = () => {
-  if (props.request) {
-    emit('add-note', props.request)
-    emit('close')
-  }
-}
+const handleCopyRequest = withRequest((request) => emit('copy-request', request))
+const handleCopyUrl = withRequest((request) => emit('copy-url', request))
+const handleCopyCurl = withRequest((request) => emit('copy-curl', request))
+const handleAddNote = withRequest((request) => emit('add-note', request))
+const handleExport = withRequest((request) => emit('export', request))
+const handleDelete = withRequest((request) => emit('delete', request))
+const handleCopyJson = withRequest((request) => emit('copy-json', request))
+const handleCopyPython = withRequest((request) => emit('copy-python', request))
+const handleCopyRawHttp = withRequest((request) => emit('copy-raw-http', request))
+const handleDownloadRawHttp = withRequest((request) => emit('download-raw-http', request))
 
 const handleSetColor = (color: string | null) => {
   if (props.request) {
     emit('set-color', props.request, color)
-    emit('close')
-  }
-}
-
-const handleExport = () => {
-  if (props.request) {
-    emit('export', props.request)
-    emit('close')
-  }
-}
-
-const handleDelete = () => {
-  if (props.request) {
-    emit('delete', props.request)
-    emit('close')
-  }
-}
-
-// 新增的处理方法
-const handleCopyJson = () => {
-  if (props.request) {
-    emit('copy-json', props.request)
-    emit('close')
-  }
-}
-
-const handleCopyPython = () => {
-  if (props.request) {
-    emit('copy-python', props.request)
-    emit('close')
-  }
-}
-
-const handleCopyRawHttp = () => {
-  if (props.request) {
-    emit('copy-raw-http', props.request)
-    emit('close')
-  }
-}
-
-const handleDownloadRawHttp = () => {
-  if (props.request) {
-    emit('download-raw-http', props.request)
     emit('close')
   }
 }

@@ -90,6 +90,11 @@
             <IntruderModule @send-to-repeater="handleSendToRepeater" />
           </template>
 
+          <!-- 并发测试卡片 -->
+          <template #hammer>
+            <HammerModule />
+          </template>
+
           <!-- 编解码器卡片 -->
           <template #decoder>
             <DecoderModule />
@@ -129,6 +134,7 @@ import TargetModule from '@/components/modules/TargetModule.vue'
 import RepeaterModule from '@/components/modules/RepeaterModule.vue'
 import MockModule from '@/components/modules/MockModule.vue'
 import IntruderModule from '@/components/modules/IntruderModule.vue'
+import HammerModule from '@/components/modules/HammerModule.vue'
 import DecoderModule from '@/components/modules/DecoderModule.vue'
 import LogModule from '@/components/modules/LogModule.vue'
 import SettingsModule from '@/components/modules/SettingsModule.vue'
@@ -182,6 +188,7 @@ const menuCards = computed(() => [
   { name: 'repeater', title: t('layout.nav.repeater'), icon: 'fas fa-redo' },
   { name: 'mock', title: t('layout.nav.mock') },
   { name: 'intruder', title: t('layout.nav.intruder') },
+  { name: 'hammer', title: t('layout.nav.hammer') },
   { name: 'decoder', title: t('layout.nav.decoder') },
   { name: 'target', title: t('layout.nav.target') },
   { name: 'log', title: t('layout.nav.log'), icon: 'fas fa-file-alt' },

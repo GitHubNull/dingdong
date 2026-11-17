@@ -11,9 +11,10 @@ import type {
 import type { SiteMapHost, SiteMapRequest } from './sitemapTypes'
 import { tauriApi } from './tauriApi'
 import { filterTauriApi } from './filterTauriApi'
-import { MockAdapterBase } from './mockAdapterBase'
 import { projectTauriApi } from './projectTauriApi'
 import { intruderTauriApi } from './intruderTauriApi'
+import { hammerTauriApi } from './hammerTauriApi'
+import { HammerAdapterBase } from './hammerAdapterBase'
 import { trafficTauriApi } from './trafficTauriApi'
 import { mobileTauriApi } from './mobileTauriApi'
 import { wsTauriApi } from './wsTauriApi'
@@ -25,7 +26,7 @@ import { logger } from '../../utils/logger'
 /**
  * Tauri 适配器 - 使用 Tauri invoke/event 与 Rust 后端通信
  */
-export class TauriAdapter extends MockAdapterBase implements CommunicationAdapter {
+export class TauriAdapter extends HammerAdapterBase implements CommunicationAdapter {
   private connected = false
   private eventListeners: Map<string, Function[]> = new Map()
 
@@ -35,6 +36,7 @@ export class TauriAdapter extends MockAdapterBase implements CommunicationAdapte
     await projectTauriApi.initialize()
     await trafficTauriApi.initialize()
     await intruderTauriApi.initialize()
+    await hammerTauriApi.initialize()
     await wsTauriApi.initialize()
     await networkTauriApi.initialize()
     await replayStreamTauriApi.initialize()

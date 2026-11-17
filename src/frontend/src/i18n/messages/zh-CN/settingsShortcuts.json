@@ -20,7 +20,8 @@
         "modulePlugins": "切换到插件",
         "toggleProxy": "代理启停",
         "toggleIntercept": "拦截开关",
-        "moduleMock": "切换到 Mock"
+        "moduleMock": "切换到 Mock",
+        "moduleHammer": "切换到并发测试"
       },
       "recorder": {
         "recording": "按下组合键…（Esc 取消）",

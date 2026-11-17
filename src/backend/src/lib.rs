@@ -6,6 +6,7 @@ mod error;
 mod events;
 mod filter;
 mod filter_script;
+mod hammer;
 mod intercept;
 mod intruder;
 mod logging;
@@ -155,6 +156,11 @@ pub fn run() {
             commands::intruder::intruder_pause,
             commands::intruder::intruder_resume,
             commands::intruder::intruder_stop,
+            commands::hammer::list_hammer_templates,
+            commands::hammer::validate_hammer_script,
+            commands::hammer::start_hammer,
+            commands::hammer::stop_hammer,
+            commands::hammer::hammer_status,
             commands::plugins::list_plugins,
             commands::plugins::add_plugin,
             commands::plugins::remove_plugin,

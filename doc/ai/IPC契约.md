@@ -2,7 +2,7 @@
 
 本文件是 Tauri 命令、事件与浏览器调试桥白名单的**唯一完整表**。其他文档只引用计数。
 
-## 1. 命令（114 个）
+## 1. 命令（119 个）
 
 Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 camelCase 互转。
 注册位置：`src/backend/src/lib.rs` 的 `invoke_handler`。
@@ -28,6 +28,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | WebSocket（6） | `get_websocket_sessions`、`get_websocket_frames`、`list_websocket_frame_feed`、`get_websocket_frame`、`get_websocket_stats`、`clear_websocket_history` |
 | 网络设置（8） | `get_network_config`、`save_network_connections`、`save_network_http`、`save_network_tls`、`save_network_dns`、`respond_network_credentials`、`get_seen_server_certificates`、`get_seen_server_certificate` |
 | Mock（4） | `get_mock_config`、`save_mock_config`、`load_mock_script_file`、`test_mock_script` |
+| 并发测试（5） | `list_hammer_templates`、`validate_hammer_script`、`start_hammer`、`stop_hammer`、`hammer_status` |
 
 约定：
 
@@ -111,10 +112,16 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
   request)` 执行一次脚本（`request` 为 `{method,url,headers,bodyBase64}`），返回
   `{status,headers,bodyBase64,durationMs,stderr}`，不写库、不应用 `delayMs`。
   命中规则由代理内部完成，无独立事件；`requests.note` 为 `[Mock] <规则名>`。
+- 并发测试：`start_hammer({requestText, scriptText, protocol, port?})` 整体校验（协议
+  http/https、报文解析、Host 头、脚本内 `SetConcurrency/SetPipeline/SetTimeout/SetBlast/
+  SetBlastDelay` 提取与上限校验）后按脚本源码哈希复用编译缓存（未命中则 go build 三件套：
+  固定 main.go 胶水 + `hammer/hammer` API 包 + 用户 `Attack()`），启动 Rust 引擎与脚本
+  宿主子进程；已有运行中时拒绝。`validate_hammer_script(scriptText)` 仅做编译检查。
+  `hammer_status` 返回 `{running}`。并发测试流量不经过代理、不入库，结果仅经事件推送。
 - 查询上限：`get_replay_history` 默认 100、最大 1000；`list_site_map_requests` 默认 100、
   最大 5000；`get_logs` 默认 500、最大 10,000。前端历史列表初始加载 1000、内存上限 2000。
 
-## 2. 事件（20 个）
+## 2. 事件（25 个）
 
 常量在 `src/backend/src/events.rs`。payload 为平铺 DTO，前端 adapter 解包
 `event.payload`；必要时兼容 `payload.request`。
@@ -141,6 +148,11 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | `replay:streamChunk` | `{streamId, data}` | 流式重放正文分块（`data` 为 Base64）；命令返回 `{streaming:true, streamId, statusCode, status, headers}` 后逐块推送 |
 | `replay:streamEnd` | `{streamId, durationMs, truncated}` | 流式重放结束（先落库再发；`truncated` 表示超过 32 MiB 存储上限） |
 | `project:statusChanged` | `{dirty, saving, lastSavedAt, revision, updatedAt, path, temporary, error, operation?, stage?, progress?}` | 工程保存/打开/新建/另存为状态与阶段进度；`operation`/`stage`/`progress` 仅在操作进行时出现；前端工程面板、状态栏与进度遮罩更新；调试桥不转发 |
+| `hammer:statusChanged` | `{running}` | 并发测试开始/结束 |
+| `hammer:progress` | `{rows:[HammerProgressRow]}` | 结果行批量推送（50ms 或满 100 行聚合）；`kind=result` 行含 `id/reqId/vu/iteration/statusCode/length/durationMs/requestTime/responseTime/note/markColor/markNote/request/response`（原始报文截 64 KiB，err 行 `statusCode=0` 且 `note`=错误），`kind=mark` 行为回调标记补色（`id` 为展示行号） |
+| `hammer:log` | `{level, message}` | 脚本 `hammer.Log` 输出（level 0=DEBUG 1=INFO 2=WARN 3=ERROR） |
+| `hammer:issue` | `{issueType, markColor, markNote}` | 脚本 `hammer.MarkIssue`，按 `issueType` 去重只发一次 |
+| `hammer:finished` | `{total, success, failed, avgMs, maxMs, minMs, durationMs, rps}` | 并发测试收尾统计（停止/异常/正常结束都发） |
 
 前端行为：
 
@@ -162,9 +174,9 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | token | 32 字节随机 URL-safe Base64，写入 gitignore 的 `src/backend/target/dingdong-web-debug.json`（0600）；`DINGDONG_WEB_DEBUG_CONFIG` 可覆盖路径（`make ws-e2e` 用于隔离，避免覆盖 dev 实例）；Vite dev server 经 `/__dingdong_debug__/config` 同源提供 |
 | 校验 | 严格校验 loopback Host 与 Vite Origin（`http://localhost:1420` / `http://127.0.0.1:1420`）；不使用通配 CORS 或 cookie |
 | WS 首帧 | 鉴权成功后发送 `debug:ready` 与代理/拦截状态快照 |
-| 白名单 | **83** 个命令 |
-| 事件转发 | **仅 11 个**：`request:captured`、`response:captured`、`proxy:statusChanged`、`intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、`websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、`intruder:progress`、`intruder:finished` |
-| 前端 | `webDebugAdapter` 映射 15 个事件名，但桥只推送上述 11 个；断线重连后请求 store 重新加载历史，修改类命令不自动重试 |
+| 白名单 | **88** 个命令 |
+| 事件转发 | **仅 16 个**：`request:captured`、`response:captured`、`proxy:statusChanged`、`intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、`websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、`intruder:progress`、`intruder:finished` 与并发测试 5 个（`hammer:statusChanged`/`hammer:progress`/`hammer:log`/`hammer:issue`/`hammer:finished`） |
+| 前端 | `webDebugAdapter` 映射 20 个事件名，但桥只推送上述 16 个；断线重连后请求 store 重新加载历史，修改类命令不自动重试 |
 
 白名单排除的 31 个命令：
 
@@ -189,8 +201,10 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 日志与流量日志写类命令在桥中为**只读**（流量日志仅放行 `get_traffic_config`、
 `get_traffic_requests`）；插件命令（含 add/remove/config/action）在 83 个白名单内，
 唯一例外是日志写类 `log_plugin_ui_message`（插件 UI 的 `dingdong.log` 在桥下静默失败）。
-攻击 4 个命令全量放行；`intruder:progress` / `intruder:finished` 已加入 11 个转发事件
+攻击 4 个命令全量放行；`intruder:progress` / `intruder:finished` 已加入转发事件
 （只读转发，progress 高频且 payload 较大，浏览器端带宽与内存自担）。
+并发测试 5 个命令全量放行（`start_hammer`/`stop_hammer` 有运行副作用，但仅限本机
+调试会话），5 个 `hammer:*` 事件全部转发。
 调试桥只用于开发期浏览器 UI 调试，不得当作生产数据 API，也不得把 8888 代理端口当 UI API。
 
 ## 4. 契约变更流程

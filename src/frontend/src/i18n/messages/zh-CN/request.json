@@ -82,6 +82,7 @@
         "pink": "粉色"
       },
       "sendToMock": "发送到 Mock",
+      "sendToHammer": "发送到并发测试",
       "batchSendToMock": "批量发送到 Mock"
     },
     "websocket": {

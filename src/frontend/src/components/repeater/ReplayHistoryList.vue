@@ -64,6 +64,15 @@
           <GButton
             variant="toolbar"
             size="sm"
+            @click.stop="sendToHammer(record)"
+            :title="t('request.contextMenu.sendToHammer')"
+            :aria-label="t('request.contextMenu.sendToHammer')"
+          >
+            <DdIcon name="dd-hammer" size="16" />
+          </GButton>
+          <GButton
+            variant="toolbar"
+            size="sm"
             @click.stop="deleteItem(record)"
             :title="t('repeater.history.deleteRecordTitle')"
             class="delete-btn"
@@ -103,6 +112,7 @@ import { DdIcon } from '@/components/ui/icon'
 import { RiRefreshLine, RiArrowLeftRightLine, RiDeleteBinLine } from '@remixicon/vue'
 import type { RequestItem } from '@/services/api'
 import { mockStore } from '@/stores/mock'
+import { sendRequestToHammer } from '@/components/hammer/sendToHammer'
 import { filterRepeaterRequests, useRepeaterListFilters } from './composables/useRepeaterListFilters'
 import { normalizeReplayHistoryItem } from './composables/replayHistoryUtils'
 
@@ -153,6 +163,7 @@ const handleDelete = (records: any[]) => {
 const replayAgain = (record: any) => emit('replay-again', record)
 const compare = (record: any) => emit('compare', record)
 const sendToMock = (record: any) => { void mockStore.prefillFromRequests([record]) }
+const sendToHammer = (record: any) => { void sendRequestToHammer(record) }
 const deleteItem = (record: any) => emit('delete', record)
 
 const formatTime = (timestamp: number | string): string => {

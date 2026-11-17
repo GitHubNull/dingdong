@@ -38,6 +38,8 @@ export const MODULE_TOOLBAR_ORDER = [
   'plugins',
   'settings',
   'mock',
+  // 新模块一律追加在末尾：前十个的 Ctrl+1..9/Ctrl+0 默认绑定保持不动。
+  'hammer',
 ] as const
 
 export function makeBinding(combo = '', global = false): ShortcutBinding {
@@ -71,14 +73,21 @@ function defaultComboForIndex(index: number): string {
   return `Ctrl+${(index + 1) % 10}`
 }
 
-/** 内置动作默认绑定：前九个模块 Ctrl+1..9，第十个（Mock）Ctrl+0。 */
+/** 内置动作默认绑定：前九个模块 Ctrl+1..9，第十个（Mock）Ctrl+0。
+ *  后加模块（并发测试）默认不绑定，由用户在设置-快捷键页自设，避免挤占既有组合。 */
 export function defaultBuiltinBindings(): ShortcutBindingMap {
   const bindings: ShortcutBindingMap = {}
   MODULE_TOOLBAR_ORDER.forEach((module, index) => {
+    if (UNBOUND_MODULES.has(module)) {
+      bindings[`module.${module}`] = makeBinding('', false)
+      return
+    }
     bindings[`module.${module}`] = makeBinding(defaultComboForIndex(index), false)
   })
   return bindings
 }
+
+const UNBOUND_MODULES: ReadonlySet<string> = new Set(['hammer'])
 
 /**
  * 1.0 之前的旧默认布局（Ctrl+1..9 按 navigation.ts 数组序，与工具栏不一致）。

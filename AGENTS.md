@@ -43,6 +43,7 @@
 | `src/frontend/src/components/traffic/` | 流量日志工具条、只读列表、捕获过滤器表单与分发目标注册表 |
 | `src/frontend/src/components/intruder/` | 攻击工作台：紧凑目标过滤条与目标表、攻击记录（每次攻击配置 run 列表 + 模板/类型/载荷摘要快照）、行号 § 模板编辑器（任意选区）、攻击报文全屏弹窗（结果表 + 报文详情）、配置弹窗（载荷：配置目标下拉 + 条目列表/增改弹窗 + 逐条预览；资源池：预设表格 + 启用开关 + 双击编辑弹窗；设置） |
 | `src/frontend/src/components/mock/` | Mock 模块：规则列表、规则编辑器（静态/Go 脚本/转发三种响应子编辑器）、静态响应报文三视图往返（`composables/staticResponseMessage.ts`）、脚本测试弹窗 |
+| `src/frontend/src/components/hammer/` | 并发测试模块：主面板（工具栏 + 报文/脚本分栏 + 结果区）、实时结果表（虚拟滚动/排序/过滤/标记/导出）、统计栏、请求报文编辑器、curl/原始报文粘贴智能解析（`smartParse.ts`）、HTML/MD 报告导出、「发送到并发测试」 |
 | `src/frontend/src/composables/` | 过滤、选择、长按、远程过滤、报文查看、Toast 等组合式逻辑 |
 | `src/frontend/src/stores/` | 请求列表、事件批处理、统计与筛选、Scope、日志、插件、流量日志、WebSocket 会话/帧等状态 |
 | `src/frontend/src/services/api/` | 通信层：Tauri/开发 Web adapter、`ipcApiService`、类型与映射 |
@@ -63,6 +64,7 @@
 | `src/backend/src/traffic/` | 流量日志配置、捕获过滤器、两阶段判定与 `traffic.yaml` 存储 |
 | `src/backend/src/intruder/` | 攻击：payload 展开/变体迭代/runner/变体应用；复用 replay 执行内核 |
 | `src/backend/src/mock/` | HTTP Mock：规则模型/五种匹配、分层 `mock.yaml` 存储、静态/Go 脚本/转发三种响应解析、Go 脚本编译缓存与超时执行 |
+| `src/backend/src/hammer/` | 并发测试（对标 TurboHammer）：Rust 引擎（`engine.rs` 调度 + `worker.rs` 单条/管道批量执行、`pool.rs` 连接池预连接、`http1.rs` 原始响应解析）、`config.rs` 脚本配置提取、`script_host.rs` Go 三件套编译 + JSONL 双工、`build.rs` 编译缓存、`templates.rs` 11 内置模板、`service.rs` 生命周期编排与事件聚合；全部结果仅内存 |
 | `src/backend/src/network/` | 网络设置（Burp Network 四页）：配置仓/校验/运行时快照、自定义连接器（SOCKS/链式代理/DNS 覆盖/超时）、TLS 工厂（版本/套件/客户端证书/证书记录）、认证引擎（Basic/Digest/NTLM）、HTTP 行为判定（流式/100/重定向类型） |
 | `src/backend/src/db/` | schema（含 `websocket_sessions`/`websocket_frames`）、单写线程、`queries/`、时间归一化、旧库导入 |
 | `src/backend/src/project/` | 工程文件格式（`.ddproj` ZIP）、manifest/校验和/锁/备份、工作目录与会话、临时工程、保存/另存为/打开/崩溃恢复、`state/repeater.yaml` |
@@ -210,13 +212,17 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   匹配只建模 http/https，WS 会话 URL 按安全等级归一化（ws→http、wss→https）后比对。
   Go 是受信任本地脚本而非沙箱，按源码哈希缓存并分批执行，不引入 Go 应用后端。
   编辑器使用 CodeMirror 6，脚本库最多一条 enabled、允许全停；瞬态/未保存脚本 Apply 时清空库启用选择。
-- 事件（20 个）：`request:captured`、`response:captured`、`proxy:statusChanged`
+- 事件（25 个）：`request:captured`、`response:captured`、`proxy:statusChanged`
   （`{running, port, listeners:[{host,port,running}]}`）、`intercept:statusChanged`、
   `intercept:queueUpdated`、`request:updated`、`plugin:statusChanged`、`plugin:output`、
   `plugin:finding`、`traffic:entryPromoted`、`websocket:sessionCaptured`、
   `websocket:frameCaptured`、`websocket:sessionClosed`、`intruder:progress`、
   `intruder:finished`、`network:configChanged`、`network:credentialsRequired`、
-  `replay:streamChunk`、`replay:streamEnd`、`project:statusChanged`。
+  `replay:streamChunk`、`replay:streamEnd`、`project:statusChanged`，以及并发测试 5 个
+  `hammer:statusChanged` / `hammer:progress`（行含 id/vu/iteration/statusCode/length/
+  durationMs/requestTime/responseTime/note/markColor/markNote/request/response）/
+  `hammer:log` / `hammer:issue`（按类型去重）/ `hammer:finished`（total/success/failed/
+  avgMs/maxMs/minMs/rps）。
 - 前端请求事件 50ms 批量合并；响应事件可能早于批次到达，store 会暂存并在入表时合并。
   初始加载 1000 条，内存上限 2000 条，表格分页 50/100/200/500。
 - WebSocket 历史为 Burp 风格跨会话扁平帧表（`list_websocket_frame_feed`，10 列 + 方向/类型/会话/URL
@@ -274,7 +280,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 - 测试靶标：`tools/perf-shop` 0.3.0 提供 `/api/ws/{echo,live,support,large,close,stats}`
   与「实时中心」「WS 实验室」页面；`ws-probe` 支持代理 CONNECT/ws/wss/自定义 CA。
   `make ws-e2e` 用真实靶站 + debug 叮咚 + 调试桥跑 42 项断言（不在 `make verify`）。
-- 当前 IPC 契约共 **114 个命令、20 个事件**；浏览器调试桥白名单 **83 个命令**（排除
+- 当前 IPC 契约共 **119 个命令、25 个事件**；浏览器调试桥白名单 **88 个命令**（排除
   `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
   `get_request_count`、`set_intercept_config`、日志写类命令 `save_log_settings`、
   `set_log_recording`、`clear_logs`，以及流量日志写类命令 `save_traffic_config`、
@@ -286,11 +292,13 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   `save_project_settings`、`clear_recent_projects`、`pin_project_configs`、
   `save_repeater_state`、`pick_directory`
   ——工程、日志、流量日志、网络与 Mock 写操作均不桥接，浏览器端只读）。
-- 调试桥只转发 **11 个事件**：`request:captured`、`response:captured`、`proxy:statusChanged`、
+- 调试桥只转发 **16 个事件**：`request:captured`、`response:captured`、`proxy:statusChanged`、
   `intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、
   `websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、
-  `intruder:progress`、`intruder:finished`（攻击事件为只读转发；progress 高频且
-  payload 较大，浏览器端带宽与内存自担）；插件/日志事件不会到浏览器。
+  `intruder:progress`、`intruder:finished` 与并发测试 5 个（`hammer:statusChanged`/
+  `hammer:progress`/`hammer:log`/`hammer:issue`/`hammer:finished`，只读转发）；
+  攻击/并发测试 progress 高频且 payload 较大，浏览器端带宽与内存自担；
+  插件/日志事件不会到浏览器。
 - 完整命令/事件表见 [`doc/ai/IPC契约.md`](doc/ai/IPC契约.md)。
 
 ## 6. 硬约束
@@ -370,7 +378,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 21 | 认为日志始终入库 | 录制关闭期间日志被丢弃，不补写 |
 | 22 | 移动 `doc/` 后忘记门禁配置 | 同步 `scripts/file-length-limits.json` 与所有文档索引 |
 | 23 | 按 RSA 假设实现证书逻辑 | 新 CA 为 ECDSA P-256；仅复用已有旧 RSA 根 CA |
-| 24 | 认为调试桥会推送全部事件 | 只转发 11 个事件；插件/日志事件不到浏览器 |
+| 24 | 认为调试桥会推送全部事件 | 只转发 16 个事件；插件/日志事件不到浏览器 |
 | 29 | 以为 WS 101 响应会经过 `handle_response` | hudsucker 分流 WS 后 101 不经过响应处理器，握手捕获时合成 101 入库 |
 | 30 | 想拦截 Ping/Pong/Close 控制帧 | 控制帧硬编码直通（保活设计）；只有文本/二进制数据帧进拦截队列 |
 | 31 | 拦截挂起期间停止读流等待裁决 | 等待裁决时须继续读流：Ping 立即转发、数据帧进 backlog，否则自动 pong 不刷出、连接断开 |
@@ -475,7 +483,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.29.0**（2026-11-17）。Rust 测试 **516** 项；前端 vitest **630** 个有效用例（83 个 spec 文件）；靶站 cargo test **15** 项。
+- 版本 **1.30.0**（2026-11-17）。Rust 测试 **537** 项；前端 vitest **643** 个有效用例（85 个 spec 文件）；靶站 cargo test **15** 项。
 - 已实现：项目工程文件（`.ddproj`，ZIP + YAML 配置/SQLite/Repeater 状态；新建/打开/保存/另存为、
   临时工程、目录与文件名模板、SHA-256/`.bak`/锁/崩溃恢复、项目/用户配置分层；打开/新建为
   进程内热切换 + 前端刷新，带阶段/百分比进度遮罩）、
@@ -560,6 +568,19 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   `messageBytes.parseMessageBytes` 做 raw/pretty/hex 往返。已知限制：Go 脚本每次命中起
   短进程（首次含编译耗时）、响应头用 map（重复头如多 `Set-Cookie` 折叠）、无拖拽排序/
   多配置集/Mock 独立事件；旧版本打开含 `config/mock.yaml` 的工程会忽略该文件。
+- 并发测试（Hammer，对标 TurboHammer）：独立模块（入口与重放同级）。Rust tokio 引擎
+  （VU worker 共享有界队列、连接池预连接、HTTP/1.1 管道批量先写后读、Blast 首批公平
+  份额全排干、每请求超时、停止关闭队列排空退出）+ Go 脚本宿主子进程（main.go 胶水 +
+  `hammer/hammer` API 包 + 用户 `Attack()` 三件套，stdlib only，源码哈希编译缓存于
+  `config/hammer-script-cache/`）；脚本以 `hammer.SetConcurrency/SetPipeline/SetTimeout/
+  SetBlast/SetBlastDelay` 声明引擎配置，`hammer.Queue(req, cb)` 排队，回调按响应设
+  `MarkColor/MarkNote`、`MarkIssue` 按类型去重。11 内置模板；前端配置面板（报文编辑 /
+  脚本编辑器 / 模板下拉 / 协议端口 / 粘贴智能解析 curl 与原始报文）、8 列实时结果表
+  （虚拟滚动、排序、过滤、行背景标记、详情弹窗、自动跟随）、统计栏（总数/成功率/
+  avg/max/min/RPS）、HTML/MD 导出；结果 FIFO 10 万行全内存、日志环形 500 条，退出/
+  切工程清空；「发送到并发测试」覆盖 HTTP 历史右键、流量日志分发目标、重放历史。
+  已知限制：仅 HTTP/1.1（无 HTTP/2，与原版一致）；Go 宿主为受信任本地代码非沙箱；
+  单次运行一个。
 - WebSocket 验证：12 项无头 E2E（握手/帧/截断/拦截/超时/backlog/扩展剥离/并发）纳入
   `cargo test`；`make ws-e2e` 真实靶站 42 项断言（含 wss、双向 Modify、扩展头和实时推送）。
   `tools/perf-shop` 0.3.0 的 WS 场景仅面向本机、无鉴权，不得公网暴露。
@@ -651,6 +672,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 | `doc/使用/快速开始.md` | 安装、监听、CA、代理、首次抓包、重放 |
 | `doc/使用/工程文件.md` | 临时工程、新建/打开/保存/另存为、配置分层、跨机 |
 | `doc/使用/攻击.md` | 攻击功能与“会话状态退出即清空”说明 |
+| `doc/使用/并发测试.md` | 并发测试工作流、脚本 API、引擎行为、内置模板、仅内存与导出 |
 | `doc/使用/证书安装.md` | 下载页、Linux/NSS/Firefox、macOS/Windows、curl |
 | `doc/使用/抓包与历史.md` | 多监听、历史表、详情四视图、导出/截图、站点地图 |
 | `doc/使用/拦截.md` | 规则、队列、Forward/Drop/Modify、30s、规则限制 |

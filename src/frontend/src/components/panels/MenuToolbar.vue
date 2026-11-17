@@ -122,6 +122,11 @@ const mainMenus = computed<MenuItem[]>(() => [
     icon: 'dd-intruder'
   },
   {
+    name: 'hammer',
+    title: t('layout.nav.hammer'),
+    icon: 'dd-hammer'
+  },
+  {
     name: 'decoder',
     title: t('layout.nav.decoder'),
     icon: 'dd-decoder'

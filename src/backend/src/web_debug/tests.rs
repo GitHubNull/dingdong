@@ -91,6 +91,11 @@ fn command_surface_is_explicit() {
     assert!(commands::is_supported("intruder_pause"));
     assert!(commands::is_supported("intruder_resume"));
     assert!(commands::is_supported("intruder_stop"));
+    assert!(commands::is_supported("list_hammer_templates"));
+    assert!(commands::is_supported("validate_hammer_script"));
+    assert!(commands::is_supported("start_hammer"));
+    assert!(commands::is_supported("stop_hammer"));
+    assert!(commands::is_supported("hammer_status"));
     assert!(!commands::is_supported("save_file_dialog"));
     assert!(!commands::is_supported("arbitrary_rust_call"));
 }
@@ -99,5 +104,14 @@ fn command_surface_is_explicit() {
 fn event_bridge_forwards_intruder_events() {
     assert!(server::EVENT_NAMES.contains(&crate::events::INTRUDER_PROGRESS));
     assert!(server::EVENT_NAMES.contains(&crate::events::INTRUDER_FINISHED));
-    assert_eq!(server::EVENT_NAMES.len(), 11);
+    assert_eq!(server::EVENT_NAMES.len(), 16);
+}
+
+#[test]
+fn event_bridge_forwards_hammer_events() {
+    assert!(server::EVENT_NAMES.contains(&crate::events::HAMMER_STATUS_CHANGED));
+    assert!(server::EVENT_NAMES.contains(&crate::events::HAMMER_PROGRESS));
+    assert!(server::EVENT_NAMES.contains(&crate::events::HAMMER_LOG));
+    assert!(server::EVENT_NAMES.contains(&crate::events::HAMMER_ISSUE));
+    assert!(server::EVENT_NAMES.contains(&crate::events::HAMMER_FINISHED));
 }

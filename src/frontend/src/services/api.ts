@@ -7,3 +7,4 @@ export * from './api/wsTypes'
 export * from './api/trafficTypes'
 export * from './api/mockTypes'
 export * from "./api/intruderTypes"
+export * from './api/hammerTypes'

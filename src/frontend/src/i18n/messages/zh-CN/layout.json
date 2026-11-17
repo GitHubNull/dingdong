@@ -5,6 +5,7 @@
       "traffic": "流量日志",
       "repeater": "重放",
       "intruder": "攻击",
+      "hammer": "并发测试",
       "decoder": "编解码",
       "target": "目标",
       "log": "日志",

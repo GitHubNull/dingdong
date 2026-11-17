@@ -185,6 +185,20 @@ pub async fn dispatch(app: AppHandle, name: &str, args: Value) -> Result<Value, 
             commands::intruder::intruder_stop(state, parse(&args, "attack_id")?).await?;
             Ok(Value::Null)
         }
+        "list_hammer_templates" => serialize(commands::hammer::list_hammer_templates()),
+        "validate_hammer_script" => {
+            commands::hammer::validate_hammer_script(parse(&args, "script_text")?).await?;
+            Ok(Value::Null)
+        }
+        "start_hammer" => {
+            commands::hammer::start_hammer(state, parse(&args, "params")?).await?;
+            Ok(Value::Null)
+        }
+        "stop_hammer" => {
+            commands::hammer::stop_hammer(state).await?;
+            Ok(Value::Null)
+        }
+        "hammer_status" => serialize(commands::hammer::hammer_status(state).await?),
         "get_scope" => serialize(commands::scope::get_scope(state)?),
         "save_scope" => serialize(commands::scope::save_scope(state, parse(&args, "config")?)?),
         "load_scope_file" => serialize(commands::scope::load_scope_file(parse(&args, "path")?)?),

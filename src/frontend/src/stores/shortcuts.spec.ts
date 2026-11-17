@@ -103,7 +103,9 @@ describe('shortcutsStore init', () => {
     await shortcutsStore.init()
     expect(shortcutsStore.draft.value.builtin['module.proxy']).toEqual({ combo: 'Ctrl+1', global: false })
     expect(shortcutsStore.draft.value.builtin['module.mock']).toEqual({ combo: 'Ctrl+0', global: false })
-    expect(Object.keys(shortcutsStore.draft.value.builtin)).toHaveLength(10)
+    // 后加的并发测试模块默认不绑定（Ctrl+1..9/0 已占满）。
+    expect(shortcutsStore.draft.value.builtin['module.hammer']).toEqual({ combo: '', global: false })
+    expect(Object.keys(shortcutsStore.draft.value.builtin)).toHaveLength(11)
   })
 
   it('reloads persisted bindings including plugin section', async () => {
@@ -226,7 +228,6 @@ describe('shortcutsStore global sync', () => {
     shortcutsStore.setDraftGlobal('module.proxy', true)
     await shortcutsStore.saveDraft()
     await flush()
-
     // 同组合换绑另一动作：先解除 proxy 占用（否则构成冲突，保存被阻止）
     shortcutsStore.setDraftBinding('module.proxy', '')
     shortcutsStore.setDraftBinding('module.traffic', 'Ctrl+1')
@@ -316,7 +317,6 @@ describe('shortcutsStore dispatcher', () => {
     shortcutsStore.setDraftBinding('p1::ping', 'Alt+P')
     await shortcutsStore.saveDraft()
     const handler = keydownHandler()
-
     handler(fakeKeyEvent({ code: 'KeyP', altKey: true }))
     await flush()
     expect(mocks.pluginActionCalls).toEqual([{ pluginId: 'p1', actionId: 'ping' }])

@@ -14,6 +14,7 @@ import type { WebSocketMessage, WsFrameFeedPage, WsFrameFeedQuery, WsSession, Ws
 import type { TrafficConfig, TrafficPage } from './trafficTypes'
 import type { AdbInstallResult, ProxyQrPayload } from './mobileTypes'
 import type { IntruderRunConfig } from './intruderTypes'
+import type { HammerStartParams, HammerStatusPayload, HammerTemplate } from './hammerTypes'
 import type { MockConfig, MockScriptTestRequest, MockScriptTestResult } from './mockTypes'
 import type {
   ConnectionsSection,
@@ -105,6 +106,13 @@ export interface CommunicationAdapter {
   intruderPause(attackId: string): Promise<void>
   intruderResume(attackId: string): Promise<void>
   intruderStop(attackId: string): Promise<void>
+
+  // 并发测试（高并发触发式安全测试）
+  listHammerTemplates(): Promise<HammerTemplate[]>
+  validateHammerScript(scriptText: string): Promise<void>
+  startHammer(params: HammerStartParams): Promise<void>
+  stopHammer(): Promise<void>
+  hammerStatus(): Promise<HammerStatusPayload>
   
   // 拦截状态和批量操作
   getInterceptStatus(): Promise<{ enabled: boolean }>
