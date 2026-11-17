@@ -23,7 +23,7 @@ const CONFIG_FILE_NAME: &str = "config.yaml";
 const LEGACY_CONFIG_FILE_NAME: &str = "config.json";
 const MANIFEST_FILE_NAME: &str = "plugin.yaml";
 const LEGACY_MANIFEST_FILE_NAME: &str = "plugin.json";
-const MAX_CONFIG_BYTES: u64 = 64 * 1024;
+const MAX_CONFIG_BYTES: u64 = 256 * 1024;
 pub const MAX_PLUGINS: usize = 64;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
