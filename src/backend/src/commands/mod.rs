@@ -9,6 +9,7 @@ pub mod mobile;
 pub mod mock;
 pub mod network;
 pub mod plugins;
+pub mod plugins_send;
 pub mod project;
 pub mod proxy;
 pub mod replay;

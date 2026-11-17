@@ -83,6 +83,8 @@
       },
       "sendToMock": "发送到 Mock",
       "sendToHammer": "发送到并发测试",
+      "sendToPlugin": "发送到插件",
+      "noPluginTargets": "无可用插件（需已启用且声明了可触发动作）",
       "batchSendToMock": "批量发送到 Mock"
     },
     "websocket": {

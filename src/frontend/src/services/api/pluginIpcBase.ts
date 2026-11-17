@@ -68,6 +68,12 @@ export abstract class PluginIpcApiBase {
     )
   }
 
+  sendRequestToPlugin(id: string, action: string, requestId: number): Promise<unknown> {
+    return this.ipcCall('plugins.send', () =>
+      this.pluginCall('sendRequestToPlugin', id, action, requestId)
+    )
+  }
+
   getPluginUi(id: string): Promise<PluginUiBundle> {
     return this.ipcCall('plugins.ui', () => this.pluginCall('getPluginUi', id))
   }

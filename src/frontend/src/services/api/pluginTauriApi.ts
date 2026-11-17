@@ -60,6 +60,14 @@ export async function callPluginAction(
   return invoke('call_plugin_action', { id, action, payload: payload ?? null })
 }
 
+export async function sendRequestToPlugin(
+  id: string,
+  action: string,
+  requestId: number
+): Promise<unknown> {
+  return invoke('send_request_to_plugin', { id, action, requestId })
+}
+
 export async function getPluginUi(id: string): Promise<PluginUiBundle> {
   return invoke<PluginUiBundle>('get_plugin_ui', { id })
 }

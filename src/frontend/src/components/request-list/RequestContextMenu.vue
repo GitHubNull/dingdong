@@ -125,6 +125,35 @@
       {{ t('request.contextMenu.sendToHammer') }}
     </div>
 
+    <!-- 发送到插件子菜单（多选时批量发送全部选中请求） -->
+    <div class="relative group">
+      <div
+        class="flex items-center justify-between gap-3 px-4 py-2 text-sm transition-colors"
+        :class="pluginTargets.length ? 'cursor-pointer text-gray-700 hover:bg-gray-100' : 'cursor-not-allowed text-gray-400'"
+        :title="pluginTargets.length ? '' : t('request.contextMenu.noPluginTargets')"
+      >
+        <div class="flex items-center gap-3">
+          <RiPlugLine size="14" />
+          {{ t('request.contextMenu.sendToPlugin') }}
+        </div>
+        <RiArrowRightSLine size="14" />
+      </div>
+      <div
+        v-if="pluginTargets.length"
+        class="absolute left-full top-0 ml-1 bg-white border border-gray-200 rounded-lg shadow-lg py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all min-w-[180px] max-h-[240px] overflow-y-auto"
+      >
+        <div
+          v-for="target in pluginTargets"
+          :key="target.pluginId"
+          class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100"
+          @click="handleSendToPlugin(target)"
+        >
+          <DdIcon name="dd-plugins" size="14" />
+          {{ target.name }}
+        </div>
+      </div>
+    </div>
+
     <!-- 复制选项子菜单 -->
     <div class="relative group">
       <div class="flex items-center justify-between gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100">
@@ -243,9 +272,10 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { RiSendPlaneLine, RiDownloadLine, RiFileCopyLine, RiArrowRightSLine, RiPaletteLine, RiDeleteBinLine, RiEditLine } from '@remixicon/vue'
+import { RiSendPlaneLine, RiDownloadLine, RiFileCopyLine, RiArrowRightSLine, RiPaletteLine, RiDeleteBinLine, RiEditLine, RiPlugLine } from '@remixicon/vue'
 import { DdIcon } from '@/components/ui/icon'
 import { useRequestSendActions } from './composables/useRequestSendActions'
+import type { PluginSendTarget } from '@/composables/pluginSendTargets'
 import type { RequestItem } from '../../services/api'
 
 const { t } = useI18n()
@@ -257,6 +287,7 @@ interface Props {
   request: RequestItem | null
   selectedCount?: number // 当前选中的请求数量
   isMultiSelection?: boolean // 是否多选模式
+  pluginTargets?: PluginSendTarget[] // 可发送的插件目标
 }
 interface Emits {
   (e: 'send-to-repeater', request: RequestItem): void
@@ -277,6 +308,7 @@ interface Emits {
   (e: 'batch-send-to-repeater'): void
   (e: 'batch-send-to-intruder'): void
   (e: 'batch-send-to-mock'): void
+  (e: 'send-to-plugin', target: PluginSendTarget): void
   (e: 'batch-export'): void
   (e: 'batch-delete'): void
   (e: 'batch-copy-urls'): void
@@ -285,7 +317,11 @@ interface Emits {
   (e: 'close'): void
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  selectedCount: 0,
+  isMultiSelection: false,
+  pluginTargets: () => []
+})
 const emit = defineEmits<Emits>()
 
 const {
@@ -345,6 +381,12 @@ const handleBatchCopyUrls = () => {
 
 const handleBatchCopyPaths = () => {
   emit('batch-copy-paths')
+  emit('close')
+}
+
+// 发送到插件：多选时批量发送全部选中请求，否则发送右键请求
+const handleSendToPlugin = (target: PluginSendTarget) => {
+  emit('send-to-plugin', target)
   emit('close')
 }
 </script>

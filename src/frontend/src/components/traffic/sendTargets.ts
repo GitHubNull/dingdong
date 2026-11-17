@@ -4,11 +4,14 @@ export type TrafficSendHandler = (requests: RequestItem[]) => void
 
 export interface TrafficSendTarget {
   id: string
-  /** 中文兜底文案，展示一律走 labelKey/titleKey */
+  /** 中文兜底文案，展示一律走 labelKey/titleKey；动态文案（如插件名）用 labelText/titleText。 */
   label: string
   title: string
   labelKey: string
   titleKey: string
+  /** 动态文案，优先于 labelKey/titleKey 渲染。 */
+  labelText?: string
+  titleText?: string
   send: TrafficSendHandler
 }
 

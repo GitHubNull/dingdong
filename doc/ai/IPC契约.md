@@ -2,7 +2,7 @@
 
 本文件是 Tauri 命令、事件与浏览器调试桥白名单的**唯一完整表**。其他文档只引用计数。
 
-## 1. 命令（119 个）
+## 1. 命令（120 个）
 
 Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 camelCase 互转。
 注册位置：`src/backend/src/lib.rs` 的 `invoke_handler`。
@@ -20,7 +20,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | 脚本库（5） | `get_filter_script_library`、`upsert_filter_script`、`set_filter_script_enabled`、`delete_filter_script`、`load_filter_script_file` |
 | 目标域（3） | `get_scope`、`save_scope`、`load_scope_file` |
 | 站点地图（2） | `list_site_map`、`list_site_map_requests` |
-| 插件（15） | `list_plugins`、`add_plugin`、`remove_plugin`、`set_plugin_enabled`、`set_plugin_priority`、`reload_plugin`、`get_plugin_output`、`clear_plugin_output`、`get_plugin_source`、`get_plugin_config`、`set_plugin_config`、`call_plugin_action`、`get_plugin_ui`、`run_plugin_passive`、`log_plugin_ui_message` |
+| 插件（16） | `list_plugins`、`add_plugin`、`remove_plugin`、`set_plugin_enabled`、`set_plugin_priority`、`reload_plugin`、`get_plugin_output`、`clear_plugin_output`、`get_plugin_source`、`get_plugin_config`、`set_plugin_config`、`call_plugin_action`、`send_request_to_plugin`、`get_plugin_ui`、`run_plugin_passive`、`log_plugin_ui_message` |
 | 日志（6） | `get_log_settings`、`save_log_settings`、`set_log_recording`、`get_log_recording_status`、`get_logs`、`clear_logs` |
 | 流量日志（6） | `get_traffic_config`、`save_traffic_config`、`set_traffic_recording`、`get_traffic_requests`、`remove_traffic_entries`、`clear_traffic` |
 | 证书（2） | `get_ca_certificate_info`、`install_ca_certificate` |
@@ -48,6 +48,11 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 - `list_plugins` 返回的 `PluginInfo` 含 `actions: [{id,title,description}]`（manifest 声明的
   可触发动作清单，供设置-快捷键页枚举绑定；纯加法字段，触发复用既有 `call_plugin_action`），
   以及 `icon: string|null`（`ui.icon`）与 `configSchema`（无 UI 插件的前端兜底表单）。
+- `send_request_to_plugin(id, action, requestId)`：「发送到插件」通用命令——读单条请求完整快照
+  （含 body，Base64；headers 为捕获时折叠 map 按 key 排序的 `"k: v"` 数组），组装
+  `{request:{id,method,url,host,port,isTls,headerList,bodyBase64,contentType,statusCode,responseContentType}}`
+  payload 后转发给插件 action（复用 5s action 预算）。前端右键菜单/发送目标注册表动态枚举
+  已启用且运行中、声明了 actions 的插件（优先 `submitTask` 动作），批量发送在前端逐条调用。
 - `log_plugin_ui_message(id, message)`：插件 UI `window.dingdong.log()` 写全局日志
   （`target=plugin_ui`，≤4 KiB）；属日志写类命令，不在浏览器调试桥白名单内。
 - 快捷键：应用内分发与系统全局热键均由前端完成（官方 `global-shortcut` 插件 JS API +
@@ -174,7 +179,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | token | 32 字节随机 URL-safe Base64，写入 gitignore 的 `src/backend/target/dingdong-web-debug.json`（0600）；`DINGDONG_WEB_DEBUG_CONFIG` 可覆盖路径（`make ws-e2e` 用于隔离，避免覆盖 dev 实例）；Vite dev server 经 `/__dingdong_debug__/config` 同源提供 |
 | 校验 | 严格校验 loopback Host 与 Vite Origin（`http://localhost:1420` / `http://127.0.0.1:1420`）；不使用通配 CORS 或 cookie |
 | WS 首帧 | 鉴权成功后发送 `debug:ready` 与代理/拦截状态快照 |
-| 白名单 | **88** 个命令 |
+| 白名单 | **89** 个命令 |
 | 事件转发 | **仅 16 个**：`request:captured`、`response:captured`、`proxy:statusChanged`、`intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、`websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、`intruder:progress`、`intruder:finished` 与并发测试 5 个（`hammer:statusChanged`/`hammer:progress`/`hammer:log`/`hammer:issue`/`hammer:finished`） |
 | 前端 | `webDebugAdapter` 映射 20 个事件名，但桥只推送上述 16 个；断线重连后请求 store 重新加载历史，修改类命令不自动重试 |
 
@@ -199,8 +204,9 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 60–5400 秒，默认 900）。
 
 日志与流量日志写类命令在桥中为**只读**（流量日志仅放行 `get_traffic_config`、
-`get_traffic_requests`）；插件命令（含 add/remove/config/action）在 83 个白名单内，
-唯一例外是日志写类 `log_plugin_ui_message`（插件 UI 的 `dingdong.log` 在桥下静默失败）。
+`get_traffic_requests`）；插件命令（含 add/remove/config/action 与
+`send_request_to_plugin`）均在白名单内，唯一例外是日志写类 `log_plugin_ui_message`
+（插件 UI 的 `dingdong.log` 在桥下静默失败）。
 攻击 4 个命令全量放行；`intruder:progress` / `intruder:finished` 已加入转发事件
 （只读转发，progress 高频且 payload 较大，浏览器端带宽与内存自担）。
 并发测试 5 个命令全量放行（`start_hammer`/`stop_hammer` 有运行副作用，但仅限本机

@@ -33,10 +33,10 @@
         :key="target.id"
         variant="secondary"
         size="xs"
-        :title="t(target.titleKey)"
+        :title="target.titleText ?? t(target.titleKey)"
         @click="sendSelected(target)"
       >
-        {{ t(target.labelKey) }}
+        {{ target.labelText ?? t(target.labelKey) }}
       </GButton>
       <GButton variant="secondary" size="xs" :title="t('traffic.list.removeTitle')" @click="removeSelected">
         {{ t('traffic.list.remove') }}

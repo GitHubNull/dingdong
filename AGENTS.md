@@ -60,6 +60,7 @@
 | `src/backend/src/filter_script/` | Go 编译缓存、分批执行与脚本库 |
 | `src/backend/src/scope/` | 目标域模型、存储、匹配与 DNS 缓存 |
 | `src/backend/src/plugin/` | 插件清单/存储（`plugin.yaml`）、Go 脚手架、长驻宿主、链执行、被动分析 |
+| `plugins/sqlmapWebUIDDClient/` | SQLMap 插件子模块（独立仓库 GitHubNull/sqlmapWebUIDDClient）：连接 sqlmapWebUI 后端(:8775)创建/监控 SQL 注入扫描任务；「发送到插件」机制的首个消费者 |
 | `src/backend/src/logging/` | tracing 捕获 Layer、录制 worker、滚动文件 sink、`log-settings.yaml` |
 | `src/backend/src/traffic/` | 流量日志配置、捕获过滤器、两阶段判定与 `traffic.yaml` 存储 |
 | `src/backend/src/intruder/` | 攻击：payload 展开/变体迭代/runner/变体应用；复用 replay 执行内核 |
@@ -280,7 +281,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 - 测试靶标：`tools/perf-shop` 0.3.0 提供 `/api/ws/{echo,live,support,large,close,stats}`
   与「实时中心」「WS 实验室」页面；`ws-probe` 支持代理 CONNECT/ws/wss/自定义 CA。
   `make ws-e2e` 用真实靶站 + debug 叮咚 + 调试桥跑 42 项断言（不在 `make verify`）。
-- 当前 IPC 契约共 **119 个命令、25 个事件**；浏览器调试桥白名单 **88 个命令**（排除
+- 当前 IPC 契约共 **120 个命令、25 个事件**；浏览器调试桥白名单 **89 个命令**（排除
   `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
   `get_request_count`、`set_intercept_config`、日志写类命令 `save_log_settings`、
   `set_log_recording`、`clear_logs`，以及流量日志写类命令 `save_traffic_config`、
@@ -489,7 +490,11 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   进程内热切换 + 前端刷新，带阶段/百分比进度遮罩）、
   MITM 抓包与多监听、历史/详情四视图、表格工具、高级过滤/Scope/Go 脚本、拦截队列
   （含 WS 帧 Forward/Drop/Modify/30s）、重放/报文编辑/响应对比、证书管理、站点地图、
-  Go 插件系统（7 钩子/右侧入口栏与插件自掌控工作区/兜底配置表单/输出进全局日志）、日志页与日志设置、WebSocket 抓包与历史面板、
+  Go 插件系统（7 钩子/右侧入口栏与插件自掌控工作区/兜底配置表单/输出进全局日志/
+  「发送到插件」：HTTP 历史与流量日志右键动态枚举可触发插件的 send-target，
+  `send_request_to_plugin` 携请求完整快照调插件 action）、
+  SQLMap 插件（`plugins/sqlmapWebUIDDClient/`，独立仓库子模块，连接 sqlmapWebUI 后端创建/监控 SQL 注入扫描，
+  含注入点 `*` 标记、去重、二进制过滤与任务管理，已对 VulnShop 靶场端到端验收）、日志页与日志设置、WebSocket 抓包与历史面板、
   流量日志（只读、捕获/显示过滤器、来源三值、发送到重放）、攻击（Intruder，全量对标
   Burp：4 攻击类型、§ 位置、7 种 payload + processing + 字符级 URL 编码、Resource pool
   三模式延迟/自动节流/池预设、九段 Settings、重试/baseline/auto-pause/重定向策略/攻击级

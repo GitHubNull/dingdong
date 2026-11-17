@@ -283,6 +283,15 @@ pub async fn dispatch(app: AppHandle, name: &str, args: Value) -> Result<Value, 
             )
             .await?,
         ),
+        "send_request_to_plugin" => serialize(
+            commands::plugins_send::send_request_to_plugin(
+                state,
+                parse(&args, "id")?,
+                parse(&args, "action")?,
+                parse(&args, "requestId")?,
+            )
+            .await?,
+        ),
         "get_plugin_ui" => {
             serialize(commands::plugins::get_plugin_ui(state, parse(&args, "id")?).await?)
         }

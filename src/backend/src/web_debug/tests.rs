@@ -96,6 +96,7 @@ fn command_surface_is_explicit() {
     assert!(commands::is_supported("start_hammer"));
     assert!(commands::is_supported("stop_hammer"));
     assert!(commands::is_supported("hammer_status"));
+    assert!(commands::is_supported("send_request_to_plugin"));
     assert!(!commands::is_supported("save_file_dialog"));
     assert!(!commands::is_supported("arbitrary_rust_call"));
 }

@@ -93,6 +93,7 @@ export interface CommunicationAdapter {
   getPluginConfig?(id: string): Promise<Record<string, unknown>>
   setPluginConfig?(id: string, config: Record<string, unknown>): Promise<void>
   callPluginAction?(id: string, action: string, payload?: unknown): Promise<unknown>
+  sendRequestToPlugin?(id: string, action: string, requestId: number): Promise<unknown>
   getPluginUi?(id: string): Promise<PluginUiBundle>
   runPluginPassive?(id: string, ids: number[]): Promise<PluginPassiveResult>
   logPluginUiMessage?(id: string, message: string): Promise<void>

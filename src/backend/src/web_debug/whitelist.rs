@@ -64,6 +64,7 @@ pub fn is_supported(name: &str) -> bool {
             | "get_plugin_config"
             | "set_plugin_config"
             | "call_plugin_action"
+            | "send_request_to_plugin"
             | "get_plugin_ui"
             | "run_plugin_passive"
             | "get_log_settings"

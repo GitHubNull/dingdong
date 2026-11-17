@@ -96,6 +96,14 @@ export abstract class PluginWebDebugBase {
     })
   }
 
+  sendRequestToPlugin(id: string, action: string, requestId: number): Promise<unknown> {
+    return this.pluginTransport().invoke('send_request_to_plugin', {
+      id,
+      action,
+      requestId
+    })
+  }
+
   getPluginUi(id: string): Promise<PluginUiBundle> {
     return this.pluginTransport().invoke('get_plugin_ui', { id })
   }

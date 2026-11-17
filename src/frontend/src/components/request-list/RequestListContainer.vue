@@ -85,6 +85,7 @@
       :request="contextMenu.request"
       :selected-count="selectedIds.size"
       :is-multi-selection="selectedIds.size > 1"
+      :plugin-targets="pluginTargets"
       @send-to-repeater="handleSendToRepeater"
       @send-to-intruder="handleSendToIntruder"
       @send-to-mock="handleSendToMock"
@@ -102,6 +103,7 @@
       @batch-send-to-repeater="handleBatchSendToRepeater"
       @batch-send-to-intruder="handleBatchSendToIntruder"
       @batch-send-to-mock="handleBatchSendToMock"
+      @send-to-plugin="handleSendToPlugin"
       @batch-delete="showDeleteConfirm = true"
       @batch-copy-urls="batchCopyUrls"
       @batch-copy-paths="batchCopyPaths"
@@ -163,6 +165,7 @@ import { requestListFilterStore } from '../../stores/requestListFilters'
 import { intruderTargetsStore } from '../../stores/intruderTargets'
 import { mockStore } from '../../stores/mock'
 import { sendRequestToHammer } from '../hammer/sendToHammer'
+import { useRequestPluginSend } from './composables/useRequestPluginSend'
 import { useRequestFiltering } from '../../composables/useRequestFiltering'
 import { useRequestListSelectionWiring } from './composables/useRequestListSelectionWiring'
 import { useRequestListPaging } from './composables/useRequestListPaging'
@@ -197,7 +200,6 @@ const props = withDefaults(defineProps<Props>(), {
   showColumns: true,
   initialPageSize: 100
 })
-
 // Emits
 interface Emits {
   (e: 'request-select', request: RequestItem): void
@@ -344,15 +346,15 @@ const {
   onDeleted: ids => emit('requests-delete', ids)
 })
 
-// 右键菜单与容器宽度
+// 右键菜单、容器宽度与发送到插件（多选批量，否则右键请求）
 const { contextMenu, closeContextMenu, handleRowRightClick } = useRequestListContextMenu()
 const { containerRef } = useRequestListContainerWidth()
+const { pluginTargets, handleSendToPlugin } = useRequestPluginSend({ selectedIds, selectedItems, contextMenu, closeContextMenu })
 
 // 键盘快捷键
 useRequestListShortcuts({ selectedIds, showDeleteConfirm, clearSelection, handleSelectAll })
 
 const handleDeleteFromMenu = (request: RequestItem) => deleteRequests([String(request.id)])
-
 const { handleResetSequence, handleClearHistory } = useRequestListStoreActions(clearSelection)
 
 const handleOpenColumnConfig = () => { showColumnConfig.value = true }

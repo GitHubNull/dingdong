@@ -12,6 +12,7 @@ import {
   listPlugins,
   logPluginUiMessage,
   runPluginPassive,
+  sendRequestToPlugin,
   setPluginEnabled,
   setPluginPriority
 } from './pluginTauriApi'
@@ -65,6 +66,16 @@ describe('pluginTauriApi', () => {
     mockedInvoke.mockResolvedValue({ findings: [], errors: [], scanned: 0 })
     await runPluginPassive('p1', [1, 2])
     expect(invoke).toHaveBeenCalledWith('run_plugin_passive', { id: 'p1', ids: [1, 2] })
+  })
+
+  it('send_request_to_plugin passes id, action and requestId', async () => {
+    mockedInvoke.mockResolvedValue({ ok: true, data: { taskId: 'abc123' } })
+    await sendRequestToPlugin('p1', 'submitTask', 42)
+    expect(invoke).toHaveBeenCalledWith('send_request_to_plugin', {
+      id: 'p1',
+      action: 'submitTask',
+      requestId: 42
+    })
   })
 
   it('add_plugin passes path', async () => {

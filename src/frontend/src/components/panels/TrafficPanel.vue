@@ -86,6 +86,7 @@ import ResizableSplitter from '@/components/layout/ResizableSplitter.vue'
 import GTabs from '@/components/ui/navigation/GTabs.vue'
 import { trafficSendTargets } from '@/components/traffic/sendTargets'
 import { sendRequestToHammer } from '@/components/hammer/sendToHammer'
+import { sendRequestsToPlugin, usePluginSendTargets } from '@/composables/pluginSendTargets'
 import { trafficStore } from '@/stores/traffic'
 import { intruderTargetsStore } from '@/stores/intruderTargets'
 import { mockStore } from '@/stores/mock'
@@ -119,8 +120,10 @@ const trafficTabs = computed(() => [
   { name: 'detail', label: t('traffic.tabs.detail'), icon: RiInformationLine }
 ])
 
-const sendTargets = computed(() =>
-  trafficSendTargets({
+const { pluginTargets } = usePluginSendTargets()
+
+const sendTargets = computed(() => [
+  ...trafficSendTargets({
     repeater: (requests) => emit('send-to-repeater', requests),
     intruder: (requests) => {
       void intruderTargetsStore.addTargets(requests)
@@ -131,8 +134,20 @@ const sendTargets = computed(() =>
     hammer: (requests) => {
       if (requests.length) void sendRequestToHammer(requests[0])
     }
-  })
-)
+  }),
+  ...pluginTargets.value.map((target) => ({
+    id: `plugin:${target.pluginId}:${target.actionId}`,
+    label: `${t('traffic.send.plugin')} ${target.name}`,
+    title: `${t('traffic.send.pluginTitle')}（${target.name}）`,
+    labelKey: 'traffic.send.plugin',
+    titleKey: 'traffic.send.pluginTitle',
+    labelText: `${t('traffic.send.plugin')} ${target.name}`,
+    titleText: `${t('traffic.send.pluginTitle')}（${target.name}）`,
+    send: (requests: RequestItem[]) => {
+      void sendRequestsToPlugin(target, requests)
+    }
+  }))
+])
 
 async function handleRequestSelect(request: RequestItem): Promise<void> {
   try {

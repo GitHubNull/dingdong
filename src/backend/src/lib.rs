@@ -176,6 +176,7 @@ pub fn run() {
             commands::plugins::log_plugin_ui_message,
             commands::plugins::get_plugin_ui,
             commands::plugins::run_plugin_passive,
+            commands::plugins_send::send_request_to_plugin,
             commands::sitemap::list_site_map,
             commands::sitemap::list_site_map_requests,
             commands::websocket::get_websocket_sessions,

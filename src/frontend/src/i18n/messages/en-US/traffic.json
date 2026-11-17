@@ -67,7 +67,10 @@
       "mock": "Send to Mock",
       "mockTitle": "Prefill Mock rules from selected requests",
       "hammer": "Send to Hammer",
-      "hammerTitle": "Open selected request in concurrent test"
+      "hammerTitle": "Open selected request in concurrent test",
+      "plugin": "Send to",
+      "pluginTitle": "Send selected requests to plugin",
+      "pluginResult": "{plugin}: {sent} sent, {failed} failed"
     }
   }
 }

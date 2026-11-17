@@ -56,6 +56,10 @@ export class PluginAdapterBase {
     return pluginApi.callPluginAction(id, action, payload)
   }
 
+  sendRequestToPlugin(id: string, action: string, requestId: number): Promise<unknown> {
+    return pluginApi.sendRequestToPlugin(id, action, requestId)
+  }
+
   getPluginUi(id: string): Promise<PluginUiBundle> {
     return pluginApi.getPluginUi(id)
   }

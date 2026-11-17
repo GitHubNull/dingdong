@@ -11,6 +11,7 @@ const BRIDGE_CLIENT = String.raw`(function () {
     if (!data || typeof data !== 'object') return
     if (data.type === 'dingdong-plugin:handshake') {
       token = data.token
+      window.dingdong.__ready = true
       window.dispatchEvent(new Event('dingdong-ready'))
       return
     }
