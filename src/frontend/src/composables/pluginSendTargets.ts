@@ -14,6 +14,8 @@ export interface PluginSendTarget {
   icon?: string | null
   singleSelectionOnly: boolean
   openWorkspace: boolean
+  /** 多选时的可扫描统计提示（宿主按内容类型启发式）。 */
+  hint?: string
 }
 
 interface PluginActionShape {

@@ -149,7 +149,7 @@
           @click="handleSendToPlugin(target)"
         >
           <DdIcon name="dd-plugins" size="14" />
-          {{ target.name }}
+          {{ target.name }}{{ target.hint || '' }}
         </div>
       </div>
     </div>
