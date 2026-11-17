@@ -45,28 +45,33 @@
   user-select: none;
 }
 
-.http-text-editor .cm-copy-gutter {
-  min-width: 64px;
-}
-
+/* 列宽由「行号文本 + gutterElement 左右 padding」自然决定，不设整列最小宽度 */
 .http-text-editor .cm-copy-gutter .cm-gutterElement {
-  padding: 0 4px 0 8px;
+  padding: 0 6px;
+  cursor: pointer;
 }
 
 .http-text-editor .cm-copy-gutter-line {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 6px;
-  min-width: 56px;
+  min-width: 18px;
+  white-space: nowrap;
 }
 
 .http-text-editor .cm-copy-gutter-number {
   font-family: inherit;
+  font-variant-numeric: tabular-nums;
   text-align: right;
+  transition: opacity 0.12s ease;
 }
 
 .http-text-editor .cm-copy-gutter-copy {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -76,7 +81,11 @@
   opacity: 0;
   color: #64748b;
   cursor: pointer;
-  transition: opacity 0.12s ease, background-color 0.12s ease;
+  transition: opacity 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+}
+
+.http-text-editor .cm-gutterElement:hover .cm-copy-gutter-number {
+  opacity: 0;
 }
 
 .http-text-editor .cm-gutterElement:hover .cm-copy-gutter-copy {
@@ -88,7 +97,11 @@
   color: #334155;
 }
 
-.http-text-editor .cm-copy-gutter-copied .cm-copy-gutter-copy {
+.http-text-editor .cm-copy-gutter-copied .cm-copy-gutter-number {
+  opacity: 0;
+}
+
+.http-text-editor .cm-gutterElement .cm-copy-gutter-copied .cm-copy-gutter-copy {
   opacity: 1;
   color: #16a34a;
 }

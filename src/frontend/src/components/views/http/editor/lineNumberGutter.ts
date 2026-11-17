@@ -46,6 +46,11 @@ async function copyLineText(text: string): Promise<boolean> {
   return copied
 }
 
+/** 行号位数：决定 spacer 宽度，保证虚拟滚动下列宽稳定。 */
+function digitCount(lines: number): number {
+  return String(lines).length
+}
+
 /** 行号 gutter：悬浮显示复制图标，点击复制对应行文本。 */
 export function copyLineGutter(copyLabel: string) {
   return gutter({
@@ -55,8 +60,13 @@ export function copyLineGutter(copyLabel: string) {
       return new CopyLineMarker(String(lineNumber), copyLabel)
     },
     initialSpacer(view) {
-      const digits = String(view.state.doc.lines).length
-      return new CopyLineMarker('0'.repeat(digits), copyLabel)
+      return new CopyLineMarker('0'.repeat(digitCount(view.state.doc.lines)), copyLabel)
+    },
+    updateSpacer(spacer, update) {
+      const digits = digitCount(update.state.doc.lines)
+      return spacer instanceof CopyLineMarker && spacer.display.length === digits
+        ? spacer
+        : new CopyLineMarker('0'.repeat(digits), copyLabel)
     },
     domEventHandlers: {
       click(view, line, event) {

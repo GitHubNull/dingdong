@@ -189,11 +189,11 @@
           </div>
         </div>
         <div class="flex-1 flex overflow-hidden">
-          <div v-if="showLineNumbers" class="bg-slate-50 border-r border-slate-200 p-3 select-none min-w-[60px] text-right overflow-hidden">
+          <div v-if="showLineNumbers" class="bg-slate-50 border-r border-slate-200 shrink-0 select-none overflow-hidden text-right py-3 pl-2 pr-1.5 min-w-[28px]">
             <div 
               v-for="line in lineCount" 
               :key="line"
-              class="leading-6 text-gray-400 font-mono text-xs"
+              class="leading-6 text-gray-400 font-mono text-xs tabular-nums"
             >
               {{ line }}
             </div>
@@ -201,7 +201,6 @@
           <pre 
             class="flex-1 m-0 p-3 font-mono text-sm leading-6 whitespace-pre overflow-auto bg-white text-gray-800"
             :class="{ 
-              'pl-4': showLineNumbers,
               'whitespace-pre-wrap break-all': wordWrap
             }"
             v-html="highlightedSource"
