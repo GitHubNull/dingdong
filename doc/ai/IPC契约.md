@@ -45,14 +45,22 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
   锁并返回 `ProjectInfoDto`，前端随后刷新页面；不重启应用。`save_project` 原地保存，
   `save_project_as` 切换当前路径；`get_repeater_state`/`save_repeater_state` 读写当前工程
   `state/repeater.yaml`。
-- `list_plugins` 返回的 `PluginInfo` 含 `actions: [{id,title,description}]`（manifest 声明的
-  可触发动作清单，供设置-快捷键页枚举绑定；纯加法字段，触发复用既有 `call_plugin_action`），
-  以及 `icon: string|null`（`ui.icon`）与 `configSchema`（无 UI 插件的前端兜底表单）。
+- `list_plugins` 返回的 `PluginInfo` 含
+  `actions: [{id,title,description,sendTarget,singleSelectionOnly,openWorkspace}]`（manifest
+  声明的可触发动作清单，供设置-快捷键与「发送到插件」菜单枚举；触发复用既有
+  `call_plugin_action`），以及 `icon: string|null`（`ui.icon`）与 `configSchema`
+  （无 UI 插件的前端兜底表单）。
 - `send_request_to_plugin(id, action, requestId)`：「发送到插件」通用命令——读单条请求完整快照
   （含 body，Base64；headers 为捕获时折叠 map 按 key 排序的 `"k: v"` 数组），组装
-  `{request:{id,method,url,host,port,isTls,headerList,bodyBase64,contentType,statusCode,responseContentType}}`
-  payload 后转发给插件 action（复用 5s action 预算）。前端右键菜单/发送目标注册表动态枚举
-  已启用且运行中、声明了 actions 的插件（优先 `submitTask` 动作），批量发送在前端逐条调用。
+  `{request:{id,method,url,host,port,isTls,headerList,bodyBase64,contentType,statusCode,responseContentType}, delivery:{actionId,requestId}}`
+  payload 后转发给插件 action（复用 5s action 预算）。前端按 manifest `sendTarget` 动作逐条
+  枚举（无 `sendTarget` 的旧插件回退为单入口动作），多选过滤 `singleSelectionOnly`、
+  `openWorkspace` 先导航，批量发送在前端逐条调用。
+- `get_plugin_ui(id)` 返回 `{mode:'inline'|'static', html?, css?, js?, entryUrl?}`：
+  inline 模式返回三文件内容；static 模式返回形如
+  `http://127.0.0.1:<port>/p/<token>/<id>/index.html` 的 `entryUrl`，由仅绑定 loopback 的
+  静态服务提供（32 字节 token、Host 校验、只读插件 `ui/`、仅 GET/HEAD），入口 HTML 注入
+  宿主桥。前端据此选择 `srcdoc` 或 iframe `src=` 渲染。属只读命令，在调试桥白名单内。
 - `log_plugin_ui_message(id, message)`：插件 UI `window.dingdong.log()` 写全局日志
   （`target=plugin_ui`，≤4 KiB）；属日志写类命令，不在浏览器调试桥白名单内。
 - 快捷键：应用内分发与系统全局热键均由前端完成（官方 `global-shortcut` 插件 JS API +
