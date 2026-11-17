@@ -1,4 +1,5 @@
-use super::manifest::{PluginManifest, MAX_ACTIONS, MAX_ACTION_ID_BYTES};
+use super::manifest::PluginManifest;
+use super::manifest_actions::{MAX_ACTIONS, MAX_ACTION_ID_BYTES};
 use super::protocol::WireHook;
 use super::scaffold::{render_plugin, wire_capabilities};
 
@@ -128,4 +129,39 @@ fn scaffold_ui_plus_actions_needs_on_action_once() {
     assert!(rendered.contains("case \"action\":"));
     let caps = wire_capabilities(&manifest, on_action_source());
     assert!(caps.contains(&WireHook::Action));
+}
+
+#[test]
+fn manifest_parses_send_target_flags() {
+    let manifest = PluginManifest::parse(
+        br#"{"name":"demo","version":"1","hooks":["lifecycle"],"ui":{"entry":"ui/index.html"},"actions":[{"id":"a","title":"A","sendTarget":true,"singleSelectionOnly":true,"openWorkspace":true}]}"#,
+    )
+    .unwrap();
+    let action = &manifest.actions[0];
+    assert!(action.send_target);
+    assert!(action.single_selection_only);
+    assert!(action.open_workspace);
+
+    let immediate = PluginManifest::parse(
+        br#"{"name":"demo","version":"1","hooks":["lifecycle"],"actions":[{"id":"a","title":"A","sendTarget":true}]}"#,
+    )
+    .unwrap();
+    assert!(immediate.actions[0].send_target);
+    assert!(!immediate.actions[0].single_selection_only);
+    assert!(!immediate.actions[0].open_workspace);
+}
+
+#[test]
+fn manifest_rejects_invalid_send_target_flags() {
+    let error = PluginManifest::parse(
+        br#"{"name":"demo","version":"1","hooks":["lifecycle"],"actions":[{"id":"a","title":"A","singleSelectionOnly":true}]}"#,
+    )
+    .unwrap_err();
+    assert!(error.contains("requires sendTarget"), "{error}");
+
+    let error = PluginManifest::parse(
+        br#"{"name":"demo","version":"1","hooks":["lifecycle"],"actions":[{"id":"a","title":"A","sendTarget":true,"openWorkspace":true}]}"#,
+    )
+    .unwrap_err();
+    assert!(error.contains("ui section"), "{error}");
 }

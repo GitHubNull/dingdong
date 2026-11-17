@@ -10,10 +10,12 @@ use super::host::{PluginHost, ACTION_TIMEOUT};
 use super::logbuf::LogBuffer;
 use super::model::{PluginLogEntry, PluginStatus};
 use super::protocol::{HookOutcome, Invoke, WireHook};
-use super::scaffold::{render_plugin, wire_capabilities, PLUGIN_PROTOCOL_VERSION};
-use super::store::{PluginStore, StoredPlugin};
+use super::runtime_info::{PluginActionInfo, PluginInfo};
+use super::scaffold::{render_plugin_sources, wire_capabilities_sources, PLUGIN_PROTOCOL_VERSION};
+use super::store::{PluginStore, StoredPlugin, UiBundle};
+use super::ui_server::UiServerHandle;
 use crate::events::EventSink;
-use crate::filter_script::ensure_binary;
+use crate::filter_script::ensure_binary_files;
 
 pub struct PluginRuntime {
     store: Arc<PluginStore>,
@@ -23,37 +25,7 @@ pub struct PluginRuntime {
     logs: Mutex<HashMap<String, Arc<Mutex<LogBuffer>>>>,
     caps: Mutex<HashMap<String, Vec<WireHook>>>,
     errors: Mutex<HashMap<String, String>>,
-}
-
-#[derive(Debug, Clone, serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct PluginInfo {
-    pub id: String,
-    pub name: String,
-    pub version: String,
-    pub description: String,
-    pub author: String,
-    pub hooks: Vec<String>,
-    pub scopes: Vec<String>,
-    pub priority: u32,
-    pub enabled: bool,
-    pub status: PluginStatus,
-    pub last_error: Option<String>,
-    pub has_ui: bool,
-    pub has_config_schema: bool,
-    /// 入口图标（`ui.icon` 内置图标名）；缺省时前端用名称首字符徽标兜底。
-    pub icon: Option<String>,
-    /// `configSchema` 原文；供无自定义 UI 的插件渲染兜底配置表单。
-    pub config_schema: Option<serde_json::Value>,
-    pub actions: Vec<PluginActionInfo>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct PluginActionInfo {
-    pub id: String,
-    pub title: String,
-    pub description: String,
+    ui_server: tokio::sync::Mutex<Option<UiServerHandle>>,
 }
 
 impl PluginRuntime {
@@ -66,6 +38,7 @@ impl PluginRuntime {
             logs: Mutex::new(HashMap::new()),
             caps: Mutex::new(HashMap::new()),
             errors: Mutex::new(HashMap::new()),
+            ui_server: tokio::sync::Mutex::new(None),
         })
     }
 
@@ -178,6 +151,41 @@ impl PluginRuntime {
         self.store.read_config(&record)
     }
 
+    pub async fn ui_bundle(&self, id: &str) -> Result<UiBundle, String> {
+        let record = self
+            .store
+            .get(id)
+            .ok_or_else(|| format!("plugin {id} does not exist"))?;
+        let mut bundle = self.store.read_ui(&record)?;
+        if bundle.mode == "static" {
+            let handle = self.ensure_ui_server().await?;
+            let ui = record
+                .manifest
+                .ui
+                .as_ref()
+                .ok_or_else(|| format!("plugin {} has no ui section", record.manifest.name))?;
+            let relative = ui.entry.strip_prefix("ui/").unwrap_or(&ui.entry);
+            bundle.entry_url = Some(format!(
+                "http://127.0.0.1:{}/p/{}/{}/{}",
+                handle.port,
+                handle.token,
+                record.id,
+                encode_path(relative)
+            ));
+        }
+        Ok(bundle)
+    }
+
+    async fn ensure_ui_server(&self) -> Result<UiServerHandle, String> {
+        let mut slot = self.ui_server.lock().await;
+        if let Some(handle) = slot.as_ref() {
+            return Ok(handle.clone());
+        }
+        let handle = super::ui_server::start(Arc::clone(&self.store)).await?;
+        *slot = Some(handle.clone());
+        Ok(handle)
+    }
+
     pub async fn call_action(
         &self,
         id: &str,
@@ -271,6 +279,9 @@ impl PluginRuntime {
                     id: action.id.clone(),
                     title: action.title.clone(),
                     description: action.description.clone(),
+                    send_target: action.send_target,
+                    single_selection_only: action.single_selection_only,
+                    open_workspace: action.open_workspace,
                 })
                 .collect(),
         }
@@ -281,17 +292,24 @@ impl PluginRuntime {
             .store
             .get(id)
             .ok_or_else(|| format!("plugin {id} does not exist"))?;
-        let source = self.store.read_source(&record)?;
-        let rendered = render_plugin(&record.manifest, &source)?;
+        let sources = self.store.read_go_sources(&record)?;
+        let rendered = render_plugin_sources(&record.manifest, &sources)?;
         let cancel = AtomicBool::new(false);
-        let binary = ensure_binary(&self.cache_dir, &rendered, PLUGIN_PROTOCOL_VERSION, &cancel)
-            .await
-            .map_err(|error| format!("failed to build plugin {}: {error}", record.manifest.name))?;
-        let capabilities = wire_capabilities(&record.manifest, &source);
+        let binary = ensure_binary_files(
+            &self.cache_dir,
+            &rendered,
+            &sources.companions,
+            PLUGIN_PROTOCOL_VERSION,
+            &cancel,
+        )
+        .await
+        .map_err(|error| format!("failed to build plugin {}: {error}", record.manifest.name))?;
+        let capabilities = wire_capabilities_sources(&record.manifest, &sources);
         self.caps_lock().insert(id.to_string(), capabilities);
         let config = self.store.read_config(&record)?;
-        let has_on_load = source.contains("func onLoad(");
-        let has_on_unload = source.contains("func onUnload(");
+        let combined = sources.combined();
+        let has_on_load = combined.contains("func onLoad(");
+        let has_on_unload = combined.contains("func onUnload(");
         let host = PluginHost::new(
             record.id.clone(),
             binary,
@@ -339,4 +357,16 @@ impl PluginRuntime {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
+}
+
+fn encode_path(path: &str) -> String {
+    let mut output = String::with_capacity(path.len());
+    for byte in path.bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.' | b'~' | b'/') {
+            output.push(byte as char);
+        } else {
+            output.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    output
 }

@@ -1,6 +1,8 @@
 import { computed } from 'vue'
 import { i18n } from '@/i18n'
 import { apiService, type RequestItem } from '@/services/api'
+import { copyTextToClipboard } from '@/services/pluginBridge'
+import { navigationStore } from '@/stores/navigation'
 import { pluginsStore } from '@/stores/plugins'
 import { useToast } from './useToast'
 
@@ -10,12 +12,20 @@ export interface PluginSendTarget {
   actionId: string
   name: string
   icon?: string | null
+  singleSelectionOnly: boolean
+  openWorkspace: boolean
+}
+
+interface PluginActionShape {
+  id: string
+  title: string
+  sendTarget?: boolean
+  singleSelectionOnly?: boolean
+  openWorkspace?: boolean
 }
 
 /** 发送契约：优先用插件声明的 submitTask 动作，未声明则退回首个动作。 */
-export function pluginSendActionOf(plugin: {
-  actions: { id: string; title: string }[]
-}): string | null {
+export function pluginSendActionOf(plugin: { actions: PluginActionShape[] }): string | null {
   if (!plugin.actions.length) return null
   return plugin.actions.find((action) => action.id === 'submitTask')?.id ?? plugin.actions[0].id
 }
@@ -26,12 +36,32 @@ export function usePluginSendTargets() {
   const pluginTargets = computed<PluginSendTarget[]>(() =>
     pluginsStore.plugins.value
       .filter((plugin) => plugin.enabled && plugin.status === 'running' && plugin.actions.length > 0)
-      .map((plugin) => ({
-        pluginId: plugin.id,
-        actionId: pluginSendActionOf(plugin) as string,
-        name: plugin.name,
-        icon: plugin.icon
-      }))
+      .flatMap((plugin) => {
+        const sendActions = plugin.actions.filter((action) => action.sendTarget)
+        if (sendActions.length > 0) {
+          return sendActions.map((action) => ({
+            pluginId: plugin.id,
+            actionId: action.id,
+            name: `${plugin.name} · ${action.title}`,
+            icon: plugin.icon,
+            singleSelectionOnly: action.singleSelectionOnly === true,
+            openWorkspace: action.openWorkspace === true
+          }))
+        }
+        const fallback = pluginSendActionOf(plugin)
+        return fallback
+          ? [
+              {
+                pluginId: plugin.id,
+                actionId: fallback,
+                name: plugin.name,
+                icon: plugin.icon,
+                singleSelectionOnly: false,
+                openWorkspace: false
+              }
+            ]
+          : []
+      })
   )
   return { pluginTargets }
 }
@@ -53,13 +83,28 @@ export async function sendRequestsToPlugin(
     )
   )
   const summary: PluginSendSummary = { sent: 0, failed: 0 }
+  let copyText = ''
   for (const result of results) {
-    const value = result.status === 'fulfilled' ? (result.value as { ok?: boolean }) : undefined
-    if (value && value.ok !== false) summary.sent += 1
-    else summary.failed += 1
+    const value = result.status === 'fulfilled' ? (result.value as PluginActionValue) : undefined
+    if (value && value.ok !== false) {
+      summary.sent += 1
+      if (!copyText && typeof value.data?.copyText === 'string') copyText = value.data.copyText
+    } else {
+      summary.failed += 1
+    }
+  }
+  if (copyText) void copyTextToClipboard(copyText).catch(() => {})
+  if (target.openWorkspace && summary.sent > 0) {
+    navigationStore.openModule('plugins')
+    navigationStore.openPluginTab(target.pluginId)
   }
   notifyPluginSendResult(target, summary)
   return summary
+}
+
+interface PluginActionValue {
+  ok?: boolean
+  data?: { copyText?: unknown }
 }
 
 function notifyPluginSendResult(target: PluginSendTarget, summary: PluginSendSummary): void {

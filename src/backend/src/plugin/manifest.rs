@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 
+use super::manifest_actions::validate_actions;
 use super::model::{
     HookKind, HookScope, DEFAULT_PRIORITY, DEFAULT_TIMEOUT_MS, MAX_PRIORITY, MAX_TIMEOUT_MS,
     MIN_PRIORITY, MIN_TIMEOUT_MS,
@@ -12,9 +13,7 @@ const MAX_DESCRIPTION_BYTES: usize = 1024;
 const MAX_AUTHOR_BYTES: usize = 128;
 const MAX_SCHEMA_BYTES: usize = 16 * 1024;
 const SCHEMA_FIELD_TYPES: [&str; 5] = ["string", "number", "boolean", "enum", "textarea"];
-pub const MAX_ACTIONS: usize = 64;
-pub const MAX_ACTION_ID_BYTES: usize = 64;
-pub const MAX_ACTION_TITLE_BYTES: usize = 128;
+pub const MAX_GO_FILES: usize = 32;
 
 /// 插件入口图标允许值；前端 `utils/pluginIcons.ts` 维护同名映射，
 /// 新增/删除需两边同步并在 `doc/ai/插件系统.md` 更新。
@@ -41,6 +40,9 @@ pub struct PluginManifest {
     pub timeout_ms: u64,
     #[serde(default = "default_entry")]
     pub entry: String,
+    /// 伴随 Go 源文件：与 entry 同属 package main，一起参与编译。
+    #[serde(default)]
+    pub files: Vec<String>,
     #[serde(default)]
     pub config_schema: Option<serde_json::Value>,
     #[serde(default)]
@@ -50,12 +52,22 @@ pub struct PluginManifest {
     pub actions: Vec<PluginActionDecl>,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum UiMode {
+    #[default]
+    Inline,
+    Static,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UiSection {
     pub entry: String,
     #[serde(default)]
     pub icon: Option<String>,
+    #[serde(default)]
+    pub mode: UiMode,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -65,6 +77,15 @@ pub struct PluginActionDecl {
     pub title: String,
     #[serde(default)]
     pub description: String,
+    /// 出现在「发送到插件」右键目标中。
+    #[serde(default)]
+    pub send_target: bool,
+    /// 仅允许单选请求时出现（如提交 Header / 标记注入点）。
+    #[serde(default)]
+    pub single_selection_only: bool,
+    /// 发送后打开插件工作区，由插件 UI 从收件箱拉取请求并弹对话框。
+    #[serde(default)]
+    pub open_workspace: bool,
 }
 
 fn default_scopes() -> Vec<HookScope> {
@@ -136,6 +157,7 @@ impl PluginManifest {
             ));
         }
         validate_entry(&self.entry)?;
+        validate_go_files(&self.entry, &self.files)?;
         if let Some(ui) = &self.ui {
             validate_ui_entry(&ui.entry)?;
             validate_ui_icon(ui.icon.as_deref())?;
@@ -144,6 +166,9 @@ impl PluginManifest {
             validate_config_schema(schema)?;
         }
         validate_actions(&self.actions)?;
+        if self.actions.iter().any(|action| action.open_workspace) && self.ui.is_none() {
+            return Err("plugin action openWorkspace requires a ui section".to_string());
+        }
         Ok(())
     }
 
@@ -191,42 +216,53 @@ fn validate_entry(entry: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn validate_actions(actions: &[PluginActionDecl]) -> Result<(), String> {
-    if actions.len() > MAX_ACTIONS {
-        return Err(format!("plugin actions exceed {MAX_ACTIONS} entries"));
+fn validate_go_files(entry: &str, files: &[String]) -> Result<(), String> {
+    if files.len() > MAX_GO_FILES {
+        return Err(format!("plugin files exceed {MAX_GO_FILES} entries"));
     }
     let mut seen = std::collections::HashSet::new();
-    for action in actions {
-        let id = action.id.trim();
-        if id.is_empty() {
-            return Err("plugin action id is empty".to_string());
+    for file in files {
+        let name = file.trim();
+        if name.is_empty() {
+            return Err("plugin companion file name is empty".to_string());
         }
-        if id.len() > MAX_ACTION_ID_BYTES {
+        if !name.ends_with(".go") {
+            return Err(format!("plugin companion file {name} must be a .go file"));
+        }
+        if name.contains('/') || name.contains('\\') || name.contains("..") {
             return Err(format!(
-                "plugin action id exceeds {MAX_ACTION_ID_BYTES} bytes"
+                "plugin companion file {name} must be a plain file name"
             ));
         }
-        if !id
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
-        {
+        if name.eq_ignore_ascii_case("main.go") {
+            return Err(
+                "plugin companion file main.go is reserved: the host renders the entry into main.go"
+                    .to_string(),
+            );
+        }
+        if name == entry {
             return Err(format!(
-                "plugin action id {id} may only contain letters, digits, '-' and '_'"
+                "plugin companion file {name} duplicates the plugin entry"
             ));
         }
-        if !seen.insert(id.to_string()) {
-            return Err(format!("plugin action id {id} is duplicated"));
-        }
-        if action.title.trim().is_empty() {
-            return Err(format!("plugin action {id} title is empty"));
-        }
-        if action.title.len() > MAX_ACTION_TITLE_BYTES {
+        if is_windows_reserved_stem(name.trim_end_matches(".go")) {
             return Err(format!(
-                "plugin action {id} title exceeds {MAX_ACTION_TITLE_BYTES} bytes"
+                "plugin companion file {name} uses a reserved Windows device name"
             ));
+        }
+        if !seen.insert(name.to_string()) {
+            return Err(format!("plugin companion file {name} is duplicated"));
         }
     }
     Ok(())
+}
+
+fn is_windows_reserved_stem(stem: &str) -> bool {
+    let upper = stem.to_ascii_uppercase();
+    matches!(upper.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || (upper.len() == 4
+            && (upper.starts_with("COM") || upper.starts_with("LPT"))
+            && upper.as_bytes()[3].is_ascii_digit())
 }
 
 fn validate_ui_entry(entry: &str) -> Result<(), String> {

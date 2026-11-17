@@ -8,13 +8,14 @@ use tracing::warn;
 
 use crate::utils::config_io::write_yaml_atomic;
 
-use super::manifest::{extract_inline_manifest, PluginManifest};
+use super::manifest::{extract_inline_manifest, PluginManifest, UiMode};
 use super::model::MAX_PRIORITY;
 use super::store_io::{
     atomic_write, candidate_dir, generate_id, load_store, materialize_plugin, now, persist,
-    read_limited, read_optional, read_source_limited, read_ui_files, sanitize_dir_name,
-    sort_plugins, source_hash, UiFiles, MAX_UI_FILE_BYTES,
+    read_companion_limited, read_limited, read_optional, read_plugin_sources, read_source_limited,
+    sanitize_dir_name, sort_plugins, source_hash, validate_companion_source, PluginSources,
 };
+use super::store_ui::{read_ui_files, UiFiles, MAX_UI_FILE_BYTES};
 
 const STORE_FILE_NAME: &str = "plugins.yaml";
 const PLUGINS_DIR_NAME: &str = "plugins";
@@ -48,9 +49,15 @@ pub(super) struct StoreFile {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UiBundle {
-    pub html: String,
+    pub mode: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub html: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub css: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub js: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub entry_url: Option<String>,
 }
 
 pub struct PluginStore {
@@ -100,7 +107,7 @@ impl PluginStore {
     }
 
     pub fn add_from_path(&self, source_path: &Path) -> Result<StoredPlugin, String> {
-        let (manifest, source, ui) = read_plugin_source(source_path)?;
+        let (manifest, sources, ui) = read_plugin_source(source_path)?;
         let mut plugins = self.lock();
         if plugins.len() >= MAX_PLUGINS {
             return Err(format!("plugin store is limited to {MAX_PLUGINS} plugins"));
@@ -118,7 +125,7 @@ impl PluginStore {
             &id[id.len() - 8..]
         );
         let target_dir = self.plugins_dir.join(&dir);
-        let sha256 = source_hash(&manifest, &source);
+        let sha256 = source_hash(&manifest, &sources);
         let record = StoredPlugin {
             id,
             dir,
@@ -130,7 +137,7 @@ impl PluginStore {
         let mut candidate = plugins.clone();
         candidate.push(record.clone());
         persist(&self.path, &candidate)?;
-        if let Err(error) = materialize_plugin(&target_dir, &record.manifest, &source, ui.as_ref())
+        if let Err(error) = materialize_plugin(&target_dir, &record.manifest, &sources, ui.as_ref())
         {
             let _ = fs::remove_dir_all(&target_dir);
             return Err(error);
@@ -171,10 +178,21 @@ impl PluginStore {
         self.plugins_dir.join(&plugin.dir)
     }
 
+    #[allow(dead_code)]
     pub fn read_source(&self, plugin: &StoredPlugin) -> Result<String, String> {
-        let path = self.plugin_dir(plugin).join(&plugin.manifest.entry);
-        fs::read_to_string(&path)
-            .map_err(|error| format!("failed to read plugin source {}: {error}", path.display()))
+        Ok(self.read_go_sources(plugin)?.entry)
+    }
+
+    pub fn read_go_sources(&self, plugin: &StoredPlugin) -> Result<PluginSources, String> {
+        let dir = self.plugin_dir(plugin);
+        let entry = read_source_limited(&dir.join(&plugin.manifest.entry))?;
+        let mut companions = Vec::with_capacity(plugin.manifest.files.len());
+        for name in &plugin.manifest.files {
+            let source = read_companion_limited(&dir.join(name))?;
+            validate_companion_source(name, &source)?;
+            companions.push((name.clone(), source));
+        }
+        Ok(PluginSources { entry, companions })
     }
 
     pub fn read_config(&self, plugin: &StoredPlugin) -> Result<serde_json::Value, String> {
@@ -238,10 +256,27 @@ impl PluginStore {
             return Err(format!("plugin {} has no ui section", plugin.manifest.name));
         };
         let dir = self.plugin_dir(plugin);
-        let html = read_limited(&dir.join(&ui.entry), MAX_UI_FILE_BYTES)?;
-        let css = read_optional(&dir.join("ui/style.css"), MAX_UI_FILE_BYTES)?;
-        let js = read_optional(&dir.join("ui/script.js"), MAX_UI_FILE_BYTES)?;
-        Ok(UiBundle { html, css, js })
+        match ui.mode {
+            UiMode::Inline => {
+                let html = read_limited(&dir.join(&ui.entry), MAX_UI_FILE_BYTES)?;
+                let css = read_optional(&dir.join("ui/style.css"), MAX_UI_FILE_BYTES)?;
+                let js = read_optional(&dir.join("ui/script.js"), MAX_UI_FILE_BYTES)?;
+                Ok(UiBundle {
+                    mode: "inline".to_string(),
+                    html: Some(html),
+                    css,
+                    js,
+                    entry_url: None,
+                })
+            }
+            UiMode::Static => Ok(UiBundle {
+                mode: "static".to_string(),
+                html: None,
+                css: None,
+                js: None,
+                entry_url: None,
+            }),
+        }
     }
 
     fn mutate(
@@ -274,7 +309,7 @@ impl PluginStore {
 
 fn read_plugin_source(
     source_path: &Path,
-) -> Result<(PluginManifest, String, Option<UiFiles>), String> {
+) -> Result<(PluginManifest, PluginSources, Option<UiFiles>), String> {
     // 选中目录内的 plugin.yaml / plugin.json 时按整个插件目录导入
     let is_manifest = source_path.is_file()
         && source_path
@@ -306,12 +341,12 @@ fn read_plugin_source(
             )
         })?;
         let manifest = PluginManifest::parse(&manifest_bytes)?;
-        let source = read_source_limited(&source_path.join(&manifest.entry))?;
+        let sources = read_plugin_sources(source_path, &manifest)?;
         let ui = match &manifest.ui {
             Some(ui) => Some(read_ui_files(source_path, ui)?),
             None => None,
         };
-        Ok((manifest, source, ui))
+        Ok((manifest, sources, ui))
     } else {
         let source = read_source_limited(source_path)?;
         let Some(inline) = extract_inline_manifest(&source) else {
@@ -328,6 +363,19 @@ fn read_plugin_source(
                     .to_string(),
             );
         }
-        Ok((manifest, source, None))
+        if !manifest.files.is_empty() {
+            return Err(
+                "single-file plugins cannot declare companion files; use a plugin directory"
+                    .to_string(),
+            );
+        }
+        Ok((
+            manifest,
+            PluginSources {
+                entry: source,
+                companions: Vec::new(),
+            },
+            None,
+        ))
     }
 }

@@ -5,7 +5,7 @@ mod process;
 mod protocol;
 mod runner;
 
-pub(crate) use build::ensure_binary;
+pub(crate) use build::{ensure_binary, ensure_binary_files};
 pub use library::{FilterScript, ScriptLibraryStore};
 pub use model::HistoryItem;
 pub(crate) use model::ScriptItemError;

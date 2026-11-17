@@ -1,12 +1,13 @@
 <template>
   <div class="plugin-ui-frame">
     <iframe
-      v-if="srcdoc"
+      v-if="frameSrc || srcdoc"
       ref="frameRef"
       class="plugin-iframe"
       sandbox="allow-scripts"
       referrerpolicy="no-referrer"
-      :srcdoc="srcdoc"
+      :src="frameSrc || undefined"
+      :srcdoc="frameSrc ? undefined : srcdoc"
       :title="t('plugins.uiFrame.title')"
     ></iframe>
     <GEmpty v-else :description="t('plugins.uiFrame.loading')" size="small" />
@@ -26,6 +27,7 @@ const { t } = useI18n()
 const props = defineProps<{ pluginId: string }>()
 
 const frameRef = ref<HTMLIFrameElement>()
+const frameSrc = ref('')
 const srcdoc = ref('')
 let detach: (() => void) | null = null
 
@@ -33,6 +35,12 @@ async function load() {
   detach?.()
   detach = null
   const bundle = await apiService.getPluginUi(props.pluginId)
+  if (bundle.mode === 'static' && bundle.entryUrl) {
+    srcdoc.value = ''
+    frameSrc.value = bundle.entryUrl
+    return
+  }
+  frameSrc.value = ''
   srcdoc.value = buildPluginSrcdoc(bundle)
 }
 
@@ -40,6 +48,7 @@ watch(
   () => props.pluginId,
   () => {
     void load().catch(() => {
+      frameSrc.value = ''
       srcdoc.value = ''
     })
   },

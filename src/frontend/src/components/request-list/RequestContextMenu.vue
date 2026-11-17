@@ -144,7 +144,7 @@
       >
         <div
           v-for="target in pluginTargets"
-          :key="target.pluginId"
+          :key="`${target.pluginId}:${target.actionId}`"
           class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100"
           @click="handleSendToPlugin(target)"
         >

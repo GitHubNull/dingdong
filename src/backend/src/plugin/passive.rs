@@ -12,9 +12,11 @@ use tokio::time::sleep;
 
 use super::model::HookKind;
 use super::runtime::PluginRuntime;
-use super::scaffold::{render_plugin, PLUGIN_PROTOCOL_VERSION};
+use super::scaffold::{render_plugin_sources, PLUGIN_PROTOCOL_VERSION};
 use crate::events::PLUGIN_FINDING;
-use crate::filter_script::{ensure_binary, execute, exit_error, HistoryItem, ScriptItemError};
+use crate::filter_script::{
+    ensure_binary_files, execute, exit_error, HistoryItem, ScriptItemError,
+};
 
 const MAX_BATCH_ITEMS: usize = 100;
 const MAX_BATCH_BODY_BYTES: usize = 32 * 1024 * 1024;
@@ -75,12 +77,13 @@ impl PluginRuntime {
         if !record.enabled {
             return Err(format!("plugin {} is not enabled", record.manifest.name));
         }
-        let source = self.store().read_source(&record)?;
-        let rendered = render_plugin(&record.manifest, &source)?;
+        let sources = self.store().read_go_sources(&record)?;
+        let rendered = render_plugin_sources(&record.manifest, &sources)?;
         let cancel = AtomicBool::new(false);
-        let binary = ensure_binary(
+        let binary = ensure_binary_files(
             self.cache_dir(),
             &rendered,
+            &sources.companions,
             PLUGIN_PROTOCOL_VERSION,
             &cancel,
         )

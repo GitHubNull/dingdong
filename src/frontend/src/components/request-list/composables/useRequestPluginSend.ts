@@ -1,4 +1,4 @@
-import type { Ref } from 'vue'
+import { computed, type Ref } from 'vue'
 import type { RequestItem } from '@/services/api'
 import {
   sendRequestsToPlugin,
@@ -15,7 +15,12 @@ interface RequestPluginSendOptions {
 
 /** 右键菜单「发送到插件」接线：多选时发送全部选中请求，否则发送右键请求。 */
 export function useRequestPluginSend(options: RequestPluginSendOptions) {
-  const { pluginTargets } = usePluginSendTargets()
+  const { pluginTargets: allTargets } = usePluginSendTargets()
+  const pluginTargets = computed(() =>
+    allTargets.value.filter(
+      (target) => !target.singleSelectionOnly || options.selectedIds.value.size <= 1
+    )
+  )
   const handleSendToPlugin = (target: PluginSendTarget) => {
     const requests =
       options.selectedIds.value.size > 1

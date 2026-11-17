@@ -9,49 +9,44 @@ use sha2::{Digest, Sha256};
 
 use super::manifest::PluginManifest;
 use super::store::{StoreFile, StoredPlugin, MAX_PLUGINS};
+use super::store_ui::UiFiles;
 use crate::utils::config_io::load_yaml_or_legacy;
 
 const MAX_STORE_BYTES: u64 = 1024 * 1024;
 const MAX_SOURCE_BYTES: u64 = 128 * 1024;
+const MAX_COMPANION_BYTES: u64 = 256 * 1024;
+const MAX_TOTAL_COMPANION_BYTES: u64 = 1024 * 1024;
 const MANIFEST_FILE_NAME: &str = "plugin.yaml";
-pub(super) const MAX_UI_FILE_BYTES: u64 = 256 * 1024;
 static ID_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
-pub(super) struct UiFiles {
-    entry_name: String,
-    html: String,
-    css: Option<String>,
-    js: Option<String>,
+#[derive(Debug, Clone)]
+pub struct PluginSources {
+    pub entry: String,
+    pub companions: Vec<(String, String)>,
 }
 
-pub(super) fn read_ui_files(
-    source_dir: &Path,
-    ui: &super::manifest::UiSection,
-) -> Result<UiFiles, String> {
-    let html = read_limited(&source_dir.join(&ui.entry), MAX_UI_FILE_BYTES)?;
-    let css = read_optional(&source_dir.join("ui/style.css"), MAX_UI_FILE_BYTES)?;
-    let js = read_optional(&source_dir.join("ui/script.js"), MAX_UI_FILE_BYTES)?;
-    let total = html.len() + css.as_deref().map_or(0, str::len) + js.as_deref().map_or(0, str::len);
-    if total as u64 > MAX_UI_FILE_BYTES * 4 {
-        return Err("plugin ui files exceed the 1 MiB total limit".to_string());
+impl PluginSources {
+    pub fn combined(&self) -> String {
+        let capacity = self.entry.len()
+            + self
+                .companions
+                .iter()
+                .map(|(_, source)| source.len() + 1)
+                .sum::<usize>();
+        let mut text = String::with_capacity(capacity);
+        text.push_str(&self.entry);
+        for (_, source) in &self.companions {
+            text.push('\n');
+            text.push_str(source);
+        }
+        text
     }
-    let entry_name = Path::new(&ui.entry)
-        .file_name()
-        .and_then(|name| name.to_str())
-        .ok_or_else(|| format!("plugin ui entry {} is not a valid file name", ui.entry))?
-        .to_string();
-    Ok(UiFiles {
-        entry_name,
-        html,
-        css,
-        js,
-    })
 }
 
 pub(super) fn materialize_plugin(
     target_dir: &Path,
     manifest: &PluginManifest,
-    source: &str,
+    sources: &PluginSources,
     ui: Option<&UiFiles>,
 ) -> Result<(), String> {
     fs::create_dir_all(target_dir)
@@ -60,32 +55,32 @@ pub(super) fn materialize_plugin(
         .map_err(|error| format!("failed to encode plugin manifest: {error}"))?;
     fs::write(target_dir.join(MANIFEST_FILE_NAME), manifest_bytes)
         .map_err(|error| format!("failed to write plugin manifest: {error}"))?;
-    fs::write(target_dir.join(&manifest.entry), source)
+    fs::write(target_dir.join(&manifest.entry), &sources.entry)
         .map_err(|error| format!("failed to write plugin source: {error}"))?;
+    for (name, source) in &sources.companions {
+        fs::write(target_dir.join(name), source)
+            .map_err(|error| format!("failed to write plugin companion {name}: {error}"))?;
+    }
     if let Some(ui) = ui {
-        let ui_dir = target_dir.join("ui");
-        fs::create_dir_all(&ui_dir)
-            .map_err(|error| format!("failed to create plugin ui directory: {error}"))?;
-        fs::write(ui_dir.join(&ui.entry_name), &ui.html)
-            .map_err(|error| format!("failed to write plugin ui entry: {error}"))?;
-        if let Some(css) = &ui.css {
-            fs::write(ui_dir.join("style.css"), css)
-                .map_err(|error| format!("failed to write plugin ui css: {error}"))?;
-        }
-        if let Some(js) = &ui.js {
-            fs::write(ui_dir.join("script.js"), js)
-                .map_err(|error| format!("failed to write plugin ui script: {error}"))?;
-        }
+        super::store_ui::write_ui_files(target_dir, ui)?;
     }
     Ok(())
 }
 
 pub(super) fn read_source_limited(path: &Path) -> Result<String, String> {
+    read_text_limited(path, MAX_SOURCE_BYTES)
+}
+
+pub(super) fn read_companion_limited(path: &Path) -> Result<String, String> {
+    read_text_limited(path, MAX_COMPANION_BYTES)
+}
+
+fn read_text_limited(path: &Path, limit: u64) -> Result<String, String> {
     let bytes = fs::read(path)
         .map_err(|error| format!("failed to read plugin file {}: {error}", path.display()))?;
-    if bytes.len() as u64 > MAX_SOURCE_BYTES {
+    if bytes.len() as u64 > limit {
         return Err(format!(
-            "plugin source {} exceeds the {MAX_SOURCE_BYTES} byte limit",
+            "plugin source {} exceeds the {limit} byte limit",
             path.display()
         ));
     }
@@ -138,14 +133,79 @@ pub(super) fn candidate_dir(
         .map(|plugin| plugins_dir.join(&plugin.dir))
 }
 
-pub(super) fn source_hash(manifest: &PluginManifest, source: &str) -> String {
+pub(super) fn source_hash(manifest: &PluginManifest, sources: &PluginSources) -> String {
     let mut hasher = Sha256::new();
-    hasher.update((source.len() as u64).to_be_bytes());
-    hasher.update(source.as_bytes());
+    hasher.update((sources.entry.len() as u64).to_be_bytes());
+    hasher.update(sources.entry.as_bytes());
+    let mut companions: Vec<&(String, String)> = sources.companions.iter().collect();
+    companions.sort_by(|left, right| left.0.cmp(&right.0));
+    for (name, source) in companions {
+        hasher.update((name.len() as u64).to_be_bytes());
+        hasher.update(name.as_bytes());
+        hasher.update((source.len() as u64).to_be_bytes());
+        hasher.update(source.as_bytes());
+    }
     let manifest_bytes = serde_json::to_vec(manifest).unwrap_or_default();
     hasher.update((manifest_bytes.len() as u64).to_be_bytes());
     hasher.update(&manifest_bytes);
     format!("{:x}", hasher.finalize())
+}
+
+pub(super) fn read_plugin_sources(
+    source_dir: &Path,
+    manifest: &PluginManifest,
+) -> Result<PluginSources, String> {
+    let entry = read_source_limited(&source_dir.join(&manifest.entry))?;
+    let mut companions = Vec::with_capacity(manifest.files.len());
+    let mut total = 0u64;
+    for name in &manifest.files {
+        let path = source_dir.join(name);
+        let bytes = fs::read(&path).map_err(|error| {
+            format!(
+                "failed to read plugin companion {}: {error}",
+                path.display()
+            )
+        })?;
+        if bytes.len() as u64 > MAX_COMPANION_BYTES {
+            return Err(format!(
+                "plugin companion {} exceeds the {MAX_COMPANION_BYTES} byte limit",
+                path.display()
+            ));
+        }
+        total += bytes.len() as u64;
+        if total > MAX_TOTAL_COMPANION_BYTES {
+            return Err(format!(
+                "plugin companion sources exceed the {MAX_TOTAL_COMPANION_BYTES} byte limit"
+            ));
+        }
+        let source = String::from_utf8(bytes)
+            .map_err(|_| format!("plugin companion {} is not valid UTF-8", path.display()))?;
+        validate_companion_source(name, &source)?;
+        companions.push((name.clone(), source));
+    }
+    Ok(PluginSources { entry, companions })
+}
+
+pub(super) fn validate_companion_source(name: &str, source: &str) -> Result<(), String> {
+    if !source.lines().any(|line| line.trim() == "package main") {
+        return Err(format!(
+            "plugin companion file {name} must declare `package main`"
+        ));
+    }
+    if source.contains("func main(") {
+        return Err(format!(
+            "plugin companion file {name} must not define `func main`"
+        ));
+    }
+    if source.lines().any(|line| {
+        let trimmed = line.trim_start();
+        trimmed.starts_with("//go:build") || trimmed.starts_with("// +build")
+    }) {
+        return Err(format!(
+            "plugin companion file {name} must not use build constraints"
+        ));
+    }
+    Ok(())
 }
 
 pub(super) fn sort_plugins(plugins: &mut [StoredPlugin]) {

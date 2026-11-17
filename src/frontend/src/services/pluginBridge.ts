@@ -34,16 +34,19 @@ const BRIDGE_CLIENT = String.raw`(function () {
     getConfig: function () { return request('getConfig') },
     setConfig: function (patch) { return request('setConfig', patch) },
     call: function (action, payload) { return request('call', { action: action, payload: payload }) },
-    log: function (message) { return request('log', { message: String(message) }) }
+    log: function (message) { return request('log', { message: String(message) }) },
+    copyText: function (text) { return request('copyText', { text: String(text) }) },
+    saveFile: function (name, content) { return request('saveFile', { name: String(name), content: String(content) }) }
   }
   send({ type: 'dingdong-plugin:hello' })
 })()`
 
 export function buildPluginSrcdoc(bundle: PluginUiBundle): string {
+  const html = bundle.html ?? ''
+  if (!html) return ''
   const bridge = `<script>${BRIDGE_CLIENT}</script>`
   const style = bundle.css ? `<style>${bundle.css}</style>` : ''
   const script = bundle.js ? `<script>${bundle.js}</script>` : ''
-  const html = bundle.html
   if (html.includes('</head>')) {
     return html.replace('</head>', `${style}${bridge}</head>`).replace('</body>', `${script}</body>`)
   }
@@ -105,6 +108,17 @@ async function routeRequest(
         await apiService.logPluginUiMessage?.(pluginId, message).catch(() => {})
         break
       }
+      case 'copyText': {
+        value = { copied: await copyTextToClipboard(String(data.payload?.text ?? '')) }
+        break
+      }
+      case 'saveFile': {
+        value = await savePluginFile(
+          String(data.payload?.name ?? 'plugin-export.txt'),
+          String(data.payload?.content ?? '')
+        )
+        break
+      }
       default:
         throw new Error(`unsupported bridge method: ${data.method}`)
     }
@@ -113,4 +127,49 @@ async function routeRequest(
     error = caught instanceof Error ? caught.message : String(caught)
   }
   target.postMessage({ type: 'dingdong-plugin:response', id: data.id, ok, value, error }, '*')
+}
+
+export async function copyTextToClipboard(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text)
+      return true
+    }
+  } catch {
+    // fall through to the legacy path
+  }
+  try {
+    const textarea = document.createElement('textarea')
+    textarea.value = text
+    textarea.style.position = 'fixed'
+    textarea.style.opacity = '0'
+    document.body.appendChild(textarea)
+    textarea.select()
+    const copied = document.execCommand('copy')
+    textarea.remove()
+    return copied
+  } catch {
+    return false
+  }
+}
+
+async function savePluginFile(
+  name: string,
+  content: string
+): Promise<{ saved: boolean; path?: string }> {
+  try {
+    const bytes = new TextEncoder().encode(content)
+    const path = await apiService.saveBinaryFile(bytes, { defaultPath: name })
+    if (path) return { saved: true, path }
+  } catch {
+    // browser debug bridge does not implement the write path
+  }
+  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = name
+  anchor.click()
+  URL.revokeObjectURL(url)
+  return { saved: true }
 }
