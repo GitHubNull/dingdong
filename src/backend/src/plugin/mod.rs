@@ -34,6 +34,8 @@ pub use store::{PluginStore, StoredPlugin, UiBundle, MAX_PLUGINS};
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_lifecycle;
+#[cfg(test)]
 mod tests_runtime;
 #[cfg(test)]
 mod tests_shortcuts;

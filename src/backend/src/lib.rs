@@ -45,10 +45,14 @@ pub fn run() {
             let intercept = app_state.intercept.clone();
             let logging = app_state.logging.clone();
             let project = app_state.project.clone();
+            let plugins = app_state.plugins.clone();
             let resume_proxy = app_state.resume_proxy;
             let resume_intercept = app_state.resume_intercept;
             app.manage(app_state);
             tauri::async_runtime::spawn(logging.run());
+            tauri::async_runtime::spawn(async move {
+                plugins.start_enabled().await;
+            });
             let backup_project = std::sync::Arc::clone(&project);
             tauri::async_runtime::spawn(project.autosave_loop());
             tauri::async_runtime::spawn(backup_project.backup_loop());

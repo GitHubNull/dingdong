@@ -1,6 +1,5 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -11,11 +10,11 @@ use super::logbuf::LogBuffer;
 use super::model::{PluginLogEntry, PluginStatus};
 use super::protocol::{HookOutcome, Invoke, WireHook};
 use super::runtime_info::{PluginActionInfo, PluginInfo};
-use super::scaffold::{render_plugin_sources, wire_capabilities_sources, PLUGIN_PROTOCOL_VERSION};
 use super::store::{PluginStore, StoredPlugin, UiBundle};
 use super::ui_server::UiServerHandle;
 use crate::events::EventSink;
-use crate::filter_script::ensure_binary_files;
+
+mod lifecycle;
 
 pub struct PluginRuntime {
     store: Arc<PluginStore>,
@@ -26,6 +25,7 @@ pub struct PluginRuntime {
     caps: Mutex<HashMap<String, Vec<WireHook>>>,
     errors: Mutex<HashMap<String, String>>,
     ui_server: tokio::sync::Mutex<Option<UiServerHandle>>,
+    start_guard: tokio::sync::Mutex<()>,
 }
 
 impl PluginRuntime {
@@ -39,6 +39,7 @@ impl PluginRuntime {
             caps: Mutex::new(HashMap::new()),
             errors: Mutex::new(HashMap::new()),
             ui_server: tokio::sync::Mutex::new(None),
+            start_guard: tokio::sync::Mutex::new(()),
         })
     }
 
@@ -192,9 +193,7 @@ impl PluginRuntime {
         action: &str,
         payload: Value,
     ) -> Result<Value, String> {
-        let Some(host) = self.host_for(id) else {
-            return Err(format!("plugin {id} is not enabled"));
-        };
+        let host = self.ensure_running(id).await?;
         let params = Invoke {
             hook: WireHook::Action,
             action: Some(action.to_string()),
@@ -238,6 +237,11 @@ impl PluginRuntime {
 
     pub fn host_for(&self, id: &str) -> Option<Arc<PluginHost>> {
         self.hosts_lock().get(id).cloned()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn host_count(&self) -> usize {
+        self.hosts_lock().len()
     }
 
     pub fn supports_wire(&self, id: &str, hook: WireHook) -> bool {
@@ -284,50 +288,6 @@ impl PluginRuntime {
                     open_workspace: action.open_workspace,
                 })
                 .collect(),
-        }
-    }
-
-    async fn start_plugin(&self, id: &str) -> Result<(), String> {
-        let record = self
-            .store
-            .get(id)
-            .ok_or_else(|| format!("plugin {id} does not exist"))?;
-        let sources = self.store.read_go_sources(&record)?;
-        let rendered = render_plugin_sources(&record.manifest, &sources)?;
-        let cancel = AtomicBool::new(false);
-        let binary = ensure_binary_files(
-            &self.cache_dir,
-            &rendered,
-            &sources.companions,
-            PLUGIN_PROTOCOL_VERSION,
-            &cancel,
-        )
-        .await
-        .map_err(|error| format!("failed to build plugin {}: {error}", record.manifest.name))?;
-        let capabilities = wire_capabilities_sources(&record.manifest, &sources);
-        self.caps_lock().insert(id.to_string(), capabilities);
-        let config = self.store.read_config(&record)?;
-        let combined = sources.combined();
-        let has_on_load = combined.contains("func onLoad(");
-        let has_on_unload = combined.contains("func onUnload(");
-        let host = PluginHost::new(
-            record.id.clone(),
-            binary,
-            record.manifest.clone(),
-            config,
-            has_on_load,
-            has_on_unload,
-            self.logbuf_for(id),
-            self.emit.clone(),
-        );
-        self.hosts_lock().insert(id.to_string(), Arc::clone(&host));
-        host.start().await
-    }
-
-    async fn stop_host(&self, id: &str) {
-        let host = self.hosts_lock().remove(id);
-        if let Some(host) = host {
-            host.shutdown().await;
         }
     }
 

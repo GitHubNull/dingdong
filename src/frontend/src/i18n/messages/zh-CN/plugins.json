@@ -19,7 +19,11 @@
     },
     "workspace": {
       "missing": "插件不存在或已移除",
-      "fallbackHint": "该插件未提供自定义界面，以下为根据 configSchema 自动生成的配置表单。"
+      "fallbackHint": "该插件未提供自定义界面，以下为根据 configSchema 自动生成的配置表单。",
+      "enable": "启用",
+      "start": "启动",
+      "retry": "重试",
+      "started": "插件已启动"
     },
     "table": {
       "enabled": "启用",

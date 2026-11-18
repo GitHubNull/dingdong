@@ -19,7 +19,11 @@
     },
     "workspace": {
       "missing": "Plugin not found or removed",
-      "fallbackHint": "This plugin ships no custom UI. The form below is generated from its configSchema."
+      "fallbackHint": "This plugin ships no custom UI. The form below is generated from its configSchema.",
+      "enable": "Enable",
+      "start": "Start",
+      "retry": "Retry",
+      "started": "Plugin started"
     },
     "table": {
       "enabled": "Enabled",
