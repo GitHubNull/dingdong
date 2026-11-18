@@ -1,5 +1,14 @@
 import { computed } from 'vue'
 import type { RequestItem } from '../../../services/api'
+import { requestTarget, hostWithTarget } from '../../../utils/requestTarget'
+import {
+  formatHeaderLines,
+  formatHeaderValue,
+  orderedHeaderEntries,
+  requestHeaderLines
+} from '../../../utils/httpHeaders'
+
+export { formatHeaderValue }
 
 export type MessageType = 'request' | 'response'
 
@@ -18,10 +27,6 @@ const STATUS_TEXTS: Record<number, string> = {
 
 export const getStatusText = (statusCode: number): string => STATUS_TEXTS[statusCode] || 'Unknown'
 
-export function formatHeaderValue(value: string | string[]): string {
-  return Array.isArray(value) ? value.join(', ') : String(value)
-}
-
 /** 由报文对象生成可展示的原始文本（请求行/状态行 + headers + body） */
 export function buildMessageContent(message: RequestItem | null, type: MessageType): string {
   if (!message) return ''
@@ -30,13 +35,12 @@ export function buildMessageContent(message: RequestItem | null, type: MessageTy
 
   const lines: string[] = []
   if (type === 'request') {
-    lines.push(`${message.method} ${message.path} HTTP/1.1`)
+    lines.push(`${message.method} ${requestTarget(message)} HTTP/1.1`)
+    lines.push(...requestHeaderLines(message))
   } else {
     lines.push(`HTTP/1.1 ${message.statusCode} ${getStatusText(message.statusCode || 0)}`)
+    lines.push(...formatHeaderLines(headers))
   }
-  Object.entries(headers).forEach(([key, value]) => {
-    lines.push(`${key}: ${formatHeaderValue(value)}`)
-  })
   lines.push('')
   if (body) {
     lines.push(String(body))
@@ -57,11 +61,11 @@ export function useMessageContent(
     return getType() === 'request' ? (message.headers || {}) : (message.responseHeaders || {})
   })
 
-  const headerEntries = computed(() => Object.entries(headers.value))
+  const headerEntries = computed(() => orderedHeaderEntries(headers.value))
 
   const renderHeaders = computed<Record<string, string>>(() => {
     const result: Record<string, string> = {}
-    for (const [key, value] of Object.entries(headers.value)) {
+    for (const [key, value] of orderedHeaderEntries(headers.value)) {
       result[key] = formatHeaderValue(value)
     }
     return result
@@ -94,12 +98,17 @@ export function useMessageContent(
 
   const generateContent = (): string => buildMessageContent(getMessage(), getType())
 
+  const requestLineTarget = computed(() => {
+    const message = getMessage()
+    return message ? hostWithTarget(message) : ''
+  })
+
   const generateRenderContent = (): string => {
     const message = getMessage()
     if (!message) return ''
     const lines: string[] = []
     if (getType() === 'request') {
-      lines.push(`${message.method} ${message.host || ''}${message.path} HTTP/1.1`)
+      lines.push(`${message.method} ${requestLineTarget.value} HTTP/1.1`)
     } else {
       lines.push(`HTTP/1.1 ${message.statusCode} ${getStatusText(message.statusCode || 0)}`)
     }
@@ -121,6 +130,7 @@ export function useMessageContent(
     hasBody,
     contentType,
     statusText,
+    requestLineTarget,
     generateContent,
     generateRenderContent
   }

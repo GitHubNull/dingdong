@@ -4,6 +4,7 @@ import { reactive, ref, type Ref } from 'vue'
 import type { RequestItem } from '@/services/api'
 import { getReplayOriginalRequestId } from '@/components/repeater/composables/replayHistoryUtils'
 import { decodeResponseBody } from '@/utils/encoding'
+import { hostWithTarget } from '@/utils/requestTarget'
 
 interface UseRepeaterHistoryOptions {
   replayHistory: Ref<any[]>
@@ -113,7 +114,7 @@ export function useRepeaterHistory(options: UseRepeaterHistoryOptions) {
       replayTime: new Date().toISOString(),
       request: selectedRepeaterRequest.value,
       method: selectedRepeaterRequest.value?.method || 'GET',
-      url: selectedRepeaterRequest.value ? `${selectedRepeaterRequest.value.host}${selectedRepeaterRequest.value.path}` : '',
+      url: selectedRepeaterRequest.value ? hostWithTarget(selectedRepeaterRequest.value) : '',
       statusCode: result?.response?.statusCode || result?.response?.status || 0,
       responseTime: result?.responseTime || 0,
       duration: result?.responseTime || 0,

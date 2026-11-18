@@ -50,7 +50,7 @@
     </template>
 
     <template #cell-url="{ record }">
-      <span v-if="record" class="block truncate" :title="record?.path || record?.url">
+      <span v-if="record" class="block truncate" :title="requestTarget(record)">
         {{ formatUrlCell(record) }}
       </span>
     </template>
@@ -124,7 +124,6 @@
         {{ record?.ipAddress || '-' }}
       </span>
     </template>
-
     <template #cell-note="{ record }">
       <span v-if="record" class="block truncate text-xs text-gray-600" :title="record?.note">
         {{ record?.note || '-' }}
@@ -245,6 +244,7 @@ import {
   type WidthMode
 } from './config/columnDefinitions'
 import { formatFileSize } from '../../utils/request-utils'
+import { requestTarget } from '../../utils/requestTarget'
 import { formatSource } from '../../utils/sourceLabel'
 // 移除了单独的cell组件导入，现在使用GTable的slot系统
 import GButton from '../ui/basic/GButton.vue'
@@ -330,7 +330,7 @@ const handleSelectionChange = (keys: (string | number)[]) => {
 const urlCharLimit = computed(() => getUrlCharLimit(currentColumnWidths.value.url))
 
 const formatUrlCell = (record?: RequestItem) => {
-  return truncateForDisplay(record?.path || record?.url, urlCharLimit.value)
+  return truncateForDisplay(record ? requestTarget(record) : undefined, urlCharLimit.value)
 }
 
 // GTable所需的列配置 - 完全遵循用户的列可见性与顺序配置

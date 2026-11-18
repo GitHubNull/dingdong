@@ -10,8 +10,8 @@
         <span class="method" :class="message ? getMethodClass(message.method) : 'method-empty'">
           {{ message ? message.method : '---' }}
         </span>
-        <span class="url" :title="message ? message.host + message.path : ''">
-          {{ message ? message.host + message.path : t('repeater.msgSection.noSelection') }}
+        <span class="url" :title="requestLineTarget">
+          {{ message ? requestLineTarget : t('repeater.msgSection.noSelection') }}
         </span>
         <span class="protocol">HTTP/1.1</span>
       </div>
@@ -278,6 +278,7 @@ const {
   bodyContent,
   contentType,
   statusText,
+  requestLineTarget,
   generateContent,
   generateRenderContent
 } = useMessageContent(() => props.message, () => props.type)

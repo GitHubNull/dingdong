@@ -2,6 +2,8 @@ import type { RequestItem } from '../../services/api'
 import { tryDecompressContent } from './decompress'
 import { generateMediaRenderHint } from './media'
 import { i18n } from '@/i18n'
+import { requestTarget } from '../requestTarget'
+import { formatHeaderLines, requestHeaderLines } from '../httpHeaders'
 
 /**
  * 格式化HTTP请求为原始报文格式
@@ -9,48 +11,14 @@ import { i18n } from '@/i18n'
  * @returns 格式化后的HTTP原始报文字符串
  */
 export function formatHttpRequest(request: RequestItem): string {
-  // 构造请求行
-  const url = request.url || request.path || '/'
   const method = request.method || 'GET'
-  
-  // 处理URL，确保以/开头
-  let path = url
-  if (!path.startsWith('/')) {
-    // 如果是完整URL，提取path部分
-    try {
-      const urlObj = new URL(url.startsWith('http') ? url : `http://${request.host}${url}`)
-      path = urlObj.pathname + urlObj.search + urlObj.hash
-    } catch {
-      path = url.startsWith('/') ? url : `/${url}`
-    }
-  }
-  
-  // HTTP版本
-  const httpVersion = 'HTTP/1.1'
-  
-  // 请求行
-  const requestLine = `${method} ${path} ${httpVersion}`
-  
-  // 处理请求头
+  const requestLine = `${method} ${requestTarget(request)} HTTP/1.1`
   const headers = request.headers || {}
-  const headerLines: string[] = []
-  
-  // 确保Host头存在
-  if (!headers['Host'] && !headers['host']) {
-    headerLines.push(`Host: ${request.host}`)
-  }
-  
-  // 添加其他头部
-  Object.entries(headers).forEach(([key, value]) => {
-    // 跳过某些自动生成的头部
-    if (key.toLowerCase() !== 'host' || !headerLines.some(h => h.toLowerCase().startsWith('host:'))) {
-      headerLines.push(`${key}: ${value}`)
-    }
-  })
-  
+  const headerLines = requestHeaderLines(request)
+
   // 处理请求体
   const body = request.requestBody || ''
-  
+
   // 如果有请求体但没有Content-Length，添加它
   if (body && !headers['Content-Length'] && !headers['content-length']) {
     const bodyLength = new TextEncoder().encode(body).length
@@ -145,11 +113,7 @@ export function formatHttpResponse(request: RequestItem): string | null {
   
   // 确保 headers 是对象类型
   if (headers && typeof headers === 'object') {
-    Object.entries(headers as Record<string, string>).forEach(([key, value]) => {
-      if (key && value !== undefined && value !== null) {
-        headerLines.push(`${key}: ${value}`)
-      }
-    })
+    headerLines.push(...formatHeaderLines(headers as Record<string, string>))
   }
   
   console.log('🔍 [DEBUG] 最终响应头处理结果:', {

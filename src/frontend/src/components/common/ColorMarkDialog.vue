@@ -19,7 +19,7 @@
         <div class="request-info" v-if="request">
           <div class="info-row">
             <span class="label">{{ t('ui.colorMark.request') }}</span>
-            <span class="value">{{ request.method }} {{ request.host }}{{ request.path }}</span>
+            <span class="value">{{ request.method }} {{ request.host }}{{ requestTarget(request) }}</span>
           </div>
           <div class="info-row">
             <span class="label">{{ t('ui.colorMark.status') }}</span>
@@ -78,6 +78,7 @@ const { t } = useI18n()
 import { RiPaletteLine, RiCloseLine, RiCheckLine } from '@remixicon/vue'
 import type { RequestItem } from '../../services/api'
 import { COLOR_MARK_OPTIONS, colorMarkLabel } from '@/utils/colorMarks'
+import { requestTarget } from '@/utils/requestTarget'
 
 interface Props {
   show: boolean

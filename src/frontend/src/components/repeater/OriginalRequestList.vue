@@ -105,7 +105,7 @@
               {{ request.method }}
             </span>
             <span v-else-if="column.key === 'host'">{{ request.host }}</span>
-            <span v-else-if="column.key === 'path'">{{ request.path }}</span>
+            <span v-else-if="column.key === 'path'">{{ requestTarget(request) }}</span>
             <span v-else-if="column.key === 'url'" class="url-text">{{ getDisplayUrl(request) }}</span>
             <span v-else-if="column.key === 'statusCode'" class="status-badge" :class="getStatusClass(request.statusCode)">
               {{ request.statusCode || '-' }}
@@ -188,6 +188,7 @@ import {
   getMethodClass,
   getStatusClass
 } from './composables/originalRequestFormatters'
+import { requestTarget } from '@/utils/requestTarget'
 
 // Refs for scroll synchronization
 const headerRef = ref<HTMLElement>()

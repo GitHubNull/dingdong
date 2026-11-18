@@ -19,7 +19,7 @@
         <div class="request-info" v-if="request">
           <div class="info-row">
             <span class="label">请求:</span>
-            <span class="value">{{ request.method }} {{ request.host }}{{ request.path }}</span>
+            <span class="value">{{ request.method }} {{ request.host }}{{ requestTarget(request) }}</span>
           </div>
           <div class="info-row">
             <span class="label">状态:</span>
@@ -63,6 +63,7 @@
 import { ref, watch, nextTick } from 'vue'
 import { RiEditLine, RiCloseLine, RiCheckLine } from '@remixicon/vue'
 import type { RequestItem } from '../../services/api'
+import { requestTarget } from '@/utils/requestTarget'
 
 interface Props {
   show: boolean

@@ -1,10 +1,11 @@
 import { i18n } from '@/i18n'
 import type { RequestItem } from '@/services/api'
+import { hostWithTarget, requestTarget } from '@/utils/requestTarget'
 
 /** 请求列表单元格展示与排序取值工具，纯函数。 */
 
 export const getFullUrl = (request: RequestItem) => {
-  return `${request.host}${request.path}`
+  return hostWithTarget(request)
 }
 
 export const getDisplayUrl = (request: RequestItem) => {
@@ -57,7 +58,7 @@ export const getCellTooltip = (request: RequestItem, columnKey: string) => {
     case 'host':
       return request.host
     case 'path':
-      return request.path
+      return requestTarget(request)
     default:
       return ''
   }
@@ -77,7 +78,7 @@ export const getFieldValueForSort = (request: RequestItem, key: string): any => 
     case 'host':
       return request.host || ''
     case 'path':
-      return request.path || ''
+      return requestTarget(request)
     case 'url':
       return getFullUrl(request)
     case 'statusCode':

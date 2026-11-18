@@ -1,5 +1,7 @@
 import type { Ref } from 'vue'
 import type { RequestItem } from '@/services/api'
+import { requestTarget } from '@/utils/requestTarget'
+import { requestHeaderLines } from '@/utils/httpHeaders'
 
 interface UseRepeaterActionsOptions {
   selectedOriginalId: Ref<string | number | null>
@@ -67,16 +69,8 @@ export function useRepeaterActions(options: UseRepeaterActionsOptions) {
   }
 
   const formatRequestForCopy = (request: RequestItem): string => {
-    let result = `${request.method} ${request.path} HTTP/1.1\n`
-    result += `Host: ${request.host}\n`
-
-    if (request.headers && typeof request.headers === 'object') {
-      for (const [key, value] of Object.entries(request.headers)) {
-        if (key.toLowerCase() !== 'host') {
-          result += `${key}: ${value}\n`
-        }
-      }
-    }
+    let result = `${request.method} ${requestTarget(request)} HTTP/1.1\n`
+    result += requestHeaderLines(request).map(line => `${line}\n`).join('')
 
     if (request.requestBody) {
       result += `\n${request.requestBody}`

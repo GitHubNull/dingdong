@@ -56,6 +56,50 @@ describe('message byte editing', () => {
     expect(Array.from(raw.bytes.subarray(raw.bodyOffset))).toEqual([0, 1, 2, 255])
   })
 
+  it('keeps the query string and canonical headers for a captured request', () => {
+    const captured = request({
+      method: 'GET',
+      url: 'http://192.168.31.94:9527/api/user/profile?id=1',
+      path: '/api/user/profile',
+      headers: {
+        host: '192.168.31.94:9527',
+        'user-agent': 'test-agent',
+        'accept-language': 'zh-CN'
+      },
+      requestBody: ''
+    })
+    const raw = buildMessageBytes(captured, 'request')
+    const text = new TextDecoder().decode(raw.bytes)
+    expect(text).toBe([
+      'GET /api/user/profile?id=1 HTTP/1.1',
+      'Host: 192.168.31.94:9527',
+      'User-Agent: test-agent',
+      'Accept-Language: zh-CN',
+      '',
+      ''
+    ].join('\r\n'))
+    expect(text.slice(raw.bodyOffset)).toBe('')
+    expect(buildMessageContent(captured, 'request').split('\r\n')[0])
+      .toBe('GET /api/user/profile?id=1 HTTP/1.1')
+  })
+
+  it('round-trips an edited query string without duplicating it', () => {
+    const original = request({
+      method: 'GET',
+      url: 'http://example.com/api/user/profile?id=1',
+      path: '/api/user/profile',
+      requestBody: ''
+    })
+    const edited = 'GET /api/user/profile?id=2 HTTP/1.1\r\nHost: example.com\r\n\r\n'
+    const parsed = parseMessageBytes(original, 'request', textToMessageBytes(edited))
+    expect(parsed?.path).toBe('/api/user/profile?id=2')
+    expect(parsed?.url).toBe('http://example.com/api/user/profile?id=2')
+    expect(parsed?.hasParams).toBe(true)
+    const rebuilt = new TextDecoder().decode(buildMessageBytes(parsed, 'request').bytes)
+    expect(rebuilt).toContain('GET /api/user/profile?id=2 HTTP/1.1')
+    expect(rebuilt).not.toContain('??')
+  })
+
   it('parses edited request bytes back into a request item', () => {
     const original = request()
     const raw = buildMessageBytes(original, 'request')
