@@ -2,46 +2,43 @@
   <div class="ws-frame-table">
     <div class="table-toolbar">
       <div class="toolbar-group">
-        <input
+        <GInput
           v-model="searchInput"
-          class="table-input"
-          type="text"
+          size="sm"
+          class="flex-1 min-w-[130px] max-w-64"
           :placeholder="t('request.wsTable.searchPlaceholder')"
         />
-        <select
-          class="table-select"
-          :value="wsStore.feedDirection.value"
-          @change="onDirectionChange"
+        <GSelect
+          size="small"
+          class="w-24"
+          :model-value="wsStore.feedDirection.value"
+          :options="directionOptions"
+          @update:model-value="onDirectionChange"
+        />
+        <GSelect
+          size="small"
+          class="w-24"
+          :model-value="wsStore.feedFrameType.value"
+          :options="typeOptions"
+          @update:model-value="onTypeChange"
+        />
+        <GSelect
+          size="small"
+          class="w-40 max-w-56"
+          :model-value="wsStore.feedSessionId.value ?? ''"
+          :options="sessionOptions"
+          @update:model-value="onSessionChange"
+        />
+        <GButton
+          variant="icon"
+          size="sm"
+          icon-only
+          :title="t('request.wsTable.reset')"
+          :aria-label="t('request.wsTable.reset')"
+          @click="resetFilters"
         >
-          <option value="">{{ t('request.wsTable.allDirections') }}</option>
-          <option value="c2s">{{ t('request.wsTable.dirC2s') }}</option>
-          <option value="s2c">{{ t('request.wsTable.dirS2c') }}</option>
-        </select>
-        <select
-          class="table-select"
-          :value="wsStore.feedFrameType.value"
-          @change="onTypeChange"
-        >
-          <option value="">{{ t('request.wsTable.allTypes') }}</option>
-          <option value="text">TEXT</option>
-          <option value="binary">BINARY</option>
-          <option value="ping">PING</option>
-          <option value="pong">PONG</option>
-          <option value="close">CLOSE</option>
-        </select>
-        <select
-          class="table-select session-filter"
-          :value="wsStore.feedSessionId.value ?? ''"
-          @change="onSessionChange"
-        >
-          <option value="">{{ t('request.wsTable.allSessions') }}</option>
-          <option v-for="session in wsStore.sessions.value" :key="session.id" :value="session.id" :title="session.url">
-            #{{ session.id }} · {{ session.host }}
-          </option>
-        </select>
-        <button class="tool-btn" :title="t('request.wsTable.reset')" @click="resetFilters">
-          <RiFilterOffLine size="14" />
-        </button>
+          <template #icon><RiFilterOffLine size="14" /></template>
+        </GButton>
       </div>
       <div class="toolbar-group">
         <span class="count-text">
@@ -50,12 +47,27 @@
             {{ rangeStart }}-{{ rangeEnd }} / {{ t('request.wsTable.framesTotal', { count: wsStore.feedTotal.value }) }}
           </template>
         </span>
-        <button class="tool-btn" :title="t('request.wsTable.refreshTitle')" @click="refreshFeed">
-          <RiRefreshLine size="14" />
-        </button>
-        <button class="tool-btn danger" :title="t('request.wsTable.clearTitle')" @click="clearHistory">
-          <RiDeleteBinLine size="14" />
-        </button>
+        <GButton
+          variant="icon"
+          size="sm"
+          icon-only
+          :title="t('request.wsTable.refreshTitle')"
+          :aria-label="t('request.wsTable.refreshTitle')"
+          @click="refreshFeed"
+        >
+          <template #icon><RiRefreshLine size="14" /></template>
+        </GButton>
+        <GButton
+          variant="icon"
+          size="sm"
+          icon-only
+          :title="t('request.wsTable.clearTitle')"
+          :aria-label="t('request.wsTable.clearTitle')"
+          class="!text-red-500 hover:!bg-red-50"
+          @click="clearHistory"
+        >
+          <template #icon><RiDeleteBinLine size="14" /></template>
+        </GButton>
       </div>
     </div>
 
@@ -114,29 +126,32 @@
 
     <div class="table-footer">
       <div class="footer-left">
-        <select
-          class="table-select"
-          :value="wsStore.feedPageSize.value"
-          @change="onPageSizeChange"
-        >
-          <option :value="50">{{ t('request.wsTable.pageSize', { n: 50 }) }}</option>
-          <option :value="100">{{ t('request.wsTable.pageSize', { n: 100 }) }}</option>
-          <option :value="200">{{ t('request.wsTable.pageSize', { n: 200 }) }}</option>
-          <option :value="500">{{ t('request.wsTable.pageSize', { n: 500 }) }}</option>
-        </select>
+        <GSelect
+          size="small"
+          class="w-24"
+          :model-value="wsStore.feedPageSize.value"
+          :options="pageSizeOptions"
+          @update:model-value="onPageSizeChange"
+        />
       </div>
       <div class="footer-right">
-        <button class="tool-btn" :disabled="wsStore.feedPage.value === 0" @click="goPage(-1)">
+        <GButton
+          variant="secondary"
+          size="sm"
+          :disabled="wsStore.feedPage.value === 0"
+          @click="goPage(-1)"
+        >
           {{ t('request.wsTable.prevPage') }}
-        </button>
+        </GButton>
         <span class="page-text">{{ t('request.wsTable.pageInfo', { current: wsStore.feedPage.value + 1, total: totalPages }) }}</span>
-        <button
-          class="tool-btn"
+        <GButton
+          variant="secondary"
+          size="sm"
           :disabled="wsStore.feedPage.value >= totalPages - 1"
           @click="goPage(1)"
         >
           {{ t('request.wsTable.nextPage') }}
-        </button>
+        </GButton>
       </div>
     </div>
   </div>
@@ -152,6 +167,9 @@ import {
 } from '@remixicon/vue'
 import type { WsFrameFeedRow } from '@/services/api'
 import { wsStore } from '@/stores/websocket'
+import GButton from '@/components/ui/basic/GButton.vue'
+import GInput from '@/components/ui/basic/GInput.vue'
+import GSelect from '@/components/ui/basic/GSelect.vue'
 
 const { t } = useI18n()
 
@@ -174,6 +192,31 @@ const rangeEnd = computed(() =>
   )
 )
 
+const directionOptions = computed(() => [
+  { value: '', label: t('request.wsTable.allDirections') },
+  { value: 'c2s', label: t('request.wsTable.dirC2s') },
+  { value: 's2c', label: t('request.wsTable.dirS2c') }
+])
+const typeOptions = computed(() => [
+  { value: '', label: t('request.wsTable.allTypes') },
+  { value: 'text', label: 'TEXT' },
+  { value: 'binary', label: 'BINARY' },
+  { value: 'ping', label: 'PING' },
+  { value: 'pong', label: 'PONG' },
+  { value: 'close', label: 'CLOSE' }
+])
+const sessionOptions = computed(() => [
+  { value: '', label: t('request.wsTable.allSessions') },
+  ...wsStore.sessions.value.map(session => ({
+    value: session.id,
+    label: `#${session.id} · ${session.host}`
+  }))
+])
+const pageSizeOptions = [50, 100, 200, 500].map(n => ({
+  value: n,
+  label: t('request.wsTable.pageSize', { n })
+}))
+
 let searchTimer: ReturnType<typeof setTimeout> | null = null
 watch(searchInput, (value) => {
   if (searchTimer !== null) clearTimeout(searchTimer)
@@ -187,21 +230,20 @@ onBeforeUnmount(() => {
   if (searchTimer !== null) clearTimeout(searchTimer)
 })
 
-const onDirectionChange = (event: Event) => {
-  void wsStore.setFeedFilters({ direction: (event.target as HTMLSelectElement).value })
+const onDirectionChange = (value: string | number) => {
+  void wsStore.setFeedFilters({ direction: String(value) })
 }
 
-const onTypeChange = (event: Event) => {
-  void wsStore.setFeedFilters({ frameType: (event.target as HTMLSelectElement).value })
+const onTypeChange = (value: string | number) => {
+  void wsStore.setFeedFilters({ frameType: String(value) })
 }
 
-const onSessionChange = (event: Event) => {
-  const value = (event.target as HTMLSelectElement).value
-  void wsStore.setFeedFilters({ sessionId: value ? Number(value) : null })
+const onSessionChange = (value: string | number) => {
+  void wsStore.setFeedFilters({ sessionId: value === '' ? null : Number(value) })
 }
 
-const onPageSizeChange = (event: Event) => {
-  void wsStore.setFeedPageSize(Number((event.target as HTMLSelectElement).value))
+const onPageSizeChange = (value: string | number) => {
+  void wsStore.setFeedPageSize(Number(value))
 }
 
 const resetFilters = () => {
@@ -251,33 +293,6 @@ const formatTime = (timestamp: string): string => {
 .toolbar-group:last-child {
   flex: 0 0 auto;
   margin-left: auto;
-}
-
-.table-input {
-  @apply px-2 py-1 text-xs border border-gray-300 rounded bg-white focus:outline-none focus:border-blue-400;
-  flex: 1 1 150px;
-  min-width: 130px;
-  max-width: 16rem;
-}
-
-.table-select {
-  @apply px-1.5 py-1 text-xs border border-gray-300 rounded bg-white focus:outline-none focus:border-blue-400;
-  min-width: 0;
-  max-width: 7.5rem;
-}
-
-.session-filter {
-  flex: 1 1 160px;
-  max-width: 14rem;
-}
-
-.tool-btn {
-  @apply inline-flex items-center px-2 py-1 text-xs text-gray-600 border border-gray-300 rounded bg-white hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed;
-  flex-shrink: 0;
-}
-
-.tool-btn.danger {
-  @apply text-red-500 hover:bg-red-50;
 }
 
 .count-text {

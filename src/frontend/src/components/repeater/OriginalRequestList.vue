@@ -2,6 +2,7 @@
   <div class="original-request-list">
     <!-- 过滤器区域 - 复用代理拦截页面的过滤器 -->
     <FilterComponent
+      v-show="!filtersCollapsed"
       compact
       :config="filterConfig"
       :model-value="filters"
@@ -193,10 +194,13 @@ const headerRef = ref<HTMLElement>()
 const listRef = ref<HTMLElement>()
 
 // Props
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   requests: RequestItem[]
   selectedId: string | number | null
-}>()
+  filtersCollapsed?: boolean
+}>(), {
+  filtersCollapsed: false
+})
 
 // Emits
 const emit = defineEmits<{
