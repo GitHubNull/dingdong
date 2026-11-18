@@ -101,6 +101,7 @@ window.addEventListener('dingdong-ready', async () => {
 | `log(message)` | 写全局日志（≤4 KiB，录制关闭时丢弃） |
 | `copyText(text)` | 写系统剪贴板（沙箱 iframe 无剪贴板权限） |
 | `saveFile(name, content)` | 打开保存对话框并写入文本文件 |
+| `pickDirectory()` | 打开目录选择对话框，返回绝对路径（浏览器调试桥不支持） |
 
 浏览器调试桥不桥接 `log_plugin_ui_message` 等写命令，桥下 `dingdong.log` 静默失败。
 

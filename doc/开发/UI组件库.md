@@ -6,7 +6,7 @@
 - 仓库：`dingdong-ui`（计划公开于 `GitHubNull/dingdong-ui`；当前处于**本地联调**阶段，
   尚未发布 npm，消费方使用 vendored tarball）
 - 本地路径：`/home/wgh/dev/vue_dev/dingdong-ui`
-- 版本：0.1.0（本地 tag `v0.1.0`）
+- 版本：0.1.1（本地 tag `v0.1.1`；修复禁用/加载按钮白底不可读、搜索/Toast 图标对比度）
 - 许可：MIT
 
 ## 1. 包结构
@@ -31,7 +31,7 @@ npm 发布前（当前）：
 
 ```bash
 # 在消费方工程
-pnpm add file:vendor/dingdong-ui-0.1.0.tgz
+pnpm add file:vendor/dingdong-ui-0.1.1.tgz
 # 或直接 pnpm pack 本仓库后安装生成的 tgz
 ```
 

@@ -169,16 +169,20 @@ const buttonClasses = computed(() => {
     icon: 'bg-transparent text-gray-400 hover:text-gray-600 hover:bg-gray-100 focus:ring-primary-500'
   }
 
-  // State classes
+  // 禁用态用可读灰阶，避免白字/图标叠在白底上；loading 保留 variant 背景以便 spinner 可见
+  const disabledClasses = 'bg-gray-100 text-gray-500 shadow-none'
   const stateClasses = []
-  if (props.disabled || props.loading) {
-    stateClasses.push('opacity-50 cursor-not-allowed hover:bg-current')
+  if (props.disabled && !props.loading) {
+    stateClasses.push('cursor-not-allowed')
+  }
+  if (props.loading) {
+    stateClasses.push('cursor-wait')
   }
 
   return [
     ...baseClasses,
     sizeClasses[props.size],
-    variantClasses[props.variant],
+    props.disabled && !props.loading ? disabledClasses : variantClasses[props.variant],
     ...stateClasses
   ].join(' ')
 })

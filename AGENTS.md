@@ -262,7 +262,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   无列表 UI。右侧栏为插件入口导航（`ui.icon` 内置图标或首字符徽标），点击进入插件自掌控
   工作区：`ui.mode: inline` 用三文件 srcdoc，`ui.mode: static` 递归导入 `ui/` 并由 loopback
   静态服务以 iframe `src=` 直载（可承载 Vue/Vite 产物）；仅有 `configSchema` 时显示兜底
-  配置表单。桥能力 getConfig/setConfig/call/log/copyText/saveFile。插件输出/错误与 UI
+  配置表单。桥能力 getConfig/setConfig/call/log/copyText/saveFile/pickDirectory。插件输出/错误与 UI
   `dingdong.log` 默认进全局日志（`target=plugin_output`/`plugin_ui`）。
   「发送到插件」按 manifest `sendTarget` 动作逐条枚举（`singleSelectionOnly` 过滤单选、
   `openWorkspace` 先导航、多选附 `[n/m 可扫描]`），`send_request_to_plugin` 携请求完整快照

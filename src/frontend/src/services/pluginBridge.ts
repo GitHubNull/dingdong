@@ -36,7 +36,8 @@ const BRIDGE_CLIENT = String.raw`(function () {
     call: function (action, payload) { return request('call', { action: action, payload: payload }) },
     log: function (message) { return request('log', { message: String(message) }) },
     copyText: function (text) { return request('copyText', { text: String(text) }) },
-    saveFile: function (name, content) { return request('saveFile', { name: String(name), content: String(content) }) }
+    saveFile: function (name, content) { return request('saveFile', { name: String(name), content: String(content) }) },
+    pickDirectory: function () { return request('pickDirectory') }
   }
   send({ type: 'dingdong-plugin:hello' })
 })()`
@@ -117,6 +118,11 @@ async function routeRequest(
           String(data.payload?.name ?? 'plugin-export.txt'),
           String(data.payload?.content ?? '')
         )
+        break
+      }
+      case 'pickDirectory': {
+        if (!apiService.pickDirectory) throw new Error('当前环境不支持目录选择')
+        value = await apiService.pickDirectory()
         break
       }
       default:

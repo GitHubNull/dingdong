@@ -249,7 +249,7 @@ defineExpose({ focus })
 }
 
 .g-search-input__action {
-  @apply absolute top-1/2 -translate-y-1/2 inline-flex h-6 w-6 items-center justify-center rounded text-gray-400 transition-colors hover:text-gray-600;
+  @apply absolute top-1/2 -translate-y-1/2 inline-flex h-6 w-6 items-center justify-center rounded text-gray-500 transition-colors hover:text-gray-700;
 }
 
 .g-search-input__settings {
