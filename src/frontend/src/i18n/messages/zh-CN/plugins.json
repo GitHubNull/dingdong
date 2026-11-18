@@ -19,6 +19,7 @@
     },
     "workspace": {
       "missing": "插件不存在或已移除",
+      "notRunning": "插件未运行，点击右上角「启动」后再打开界面",
       "fallbackHint": "该插件未提供自定义界面，以下为根据 configSchema 自动生成的配置表单。",
       "enable": "启用",
       "start": "启动",

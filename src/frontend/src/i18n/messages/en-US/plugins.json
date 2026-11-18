@@ -19,6 +19,7 @@
     },
     "workspace": {
       "missing": "Plugin not found or removed",
+      "notRunning": "Plugin is not running. Click Start above, then reopen its UI.",
       "fallbackHint": "This plugin ships no custom UI. The form below is generated from its configSchema.",
       "enable": "Enable",
       "start": "Start",

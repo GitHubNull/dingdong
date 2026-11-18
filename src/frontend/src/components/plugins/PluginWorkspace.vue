@@ -27,7 +27,13 @@
       </div>
 
       <div class="workspace-body">
-        <PluginUiFrame v-if="plugin.hasUi" :plugin-id="plugin.id" />
+        <PluginUiFrame
+          v-if="plugin.hasUi && plugin.status === 'running'"
+          :plugin-id="plugin.id"
+        />
+        <div v-else-if="plugin.hasUi" class="workspace-idle">
+          <GEmpty :description="t('plugins.workspace.notRunning')" />
+        </div>
         <div v-else class="workspace-fallback">
           <p class="fallback-hint">{{ t('plugins.workspace.fallbackHint') }}</p>
           <PluginConfigForm
@@ -153,6 +159,10 @@ function statusVariant(status: string): 'success' | 'warning' | 'danger' | 'defa
 
 .workspace-body {
   @apply min-h-0 flex-1;
+}
+
+.workspace-idle {
+  @apply flex h-full items-center justify-center;
 }
 
 .workspace-fallback {
