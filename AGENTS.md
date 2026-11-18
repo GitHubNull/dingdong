@@ -255,6 +255,8 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   清空/移除只把标记置 0，不删除 HTTP 历史。捕获过滤器仅设置模式（显示过滤器支持
   设置 + Go 脚本）；无 Burp 式容量上限与正文截断。
 - 插件：Go 子进程长驻，支持**多文件源码**（manifest `files` 伴生 `.go`，与 entry 一起编译）；
+  应用启动后异步启动所有 `enabled` 插件，action 入口对已启用但未运行的插件自动拉起
+  （互斥串行，避免并发双进程）；工作区身份栏提供启用/启动/重试按钮。
   7 钩子按（priority, name）链式执行；实时钩子 200ms/链 1s，fail-open；encode 失败中止
   replay/Forward；passive 分批 100 条 / 32 MiB / 15s。前端 passive findings 只存内存，
   无列表 UI。右侧栏为插件入口导航（`ui.icon` 内置图标或首字符徽标），点击进入插件自掌控
@@ -443,6 +445,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 74 | 认为插件 UI 只能是 `index.html`+`style.css`+`script.js` | `ui.mode: static` 递归导入 `ui/**` 并经 loopback 静态服务直载，可放 Vue/Vite 产物；资源路径必须 `base: './'`，无 SPA history fallback |
 | 75 | 把「发送到插件」当成每插件一个动作 | 按 manifest `sendTarget` 动作逐条枚举；`singleSelectionOnly` 过滤多选、`openWorkspace` 先导航；无 sendTarget 的旧插件才回退单入口 |
 | 76 | 在 sandbox 插件 UI 里直接读写 localStorage/剪贴板/触发下载 | iframe 无 allow-same-origin，是不透明源；经桥 `getConfig/setConfig/copyText/saveFile`，等 `dingdong-ready` 后再发请求 |
+| 77 | 认为 `enabled=true` 就代表插件进程在运行 | 以 `status` 为准；应用启动会拉起已启用插件，`call_action` 也会自动拉起已启用但停止的插件，工作区身份栏可手动启用/重试 |
 
 ## 9. 变更工作流
 
