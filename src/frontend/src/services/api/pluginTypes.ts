@@ -4,6 +4,8 @@ export interface PluginActionInfo {
   id: string
   title: string
   description: string
+  /** 右键菜单分组名；仅 sendTarget 动作可用。 */
+  group?: string | null
   sendTarget: boolean
   singleSelectionOnly: boolean
   openWorkspace: boolean

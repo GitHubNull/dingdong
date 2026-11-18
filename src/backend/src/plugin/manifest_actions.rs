@@ -3,6 +3,7 @@ use super::manifest::PluginActionDecl;
 pub(super) const MAX_ACTIONS: usize = 64;
 pub(super) const MAX_ACTION_ID_BYTES: usize = 64;
 pub(super) const MAX_ACTION_TITLE_BYTES: usize = 128;
+pub(super) const MAX_ACTION_GROUP_BYTES: usize = 64;
 
 pub(super) fn validate_actions(actions: &[PluginActionDecl]) -> Result<(), String> {
     if actions.len() > MAX_ACTIONS {
@@ -37,6 +38,25 @@ pub(super) fn validate_actions(actions: &[PluginActionDecl]) -> Result<(), Strin
             return Err(format!(
                 "plugin action {id} title exceeds {MAX_ACTION_TITLE_BYTES} bytes"
             ));
+        }
+        if let Some(group) = action.group.as_deref() {
+            if !action.send_target {
+                return Err(format!("plugin action {id} group requires sendTarget"));
+            }
+            let trimmed = group.trim();
+            if trimmed.is_empty() {
+                return Err(format!("plugin action {id} group is empty"));
+            }
+            if trimmed != group {
+                return Err(format!(
+                    "plugin action {id} group has leading or trailing whitespace"
+                ));
+            }
+            if group.len() > MAX_ACTION_GROUP_BYTES {
+                return Err(format!(
+                    "plugin action {id} group exceeds {MAX_ACTION_GROUP_BYTES} bytes"
+                ));
+            }
         }
         if action.single_selection_only && !action.send_target {
             return Err(format!(

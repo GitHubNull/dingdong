@@ -283,6 +283,7 @@ impl PluginRuntime {
                     id: action.id.clone(),
                     title: action.title.clone(),
                     description: action.description.clone(),
+                    group: action.group.clone(),
                     send_target: action.send_target,
                     single_selection_only: action.single_selection_only,
                     open_workspace: action.open_workspace,

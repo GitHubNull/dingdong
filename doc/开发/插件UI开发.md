@@ -114,17 +114,23 @@ manifest 动作字段：
 actions:
   - id: quickSubmit
     title: 立即提交
+    group: 扫描
     sendTarget: true
   - id: configureAndSubmit
     title: 配置后提交...
+    group: 扫描
     sendTarget: true
     openWorkspace: true
   - id: submitSingle
     title: 仅单选提交
+    group: 会话
     sendTarget: true
     singleSelectionOnly: true
     openWorkspace: true
 ```
+
+`group` 相同的动作在「发送到插件」中聚合为二级子菜单（单插件：插件名标题 + 分组；
+多插件：插件 → 分组）；缺省平铺。多选时每个动作右侧显示 `n/m 可扫描` 徽标。
 
 宿主把请求快照（`request` + `delivery{actionId,requestId}`）直接投给对应 action。若动作需要
 "先投递、打开工作区、用户在对话框里确认"，推荐插件自建内存收件箱：

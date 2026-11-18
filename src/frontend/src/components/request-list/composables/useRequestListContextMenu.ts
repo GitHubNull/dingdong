@@ -17,36 +17,23 @@ export function useRequestListContextMenu() {
     event.preventDefault()
     event.stopPropagation()
 
-    // 计算菜单位置，确保在视口内
-    const menuWidth = 180 // 菜单宽度
-    const menuHeight = 300 // 菜单高度
-    const x = event.clientX + menuWidth > window.innerWidth
-      ? event.clientX - menuWidth
-      : event.clientX
-    const y = event.clientY + menuHeight > window.innerHeight
-      ? event.clientY - menuHeight
-      : event.clientY
-
+    // 组件挂载后会按实际尺寸收敛到视口内
     contextMenu.value = {
       show: true,
-      x,
-      y,
+      x: event.clientX,
+      y: event.clientY,
       request
     }
   }
 
   // 关闭外部点击事件处理
   const handleClickOutside = (event: MouseEvent) => {
-    if (contextMenu.value.show) {
-      // 检查点击是否在菜单内部
-      const target = event.target as Element
-      const menuElement = document.querySelector('.context-menu')
-      if (menuElement && menuElement.contains(target)) {
-        return
-      }
-
-      contextMenu.value.show = false
+    if (!contextMenu.value.show) return
+    const target = event.target
+    if (target instanceof Element && target.closest('.request-context-menu')) {
+      return
     }
+    contextMenu.value.show = false
   }
 
   onMounted(() => {

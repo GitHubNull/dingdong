@@ -5,6 +5,7 @@ import {
   usePluginSendTargets,
   type PluginSendTarget
 } from '@/composables/pluginSendTargets'
+import { buildPluginSendMenu } from '../pluginSendMenuModel'
 
 interface RequestPluginSendOptions {
   selectedIds: Ref<Set<string>>
@@ -16,18 +17,12 @@ interface RequestPluginSendOptions {
 /** 右键菜单「发送到插件」接线：多选时发送全部选中请求，否则发送右键请求。 */
 export function useRequestPluginSend(options: RequestPluginSendOptions) {
   const { pluginTargets: allTargets } = usePluginSendTargets()
-  const pluginTargets = computed(() => {
-    const selectionCount = options.selectedIds.value.size
-    const hint =
-      selectionCount > 1
-        ? ` [${options.selectedItems.value.filter(isScanableRequest).length}/${
-            options.selectedItems.value.length
-          } 可扫描]`
-        : ''
-    return allTargets.value
-      .filter((target) => !target.singleSelectionOnly || selectionCount <= 1)
-      .map((target) => ({ ...target, hint }))
-  })
+  const pluginMenu = computed(() =>
+    buildPluginSendMenu(allTargets.value, {
+      selectionCount: options.selectedIds.value.size,
+      scanableCount: options.selectedItems.value.filter(isScanableRequest).length
+    })
+  )
   const handleSendToPlugin = (target: PluginSendTarget) => {
     const requests =
       options.selectedIds.value.size > 1
@@ -38,7 +33,7 @@ export function useRequestPluginSend(options: RequestPluginSendOptions) {
     void sendRequestsToPlugin(target, requests)
     options.closeContextMenu()
   }
-  return { pluginTargets, handleSendToPlugin }
+  return { pluginMenu, handleSendToPlugin }
 }
 
 const TEXT_CONTENT_TYPES = new Set([

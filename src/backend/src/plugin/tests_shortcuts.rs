@@ -1,5 +1,5 @@
 use super::manifest::PluginManifest;
-use super::manifest_actions::{MAX_ACTIONS, MAX_ACTION_ID_BYTES};
+use super::manifest_actions::{MAX_ACTIONS, MAX_ACTION_GROUP_BYTES, MAX_ACTION_ID_BYTES};
 use super::protocol::WireHook;
 use super::scaffold::{render_plugin, wire_capabilities};
 
@@ -164,4 +164,69 @@ fn manifest_rejects_invalid_send_target_flags() {
     )
     .unwrap_err();
     assert!(error.contains("ui section"), "{error}");
+}
+
+#[test]
+fn manifest_parses_action_group() {
+    let manifest = PluginManifest::parse(
+        r#"{"name":"demo","version":"1","hooks":["lifecycle"],"actions":[{"id":"a","title":"A","sendTarget":true,"group":"扫描"}]}"#
+            .as_bytes(),
+    )
+    .unwrap();
+    assert_eq!(manifest.actions[0].group.as_deref(), Some("扫描"));
+
+    let plain = PluginManifest::parse(
+        br#"{"name":"demo","version":"1","hooks":["lifecycle"],"actions":[{"id":"a","title":"A","sendTarget":true}]}"#,
+    )
+    .unwrap();
+    assert!(plain.actions[0].group.is_none());
+}
+
+#[test]
+fn manifest_rejects_action_group_without_send_target() {
+    let error = PluginManifest::parse(
+        r#"{"name":"demo","version":"1","hooks":["lifecycle"],"actions":[{"id":"a","title":"A","group":"扫描"}]}"#
+            .as_bytes(),
+    )
+    .unwrap_err();
+    assert!(error.contains("group requires sendTarget"), "{error}");
+}
+
+#[test]
+fn manifest_rejects_action_group_whitespace_and_empty() {
+    let error = PluginManifest::parse(
+        br#"{"name":"demo","version":"1","hooks":["lifecycle"],"actions":[{"id":"a","title":"A","sendTarget":true,"group":"  "}]}"#,
+    )
+    .unwrap_err();
+    assert!(error.contains("group is empty"), "{error}");
+
+    let error = PluginManifest::parse(
+        r#"{"name":"demo","version":"1","hooks":["lifecycle"],"actions":[{"id":"a","title":"A","sendTarget":true,"group":" 扫描"}]}"#
+            .as_bytes(),
+    )
+    .unwrap_err();
+    assert!(error.contains("leading or trailing whitespace"), "{error}");
+}
+
+#[test]
+fn manifest_rejects_action_group_over_limit() {
+    let long_group = "g".repeat(MAX_ACTION_GROUP_BYTES + 1);
+    let json = format!(r#"[{{"id":"a","title":"A","sendTarget":true,"group":"{long_group}"}}]"#);
+    let error = PluginManifest::parse(actions_json(&json).as_bytes()).unwrap_err();
+    assert!(error.contains("exceeds 64 bytes"), "{error}");
+}
+
+#[test]
+fn manifest_keeps_group_order_and_repeats() {
+    let manifest = PluginManifest::parse(
+        r#"{"name":"demo","version":"1","hooks":["lifecycle"],"actions":[{"id":"a","title":"A","sendTarget":true,"group":"扫描"},{"id":"b","title":"B","sendTarget":true,"group":"Header"},{"id":"c","title":"C","sendTarget":true,"group":"扫描"}]}"#
+            .as_bytes(),
+    )
+    .unwrap();
+    let groups: Vec<_> = manifest
+        .actions
+        .iter()
+        .map(|action| action.group.as_deref())
+        .collect();
+    assert_eq!(groups, vec![Some("扫描"), Some("Header"), Some("扫描")]);
 }

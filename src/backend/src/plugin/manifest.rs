@@ -77,6 +77,9 @@ pub struct PluginActionDecl {
     pub title: String,
     #[serde(default)]
     pub description: String,
+    /// 右键菜单分组名：同组动作在「发送到插件」二级菜单中聚合展示；缺省不分组。
+    #[serde(default)]
+    pub group: Option<String>,
     /// 出现在「发送到插件」右键目标中。
     #[serde(default)]
     pub send_target: bool,

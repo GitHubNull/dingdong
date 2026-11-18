@@ -264,9 +264,10 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   静态服务以 iframe `src=` 直载（可承载 Vue/Vite 产物）；仅有 `configSchema` 时显示兜底
   配置表单。桥能力 getConfig/setConfig/call/log/copyText/saveFile/pickDirectory/pickFile。插件输出/错误与 UI
   `dingdong.log` 默认进全局日志（`target=plugin_output`/`plugin_ui`）。
-  「发送到插件」按 manifest `sendTarget` 动作逐条枚举（`singleSelectionOnly` 过滤单选、
-  `openWorkspace` 先导航、多选附 `[n/m 可扫描]`），`send_request_to_plugin` 携请求完整快照
-  + `delivery{actionId,requestId}` 调 action；投递型交互由插件自建收件箱 + 普通 action 轮询。
+  「发送到插件」按 manifest `sendTarget` 动作逐条枚举（`group` 渲染为二级菜单、
+  `singleSelectionOnly` 过滤单选、`openWorkspace` 先导航、多选叶子右侧显示 `n/m 可扫描` 徽标），
+  `send_request_to_plugin` 携请求完整快照 + `delivery{actionId,requestId}` 调 action；
+  投递型交互由插件自建收件箱 + 普通 action 轮询。
 - 站点地图：「目标 → 站点地图」按需经 `list_site_map` / `list_site_map_requests` 从全量
   历史聚合（只查 host/path 等元数据，不读 body），前端构建 域名→目录→URL 树；
   tab 激活或点刷新时拉取，无后台定时任务；右表单击行经报文详情弹窗查看完整报文。
@@ -443,7 +444,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 65 | 临时工程文件名用 UTC 或直接拼接后缀模板 | 模板经 `chrono::Local` 用宿主机本地时区渲染；模板只决定不含 `.ddproj` 的 basename，且需校验非法字符/保留名 |
 | 73 | 把插件伴生 `.go` 当成可独立 `go build` 的完整程序 | entry 由宿主脚手架拼接；伴生文件必须 `package main`、无 `func main`/构建约束。验证用插件仓 `scripts/verify-go.py` + `testdata/scaffold/` 快照，不依赖本仓库检出 |
 | 74 | 认为插件 UI 只能是 `index.html`+`style.css`+`script.js` | `ui.mode: static` 递归导入 `ui/**` 并经 loopback 静态服务直载，可放 Vue/Vite 产物；资源路径必须 `base: './'`，无 SPA history fallback |
-| 75 | 把「发送到插件」当成每插件一个动作 | 按 manifest `sendTarget` 动作逐条枚举；`singleSelectionOnly` 过滤多选、`openWorkspace` 先导航；无 sendTarget 的旧插件才回退单入口 |
+| 75 | 把「发送到插件」当成每插件一个动作 | 按 manifest `sendTarget` 动作逐条枚举；`group` 渲染二级菜单；`singleSelectionOnly` 过滤多选、`openWorkspace` 先导航；无 sendTarget 的旧插件才回退单入口 |
 | 76 | 在 sandbox 插件 UI 里直接读写 localStorage/剪贴板/触发下载 | iframe 无 allow-same-origin，是不透明源；经桥 `getConfig/setConfig/copyText/saveFile`，等 `dingdong-ready` 后再发请求 |
 | 77 | 认为 `enabled=true` 就代表插件进程在运行 | 以 `status` 为准；应用启动会拉起已启用插件，`call_action` 也会自动拉起已启用但停止的插件，工作区身份栏可手动启用/重试 |
 
@@ -509,8 +510,8 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   MITM 抓包与多监听、历史/详情四视图、表格工具、高级过滤/Scope/Go 脚本、拦截队列
   （含 WS 帧 Forward/Drop/Modify/30s）、重放/报文编辑/响应对比、证书管理、站点地图、
   Go 插件系统（多文件 Go/7 钩子/右侧入口栏与插件自掌控工作区/inline 与 static 两种 UI/
-  兜底配置表单/输出进全局日志/「发送到插件」按 `sendTarget` 动作逐条枚举，
-  `send_request_to_plugin` 携请求完整快照 + delivery 调插件 action）、
+  兜底配置表单/输出进全局日志/「发送到插件」按 `sendTarget` 动作逐条枚举并按 `group`
+  渲染二级菜单，`send_request_to_plugin` 携请求完整快照 + delivery 调插件 action）、
   SQLMap 插件（独立仓库 `GitHubNull/sqlmapWebUIDDClient`，导入 `plugin.yaml` 使用：
   多文件 Go + Vue 3 静态 UI 七页工作区，连接 sqlmapWebUI 后端或本地终端执行，
   7 个右键动作、218 参数体系、query/form/Cookie/Header/JSON 注入点标记、会话 Header/

@@ -9,18 +9,25 @@ import { useToast } from './useToast'
 /** 「发送到插件」目标：来自已启用且运行中、声明了可触发动作的插件。 */
 export interface PluginSendTarget {
   pluginId: string
+  pluginName: string
   actionId: string
+  /** 菜单展示用短标题（动作标题）。 */
+  label: string
+  /** 完整 `插件 · 动作`，toast 等场景使用。 */
   name: string
+  /** 右键菜单分组名；空表示不分组。 */
+  group?: string | null
   icon?: string | null
   singleSelectionOnly: boolean
   openWorkspace: boolean
-  /** 多选时的可扫描统计提示（宿主按内容类型启发式）。 */
-  hint?: string
+  /** 多选时的可扫描统计；由菜单模型填充。 */
+  hint?: { scanable: number; total: number }
 }
 
 interface PluginActionShape {
   id: string
   title: string
+  group?: string | null
   sendTarget?: boolean
   singleSelectionOnly?: boolean
   openWorkspace?: boolean
@@ -43,20 +50,29 @@ export function usePluginSendTargets() {
         if (sendActions.length > 0) {
           return sendActions.map((action) => ({
             pluginId: plugin.id,
+            pluginName: plugin.name,
             actionId: action.id,
+            label: action.title,
             name: `${plugin.name} · ${action.title}`,
+            group: action.group ?? null,
             icon: plugin.icon,
             singleSelectionOnly: action.singleSelectionOnly === true,
             openWorkspace: action.openWorkspace === true
           }))
         }
         const fallback = pluginSendActionOf(plugin)
+        const fallbackAction = fallback
+          ? plugin.actions.find((action) => action.id === fallback)
+          : undefined
         return fallback
           ? [
               {
                 pluginId: plugin.id,
+                pluginName: plugin.name,
                 actionId: fallback,
+                label: fallbackAction?.title ?? plugin.name,
                 name: plugin.name,
+                group: null,
                 icon: plugin.icon,
                 singleSelectionOnly: false,
                 openWorkspace: false

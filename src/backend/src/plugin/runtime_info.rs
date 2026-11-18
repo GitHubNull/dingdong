@@ -29,6 +29,8 @@ pub struct PluginActionInfo {
     pub id: String,
     pub title: String,
     pub description: String,
+    /// 右键菜单分组名；`Some` 时同组动作聚合到「发送到插件」二级菜单。
+    pub group: Option<String>,
     pub send_target: bool,
     pub single_selection_only: bool,
     pub open_workspace: bool,

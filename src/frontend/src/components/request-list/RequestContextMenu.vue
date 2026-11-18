@@ -5,8 +5,9 @@
 <template>
   <div 
     v-if="show" 
-    class="fixed bg-white border border-gray-200 rounded-lg shadow-lg z-[9999] min-w-[200px] py-2 select-none pointer-events-auto context-menu" 
-    :style="{ left: x + 'px', top: y + 'px' }"
+    ref="menuRef"
+    class="fixed bg-white border border-gray-200 rounded-lg shadow-lg z-[9999] min-w-[200px] py-2 select-none pointer-events-auto context-menu request-context-menu" 
+    :style="{ left: menuPos.left + 'px', top: menuPos.top + 'px' }"
     @click.stop
     @contextmenu.prevent
   >
@@ -125,34 +126,8 @@
       {{ t('request.contextMenu.sendToHammer') }}
     </div>
 
-    <!-- 发送到插件子菜单（多选时批量发送全部选中请求） -->
-    <div class="relative group">
-      <div
-        class="flex items-center justify-between gap-3 px-4 py-2 text-sm transition-colors"
-        :class="pluginTargets.length ? 'cursor-pointer text-gray-700 hover:bg-gray-100' : 'cursor-not-allowed text-gray-400'"
-        :title="pluginTargets.length ? '' : t('request.contextMenu.noPluginTargets')"
-      >
-        <div class="flex items-center gap-3">
-          <RiPlugLine size="14" />
-          {{ t('request.contextMenu.sendToPlugin') }}
-        </div>
-        <RiArrowRightSLine size="14" />
-      </div>
-      <div
-        v-if="pluginTargets.length"
-        class="absolute left-full top-0 ml-1 bg-white border border-gray-200 rounded-lg shadow-lg py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all min-w-[180px] max-h-[240px] overflow-y-auto"
-      >
-        <div
-          v-for="target in pluginTargets"
-          :key="`${target.pluginId}:${target.actionId}`"
-          class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100"
-          @click="handleSendToPlugin(target)"
-        >
-          <DdIcon name="dd-plugins" size="14" />
-          {{ target.name }}{{ target.hint || '' }}
-        </div>
-      </div>
-    </div>
+    <!-- 发送到插件二级菜单（按插件 / 分组嵌套） -->
+    <PluginSendMenu :model="pluginMenu" @send="handleSendToPlugin" />
 
     <!-- 复制选项子菜单 -->
     <div class="relative group">
@@ -271,10 +246,14 @@
 </template>
 
 <script setup lang="ts">
+import { nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiSendPlaneLine, RiDownloadLine, RiFileCopyLine, RiArrowRightSLine, RiPaletteLine, RiDeleteBinLine, RiEditLine, RiPlugLine } from '@remixicon/vue'
+import { RiSendPlaneLine, RiDownloadLine, RiFileCopyLine, RiArrowRightSLine, RiPaletteLine, RiDeleteBinLine, RiEditLine } from '@remixicon/vue'
 import { DdIcon } from '@/components/ui/icon'
 import { useRequestSendActions } from './composables/useRequestSendActions'
+import PluginSendMenu from './PluginSendMenu.vue'
+import { clampMenuPosition } from './utils/contextMenuPosition'
+import type { PluginSendMenuModel } from './pluginSendMenuModel'
 import type { PluginSendTarget } from '@/composables/pluginSendTargets'
 import type { RequestItem } from '../../services/api'
 
@@ -287,7 +266,7 @@ interface Props {
   request: RequestItem | null
   selectedCount?: number // 当前选中的请求数量
   isMultiSelection?: boolean // 是否多选模式
-  pluginTargets?: PluginSendTarget[] // 可发送的插件目标
+  pluginMenu?: PluginSendMenuModel // 发送到插件二级菜单模型
 }
 interface Emits {
   (e: 'send-to-repeater', request: RequestItem): void
@@ -320,9 +299,32 @@ interface Emits {
 const props = withDefaults(defineProps<Props>(), {
   selectedCount: 0,
   isMultiSelection: false,
-  pluginTargets: () => []
+  pluginMenu: () => ({ nodes: [] })
 })
 const emit = defineEmits<Emits>()
+
+const menuRef = ref<HTMLElement | null>(null)
+const menuPos = ref({ left: props.x, top: props.y })
+
+// 根菜单不设 overflow：既有 CSS 子菜单依赖溢出可见；插件二级菜单用 fixed 定位不受影响。
+watch(
+  () => [props.show, props.x, props.y, props.selectedCount, props.isMultiSelection] as const,
+  async ([show]) => {
+    if (!show) return
+    menuPos.value = { left: props.x, top: props.y }
+    await nextTick()
+    const element = menuRef.value
+    if (!element) return
+    const rect = element.getBoundingClientRect()
+    menuPos.value = clampMenuPosition(
+      props.x,
+      props.y,
+      { width: rect.width, height: rect.height },
+      { width: window.innerWidth, height: window.innerHeight }
+    )
+  },
+  { immediate: true }
+)
 
 const {
   handleSendToRepeater,

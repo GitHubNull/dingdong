@@ -46,16 +46,16 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
   `save_project_as` 切换当前路径；`get_repeater_state`/`save_repeater_state` 读写当前工程
   `state/repeater.yaml`。
 - `list_plugins` 返回的 `PluginInfo` 含
-  `actions: [{id,title,description,sendTarget,singleSelectionOnly,openWorkspace}]`（manifest
-  声明的可触发动作清单，供设置-快捷键与「发送到插件」菜单枚举；触发复用既有
-  `call_plugin_action`），以及 `icon: string|null`（`ui.icon`）与 `configSchema`
-  （无 UI 插件的前端兜底表单）。
+  `actions: [{id,title,description,group,sendTarget,singleSelectionOnly,openWorkspace}]`（manifest
+  声明的可触发动作清单，供设置-快捷键与「发送到插件」菜单枚举；`group` 为二级菜单分组名，
+  缺省 null；触发复用既有 `call_plugin_action`），以及 `icon: string|null`（`ui.icon`）与
+  `configSchema`（无 UI 插件的前端兜底表单）。
 - `send_request_to_plugin(id, action, requestId)`：「发送到插件」通用命令——读单条请求完整快照
   （含 body，Base64；headers 为捕获时折叠 map 按 key 排序的 `"k: v"` 数组），组装
   `{request:{id,method,url,host,port,isTls,headerList,bodyBase64,contentType,statusCode,responseContentType}, delivery:{actionId,requestId}}`
   payload 后转发给插件 action（复用 5s action 预算）。前端按 manifest `sendTarget` 动作逐条
-  枚举（无 `sendTarget` 的旧插件回退为单入口动作），多选过滤 `singleSelectionOnly`、
-  `openWorkspace` 先导航，批量发送在前端逐条调用。
+  枚举（无 `sendTarget` 的旧插件回退为单入口动作），按 `group` 渲染二级菜单，多选过滤
+  `singleSelectionOnly`、`openWorkspace` 先导航，批量发送在前端逐条调用。
 - `get_plugin_ui(id)` 返回 `{mode:'inline'|'static', html?, css?, js?, entryUrl?}`：
   inline 模式返回三文件内容；static 模式返回形如
   `http://127.0.0.1:<port>/p/<token>/<id>/index.html` 的 `entryUrl`，由仅绑定 loopback 的
