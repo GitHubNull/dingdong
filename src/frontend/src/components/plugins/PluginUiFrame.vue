@@ -19,12 +19,18 @@ import { useI18n } from 'vue-i18n'
 import { onBeforeUnmount, ref, watch } from 'vue'
 
 import { apiService } from '@/services/api'
-import { attachPluginBridge, buildPluginSrcdoc } from '@/services/pluginBridge'
+import { attachPluginBridge, buildPluginSrcdoc, type PluginDialogContext } from '@/services/pluginBridge'
 import { GEmpty } from '@/components/ui/display'
 
 const { t } = useI18n()
 
-const props = defineProps<{ pluginId: string }>()
+const props = defineProps<{
+  pluginId: string
+  /** 弹窗模式下经桥握手下发给插件 UI 的上下文；工作区不传。 */
+  bridgeContext?: PluginDialogContext | null
+}>()
+
+const emit = defineEmits<{ bridgeClose: [] }>()
 
 const frameRef = ref<HTMLIFrameElement>()
 const frameSrc = ref('')
@@ -58,9 +64,15 @@ watch(
 watch(frameRef, (frame) => {
   if (!frame) return
   detach?.()
-  detach = attachPluginBridge(frame, props.pluginId, (message) => {
-    console.debug(`[plugin:${props.pluginId}]`, message)
-  })
+  detach = attachPluginBridge(
+    frame,
+    props.pluginId,
+    (message) => {
+      console.debug(`[plugin:${props.pluginId}]`, message)
+    },
+    props.bridgeContext ?? null,
+    () => emit('bridgeClose')
+  )
 })
 
 onBeforeUnmount(() => {

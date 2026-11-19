@@ -16,6 +16,7 @@ function target(
     icon: 'bug',
     singleSelectionOnly: false,
     openWorkspace: false,
+    hasUi: true,
     ...overrides
   }
 }

@@ -23,6 +23,7 @@ const BRIDGE_SCRIPT: &str = r#"(function () {
     if (!data || typeof data !== 'object') return;
     if (data.type === 'dingdong-plugin:handshake') {
       token = data.token;
+      window.dingdong.__dialog = data.dialog || null;
       window.dingdong.__ready = true;
       window.dispatchEvent(new Event('dingdong-ready'));
       return;
@@ -48,7 +49,11 @@ const BRIDGE_SCRIPT: &str = r#"(function () {
     call: function (action, payload) { return request('call', { action: action, payload: payload }) },
     log: function (message) { return request('log', { message: String(message) }) },
     copyText: function (text) { return request('copyText', { text: String(text) }) },
-    saveFile: function (name, content) { return request('saveFile', { name: String(name), content: String(content) }) }
+    saveFile: function (name, content) { return request('saveFile', { name: String(name), content: String(content) }) },
+    pickDirectory: function () { return request('pickDirectory') },
+    pickFile: function () { return request('pickFile') },
+    getDialogContext: function () { return window.dingdong.__dialog },
+    closeDialog: function () { return request('closeDialog') }
   };
   send({ type: 'dingdong-plugin:hello' });
 })()"#;
@@ -312,5 +317,35 @@ fn mime_for(path: &Path) -> &'static str {
         "txt" => "text/plain; charset=utf-8",
         "wasm" => "application/wasm",
         _ => "application/octet-stream",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::BRIDGE_SCRIPT;
+
+    /// 与 src/frontend/src/services/pluginBridge.ts 的 BRIDGE_CLIENT 能力清单逐条对齐，
+    /// 防止双端桥脚本漂移。
+    #[test]
+    fn bridge_script_exposes_all_bridge_methods() {
+        for method in [
+            "getConfig",
+            "setConfig",
+            "call",
+            "log",
+            "copyText",
+            "saveFile",
+            "pickDirectory",
+            "pickFile",
+            "getDialogContext",
+            "closeDialog",
+        ] {
+            assert!(
+                BRIDGE_SCRIPT.contains(&format!("request('{method}'"))
+                    || BRIDGE_SCRIPT.contains(&format!("{method}: function")),
+                "BRIDGE_SCRIPT missing bridge method: {method}"
+            );
+        }
+        assert!(BRIDGE_SCRIPT.contains("__dialog"));
     }
 }

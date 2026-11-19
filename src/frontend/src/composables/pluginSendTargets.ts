@@ -3,6 +3,7 @@ import { i18n } from '@/i18n'
 import { apiService, type RequestItem } from '@/services/api'
 import { copyTextToClipboard } from '@/services/pluginBridge'
 import { navigationStore } from '@/stores/navigation'
+import { openPluginDialog, type PluginDialogDirective } from '@/stores/pluginDialog'
 import { pluginsStore } from '@/stores/plugins'
 import { useToast } from './useToast'
 
@@ -20,6 +21,8 @@ export interface PluginSendTarget {
   icon?: string | null
   singleSelectionOnly: boolean
   openWorkspace: boolean
+  /** 插件是否有自定义 UI（弹窗指令仅在 hasUi 时生效）。 */
+  hasUi: boolean
   /** 多选时的可扫描统计；由菜单模型填充。 */
   hint?: { scanable: number; total: number }
 }
@@ -57,7 +60,8 @@ export function usePluginSendTargets() {
             group: action.group ?? null,
             icon: plugin.icon,
             singleSelectionOnly: action.singleSelectionOnly === true,
-            openWorkspace: action.openWorkspace === true
+            openWorkspace: action.openWorkspace === true,
+            hasUi: plugin.hasUi
           }))
         }
         const fallback = pluginSendActionOf(plugin)
@@ -75,7 +79,8 @@ export function usePluginSendTargets() {
                 group: null,
                 icon: plugin.icon,
                 singleSelectionOnly: false,
-                openWorkspace: false
+                openWorkspace: false,
+                hasUi: plugin.hasUi
               }
             ]
           : []
@@ -87,6 +92,16 @@ export function usePluginSendTargets() {
 interface PluginSendSummary {
   sent: number
   failed: number
+}
+
+/** 提取插件 action 返回值中的弹窗指令（`data.ddDialog`）；无指令返回 null。 */
+export function extractDialogDirective(value: unknown): PluginDialogDirective | null {
+  if (!value || typeof value !== 'object') return null
+  const outcome = value as { ok?: unknown; data?: unknown }
+  if (outcome.ok === false) return null
+  const directive = (outcome.data as { ddDialog?: unknown } | null | undefined)?.ddDialog
+  if (!directive || typeof directive !== 'object' || Array.isArray(directive)) return null
+  return directive as PluginDialogDirective
 }
 
 /** 逐条发送（每条独立 5s action 预算），汇总 toast；返回计数供调用方使用。 */
@@ -102,17 +117,30 @@ export async function sendRequestsToPlugin(
   )
   const summary: PluginSendSummary = { sent: 0, failed: 0 }
   let copyText = ''
-  for (const result of results) {
+  let dialogDirective: PluginDialogDirective | null = null
+  const dialogRequestIds: number[] = []
+  for (const [index, result] of results.entries()) {
     const value = result.status === 'fulfilled' ? (result.value as PluginActionValue) : undefined
     if (value && value.ok !== false) {
       summary.sent += 1
+      dialogRequestIds.push(Number(requests[index].id))
       if (!copyText && typeof value.data?.copyText === 'string') copyText = value.data.copyText
+      if (!dialogDirective) dialogDirective = extractDialogDirective(value)
     } else {
       summary.failed += 1
     }
   }
   if (copyText) void copyTextToClipboard(copyText).catch(() => {})
-  if (target.openWorkspace && summary.sent > 0) {
+  if (dialogDirective && target.hasUi) {
+    openPluginDialog({
+      pluginId: target.pluginId,
+      pluginName: target.pluginName,
+      actionId: target.actionId,
+      actionTitle: target.label,
+      requestIds: dialogRequestIds,
+      directive: dialogDirective
+    })
+  } else if (target.openWorkspace && summary.sent > 0) {
     navigationStore.openModule('plugins')
     navigationStore.openPluginTab(target.pluginId)
   }

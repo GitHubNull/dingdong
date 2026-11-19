@@ -262,8 +262,12 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   无列表 UI。右侧栏为插件入口导航（`ui.icon` 内置图标或首字符徽标），点击进入插件自掌控
   工作区：`ui.mode: inline` 用三文件 srcdoc，`ui.mode: static` 递归导入 `ui/` 并由 loopback
   静态服务以 iframe `src=` 直载（可承载 Vue/Vite 产物）；仅有 `configSchema` 时显示兜底
-  配置表单。桥能力 getConfig/setConfig/call/log/copyText/saveFile/pickDirectory/pickFile。插件输出/错误与 UI
-  `dingdong.log` 默认进全局日志（`target=plugin_output`/`plugin_ui`）。
+  配置表单。桥能力 getConfig/setConfig/call/log/copyText/saveFile/pickDirectory/pickFile/
+  getDialogContext/closeDialog（前后端双端桥脚本能力必须逐条对齐，有防漂移单测）。
+  action 返回值 `data.ddDialog` 指令可让右键直接弹出宿主 GModal 插件弹窗（优先于
+  openWorkspace），弹窗上下文经桥握手的 `dialog` 字段下发；弹窗按标题栏拖动换位
+  （GModal `draggable`，基线+delta + 边界钳制，逻辑在 useModalDrag）。插件输出/错误
+  与 UI `dingdong.log` 默认进全局日志（`target=plugin_output`/`plugin_ui`）。
   「发送到插件」按 manifest `sendTarget` 动作逐条枚举（`group` 渲染为二级菜单、
   `singleSelectionOnly` 过滤单选、`openWorkspace` 先导航、多选叶子右侧显示 `n/m 可扫描` 徽标），
   `send_request_to_plugin` 携请求完整快照 + `delivery{actionId,requestId}` 调 action；
@@ -511,7 +515,8 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   （含 WS 帧 Forward/Drop/Modify/30s）、重放/报文编辑/响应对比、证书管理、站点地图、
   Go 插件系统（多文件 Go/7 钩子/右侧入口栏与插件自掌控工作区/inline 与 static 两种 UI/
   兜底配置表单/输出进全局日志/「发送到插件」按 `sendTarget` 动作逐条枚举并按 `group`
-  渲染二级菜单，`send_request_to_plugin` 携请求完整快照 + delivery 调插件 action）、
+  渲染二级菜单，`send_request_to_plugin` 携请求完整快照 + delivery 调插件 action、
+  action 返回值 `data.ddDialog` 指令弹宿主插件弹窗（GModal 嵌 iframe、可拖标题栏））、
   SQLMap 插件（独立仓库 `GitHubNull/sqlmapWebUIDDClient`，导入 `plugin.yaml` 使用：
   多文件 Go + Vue 3 静态 UI 七页工作区，连接 sqlmapWebUI 后端或本地终端执行，
   7 个右键动作、218 参数体系、query/form/Cookie/Header/JSON 注入点标记、会话 Header/

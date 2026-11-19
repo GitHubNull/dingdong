@@ -11,6 +11,7 @@ const BRIDGE_CLIENT = String.raw`(function () {
     if (!data || typeof data !== 'object') return
     if (data.type === 'dingdong-plugin:handshake') {
       token = data.token
+      window.dingdong.__dialog = data.dialog || null
       window.dingdong.__ready = true
       window.dispatchEvent(new Event('dingdong-ready'))
       return
@@ -38,7 +39,9 @@ const BRIDGE_CLIENT = String.raw`(function () {
     copyText: function (text) { return request('copyText', { text: String(text) }) },
     saveFile: function (name, content) { return request('saveFile', { name: String(name), content: String(content) }) },
     pickDirectory: function () { return request('pickDirectory') },
-    pickFile: function () { return request('pickFile') }
+    pickFile: function () { return request('pickFile') },
+    getDialogContext: function () { return window.dingdong.__dialog },
+    closeDialog: function () { return request('closeDialog') }
   }
   send({ type: 'dingdong-plugin:hello' })
 })()`
@@ -55,10 +58,19 @@ export function buildPluginSrcdoc(bundle: PluginUiBundle): string {
   return `${style}${bridge}${html}${script}`
 }
 
+/** 插件弹窗上下文：宿主经 handshake 下发给 dialog 模式下的插件 UI。 */
+export interface PluginDialogContext {
+  pluginId: string
+  actionId: string
+  requestIds: number[]
+}
+
 export function attachPluginBridge(
   iframe: HTMLIFrameElement,
   pluginId: string,
-  onLog: (message: string) => void
+  onLog: (message: string) => void,
+  dialogContext?: PluginDialogContext | null,
+  onCloseDialog?: () => void
 ): () => void {
   const token = crypto.randomUUID()
   const listener = (event: MessageEvent) => {
@@ -69,11 +81,14 @@ export function attachPluginBridge(
     const target = iframe.contentWindow
     if (!target) return
     if (data.type === 'dingdong-plugin:hello') {
-      target.postMessage({ type: 'dingdong-plugin:handshake', token }, '*')
+      target.postMessage(
+        { type: 'dingdong-plugin:handshake', token, dialog: dialogContext ?? null },
+        '*'
+      )
       return
     }
     if (data.type !== 'dingdong-plugin:request' || data.token !== token) return
-    void routeRequest(target, pluginId, data, onLog)
+    void routeRequest(target, pluginId, data, onLog, onCloseDialog)
   }
   window.addEventListener('message', listener)
   return () => window.removeEventListener('message', listener)
@@ -83,7 +98,8 @@ async function routeRequest(
   target: Window,
   pluginId: string,
   data: { id: number; method: string; payload?: any },
-  onLog: (message: string) => void
+  onLog: (message: string) => void,
+  onCloseDialog?: () => void
 ): Promise<void> {
   let ok = true
   let value: unknown = null
@@ -129,6 +145,11 @@ async function routeRequest(
       case 'pickFile': {
         if (!apiService.openFileDialog) throw new Error('当前环境不支持文件选择')
         value = await apiService.openFileDialog()
+        break
+      }
+      case 'closeDialog': {
+        onCloseDialog?.()
+        value = { closed: true }
         break
       }
       default:

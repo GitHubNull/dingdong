@@ -2,11 +2,13 @@
   <div id="app" class="h-screen">
     <router-view />
     <CredentialPrompt />
+    <PluginDialog />
   </div>
 </template>
 
 <script setup lang="ts">
 import CredentialPrompt from '@/components/settings/network/CredentialPrompt.vue'
+import PluginDialog from '@/components/plugins/PluginDialog.vue'
 </script>
 
 <style>

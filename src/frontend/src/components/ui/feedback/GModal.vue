@@ -8,9 +8,14 @@
         @click="handleOverlayClick"
       >
         <div class="g-modal-container">
-          <div :class="modalClasses" :style="modalStyle" @click.stop>
+          <div ref="modalEl" :class="modalClasses" :style="modalStyle" @click.stop>
             <!-- Header -->
-            <div v-if="$slots.header || title || closable" class="g-modal__header">
+            <div
+              v-if="$slots.header || title || closable"
+              class="g-modal__header"
+              :class="{ 'g-modal__header--draggable': draggable }"
+              @pointerdown="onDragStart"
+            >
               <div class="g-modal__title">
                 <slot name="header">
                   <h3 v-if="title">{{ title }}</h3>
@@ -48,8 +53,9 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { computed, onMounted, onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RiCloseLine } from '@remixicon/vue'
+import { useModalDrag } from './composables/useModalDrag'
 
 interface Props {
   modelValue: boolean
@@ -65,6 +71,8 @@ interface Props {
   compact?: boolean
   /** 仅压缩页头内边距，不影响正文与页脚 */
   compactHeader?: boolean
+  /** 按住页头可拖动弹窗位置（基线+delta，边界钳制防止拖出屏幕） */
+  draggable?: boolean
 }
 
 const { t } = useI18n()
@@ -76,7 +84,8 @@ const props = withDefaults(defineProps<Props>(), {
   destroyOnClose: false,
   size: 'medium',
   compact: false,
-  compactHeader: false
+  compactHeader: false,
+  draggable: false
 })
 
 const emit = defineEmits<{
@@ -120,8 +129,20 @@ const modalStyle = computed(() => {
     style.maxWidth = '95vw'
   }
   if (props.height) style.height = typeof props.height === 'number' ? `${props.height}px` : props.height
+  // (0,0) 时不写 transform，保留进场动画
+  if (dragX.value !== 0 || dragY.value !== 0) {
+    style.transform = `translate(${dragX.value}px, ${dragY.value}px)`
+  }
   return style
 })
+
+// ── 页头拖动（基线 + delta，边界钳制），逻辑在 useModalDrag ──
+const modalEl = ref<HTMLElement | null>(null)
+const { dragX, dragY, onDragStart: onHeaderDragStart, resetDrag } = useModalDrag(modalEl)
+
+function onDragStart(event: PointerEvent): void {
+  if (props.draggable) onHeaderDragStart(event)
+}
 
 const handleClose = () => {
   emit('update:modelValue', false)
@@ -151,7 +172,18 @@ onMounted(() => {
 onUnmounted(() => {
   document.removeEventListener('keydown', handleEscape)
   document.body.style.overflow = ''
+  resetDrag()
 })
+
+// 关闭后重开时位置复位
+watch(
+  () => props.modelValue,
+  (open) => {
+    if (!open) {
+      resetDrag()
+    }
+  }
+)
 
 // Watch for modelValue changes to control body scroll
 const handleBodyScroll = (isOpen: boolean) => {
@@ -190,6 +222,14 @@ defineExpose({ handleBodyScroll })
 
 .g-modal__header {
   @apply flex items-center justify-between px-6 py-4 border-b border-gray-200;
+}
+
+.g-modal__header--draggable {
+  cursor: move;
+}
+
+.g-modal__header--dragging {
+  user-select: none;
 }
 
 .g-modal__title h3 {

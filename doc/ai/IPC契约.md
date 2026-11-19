@@ -53,7 +53,10 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 - `send_request_to_plugin(id, action, requestId)`：「发送到插件」通用命令——读单条请求完整快照
   （含 body，Base64；headers 为捕获时折叠 map 按 key 排序的 `"k: v"` 数组），组装
   `{request:{id,method,url,host,port,isTls,headerList,bodyBase64,contentType,statusCode,responseContentType}, delivery:{actionId,requestId}}`
-  payload 后转发给插件 action（复用 5s action 预算）。前端按 manifest `sendTarget` 动作逐条
+  payload 后转发给插件 action（复用 5s action 预算）。返回值原样透传插件 action 的
+  `{ok, data|error}`；`data.copyText` 被前端复制到剪贴板，`data.ddDialog` 被前端识别为
+  弹窗指令（宿主 GModal 内嵌插件 UI iframe 直接弹窗，优先于 `openWorkspace`；契约见
+  [插件系统](插件系统.md) §7「插件弹窗」）。前端按 manifest `sendTarget` 动作逐条
   枚举（无 `sendTarget` 的旧插件回退为单入口动作），按 `group` 渲染二级菜单，多选过滤
   `singleSelectionOnly`、`openWorkspace` 先导航，批量发送在前端逐条调用。
 - `get_plugin_ui(id)` 返回 `{mode:'inline'|'static', html?, css?, js?, entryUrl?}`：

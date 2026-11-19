@@ -24,6 +24,7 @@ function target(actionId: string, overrides: Partial<PluginSendTarget> = {}): Pl
     icon: 'bug',
     singleSelectionOnly: false,
     openWorkspace: false,
+    hasUi: true,
     ...overrides
   }
 }
