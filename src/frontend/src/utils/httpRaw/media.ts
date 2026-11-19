@@ -1,5 +1,6 @@
 import type { RequestItem } from '../../services/api'
 import { i18n } from '@/i18n'
+import { absoluteUrl } from '../requestTarget'
 
 /**
  * 检测内容类型是否为可渲染的媒体类型
@@ -41,8 +42,7 @@ export function generateMediaRenderHint(request: RequestItem): string {
   
   if (!isRenderable) return ''
   
-  const protocol = request.isTLS ? 'https://' : 'http://'
-  const fullUrl = `${protocol}${request.host}${request.url || request.path || ''}`
+  const fullUrl = absoluteUrl(request)
   const fileExt = contentType.split('/')[1] || 'file'
   
   const size = request.responseLength || 'unknown'
@@ -69,8 +69,7 @@ export function generateMediaPreviewHtml(request: RequestItem): string {
   
   if (!isRenderable) return ''
   
-  const protocol = request.isTLS ? 'https://' : 'http://'
-  const fullUrl = `${protocol}${request.host}${request.url || request.path || ''}`
+  const fullUrl = absoluteUrl(request)
   
   const loadFail = (typeKey: string) => i18n.global.t('request.raw.mediaLoadFail', {
     type: i18n.global.t(typeKey)

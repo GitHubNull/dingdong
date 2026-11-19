@@ -31,6 +31,21 @@ describe('renderTemplate / parseTemplate', () => {
     expect(parsed.positions).toEqual([])
   })
 
+  it('初始模板将 Header 规范化为标准拼写与固定顺序', () => {
+    const text = renderTemplate({
+      method: 'GET',
+      url: 'http://example.com/a?id=1',
+      headers: { 'user-agent': 'curl/8.5.0', host: 'example.com', accept: '*/*' },
+      body: ''
+    })
+    expect(text.split('\n').slice(0, 4)).toEqual([
+      'GET http://example.com/a?id=1',
+      'Host: example.com',
+      'User-Agent: curl/8.5.0',
+      'Accept: */*'
+    ])
+  })
+
   it('§ 对生成 raw 字节位置（多字节）', () => {
     const marked =
       'POST http://例子.com/login?user=§值§ HTTP/1.1\nHost: 例子.com\n\nname=alice'

@@ -65,11 +65,16 @@ pub async fn get_plugin_source(state: State<'_, AppState>, id: String) -> Result
     let Some(record) = state.plugins.store().get(&id) else {
         return Err(format!("plugin {id} does not exist"));
     };
-    let source = state.plugins.store().read_source(&record)?;
+    let sources = state.plugins.store().read_go_sources(&record)?;
     Ok(json!({
         "manifest": serde_json::to_value(&record.manifest)
             .map_err(|error| format!("failed to encode plugin manifest: {error}"))?,
-        "source": source,
+        "source": sources.entry,
+        "files": sources
+            .companions
+            .iter()
+            .map(|(name, source)| json!({ "name": name, "source": source }))
+            .collect::<Vec<_>>(),
     }))
 }
 
@@ -122,10 +127,7 @@ pub async fn log_plugin_ui_message(
 
 #[tauri::command]
 pub async fn get_plugin_ui(state: State<'_, AppState>, id: String) -> Result<UiBundle, String> {
-    let Some(record) = state.plugins.store().get(&id) else {
-        return Err(format!("plugin {id} does not exist"));
-    };
-    state.plugins.store().read_ui(&record)
+    state.plugins.ui_bundle(&id).await
 }
 
 #[tauri::command]

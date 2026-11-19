@@ -24,8 +24,19 @@ pub async fn ensure_binary(
     cache_salt: &str,
     cancel: &AtomicBool,
 ) -> Result<PathBuf, String> {
+    ensure_binary_files(cache_dir, rendered_source, &[], cache_salt, cancel).await
+}
+
+pub async fn ensure_binary_files(
+    cache_dir: &Path,
+    rendered_source: &str,
+    extra_files: &[(String, String)],
+    cache_salt: &str,
+    cancel: &AtomicBool,
+) -> Result<PathBuf, String> {
+    validate_extra_files(extra_files)?;
     let version = go_version(cancel).await?;
-    let hash = cache_hash(rendered_source, cache_salt, &version);
+    let hash = cache_hash(rendered_source, extra_files, cache_salt, &version);
     let binary_dir = cache_dir.join("binaries");
     let binary = binary_dir.join(executable_name(&hash));
     if binary.is_file() {
@@ -70,6 +81,10 @@ pub async fn ensure_binary(
         .map_err(|error| format!("failed to write generated Go runner: {error}"))?;
     fs::write(work.join("go.mod"), GO_MOD)
         .map_err(|error| format!("failed to write generated go.mod: {error}"))?;
+    for (name, contents) in extra_files {
+        fs::write(work.join(name), contents)
+            .map_err(|error| format!("failed to write companion source {name}: {error}"))?;
+    }
 
     let temporary = binary_dir.join(format!(
         ".{}.tmp-{}",
@@ -141,7 +156,27 @@ async fn compile(work: &Path, output: &Path, cancel: &AtomicBool) -> Result<(), 
     Ok(())
 }
 
-fn cache_hash(rendered_source: &str, cache_salt: &str, go_version: &str) -> String {
+fn validate_extra_files(extra_files: &[(String, String)]) -> Result<(), String> {
+    for (name, _) in extra_files {
+        if name.is_empty()
+            || !name.ends_with(".go")
+            || name.contains('/')
+            || name.contains('\\')
+            || name.contains("..")
+            || name.eq_ignore_ascii_case("main.go")
+        {
+            return Err(format!("invalid companion Go file name {name:?}"));
+        }
+    }
+    Ok(())
+}
+
+fn cache_hash(
+    rendered_source: &str,
+    extra_files: &[(String, String)],
+    cache_salt: &str,
+    go_version: &str,
+) -> String {
     let mut hasher = Sha256::new();
     for part in [
         rendered_source,
@@ -152,6 +187,14 @@ fn cache_hash(rendered_source: &str, cache_salt: &str, go_version: &str) -> Stri
     ] {
         hasher.update((part.len() as u64).to_be_bytes());
         hasher.update(part.as_bytes());
+    }
+    let mut companions: Vec<&(String, String)> = extra_files.iter().collect();
+    companions.sort_by(|left, right| left.0.cmp(&right.0));
+    for (name, contents) in companions {
+        hasher.update((name.len() as u64).to_be_bytes());
+        hasher.update(name.as_bytes());
+        hasher.update((contents.len() as u64).to_be_bytes());
+        hasher.update(contents.as_bytes());
     }
     format!("{:x}", hasher.finalize())
 }

@@ -1,5 +1,6 @@
 import type { AttackType, IntruderBaseRequest, PayloadSetConfig, RequestItem, ResourcePool } from '@/services/api'
 import { base64ToBytes } from '@/utils/encoding'
+import { absoluteUrl } from '@/utils/requestTarget'
 import { renderTemplate } from '@/components/intruder/templateMarkers'
 
 export interface IntruderTargetMeta {
@@ -77,8 +78,7 @@ export function toBaseRequest(request: RequestItem): { base: IntruderBaseRequest
   const headers = { ...(request.headers ?? {}) }
   const hasHost = Object.keys(headers).some((name) => name.toLowerCase() === 'host')
   if (!hasHost && request.host) headers.Host = request.host
-  const url = request.url
-    || `${request.isTLS ? 'https' : 'http'}://${request.host}${request.path || '/'}`
+  const url = request.url || absoluteUrl(request)
   let body = request.requestBody ?? ''
   let binaryBody = false
   if (!body && request.requestBodyBase64) {

@@ -9,15 +9,17 @@
         v-model="localFilters.search"
         :placeholder="config.searchPlaceholder || t('common.filter.searchPlaceholder')"
         prefix-icon="search"
+        size="sm"
         @input="emitChange"
         class="flex-1 min-w-[200px]"
       />
-      
+
       <!-- HTTP方法过滤器 -->
-      <GSelect 
+      <GSelect
         v-if="config.showMethodFilter"
-        v-model="localFilters.method" 
+        v-model="localFilters.method"
         :options="methodOptions"
+        size="small"
         @change="emitChange"
         class="min-w-[120px]"
       />
@@ -26,46 +28,51 @@
     <!-- 高级过滤器 -->
     <div v-if="config.showAdvancedFilters" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 mb-4">
       <!-- 主机名过滤 -->
-      <GInput 
+      <GInput
         v-if="config.showHostFilter"
         v-model="localFilters.host"
         :placeholder="config.hostPlaceholder || t('common.filter.hostPlaceholder')"
+        size="sm"
         @input="emitChange"
         class="flex-1"
       />
-      
+
       <!-- 状态码过滤 -->
-      <GInput 
+      <GInput
         v-if="config.showStatusCodeFilter"
         v-model="localFilters.statusCode"
         :placeholder="config.statusCodePlaceholder || t('common.filter.statusPlaceholder')"
+        size="sm"
         @input="emitChange"
         class="flex-1"
       />
-      
+
       <!-- 成功/失败过滤 -->
-      <GSelect 
+      <GSelect
         v-if="config.showSuccessFilter"
-        v-model="localFilters.success" 
+        v-model="localFilters.success"
         :options="successOptions"
+        size="small"
         @change="emitChange"
         class="flex-1"
       />
-      
+
       <!-- 时间范围过滤 -->
-      <GSelect 
+      <GSelect
         v-if="config.showTimeRangeFilter"
-        v-model="localFilters.timeRange" 
+        v-model="localFilters.timeRange"
         :options="timeRangeOptions"
+        size="small"
         @change="emitChange"
         class="flex-1"
       />
-      
+
       <!-- 内容类型过滤 -->
-      <GSelect 
+      <GSelect
         v-if="config.showContentTypeFilter"
-        v-model="localFilters.contentType" 
+        v-model="localFilters.contentType"
         :options="contentTypeOptions"
+        size="small"
         @change="emitChange"
         class="flex-1"
       />
@@ -75,6 +82,7 @@
         <GNumberInput
           :model-value="localFilters.minSize ?? undefined"
           :placeholder="t('common.filter.min')"
+          size="small"
           @update:model-value="localFilters.minSize = $event ?? null"
           @input="emitChange"
           class="flex-1"
@@ -83,6 +91,7 @@
         <GNumberInput
           :model-value="localFilters.maxSize ?? undefined"
           :placeholder="t('common.filter.max')"
+          size="small"
           @update:model-value="localFilters.maxSize = $event ?? null"
           @input="emitChange"
           class="flex-1"

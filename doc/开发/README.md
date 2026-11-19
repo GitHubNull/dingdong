@@ -3,7 +3,7 @@
 面向人类开发者。这里给环境、构建、架构导读与开发约定；**完整命令/事件/限额/DB 字段**
 以 [`../ai/`](../ai/README.md) 为准，避免两处维护同一张表。
 
-> 当前版本 1.9.0（2026-11-02）。事实优先级：代码 > `AGENTS.md` > `doc/ai/` > 根 README >
+> 当前版本 1.30.0（2026-11-17）。事实优先级：代码 > `AGENTS.md` > `doc/ai/` > 根 README >
 > 本目录 > `doc/使用/`。
 
 ## 从哪里开始
@@ -16,6 +16,8 @@
 | 改后端 | [后端开发](后端开发.md) + [`../ai/后端模块.md`](../ai/后端模块.md) |
 | 工程文件格式 | [工程文件格式](工程文件格式.md) |
 | 写插件 | [插件开发](插件开发.md) + [`../ai/插件系统.md`](../ai/插件系统.md) |
+| 写插件 UI（Vue/Vite） | [插件 UI 开发](插件UI开发.md) |
+| 复用公共 UI 组件 | [UI 组件库](UI组件库.md) |
 | 跑测试/过门禁 | [测试与质量](测试与质量.md) |
 | 跑性能基准 | [性能基准](性能基准.md)、[perf-shop](perf-shop.md) |
 | 看版本与后续 | [路线图](路线图.md) |
@@ -53,7 +55,7 @@ src/frontend/src/                 Vue 3 前端
   stores/                     请求、事件批处理、统计、筛选、Scope、日志、插件、流量日志
   services/api/               adapter 链与 IPC 封装
 src/backend/src/       Rust 后端
-  commands/                   78 个 Tauri 命令
+  commands/                   120 个 Tauri 命令
   proxy/ intercept/ replay/   MITM、拦截、重放
   filter/ filter_script/     高级过滤与 Go 脚本
   scope/ plugin/ logging/    目标域、插件、日志

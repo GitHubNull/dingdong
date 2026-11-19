@@ -6,7 +6,18 @@
       <template #original-requests>
         <div class="manager-section original-section">
           <div class="section-header">
-            <span class="section-title">{{ t('repeater.sendSection') }}</span>
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="section-title">{{ t('repeater.sendSection') }}</span>
+              <button
+                type="button"
+                class="section-toggle"
+                :title="originalFiltersCollapsed ? t('ui.panel.expand') : t('ui.panel.collapse')"
+                @click="originalFiltersCollapsed = !originalFiltersCollapsed"
+              >
+                <RiArrowDownSLine v-if="originalFiltersCollapsed" size="14" />
+                <RiArrowUpSLine v-else size="14" />
+              </button>
+            </div>
             <div class="section-actions">
               <button class="action-btn" @click="deleteSelectedOriginal">
                 <RiDeleteBinLine size="16" />
@@ -14,9 +25,10 @@
             </div>
           </div>
           <div class="section-content">
-            <OriginalRequestList 
+            <OriginalRequestList
               :requests="originalRequests"
               :selected-id="selectedOriginalId"
+              :filters-collapsed="originalFiltersCollapsed"
               @select="handleSelectOriginal"
               @multi-select="handleOriginalMultiSelect"
               @delete-selected="handleDeleteOriginalRequests"
@@ -29,7 +41,18 @@
       <template #replay-history>
         <div class="manager-section history-section">
           <div class="section-header">
-            <span class="section-title">{{ t('repeater.module.historyTitle') }}</span>
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="section-title">{{ t('repeater.module.historyTitle') }}</span>
+              <button
+                type="button"
+                class="section-toggle"
+                :title="historyFiltersCollapsed ? t('ui.panel.expand') : t('ui.panel.collapse')"
+                @click="historyFiltersCollapsed = !historyFiltersCollapsed"
+              >
+                <RiArrowDownSLine v-if="historyFiltersCollapsed" size="14" />
+                <RiArrowUpSLine v-else size="14" />
+              </button>
+            </div>
             <div class="section-actions">
               <button class="action-btn" @click="clearHistory">
                 <RiDeleteBinLine size="16" />
@@ -41,6 +64,7 @@
               :history="scopedReplayHistory"
               :selected-id="selectedHistoryId"
               :has-original-selection="hasOriginalSelection"
+              :filters-collapsed="historyFiltersCollapsed"
               @select="handleSelectHistory"
               @replay-again="handleReplayAgain"
               @compare="handleCompare"
@@ -113,7 +137,7 @@ import DiffViewer from '@/components/common/DiffViewer.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
 import type { RequestItem } from '@/services/api'
 import { computed, nextTick, ref, watch } from 'vue'
-import { RiDeleteBinLine, RiCodeLine, RiPlayLine, RiFileCopyLine } from '@remixicon/vue'
+import { RiDeleteBinLine, RiCodeLine, RiPlayLine, RiFileCopyLine, RiArrowDownSLine, RiArrowUpSLine } from '@remixicon/vue'
 import { getReplayOriginalRequestId, scopeReplayHistory } from '@/components/repeater/composables/replayHistoryUtils'
 import { useRepeaterModuleState } from './composables/useRepeaterModuleState'
 import { useRepeaterSelection } from './composables/useRepeaterSelection'
@@ -141,6 +165,9 @@ const {
 } = useRepeaterModuleState(() => props.receivedRequests)
 
 const selectedOriginalIds = ref<string[]>([])
+// 两个列表的过滤区默认收缩，省出空间显示数据
+const originalFiltersCollapsed = ref(true)
+const historyFiltersCollapsed = ref(true)
 const hasOriginalSelection = computed(() => selectedOriginalIds.value.length > 0)
 const scopedReplayHistory = computed(() => scopeReplayHistory(
   replayHistory.value,

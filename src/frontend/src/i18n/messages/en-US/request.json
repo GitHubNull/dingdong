@@ -85,6 +85,7 @@
       "sendToHammer": "Send to Hammer",
       "sendToPlugin": "Send to Plugin",
       "noPluginTargets": "No available plugin (must be enabled and declare actions)",
+      "pluginScanable": "{scanable}/{total} scannable",
       "batchSendToMock": "Send selected to Mock"
     },
     "websocket": {

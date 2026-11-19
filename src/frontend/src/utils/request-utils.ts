@@ -5,6 +5,7 @@
 
 import type { RequestItem } from '../services/api'
 import { i18n } from '@/i18n'
+import { absoluteUrl, hostWithTarget } from './requestTarget'
 
 /**
  * 格式化请求URL显示
@@ -13,11 +14,11 @@ import { i18n } from '@/i18n'
  * @returns 格式化后的URL字符串
  */
 export function formatRequestUrl(request: RequestItem, maxLength: number = 60): string {
-  if (!request.host || !request.path) {
-    return request.url || '-'
+  if (!request.url && !request.host && !request.path) {
+    return '-'
   }
-  
-  const fullUrl = `${request.host}${request.path}`
+
+  const fullUrl = hostWithTarget(request)
   return fullUrl.length > maxLength ? `${fullUrl.substring(0, maxLength)}...` : fullUrl
 }
 
@@ -27,9 +28,8 @@ export function formatRequestUrl(request: RequestItem, maxLength: number = 60): 
  * @returns 完整URL字符串
  */
 export function getFullUrl(request: RequestItem): string {
-  if (request.url) return request.url
-  if (request.host && request.path) return `${request.host}${request.path}`
-  return '-'
+  if (!request.url && !request.host && !request.path) return '-'
+  return absoluteUrl(request)
 }
 
 /**

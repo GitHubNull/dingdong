@@ -1,4 +1,5 @@
-use super::manifest::{PluginManifest, MAX_ACTIONS, MAX_ACTION_ID_BYTES};
+use super::manifest::PluginManifest;
+use super::manifest_actions::{MAX_ACTIONS, MAX_ACTION_GROUP_BYTES, MAX_ACTION_ID_BYTES};
 use super::protocol::WireHook;
 use super::scaffold::{render_plugin, wire_capabilities};
 
@@ -128,4 +129,104 @@ fn scaffold_ui_plus_actions_needs_on_action_once() {
     assert!(rendered.contains("case \"action\":"));
     let caps = wire_capabilities(&manifest, on_action_source());
     assert!(caps.contains(&WireHook::Action));
+}
+
+#[test]
+fn manifest_parses_send_target_flags() {
+    let manifest = PluginManifest::parse(
+        br#"{"name":"demo","version":"1","hooks":["lifecycle"],"ui":{"entry":"ui/index.html"},"actions":[{"id":"a","title":"A","sendTarget":true,"singleSelectionOnly":true,"openWorkspace":true}]}"#,
+    )
+    .unwrap();
+    let action = &manifest.actions[0];
+    assert!(action.send_target);
+    assert!(action.single_selection_only);
+    assert!(action.open_workspace);
+
+    let immediate = PluginManifest::parse(
+        br#"{"name":"demo","version":"1","hooks":["lifecycle"],"actions":[{"id":"a","title":"A","sendTarget":true}]}"#,
+    )
+    .unwrap();
+    assert!(immediate.actions[0].send_target);
+    assert!(!immediate.actions[0].single_selection_only);
+    assert!(!immediate.actions[0].open_workspace);
+}
+
+#[test]
+fn manifest_rejects_invalid_send_target_flags() {
+    let error = PluginManifest::parse(
+        br#"{"name":"demo","version":"1","hooks":["lifecycle"],"actions":[{"id":"a","title":"A","singleSelectionOnly":true}]}"#,
+    )
+    .unwrap_err();
+    assert!(error.contains("requires sendTarget"), "{error}");
+
+    let error = PluginManifest::parse(
+        br#"{"name":"demo","version":"1","hooks":["lifecycle"],"actions":[{"id":"a","title":"A","sendTarget":true,"openWorkspace":true}]}"#,
+    )
+    .unwrap_err();
+    assert!(error.contains("ui section"), "{error}");
+}
+
+#[test]
+fn manifest_parses_action_group() {
+    let manifest = PluginManifest::parse(
+        r#"{"name":"demo","version":"1","hooks":["lifecycle"],"actions":[{"id":"a","title":"A","sendTarget":true,"group":"扫描"}]}"#
+            .as_bytes(),
+    )
+    .unwrap();
+    assert_eq!(manifest.actions[0].group.as_deref(), Some("扫描"));
+
+    let plain = PluginManifest::parse(
+        br#"{"name":"demo","version":"1","hooks":["lifecycle"],"actions":[{"id":"a","title":"A","sendTarget":true}]}"#,
+    )
+    .unwrap();
+    assert!(plain.actions[0].group.is_none());
+}
+
+#[test]
+fn manifest_rejects_action_group_without_send_target() {
+    let error = PluginManifest::parse(
+        r#"{"name":"demo","version":"1","hooks":["lifecycle"],"actions":[{"id":"a","title":"A","group":"扫描"}]}"#
+            .as_bytes(),
+    )
+    .unwrap_err();
+    assert!(error.contains("group requires sendTarget"), "{error}");
+}
+
+#[test]
+fn manifest_rejects_action_group_whitespace_and_empty() {
+    let error = PluginManifest::parse(
+        br#"{"name":"demo","version":"1","hooks":["lifecycle"],"actions":[{"id":"a","title":"A","sendTarget":true,"group":"  "}]}"#,
+    )
+    .unwrap_err();
+    assert!(error.contains("group is empty"), "{error}");
+
+    let error = PluginManifest::parse(
+        r#"{"name":"demo","version":"1","hooks":["lifecycle"],"actions":[{"id":"a","title":"A","sendTarget":true,"group":" 扫描"}]}"#
+            .as_bytes(),
+    )
+    .unwrap_err();
+    assert!(error.contains("leading or trailing whitespace"), "{error}");
+}
+
+#[test]
+fn manifest_rejects_action_group_over_limit() {
+    let long_group = "g".repeat(MAX_ACTION_GROUP_BYTES + 1);
+    let json = format!(r#"[{{"id":"a","title":"A","sendTarget":true,"group":"{long_group}"}}]"#);
+    let error = PluginManifest::parse(actions_json(&json).as_bytes()).unwrap_err();
+    assert!(error.contains("exceeds 64 bytes"), "{error}");
+}
+
+#[test]
+fn manifest_keeps_group_order_and_repeats() {
+    let manifest = PluginManifest::parse(
+        r#"{"name":"demo","version":"1","hooks":["lifecycle"],"actions":[{"id":"a","title":"A","sendTarget":true,"group":"扫描"},{"id":"b","title":"B","sendTarget":true,"group":"Header"},{"id":"c","title":"C","sendTarget":true,"group":"扫描"}]}"#
+            .as_bytes(),
+    )
+    .unwrap();
+    let groups: Vec<_> = manifest
+        .actions
+        .iter()
+        .map(|action| action.group.as_deref())
+        .collect();
+    assert_eq!(groups, vec![Some("扫描"), Some("Header"), Some("扫描")]);
 }

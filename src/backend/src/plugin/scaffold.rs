@@ -207,18 +207,33 @@ func passiveMain() {
 }
 "#;
 
+#[allow(dead_code)]
 pub fn render_plugin(manifest: &PluginManifest, source: &str) -> Result<String, String> {
-    let mut rendered =
-        String::with_capacity(GO_PREFIX.len() + source.len() + GO_TYPES.len() + 4096);
+    render_plugin_parts(manifest, source, source)
+}
+
+pub fn render_plugin_sources(
+    manifest: &PluginManifest,
+    sources: &super::store_io::PluginSources,
+) -> Result<String, String> {
+    render_plugin_parts(manifest, &sources.entry, &sources.combined())
+}
+
+fn render_plugin_parts(
+    manifest: &PluginManifest,
+    entry: &str,
+    combined: &str,
+) -> Result<String, String> {
+    let mut rendered = String::with_capacity(GO_PREFIX.len() + entry.len() + GO_TYPES.len() + 4096);
     rendered.push_str(GO_PREFIX);
-    rendered.push_str(source);
-    if !source.ends_with('\n') {
+    rendered.push_str(entry);
+    if !entry.ends_with('\n') {
         rendered.push('\n');
     }
     rendered.push_str(GO_TYPES);
     rendered.push_str(&render_declared_hooks(manifest));
     rendered.push_str(GO_DISPATCH_PREFIX);
-    rendered.push_str(&render_dispatch_arms(manifest, source)?);
+    rendered.push_str(&render_dispatch_arms(manifest, combined)?);
     rendered.push_str(GO_DISPATCH_SUFFIX);
     rendered.push_str(GO_RESIDENT_MAIN);
     if manifest.supports(HookKind::Passive) {
@@ -319,6 +334,13 @@ fn render_dispatch_arms(manifest: &PluginManifest, source: &str) -> Result<Strin
 
 fn defines_function(source: &str, name: &str) -> bool {
     source.contains(&format!("func {name}("))
+}
+
+pub fn wire_capabilities_sources(
+    manifest: &PluginManifest,
+    sources: &super::store_io::PluginSources,
+) -> Vec<WireHook> {
+    wire_capabilities(manifest, &sources.combined())
 }
 
 pub fn wire_capabilities(manifest: &PluginManifest, source: &str) -> Vec<WireHook> {

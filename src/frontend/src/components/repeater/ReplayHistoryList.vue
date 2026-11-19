@@ -1,6 +1,7 @@
 <template>
   <div class="replay-history-list">
     <FilterComponent
+      v-show="!filtersCollapsed"
       compact
       :config="filterConfig"
       :model-value="filters"
@@ -121,6 +122,7 @@ interface Props {
   selectedId: string | number | null
   hasOriginalSelection?: boolean
   loading?: boolean
+  filtersCollapsed?: boolean
 }
 
 interface Emits {
@@ -132,7 +134,8 @@ interface Emits {
 
 const props = withDefaults(defineProps<Props>(), {
   hasOriginalSelection: false,
-  loading: false
+  loading: false,
+  filtersCollapsed: false
 })
 
 const emit = defineEmits<Emits>()

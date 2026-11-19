@@ -5,6 +5,3 @@
 [submodule "mobile/dingdong-mobile"]
 	path = src/mobile
 	url = https://github.com/GitHubNull/dingdong-mobile.git
-[submodule "plugins/sqlmapWebUIDDClient"]
-	path = plugins/sqlmapWebUIDDClient
-	url = https://github.com/GitHubNull/sqlmapWebUIDDClient.git

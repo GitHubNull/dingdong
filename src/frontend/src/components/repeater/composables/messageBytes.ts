@@ -4,7 +4,9 @@ import {
   bytesToBase64,
   isBinaryContentType
 } from '../../../utils/encoding'
-import { formatHeaderValue, getStatusText } from './useMessageContent'
+import { requestTarget } from '../../../utils/requestTarget'
+import { formatHeaderLines, formatHeaderValue, requestHeaderLines } from '../../../utils/httpHeaders'
+import { getStatusText } from './useMessageContent'
 
 export type MessageType = 'request' | 'response'
 
@@ -64,11 +66,9 @@ export function buildMessageBytes(message: RequestItem | null, type: MessageType
   if (!message) return { bytes: new Uint8Array(), bodyOffset: 0 }
   const headers = messageHeaders(message, type)
   const lines = type === 'request'
-    ? [`${message.method} ${message.path} HTTP/1.1`]
+    ? [`${message.method} ${requestTarget(message)} HTTP/1.1`]
     : [`HTTP/1.1 ${message.statusCode} ${getStatusText(message.statusCode || 0)}`]
-  Object.entries(headers).forEach(([key, value]) => {
-    lines.push(`${key}: ${formatHeaderValue(value)}`)
-  })
+  lines.push(...(type === 'request' ? requestHeaderLines(message) : formatHeaderLines(headers)))
   const prefix = new TextEncoder().encode(`${lines.join('\r\n')}\r\n\r\n`)
   const body = rawBodyBytes(message, type)
   const bytes = new Uint8Array(prefix.length + body.length)
@@ -116,7 +116,9 @@ export function parseMessageBytes(
   if (type === 'request') {
     const match = /^([A-Z]+) (\S+) HTTP\/1\.[01]$/.exec(lines[0])
     if (!match) return null
-    const [, method, path] = match
+    const [, method, rawTarget] = match
+    const absoluteTarget = /^[a-z][a-z\d+.-]*:\/\//i.test(rawTarget)
+    const path = requestTarget({ url: rawTarget })
     const contentType = headerValue(headers, 'content-type')
     const hostHeader = headerValue(headers, 'host') || message.host
     const portMatch = /^(\[[^\]]+\]|[^:]+):(\d+)$/.exec(hostHeader)
@@ -129,8 +131,9 @@ export function parseMessageBytes(
       path,
       host,
       targetPort,
-      url: `${scheme}://${hostHeader}${path}`,
+      url: absoluteTarget ? rawTarget : `${scheme}://${hostHeader}${path}`,
       headers,
+      hasParams: path.includes('?'),
       requestBody: bytesToBodyString(bodyBytes, contentType),
       requestBodyBase64: bytesToBase64(bodyBytes),
       isModified: true,

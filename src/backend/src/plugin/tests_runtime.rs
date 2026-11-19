@@ -286,3 +286,39 @@ async fn plugin_info_exposes_ui_icon_and_config_schema() {
     let schema = info.config_schema.expect("config schema should be exposed");
     assert!(schema.get("properties").is_some());
 }
+
+const MULTI_FILE_ENTRY: &str = r#"
+func onAction(action string, payload []byte) any {
+    if action == "ping" {
+        return map[string]any{"ok": true, "data": multiFileValue()}
+    }
+    return map[string]any{"ok": false, "error": "unsupported action: " + action}
+}
+"#;
+
+const MULTI_FILE_HELPER: &str =
+    "package main\n\nfunc multiFileValue() string { return \"multi-file-ok\" }\n";
+
+#[tokio::test]
+async fn companion_go_files_compile_and_are_callable() {
+    let temp = tempfile::tempdir().unwrap();
+    let runtime = PluginRuntime::new(&temp.path().join("config"), sink()).unwrap();
+    let dir = temp.path().join("multi");
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(
+        dir.join("plugin.yaml"),
+        "name: multi\nversion: \"1.0.0\"\nhooks: [lifecycle]\nfiles: [helper.go]\nactions:\n  - id: ping\n    title: Ping\n",
+    )
+    .unwrap();
+    fs::write(dir.join("main.go"), MULTI_FILE_ENTRY).unwrap();
+    fs::write(dir.join("helper.go"), MULTI_FILE_HELPER).unwrap();
+
+    let id = runtime.add_plugin(&dir).unwrap().id;
+    runtime.set_enabled(&id, true).await.unwrap();
+    let value = runtime
+        .call_action(&id, "ping", serde_json::json!({}))
+        .await
+        .unwrap();
+    assert_eq!(value["data"], "multi-file-ok");
+    runtime.set_enabled(&id, false).await.unwrap();
+}

@@ -143,8 +143,8 @@ watch(searchOptions, (newOptions) => {
 const inputClasses = computed(() => {
   const baseClasses = [
     'w-full',
-    props.size === 'sm' ? 'pl-8 py-1.5' : 'pl-9 py-2',
-    'border', 'border-gray-300', 'rounded-lg', 'text-sm',
+    props.size === 'sm' ? 'pl-8 py-1.5 text-xs' : 'pl-9 py-2 text-sm',
+    'border', 'border-gray-300', 'rounded-lg',
     'placeholder-gray-400', 'transition-all', 'duration-200', 'outline-none',
     'focus:border-primary-500', 'focus:ring-2', 'focus:ring-primary-500', 'focus:ring-opacity-20'
   ]
@@ -249,7 +249,7 @@ defineExpose({ focus })
 }
 
 .g-search-input__action {
-  @apply absolute top-1/2 -translate-y-1/2 inline-flex h-6 w-6 items-center justify-center rounded text-gray-400 transition-colors hover:text-gray-600;
+  @apply absolute top-1/2 -translate-y-1/2 inline-flex h-6 w-6 items-center justify-center rounded text-gray-500 transition-colors hover:text-gray-700;
 }
 
 .g-search-input__settings {

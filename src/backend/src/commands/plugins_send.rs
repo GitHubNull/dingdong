@@ -47,7 +47,13 @@ pub async fn send_request_to_plugin(
         .get_request(request_id)
         .await?
         .ok_or_else(|| format!("request {request_id} does not exist"))?;
-    let payload = build_plugin_request_payload(&detail);
+    let mut payload = build_plugin_request_payload(&detail);
+    if let Value::Object(map) = &mut payload {
+        map.insert(
+            "delivery".to_string(),
+            json!({ "actionId": action, "requestId": request_id }),
+        );
+    }
     state.plugins.call_action(&id, &action, payload).await
 }
 

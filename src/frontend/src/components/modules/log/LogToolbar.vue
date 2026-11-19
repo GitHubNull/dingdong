@@ -241,7 +241,7 @@ async function onClear(): Promise<void> {
   @apply w-1.5 h-1.5 rounded-full;
 }
 .tool-btn {
-  @apply inline-flex items-center gap-1 px-1.5 h-7 text-xs rounded-md border border-gray-300
+  @apply inline-flex items-center gap-1 px-1.5 h-6 text-xs rounded-md border border-gray-300
          text-gray-600 bg-white hover:border-gray-400 transition-colors;
 }
 .tool-btn:disabled {

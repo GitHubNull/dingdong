@@ -1,6 +1,7 @@
 import type { ComputedRef } from 'vue'
 import type { RequestItem } from '@/services/api'
 import { copyHttpRawToClipboard, downloadHttpRaw } from '@/utils/httpRawFormatter'
+import { absoluteUrl, hostWithTarget, requestTarget } from '@/utils/requestTarget'
 import { toast } from '@/composables/useToast'
 import { useI18n } from 'vue-i18n'
 
@@ -16,7 +17,7 @@ export function useRequestListCopyActions(selectedItems: ComputedRef<RequestItem
   }
 
   const copyUrl = async (request: RequestItem) => {
-    const url = `${request.host}${request.path}`
+    const url = hostWithTarget(request)
     try {
       await navigator.clipboard.writeText(url)
     } catch (error) {
@@ -25,7 +26,7 @@ export function useRequestListCopyActions(selectedItems: ComputedRef<RequestItem
   }
 
   const copyCurl = async (request: RequestItem) => {
-    const curl = `curl -X ${request.method} "${request.host}${request.path}"`
+    const curl = `curl -X ${request.method} "${hostWithTarget(request)}"`
     try {
       await navigator.clipboard.writeText(curl)
     } catch (error) {
@@ -35,7 +36,7 @@ export function useRequestListCopyActions(selectedItems: ComputedRef<RequestItem
 
   const copyJson = async (request: RequestItem) => {
     const jsonData = {
-      url: `${request.host}${request.url}`,
+      url: absoluteUrl(request),
       method: request.method,
       headers: request.headers || {},
       body: request.requestBody || null,
@@ -53,7 +54,7 @@ export function useRequestListCopyActions(selectedItems: ComputedRef<RequestItem
   }
 
   const copyPython = async (request: RequestItem) => {
-    const url = `${request.host}${request.url}`
+    const url = absoluteUrl(request)
     const headers = request.headers || {}
 
     let pythonCode = `import requests\n\n`
@@ -111,19 +112,7 @@ export function useRequestListCopyActions(selectedItems: ComputedRef<RequestItem
   // 批量复制URL功能
   const batchCopyUrls = async () => {
     try {
-      const urls = selectedItems.value.map(request => {
-        // 构造完整URL
-        const protocol = request.isTLS ? 'https://' : 'http://'
-        const host = request.host
-        const path = request.url || request.path || '/'
-
-        // 如果host已经包含协议，直接使用
-        if (host.startsWith('http://') || host.startsWith('https://')) {
-          return `${host}${path}`
-        }
-
-        return `${protocol}${host}${path}`
-      })
+      const urls = selectedItems.value.map(request => absoluteUrl(request))
 
       const urlText = urls.join('\n')
       await navigator.clipboard.writeText(urlText)
@@ -135,9 +124,7 @@ export function useRequestListCopyActions(selectedItems: ComputedRef<RequestItem
   // 批量复制PATH功能
   const batchCopyPaths = async () => {
     try {
-      const paths = selectedItems.value.map(request => {
-        return request.url || request.path || '/'
-      })
+      const paths = selectedItems.value.map(request => requestTarget(request))
 
       const pathText = paths.join('\n')
       await navigator.clipboard.writeText(pathText)

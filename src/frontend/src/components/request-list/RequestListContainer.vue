@@ -85,7 +85,7 @@
       :request="contextMenu.request"
       :selected-count="selectedIds.size"
       :is-multi-selection="selectedIds.size > 1"
-      :plugin-targets="pluginTargets"
+      :plugin-menu="pluginMenu"
       @send-to-repeater="handleSendToRepeater"
       @send-to-intruder="handleSendToIntruder"
       @send-to-mock="handleSendToMock"
@@ -349,7 +349,7 @@ const {
 // 右键菜单、容器宽度与发送到插件（多选批量，否则右键请求）
 const { contextMenu, closeContextMenu, handleRowRightClick } = useRequestListContextMenu()
 const { containerRef } = useRequestListContainerWidth()
-const { pluginTargets, handleSendToPlugin } = useRequestPluginSend({ selectedIds, selectedItems, contextMenu, closeContextMenu })
+const { pluginMenu, handleSendToPlugin } = useRequestPluginSend({ selectedIds, selectedItems, contextMenu, closeContextMenu })
 
 // 键盘快捷键
 useRequestListShortcuts({ selectedIds, showDeleteConfirm, clearSelection, handleSelectAll })

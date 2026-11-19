@@ -144,6 +144,7 @@ const sendTargets = computed(() => [
     labelText: `${t('traffic.send.plugin')} ${target.name}`,
     titleText: `${t('traffic.send.pluginTitle')}（${target.name}）`,
     send: (requests: RequestItem[]) => {
+      if (target.singleSelectionOnly && requests.length !== 1) return
       void sendRequestsToPlugin(target, requests)
     }
   }))

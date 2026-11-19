@@ -1,5 +1,6 @@
 import type { IntruderBaseRequest, IntruderPosition } from '@/services/api'
 
+import { formatHeaderLines } from '@/utils/httpHeaders'
 import { parseRequestTemplate, type TemplateLayout } from './templateParsing'
 
 /**
@@ -137,6 +138,6 @@ export function parseTemplate(marked: string): ParsedTemplate {
 
 /** 由结构化请求生成初始模板文本（无位置标记）。 */
 export function renderTemplate(request: IntruderBaseRequest): string {
-  const headerLines = Object.entries(request.headers).map(([name, value]) => `${name}: ${value}`)
+  const headerLines = formatHeaderLines(request.headers)
   return [`${request.method} ${request.url}`, ...headerLines, '', request.body].join('\n')
 }

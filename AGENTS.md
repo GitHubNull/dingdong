@@ -59,8 +59,7 @@
 | `src/backend/src/filter/` | 候选 ID 高级搜索、Scope 与 Go 过滤编排 |
 | `src/backend/src/filter_script/` | Go 编译缓存、分批执行与脚本库 |
 | `src/backend/src/scope/` | 目标域模型、存储、匹配与 DNS 缓存 |
-| `src/backend/src/plugin/` | 插件清单/存储（`plugin.yaml`）、Go 脚手架、长驻宿主、链执行、被动分析 |
-| `plugins/sqlmapWebUIDDClient/` | SQLMap 插件子模块（独立仓库 GitHubNull/sqlmapWebUIDDClient）：连接 sqlmapWebUI 后端(:8775)创建/监控 SQL 注入扫描任务；「发送到插件」机制的首个消费者 |
+| `src/backend/src/plugin/` | 插件清单/存储（`plugin.yaml`、多文件 Go `files`）、Go 脚手架、长驻宿主、链执行、被动分析、静态 UI loopback 服务（`ui_server.rs`） |
 | `src/backend/src/logging/` | tracing 捕获 Layer、录制 worker、滚动文件 sink、`log-settings.yaml` |
 | `src/backend/src/traffic/` | 流量日志配置、捕获过滤器、两阶段判定与 `traffic.yaml` 存储 |
 | `src/backend/src/intruder/` | 攻击：payload 展开/变体迭代/runner/变体应用；复用 replay 执行内核 |
@@ -84,6 +83,12 @@
 | `doc/img/` | 历史截图/设计图，仅服务 legacy 文档；不参与扫描 |
 | `tools/perf-shop/` | 性能测试电商靶站（独立 git 子模块，0.3.0 含 WebSocket 场景/实验室/`ws-probe`） |
 | `src/mobile/` | 叮咚移动端 Flutter 客户端（独立 git 子模块，仓库 `GitHubNull/dingdong-mobile`）：扫码代理配置、CA 下载/指纹校验/安装引导、VPN 隧道（已验收）；业务逻辑在 `lib/core`（平台无关），平台适配在 `lib/platform`；隧道核心 mihomo 经 gomobile AAR（`tools/core-aar/`，产物 `android/app/libs/mobilecore.aar`）同进程嵌入，VpnService tun fd 直传 `sing_tun` gVisor 栈转发到桌面代理 |
+
+官方 SQLMap 插件 `sqlmapWebUIDDClient` 是**独立仓库**（`GitHubNull/sqlmapWebUIDDClient`，
+本地联调路径 `/home/wgh/dev/vue_dev/sqlmapWebUIDDClient`），不再作为本仓库子模块；
+在叮咚插件页导入其 `plugin.yaml` 使用。公共 UI 组件库 `@dingdong/ui` 也是独立仓库
+（`GitHubNull/dingdong-ui`，本地 `/home/wgh/dev/vue_dev/dingdong-ui`），插件已消费，
+主应用切换待完成。
 
 前端分层（单向依赖）：
 
@@ -249,11 +254,20 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   直接丢弃。来源条件支持 代理/重放/插件 三选项 + 插件名称精确匹配（忽略大小写）。
   清空/移除只把标记置 0，不删除 HTTP 历史。捕获过滤器仅设置模式（显示过滤器支持
   设置 + Go 脚本）；无 Burp 式容量上限与正文截断。
-- 插件：Go 子进程长驻，7 钩子按（priority, name）链式执行；实时钩子 200ms/链 1s，fail-open；
-  encode 失败中止 replay/Forward；passive 分批 100 条 / 32 MiB / 15s。前端 passive findings
-  只存内存，无列表 UI。右侧栏为插件入口导航（`ui.icon` 内置图标或首字符徽标），点击进入
-  插件自掌控工作区（全幅 sandbox iframe；仅有 `configSchema` 时显示兜底配置表单）；
-  插件输出/错误与 UI `dingdong.log` 默认进全局日志（`target=plugin_output`/`plugin_ui`）。
+- 插件：Go 子进程长驻，支持**多文件源码**（manifest `files` 伴生 `.go`，与 entry 一起编译）；
+  应用启动后异步启动所有 `enabled` 插件，action 入口对已启用但未运行的插件自动拉起
+  （互斥串行，避免并发双进程）；工作区身份栏提供启用/启动/重试按钮。
+  7 钩子按（priority, name）链式执行；实时钩子 200ms/链 1s，fail-open；encode 失败中止
+  replay/Forward；passive 分批 100 条 / 32 MiB / 15s。前端 passive findings 只存内存，
+  无列表 UI。右侧栏为插件入口导航（`ui.icon` 内置图标或首字符徽标），点击进入插件自掌控
+  工作区：`ui.mode: inline` 用三文件 srcdoc，`ui.mode: static` 递归导入 `ui/` 并由 loopback
+  静态服务以 iframe `src=` 直载（可承载 Vue/Vite 产物）；仅有 `configSchema` 时显示兜底
+  配置表单。桥能力 getConfig/setConfig/call/log/copyText/saveFile/pickDirectory/pickFile。插件输出/错误与 UI
+  `dingdong.log` 默认进全局日志（`target=plugin_output`/`plugin_ui`）。
+  「发送到插件」按 manifest `sendTarget` 动作逐条枚举（`group` 渲染为二级菜单、
+  `singleSelectionOnly` 过滤单选、`openWorkspace` 先导航、多选叶子右侧显示 `n/m 可扫描` 徽标），
+  `send_request_to_plugin` 携请求完整快照 + `delivery{actionId,requestId}` 调 action；
+  投递型交互由插件自建收件箱 + 普通 action 轮询。
 - 站点地图：「目标 → 站点地图」按需经 `list_site_map` / `list_site_map_requests` 从全量
   历史聚合（只查 host/path 等元数据，不读 body），前端构建 域名→目录→URL 树；
   tab 激活或点刷新时拉取，无后台定时任务；右表单击行经报文详情弹窗查看完整报文。
@@ -428,6 +442,11 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 63 | 继续生成/读取 `plugin.json` 作为新插件清单 | 新插件统一 `plugin.yaml`（旧 JSON 仅兼容导入）；插件库 `plugins.yaml`、配置 `config.yaml` |
 | 64 | 给 Intruder 重新加 localStorage 持久化 | 目标/记录/payload/资源池/设置/布局全部仅内存，退出即清空；启动会清理旧 `dingdong_intruder_*` 键 |
 | 65 | 临时工程文件名用 UTC 或直接拼接后缀模板 | 模板经 `chrono::Local` 用宿主机本地时区渲染；模板只决定不含 `.ddproj` 的 basename，且需校验非法字符/保留名 |
+| 73 | 把插件伴生 `.go` 当成可独立 `go build` 的完整程序 | entry 由宿主脚手架拼接；伴生文件必须 `package main`、无 `func main`/构建约束。验证用插件仓 `scripts/verify-go.py` + `testdata/scaffold/` 快照，不依赖本仓库检出 |
+| 74 | 认为插件 UI 只能是 `index.html`+`style.css`+`script.js` | `ui.mode: static` 递归导入 `ui/**` 并经 loopback 静态服务直载，可放 Vue/Vite 产物；资源路径必须 `base: './'`，无 SPA history fallback |
+| 75 | 把「发送到插件」当成每插件一个动作 | 按 manifest `sendTarget` 动作逐条枚举；`group` 渲染二级菜单；`singleSelectionOnly` 过滤多选、`openWorkspace` 先导航；无 sendTarget 的旧插件才回退单入口 |
+| 76 | 在 sandbox 插件 UI 里直接读写 localStorage/剪贴板/触发下载 | iframe 无 allow-same-origin，是不透明源；经桥 `getConfig/setConfig/copyText/saveFile`，等 `dingdong-ready` 后再发请求 |
+| 77 | 认为 `enabled=true` 就代表插件进程在运行 | 以 `status` 为准；应用启动会拉起已启用插件，`call_action` 也会自动拉起已启用但停止的插件，工作区身份栏可手动启用/重试 |
 
 ## 9. 变更工作流
 
@@ -490,11 +509,14 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   进程内热切换 + 前端刷新，带阶段/百分比进度遮罩）、
   MITM 抓包与多监听、历史/详情四视图、表格工具、高级过滤/Scope/Go 脚本、拦截队列
   （含 WS 帧 Forward/Drop/Modify/30s）、重放/报文编辑/响应对比、证书管理、站点地图、
-  Go 插件系统（7 钩子/右侧入口栏与插件自掌控工作区/兜底配置表单/输出进全局日志/
-  「发送到插件」：HTTP 历史与流量日志右键动态枚举可触发插件的 send-target，
-  `send_request_to_plugin` 携请求完整快照调插件 action）、
-  SQLMap 插件（`plugins/sqlmapWebUIDDClient/`，独立仓库子模块，连接 sqlmapWebUI 后端创建/监控 SQL 注入扫描，
-  含注入点 `*` 标记、去重、二进制过滤与任务管理，已对 VulnShop 靶场端到端验收）、日志页与日志设置、WebSocket 抓包与历史面板、
+  Go 插件系统（多文件 Go/7 钩子/右侧入口栏与插件自掌控工作区/inline 与 static 两种 UI/
+  兜底配置表单/输出进全局日志/「发送到插件」按 `sendTarget` 动作逐条枚举并按 `group`
+  渲染二级菜单，`send_request_to_plugin` 携请求完整快照 + delivery 调插件 action）、
+  SQLMap 插件（独立仓库 `GitHubNull/sqlmapWebUIDDClient`，导入 `plugin.yaml` 使用：
+  多文件 Go + Vue 3 静态 UI 七页工作区，连接 sqlmapWebUI 后端或本地终端执行，
+  7 个右键动作、218 参数体系、query/form/Cookie/Header/JSON 注入点标记、会话 Header/
+  规则管理、标题规则、去重与二进制过滤、活动日志导出，已对 VulnShop 靶场端到端验收）、
+  日志页与日志设置、WebSocket 抓包与历史面板、
   流量日志（只读、捕获/显示过滤器、来源三值、发送到重放）、攻击（Intruder，全量对标
   Burp：4 攻击类型、§ 位置、7 种 payload + processing + 字符级 URL 编码、Resource pool
   三模式延迟/自动节流/池预设、九段 Settings、重试/baseline/auto-pause/重定向策略/攻击级
@@ -654,7 +676,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 | `doc/ai/后端模块.md` | 后端逐模块职责、关键文件、不变量 |
 | `doc/ai/前端模块.md` | 十模块、stores、composables、adapter 链、占位组件 |
 | `doc/ai/图标体系.md` | DdIcon 自制图标规范、清单、使用方式、新增流程 |
-| `doc/ai/IPC契约.md` | 114 命令、20 事件、调试桥 83 白名单与 11 转发事件 |
+| `doc/ai/IPC契约.md` | 120 命令、25 事件、调试桥 89 白名单与 16 转发事件 |
 | `doc/ai/数据与配置.md` | 9 表/索引、启动维护、数据路径、config 文件、环境变量 |
 | `doc/ai/过滤与目标域.md` | 高级过滤、Scope/DNS、Go 脚本契约与限额 |
 | `doc/ai/插件系统.md` | 插件 manifest、7 钩子、优先级链、协议、限额 |
@@ -668,7 +690,9 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 | `doc/开发/架构导读.md` | 叙述式架构与设计取舍 |
 | `doc/开发/前端开发.md` | 前端分层、store、adapter、约定、常见坑 |
 | `doc/开发/后端开发.md` | 后端模块、命令、DB、代理、证书、事件、测试 |
-| `doc/开发/插件开发.md` | 插件教程、示例、decode/encode、UI、调试 |
+| `doc/开发/插件开发.md` | 插件教程、示例、decode/encode、多文件 Go、UI、调试 |
+| `doc/开发/插件UI开发.md` | inline/static UI、Vue/Vite 工程、桥能力、收件箱模式 |
+| `doc/开发/UI组件库.md` | `@dingdong/ui` 结构、接入、词条、图标、发布与主应用切换状态 |
 | `doc/开发/测试与质量.md` | 两套测试、门禁、基线、MSRV |
 | `doc/开发/性能基准.md` | 合成基准与 bench-shop 口径、阈值、报告 |
 | `doc/开发/perf-shop.md` | perf-shop 电商靶站完整说明 |

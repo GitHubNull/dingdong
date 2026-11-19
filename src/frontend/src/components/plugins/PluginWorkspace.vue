@@ -14,10 +14,26 @@
         <GBadge size="small" :variant="statusVariant(plugin.status)" :title="plugin.lastError || ''">
           {{ statusText(plugin.status) }}
         </GBadge>
+        <GButton
+          v-if="plugin.status !== 'running'"
+          variant="primary"
+          size="sm"
+          class="ml-auto"
+          :loading="starting"
+          @click="startPlugin"
+        >
+          {{ startLabel(plugin) }}
+        </GButton>
       </div>
 
       <div class="workspace-body">
-        <PluginUiFrame v-if="plugin.hasUi" :plugin-id="plugin.id" />
+        <PluginUiFrame
+          v-if="plugin.hasUi && plugin.status === 'running'"
+          :plugin-id="plugin.id"
+        />
+        <div v-else-if="plugin.hasUi" class="workspace-idle">
+          <GEmpty :description="t('plugins.workspace.notRunning')" />
+        </div>
         <div v-else class="workspace-fallback">
           <p class="fallback-hint">{{ t('plugins.workspace.fallbackHint') }}</p>
           <PluginConfigForm
@@ -38,7 +54,9 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { GButton } from '@/components/ui/basic'
 import { GEmpty, GBadge } from '@/components/ui/display'
+import { toast } from '@/composables/useToast'
 import PluginConfigForm from '@/components/plugins/PluginConfigForm.vue'
 import PluginUiFrame from '@/components/plugins/PluginUiFrame.vue'
 import { apiService } from '@/services/api'
@@ -55,6 +73,20 @@ const plugin = computed(() => plugins.value.find((item) => item.id === props.plu
 const iconComponent = computed(() => pluginIconComponent(plugin.value?.icon))
 const configFields = computed(() => plugin.value?.configSchema?.properties ?? {})
 const configModel = ref<Record<string, unknown>>({})
+const starting = ref(false)
+
+async function startPlugin(): Promise<void> {
+  if (!plugin.value) return
+  starting.value = true
+  try {
+    await pluginsStore.setEnabled(plugin.value.id, true)
+    toast.success(t('plugins.workspace.started'))
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : String(error))
+  } finally {
+    starting.value = false
+  }
+}
 
 async function loadConfig() {
   if (!plugin.value || plugin.value.hasUi || !plugin.value.hasConfigSchema) {
@@ -80,6 +112,12 @@ onMounted(() => {
   pluginsStore.subscribe()
   void pluginsStore.ensureLoaded()
 })
+
+function startLabel(info: { enabled: boolean; status: string }): string {
+  if (!info.enabled) return t('plugins.workspace.enable')
+  if (info.status === 'error') return t('plugins.workspace.retry')
+  return t('plugins.workspace.start')
+}
 
 function statusText(status: string): string {
   return (
@@ -121,6 +159,10 @@ function statusVariant(status: string): 'success' | 'warning' | 'danger' | 'defa
 
 .workspace-body {
   @apply min-h-0 flex-1;
+}
+
+.workspace-idle {
+  @apply flex h-full items-center justify-center;
 }
 
 .workspace-fallback {

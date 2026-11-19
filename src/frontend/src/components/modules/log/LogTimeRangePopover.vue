@@ -76,7 +76,7 @@ function apply(): void {
 
 <style scoped>
 .range-btn {
-  @apply inline-flex items-center gap-1 px-2 h-7 text-xs rounded-md border border-gray-300
+  @apply inline-flex items-center gap-1 px-2 h-6 text-xs rounded-md border border-gray-300
          text-gray-600 bg-white hover:border-gray-400 transition-colors;
 }
 .range-btn.active {

@@ -16,13 +16,16 @@
         <p class="empty-hint">{{ t('mock.list.noMatch') }}</p>
       </div>
 
-      <button
+      <div
         v-for="rule in rules"
         :key="rule.id"
-        type="button"
+        role="button"
+        tabindex="0"
         class="rule-row"
         :class="{ selected: rule.id === selectedId, disabled: !rule.enabled }"
         @click="select(rule.id)"
+        @keydown.enter.prevent="select(rule.id)"
+        @keydown.space.prevent="select(rule.id)"
       >
         <GSwitch
           :model-value="rule.enabled"
@@ -54,7 +57,7 @@
         >
           <RiDeleteBinLine size="14" />
         </button>
-      </button>
+      </div>
     </div>
 
     <GConfirm
@@ -152,7 +155,7 @@ function confirmDelete(): void {
 }
 
 .rule-row {
-  @apply flex w-full shrink-0 items-start gap-2 border-b border-gray-100 px-2 py-2 text-left transition-colors hover:bg-gray-50;
+  @apply flex w-full shrink-0 cursor-pointer items-start gap-2 border-b border-gray-100 px-2 py-2 text-left transition-colors hover:bg-gray-50;
 }
 
 .rule-row.selected {

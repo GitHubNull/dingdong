@@ -2,6 +2,7 @@
   <div class="original-request-list">
     <!-- 过滤器区域 - 复用代理拦截页面的过滤器 -->
     <FilterComponent
+      v-show="!filtersCollapsed"
       compact
       :config="filterConfig"
       :model-value="filters"
@@ -104,7 +105,7 @@
               {{ request.method }}
             </span>
             <span v-else-if="column.key === 'host'">{{ request.host }}</span>
-            <span v-else-if="column.key === 'path'">{{ request.path }}</span>
+            <span v-else-if="column.key === 'path'">{{ requestTarget(request) }}</span>
             <span v-else-if="column.key === 'url'" class="url-text">{{ getDisplayUrl(request) }}</span>
             <span v-else-if="column.key === 'statusCode'" class="status-badge" :class="getStatusClass(request.statusCode)">
               {{ request.statusCode || '-' }}
@@ -187,16 +188,20 @@ import {
   getMethodClass,
   getStatusClass
 } from './composables/originalRequestFormatters'
+import { requestTarget } from '@/utils/requestTarget'
 
 // Refs for scroll synchronization
 const headerRef = ref<HTMLElement>()
 const listRef = ref<HTMLElement>()
 
 // Props
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   requests: RequestItem[]
   selectedId: string | number | null
-}>()
+  filtersCollapsed?: boolean
+}>(), {
+  filtersCollapsed: false
+})
 
 // Emits
 const emit = defineEmits<{
