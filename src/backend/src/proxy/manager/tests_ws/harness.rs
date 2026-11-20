@@ -70,6 +70,7 @@ pub async fn start_harness(ws_intercept_wait: Duration, intercept_enabled: bool)
             None,
             temp.path().join("mock-script-cache"),
         )),
+        proxy_auto: crate::proxy_auto::ProxyAutoState::ephemeral(),
         proxy_port,
         ws_sessions: WsSessionRegistry::new(),
         ws_intercept_wait,

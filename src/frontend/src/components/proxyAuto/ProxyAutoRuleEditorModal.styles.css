@@ -1,0 +1,46 @@
+.rule-editor-body {
+  @apply flex flex-col;
+}
+
+.rule-fields {
+  @apply grid grid-cols-2 gap-3;
+}
+
+.field {
+  @apply flex flex-col gap-1 text-xs text-gray-600;
+}
+
+.field.full {
+  @apply col-span-2;
+}
+
+.field select,
+.field textarea,
+.field input {
+  @apply w-full px-2 py-1.5 text-sm border border-gray-300 rounded bg-white text-gray-800
+         focus:outline-none focus:ring-1 focus:ring-blue-400 focus:border-blue-400;
+}
+
+.field select:disabled {
+  @apply bg-gray-100 text-gray-400 cursor-not-allowed;
+}
+
+.field textarea {
+  @apply font-mono resize-y;
+}
+
+.field small {
+  @apply text-[11px] text-gray-400;
+}
+
+.field-error {
+  @apply text-xs text-red-600;
+}
+
+.footer-btn {
+  @apply px-3 py-1.5 rounded border border-gray-300 text-xs text-gray-600 bg-white hover:bg-gray-50;
+}
+
+.footer-btn.primary {
+  @apply bg-blue-600 border-blue-600 text-white hover:bg-blue-700;
+}

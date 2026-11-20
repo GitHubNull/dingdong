@@ -154,6 +154,12 @@ fn update_content_length_header(headers: &mut HeaderMap, length: usize, update: 
     }
 }
 
+/// 自动改写后的统一收口：移除 Transfer-Encoding 并同步 Content-Length。
+pub fn sync_content_length_after_rewrite(headers: &mut HeaderMap, length: usize) {
+    headers.remove(header::TRANSFER_ENCODING);
+    update_content_length_header(headers, length, true);
+}
+
 pub fn apply_response_modifications(
     parts: &mut http::response::Parts,
     body: &mut Vec<u8>,

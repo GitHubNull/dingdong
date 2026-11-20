@@ -2,6 +2,8 @@ use std::collections::VecDeque;
 use std::sync::Arc;
 use std::time::Duration;
 
+mod auto_rules;
+
 use hudsucker::futures::{Sink, SinkExt, Stream, StreamExt};
 use hudsucker::tokio_tungstenite::tungstenite::{error::ProtocolError, Error as WsError, Message};
 use hudsucker::{WebSocketContext, WebSocketHandler};
@@ -18,6 +20,8 @@ use super::ws_frame::{
 use super::ws_session::{context_info, create_session, finalize_session, WsSession};
 
 pub use super::ws_session::{capture_handshake, WsSessionRegistry};
+
+use auto_rules::apply_auto_ws_rules;
 
 const MAX_WS_INTERCEPT_BYTES: usize = 8 * 1024 * 1024;
 pub const DEFAULT_WS_INTERCEPT_WAIT: Duration = Duration::from_secs(30);
@@ -78,6 +82,8 @@ impl WsCaptureHandler {
         let interceptable = payload.len() <= MAX_WS_INTERCEPT_BYTES
             && self.state.intercept.ws_matches(&session.url, direction);
         if !interceptable {
+            let message =
+                apply_auto_ws_rules(&self.state, session, direction, frame_id, message).await;
             return match sink.send(message).await {
                 Ok(()) => FrameDisposition::Continue,
                 Err(error) if is_benign_close_error(&error) => FrameDisposition::Continue,
@@ -173,6 +179,8 @@ impl WsCaptureHandler {
             WaitOutcome::Gone => {
                 // 30s 超时/对端断开/关闭帧：移除队列残留并自动放行原始帧
                 self.state.intercept.remove(&intercept_id);
+                let message =
+                    apply_auto_ws_rules(&self.state, session, direction, frame_id, message).await;
                 match sink.send(message).await {
                     Ok(()) => {}
                     Err(error) if is_benign_close_error(&error) => {}
@@ -193,6 +201,9 @@ impl WsCaptureHandler {
                     Some(modified) => apply_frame_modification(message, modified),
                     None => (message, None),
                 };
+                let final_message =
+                    apply_auto_ws_rules(&self.state, session, direction, frame_id, final_message)
+                        .await;
                 if let (Some(id), Some(bytes)) = (frame_id, modified_payload) {
                     let _ = self
                         .state

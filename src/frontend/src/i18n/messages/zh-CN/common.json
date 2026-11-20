@@ -294,5 +294,6 @@
       "noMockOp": "适配器不支持 Mock 操作 {method}",
       "noHammerOp": "适配器不支持并发测试操作 {method}"
     }
-  }
+  },
+  "api": {}
 }

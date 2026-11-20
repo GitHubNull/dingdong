@@ -12,6 +12,11 @@ import type { InterceptConfig } from './interceptTypes'
 import type { LogPage, LogQueryParams, LogRecordingStatus, LogSettings } from './logTypes'
 import type { WebSocketMessage, WsFrameFeedPage, WsFrameFeedQuery, WsSession, WsStats } from './wsTypes'
 import type { TrafficConfig, TrafficPage } from './trafficTypes'
+import type {
+  ProxyAutoConfig,
+  ProxyAutoTestInput,
+  ProxyAutoTestOutput
+} from './proxyAutoTypes'
 import type { AdbInstallResult, ProxyQrPayload } from './mobileTypes'
 import type { IntruderRunConfig } from './intruderTypes'
 import type { HammerStartParams, HammerStatusPayload, HammerTemplate } from './hammerTypes'
@@ -164,6 +169,13 @@ export interface CommunicationAdapter {
   getTrafficRequests?(beforeId?: number | null, limit?: number): Promise<TrafficPage>
   removeTrafficEntries?(ids: string[]): Promise<number>
   clearTraffic?(): Promise<number>
+
+  // 代理自动化（可选实现）
+  getProxyAutoConfig?(): Promise<ProxyAutoConfig>
+  setProxyAutoConfig?(config: ProxyAutoConfig): Promise<ProxyAutoConfig>
+  proxyAutoTestRule?(input: ProxyAutoTestInput): Promise<ProxyAutoTestOutput>
+  proxyAutoLoadFile?(path: string): Promise<ProxyAutoConfig>
+  proxyAutoSaveFile?(path: string, config: ProxyAutoConfig): Promise<void>
 
   // 事件监听
   on(event: string, callback: Function): void

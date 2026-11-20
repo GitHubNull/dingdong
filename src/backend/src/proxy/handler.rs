@@ -1,7 +1,9 @@
 mod intercept_wait;
+mod mock_bridge;
 mod network_bridge;
 mod response_flow;
 mod response_intercept;
+mod tls_gate;
 mod types;
 
 pub use network_bridge::NetworkBridge;
@@ -12,8 +14,8 @@ use std::time::{Duration, Instant};
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
 use http_body_util::BodyExt;
-use hudsucker::hyper::header::{self, HeaderName, HeaderValue};
-use hudsucker::hyper::{Method, Request, Response, StatusCode, Uri};
+use hudsucker::hyper::header;
+use hudsucker::hyper::{Method, Request, Response, StatusCode};
 use hudsucker::{Body, HttpContext, HttpHandler, RequestOrResponse};
 use tracing::warn;
 
@@ -21,7 +23,7 @@ use crate::db::RequestInsert;
 use crate::dto::RequestDto;
 use crate::events;
 use crate::intercept::{RequestFacts, RuleInput};
-use crate::mock::{MockAction, MockPayload, ScriptRequest};
+use crate::mock::{MockAction, ScriptRequest};
 use crate::plugin::{HookKind, HookScope, WireHook};
 use crate::utils::http_decode::header_value;
 
@@ -54,6 +56,24 @@ impl CaptureHandler {
 }
 
 impl HttpHandler for CaptureHandler {
+    async fn should_intercept_connect(
+        &mut self,
+        context: &HttpContext,
+        request: &Request<Body>,
+    ) -> bool {
+        tls_gate::record_connect(&self.state, context, request);
+        true
+    }
+
+    async fn should_intercept_tls(
+        &mut self,
+        context: &HttpContext,
+        client_hello: hudsucker::rustls::server::ClientHello<'_>,
+    ) -> bool {
+        // hudsucker 语义：true = MITM；tls_gate 返回 true = 命中直通，需取反。
+        !tls_gate::bypass_tls(&self.state, context, client_hello)
+    }
+
     async fn handle_request(
         &mut self,
         context: &HttpContext,
@@ -62,6 +82,9 @@ impl HttpHandler for CaptureHandler {
         if request.method() == Method::CONNECT {
             return request.into();
         }
+        self.state
+            .proxy_auto
+            .note_first_request(context.client_addr);
         if skip::is_websocket_upgrade(&request) {
             return super::ws_handler::capture_handshake(&self.state, context, request).await;
         }
@@ -177,6 +200,23 @@ impl HttpHandler for CaptureHandler {
                 meta = request_meta(&parts, &headers);
             }
             modified_response = action.modified_response;
+        }
+
+        let proxy_auto = self.state.proxy_auto.snapshot();
+        if crate::proxy_auto::http::apply_http_request_rules(
+            &proxy_auto.http_rules,
+            &mut parts,
+            &mut collected,
+            in_scope,
+            proxy_auto.http_only_in_scope,
+        ) {
+            is_modified = true;
+            headers = headers_to_map(&parts.headers);
+            meta = request_meta(&parts, &headers);
+            crate::proxy::meta::sync_content_length_after_rewrite(
+                &mut parts.headers,
+                collected.len(),
+            );
         }
 
         if self
@@ -304,30 +344,13 @@ impl HttpHandler for CaptureHandler {
         if let Some(resolution) = mock {
             match resolution.action {
                 MockAction::Forward { authority, use_ssl } => {
-                    let scheme = if use_ssl { "https" } else { "http" };
-                    let path = parts
-                        .uri
-                        .path_and_query()
-                        .map(|value| value.as_str().to_string())
-                        .unwrap_or_else(|| "/".to_string());
-                    match Uri::builder()
-                        .scheme(scheme)
-                        .authority(authority.as_str())
-                        .path_and_query(path)
-                        .build()
-                    {
-                        Ok(uri) => parts.uri = uri,
-                        Err(error) => warn!(%error, %authority, "mock forward URI invalid"),
-                    }
-                    if let Ok(value) = HeaderValue::from_str(&authority) {
-                        parts.headers.insert(header::HOST, value);
-                    }
+                    mock_bridge::apply_mock_forward(&mut parts, &authority, use_ssl);
                 }
                 MockAction::Respond(payload) => {
                     if resolution.delay_ms > 0 {
                         tokio::time::sleep(Duration::from_millis(resolution.delay_ms)).await;
                     }
-                    let response = mock_response(payload);
+                    let response = mock_bridge::mock_response(payload);
                     let Some(pending) = pending else {
                         return response.into();
                     };
@@ -360,24 +383,4 @@ impl HttpHandler for CaptureHandler {
         let response = bridge.on_response(&pending.request_view, response).await;
         response_flow::finish_response(Arc::clone(&self.state), pending, response).await
     }
-}
-
-fn mock_response(payload: MockPayload) -> Response<Body> {
-    let status = StatusCode::from_u16(payload.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
-    let length = payload.body.len();
-    let mut response = Response::new(Body::from(payload.body));
-    *response.status_mut() = status;
-    let headers = response.headers_mut();
-    for (name, value) in payload.headers {
-        let (Ok(name), Ok(value)) = (
-            HeaderName::from_bytes(name.as_bytes()),
-            HeaderValue::from_str(&value),
-        ) else {
-            continue;
-        };
-        headers.insert(name, value);
-    }
-    headers.remove(header::TRANSFER_ENCODING);
-    headers.insert(header::CONTENT_LENGTH, HeaderValue::from(length));
-    response
 }

@@ -32,8 +32,8 @@ export default defineConfig({
     target: 'esnext',
     minify: 'esbuild',
     sourcemap: process.env.NODE_ENV === 'development',
-    // 桌面端单 chunk 全部内嵌进二进制（约 2.1 MB），Vite 面向 Web 的 500 kB 默认阈值不适用
-    chunkSizeWarningLimit: 2200
+    // 桌面端单 chunk 全部内嵌进二进制（约 2.4 MB），Vite 面向 Web 的 500 kB 默认阈值不适用
+    chunkSizeWarningLimit: 2600
   },
   // 优化依赖处理
   optimizeDeps: {

@@ -234,11 +234,15 @@ fn switch_project_configs(state: &AppState, work_dir: &Path) -> Option<String> {
         Some(state.project.dirty_tracker()),
     );
     let mock_warning = state.mock.switch_project(Some(mock_store));
+    let proxy_auto_warning = state
+        .proxy_auto
+        .switch_project(Some(config_dir.join("proxy_auto.yaml")));
     let warnings: Vec<String> = [
         scope_warning,
         traffic_warning,
         intercept_warning,
         mock_warning,
+        proxy_auto_warning,
     ]
     .into_iter()
     .flatten()

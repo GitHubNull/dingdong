@@ -1,0 +1,222 @@
+{
+  "proxyAuto": {
+    "title": "Proxy Automation",
+    "desc": "Automatically modify proxied HTTP / WebSocket traffic and configure TLS pass-through hosts. Takes effect on new traffic once saved.",
+    "tabs": {
+      "responseMods": "Response Mods",
+      "http": "HTTP Match & Replace",
+      "ws": "WebSocket Match & Replace",
+      "tls": "TLS Pass Through"
+    },
+    "common": {
+      "add": "Add",
+      "edit": "Edit",
+      "remove": "Remove",
+      "up": "Move Up",
+      "down": "Move Down",
+      "enabled": "Enabled",
+      "name": "Name",
+      "match": "Match",
+      "replace": "Replace",
+      "type": "Type",
+      "typeLiteral": "Literal",
+      "typeRegex": "Regex",
+      "comment": "Comment",
+      "empty": "No rules yet",
+      "emptyHint": "Click \"Add\" to create the first rule",
+      "cancel": "Cancel",
+      "save": "Save",
+      "on": "On",
+      "off": "Off",
+      "item": "Item",
+      "direction": "Direction",
+      "host": "Host / IP Range",
+      "port": "Port",
+      "allPorts": "All",
+      "regex": "Regex",
+      "duplicate": "An entry with the same host and port already exists"
+    },
+    "responseMods": {
+      "sectionTitle": "Response Modification Rules",
+      "sectionHint": "Applies only to responses whose Content-Type is HTML; toggles combine in effect.",
+      "highlightHint": "Requires \"Unhide hidden form fields\" to be enabled",
+      "switches": {
+        "unhideHiddenFormFields": "Unhide hidden form fields",
+        "unhideHiddenFormFieldsHint": "Change type=\"hidden\" inputs to text inputs",
+        "highlightUnhiddenFields": "Highlight unhidden fields",
+        "highlightUnhiddenFieldsHint": "Add an orange border to unhidden fields",
+        "enableDisabledFormFields": "Enable disabled form fields",
+        "enableDisabledFormFieldsHint": "Remove the disabled attribute",
+        "removeInputLengthLimits": "Remove input length limits",
+        "removeInputLengthLimitsHint": "Remove maxlength / size limits",
+        "removeJsFormValidation": "Remove JavaScript form validation",
+        "removeJsFormValidationHint": "Remove on* handlers and add novalidate to forms",
+        "removeAllJavascript": "Remove all JavaScript",
+        "removeAllJavascriptHint": "Remove all script elements",
+        "removeObjectTags": "Remove object tags",
+        "removeObjectTagsHint": "Remove all object elements",
+        "convertHttpsLinksToHttp": "Convert HTTPS links to HTTP",
+        "convertHttpsLinksToHttpHint": "Rewrite https:// to http:// in href / src / action",
+        "removeSecureCookieFlag": "Remove secure flag from cookies",
+        "removeSecureCookieFlagHint": "Strip \"; Secure\" from Set-Cookie response headers"
+      }
+    },
+    "http": {
+      "sectionTitle": "HTTP Match and Replace Rules",
+      "sectionHint": "Applied in list order; an empty \"Replace\" deletes the match; for \"Request header\", leave Match empty and set \"Name: value\" to add a header.",
+      "onlyInScope": "Only apply to in-scope requests",
+      "onlyInScopeHint": "Manage target scope under Target → Scope",
+      "table": {
+        "enabled": "Enabled",
+        "item": "Item",
+        "name": "Name",
+        "match": "Match",
+        "replace": "Replace",
+        "type": "Type",
+        "comment": "Comment"
+      },
+      "items": {
+        "requestHeader": "Request header",
+        "requestBody": "Request body",
+        "responseHeader": "Response header",
+        "responseBody": "Response body",
+        "requestParamName": "Request param name",
+        "requestParamValue": "Request param value",
+        "requestFirstLine": "Request first line"
+      },
+      "editor": {
+        "titleAdd": "Add HTTP Rule",
+        "titleEdit": "Edit HTTP Rule",
+        "item": "Item",
+        "name": "Name",
+        "matchType": "Match type",
+        "matchExpression": "Match expression",
+        "replaceExpression": "Replace expression",
+        "comment": "Comment",
+        "matchPlaceholder": "Content to match, as regex or literal",
+        "replacePlaceholder": "Replacement; leave empty to delete",
+        "headerAddHint": "To add a request header: leave Match empty and set \"Name: value\"",
+        "errorEmptyMatch": "Match expression is required",
+        "errorRegex": "Invalid regex: {error}",
+        "test": {
+          "title": "Test",
+          "sample": "Sample message",
+          "samplePlaceholder": "Paste a raw HTTP message (start line + headers + blank line + body)",
+          "url": "Full URL (optional)",
+          "urlPlaceholder": "https://example.com/, used when the start line is origin-form",
+          "inScope": "In scope",
+          "run": "Test",
+          "running": "Testing…",
+          "original": "Original",
+          "result": "Result",
+          "unchanged": "Rule did not match; result equals the original",
+          "error": "Test failed: {error}"
+        }
+      }
+    },
+    "ws": {
+      "sectionTitle": "WebSocket Match and Replace Rules",
+      "sectionHint": "Applies to text frames only; binary frames pass through untouched. Applied in list order.",
+      "onlyInScope": "Only apply to in-scope messages",
+      "onlyInScopeHint": "Manage target scope under Target → Scope",
+      "table": {
+        "enabled": "Enabled",
+        "direction": "Direction",
+        "match": "Match",
+        "replace": "Replace",
+        "type": "Type",
+        "comment": "Comment"
+      },
+      "directions": {
+        "clientToServer": "Client to server",
+        "serverToClient": "Server to client",
+        "both": "Both directions"
+      },
+      "editor": {
+        "titleAdd": "Add WebSocket Rule",
+        "titleEdit": "Edit WebSocket Rule",
+        "direction": "Direction",
+        "matchType": "Match type",
+        "matchExpression": "Match expression",
+        "replaceExpression": "Replace expression",
+        "comment": "Comment",
+        "matchPlaceholder": "Text to match, as regex or literal",
+        "replacePlaceholder": "Replacement text",
+        "errorEmptyMatch": "Match expression is required",
+        "errorRegex": "Invalid regex: {error}",
+        "test": {
+          "title": "Test",
+          "sample": "Sample text",
+          "samplePlaceholder": "Paste a WebSocket text message",
+          "clientToServer": "Test as client-to-server",
+          "run": "Test",
+          "running": "Testing…",
+          "original": "Original",
+          "result": "Result",
+          "unchanged": "Rule did not match; result equals the original",
+          "error": "Test failed: {error}"
+        }
+      }
+    },
+    "tls": {
+      "sectionTitle": "TLS Pass Through",
+      "sectionHint": "Matched hosts get an end-to-end TLS tunnel with no HTTP history; supports exact host, CIDR (e.g. 10.0.0.0/8) or regex.",
+      "pasteUrl": "Paste URL to add quickly",
+      "pastePlaceholder": "https://example.com:8443/path",
+      "paste": "Add",
+      "pasteInvalid": "URL could not be parsed",
+      "autoAdd": "Automatically add pass-through entries",
+      "autoAddHint": "Appends a host entry when a TLS handshake appears to fail (no first request within 30s)",
+      "applyOutOfScope": "Apply pass-through entries out of scope",
+      "applyOutOfScopeHint": "When off, only in-scope hosts match pass-through",
+      "table": {
+        "enabled": "Enabled",
+        "host": "Host / IP Range",
+        "port": "Port",
+        "regex": "Regex",
+        "empty": "No pass-through entries",
+        "emptyHint": "Click \"Add\" or paste a URL to create one"
+      },
+      "editor": {
+        "titleAdd": "Add Pass-through Entry",
+        "titleEdit": "Edit Pass-through Entry",
+        "host": "Host / IP Range / Regex",
+        "hostPlaceholder": "example.com, 10.0.0.0/8 or ^.*\\.internal$",
+        "port": "Port",
+        "portPlaceholder": "Empty = all ports",
+        "isRegex": "Host is a regular expression",
+        "errorEmptyHost": "Host is required",
+        "errorRegex": "Invalid regex: {error}",
+        "errorPort": "Invalid port: {port}"
+      }
+    },
+    "gear": {
+      "menu": "More actions",
+      "restore": "Restore default rules",
+      "restoreHint": "Resets only the HTTP match & replace rule table",
+      "load": "Load settings…",
+      "save": "Save settings…",
+      "loadFailed": "Load failed: {message}",
+      "saveFailed": "Export failed: {message}",
+      "loaded": "Settings file loaded",
+      "saved": "Settings file exported",
+      "restored": "HTTP rule table restored to defaults",
+      "loadConfirm": "Loading will replace the current editor content. Continue?",
+      "invalidFile": "Invalid settings file: {message}"
+    },
+    "modal": {
+      "saveFailed": "Save failed: {message}",
+      "saved": "Proxy automation config saved"
+    },
+    "settings": {
+      "projectHint": "Config is saved with the current project (project-level overrides user-level).",
+      "save": "Save"
+    }
+  },
+  "common": {
+    "api": {
+      "noProxyAutoOp": "Proxy automation operation unavailable: {method}",
+      "proxyAutoWriteOnly": "Web debug bridge is read-only for proxy automation; save/export from the desktop window"
+    }
+  }
+}

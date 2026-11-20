@@ -294,5 +294,6 @@
       "noMockOp": "Adapter does not support Mock operation {method}",
       "noHammerOp": "Adapter does not support concurrent test operation {method}"
     }
-  }
+  },
+  "api": {}
 }

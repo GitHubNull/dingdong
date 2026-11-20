@@ -305,6 +305,13 @@ pub async fn dispatch(app: AppHandle, name: &str, args: Value) -> Result<Value, 
         }
         "get_logs" => serialize(commands::logs::get_logs(state, parse(&args, "input")?).await?),
         "get_traffic_config" => serialize(commands::traffic::get_traffic_config(state)),
+        "get_proxy_auto_config" => serialize(commands::proxy_auto::get_proxy_auto_config(state)),
+        "proxy_auto_test_rule" => serialize(commands::proxy_auto::proxy_auto_test_rule(parse(
+            &args, "input",
+        )?)?),
+        "proxy_auto_load_file" => serialize(commands::proxy_auto::proxy_auto_load_file(parse(
+            &args, "path",
+        )?)?),
         "get_traffic_requests" => serialize(
             commands::traffic::get_traffic_requests(
                 state,

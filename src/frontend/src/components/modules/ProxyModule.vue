@@ -9,6 +9,16 @@
     >
       <!-- 页签栏右侧布局切换组：页面布局（HTTP/WS 历史）+ 报文布局（HTTP 历史） -->
       <template #actions>
+        <!-- 代理自动化配置快速入口（布局切换组左侧，所有页签可见） -->
+        <button
+          type="button"
+          class="proxy-auto-entry"
+          :title="t('proxyAuto.title')"
+          :aria-label="t('proxyAuto.title')"
+          @click="openProxyAuto"
+        >
+          <RiMagicLine size="16" />
+        </button>
         <ViewModeToggle
           v-if="activeTab !== 'intercept'"
           v-model="pageLayout"
@@ -43,12 +53,22 @@
         <WebSocketHistoryPanel />
       </div>
     </GTabs>
+
+    <!-- 代理自动化配置弹窗（GModal teleport 到 body，页签内挂载即可） -->
+    <ProxyAutoModal
+      :visible="showProxyAutoModal"
+      :config="proxyAutoConfig"
+      :save-error="proxyAutoSaveError"
+      @close="showProxyAutoModal = false"
+      @save="handleProxyAutoSave"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { RiMagicLine } from '@remixicon/vue'
 import GTabs from '@/components/ui/navigation/GTabs.vue'
 import ViewModeToggle from '@/components/common/ViewModeToggle.vue'
 import { ddIconComponent } from '@/components/ui/icon/ddIconComponent'
@@ -56,6 +76,8 @@ import type { DdIconName } from '@/components/ui/icon'
 import InterceptPanel from '@/components/panels/InterceptPanel.vue'
 import HttpHistoryPanel from '@/components/panels/HttpHistoryPanel.vue'
 import WebSocketHistoryPanel from '@/components/panels/WebSocketHistoryPanel.vue'
+import ProxyAutoModal from '@/components/proxyAuto/ProxyAutoModal.vue'
+import { useProxyAutoModal } from '@/components/proxyAuto/useProxyAutoModal'
 import type { RequestItem } from '@/services/api'
 import { requestsStore } from '@/stores/requests'
 import { wsStore } from '@/stores/websocket'
@@ -63,6 +85,15 @@ import { viewLayoutStore, type ViewMode } from '@/stores/viewLayout'
 import { apiService } from '@/services/api'
 
 const { t } = useI18n()
+
+// 代理自动化配置弹窗（页签栏快速入口）
+const {
+  showModal: showProxyAutoModal,
+  config: proxyAutoConfig,
+  saveError: proxyAutoSaveError,
+  open: openProxyAuto,
+  save: handleProxyAutoSave
+} = useProxyAutoModal()
 
 // 活动标签页
 const activeTab = ref('http-history')
@@ -162,5 +193,11 @@ onUnmounted(() => {
 
 .tab-content {
   @apply h-full w-full;
+}
+
+.proxy-auto-entry {
+  @apply inline-flex items-center justify-center self-center w-7 h-7 rounded border border-gray-300
+         bg-white text-gray-600 hover:bg-gray-50 hover:text-blue-600 hover:border-blue-300
+         transition-colors flex-none;
 }
 </style>

@@ -62,6 +62,7 @@
 | `src/backend/src/plugin/` | 插件清单/存储（`plugin.yaml`、多文件 Go `files`）、Go 脚手架、长驻宿主、链执行、被动分析、静态 UI loopback 服务（`ui_server.rs`） |
 | `src/backend/src/logging/` | tracing 捕获 Layer、录制 worker、滚动文件 sink、`log-settings.yaml` |
 | `src/backend/src/traffic/` | 流量日志配置、捕获过滤器、两阶段判定与 `traffic.yaml` 存储 |
+| `src/backend/src/proxy_auto/` | 代理自动化（对标 Burp Proxy settings）：响应修改 9 开关（lol-html）、HTTP 匹配替换引擎、WS 匹配替换、TLS 直通匹配与 `proxy_auto.yaml` 分层存储 |
 | `src/backend/src/intruder/` | 攻击：payload 展开/变体迭代/runner/变体应用；复用 replay 执行内核 |
 | `src/backend/src/mock/` | HTTP Mock：规则模型/五种匹配、分层 `mock.yaml` 存储、静态/Go 脚本/转发三种响应解析、Go 脚本编译缓存与超时执行 |
 | `src/backend/src/hammer/` | 并发测试（对标 TurboHammer）：Rust 引擎（`engine.rs` 调度 + `worker.rs` 单条/管道批量执行、`pool.rs` 连接池预连接、`http1.rs` 原始响应解析）、`config.rs` 脚本配置提取、`script_host.rs` Go 三件套编译 + JSONL 双工、`build.rs` 编译缓存、`templates.rs` 11 内置模板、`service.rs` 生命周期编排与事件聚合；全部结果仅内存 |
@@ -299,18 +300,19 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 - 测试靶标：`tools/perf-shop` 0.3.0 提供 `/api/ws/{echo,live,support,large,close,stats}`
   与「实时中心」「WS 实验室」页面；`ws-probe` 支持代理 CONNECT/ws/wss/自定义 CA。
   `make ws-e2e` 用真实靶站 + debug 叮咚 + 调试桥跑 42 项断言（不在 `make verify`）。
-- 当前 IPC 契约共 **120 个命令、25 个事件**；浏览器调试桥白名单 **89 个命令**（排除
+- 当前 IPC 契约共 **125 个命令、25 个事件**；浏览器调试桥白名单 **92 个命令**（排除
   `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
   `get_request_count`、`set_intercept_config`、日志写类命令 `save_log_settings`、
   `set_log_recording`、`clear_logs`，以及流量日志写类命令 `save_traffic_config`、
   `set_traffic_recording`、`remove_traffic_entries`、`clear_traffic`、`mobile_adb_install_ca`
   （写设备副作用），以及网络写类命令 `save_network_connections`、`save_network_http`、
   `save_network_tls`、`save_network_dns`、`respond_network_credentials`，以及 Mock 写类/
-  脚本执行命令 `save_mock_config`、`test_mock_script`，以及工程写类命令
+  脚本执行命令 `save_mock_config`、`test_mock_script`，以及代理自动化写类命令
+  `set_proxy_auto_config`、`proxy_auto_save_file`，以及工程写类命令
   `save_project`、`save_project_as`、`open_project`、`create_project`、
   `save_project_settings`、`clear_recent_projects`、`pin_project_configs`、
   `save_repeater_state`、`pick_directory`
-  ——工程、日志、流量日志、网络与 Mock 写操作均不桥接，浏览器端只读）。
+  ——工程、日志、流量日志、网络、Mock 与代理自动化写操作均不桥接，浏览器端只读）。
 - 调试桥只转发 **16 个事件**：`request:captured`、`response:captured`、`proxy:statusChanged`、
   `intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、
   `websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、
@@ -405,7 +407,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 33 | 让客户端与上游端到端协商 WS 扩展 | `capture_handshake` 剥掉 `Sec-WebSocket-Extensions`：中间 tungstenite 不支持 permessage-deflate，协商出压缩帧会报 `Reserved bits are non-zero` 断流（Burp 同款取舍） |
 | 34 | 把 `Sending after closing is not allowed` 当连接故障 | 双向共享 tungstenite 状态机，一方收到 Close 后另一方向的竞争写入会报此错；应视为良性跳过该帧继续读流，让收到 Close 的方向写入关闭码（晚到的关闭码会覆盖错误终结） |
 | 35 | 认为状态栏 WS 统计会自动跟库对齐 | 帧数由 `frameCaptured` 本地累加，会话总数/活跃数只在 `init`/刷新时取 DB 快照；会话事件须本地增减（`websocket.ts` 已处理） |
-| 25 | 认为设置页都已接后端 | 证书管理、拦截规则、日志设置、网络设置四页、工程备份、界面语言切换、报文等宽字体真实；代理仅 localStorage；性能/安全/高级 3 页占位 |
+| 25 | 认为设置页都已接后端 | 证书管理、拦截规则、代理自动化、日志设置、网络设置四页、工程备份、界面语言切换、报文等宽字体真实；代理仅 localStorage；性能/安全/高级 3 页占位 |
 | 26 | 认为 passive findings 有 UI | 后端/API 有，前端只存内存最近 200 条，无列表 |
 | 27 | 认为重放页头部按钮会发送 | 头部“重放请求”只打印日志；真正发送在重放工具栏 |
 | 28 | 认为上游只支持 HTTP/1.1 | hudsucker 启用 `http2`，客户端与上游均可协商 H2；未命中流式规则的响应全量缓冲 |
@@ -616,7 +618,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 - WebSocket 验证：12 项无头 E2E（握手/帧/截断/拦截/超时/backlog/扩展剥离/并发）纳入
   `cargo test`；`make ws-e2e` 真实靶站 42 项断言（含 wss、双向 Modify、扩展头和实时推送）。
   `tools/perf-shop` 0.3.0 的 WS 场景仅面向本机、无鉴权，不得公网暴露。
-- 设置页：证书管理、拦截规则、日志设置、网络设置四页（连接/HTTP/TLS/DNS）、工程备份接真实 IPC；
+- 设置页：证书管理、拦截规则、代理自动化、日志设置、网络设置四页（连接/HTTP/TLS/DNS）、工程备份接真实 IPC；
   拦截规则页与拦截面板规则弹窗共用 `get_intercept_config` / `set_intercept_config`，整份保存到
   当前工程 `config/intercept.yaml` v2，不控制总拦截开关；界面设置的
   语言切换真实（中/英，持久化 `dingdong_settings.ui.language`）、报文等宽字体（字体族/字号/行高，
@@ -644,6 +646,22 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   （复用重放器 `HttpMessageSection` raw/pretty/hex），底部「恢复原状/丢弃/转发」，
   编辑后转发提交 `modified_request`/`modified_response`（body 走 bodyBase64 无损链路），
   无修改弹窗。
+- 代理自动化（对标 Burp Proxy settings，`src/backend/src/proxy_auto/`）：① 响应修改规则
+  9 开关（lol-html 引擎，hidden input 反隐藏/可选高亮、去 disabled/maxlength/JS 校验/
+  全部 script/object、HTTPS 链接降 HTTP、去 Secure cookie 标记，仅 text/html ≤16 MiB，
+  按原 Content-Encoding 解码-改写-重编码）；② HTTP 匹配替换规则表（7 Item × Regex/Literal：
+  请求/响应头、请求/响应体、参数名/值、请求首行，预置 5 条全禁用 Burp 同款规则；
+  body 类 ≤1 MiB 防 ReDoS；param 类作用于 query + urlencoded 体）；③ WS 匹配替换
+  （c2s/s2c/both 三向，仅 Text 帧）；④ TLS 直通表（IpNet CIDR/显式正则/大小写不敏感精确
+  三种 host 写法 + 可选端口，`should_intercept_tls` 命中走 hudsucker 原始隧道，无
+  HTTP 历史；「握手失败自动加条目」为 30s 超时启发式）。请求类规则挂拦截放行之后、
+  插件 PreSend 之前；响应类规则与响应修改挂响应拦截之后、插件 PostReceive 之前，
+  Content-Length/Transfer-Encoding 在 persist 前统一收口。每层均有仅 Scope 门控开关。
+  配置分层持久化（工程级 `config/proxy_auto.yaml` 覆盖用户级），整份校验原子替换；
+  代理页工具栏有快捷入口弹窗，设置页有同名子页，共用同一编辑器（含 Test 试算与
+  YAML 导入/导出齿轮菜单）。已知限制：流式响应不改写、TLS 自动加条目有 preconnect
+  假阳性、无 SNI 回退 CONNECT authority、H2 首行用伪首行近似、WS 仅 Text/multipart
+  参数不支持、body 类规则 1 MiB 上限。
 - 重放：发送/历史/三种视图编辑（原始/美化文本编辑 + Hex 字节编辑）/二进制正文/响应对比真实；
   编辑持久化到当前工程 `state/repeater.yaml`（跨机随工程迁移，不写回后端历史库）；
   历史删除/清空仅前端；页面头部“重放请求”按钮是 no-op，真正发送在重放工具栏；

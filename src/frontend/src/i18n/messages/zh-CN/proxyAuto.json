@@ -1,0 +1,222 @@
+{
+  "proxyAuto": {
+    "title": "代理自动化",
+    "desc": "自动修改经过代理的 HTTP / WebSocket 流量，配置 TLS 直通主机。保存后即时生效，仅作用于新流量。",
+    "tabs": {
+      "responseMods": "响应修改",
+      "http": "HTTP 匹配替换",
+      "ws": "WebSocket 匹配替换",
+      "tls": "TLS 直通"
+    },
+    "common": {
+      "add": "添加",
+      "edit": "编辑",
+      "remove": "删除",
+      "up": "上移",
+      "down": "下移",
+      "enabled": "启用",
+      "name": "名称",
+      "match": "匹配",
+      "replace": "替换",
+      "type": "类型",
+      "typeLiteral": "字面量",
+      "typeRegex": "正则",
+      "comment": "注释",
+      "empty": "暂无规则",
+      "emptyHint": "点击「添加」创建第一条规则",
+      "cancel": "取消",
+      "save": "保存",
+      "on": "开",
+      "off": "关",
+      "item": "项目",
+      "direction": "方向",
+      "host": "主机 / IP 段",
+      "port": "端口",
+      "allPorts": "全部",
+      "regex": "正则",
+      "duplicate": "存在相同主机与端口的条目"
+    },
+    "responseMods": {
+      "sectionTitle": "响应修改规则",
+      "sectionHint": "仅作用于 Content-Type 为 HTML 的响应；逐项开关即时组合生效。",
+      "highlightHint": "需要同时开启「显示隐藏表单字段」",
+      "switches": {
+        "unhideHiddenFormFields": "显示隐藏表单字段",
+        "unhideHiddenFormFieldsHint": "把 type=\"hidden\" 的输入框改为文本框",
+        "highlightUnhiddenFields": "高亮显示的反隐藏字段",
+        "highlightUnhiddenFieldsHint": "为反隐藏的字段加橙色边框",
+        "enableDisabledFormFields": "启用禁用的表单字段",
+        "enableDisabledFormFieldsHint": "删除 disabled 属性",
+        "removeInputLengthLimits": "移除输入长度限制",
+        "removeInputLengthLimitsHint": "删除 maxlength / size 限制",
+        "removeJsFormValidation": "移除 JavaScript 表单校验",
+        "removeJsFormValidationHint": "删除 on* 事件并为表单加 novalidate",
+        "removeAllJavascript": "移除所有 JavaScript",
+        "removeAllJavascriptHint": "删除全部 script 元素",
+        "removeObjectTags": "移除 object 标签",
+        "removeObjectTagsHint": "删除全部 object 元素",
+        "convertHttpsLinksToHttp": "转换 HTTPS 链接为 HTTP",
+        "convertHttpsLinksToHttpHint": "把 href / src / action 中的 https:// 改为 http://",
+        "removeSecureCookieFlag": "移除 Cookie 的 Secure 标志",
+        "removeSecureCookieFlagHint": "响应 Set-Cookie 头删除 ; Secure"
+      }
+    },
+    "http": {
+      "sectionTitle": "HTTP 匹配与替换规则",
+      "sectionHint": "按列表顺序依次应用；空「替换」表示删除匹配内容；「请求头」留空匹配并填「名称: 值」表示新增头。",
+      "onlyInScope": "仅作用于目标域内请求",
+      "onlyInScopeHint": "目标域见「目标 → 目标域」",
+      "table": {
+        "enabled": "启用",
+        "item": "项目",
+        "name": "名称",
+        "match": "匹配",
+        "replace": "替换",
+        "type": "类型",
+        "comment": "注释"
+      },
+      "items": {
+        "requestHeader": "请求头",
+        "requestBody": "请求体",
+        "responseHeader": "响应头",
+        "responseBody": "响应体",
+        "requestParamName": "请求参数名",
+        "requestParamValue": "请求参数值",
+        "requestFirstLine": "请求首行"
+      },
+      "editor": {
+        "titleAdd": "添加 HTTP 规则",
+        "titleEdit": "编辑 HTTP 规则",
+        "item": "项目",
+        "name": "名称",
+        "matchType": "匹配类型",
+        "matchExpression": "匹配表达式",
+        "replaceExpression": "替换表达式",
+        "comment": "注释",
+        "matchPlaceholder": "要匹配的内容，正则或字面量",
+        "replacePlaceholder": "替换为的内容；留空表示删除",
+        "headerAddHint": "新增请求头：匹配留空，替换填「名称: 值」",
+        "errorEmptyMatch": "匹配表达式不能为空",
+        "errorRegex": "正则无效：{error}",
+        "test": {
+          "title": "测试",
+          "sample": "样本报文",
+          "samplePlaceholder": "粘贴原始 HTTP 报文（首行 + 头 + 空行 + 正文）",
+          "url": "完整 URL（可选）",
+          "urlPlaceholder": "https://example.com/，首行为相对路径时用于补全",
+          "inScope": "目标域内",
+          "run": "测试",
+          "running": "测试中…",
+          "original": "原始",
+          "result": "结果",
+          "unchanged": "规则未命中，结果与原始一致",
+          "error": "测试失败：{error}"
+        }
+      }
+    },
+    "ws": {
+      "sectionTitle": "WebSocket 匹配与替换规则",
+      "sectionHint": "仅作用于文本帧；二进制帧原样直通。按列表顺序依次应用。",
+      "onlyInScope": "仅作用于目标域内消息",
+      "onlyInScopeHint": "目标域见「目标 → 目标域」",
+      "table": {
+        "enabled": "启用",
+        "direction": "方向",
+        "match": "匹配",
+        "replace": "替换",
+        "type": "类型",
+        "comment": "注释"
+      },
+      "directions": {
+        "clientToServer": "客户端到服务端",
+        "serverToClient": "服务端到客户端",
+        "both": "双向"
+      },
+      "editor": {
+        "titleAdd": "添加 WebSocket 规则",
+        "titleEdit": "编辑 WebSocket 规则",
+        "direction": "方向",
+        "matchType": "匹配类型",
+        "matchExpression": "匹配表达式",
+        "replaceExpression": "替换表达式",
+        "comment": "注释",
+        "matchPlaceholder": "要匹配的文本，正则或字面量",
+        "replacePlaceholder": "替换为的文本",
+        "errorEmptyMatch": "匹配表达式不能为空",
+        "errorRegex": "正则无效：{error}",
+        "test": {
+          "title": "测试",
+          "sample": "样本文本",
+          "samplePlaceholder": "粘贴一条 WebSocket 文本消息",
+          "clientToServer": "按客户端到服务端方向",
+          "run": "测试",
+          "running": "测试中…",
+          "original": "原始",
+          "result": "结果",
+          "unchanged": "规则未命中，结果与原始一致",
+          "error": "测试失败：{error}"
+        }
+      }
+    },
+    "tls": {
+      "sectionTitle": "TLS 直通",
+      "sectionHint": "命中的主机直接建立端到端 TLS 隧道，不生成 HTTP 历史；支持精确主机、CIDR（如 10.0.0.0/8）或正则。",
+      "pasteUrl": "粘贴 URL 快速添加",
+      "pastePlaceholder": "https://example.com:8443/path",
+      "paste": "添加",
+      "pasteInvalid": "URL 无法解析",
+      "autoAdd": "自动添加直通条目",
+      "autoAddHint": "TLS 握手疑似失败（30 秒无首个请求）时自动追加主机条目",
+      "applyOutOfScope": "直通条目同时作用于目标域外",
+      "applyOutOfScopeHint": "关闭时仅目标域内的主机命中直通",
+      "table": {
+        "enabled": "启用",
+        "host": "主机 / IP 段",
+        "port": "端口",
+        "regex": "正则",
+        "empty": "暂无直通条目",
+        "emptyHint": "点击「添加」或粘贴 URL 创建"
+      },
+      "editor": {
+        "titleAdd": "添加直通条目",
+        "titleEdit": "编辑直通条目",
+        "host": "主机 / IP 段 / 正则",
+        "hostPlaceholder": "example.com、10.0.0.0/8 或 ^.*\\.internal$",
+        "port": "端口",
+        "portPlaceholder": "留空 = 全部端口",
+        "isRegex": "主机为正则表达式",
+        "errorEmptyHost": "主机不能为空",
+        "errorRegex": "正则无效：{error}",
+        "errorPort": "端口无效：{port}"
+      }
+    },
+    "gear": {
+      "menu": "更多操作",
+      "restore": "恢复默认规则",
+      "restoreHint": "仅重置 HTTP 匹配替换规则表",
+      "load": "载入设置…",
+      "save": "保存设置…",
+      "loadFailed": "载入失败：{message}",
+      "saveFailed": "导出失败：{message}",
+      "loaded": "已载入设置文件",
+      "saved": "已导出设置文件",
+      "restored": "HTTP 规则表已恢复默认",
+      "loadConfirm": "载入将替换当前编辑器内容，是否继续？",
+      "invalidFile": "设置文件无效：{message}"
+    },
+    "modal": {
+      "saveFailed": "保存失败：{message}",
+      "saved": "代理自动化配置已保存"
+    },
+    "settings": {
+      "projectHint": "配置随当前工程保存（工程级配置优先于用户级）。",
+      "save": "保存"
+    }
+  },
+  "common": {
+    "api": {
+      "noProxyAutoOp": "代理自动化操作不可用: {method}",
+      "proxyAutoWriteOnly": "调试桥只支持代理自动化配置只读查看，保存/导出请使用桌面窗口"
+    }
+  }
+}

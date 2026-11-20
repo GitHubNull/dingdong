@@ -60,6 +60,7 @@ fn test_manager_with_platform_auth(
             None,
             temp.path().join("config").join("mock-script-cache"),
         )),
+        proxy_auto: crate::proxy_auto::ProxyAutoState::ephemeral(),
         config,
     })
 }

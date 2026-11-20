@@ -12,6 +12,7 @@ import NetworkTlsSettings from '@/components/settings/NetworkTlsSettings.vue'
 import NetworkDnsSettings from '@/components/settings/NetworkDnsSettings.vue'
 import ShortcutSettings from '@/components/settings/shortcuts/ShortcutSettings.vue'
 import ProjectBackupSettings from '@/components/settings/ProjectBackupSettings.vue'
+import ProxyAutoSettings from '@/components/settings/ProxyAutoSettings.vue'
 import {
   RiSettings3Line,
   RiArrowLeftRightLine,
@@ -25,7 +26,8 @@ import {
   RiKeyboardLine,
   RiLockLine,
   RiServerLine,
-  RiHistoryLine
+  RiHistoryLine,
+  RiMagicLine
 } from '@remixicon/vue'
 import type { Component } from 'vue'
 import { ddIconComponent } from '@/components/ui/icon/ddIconComponent'
@@ -46,7 +48,8 @@ const iconComponents: Record<string, Component> = {
   'fas fa-keyboard': RiKeyboardLine,
   'fas fa-lock': RiLockLine,
   'fas fa-server': RiServerLine,
-  'fas fa-history': RiHistoryLine
+  'fas fa-history': RiHistoryLine,
+  'dd-proxy-auto': RiMagicLine
 }
 
 export const getIconComponent = (iconName: string): Component => {
@@ -68,7 +71,8 @@ const settingsComponents: Record<string, Component> = {
   NetworkTlsSettings,
   NetworkDnsSettings,
   ShortcutSettings,
-  ProjectBackupSettings
+  ProjectBackupSettings,
+  ProxyAutoSettings
 }
 
 export const getSettingsComponent = (componentName: string): Component => {

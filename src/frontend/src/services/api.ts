@@ -8,3 +8,4 @@ export * from './api/trafficTypes'
 export * from './api/mockTypes'
 export * from "./api/intruderTypes"
 export * from './api/hammerTypes'
+export * from './api/proxyAutoTypes'

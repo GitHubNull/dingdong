@@ -3,9 +3,21 @@
 本项目的所有显著变更记录在此文件。格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [Unreleased]
+## [1.31.0] - 2026-11-20
 
 ### Added
+
+- 代理自动化（对标 Burp Proxy settings）：新增「代理自动化」配置域并在代理管线上自动生效——
+  ① 响应修改规则 9 开关（HTML 表单反隐藏/高亮、去 disabled/maxlength、去 JS 校验、
+  删全部 script/object、HTTPS 链接降 HTTP、去 Secure cookie 标记，仅 text/html，按原
+  Content-Encoding 解码-改写-重编码）；② HTTP 匹配替换规则表（7 Item × Regex/Literal，
+  预置 5 条全禁用 Burp 同款规则，body 类 ≤1 MiB 防 ReDoS）；③ WebSocket 匹配替换
+  （c2s/s2c/both 三向，仅 Text 帧）；④ TLS 直通表（CIDR/正则/精确三种 host 写法，
+  命中走原始隧道展示真实证书，无 HTTP 历史；握手失败自动加条目启发式）。
+  每层均有「仅 Scope 内生效」开关；配置分层持久化（工程级 `config/proxy_auto.yaml`
+  覆盖用户级）。入口：代理页工具栏布局切换组左侧快捷弹窗 + 设置 → 代理自动化子页，
+  共用同一编辑器（编辑弹窗内置 Test 试算对照预览；齿轮菜单支持恢复默认规则与
+  YAML 导入/导出）。新增 5 个 IPC 命令（get/set/test/load/save）。
 
 - 插件右键动作支持二级菜单：manifest `actions` 新增可选 `group`（仅 `sendTarget` 动作可用，
   ≤64 字节），「发送到插件」按 插件 → 分组 → 动作 渲染嵌套子菜单；子面板 fixed 定位，

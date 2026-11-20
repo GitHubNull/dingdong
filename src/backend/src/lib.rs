@@ -16,6 +16,7 @@ mod network;
 mod plugin;
 mod project;
 mod proxy;
+mod proxy_auto;
 mod replay;
 mod scope;
 mod state;
@@ -141,6 +142,11 @@ pub fn run() {
             commands::proxy::restart_proxy,
             commands::proxy::get_proxy_config,
             commands::proxy::save_proxy_listeners,
+            commands::proxy_auto::get_proxy_auto_config,
+            commands::proxy_auto::set_proxy_auto_config,
+            commands::proxy_auto::proxy_auto_test_rule,
+            commands::proxy_auto::proxy_auto_load_file,
+            commands::proxy_auto::proxy_auto_save_file,
             commands::intercept::enable_intercept,
             commands::intercept::disable_intercept,
             commands::intercept::get_intercept_status,

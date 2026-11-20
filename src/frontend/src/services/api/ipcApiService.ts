@@ -10,11 +10,11 @@ import type {
   ScopeConfig
 } from './apiTypes'
 import type { SiteMapHost, SiteMapRequest } from './sitemapTypes'
-import { HammerIpcApiBase } from './hammerIpcBase'
+import { ProxyAutoIpcApiBase } from './proxyAutoIpcBase'
 import { logger } from '../../utils/logger'
 import { i18n } from '@/i18n'
 
-export class IPCApiService extends HammerIpcApiBase {
+export class IPCApiService extends ProxyAutoIpcApiBase {
   private adapter = createCommunicationAdapter()
 
   constructor() {

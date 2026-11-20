@@ -69,6 +69,26 @@ pub(super) async fn finish_buffered(
         return response;
     }
 
+    let proxy_auto = state.proxy_auto.snapshot();
+    let response_in_scope = state.intercept.in_scope(&pending.request_view.url);
+    let mut auto_changed = crate::proxy_auto::http::apply_http_response_rules(
+        &proxy_auto.http_rules,
+        &mut parts,
+        &mut collected,
+        response_in_scope,
+        proxy_auto.http_only_in_scope,
+    );
+    if crate::proxy_auto::response_mods::apply_response_mods(
+        &proxy_auto.response_mods,
+        &mut parts,
+        &mut collected,
+    ) {
+        auto_changed = true;
+    }
+    if auto_changed {
+        crate::proxy::meta::sync_content_length_after_rewrite(&mut parts.headers, collected.len());
+    }
+
     if state
         .plugins
         .has_hook(HookKind::PostReceive, Some(HookScope::Proxy))

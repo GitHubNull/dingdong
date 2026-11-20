@@ -1,0 +1,24 @@
+.section-header {
+  @apply flex items-start justify-between gap-4 px-4 py-3 border-b border-gray-200 shrink-0;
+}
+
+.section-heading h4 {
+  @apply text-sm font-semibold text-gray-800;
+}
+
+.section-heading p {
+  @apply text-xs text-gray-500 mt-1;
+}
+
+.only-scope {
+  @apply flex flex-col items-end gap-1 shrink-0;
+}
+
+.only-scope-hint {
+  @apply text-[11px] text-gray-400;
+}
+
+.http-rules-tab,
+.ws-rules-tab {
+  @apply flex flex-col min-h-0 flex-1;
+}

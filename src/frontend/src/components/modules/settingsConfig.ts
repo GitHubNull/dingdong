@@ -101,6 +101,8 @@ export interface SettingsState {
   networkDns: Record<string, never>
   /** 快捷键页自管状态（localStorage dingdong_shortcuts），仅占位同上。 */
   shortcuts: Record<string, never>
+  /** 代理自动化页经真实 IPC 自管状态（与代理页弹窗共用编辑器），这里仅占位。 */
+  proxyAuto: Record<string, never>
 }
 
 export type SettingKey = keyof SettingsState
@@ -112,6 +114,7 @@ export const SETTING_GROUPS: SettingGroup[] = [
     items: [
       { name: 'proxy', title: 'settings.items.proxy', icon: 'fas fa-exchange-alt', component: 'ProxySettings' },
       { name: 'intercept', title: 'settings.items.intercept', icon: 'dd-intercept-rules', component: 'InterceptSettings' },
+      { name: 'proxyAuto', title: 'settings.items.proxyAuto', icon: 'dd-proxy-auto', component: 'ProxyAutoSettings' },
       { name: 'certificate', title: 'settings.items.certificate', icon: 'fas fa-certificate', component: 'CertificateSettings' },
       { name: 'ui', title: 'settings.items.ui', icon: 'fas fa-palette', component: 'UISettings' },
       { name: 'shortcuts', title: 'settings.items.shortcuts', icon: 'fas fa-keyboard', component: 'ShortcutSettings' },
@@ -205,5 +208,6 @@ export const createDefaultSettings = (): SettingsState => ({
   networkTls: {},
   networkDns: {},
   projectBackup: {},
-  shortcuts: {}
+  shortcuts: {},
+  proxyAuto: {}
 })

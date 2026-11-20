@@ -12,6 +12,7 @@ pub mod plugins;
 pub mod plugins_send;
 pub mod project;
 pub mod proxy;
+pub mod proxy_auto;
 pub mod replay;
 pub mod requests;
 pub mod scope;

@@ -48,6 +48,7 @@ impl ProxyManager {
             Arc::clone(&self.inner.scope),
         ));
         let mut prepared = Vec::with_capacity(bound.len());
+        self.inner.proxy_auto.ensure_sweeper();
         for (listener_config, listener, actual_port) in bound {
             let capture_state = Arc::new(CaptureState {
                 db: self.inner.db.clone(),
@@ -58,6 +59,7 @@ impl ProxyManager {
                 plugins: Arc::clone(&self.inner.plugins),
                 traffic: Arc::clone(&self.inner.traffic),
                 mock: Arc::clone(&self.inner.mock),
+                proxy_auto: Arc::clone(&self.inner.proxy_auto),
                 proxy_port: actual_port,
                 ws_sessions: ws_sessions.clone(),
                 ws_intercept_wait: crate::proxy::ws_handler::DEFAULT_WS_INTERCEPT_WAIT,

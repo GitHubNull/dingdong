@@ -65,6 +65,7 @@ fn test_manager(temp: &TempDir) -> ProxyManager {
             None,
             temp.path().join("config").join("mock-script-cache"),
         )),
+        proxy_auto: crate::proxy_auto::ProxyAutoState::ephemeral(),
         config,
     })
 }
@@ -127,6 +128,7 @@ async fn captures_http_request_and_response_into_database() {
             None,
             temp.path().join("mock-script-cache"),
         )),
+        proxy_auto: crate::proxy_auto::ProxyAutoState::ephemeral(),
         proxy_port,
         ws_sessions: crate::proxy::ws_handler::WsSessionRegistry::new(),
         ws_intercept_wait: crate::proxy::ws_handler::DEFAULT_WS_INTERCEPT_WAIT,

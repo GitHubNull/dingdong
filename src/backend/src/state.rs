@@ -20,6 +20,7 @@ use crate::project::bootstrap;
 use crate::project::manager::ProjectService;
 use crate::project::settings::ProjectSettingsStore;
 use crate::proxy::{ProxyConfigStore, ProxyManager};
+use crate::proxy_auto::ProxyAutoState;
 use crate::replay::ReplayService;
 use crate::scope::{ScopeEvaluator, ScopeStore};
 use crate::traffic::TrafficService;
@@ -41,6 +42,7 @@ pub struct AppState {
     pub traffic: Arc<TrafficService>,
     pub network: Arc<NetworkState>,
     pub mock: Arc<MockService>,
+    pub proxy_auto: Arc<ProxyAutoState>,
     pub mobile: MobileService,
     pub project: Arc<ProjectService>,
     pub data_root: PathBuf,
@@ -137,6 +139,11 @@ impl AppState {
             )),
             layout.config_dir.join("mock-script-cache"),
         ));
+        let proxy_auto = ProxyAutoState::load_layered(
+            layout.config_dir.join("proxy_auto.yaml"),
+            Some(project_config_dir.join("proxy_auto.yaml")),
+            Some(Arc::clone(&dirty)),
+        );
         let proxy = ProxyManager::new(crate::proxy::ProxyManagerDeps {
             db: db.clone(),
             cert: Arc::clone(&cert),
@@ -147,6 +154,7 @@ impl AppState {
             network: Arc::clone(&network),
             scope: Arc::clone(&scope),
             mock: Arc::clone(&mock),
+            proxy_auto: Arc::clone(&proxy_auto),
             config: Arc::new(ProxyConfigStore::load(layout.config_dir.join("proxy.yaml"))),
         });
         let replay = Arc::new(ReplayService::new(
@@ -206,6 +214,7 @@ impl AppState {
             traffic,
             network,
             mock,
+            proxy_auto,
             mobile,
             project,
             data_root: layout.root.clone(),

@@ -37,6 +37,7 @@ struct Inner {
     scope: Arc<ScopeStore>,
     mock: Arc<crate::mock::MockService>,
     config: Arc<ProxyConfigStore>,
+    proxy_auto: Arc<crate::proxy_auto::ProxyAutoState>,
     runtime: Mutex<Runtime>,
     lifecycle: Mutex<()>,
 }
@@ -81,6 +82,7 @@ pub struct ProxyManagerDeps {
     pub scope: Arc<ScopeStore>,
     pub mock: Arc<crate::mock::MockService>,
     pub config: Arc<ProxyConfigStore>,
+    pub proxy_auto: Arc<crate::proxy_auto::ProxyAutoState>,
 }
 
 impl ProxyManager {
@@ -97,6 +99,7 @@ impl ProxyManager {
                 scope: deps.scope,
                 mock: deps.mock,
                 config: deps.config,
+                proxy_auto: deps.proxy_auto,
                 runtime: Mutex::new(Runtime::default()),
                 lifecycle: Mutex::new(()),
             }),
