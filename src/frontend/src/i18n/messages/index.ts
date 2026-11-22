@@ -11,6 +11,7 @@ import zhIntruderSettings from './zh-CN/intruderSettings.json'
 import zhIntruderPool from './zh-CN/intruderPool.json'
 import zhIntruderResults from './zh-CN/intruderResults.json'
 import zhDecoder from './zh-CN/decoder.json'
+import zhComparer from './zh-CN/comparer.json'
 import zhLog from './zh-CN/log.json'
 import zhPlugins from './zh-CN/plugins.json'
 import zhSettings from './zh-CN/settings.json'
@@ -37,6 +38,7 @@ import enIntruderSettings from './en-US/intruderSettings.json'
 import enIntruderPool from './en-US/intruderPool.json'
 import enIntruderResults from './en-US/intruderResults.json'
 import enDecoder from './en-US/decoder.json'
+import enComparer from './en-US/comparer.json'
 import enLog from './en-US/log.json'
 import enPlugins from './en-US/plugins.json'
 import enSettings from './en-US/settings.json'
@@ -77,13 +79,13 @@ function buildLocale(...parts: MessageTree[]): MessageTree {
 export const messages = {
   'zh-CN': buildLocale(
     zhCommon, zhLayout, zhRequest, zhRequestExtras, zhProxy, zhTraffic,
-    zhTarget, zhRepeater, zhIntruder, zhIntruderSettings, zhIntruderPool, zhIntruderResults, zhDecoder, zhLog,
+    zhTarget, zhRepeater, zhIntruder, zhIntruderSettings, zhIntruderPool, zhIntruderResults, zhDecoder, zhComparer, zhLog,
     zhPlugins, zhSettings, zhUi, zhFilter, zhMobile, zhSettingsNetwork, zhSettingsNetworkTls,
     zhSettingsShortcuts, zhProjectProgress, zhMock, zhHammer, zhProxyAuto
   ),
   'en-US': buildLocale(
     enCommon, enLayout, enRequest, enRequestExtras, enProxy, enTraffic,
-    enTarget, enRepeater, enIntruder, enIntruderSettings, enIntruderPool, enIntruderResults, enDecoder, enLog,
+    enTarget, enRepeater, enIntruder, enIntruderSettings, enIntruderPool, enIntruderResults, enDecoder, enComparer, enLog,
     enPlugins, enSettings, enUi, enFilter, enMobile, enSettingsNetwork, enSettingsNetworkTls,
     enSettingsShortcuts, enProjectProgress, enMock, enHammer, enProxyAuto
   )

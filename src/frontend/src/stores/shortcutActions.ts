@@ -25,6 +25,7 @@ const MODULE_LABEL_KEYS: Record<(typeof MODULE_TOOLBAR_ORDER)[number], string> =
   intruder: 'moduleIntruder',
   hammer: 'moduleHammer',
   decoder: 'moduleDecoder',
+  comparer: 'moduleComparer',
   log: 'moduleLog',
   settings: 'moduleSettings',
   plugins: 'modulePlugins',

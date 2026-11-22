@@ -7,6 +7,7 @@
       "intruder": "攻击",
       "hammer": "并发测试",
       "decoder": "编解码",
+      "comparer": "报文比较",
       "target": "目标",
       "log": "日志",
       "plugins": "插件",

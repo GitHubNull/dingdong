@@ -1,0 +1,58 @@
+{
+  "comparer": {
+    "module": {
+      "title": "Comparer"
+    },
+    "layout": {
+      "group": "Item layout",
+      "leftRight": "Side-by-side layout",
+      "topBottom": "Stacked layout"
+    },
+    "modes": {
+      "words": "Words",
+      "lines": "Lines",
+      "bytes": "Bytes"
+    },
+    "item1": "Item 1",
+    "item2": "Item 2",
+    "itemDefault": "Item {n}",
+    "pane": {
+      "a": "A",
+      "b": "B"
+    },
+    "actions": {
+      "paste": "Paste",
+      "load": "Load",
+      "clear": "Clear",
+      "remove": "Remove"
+    },
+    "source": {
+      "paste": "Paste",
+      "file": "File",
+      "send": "Send"
+    },
+    "view": {
+      "split": "Split",
+      "unified": "Unified"
+    },
+    "stats": {
+      "added": "added",
+      "removed": "removed",
+      "modified": "modified",
+      "similarity": "Similarity"
+    },
+    "ranges": {
+      "title": "Difference ranges",
+      "offset": "Offset",
+      "length": "Length",
+      "none": "No differences"
+    },
+    "empty": "Paste from clipboard or load a file to add items",
+    "emptyResult": "Select one item in each list above to compare",
+    "truncated": "Content over 200KB was truncated; comparison uses the truncated content",
+    "degraded": "Content too large; alignment uses the degraded (prefix/suffix) algorithm",
+    "byteWindow": "Content too large; byte view shows only ±4KB around differences",
+    "pasteFailed": "Clipboard read failed; use Load instead",
+    "loadFailed": "Failed to load file: {msg}"
+  }
+}

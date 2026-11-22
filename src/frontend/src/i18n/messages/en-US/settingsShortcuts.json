@@ -15,6 +15,7 @@
         "moduleRepeater": "Switch to Repeater",
         "moduleIntruder": "Switch to Intruder",
         "moduleDecoder": "Switch to Decoder",
+        "moduleComparer": "Switch to Comparer",
         "moduleLog": "Switch to Logs",
         "moduleSettings": "Switch to Settings",
         "modulePlugins": "Switch to Plugins",

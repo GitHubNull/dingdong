@@ -24,6 +24,7 @@
       "sendToRepeater": "发送到重放",
       "sendToIntruder": "发送到攻击",
       "sendToDecoder": "发送到编解码器",
+      "sendToComparer": "发送到比较",
       "screenshot": "截图报文可视区",
       "screenshotRender": "渲染视图不支持截图",
       "savePng": "另存为 PNG",

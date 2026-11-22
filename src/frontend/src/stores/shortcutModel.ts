@@ -40,6 +40,7 @@ export const MODULE_TOOLBAR_ORDER = [
   'mock',
   // 新模块一律追加在末尾：前十个的 Ctrl+1..9/Ctrl+0 默认绑定保持不动。
   'hammer',
+  'comparer',
 ] as const
 
 export function makeBinding(combo = '', global = false): ShortcutBinding {
@@ -87,7 +88,7 @@ export function defaultBuiltinBindings(): ShortcutBindingMap {
   return bindings
 }
 
-const UNBOUND_MODULES: ReadonlySet<string> = new Set(['hammer'])
+const UNBOUND_MODULES: ReadonlySet<string> = new Set(['hammer', 'comparer'])
 
 /**
  * 1.0 之前的旧默认布局（Ctrl+1..9 按 navigation.ts 数组序，与工具栏不一致）。

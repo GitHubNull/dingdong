@@ -15,6 +15,7 @@
         "moduleRepeater": "切换到重放器",
         "moduleIntruder": "切换到攻击",
         "moduleDecoder": "切换到编解码器",
+        "moduleComparer": "切换到报文比较",
         "moduleLog": "切换到日志",
         "moduleSettings": "切换到设置",
         "modulePlugins": "切换到插件",

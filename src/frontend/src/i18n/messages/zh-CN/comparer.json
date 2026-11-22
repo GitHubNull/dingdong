@@ -1,0 +1,58 @@
+{
+  "comparer": {
+    "module": {
+      "title": "报文比较"
+    },
+    "layout": {
+      "group": "条目布局",
+      "leftRight": "左右布局",
+      "topBottom": "上下布局"
+    },
+    "modes": {
+      "words": "词",
+      "lines": "行",
+      "bytes": "字节"
+    },
+    "item1": "条目 1",
+    "item2": "条目 2",
+    "itemDefault": "条目 {n}",
+    "pane": {
+      "a": "A",
+      "b": "B"
+    },
+    "actions": {
+      "paste": "粘贴",
+      "load": "加载",
+      "clear": "清空",
+      "remove": "移除"
+    },
+    "source": {
+      "paste": "粘贴",
+      "file": "文件",
+      "send": "发送"
+    },
+    "view": {
+      "split": "双栏",
+      "unified": "统一"
+    },
+    "stats": {
+      "added": "新增",
+      "removed": "删除",
+      "modified": "修改",
+      "similarity": "相似度"
+    },
+    "ranges": {
+      "title": "差异区间",
+      "offset": "偏移",
+      "length": "长度",
+      "none": "无差异"
+    },
+    "empty": "从剪贴板粘贴或加载文件，添加比较条目",
+    "emptyResult": "在上方左右两列各选择一条目后开始对比",
+    "truncated": "内容超过 200KB 已截断，对比基于截断内容",
+    "degraded": "内容过大，对齐采用降级算法（公共前后缀）",
+    "byteWindow": "内容过大，字节视图仅显示差异附近 ±4KB 区域",
+    "pasteFailed": "读取剪贴板失败，请改用加载文件",
+    "loadFailed": "加载文件失败：{msg}"
+  }
+}

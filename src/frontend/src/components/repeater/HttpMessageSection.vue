@@ -34,24 +34,14 @@
         >
           <RiSendPlaneLine size="14" />
         </button>
-        <button
-          v-if="showSendToIntruder && type === 'request'"
-          class="action-btn"
-          :disabled="!message"
-          @click="sendToIntruder"
-          :title="t('repeater.msgSection.sendToIntruder')"
-          :aria-label="t('repeater.msgSection.sendToIntruder')"
-        >
+        <button v-if="showSendToIntruder && type === 'request'" class="action-btn" :disabled="!message" @click="sendToIntruder" :title="t('repeater.msgSection.sendToIntruder')" :aria-label="t('repeater.msgSection.sendToIntruder')">
           <DdIcon name="dd-intruder" size="14" />
         </button>
-        <button
-          class="action-btn"
-          :disabled="!message"
-          @click="sendToDecoder"
-          :title="t('repeater.msgSection.sendToDecoder')"
-          :aria-label="t('repeater.msgSection.sendToDecoder')"
-        >
+        <button class="action-btn" :disabled="!message" @click="sendToDecoder" :title="t('repeater.msgSection.sendToDecoder')" :aria-label="t('repeater.msgSection.sendToDecoder')">
           <RiBracesLine size="14" />
+        </button>
+        <button class="action-btn" :disabled="!message" @click="sendToComparer" :title="t('repeater.msgSection.sendToComparer')" :aria-label="t('repeater.msgSection.sendToComparer')">
+          <RiScalesLine size="14" />
         </button>
         <GDropdown placement="bottom-end" :disabled="captureDisabled">
           <template #trigger>
@@ -209,13 +199,14 @@ import { computed, ref, watch } from 'vue'
 const { t } = useI18n()
 import {
   RiFileCopyLine, RiDownloadLine, RiQuillPenLine, RiFileTextLine, RiInboxLine,
-  RiScreenshotLine, RiSendPlaneLine, RiBracesLine
+  RiScreenshotLine, RiSendPlaneLine, RiBracesLine, RiScalesLine
 } from '@remixicon/vue'
 import { DdIcon } from '@/components/ui/icon'
 import type { RequestItem } from '../../services/api'
 import { getMethodClass, getStatusClass } from '../../utils/request-utils'
 import { isBinaryContentType } from '../../utils/encoding'
 import { decoderStore } from '@/stores/decoder'
+import { comparerStore } from '@/stores/comparer'
 import { intruderTargetsStore } from '@/stores/intruderTargets'
 import { useMessageContent } from './composables/useMessageContent'
 import { buildMessageBytes, parseMessageBytes, textToMessageBytes } from './composables/messageBytes'
@@ -363,6 +354,11 @@ const copyContent = () => {
 const sendToDecoder = () => {
   if (!props.message) return
   decoderStore.sendToDecoder(generateContent())
+}
+
+const sendToComparer = () => {
+  if (!props.message) return
+  comparerStore.sendToComparer(generateContent(), { label: props.message.url || props.message.host })
 }
 
 const sendToIntruder = () => {

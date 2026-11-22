@@ -132,6 +132,11 @@ const mainMenus = computed<MenuItem[]>(() => [
     icon: 'dd-decoder'
   },
   {
+    name: 'comparer',
+    title: t('layout.nav.comparer'),
+    icon: 'dd-comparer'
+  },
+  {
     name: 'target',
     title: t('layout.nav.target'),
     icon: 'dd-target'

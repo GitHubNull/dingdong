@@ -7,6 +7,7 @@
       "intruder": "Intruder",
       "hammer": "Hammer",
       "decoder": "Decoder",
+      "comparer": "Comparer",
       "target": "Target",
       "log": "Logs",
       "plugins": "Plugins",

@@ -509,7 +509,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.32.0**（2026-11-22）。Rust 测试 **670** 项；前端 vitest **693** 个有效用例（86 个 spec 文件）；靶站 cargo test **15** 项。
+- 版本 **1.33.0**（2026-11-22）。Rust 测试 **670** 项；前端 vitest **735** 个有效用例（99 个 spec 文件）；靶站 cargo test **15** 项。
 - 已实现：项目工程文件（`.ddproj`，ZIP + YAML 配置/SQLite/Repeater 状态；新建/打开/保存/另存为、
   临时工程、目录与文件名模板、SHA-256/`.bak`/锁/崩溃恢复、项目/用户配置分层；打开/新建为
   进程内热切换 + 前端刷新，带阶段/百分比进度遮罩）、
@@ -530,7 +530,9 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   HTTP Client、Grep 逐规则结果列与列显示配置）、编解码器（Decoder，对标 Burp 并增强：
   Base64/Base64URL、URL 全/组件、HTML 实体、Hex、Unicode 转义、QP、Gzip/Zlib/Deflate、
   JWT 解析、MD5/SHA-1/256/384/512/CRC32、可视化转换链、智能识别链、历史记录、
-  「发送到编解码器」联动，纯前端零 IPC）、网络设置（Burp Network 四页：连接/HTTP/TLS/DNS
+  「发送到编解码器」联动，纯前端零 IPC）、报文比较（Comparer，对标 Burp Comparer 并增强：
+  词/行/字节三档对比、双侧多候选点选实时出结果、相似度徽标、字节档差异区间表、
+  「发送到比较」联动，纯前端零 IPC）、网络设置（Burp Network 四页：连接/HTTP/TLS/DNS
   ——上游代理规则与链式代理、SOCKS5、DNS 覆盖、超时、TLS 版本/套件/客户端证书/证书记录、
   Basic/Digest/NTLM 平台认证与凭据弹窗、流式响应/100-Continue/重定向类型、HTTP/1 keep-alive
   与 HTTP/2 偏好；作用于代理、重放与攻击，保存试启失败回滚）、快捷键系统

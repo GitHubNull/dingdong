@@ -115,6 +115,7 @@ import { ref, computed } from 'vue'
 import GCard from '@/components/ui/display/GCard.vue'
 import GButton from '@/components/ui/basic/GButton.vue'
 import { RiAddLine, RiSubtractLine, RiEditLine, RiPercentLine } from '@remixicon/vue'
+import { lcsDiff } from '@/utils/compare/lcs'
 
 // Props
 const { t } = useI18n()
@@ -151,81 +152,7 @@ const stats = computed(() => {
 
 // 方法
 const computeDiff = (original: string, newText: string) => {
-  const originalLines = original.split('\n')
-  const newLines = newText.split('\n')
-  const diffResult = []
-  
-  // 简化的LCS算法实现
-  const lcs = longestCommonSubsequence(originalLines, newLines)
-  
-  let i = 0, j = 0, k = 0
-  
-  while (i < originalLines.length || j < newLines.length) {
-    if (k < lcs.length && i < originalLines.length && originalLines[i] === lcs[k]) {
-      // 相同行
-      diffResult.push({
-        type: 'equal',
-        originalLine: originalLines[i],
-        newLine: newLines[j],
-        originalIndex: i,
-        newIndex: j
-      })
-      i++
-      j++
-      k++
-    } else if (i < originalLines.length && (k >= lcs.length || originalLines[i] !== lcs[k])) {
-      // 删除的行
-      diffResult.push({
-        type: 'removed',
-        originalLine: originalLines[i],
-        originalIndex: i
-      })
-      i++
-    } else {
-      // 新增的行
-      diffResult.push({
-        type: 'added',
-        newLine: newLines[j],
-        newIndex: j
-      })
-      j++
-    }
-  }
-  
-  return diffResult
-}
-
-const longestCommonSubsequence = (arr1: string[], arr2: string[]) => {
-  const m = arr1.length
-  const n = arr2.length
-  const dp = Array(m + 1).fill(null).map(() => Array(n + 1).fill(0))
-  
-  for (let i = 1; i <= m; i++) {
-    for (let j = 1; j <= n; j++) {
-      if (arr1[i - 1] === arr2[j - 1]) {
-        dp[i][j] = dp[i - 1][j - 1] + 1
-      } else {
-        dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1])
-      }
-    }
-  }
-  
-  // 回溯构建LCS
-  const lcs = []
-  let i = m, j = n
-  while (i > 0 && j > 0) {
-    if (arr1[i - 1] === arr2[j - 1]) {
-      lcs.unshift(arr1[i - 1])
-      i--
-      j--
-    } else if (dp[i - 1][j] > dp[i][j - 1]) {
-      i--
-    } else {
-      j--
-    }
-  }
-  
-  return lcs
+  return lcsDiff(original.split('\n'), newText.split('\n'), l => l).rows
 }
 
 const highlightText = (text: string, _type: 'original' | 'new') => {
@@ -242,17 +169,17 @@ const highlightText = (text: string, _type: 'original' | 'new') => {
 
 const generateUnifiedDiff = (diffLines: any[]) => {
   return diffLines.map(line => {
-    const lineNumber = showLineNumbers.value ? 
-      `<span class="text-gray-400 mr-4 select-none">${(line.originalIndex || line.newIndex || 0) + 1}</span>` : ''
-    
+    const lineNumber = showLineNumbers.value ?
+      `<span class="text-gray-400 mr-4 select-none">${(line.aIndex ?? line.bIndex ?? 0) + 1}</span>` : ''
+
     if (line.type === 'equal') {
-      const escapedLine = escapeHtml(line.originalLine)
+      const escapedLine = escapeHtml(line.a ?? '')
       return `${lineNumber}<span class="diff-line-equal">${escapedLine}</span>`
     } else if (line.type === 'removed') {
-      const escapedLine = escapeHtml(line.originalLine)
+      const escapedLine = escapeHtml(line.a ?? '')
       return `${lineNumber}<span class="diff-line-removed">-${escapedLine}</span>`
     } else if (line.type === 'added') {
-      const escapedLine = escapeHtml(line.newLine)
+      const escapedLine = escapeHtml(line.b ?? '')
       return `${lineNumber}<span class="diff-line-added">+${escapedLine}</span>`
     }
     return ''

@@ -100,6 +100,11 @@
             <DecoderModule />
           </template>
 
+          <!-- 报文比较卡片 -->
+          <template #comparer>
+            <ComparerModule />
+          </template>
+
           <!-- 设置功能卡片 -->
           <template #settings>
             <SettingsModule />
@@ -136,6 +141,7 @@ import MockModule from '@/components/modules/MockModule.vue'
 import IntruderModule from '@/components/modules/IntruderModule.vue'
 import HammerModule from '@/components/modules/HammerModule.vue'
 import DecoderModule from '@/components/modules/DecoderModule.vue'
+import ComparerModule from '@/components/modules/ComparerModule.vue'
 import LogModule from '@/components/modules/LogModule.vue'
 import SettingsModule from '@/components/modules/SettingsModule.vue'
 import PluginsModule from '@/components/modules/PluginsModule.vue'
@@ -190,6 +196,7 @@ const menuCards = computed(() => [
   { name: 'intruder', title: t('layout.nav.intruder') },
   { name: 'hammer', title: t('layout.nav.hammer') },
   { name: 'decoder', title: t('layout.nav.decoder') },
+  { name: 'comparer', title: t('layout.nav.comparer') },
   { name: 'target', title: t('layout.nav.target') },
   { name: 'log', title: t('layout.nav.log'), icon: 'fas fa-file-alt' },
   { name: 'plugins', title: t('layout.nav.plugins') },

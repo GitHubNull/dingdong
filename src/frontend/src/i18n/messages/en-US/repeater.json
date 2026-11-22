@@ -24,6 +24,7 @@
       "sendToRepeater": "Send to repeater",
       "sendToIntruder": "Send to intruder",
       "sendToDecoder": "Send to decoder",
+      "sendToComparer": "Send to comparer",
       "screenshot": "Screenshot visible area",
       "screenshotRender": "Screenshot unavailable in render view",
       "savePng": "Save as PNG",
