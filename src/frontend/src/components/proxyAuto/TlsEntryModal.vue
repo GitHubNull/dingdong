@@ -17,7 +17,7 @@
         />
       </label>
 
-      <label class="field">
+      <div class="field full port-row">
         <span>{{ t('proxyAuto.tls.editor.port') }}</span>
         <input
           v-model="form.port"
@@ -25,11 +25,8 @@
           spellcheck="false"
           :placeholder="t('proxyAuto.tls.editor.portPlaceholder')"
         />
-      </label>
-
-      <label class="field checkbox-field">
         <GCheckbox v-model="form.isRegex">{{ t('proxyAuto.tls.editor.isRegex') }}</GCheckbox>
-      </label>
+      </div>
 
       <p v-if="error" class="field-error full">{{ error }}</p>
     </div>

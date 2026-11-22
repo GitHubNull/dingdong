@@ -29,9 +29,17 @@
   @apply font-mono resize-y;
 }
 
-/* GCheckbox 等复合控件的内部 input 不能被上面的整宽表单样式命中 */
-.field.checkbox-field {
-  @apply flex-row items-center gap-2 pb-1;
+/* 端口 + 「主机为正则表达式」复选框同一水平行 */
+.field.port-row {
+  @apply flex-row items-center gap-3;
+}
+
+.field.port-row > span {
+  @apply shrink-0;
+}
+
+.field.port-row > input {
+  @apply flex-1;
 }
 
 .field small {
