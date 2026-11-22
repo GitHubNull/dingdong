@@ -4,7 +4,6 @@
     :title="editingExisting ? t('proxyAuto.http.editor.titleEdit') : t('proxyAuto.http.editor.titleAdd')"
     :width="640"
     :close-on-escape="!nestedOpen"
-    body-class="g-modal__body--flush"
     @update:model-value="emit('update:modelValue', $event)"
   >
     <div class="rule-editor-body">

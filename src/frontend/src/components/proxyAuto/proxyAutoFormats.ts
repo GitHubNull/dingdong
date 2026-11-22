@@ -35,7 +35,7 @@ export const WS_DIRECTION_OPTIONS: Option<ProxyAutoWsDirection>[] = [
 
 export function newHttpRule(): ProxyAutoHttpRule {
   return {
-    id: '',
+    id: crypto.randomUUID(),
     enabled: true,
     item: 'requestHeader',
     name: '',
@@ -48,7 +48,7 @@ export function newHttpRule(): ProxyAutoHttpRule {
 
 export function newWsRule(): ProxyAutoWsRule {
   return {
-    id: '',
+    id: crypto.randomUUID(),
     enabled: true,
     direction: 'clientToServer',
     matchExpression: '',
@@ -59,7 +59,7 @@ export function newWsRule(): ProxyAutoWsRule {
 }
 
 export function newTlsEntry(): ProxyAutoTlsEntry {
-  return { id: '', enabled: true, host: '', port: '', isRegex: false }
+  return { id: crypto.randomUUID(), enabled: true, host: '', port: '', isRegex: false }
 }
 
 /** 前端本地正则预校验（保存前再由后端统一校验）。 */
@@ -89,5 +89,5 @@ export function tlsEntryFromUrl(raw: string): ProxyAutoTlsEntry | null {
   const host = url.hostname
   if (!host) return null
   const port = url.port || (url.protocol === 'https:' ? '443' : url.protocol === 'http:' ? '80' : '')
-  return { id: '', enabled: true, host, port, isRegex: false }
+  return { id: crypto.randomUUID(), enabled: true, host, port, isRegex: false }
 }

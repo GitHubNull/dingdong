@@ -115,12 +115,13 @@ export function defaultProxyAutoResponseMods(): ProxyAutoResponseMods {
 /** Burp 同款预置 HTTP 规则，全部禁用。与后端 proxy_auto/defaults.rs 保持一致。 */
 export function defaultProxyAutoHttpRules(): ProxyAutoHttpRule[] {
   const preset = (
+    id: string,
     name: string,
     match: string,
     replace: string,
     comment: string
   ): ProxyAutoHttpRule => ({
-    id: '',
+    id,
     enabled: false,
     item: 'requestHeader',
     name,
@@ -131,20 +132,29 @@ export function defaultProxyAutoHttpRules(): ProxyAutoHttpRule[] {
   })
   return [
     preset(
+      'preset-emulate-android',
       'Emulate Android',
       '^User-Agent:.*$',
       'User-Agent: Mozilla/5.0 (Linux; Android 10; Pixel)',
       '模拟 Android 设备'
     ),
-    preset('Require non-cached response', '^If-Modified-Since:.*$', '', '删除 If-Modified-Since 头'),
     preset(
+      'preset-require-non-cached',
+      'Require non-cached response',
+      '^If-Modified-Since:.*$',
+      '',
+      '删除 If-Modified-Since 头'
+    ),
+    preset(
+      'preset-require-non-cached-etag',
       'Require non-cached response (ETag)',
       '^If-None-Match:.*$',
       '',
       '删除 If-None-Match 头'
     ),
-    preset('Hide Referer header', '^Referer:.*$', '', '删除 Referer 头'),
+    preset('preset-hide-referer', 'Hide Referer header', '^Referer:.*$', '', '删除 Referer 头'),
     preset(
+      'preset-require-non-compressed',
       'Require non-compressed response',
       '^Accept-Encoding:.*$',
       '',
@@ -218,6 +228,20 @@ function normalizeTlsEntry(raw: Partial<ProxyAutoTlsEntry> | undefined): ProxyAu
   }
 }
 
+/** 空 id / 重复 id 会被替换为新 uuid，避免表格按 id 选择、切换时互相影响。 */
+function dedupeIds<T extends { id: string }>(items: T[]): T[] {
+  const seen = new Set<string>()
+  return items.map(item => {
+    if (item.id && !seen.has(item.id)) {
+      seen.add(item.id)
+      return item
+    }
+    const next = { ...item, id: crypto.randomUUID() }
+    seen.add(next.id)
+    return next
+  })
+}
+
 /** 后端返回的 camelCase 配置直接映射，缺失字段回落到默认值。 */
 export function normalizeProxyAutoConfig(
   raw: Partial<ProxyAutoConfig> | null | undefined
@@ -229,11 +253,13 @@ export function normalizeProxyAutoConfig(
   return {
     version: raw?.version ?? fallback.version,
     responseMods: { ...fallback.responseMods, ...raw?.responseMods },
-    httpRules: Array.isArray(httpRules) ? httpRules.map(normalizeHttpRule) : [],
+    httpRules: Array.isArray(httpRules) ? dedupeIds(httpRules.map(normalizeHttpRule)) : [],
     httpOnlyInScope: raw?.httpOnlyInScope ?? fallback.httpOnlyInScope,
-    wsRules: Array.isArray(wsRules) ? wsRules.map(normalizeWsRule) : [],
+    wsRules: Array.isArray(wsRules) ? dedupeIds(wsRules.map(normalizeWsRule)) : [],
     wsOnlyInScope: raw?.wsOnlyInScope ?? fallback.wsOnlyInScope,
-    tlsPassthrough: Array.isArray(tlsPassthrough) ? tlsPassthrough.map(normalizeTlsEntry) : [],
+    tlsPassthrough: Array.isArray(tlsPassthrough)
+      ? dedupeIds(tlsPassthrough.map(normalizeTlsEntry))
+      : [],
     tlsAutoAddOnFailure: raw?.tlsAutoAddOnFailure ?? fallback.tlsAutoAddOnFailure,
     tlsApplyToOutOfScope: raw?.tlsApplyToOutOfScope ?? fallback.tlsApplyToOutOfScope,
     misc: { ...fallback.misc, ...raw?.misc }

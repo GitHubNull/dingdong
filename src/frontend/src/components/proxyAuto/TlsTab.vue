@@ -171,8 +171,9 @@ const saveEntry = (entry: ProxyAutoTlsEntry) => {
   if (index >= 0) {
     list.splice(index, 1, entry)
   } else {
-    list.push(entry)
-    emit('update:selectedId', entry.id)
+    const id = entry.id || crypto.randomUUID()
+    list.push({ ...entry, id })
+    emit('update:selectedId', id)
   }
   emit('update:entries', list)
   editorOpen.value = false

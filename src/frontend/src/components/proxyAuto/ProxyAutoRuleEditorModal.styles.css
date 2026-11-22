@@ -14,19 +14,24 @@
   @apply col-span-2;
 }
 
-.field select,
-.field textarea,
-.field input {
+.field > select,
+.field > textarea,
+.field > input {
   @apply w-full px-2 py-1.5 text-sm border border-gray-300 rounded bg-white text-gray-800
          focus:outline-none focus:ring-1 focus:ring-blue-400 focus:border-blue-400;
 }
 
-.field select:disabled {
+.field > select:disabled {
   @apply bg-gray-100 text-gray-400 cursor-not-allowed;
 }
 
-.field textarea {
+.field > textarea {
   @apply font-mono resize-y;
+}
+
+/* GCheckbox 等复合控件的内部 input 不能被上面的整宽表单样式命中 */
+.field.checkbox-field {
+  @apply flex-row items-center gap-2 pb-1;
 }
 
 .field small {
