@@ -247,6 +247,12 @@ impl ProjectService {
         Ok(())
     }
 
+    /// 干净退出（无未保存变更，工作目录内容与磁盘 .ddproj 一致）时的尽力清理：
+    /// 不写盘、不更新 session，仅尝试删除工作目录；失败无害，由启动恢复兜底。
+    pub fn discard_work_dir_for_exit(&self) {
+        let _ = fs::remove_dir_all(self.work_dir());
+    }
+
     pub async fn autosave_loop(self: Arc<Self>) {
         loop {
             let seconds = self

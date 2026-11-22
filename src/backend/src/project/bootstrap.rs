@@ -12,6 +12,7 @@ use super::layout::{
     unique_temp_project_path, work_dir, work_root, write_session, SessionFile,
     DEFAULT_TEMP_NAME_TEMPLATE,
 };
+use super::lock;
 use super::open;
 use super::pending;
 use super::recovery;
@@ -37,6 +38,7 @@ pub fn bootstrap(
 ) -> Result<BootstrapResult, String> {
     let work_root = work_root(app_data);
     ensure_private_dir(&work_root)?;
+    lock::sweep_stale_locks(&settings.effective_temp_dir(home));
     let mut warnings = Vec::new();
     let pending = match pending::load(config_dir) {
         Ok(pending) => pending,

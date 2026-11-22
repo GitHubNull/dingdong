@@ -5,7 +5,7 @@ use chrono::Local;
 
 use super::layout::{ensure_private_dir, load_session};
 use super::lock::ProjectFileLock;
-use super::save::{file_mtime_ms, manifest_from_work_dir, pack_work_dir};
+use super::save::{file_mtime_ms, manifest_for_recovery, pack_work_dir};
 
 pub fn recover_orphans(
     work_root: &Path,
@@ -41,10 +41,7 @@ pub fn recover_orphans(
 
 fn recover_one(work_dir: &Path, recovered_parent: &Path) -> Result<Option<String>, String> {
     let Some(session) = load_session(work_dir)? else {
-        return Ok(Some(format!(
-            "发现无法识别的工作目录（缺少 session.yaml），已保留: {}",
-            work_dir.display()
-        )));
+        return clean_unidentifiable(work_dir);
     };
     let original = PathBuf::from(&session.project_path);
     let externally_modified = file_mtime_ms(&original)
@@ -65,11 +62,66 @@ fn recover_one(work_dir: &Path, recovered_parent: &Path) -> Result<Option<String
         Ok(lock) => lock,
         Err(error) => return Ok(Some(format!("跳过恢复，目标工程忙碌: {error}"))),
     };
-    let manifest = manifest_from_work_dir(work_dir)?;
+    let manifest = manifest_for_recovery(work_dir)?;
     pack_work_dir(work_dir, &manifest, &target, false)?;
     fs::remove_dir_all(work_dir)
         .map_err(|error| format!("清理恢复工作目录 {} 失败: {error}", work_dir.display()))?;
     Ok(Some(format!("已从崩溃会话恢复工程: {}", target.display())))
+}
+
+/// 无 session.yaml 的目录：仅当可证明不含任何用户数据（空目录树、仅原子写残留
+/// 的 *.tmp / -wal / -shm 等内部文件）时静默清理，任何数据库或常规文件都保留。
+fn clean_unidentifiable(work_dir: &Path) -> Result<Option<String>, String> {
+    if contains_user_data(work_dir, work_dir)? {
+        return Ok(Some(format!(
+            "发现无法识别的工作目录（缺少 session.yaml），已保留: {}",
+            work_dir.display()
+        )));
+    }
+    fs::remove_dir_all(work_dir)
+        .map_err(|error| format!("清理空工作目录 {} 失败: {error}", work_dir.display()))?;
+    Ok(None)
+}
+
+fn contains_user_data(root: &Path, current: &Path) -> Result<bool, String> {
+    let entries = fs::read_dir(current)
+        .map_err(|error| format!("读取工作目录 {} 失败: {error}", current.display()))?;
+    for entry in entries {
+        let entry = entry.map_err(|error| error.to_string())?;
+        let path = entry.path();
+        let file_type = entry.file_type().map_err(|error| error.to_string())?;
+        if file_type.is_symlink() {
+            return Ok(true);
+        }
+        if file_type.is_dir() {
+            if contains_user_data(root, &path)? {
+                return Ok(true);
+            }
+            continue;
+        }
+        let relative = path
+            .strip_prefix(root)
+            .map_err(|_| format!("无法计算相对路径: {}", path.display()))?
+            .to_string_lossy()
+            .replace('\\', "/");
+        if relative == "data/dingdong.db" {
+            return Ok(true);
+        }
+        if is_internal_leftover(&relative) {
+            continue;
+        }
+        return Ok(true);
+    }
+    Ok(false)
+}
+
+fn is_internal_leftover(relative: &str) -> bool {
+    relative == "project.yaml"
+        || relative == "session.yaml"
+        || relative.ends_with(".tmp")
+        || relative.ends_with("-wal")
+        || relative.ends_with("-shm")
+        || relative.starts_with("data/.snapshot")
 }
 
 fn recovered_path(parent: &Path) -> PathBuf {

@@ -30,6 +30,43 @@ pub fn manifest_from_work_dir(work_dir: &Path) -> Result<ProjectManifest, String
     Ok(manifest)
 }
 
+/// 崩溃恢复专用：正常读取工作目录清单；仅当清单 files 列表残缺（如进程死于
+/// 首次保存之前、files 仍为空）但磁盘上数据库实际存在时，以磁盘事实重建 files。
+/// project.yaml 损坏/缺失、结构版本过高等硬错误仍返回 Err，由恢复逻辑保留现场。
+pub fn manifest_for_recovery(work_dir: &Path) -> Result<ProjectManifest, String> {
+    match manifest_from_work_dir(work_dir) {
+        Ok(manifest) => Ok(manifest),
+        Err(load_error) => rebuild_manifest_for_recovery(work_dir)
+            .map_err(|rebuild_error| format!("{load_error}; {rebuild_error}")),
+    }
+}
+
+fn rebuild_manifest_for_recovery(work_dir: &Path) -> Result<ProjectManifest, String> {
+    let db = db_path(work_dir);
+    if !db.is_file() {
+        return Err("工程清单无效且工作目录缺少 data/dingdong.db，无法恢复".to_string());
+    }
+    let mut manifest =
+        read_yaml_file::<ProjectManifest>(&manifest_path(work_dir), MAX_CONFIG_BYTES)?
+            .ok_or_else(|| "工程工作目录缺少 project.yaml".to_string())?;
+    let snapshot = snapshot_path(work_dir);
+    let result = (|| -> Result<ProjectManifest, String> {
+        if let Err(first_error) = snapshot_database(&db, &snapshot) {
+            // 进程死于 DELETE 模式事务中间会留下热 -journal，只读快照打开被拒；
+            // 以读写方式打开触发 SQLite 自动回滚后重试（此时 db 已无存活持有者）。
+            recover_stale_journal(&db).map_err(|error| format!("{first_error}; {error}"))?;
+            snapshot_database(&db, &snapshot)?;
+        }
+        let (db_hash, db_size) = sha256_file(&snapshot)?;
+        let files = archive::collect_work_files(work_dir)?;
+        manifest.files = build_manifest_files(&files, db_hash, db_size);
+        manifest.validate()?;
+        Ok(manifest)
+    })();
+    let _ = fs::remove_file(&snapshot);
+    result
+}
+
 pub fn pack_work_dir(
     work_dir: &Path,
     manifest: &ProjectManifest,
@@ -114,6 +151,15 @@ fn snapshot_database(source: &Path, target: &Path) -> Result<(), String> {
     target_connection
         .execute_batch("PRAGMA journal_mode = DELETE;")
         .map_err(|error| format!("完成数据库快照失败: {error}"))?;
+    Ok(())
+}
+
+fn recover_stale_journal(db: &Path) -> Result<(), String> {
+    let connection = Connection::open(db)
+        .map_err(|error| format!("打开工程数据库 {} 失败: {error}", db.display()))?;
+    connection
+        .execute_batch("SELECT 1;")
+        .map_err(|error| format!("回滚中断事务失败: {error}"))?;
     Ok(())
 }
 

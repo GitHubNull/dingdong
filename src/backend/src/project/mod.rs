@@ -16,4 +16,6 @@ pub mod settings;
 pub mod state_file;
 
 #[cfg(test)]
+mod recovery_tests;
+#[cfg(test)]
 mod tests;

@@ -236,6 +236,7 @@ pub fn run() {
             }
             let state = app_handle.state::<state::AppState>();
             if !state.project.has_unsaved() {
+                state.project.discard_work_dir_for_exit();
                 return;
             }
             if EXIT_SAVE_STARTED.swap(true, Ordering::SeqCst) {
