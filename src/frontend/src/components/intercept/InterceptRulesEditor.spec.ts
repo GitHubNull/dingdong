@@ -31,7 +31,8 @@ const makeConfig = (): InterceptConfig => ({
   editing: {
     updateContentLengthOnRequest: true,
     updateContentLengthOnResponse: true
-  }
+  },
+  startup: 'disable' as const
 })
 
 interface EditorExposed {

@@ -27,6 +27,8 @@ pub struct ProxyAutoConfig {
     pub tls_auto_add_on_failure: bool,
     #[serde(default)]
     pub tls_apply_to_out_of_scope: bool,
+    #[serde(default)]
+    pub misc: MiscConfig,
 }
 
 fn config_version() -> u32 {
@@ -45,6 +47,55 @@ impl Default for ProxyAutoConfig {
             tls_passthrough: Vec::new(),
             tls_auto_add_on_failure: false,
             tls_apply_to_out_of_scope: false,
+            misc: MiscConfig::default(),
+        }
+    }
+}
+
+/// Burp Proxy settings > Miscellaneous 对齐项（默认值与 Burp 一致）。
+/// keep-alive（network HTTP 节已有）与 Accept-Encoding（已全解码）不重复建模。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MiscConfig {
+    #[serde(default)]
+    pub http10_responses_to_client: bool,
+    #[serde(default)]
+    pub set_connection_close_on_response: bool,
+    #[serde(default = "default_true")]
+    pub set_connection_header_on_requests: bool,
+    #[serde(default = "default_true")]
+    pub strip_proxy_headers: bool,
+    #[serde(default = "default_true")]
+    pub strip_websocket_extensions: bool,
+    #[serde(default)]
+    pub unpack_requests: bool,
+    #[serde(default = "default_true")]
+    pub unpack_responses: bool,
+    #[serde(default)]
+    pub suppress_error_messages: bool,
+    #[serde(default)]
+    pub skip_proxy_history: bool,
+    #[serde(default)]
+    pub skip_proxy_history_out_of_scope: bool,
+}
+
+fn default_true() -> bool {
+    true
+}
+
+impl Default for MiscConfig {
+    fn default() -> Self {
+        Self {
+            http10_responses_to_client: false,
+            set_connection_close_on_response: false,
+            set_connection_header_on_requests: true,
+            strip_proxy_headers: true,
+            strip_websocket_extensions: true,
+            unpack_requests: false,
+            unpack_responses: true,
+            suppress_error_messages: false,
+            skip_proxy_history: false,
+            skip_proxy_history_out_of_scope: false,
         }
     }
 }

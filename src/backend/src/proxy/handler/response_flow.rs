@@ -54,6 +54,9 @@ pub(super) async fn finish_buffered(
         }
     };
 
+    let proxy_auto = state.proxy_auto.snapshot();
+    crate::proxy_auto::misc::apply_response_misc(&proxy_auto.misc, &mut parts, &mut collected);
+
     let editing = state.intercept.editing();
     if let Some(modifications) = pending.modified_response.as_ref() {
         apply_response_modifications(
@@ -69,7 +72,6 @@ pub(super) async fn finish_buffered(
         return response;
     }
 
-    let proxy_auto = state.proxy_auto.snapshot();
     let response_in_scope = state.intercept.in_scope(&pending.request_view.url);
     let mut auto_changed = crate::proxy_auto::http::apply_http_response_rules(
         &proxy_auto.http_rules,
@@ -89,9 +91,11 @@ pub(super) async fn finish_buffered(
         crate::proxy::meta::sync_content_length_after_rewrite(&mut parts.headers, collected.len());
     }
 
-    if state
-        .plugins
-        .has_hook(HookKind::PostReceive, Some(HookScope::Proxy))
+    // request_id=0 为「不入历史」哨兵：不跑 PostReceive/passive、不入库、不发事件。
+    if pending.request_id != 0
+        && state
+            .plugins
+            .has_hook(HookKind::PostReceive, Some(HookScope::Proxy))
     {
         let headers_now = headers_to_map(&parts.headers);
         let input = plugin_bridge::response_hook(
@@ -169,6 +173,9 @@ fn persist_and_emit(
     header_map: &hudsucker::hyper::HeaderMap,
     collected: &[u8],
 ) {
+    if pending.request_id == 0 {
+        return;
+    }
     let headers = headers_to_map(header_map);
     let size = collected.len() as i64;
     let status_code = i64::from(status.as_u16());

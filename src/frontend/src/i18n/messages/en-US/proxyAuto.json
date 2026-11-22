@@ -6,6 +6,7 @@
       "responseMods": "Response Mods",
       "http": "HTTP Match & Replace",
       "ws": "WebSocket Match & Replace",
+      "misc": "Misc",
       "tls": "TLS Pass Through"
     },
     "common": {
@@ -59,6 +60,41 @@
         "convertHttpsLinksToHttpHint": "Rewrite https:// to http:// in href / src / action",
         "removeSecureCookieFlag": "Remove secure flag from cookies",
         "removeSecureCookieFlagHint": "Strip \"; Secure\" from Set-Cookie response headers"
+      }
+    },
+    "misc": {
+      "sectionTitle": "Miscellaneous (aligned with Burp Proxy settings)",
+      "sectionHint": "Controls the proxy's default HTTP behavior. Takes effect on new traffic once saved.",
+      "keepAliveTitle": "HTTP/1 keep-alive",
+      "keepAliveHint": "Keep connections alive when the server supports it; managed under Settings → Network → HTTP.",
+      "managedInNetwork": "See network settings",
+      "acceptEncodingTitle": "Accept-Encoding filtering",
+      "acceptEncodingHint": "gzip / deflate / br / zstd are all decodable; no unsupported encoding needs removing.",
+      "alwaysSupported": "All supported",
+      "http10UpstreamTitle": "HTTP/1.0 in requests to server",
+      "http10UpstreamHint": "hudsucker normalizes upstream requests to HTTP/1.1 before forwarding; cannot be overridden (platform limitation).",
+      "notAvailable": "Unavailable",
+      "switches": {
+        "http10ResponsesToClient": "Use HTTP/1.0 in responses to client",
+        "http10ResponsesToClientHint": "Force HTTP/1.0 status line on responses (HTTP/1.x responses only)",
+        "setConnectionCloseOnResponse": "Set response header \"Connection: close\"",
+        "setConnectionCloseOnResponseHint": "Add a Connection: close header to every response sent to the client",
+        "setConnectionHeaderOnRequests": "Set \"Connection\" header on incoming requests",
+        "setConnectionHeaderOnRequestsHint": "Add \"keep-alive\" when an HTTP/1 request lacks a Connection header",
+        "stripProxyHeaders": "Strip Proxy-* headers in incoming requests",
+        "stripProxyHeadersHint": "Remove Proxy-Authorization / Proxy-Authenticate / Proxy-Connection",
+        "stripWebsocketExtensions": "Strip Sec-WebSocket-Extensions headers",
+        "stripWebsocketExtensionsHint": "The middle WebSocket codec lacks permessage-deflate support; stripping prevents compressed frames",
+        "unpackRequests": "Unpack compressed requests",
+        "unpackRequestsHint": "Decode the request body by Content-Encoding and drop the header (intercept view sees decoded content)",
+        "unpackResponses": "Unpack compressed responses",
+        "unpackResponsesHint": "History and client both receive decoded bytes; details are readable directly",
+        "suppressErrorMessages": "Suppress proxy error messages in browser",
+        "suppressErrorMessagesHint": "When on, upstream errors return an empty 502 without the error detail page",
+        "skipProxyHistory": "Don't send items to Proxy history",
+        "skipProxyHistoryHint": "Traffic is still forwarded, but skipped items skip history and the plugin chain (aligned with Burp)",
+        "skipProxyHistoryOutOfScope": "Don't send items to Proxy history if out of scope",
+        "skipProxyHistoryOutOfScopeHint": "Only out-of-scope requests skip history and the plugin chain"
       }
     },
     "http": {

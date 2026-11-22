@@ -83,7 +83,13 @@ pub fn run() {
                     }
                 });
             }
-            if resume_intercept
+            let startup_mode = intercept.config().startup;
+            let startup_enable = match startup_mode {
+                intercept::InterceptStartupMode::Enable => true,
+                intercept::InterceptStartupMode::Restore => resume_intercept,
+                intercept::InterceptStartupMode::Disable => false,
+            };
+            if startup_enable
                 || std::env::var("DINGDONG_AUTOSTART_INTERCEPT")
                     .ok()
                     .as_deref()

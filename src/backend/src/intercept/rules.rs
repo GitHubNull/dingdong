@@ -200,6 +200,15 @@ impl Default for EditingConfig {
     }
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum InterceptStartupMode {
+    #[default]
+    Disable,
+    Enable,
+    Restore,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct InterceptConfig {
@@ -213,6 +222,9 @@ pub struct InterceptConfig {
     pub websocket: WsInterceptConfig,
     #[serde(default)]
     pub editing: EditingConfig,
+    /// 启动时的默认拦截状态（对标 Burp Proxy settings）。
+    #[serde(default)]
+    pub startup: InterceptStartupMode,
 }
 
 impl Default for InterceptConfig {
@@ -223,6 +235,7 @@ impl Default for InterceptConfig {
             response: default_response_section(),
             websocket: WsInterceptConfig::default(),
             editing: EditingConfig::default(),
+            startup: InterceptStartupMode::Disable,
         }
     }
 }

@@ -1,6 +1,7 @@
 mod intercept_wait;
 mod mock_bridge;
 mod network_bridge;
+mod persist_bridge;
 mod response_flow;
 mod response_intercept;
 mod tls_gate;
@@ -8,6 +9,7 @@ mod types;
 
 pub use network_bridge::NetworkBridge;
 
+use std::future::Future;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -20,8 +22,6 @@ use hudsucker::{Body, HttpContext, HttpHandler, RequestOrResponse};
 use tracing::warn;
 
 use crate::db::RequestInsert;
-use crate::dto::RequestDto;
-use crate::events;
 use crate::intercept::{RequestFacts, RuleInput};
 use crate::mock::{MockAction, ScriptRequest};
 use crate::plugin::{HookKind, HookScope, WireHook};
@@ -30,7 +30,7 @@ use crate::utils::http_decode::header_value;
 use super::cert_page;
 use super::meta::{
     apply_request_modifications, build_intercept_view, error_response, file_extension,
-    headers_to_map, non_empty, now, request_dto, request_meta,
+    headers_to_map, non_empty, now, request_meta,
 };
 use super::params;
 use super::plugin_bridge;
@@ -115,6 +115,9 @@ impl HttpHandler for CaptureHandler {
             }
         };
 
+        let proxy_auto = self.state.proxy_auto.snapshot();
+        crate::proxy_auto::misc::apply_request_misc(&proxy_auto.misc, &mut parts, &mut collected);
+
         self.state
             .network_bridge
             .apply_request_headers(&mut parts.headers);
@@ -132,6 +135,10 @@ impl HttpHandler for CaptureHandler {
         let client_ip = context.client_addr.ip().to_string();
         let listener_port = self.state.proxy_port;
         let in_scope = self.state.intercept.in_scope(&meta.url);
+        // Burp「Don't send items to Proxy history」：跳过的项不进历史、
+        // 不发 captured 事件、不跑 PreSend/PostReceive/passive 插件链。
+        let skip_history = proxy_auto.misc.skip_proxy_history
+            || (proxy_auto.misc.skip_proxy_history_out_of_scope && !in_scope);
         let input = RuleInput {
             request: RequestFacts {
                 method: parts.method.as_str(),
@@ -202,7 +209,6 @@ impl HttpHandler for CaptureHandler {
             modified_response = action.modified_response;
         }
 
-        let proxy_auto = self.state.proxy_auto.snapshot();
         if crate::proxy_auto::http::apply_http_request_rules(
             &proxy_auto.http_rules,
             &mut parts,
@@ -219,10 +225,11 @@ impl HttpHandler for CaptureHandler {
             );
         }
 
-        if self
-            .state
-            .plugins
-            .has_hook(HookKind::PreSend, Some(HookScope::Proxy))
+        if !skip_history
+            && self
+                .state
+                .plugins
+                .has_hook(HookKind::PreSend, Some(HookScope::Proxy))
         {
             let input = plugin_bridge::request_hook(
                 parts.method.as_str(),
@@ -302,44 +309,20 @@ impl HttpHandler for CaptureHandler {
             traffic_bridge::decide_request(&self.state.traffic, &data);
         data.logger_captured = logger_captured;
 
-        let mut pending = None;
-        match self.state.db.insert_request(data.clone()).await {
-            Ok((request_id, sequence)) => {
-                let view = plugin_bridge::request_hook(
-                    &data.method,
-                    &data.url,
-                    &data.headers,
-                    &data.body,
-                    data.content_type.clone().unwrap_or_default(),
-                );
-                plugin_bridge::spawn_annotate_request(
-                    &self.state.plugins,
-                    &self.state.db,
-                    &self.state.emit,
-                    request_id,
-                    view.clone(),
-                );
-                let dto: RequestDto = request_dto(&data, request_id, sequence);
-                if let Ok(payload) = serde_json::to_value(&dto) {
-                    (self.state.emit)(events::REQUEST_CAPTURED, payload);
-                }
-                let value = Pending {
-                    request_id,
-                    start: started,
-                    modified_response,
-                    request_view: view,
-                    request_dto: dto,
-                    traffic_pending,
-                    request_was_intercepted,
-                    request_was_modified,
-                    client_ip,
-                    listener_port,
-                };
-                self.pending = Some(value.clone());
-                pending = Some(value);
-            }
-            Err(error) => warn!(%error, "failed to persist proxied request"),
-        }
+        let pending = persist_bridge::persist_request(
+            &self.state,
+            &data,
+            started,
+            skip_history,
+            modified_response,
+            request_was_intercepted,
+            request_was_modified,
+            traffic_pending,
+            client_ip,
+            listener_port,
+        )
+        .await;
+        self.pending = pending.clone();
 
         if let Some(resolution) = mock {
             match resolution.action {
@@ -382,5 +365,21 @@ impl HttpHandler for CaptureHandler {
         let bridge = &self.state.network_bridge;
         let response = bridge.on_response(&pending.request_view, response).await;
         response_flow::finish_response(Arc::clone(&self.state), pending, response).await
+    }
+
+    fn handle_error(
+        &mut self,
+        _context: &HttpContext,
+        err: hyper_util::client::legacy::Error,
+    ) -> impl Future<Output = Response<Body>> + Send {
+        let state = Arc::clone(&self.state);
+        async move {
+            warn!(
+                error = &err as &dyn std::error::Error,
+                "failed to forward proxied request"
+            );
+            let suppress = state.proxy_auto.snapshot().misc.suppress_error_messages;
+            crate::proxy_auto::misc::proxy_error_response(suppress, &err.to_string())
+        }
     }
 }

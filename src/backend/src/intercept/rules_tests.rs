@@ -25,6 +25,31 @@ fn defaults_match_burp_expectations() {
     assert!(!config.websocket.only_in_scope);
     assert!(config.editing.update_content_length_on_request);
     assert!(config.editing.update_content_length_on_response);
+    assert_eq!(config.startup, InterceptStartupMode::Disable);
+}
+
+#[test]
+fn old_yaml_without_startup_loads_disable() {
+    let yaml = "version: 2\n";
+    let config: InterceptConfig = serde_yaml::from_str(yaml).unwrap();
+    assert_eq!(config.startup, InterceptStartupMode::Disable);
+}
+
+#[test]
+fn startup_mode_roundtrips() {
+    for mode in [
+        InterceptStartupMode::Enable,
+        InterceptStartupMode::Disable,
+        InterceptStartupMode::Restore,
+    ] {
+        let config = InterceptConfig {
+            startup: mode,
+            ..InterceptConfig::default()
+        };
+        let yaml = serde_yaml::to_string(&config).unwrap();
+        let parsed: InterceptConfig = serde_yaml::from_str(&yaml).unwrap();
+        assert_eq!(parsed.startup, mode);
+    }
 }
 
 #[test]

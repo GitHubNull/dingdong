@@ -1,5 +1,6 @@
 pub(crate) mod http;
 pub(crate) mod http_header;
+pub(crate) mod misc;
 pub(crate) mod response_mods;
 pub(crate) mod ws;
 

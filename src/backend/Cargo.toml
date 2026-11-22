@@ -1,6 +1,6 @@
 [package]
 name = "dingdong"
-version = "1.31.0"
+version = "1.32.0"
 description = "Dingdong HTTP(S) proxy capture and replay security testing tool"
 authors = ["Dingdong Team"]
 edition = "2021"
@@ -67,3 +67,7 @@ lol_html = "2.1.0"
 
 [dev-dependencies]
 tempfile = "3"
+
+[profile.dev]
+incremental = false
+debug = 1

@@ -388,11 +388,13 @@ pub async fn capture_handshake(
     let key = session_key(context.client_addr, &ws_url);
     create_session(state, &key, &ws_url, request_id).await;
 
-    // 中间 tungstenite 编解码不支持 permessage-deflate；剥掉扩展协商头，
-    // 避免端到端协商出压缩帧（RSV 位置位）导致双向解码失败。
-    parts
-        .headers
-        .remove(hudsucker::hyper::header::SEC_WEBSOCKET_EXTENSIONS);
+    // 中间 tungstenite 编解码不支持 permessage-deflate；按 misc 开关（默认开，对标
+    // Burp Strip Sec-WebSocket-Extensions）剥掉扩展协商头，避免协商出压缩帧断流。
+    if state.proxy_auto.snapshot().misc.strip_websocket_extensions {
+        parts
+            .headers
+            .remove(hudsucker::hyper::header::SEC_WEBSOCKET_EXTENSIONS);
+    }
 
     RequestOrResponse::Request(Request::from_parts(parts, Body::empty()))
 }

@@ -53,6 +53,19 @@ export interface ProxyAutoTlsEntry {
   isRegex: boolean
 }
 
+export interface ProxyAutoMiscConfig {
+  http10ResponsesToClient: boolean
+  setConnectionCloseOnResponse: boolean
+  setConnectionHeaderOnRequests: boolean
+  stripProxyHeaders: boolean
+  stripWebsocketExtensions: boolean
+  unpackRequests: boolean
+  unpackResponses: boolean
+  suppressErrorMessages: boolean
+  skipProxyHistory: boolean
+  skipProxyHistoryOutOfScope: boolean
+}
+
 export interface ProxyAutoConfig {
   version: number
   responseMods: ProxyAutoResponseMods
@@ -63,6 +76,7 @@ export interface ProxyAutoConfig {
   tlsPassthrough: ProxyAutoTlsEntry[]
   tlsAutoAddOnFailure: boolean
   tlsApplyToOutOfScope: boolean
+  misc: ProxyAutoMiscConfig
 }
 
 export type ProxyAutoTestKind = 'httpRequest' | 'httpResponse' | 'ws'
@@ -139,6 +153,21 @@ export function defaultProxyAutoHttpRules(): ProxyAutoHttpRule[] {
   ]
 }
 
+export function defaultProxyAutoMiscConfig(): ProxyAutoMiscConfig {
+  return {
+    http10ResponsesToClient: false,
+    setConnectionCloseOnResponse: false,
+    setConnectionHeaderOnRequests: true,
+    stripProxyHeaders: true,
+    stripWebsocketExtensions: true,
+    unpackRequests: false,
+    unpackResponses: true,
+    suppressErrorMessages: false,
+    skipProxyHistory: false,
+    skipProxyHistoryOutOfScope: false
+  }
+}
+
 export function defaultProxyAutoConfig(): ProxyAutoConfig {
   return {
     version: PROXY_AUTO_CONFIG_VERSION,
@@ -149,7 +178,8 @@ export function defaultProxyAutoConfig(): ProxyAutoConfig {
     wsOnlyInScope: false,
     tlsPassthrough: [],
     tlsAutoAddOnFailure: false,
-    tlsApplyToOutOfScope: false
+    tlsApplyToOutOfScope: false,
+    misc: defaultProxyAutoMiscConfig()
   }
 }
 
@@ -205,7 +235,8 @@ export function normalizeProxyAutoConfig(
     wsOnlyInScope: raw?.wsOnlyInScope ?? fallback.wsOnlyInScope,
     tlsPassthrough: Array.isArray(tlsPassthrough) ? tlsPassthrough.map(normalizeTlsEntry) : [],
     tlsAutoAddOnFailure: raw?.tlsAutoAddOnFailure ?? fallback.tlsAutoAddOnFailure,
-    tlsApplyToOutOfScope: raw?.tlsApplyToOutOfScope ?? fallback.tlsApplyToOutOfScope
+    tlsApplyToOutOfScope: raw?.tlsApplyToOutOfScope ?? fallback.tlsApplyToOutOfScope,
+    misc: { ...fallback.misc, ...raw?.misc }
   }
 }
 
@@ -219,7 +250,8 @@ export function cloneProxyAutoConfig(config: ProxyAutoConfig): ProxyAutoConfig {
     wsOnlyInScope: config.wsOnlyInScope,
     tlsPassthrough: config.tlsPassthrough.map(entry => ({ ...entry })),
     tlsAutoAddOnFailure: config.tlsAutoAddOnFailure,
-    tlsApplyToOutOfScope: config.tlsApplyToOutOfScope
+    tlsApplyToOutOfScope: config.tlsApplyToOutOfScope,
+    misc: { ...config.misc }
   }
 }
 

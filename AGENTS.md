@@ -62,7 +62,7 @@
 | `src/backend/src/plugin/` | 插件清单/存储（`plugin.yaml`、多文件 Go `files`）、Go 脚手架、长驻宿主、链执行、被动分析、静态 UI loopback 服务（`ui_server.rs`） |
 | `src/backend/src/logging/` | tracing 捕获 Layer、录制 worker、滚动文件 sink、`log-settings.yaml` |
 | `src/backend/src/traffic/` | 流量日志配置、捕获过滤器、两阶段判定与 `traffic.yaml` 存储 |
-| `src/backend/src/proxy_auto/` | 代理自动化（对标 Burp Proxy settings）：响应修改 9 开关（lol-html）、HTTP 匹配替换引擎、WS 匹配替换、TLS 直通匹配与 `proxy_auto.yaml` 分层存储 |
+| `src/backend/src/proxy_auto/` | 代理自动化（对标 Burp Proxy settings）：响应修改 9 开关（lol-html）、HTTP 匹配替换引擎、WS 匹配替换、TLS 直通匹配、Misc 杂项（HTTP/1.0 改写、Connection 头、Proxy-* 剥除、WS 扩展剥除、请求/响应解压、抑制错误页、不入历史）与 `proxy_auto.yaml` 分层存储 |
 | `src/backend/src/intruder/` | 攻击：payload 展开/变体迭代/runner/变体应用；复用 replay 执行内核 |
 | `src/backend/src/mock/` | HTTP Mock：规则模型/五种匹配、分层 `mock.yaml` 存储、静态/Go 脚本/转发三种响应解析、Go 脚本编译缓存与超时执行 |
 | `src/backend/src/hammer/` | 并发测试（对标 TurboHammer）：Rust 引擎（`engine.rs` 调度 + `worker.rs` 单条/管道批量执行、`pool.rs` 连接池预连接、`http1.rs` 原始响应解析）、`config.rs` 脚本配置提取、`script_host.rs` Go 三件套编译 + JSONL 双工、`build.rs` 编译缓存、`templates.rs` 11 内置模板、`service.rs` 生命周期编排与事件聚合；全部结果仅内存 |
@@ -509,7 +509,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.30.0**（2026-11-17）。Rust 测试 **537** 项；前端 vitest **643** 个有效用例（85 个 spec 文件）；靶站 cargo test **15** 项。
+- 版本 **1.32.0**（2026-11-22）。Rust 测试 **670** 项；前端 vitest **693** 个有效用例（86 个 spec 文件）；靶站 cargo test **15** 项。
 - 已实现：项目工程文件（`.ddproj`，ZIP + YAML 配置/SQLite/Repeater 状态；新建/打开/保存/另存为、
   临时工程、目录与文件名模板、SHA-256/`.bak`/锁/崩溃恢复、项目/用户配置分层；打开/新建为
   进程内热切换 + 前端刷新，带阶段/百分比进度遮罩）、
@@ -642,7 +642,9 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   Burp 式规则表（And/Or、正则、排序、启停）真实生效并经 `set_intercept_config` 持久化为
   项目级 `config/intercept.yaml` v2（缺失时继承用户级）；WS 有 c2s/s2c/仅 Scope 开关，
   Content-Length 自动更新可选；响应 Drop 返回 502，WS 控制帧（Ping/Pong/Close）永不拦截，
-  流式响应不进响应拦截。交互为 Burp 式内联编辑：选中条目后右侧报文查看器直接可编辑
+  流式响应不进响应拦截；`InterceptConfig.startup`（disable/enable/restore，默认 disable）
+  决定应用启动时的拦截开关（对标 Burp Proxy settings，设置-拦截规则页三选一），
+  工程切换仍恢复切换前运行态，不受 startup 影响。交互为 Burp 式内联编辑：选中条目后右侧报文查看器直接可编辑
   （复用重放器 `HttpMessageSection` raw/pretty/hex），底部「恢复原状/丢弃/转发」，
   编辑后转发提交 `modified_request`/`modified_response`（body 走 bodyBase64 无损链路），
   无修改弹窗。
@@ -654,14 +656,25 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   body 类 ≤1 MiB 防 ReDoS；param 类作用于 query + urlencoded 体）；③ WS 匹配替换
   （c2s/s2c/both 三向，仅 Text 帧）；④ TLS 直通表（IpNet CIDR/显式正则/大小写不敏感精确
   三种 host 写法 + 可选端口，`should_intercept_tls` 命中走 hudsucker 原始隧道，无
-  HTTP 历史；「握手失败自动加条目」为 30s 超时启发式）。请求类规则挂拦截放行之后、
+  HTTP 历史；「握手失败自动加条目」为 30s 超时启发式）；⑤ Misc 杂项（对标 Burp
+  Proxy settings > Miscellaneous：回客户端响应 HTTP/1.0 版本改写（仅 HTTP/1.x）、
+  响应加 Connection: close、HTTP/1 入站补 Connection 头（默认开）、剥 Proxy-* 头（默认开）、
+  剥 Sec-WebSocket-Extensions（默认开，关则恢复端到端扩展协商）、解压请求（默认关）/
+  响应（默认开，入库即解压后字节）、抑制浏览器错误页（默认关=返回错误详情页）、
+  不入历史（Burp 完全语义：跳过入库/事件/PreSend/PostReceive/passive 插件链，响应侧
+  仍走哨兵 Pending 以应用 Misc/响应拦截裁决但不落库；支持仅 Scope 外）。请求类 Misc 挂收
+  body 后、拦截判定前（拦截视图看到解压后内容）；响应类 Misc 挂全量缓冲后，流式响应跳过。
+  请求类规则挂拦截放行之后、
   插件 PreSend 之前；响应类规则与响应修改挂响应拦截之后、插件 PostReceive 之前，
   Content-Length/Transfer-Encoding 在 persist 前统一收口。每层均有仅 Scope 门控开关。
   配置分层持久化（工程级 `config/proxy_auto.yaml` 覆盖用户级），整份校验原子替换；
   代理页工具栏有快捷入口弹窗，设置页有同名子页，共用同一编辑器（含 Test 试算与
   YAML 导入/导出齿轮菜单）。已知限制：流式响应不改写、TLS 自动加条目有 preconnect
   假阳性、无 SNI 回退 CONNECT authority、H2 首行用伪首行近似、WS 仅 Text/multipart
-  参数不支持、body 类规则 1 MiB 上限。
+  参数不支持、body 类规则 1 MiB 上限；Misc 版本改写仅回客户端方向且仅 HTTP/1.x
+  （hudsucker `normalize_request` 强制上行 HTTP/1.1，上行 HTTP/1.0 登记为平台限制）、
+  流式响应不解压/不加 Connection 头、WS 握手请求不走 Misc 请求侧（扩展头选项除外）、
+  keep-alive 不重复建模（见网络设置 HTTP 节）。
 - 重放：发送/历史/三种视图编辑（原始/美化文本编辑 + Hex 字节编辑）/二进制正文/响应对比真实；
   编辑持久化到当前工程 `state/repeater.yaml`（跨机随工程迁移，不写回后端历史库）；
   历史删除/清空仅前端；页面头部“重放请求”按钮是 no-op，真正发送在重放工具栏；

@@ -3,7 +3,7 @@ mod cert_page;
 pub mod config;
 mod handler;
 mod manager;
-mod meta;
+pub(crate) mod meta;
 pub(crate) mod params;
 mod plugin_bridge;
 mod plugin_source;

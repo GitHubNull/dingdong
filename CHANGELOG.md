@@ -3,6 +3,27 @@
 本项目的所有显著变更记录在此文件。格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.32.0] - 2026-11-22
+
+### Added
+
+- 代理自动化新增「杂项」页签（对标 Burp Proxy settings > Miscellaneous，10 个开关，默认值
+  与 Burp 一致）：回客户端响应使用 HTTP/1.0（仅 HTTP/1.x）、响应加 `Connection: close`、
+  HTTP/1 入站请求补 `Connection` 头（默认开）、剥入站请求 Proxy-\* 头（默认开）、剥
+  `Sec-WebSocket-Extensions` 头（默认开）、解压压缩请求（默认关）/响应（默认开，入库即
+  解压后字节，拦截视图看到解压后内容）、浏览器错误页抑制（默认关=展示错误详情页）、
+  条目不发送代理历史（Burp 完全语义：跳过入库/事件/插件链，支持仅 Scope 外）。
+  HTTP/1 keep-alive 不重复建模（见设置 → 网络 → HTTP）；Accept-Encoding 已全解码
+  （gzip/deflate/br/zstd）无需过滤；上游 HTTP/1.0 为平台限制（hudsucker 强制上行
+  HTTP/1.1）。请求侧挂在拦截判定前，响应侧仅作用于全量缓冲响应。
+- 设置 → 拦截规则新增「默认拦截状态」三选一（对标 Burp）：启动时启用 / 启动时禁用
+  （默认）/ 恢复上次关闭应用时的状态；仅应用启动时生效，工程切换仍恢复切换前运行态。
+
+### Fixed
+
+- 代理自动化「杂项」页签内容超出弹窗高度时最后一项被裁切：页签根容器补内部滚动
+  （`overflow-y-auto`）。
+
 ## [1.31.0] - 2026-11-20
 
 ### Added

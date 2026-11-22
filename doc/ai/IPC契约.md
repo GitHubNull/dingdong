@@ -47,6 +47,18 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
   （kind=`http_request`/`http_response`/`ws`，sampleBase64→resultBase64）只试算不落盘；
   `proxy_auto_load_file`/`proxy_auto_save_file` 为 YAML 导入/导出。三个只读命令
   （get/test/load）在调试桥白名单内，set/save 不在。
+  `ProxyAutoConfig` 自 v1.31 起含 `misc` 节（对标 Burp Proxy settings > Miscellaneous）：
+  `http10ResponsesToClient`（回客户端响应版本改写，仅 HTTP/1.x 生效）、
+  `setConnectionCloseOnResponse`（默认关）、`setConnectionHeaderOnRequests`（默认开）、
+  `stripProxyHeaders`（默认开，剥 Proxy-Authorization/Authenticate/Connection）、
+  `stripWebsocketExtensions`（默认开）、`unpackRequests`（默认关）/`unpackResponses`
+  （默认开，入库即解压后字节）、`suppressErrorMessages`、
+  `skipProxyHistory`/`skipProxyHistoryOutOfScope`（跳过历史与插件链，Burp 完全语义）；
+  旧 yaml 无 `misc` 字段按默认值加载。keep-alive 复用 network HTTP 节；
+  上行 `http10RequestsToServer` 未建模（hudsucker `normalize_request` 强制上行 HTTP/1.1，
+  平台限制）。
+  `InterceptConfig` 自 v1.31 起含 `startup`（`disable`/`enable`/`restore`，默认 `disable`，
+  仅应用启动时生效；工程切换仍恢复切换前运行态）。
 - 工程命令：`open_project`/`create_project` 成功时保存当前工程，进程内切换 SQLite/项目配置/
   锁并返回 `ProjectInfoDto`，前端随后刷新页面；不重启应用。`save_project` 原地保存，
   `save_project_as` 切换当前路径；`get_repeater_state`/`save_repeater_state` 读写当前工程

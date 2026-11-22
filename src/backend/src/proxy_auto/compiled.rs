@@ -2,7 +2,8 @@ use regex::Regex;
 use tracing::warn;
 
 use super::config::{
-    HttpMatchReplaceRule, MatchReplaceType, ProxyAutoConfig, ResponseMods, WsMatchReplaceRule,
+    HttpMatchReplaceRule, MatchReplaceType, MiscConfig, ProxyAutoConfig, ResponseMods,
+    WsMatchReplaceRule,
 };
 use super::tls::TlsMatcher;
 
@@ -17,6 +18,7 @@ pub struct CompiledProxyAuto {
     pub tls: TlsMatcher,
     pub tls_auto_add_on_failure: bool,
     pub tls_apply_to_out_of_scope: bool,
+    pub misc: MiscConfig,
 }
 
 #[derive(Clone)]
@@ -42,6 +44,7 @@ impl CompiledProxyAuto {
             tls: TlsMatcher::compile(&config.tls_passthrough),
             tls_auto_add_on_failure: config.tls_auto_add_on_failure,
             tls_apply_to_out_of_scope: config.tls_apply_to_out_of_scope,
+            misc: config.misc,
         }
     }
 }

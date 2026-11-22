@@ -10,4 +10,5 @@ pub use config_store::InterceptConfigStore;
 pub use matcher::{RequestFacts, ResponseFacts, RuleInput};
 pub use queue::InterceptState;
 pub use rules::InterceptConfig;
+pub use rules::InterceptStartupMode;
 pub use types::{InterceptAction, InterceptView, ModifiedFrame, ModifiedRequest, ModifiedResponse};

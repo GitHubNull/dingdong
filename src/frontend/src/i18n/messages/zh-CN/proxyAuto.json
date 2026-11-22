@@ -6,6 +6,7 @@
       "responseMods": "响应修改",
       "http": "HTTP 匹配替换",
       "ws": "WebSocket 匹配替换",
+      "misc": "杂项",
       "tls": "TLS 直通"
     },
     "common": {
@@ -59,6 +60,41 @@
         "convertHttpsLinksToHttpHint": "把 href / src / action 中的 https:// 改为 http://",
         "removeSecureCookieFlag": "移除 Cookie 的 Secure 标志",
         "removeSecureCookieFlagHint": "响应 Set-Cookie 头删除 ; Secure"
+      }
+    },
+    "misc": {
+      "sectionTitle": "杂项（对标 Burp Proxy settings）",
+      "sectionHint": "控制代理的默认 HTTP 行为；保存后即时生效，仅作用于新流量。",
+      "keepAliveTitle": "HTTP/1 keep-alive",
+      "keepAliveHint": "若服务端支持则保持连接，由「设置 → 网络 → HTTP」统一管理。",
+      "managedInNetwork": "见网络设置",
+      "acceptEncodingTitle": "Accept-Encoding 编码过滤",
+      "acceptEncodingHint": "gzip / deflate / br / zstd 已全部支持解码，无需移除不支持的编码。",
+      "alwaysSupported": "全部支持",
+      "http10UpstreamTitle": "上游请求 HTTP/1.0",
+      "http10UpstreamHint": "hudsucker 转发前强制归一上行 HTTP/1.1，无法改写，登记为平台限制。",
+      "notAvailable": "不可用",
+      "switches": {
+        "http10ResponsesToClient": "回客户端响应使用 HTTP/1.0",
+        "http10ResponsesToClientHint": "响应状态行强制 HTTP/1.0 版本（仅 HTTP/1.x 响应）",
+        "setConnectionCloseOnResponse": "响应头设置 \"Connection: close\"",
+        "setConnectionCloseOnResponseHint": "向客户端的每个响应加 Connection: close 头",
+        "setConnectionHeaderOnRequests": "入站请求设置 \"Connection\" 头",
+        "setConnectionHeaderOnRequestsHint": "HTTP/1 请求缺失 Connection 头时补 \"keep-alive\"",
+        "stripProxyHeaders": "剥掉入站请求的 Proxy-* 头",
+        "stripProxyHeadersHint": "删除 Proxy-Authorization / Proxy-Authenticate / Proxy-Connection",
+        "stripWebsocketExtensions": "剥掉 Sec-WebSocket-Extensions 头",
+        "stripWebsocketExtensionsHint": "中间 WebSocket 编解码不支持 permessage-deflate，剥除防协商出压缩帧",
+        "unpackRequests": "解压压缩的请求",
+        "unpackRequestsHint": "按 Content-Encoding 解压请求体并删除该头（拦截视图看到解压后内容）",
+        "unpackResponses": "解压压缩的响应",
+        "unpackResponsesHint": "入库与回传均为解压后字节，详情直接可读",
+        "suppressErrorMessages": "在浏览器中抑制代理错误信息",
+        "suppressErrorMessagesHint": "开启后上游错误只返回空 502，不展示错误详情页",
+        "skipProxyHistory": "不发送条目到代理历史",
+        "skipProxyHistoryHint": "抓包照常转发，但不入 HTTP 历史、不跑插件链（对标 Burp）",
+        "skipProxyHistoryOutOfScope": "目标域外的条目不发送代理历史",
+        "skipProxyHistoryOutOfScopeHint": "仅 Scope 外的请求跳过历史与插件链"
       }
     },
     "http": {

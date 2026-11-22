@@ -39,7 +39,8 @@ export function normalizeInterceptConfig(raw: Partial<InterceptConfig> | null | 
         raw?.editing?.updateContentLengthOnRequest ?? fallback.editing.updateContentLengthOnRequest,
       updateContentLengthOnResponse:
         raw?.editing?.updateContentLengthOnResponse ?? fallback.editing.updateContentLengthOnResponse
-    }
+    },
+    startup: raw?.startup ?? fallback.startup
   }
 }
 
@@ -49,6 +50,7 @@ export function cloneInterceptConfig(config: InterceptConfig): InterceptConfig {
     request: { enabled: config.request.enabled, rules: config.request.rules.map(cloneRule) },
     response: { enabled: config.response.enabled, rules: config.response.rules.map(cloneRule) },
     websocket: { ...config.websocket },
-    editing: { ...config.editing }
+    editing: { ...config.editing },
+    startup: config.startup
   }
 }

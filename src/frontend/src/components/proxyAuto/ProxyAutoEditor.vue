@@ -25,6 +25,11 @@
           @update:selectedId="selectedIds.ws = $event"
           @update:only-in-scope="draft.wsOnlyInScope = $event"
         />
+        <MiscTab
+          v-else-if="activeTab === 'misc'"
+          :misc="draft.misc"
+          @update:misc="draft.misc = $event"
+        />
         <TlsTab
           v-else
           :entries="draft.tlsPassthrough"
@@ -48,6 +53,7 @@ import GTabs from '@/components/ui/navigation/GTabs.vue'
 import ResponseModsTab from './ResponseModsTab.vue'
 import HttpRulesTab from './HttpRulesTab.vue'
 import WsRulesTab from './WsRulesTab.vue'
+import MiscTab from './MiscTab.vue'
 import TlsTab from './TlsTab.vue'
 import type { ProxyAutoConfig } from '@/services/api'
 import { useProxyAutoEditor } from './useProxyAutoEditor'
@@ -67,6 +73,7 @@ const tabs = computed(() => [
   { name: 'responseMods', label: t('proxyAuto.tabs.responseMods') },
   { name: 'http', label: t('proxyAuto.tabs.http') },
   { name: 'ws', label: t('proxyAuto.tabs.ws') },
+  { name: 'misc', label: t('proxyAuto.tabs.misc') },
   { name: 'tls', label: t('proxyAuto.tabs.tls') }
 ])
 

@@ -50,12 +50,15 @@ export interface InterceptEditingConfig {
   updateContentLengthOnResponse: boolean
 }
 
+export type InterceptStartupMode = 'disable' | 'enable' | 'restore'
+
 export interface InterceptConfig {
   version: number
   request: InterceptRuleSection
   response: InterceptRuleSection
   websocket: InterceptWsConfig
   editing: InterceptEditingConfig
+  startup: InterceptStartupMode
 }
 
 export const INTERCEPT_CONFIG_VERSION = 2
@@ -73,7 +76,8 @@ export function defaultInterceptConfig(): InterceptConfig {
     editing: {
       updateContentLengthOnRequest: true,
       updateContentLengthOnResponse: true
-    }
+    },
+    startup: 'disable'
   }
 }
 

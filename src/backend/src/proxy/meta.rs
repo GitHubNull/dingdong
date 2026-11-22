@@ -134,7 +134,7 @@ pub fn apply_request_modifications(
     changed
 }
 
-fn update_content_length_header(headers: &mut HeaderMap, length: usize, update: bool) {
+pub(crate) fn update_content_length_header(headers: &mut HeaderMap, length: usize, update: bool) {
     if !update {
         headers.remove(header::CONTENT_LENGTH);
         return;

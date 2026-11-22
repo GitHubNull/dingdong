@@ -11,6 +11,22 @@
         {{ t('settings.interceptPage.globalOff') }}
       </div>
 
+      <div class="startup-card">
+        <div class="startup-heading">
+          <h5>{{ t('settings.interceptPage.startupTitle') }}</h5>
+          <p>{{ t('settings.interceptPage.startupHint') }}</p>
+        </div>
+        <label v-for="option in startupOptions" :key="option.value" class="startup-option">
+          <input
+            v-model="config.startup"
+            type="radio"
+            name="intercept-startup"
+            :value="option.value"
+          />
+          <span>{{ t(option.labelKey) }}</span>
+        </label>
+      </div>
+
       <div class="editor-wrap">
         <InterceptRulesEditor
           ref="editorRef"
@@ -36,12 +52,18 @@ import { useI18n } from 'vue-i18n'
 import GButton from '@/components/ui/basic/GButton.vue'
 import InterceptRulesEditor from '@/components/intercept/InterceptRulesEditor.vue'
 import { toast } from '@/composables/useToast'
-import type { InterceptConfig } from '@/services/api'
+import type { InterceptConfig, InterceptStartupMode } from '@/services/api'
 import { useInterceptSettings } from './intercept/useInterceptSettings'
 import { RiErrorWarningLine } from '@remixicon/vue'
 
 const { t } = useI18n()
 const { config, interceptEnabled, loading, saving, save: persist } = useInterceptSettings()
+
+const startupOptions: Array<{ value: InterceptStartupMode; labelKey: string }> = [
+  { value: 'enable', labelKey: 'settings.interceptPage.startupEnable' },
+  { value: 'disable', labelKey: 'settings.interceptPage.startupDisable' },
+  { value: 'restore', labelKey: 'settings.interceptPage.startupRestore' }
+]
 
 interface RulesEditorExposed {
   validate: () => string
@@ -57,7 +79,10 @@ const save = async () => {
     return
   }
   const snapshot = editorRef.value?.snapshot()
-  if (snapshot) await persist(snapshot)
+  if (snapshot) {
+    snapshot.startup = config.value.startup
+    await persist(snapshot)
+  }
 }
 </script>
 
@@ -80,6 +105,21 @@ const save = async () => {
 .global-off {
   @apply flex items-center gap-2 px-4 py-2 text-xs text-amber-700 bg-amber-50
          border-b border-amber-200 shrink-0;
+}
+.startup-card {
+  @apply px-4 py-3 border-b border-gray-200 shrink-0;
+}
+.startup-heading h5 {
+  @apply text-sm font-semibold text-gray-800;
+}
+.startup-heading p {
+  @apply text-xs text-gray-500 mt-1;
+}
+.startup-option {
+  @apply flex items-center gap-2 mt-2 text-sm text-gray-700 cursor-pointer;
+}
+.startup-option input {
+  @apply accent-blue-600;
 }
 .editor-wrap {
   @apply flex-1 min-h-0;
