@@ -2,9 +2,10 @@ import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import router from './router'
 import App from './App.vue'
-import { migrateLegacyStorage } from './utils/legacyStorage'
-import { i18n, syncDocumentLocale } from './i18n'
-import { getStoredLocale } from './i18n/locale'
+import { i18n, setLocale, syncDocumentLocale } from './i18n'
+import { DEFAULT_LOCALE, normalizeLocale } from './i18n/locale'
+import { ipcApiService } from './services/api/ipcApiService'
+import { applyLoadedCodeFont } from './stores/codeFont'
 
 // Import Tailwind CSS - 修复样式问题
 import './assets/styles/tailwind.css'
@@ -28,42 +29,56 @@ window.addEventListener('unhandledrejection', function(event) {
   console.error('❌ Unhandled Promise Rejection:', event.reason)
 })
 
-migrateLegacyStorage()
-
-try {
-  const app = createApp(App)
-  console.log('🔧 Vue app created')
-
-  app.use(createPinia())
-  console.log('🔧 Pinia installed')
-
-  app.use(router)
-  console.log('🔧 Router installed')
-
-  app.use(i18n)
-  syncDocumentLocale(getStoredLocale())
-
-  // 错误处理
-  app.config.errorHandler = (err, _vm, info) => {
-    console.error('❌ Vue Error:', err)
-    console.error('   Info:', info)
+/** 界面语言与报文等宽字体唯一存于后端 config/ui.yaml，挂载前读取并应用。 */
+async function loadUiBootstrap(): Promise<void> {
+  try {
+    const settings = await ipcApiService.getUiSettings()
+    applyLoadedCodeFont(settings.codeFont)
+    setLocale(settings.language)
+  } catch (error) {
+    console.warn('Failed to load UI settings, using defaults:', error)
+    setLocale(DEFAULT_LOCALE)
   }
-
-  console.log('🔧 Mounting Vue app...')
-  app.mount('#app')
-  console.log('🔧 Mount called')
-} catch (e) {
-  console.error('❌ Failed to create/mount Vue app:', e)
-  document.body.innerHTML = '<div style="padding: 20px; color: red;"><h1>' + i18n.global.t('app.startupFailed') + '</h1><pre>' + (e as Error).stack + '</pre></div>'
 }
 
-// Add debugging
-setTimeout(() => {
-  const appElement = document.getElementById('app')
-  if (appElement) {
-    appElement.setAttribute('data-vue-mounted', 'true')
-    console.log('✅ Vue app mounted successfully')
-  } else {
-    console.error('❌ #app element not found!')
+function startApp(): void {
+  try {
+    const app = createApp(App)
+    console.log('🔧 Vue app created')
+
+    app.use(createPinia())
+    console.log('🔧 Pinia installed')
+
+    app.use(router)
+    console.log('🔧 Router installed')
+
+    app.use(i18n)
+    syncDocumentLocale(normalizeLocale(i18n.global.locale.value))
+
+    // 错误处理
+    app.config.errorHandler = (err, _vm, info) => {
+      console.error('❌ Vue Error:', err)
+      console.error('   Info:', info)
+    }
+
+    console.log('🔧 Mounting Vue app...')
+    app.mount('#app')
+    console.log('🔧 Mount called')
+  } catch (e) {
+    console.error('❌ Failed to create/mount Vue app:', e)
+    document.body.innerHTML = '<div style="padding: 20px; color: red;"><h1>' + i18n.global.t('app.startupFailed') + '</h1><pre>' + (e as Error).stack + '</pre></div>'
   }
-}, 1000)
+
+  // Add debugging
+  setTimeout(() => {
+    const appElement = document.getElementById('app')
+    if (appElement) {
+      appElement.setAttribute('data-vue-mounted', 'true')
+      console.log('✅ Vue app mounted successfully')
+    } else {
+      console.error('❌ #app element not found!')
+    }
+  }, 1000)
+}
+
+void loadUiBootstrap().finally(startApp)

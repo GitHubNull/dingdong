@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 use crate::project::manager::ProjectDirty;
 
-pub use config::TrafficConfig;
+pub use config::{TrafficConfig, TRAFFIC_CONFIG_VERSION};
 pub use evaluate::{CaptureDecision, CaptureFilterSnapshot, RequestFacts, ResponseFacts};
 
 use evaluate::{request_matches, response_matches};
@@ -45,6 +45,10 @@ impl TrafficService {
 
     pub fn switch_project(&self, project_path: Option<PathBuf>) -> Option<String> {
         self.store.switch_project(project_path)
+    }
+
+    pub fn reload(&self) -> Option<String> {
+        self.store.reload()
     }
 
     pub fn save_config(&self, config: TrafficConfig) -> Result<TrafficConfig, String> {

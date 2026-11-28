@@ -12,7 +12,7 @@ use crate::dto::{LogRecordingStatusDto, LogSettingsInput};
 use crate::logging::file_sink::RollingFileSink;
 use crate::logging::layer::{self, RawLogEvent};
 use crate::logging::settings::{format_log_time, LogConfigStore, LogSettings};
-use crate::utils::config_io::{load_yaml_or_legacy, write_yaml_atomic, MAX_CONFIG_BYTES};
+use crate::utils::config_io::{load_yaml, write_yaml_atomic, MAX_CONFIG_BYTES};
 
 const BATCH_CAP: usize = 512;
 const FLUSH_INTERVAL: std::time::Duration = std::time::Duration::from_millis(250);
@@ -175,6 +175,14 @@ impl LogService {
         self.store.snapshot()
     }
 
+    /// 整份替换（设置包导入）；校验与持久化由配置仓负责。
+    pub fn replace_settings(&self, settings: &LogSettings) -> Result<LogSettings, String> {
+        let mut settings = settings.clone();
+        settings.version = crate::logging::settings::CONFIG_VERSION;
+        self.store.replace(settings.clone())?;
+        Ok(settings)
+    }
+
     fn is_recording(&self) -> bool {
         self.recording_state().recording
     }
@@ -249,8 +257,7 @@ fn now_ms() -> i64 {
 }
 
 fn load_recording(path: &Path) -> RecordingState {
-    let loaded =
-        load_yaml_or_legacy::<RecordingState>(path, &path.with_extension("json"), MAX_CONFIG_BYTES);
+    let loaded = load_yaml::<RecordingState>(path, MAX_CONFIG_BYTES);
     loaded.value.unwrap_or_default()
 }
 

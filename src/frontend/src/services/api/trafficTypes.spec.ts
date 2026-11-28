@@ -26,15 +26,15 @@ describe('traffic config normalization', () => {
     expect(filter.statusExpression).toBe('200-299')
   })
 
-  it('accepts replay/plugin sources and migrates legacy websocket to proxy', () => {
+  it('accepts replay/plugin sources and rejects unknown sources', () => {
     expect(normalizeCaptureFilter({ source: 'replay' }).source).toBe('replay')
     expect(normalizeCaptureFilter({ source: 'plugin', pluginName: ' scanner ' }).pluginName).toBe('scanner')
-    expect(normalizeCaptureFilter({ source: 'websocket' }).source).toBe('proxy')
+    expect(normalizeCaptureFilter({ source: 'websocket' }).source).toBe('')
 
     const config = normalizeTrafficConfig({ version: 0, filter: { source: 'websocket' } })
     expect(config.recording).toBe(true)
     expect(config.version).toBe(1)
-    expect(config.filter.source).toBe('proxy')
+    expect(config.filter.source).toBe('')
   })
 
   it('defaults recording to on and falls back to the current version', () => {

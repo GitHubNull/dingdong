@@ -20,6 +20,7 @@ export interface TrafficSendHandlers {
   intruder: TrafficSendHandler
   mock: TrafficSendHandler
   hammer: TrafficSendHandler
+  comparer: TrafficSendHandler
 }
 
 /** 流量日志的分发目标注册表；新目标（插件等）在此追加即可。 */
@@ -56,6 +57,14 @@ export function trafficSendTargets(handlers: TrafficSendHandlers): TrafficSendTa
       labelKey: 'traffic.send.hammer',
       titleKey: 'traffic.send.hammerTitle',
       send: handlers.hammer
+    },
+    {
+      id: 'comparer',
+      label: '发送到比较',
+      title: '追加到报文比较条目',
+      labelKey: 'traffic.send.comparer',
+      titleKey: 'traffic.send.comparerTitle',
+      send: handlers.comparer
     }
   ]
 }

@@ -2,9 +2,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use crate::project::manager::ProjectDirty;
-use crate::utils::config_io::{
-    load_yaml_or_legacy, read_yaml_file, write_yaml_atomic, MAX_CONFIG_BYTES,
-};
+use crate::utils::config_io::{load_yaml, read_yaml_file, write_yaml_atomic, MAX_CONFIG_BYTES};
 
 use super::config::TrafficConfig;
 
@@ -77,6 +75,16 @@ impl TrafficStore {
         warning
     }
 
+    /// 从磁盘重载当前有效层级（用户/工程配置文件变化后刷新运行时快照）。
+    pub fn reload(&self) -> Option<String> {
+        let project_path = self.lock().project_path.clone();
+        let (config, warning) = load_from_disk(&self.user_path, project_path.as_deref());
+        let mut state = self.lock();
+        state.config = config;
+        state.load_warning = warning.clone();
+        warning
+    }
+
     fn lock(&self) -> MutexGuard<'_, StoreState> {
         self.state
             .lock()
@@ -92,16 +100,13 @@ fn load_from_disk(
     if let Some(project_path) = project_path {
         if project_path.exists() {
             match read_yaml_file::<TrafficConfig>(project_path, MAX_CONFIG_BYTES) {
-                Ok(Some(config)) => {
-                    let config = config.normalize_legacy();
-                    match config.validate() {
-                        Ok(()) => return (config, None),
-                        Err(error) => {
-                            project_warning =
-                                Some(format!("工程流量日志配置无效，已继承用户配置: {error}"));
-                        }
+                Ok(Some(config)) => match config.validate() {
+                    Ok(()) => return (config, None),
+                    Err(error) => {
+                        project_warning =
+                            Some(format!("工程流量日志配置无效，已继承用户配置: {error}"));
                     }
-                }
+                },
                 Ok(None) => {}
                 Err(error) => {
                     project_warning =
@@ -110,11 +115,7 @@ fn load_from_disk(
             }
         }
     }
-    let loaded = load_yaml_or_legacy::<TrafficConfig>(
-        user_path,
-        &user_path.with_extension("json"),
-        MAX_CONFIG_BYTES,
-    );
+    let loaded = load_yaml::<TrafficConfig>(user_path, MAX_CONFIG_BYTES);
     let warning = match (project_warning, loaded.warning) {
         (Some(project), Some(user)) => Some(format!("{project}; {user}")),
         (Some(project), None) => Some(project),
@@ -122,13 +123,10 @@ fn load_from_disk(
         (None, None) => None,
     };
     match loaded.value {
-        Some(config) => {
-            let config = config.normalize_legacy();
-            match config.validate() {
-                Ok(()) => (config, warning),
-                Err(error) => (TrafficConfig::default(), Some(error)),
-            }
-        }
+        Some(config) => match config.validate() {
+            Ok(()) => (config, warning),
+            Err(error) => (TrafficConfig::default(), Some(error)),
+        },
         None => (TrafficConfig::default(), warning),
     }
 }

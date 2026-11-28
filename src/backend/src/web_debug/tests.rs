@@ -78,6 +78,15 @@ fn command_surface_is_explicit() {
     assert!(commands::is_supported("get_project_settings"));
     assert!(commands::is_supported("preview_temp_project_name"));
     assert!(commands::is_supported("get_repeater_state"));
+    assert!(commands::is_supported("get_ui_settings"));
+    assert!(commands::is_supported("get_shortcuts"));
+    assert!(commands::is_supported("get_scoped_settings"));
+    assert!(!commands::is_supported("save_ui_settings"));
+    assert!(!commands::is_supported("save_shortcuts"));
+    assert!(!commands::is_supported("save_scoped_settings"));
+    assert!(!commands::is_supported("clear_scoped_project"));
+    assert!(!commands::is_supported("export_settings"));
+    assert!(!commands::is_supported("import_settings"));
     assert!(!commands::is_supported("save_project"));
     assert!(!commands::is_supported("save_project_as"));
     assert!(!commands::is_supported("open_project"));

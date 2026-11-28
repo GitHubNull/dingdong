@@ -103,6 +103,7 @@ window.addEventListener('dingdong-ready', async () => {
 | `saveFile(name, content)` | 打开保存对话框并写入文本文件 |
 | `pickDirectory()` | 打开目录选择对话框，返回绝对路径（浏览器调试桥不支持） |
 | `pickFile()` | 打开文件选择对话框，返回绝对路径（浏览器调试桥不支持） |
+| `sendToComparer(text, label?)` | 把任意文本追加到报文比较模块左侧候选列表（`label` 为条目名），宿主自动切到比较模块 |
 
 浏览器调试桥不桥接 `log_plugin_ui_message` 等写命令，桥下 `dingdong.log` 静默失败。
 

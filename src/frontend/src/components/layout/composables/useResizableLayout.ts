@@ -8,8 +8,6 @@ interface StoredLayout {
 
 export interface ResizableLayoutOptions {
   storageKey?: string
-  /** 旧键一次性映射：只读不删，避免降级回滚后无值 */
-  legacy?: { key: string; topField?: 'topHeight' | 'editorHeight' }
   defaultLeftWidth?: number
   defaultTopHeight?: number
   minLeftWidth?: number
@@ -49,7 +47,6 @@ export function useResizableLayout(
 ) {
   const {
     storageKey,
-    legacy,
     defaultLeftWidth = 50,
     defaultTopHeight = 50,
     minLeftWidth = 25,
@@ -63,16 +60,7 @@ export function useResizableLayout(
 
   function load(): void {
     if (!storageKey) return
-    let stored = readLayout(storageKey)
-    if (!stored && legacy) {
-      const old = readLayout(legacy.key)
-      if (old) {
-        stored = {
-          leftWidth: old.leftWidth,
-          topHeight: old[legacy.topField ?? 'topHeight']
-        }
-      }
-    }
+    const stored = readLayout(storageKey)
     if (!stored) return
     const width = pickWidth(stored.leftWidth, minLeftWidth, maxLeftWidth)
     const height = pickWidth(stored.topHeight, minTopHeight, maxTopHeight)

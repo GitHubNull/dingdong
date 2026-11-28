@@ -26,6 +26,13 @@
       "clear": "清空",
       "remove": "移除"
     },
+    "send": {
+      "sendToComparer": "发送到比较",
+      "batchSendToComparer": "发送到比较（{count} 条）",
+      "sendRequest": "发送请求到比较",
+      "sendResponse": "发送响应到比较",
+      "sendTemplate": "发送模板到比较"
+    },
     "source": {
       "paste": "粘贴",
       "file": "文件",

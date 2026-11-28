@@ -1,0 +1,69 @@
+import type {
+  ScopedKind,
+  ScopedSettingsDto,
+  SettingsExportResult,
+  SettingsExportScope,
+  SettingsImportResult,
+  SettingsScope,
+  ShortcutsData,
+  UiSettings
+} from './settingsTypes'
+import { ProxyAutoIpcApiBase } from './proxyAutoIpcBase'
+import { i18n } from '@/i18n'
+
+export abstract class SettingsIpcApiBase extends ProxyAutoIpcApiBase {
+  getUiSettings(): Promise<UiSettings> {
+    return this.settingsCall('settings.getUi', 'getUiSettings')
+  }
+
+  saveUiSettings(settings: UiSettings): Promise<UiSettings> {
+    return this.settingsCall('settings.saveUi', 'saveUiSettings', settings)
+  }
+
+  getShortcuts(): Promise<ShortcutsData> {
+    return this.settingsCall('settings.getShortcuts', 'getShortcuts')
+  }
+
+  saveShortcuts(data: ShortcutsData): Promise<ShortcutsData> {
+    return this.settingsCall('settings.saveShortcuts', 'saveShortcuts', data)
+  }
+
+  getScopedSettings(kind: ScopedKind): Promise<ScopedSettingsDto> {
+    return this.settingsCall('settings.getScoped', 'getScopedSettings', kind)
+  }
+
+  saveScopedSettings(
+    kind: ScopedKind,
+    scope: SettingsScope,
+    config: unknown
+  ): Promise<ScopedSettingsDto> {
+    return this.settingsCall('settings.saveScoped', 'saveScopedSettings', kind, scope, config)
+  }
+
+  clearScopedProject(kind: ScopedKind): Promise<ScopedSettingsDto> {
+    return this.settingsCall('settings.clearProject', 'clearScopedProject', kind)
+  }
+
+  exportSettings(path: string, scope: SettingsExportScope): Promise<SettingsExportResult> {
+    return this.settingsCall('settings.export', 'exportSettings', path, scope)
+  }
+
+  pickSettingsSavePath(defaultFilename: string): Promise<string> {
+    return this.settingsCall('settings.pickSavePath', 'pickSettingsSavePath', defaultFilename)
+  }
+
+  importSettings(path: string): Promise<SettingsImportResult> {
+    return this.settingsCall('settings.import', 'importSettings', path)
+  }
+
+  private settingsCall<T>(operation: string, method: string, ...args: unknown[]): Promise<T> {
+    return this.ipcCall(operation, () => {
+      const adapter = this.adapterOf() as unknown as Record<string, unknown>
+      const fn = adapter[method]
+      if (typeof fn !== 'function') {
+        throw new Error(i18n.global.t('common.api.noSettingsOp', { method }))
+      }
+      return (fn as (...callArgs: unknown[]) => Promise<T>).apply(adapter, args)
+    })
+  }
+}

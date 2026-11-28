@@ -68,6 +68,8 @@
       "mockTitle": "Prefill Mock rules from selected requests",
       "hammer": "Send to Hammer",
       "hammerTitle": "Open selected request in concurrent test",
+      "comparer": "Send to Comparer",
+      "comparerTitle": "Append to Comparer items",
       "plugin": "Send to",
       "pluginTitle": "Send selected requests to plugin",
       "pluginResult": "{plugin}: {sent} sent, {failed} failed"

@@ -127,20 +127,6 @@ fn filters_plugin_source_by_prefix_and_name() {
 }
 
 #[test]
-fn normalizes_legacy_websocket_source() {
-    let temp = tempfile::tempdir().unwrap();
-    let path = temp.path().join("traffic.yaml");
-    std::fs::write(
-        &path,
-        r#"{"version":1,"recording":true,"filter":{"source":"websocket"}}"#,
-    )
-    .unwrap();
-    let service = TrafficService::load(path);
-    assert_eq!(service.config().filter.source, "proxy");
-    assert!(service.store.load_warning().is_none());
-}
-
-#[test]
 fn host_exclude_wins_over_include() {
     let (_temp, service) = service_in_temp();
     let mut config = TrafficConfig::default();

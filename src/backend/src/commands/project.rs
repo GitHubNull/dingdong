@@ -298,6 +298,10 @@ pub fn pin_project_configs(state: State<'_, AppState>) -> Result<ProjectInfoDto,
     let intercept_store = InterceptConfigStore::new(config_dir.join("intercept.yaml"), None, None);
     intercept_store.save(&state.intercept.config())?;
     MockStore::new(config_dir.join("mock.yaml"), None, None).save(&state.mock.config())?;
+    write_yaml_atomic(
+        &config_dir.join("proxy_auto.yaml"),
+        &state.proxy_auto.config(),
+    )?;
     state.project.dirty_tracker().mark();
     Ok(info_dto(state.project.snapshot()))
 }

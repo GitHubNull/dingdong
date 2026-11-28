@@ -17,6 +17,16 @@ import type {
   ProxyAutoTestInput,
   ProxyAutoTestOutput
 } from './proxyAutoTypes'
+import type {
+  ScopedKind,
+  ScopedSettingsDto,
+  SettingsExportResult,
+  SettingsExportScope,
+  SettingsImportResult,
+  SettingsScope,
+  ShortcutsData,
+  UiSettings
+} from './settingsTypes'
 import type { AdbInstallResult, ProxyQrPayload } from './mobileTypes'
 import type { IntruderRunConfig } from './intruderTypes'
 import type { HammerStartParams, HammerStatusPayload, HammerTemplate } from './hammerTypes'
@@ -176,6 +186,18 @@ export interface CommunicationAdapter {
   proxyAutoTestRule?(input: ProxyAutoTestInput): Promise<ProxyAutoTestOutput>
   proxyAutoLoadFile?(path: string): Promise<ProxyAutoConfig>
   proxyAutoSaveFile?(path: string, config: ProxyAutoConfig): Promise<void>
+
+  // 设置（可选实现；调试桥仅只读三项，写操作被适配器拒绝）
+  getUiSettings?(): Promise<UiSettings>
+  saveUiSettings?(settings: UiSettings): Promise<UiSettings>
+  getShortcuts?(): Promise<ShortcutsData>
+  saveShortcuts?(data: ShortcutsData): Promise<ShortcutsData>
+  getScopedSettings?(kind: ScopedKind): Promise<ScopedSettingsDto>
+  saveScopedSettings?(kind: ScopedKind, scope: SettingsScope, config: unknown): Promise<ScopedSettingsDto>
+  clearScopedProject?(kind: ScopedKind): Promise<ScopedSettingsDto>
+  exportSettings?(path: string, scope: SettingsExportScope): Promise<SettingsExportResult>
+  pickSettingsSavePath?(defaultFilename: string): Promise<string>
+  importSettings?(path: string): Promise<SettingsImportResult>
 
   // 事件监听
   on(event: string, callback: Function): void

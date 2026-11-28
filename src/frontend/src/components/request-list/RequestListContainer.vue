@@ -103,6 +103,8 @@
       @batch-send-to-repeater="handleBatchSendToRepeater"
       @batch-send-to-intruder="handleBatchSendToIntruder"
       @batch-send-to-mock="handleBatchSendToMock"
+      @send-to-comparer="handleSendToComparer"
+      @batch-send-to-comparer="handleBatchSendToComparer"
       @send-to-plugin="handleSendToPlugin"
       @batch-delete="showDeleteConfirm = true"
       @batch-copy-urls="batchCopyUrls"
@@ -165,6 +167,7 @@ import { requestListFilterStore } from '../../stores/requestListFilters'
 import { intruderTargetsStore } from '../../stores/intruderTargets'
 import { mockStore } from '../../stores/mock'
 import { sendRequestToHammer } from '../hammer/sendToHammer'
+import { sendRequestsToComparer } from '../comparer/sendToComparer'
 import { useRequestPluginSend } from './composables/useRequestPluginSend'
 import { useRequestFiltering } from '../../composables/useRequestFiltering'
 import { useRequestListSelectionWiring } from './composables/useRequestListSelectionWiring'
@@ -255,24 +258,22 @@ const {
   handleBatchSendToIntruder,
   handleSendToMock,
   handleBatchSendToMock,
-  handleSendToHammer
+  handleSendToHammer,
+  handleSendToComparer,
+  handleBatchSendToComparer
 } = useRequestListSelectionWiring({
   requests: sortedAndFilteredRequests,
   onRequestSelect: request => emit('request-select', request),
   onSendToRepeater: requests => emit('send-to-repeater', requests),
   onSendToIntruder: requests => { if (requests.length) void intruderTargetsStore.addTargets(requests) },
   onSendToMock: requests => { void mockStore.prefillFromRequests(requests) },
-  onSendToHammer: requests => { if (requests.length) void sendRequestToHammer(requests[0]) }
+  onSendToHammer: requests => { if (requests.length) void sendRequestToHammer(requests[0]) },
+  onSendToComparer: requests => { if (requests.length) void sendRequestsToComparer(requests) }
 })
 
 // 表格勾选列同步到选择集合
-const handleTableSelectionChange = (requestIds: string[]) => {
-  if (requestIds.length) {
-    syncSelection(requestIds)
-  } else {
-    clearSelection()
-  }
-}
+const handleTableSelectionChange = (requestIds: string[]) =>
+  requestIds.length ? syncSelection(requestIds) : clearSelection()
 
 // 列配置与持久化
 const {

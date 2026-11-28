@@ -1,0 +1,69 @@
+/**
+ * 用户界面设置（config/ui.yaml）的页面共用逻辑：语言与报文等宽字体整份读写，
+ * 保存成功后立即应用到运行时（locale 切换与 codeFont store）。
+ */
+
+import { onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+
+import { toast } from '@/composables/useToast'
+import { setLocale } from '@/i18n'
+import type { UiSettings } from '@/services/api'
+import { ipcApiService } from '@/services/api/ipcApiService'
+import { applyLoadedCodeFont } from '@/stores/codeFont'
+import { sanitizeCodeFont } from '@/stores/codeFontModel'
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
+
+export function useUiSettings() {
+  const { t } = useI18n()
+  const settings = ref<UiSettings>({
+    version: 1,
+    language: 'zh-CN',
+    codeFont: sanitizeCodeFont(null)
+  })
+  const loading = ref(true)
+  const saving = ref(false)
+
+  async function load(): Promise<void> {
+    loading.value = true
+    try {
+      settings.value = await ipcApiService.getUiSettings()
+    } catch (cause) {
+      toast.error(t('settings.page.loadFailed', { message: messageOf(cause) }))
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function save(patch: Partial<Pick<UiSettings, 'language' | 'codeFont'>>): Promise<boolean> {
+    if (saving.value) return false
+    saving.value = true
+    try {
+      const next: UiSettings = {
+        ...settings.value,
+        ...patch,
+        version: 1,
+        codeFont: sanitizeCodeFont(patch.codeFont ?? settings.value.codeFont)
+      }
+      settings.value = await ipcApiService.saveUiSettings(next)
+      setLocale(settings.value.language)
+      applyLoadedCodeFont(settings.value.codeFont)
+      toast.success(t('settings.page.saved'))
+      return true
+    } catch (cause) {
+      toast.error(t('settings.page.saveFailed', { message: messageOf(cause) }))
+      return false
+    } finally {
+      saving.value = false
+    }
+  }
+
+  onMounted(() => {
+    void load()
+  })
+
+  return { settings, loading, saving, load, save }
+}

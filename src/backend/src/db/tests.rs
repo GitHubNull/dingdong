@@ -286,25 +286,6 @@ async fn main_list_and_counts_exclude_replay_sources() {
     assert_eq!(traffic[0].id, replayed_id);
 }
 
-#[tokio::test]
-async fn startup_merges_legacy_websocket_sources() {
-    let temp = tempfile::tempdir().unwrap();
-    let db = Db::new(temp.path().join("data").join("dingdong.db")).unwrap();
-    let mut legacy = sample_request();
-    legacy.url = "https://example.com/ws-handshake".to_string();
-    legacy.source = "websocket".to_string();
-    let (legacy_id, _) = db.insert_request(legacy).await.unwrap();
-
-    // 再次 initialize 模拟重启维护（merge_legacy_sources 在启动时执行）
-    let connection =
-        rusqlite::Connection::open(temp.path().join("data").join("dingdong.db")).unwrap();
-    crate::db::schema::initialize(&connection).unwrap();
-    drop(connection);
-
-    let detail = db.get_request(legacy_id).await.unwrap().unwrap();
-    assert_eq!(detail.request.source, "proxy");
-}
-
 fn response_for(request_id: i64, promote_logger: bool) -> ResponseInsert {
     ResponseInsert {
         request_id,

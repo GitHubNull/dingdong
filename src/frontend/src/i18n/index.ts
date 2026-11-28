@@ -1,12 +1,11 @@
 import { createI18n } from 'vue-i18n'
-import { saveStoredLanguage } from '@/services/settingsStorage'
-import { DEFAULT_LOCALE, getStoredLocale, normalizeLocale, type Locale } from './locale'
+import { DEFAULT_LOCALE, normalizeLocale, type Locale } from './locale'
 import { messages } from './messages'
 
 export const i18n = createI18n({
   legacy: false,
   globalInjection: true,
-  locale: getStoredLocale(),
+  locale: DEFAULT_LOCALE,
   fallbackLocale: DEFAULT_LOCALE,
   messages
 })
@@ -17,10 +16,9 @@ export function syncDocumentLocale(locale: Locale): void {
   document.title = i18n.global.t('app.title')
 }
 
-export function setLocale(value: unknown, persist = true): Locale {
+export function setLocale(value: unknown): Locale {
   const locale = normalizeLocale(value)
   i18n.global.locale.value = locale
-  if (persist) saveStoredLanguage(locale)
   syncDocumentLocale(locale)
   return locale
 }

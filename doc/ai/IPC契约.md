@@ -2,7 +2,7 @@
 
 本文件是 Tauri 命令、事件与浏览器调试桥白名单的**唯一完整表**。其他文档只引用计数。
 
-## 1. 命令（125 个）
+## 1. 命令（134 个）
 
 Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 camelCase 互转。
 注册位置：`src/backend/src/lib.rs` 的 `invoke_handler`。
@@ -30,6 +30,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | 网络设置（8） | `get_network_config`、`save_network_connections`、`save_network_http`、`save_network_tls`、`save_network_dns`、`respond_network_credentials`、`get_seen_server_certificates`、`get_seen_server_certificate` |
 | Mock（4） | `get_mock_config`、`save_mock_config`、`load_mock_script_file`、`test_mock_script` |
 | 并发测试（5） | `list_hammer_templates`、`validate_hammer_script`、`start_hammer`、`stop_hammer`、`hammer_status` |
+| 设置（9） | `get_ui_settings`、`save_ui_settings`、`get_shortcuts`、`save_shortcuts`、`get_scoped_settings`、`save_scoped_settings`、`clear_scoped_project`、`export_settings`、`import_settings` |
 
 约定：
 
@@ -85,7 +86,8 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 - `log_plugin_ui_message(id, message)`：插件 UI `window.dingdong.log()` 写全局日志
   （`target=plugin_ui`，≤4 KiB）；属日志写类命令，不在浏览器调试桥白名单内。
 - 快捷键：应用内分发与系统全局热键均由前端完成（官方 `global-shortcut` 插件 JS API +
-  capability 权限），无新增命令/事件；绑定持久化在前端 localStorage `dingdong_shortcuts`。
+  capability 权限）；绑定经 `get_shortcuts` / `save_shortcuts` 持久化在用户级
+  `config/shortcuts.yaml`（不再使用 localStorage）。
 - WebSocket：`list_websocket_frame_feed` 跨会话扁平帧列表（JOIN 会话取 url/host/TLS/端口，支持方向/类型/会话/URL 搜索与分页，返回 `{rows,total}`）；两处列表都不读 payload，详情才经 `get_websocket_frame`
   取回（text 为明文、binary 为 Base64）；WS 会话/帧入库有 1 MiB 截断标记 `truncated`。
 - 流量日志：`get_traffic_requests(before_id?, limit?)` 用 keyset 分页（按 id 倒序，默认 200、
@@ -152,6 +154,16 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
   固定 main.go 胶水 + `hammer/hammer` API 包 + 用户 `Attack()`），启动 Rust 引擎与脚本
   宿主子进程；已有运行中时拒绝。`validate_hammer_script(scriptText)` 仅做编译检查。
   `hammer_status` 返回 `{running}`。并发测试流量不经过代理、不入库，结果仅经事件推送。
+- 设置：`get_ui_settings` / `save_ui_settings` 读写用户级 `config/ui.yaml`（`language` +
+  `codeFont`，整份提交，非法值整体拒绝）；`get_shortcuts` / `save_shortcuts` 读写
+  `config/shortcuts.yaml`（`{version,builtin,plugin}`，仅结构校验）。`get_scoped_settings(kind)`
+  对 `scope|intercept|traffic|mock|proxyAuto` 返回 `{user,project,effective,defaults,warnings}`
+  （`project` 为 null 表示无项目覆盖），`save_scoped_settings(kind,scope,config)` 按作用域校验
+  写入并刷新运行时快照、标记工程 dirty，`clear_scoped_project(kind)` 删除项目级覆盖并回退
+  用户配置。`export_settings(path,scope)` 写设置包 YAML（`format: dingdong-settings`、
+  `version: 1`，`scope=user|project|all`，项目段仅显式覆盖；不含证书/私钥/最近工程）；
+  `import_settings(path)` 先整份预校验、失败零改动，逐段应用时运行期失败逆序回滚，
+  返回 `{applied,warnings}`。三个只读命令在调试桥白名单内，写/导入/导出命令不桥接。
 - 查询上限：`get_replay_history` 默认 100、最大 1000；`list_site_map_requests` 默认 100、
   最大 5000；`get_logs` 默认 500、最大 10,000。前端历史列表初始加载 1000、内存上限 2000。
 
@@ -208,22 +220,29 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | token | 32 字节随机 URL-safe Base64，写入 gitignore 的 `src/backend/target/dingdong-web-debug.json`（0600）；`DINGDONG_WEB_DEBUG_CONFIG` 可覆盖路径（`make ws-e2e` 用于隔离，避免覆盖 dev 实例）；Vite dev server 经 `/__dingdong_debug__/config` 同源提供 |
 | 校验 | 严格校验 loopback Host 与 Vite Origin（`http://localhost:1420` / `http://127.0.0.1:1420`）；不使用通配 CORS 或 cookie |
 | WS 首帧 | 鉴权成功后发送 `debug:ready` 与代理/拦截状态快照 |
-| 白名单 | **92** 个命令 |
+| 白名单 | **95** 个命令 |
 | 事件转发 | **仅 16 个**：`request:captured`、`response:captured`、`proxy:statusChanged`、`intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、`websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、`intruder:progress`、`intruder:finished` 与并发测试 5 个（`hammer:statusChanged`/`hammer:progress`/`hammer:log`/`hammer:issue`/`hammer:finished`） |
 | 前端 | `webDebugAdapter` 映射 20 个事件名，但桥只推送上述 16 个；断线重连后请求 store 重新加载历史，修改类命令不自动重试 |
 
-白名单排除的 28 个命令：
+白名单排除的 39 个命令：
 
-`get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
-`get_request_count`、`set_intercept_config`、`save_log_settings`、`set_log_recording`、
-`clear_logs`、`save_traffic_config`、`set_traffic_recording`、`remove_traffic_entries`、
-`clear_traffic`、`mobile_adb_install_ca`（写设备副作用）、`save_network_connections`、
-`save_network_http`、`save_network_tls`、`save_network_dns`、`respond_network_credentials`
-（网络设置写类与交互命令；只读放行 `get_network_config`、`get_seen_server_certificates`、
-`get_seen_server_certificate`）、`save_mock_config`、`test_mock_script`（Mock 写类/脚本
-执行；只读放行 `get_mock_config`、`load_mock_script_file`）、`save_project`、`save_project_as`、`open_project`、
-`create_project`、`save_project_settings`、`clear_recent_projects`、`pin_project_configs`、
-`save_repeater_state`、`pick_directory`、`log_plugin_ui_message`（日志写类）。
+系统/文件：`get_app_version`、`save_file_dialog`、`pick_directory`、`write_binary_file`；
+请求：`delete_request`、`get_request_count`；
+工程：`save_project`、`save_project_as`、`open_project`、`create_project`、
+`save_project_settings`、`clear_recent_projects`、`pin_project_configs`、`save_repeater_state`；
+拦截：`set_intercept_config`；代理自动化：`set_proxy_auto_config`、`proxy_auto_save_file`；
+Mock：`save_mock_config`、`test_mock_script`（只读放行 `get_mock_config`、
+`load_mock_script_file`）；
+日志：`save_log_settings`、`set_log_recording`、`clear_logs`；
+流量日志：`save_traffic_config`、`set_traffic_recording`、`remove_traffic_entries`、
+`clear_traffic`；
+网络设置：`save_network_connections`、`save_network_http`、`save_network_tls`、
+`save_network_dns`、`respond_network_credentials`（只读放行 `get_network_config`、
+`get_seen_server_certificates`、`get_seen_server_certificate`）；
+移动端：`mobile_adb_install_ca`（写设备副作用）；
+插件：`log_plugin_ui_message`（日志写类）；
+设置：`save_ui_settings`、`save_shortcuts`、`save_scoped_settings`、`clear_scoped_project`、
+`export_settings`、`import_settings`。
 
 工程只读放行 `get_project_info`、`get_project_settings`、`preview_temp_project_name`、
 `peek_project_file`、`get_repeater_state`；写类命令与 `pick_directory` 不桥接。

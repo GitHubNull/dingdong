@@ -6,7 +6,7 @@ use std::sync::{Mutex, MutexGuard};
 
 use tracing::{info, warn};
 
-use crate::utils::config_io::{load_yaml_or_legacy, write_yaml_atomic, MAX_CONFIG_BYTES};
+use crate::utils::config_io::{load_yaml, write_yaml_atomic, MAX_CONFIG_BYTES};
 
 use super::settings::{
     ConnectionsSection, DnsSection, HttpSection, NetworkSettings, TlsSection, CONFIG_VERSION,
@@ -63,6 +63,14 @@ impl NetworkConfigStore {
         })
     }
 
+    /// 整份替换（设置包导入）。
+    pub fn replace_all(&self, settings: NetworkSettings) -> Result<NetworkSettings, String> {
+        self.update(|current| {
+            *current = settings;
+            Ok(())
+        })
+    }
+
     fn update<F>(&self, mutate: F) -> Result<NetworkSettings, String>
     where
         F: FnOnce(&mut NetworkSettings) -> Result<(), String>,
@@ -89,11 +97,7 @@ fn persist(path: &Path, settings: &NetworkSettings) -> Result<(), String> {
 }
 
 fn load_settings(path: &Path) -> NetworkSettings {
-    let loaded = load_yaml_or_legacy::<NetworkSettings>(
-        path,
-        &path.with_extension("json"),
-        MAX_CONFIG_BYTES,
-    );
+    let loaded = load_yaml::<NetworkSettings>(path, MAX_CONFIG_BYTES);
     if let Some(warning) = loaded.warning {
         warn!(path = %path.display(), %warning, "failed to load network config; using defaults");
     }

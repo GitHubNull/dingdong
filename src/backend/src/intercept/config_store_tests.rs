@@ -58,23 +58,6 @@ fn project_config_overrides_user_and_save_stays_in_project() {
 }
 
 #[test]
-fn migrates_v1_glob_rules_into_regex_chain() {
-    let temp = tempfile::tempdir().unwrap();
-    let user_path = temp.path().join("config").join("intercept.yaml");
-    write(
-        &user_path,
-        "version: 1\nrules:\n  - id: old\n    pattern: '*api*'\n    method: POST\n    enabled: true\n",
-    );
-    let (config, warning) = InterceptConfigStore::new(&user_path, None, None).load();
-    assert_eq!(config.version, RULES_VERSION);
-    assert_eq!(config.request.rules.len(), 2);
-    assert_eq!(config.request.rules[0].operator, BooleanOperator::And);
-    assert_eq!(config.request.rules[1].operator, BooleanOperator::And);
-    assert!(config.request.rules[1].condition.starts_with("^.*api.*$"));
-    assert!(warning.unwrap().contains("迁移"));
-}
-
-#[test]
 fn invalid_or_future_config_falls_back_to_defaults() {
     let temp = tempfile::tempdir().unwrap();
     let user_path = temp.path().join("config").join("intercept.yaml");

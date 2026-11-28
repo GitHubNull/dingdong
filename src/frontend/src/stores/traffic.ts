@@ -182,6 +182,11 @@ export const trafficStore = {
     config.value = await ipcApiService.saveTrafficConfig(next)
   },
 
+  /** 设置页保存分层配置后同步有效值（含录制开关）。 */
+  syncConfig(next: TrafficConfig): void {
+    config.value = next
+  },
+
   async removeEntries(ids: string[]): Promise<void> {
     if (ids.length === 0) return
     const removed = await ipcApiService.removeTrafficEntries(ids)

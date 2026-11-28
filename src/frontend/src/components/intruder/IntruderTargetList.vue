@@ -21,6 +21,7 @@
           :class="{ selected: target.id === selectedId }"
           :title="target.meta.url"
           @click="emit('select', target.id)"
+          @contextmenu.prevent="openRowMenu($event, target)"
         >
           <div class="cell idx">{{ index + 1 }}</div>
           <div class="cell method">
@@ -48,6 +49,14 @@
         <p>{{ targets.length ? t('intruder.targetList.noMatch') : t('intruder.targetList.empty') }}</p>
         <p v-if="!targets.length" class="hint">{{ t('intruder.targetList.emptyHint') }}</p>
       </div>
+
+      <RowContextMenu
+        :open="rowMenu.open.value"
+        :items="menuItems"
+        :x="rowMenu.x.value"
+        :y="rowMenu.y.value"
+        @close="rowMenu.close"
+      />
     </div>
   </div>
 </template>
@@ -59,9 +68,12 @@ const { t } = useI18n()
 import { computed, ref } from 'vue'
 
 import type { IntruderTarget } from '@/stores/intruderTargets'
-import { markersFromText } from './templateMarkers'
+import { markersFromText, stripMarkers } from './templateMarkers'
 import { emptyTargetFilter, formatTime, type IntruderTargetFilterState } from './intruderFormat'
 import IntruderTargetFilterBar from './IntruderTargetFilterBar.vue'
+import RowContextMenu from '@/components/common/RowContextMenu.vue'
+import { useRowContextMenu, type RowMenuItem } from '@/components/common/useRowContextMenu'
+import { comparerStore } from '@/stores/comparer'
 
 interface RunStat {
   count: number
@@ -103,6 +115,26 @@ const filteredTargets = computed(() => {
 
 function markerCount(target: IntruderTarget): number {
   return markersFromText(target.templateText).length
+}
+
+const rowMenu = useRowContextMenu()
+const menuTarget = ref<IntruderTarget | null>(null)
+const menuItems = computed<RowMenuItem[]>(() => {
+  if (!menuTarget.value) return []
+  return [
+    {
+      label: t('comparer.send.sendTemplate'),
+      onClick: () => {
+        const target = menuTarget.value!
+        comparerStore.sendToComparer(stripMarkers(target.templateText), { label: target.meta.url || target.meta.host })
+      }
+    }
+  ]
+})
+
+function openRowMenu(event: MouseEvent, target: IntruderTarget): void {
+  menuTarget.value = target
+  rowMenu.show(event)
 }
 
 function methodClass(method: string): string {

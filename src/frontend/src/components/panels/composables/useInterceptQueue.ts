@@ -1,6 +1,7 @@
 import { computed, getCurrentInstance, onUnmounted, ref } from 'vue'
 import { apiService, countEnabledRules, defaultInterceptConfig, type InterceptConfig } from '@/services/api'
 import { useLogger } from '@/utils/logger'
+import { SCOPED_SETTINGS_CHANGED_EVENT } from '@/utils/settingsEvents'
 import { i18n } from '@/i18n'
 import { normalizeInterceptConfig } from './interceptConfigMapper'
 
@@ -224,8 +225,14 @@ export function useInterceptQueue() {
     }
   }
 
+  const handleScopedSettingsChanged = (event: Event): void => {
+    if ((event as CustomEvent).detail === 'intercept') void loadInterceptConfig()
+  }
+
   if (getCurrentInstance()) {
+    window.addEventListener(SCOPED_SETTINGS_CHANGED_EVENT, handleScopedSettingsChanged)
     onUnmounted(() => {
+      window.removeEventListener(SCOPED_SETTINGS_CHANGED_EVENT, handleScopedSettingsChanged)
       apiService.offEvent('interceptQueueUpdated', handleQueueUpdated)
       apiService.offEvent('interceptStatusChanged', handleStatusChanged)
     })

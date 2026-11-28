@@ -3,7 +3,7 @@
  * - 绑定表（已保存 bindings + 设置页草稿 draft）与冲突/孤儿判定；
  * - 应用内 keydown 分发器（document capture 阶段，仅拦截已注册组合）；
  * - 系统全局热键同步（官方 global-shortcut 插件，逐条注册、失败逐条记录）。
- * 持久化经 shortcutModel 落 localStorage（dingdong_shortcuts）。
+ * 持久化经设置通信层落后端 config/shortcuts.yaml（get_shortcuts / save_shortcuts）。
  */
 
 import { computed, ref } from 'vue'
@@ -27,9 +27,8 @@ import {
   deepCopyBindings,
   defaultBuiltinBindings,
   findConflicts,
-  loadPersistedBindings,
   makeBinding,
-  savePersistedBindings,
+  normalizeShortcutsData,
   type ShortcutBindingMap,
   type ShortcutsPersisted,
   type ShortcutConflict,
@@ -150,11 +149,21 @@ function handleKeydown(event: KeyboardEvent): void {
   void dispatchAction(actionKey)
 }
 
-/** 加载持久化绑定并同步全局热键；插件清单异步补齐后重同步一次。 */
+async function loadBindings(): Promise<ShortcutsPersisted> {
+  try {
+    return normalizeShortcutsData(await ipcApiService.getShortcuts())
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    console.warn('Failed to load shortcuts, using defaults:', message)
+    return normalizeShortcutsData(null)
+  }
+}
+
+/** 加载后端绑定并同步全局热键；插件清单异步补齐后重同步一次。 */
 async function init(): Promise<void> {
   if (initialized) return
   initialized = true
-  bindings.value = loadPersistedBindings()
+  bindings.value = await loadBindings()
   draft.value = deepCopyBindings(bindings.value)
   void syncGlobal()
   try {
@@ -210,13 +219,20 @@ function loadDraft(): void {
   draft.value = deepCopyBindings(bindings.value)
 }
 
-/** 保存草稿；存在冲突时返回 false 且不落盘。 */
+/** 保存草稿到后端；存在冲突时返回 false 且不落盘。 */
 async function saveDraft(): Promise<boolean> {
   if (draftConflicts.value.length > 0) return false
-  bindings.value = deepCopyBindings(draft.value)
-  savePersistedBindings(bindings.value)
+  const saved = await ipcApiService.saveShortcuts(deepCopyBindings(draft.value))
+  bindings.value = normalizeShortcutsData(saved)
   await syncGlobal()
   return true
+}
+
+/** 设置导入后强制重读后端绑定并重同步全局热键（覆盖未保存草稿）。 */
+async function reloadFromBackend(): Promise<void> {
+  bindings.value = await loadBindings()
+  draft.value = deepCopyBindings(bindings.value)
+  await syncGlobal()
 }
 
 /** 全局热键同步串行化：init 的两次调用与页内保存可能并发，排队执行避免重复注册竞态。 */
@@ -304,6 +320,7 @@ export const shortcutsStore = {
   uninstallDispatcher,
   loadDraft,
   saveDraft,
+  reloadFromBackend,
   resetDraftDefaults,
   setDraftBinding,
   setDraftGlobal,

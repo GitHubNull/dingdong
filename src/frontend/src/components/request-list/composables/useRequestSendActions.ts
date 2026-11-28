@@ -5,9 +5,11 @@ interface RequestSendEmits {
   (e: 'send-to-intruder', request: RequestItem): void
   (e: 'send-to-mock', request: RequestItem): void
   (e: 'send-to-hammer', request: RequestItem): void
+  (e: 'send-to-comparer', request: RequestItem): void
   (e: 'batch-send-to-repeater'): void
   (e: 'batch-send-to-intruder'): void
   (e: 'batch-send-to-mock'): void
+  (e: 'batch-send-to-comparer'): void
   (e: 'close'): void
 }
 
@@ -32,8 +34,10 @@ export function useRequestSendActions(
     handleSendToIntruder: () => withRequest((request) => emit('send-to-intruder', request)),
     handleSendToMock: () => withRequest((request) => emit('send-to-mock', request)),
     handleSendToHammer: () => withRequest((request) => emit('send-to-hammer', request)),
+    handleSendToComparer: () => withRequest((request) => emit('send-to-comparer', request)),
     handleBatchSendToRepeater: () => batch(() => emit('batch-send-to-repeater')),
     handleBatchSendToIntruder: () => batch(() => emit('batch-send-to-intruder')),
-    handleBatchSendToMock: () => batch(() => emit('batch-send-to-mock'))
+    handleBatchSendToMock: () => batch(() => emit('batch-send-to-mock')),
+    handleBatchSendToComparer: () => batch(() => emit('batch-send-to-comparer'))
   }
 }

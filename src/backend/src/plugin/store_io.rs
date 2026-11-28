@@ -10,7 +10,7 @@ use sha2::{Digest, Sha256};
 use super::manifest::PluginManifest;
 use super::store::{StoreFile, StoredPlugin, MAX_PLUGINS};
 use super::store_ui::UiFiles;
-use crate::utils::config_io::load_yaml_or_legacy;
+use crate::utils::config_io::load_yaml;
 
 const MAX_STORE_BYTES: u64 = 1024 * 1024;
 const MAX_SOURCE_BYTES: u64 = 128 * 1024;
@@ -218,8 +218,7 @@ pub(super) fn sort_plugins(plugins: &mut [StoredPlugin]) {
 }
 
 pub(super) fn load_store(path: &Path) -> Result<Vec<StoredPlugin>, String> {
-    let loaded =
-        load_yaml_or_legacy::<StoreFile>(path, &path.with_extension("json"), MAX_STORE_BYTES);
+    let loaded = load_yaml::<StoreFile>(path, MAX_STORE_BYTES);
     let Some(store) = loaded.value else {
         if let Some(warning) = loaded.warning {
             return Err(warning);
@@ -227,7 +226,7 @@ pub(super) fn load_store(path: &Path) -> Result<Vec<StoredPlugin>, String> {
         return Ok(Vec::new());
     };
     if let Some(warning) = loaded.warning {
-        tracing::warn!(path = %path.display(), %warning, "plugin store migrated with warning");
+        tracing::warn!(path = %path.display(), %warning, "failed to load plugin store");
     }
     if store.version != 1 {
         return Err(format!(

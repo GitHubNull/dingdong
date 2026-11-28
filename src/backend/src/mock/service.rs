@@ -105,6 +105,15 @@ impl MockService {
         warning
     }
 
+    /// 从当前存储重载配置并重建编译规则。
+    pub fn reload(&self) -> Option<String> {
+        let (config, warning) = read(&self.store).as_ref()?.load();
+        let rules = compile_or_default(&config);
+        *write(&self.config) = Arc::new(config);
+        *write(&self.rules) = Arc::new(rules);
+        warning
+    }
+
     pub async fn resolve(&self, request: &ScriptRequest<'_>) -> Option<MockResolution> {
         let config = self.config();
         if !config.enabled {

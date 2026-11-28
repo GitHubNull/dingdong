@@ -340,6 +340,12 @@ pub async fn dispatch(app: AppHandle, name: &str, args: Value) -> Result<Value, 
             serialize(commands::project::peek_project_file(parse(&args, "path")?))
         }
         "get_repeater_state" => serialize(commands::project::get_repeater_state(state)?),
+        "get_ui_settings" => serialize(commands::settings::get_ui_settings(state)),
+        "get_shortcuts" => serialize(commands::settings::get_shortcuts(state)),
+        "get_scoped_settings" => serialize(commands::settings::get_scoped_settings(
+            state,
+            parse(&args, "kind")?,
+        )),
         _ => Err(format!("unsupported web debug command: {name}")),
     }
 }

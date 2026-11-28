@@ -32,7 +32,12 @@
         {{ t('request.contextMenu.batchSendToMock') }}
       </div>
 
-      <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleBatchExport">
+      <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleBatchSendToComparer">
+        <RiScalesLine size="14" />
+        {{ t('comparer.send.batchSendToComparer', { count: selectedCount }) }}
+      </div>
+
+      <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="closeEmit('batch-export')">
         <RiDownloadLine size="14" />
         {{ t('request.contextMenu.batchExport') }}
       </div>
@@ -49,11 +54,11 @@
 
         <!-- 批量复制子菜单 -->
         <div class="absolute left-full top-0 ml-1 bg-white border border-gray-200 rounded-lg shadow-lg py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all min-w-[150px]">
-          <div class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleBatchCopyUrls">
+          <div class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="closeEmit('batch-copy-urls')">
             <RiFileCopyLine size="14" />
             {{ t('request.contextMenu.batchCopyUrls') }}
           </div>
-          <div class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleBatchCopyPaths">
+          <div class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="closeEmit('batch-copy-paths')">
             <RiFileCopyLine size="14" />
             {{ t('request.contextMenu.batchCopyPaths') }}
           </div>
@@ -97,7 +102,7 @@
       
       <div class="h-px bg-gray-200 my-1"></div>
       
-      <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-red-600 transition-colors hover:bg-red-50" @click="handleBatchDelete">
+      <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-red-600 transition-colors hover:bg-red-50" @click="closeEmit('batch-delete')">
         <RiDeleteBinLine size="14" />
         {{ t('request.contextMenu.batchDelete') }}
       </div>
@@ -124,6 +129,11 @@
     <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleSendToHammer">
       <DdIcon name="dd-hammer" size="14" />
       {{ t('request.contextMenu.sendToHammer') }}
+    </div>
+
+    <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleSendToComparer">
+      <RiScalesLine size="14" />
+      {{ t('comparer.send.sendToComparer') }}
     </div>
 
     <!-- 发送到插件二级菜单（按插件 / 分组嵌套） -->
@@ -248,7 +258,7 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiSendPlaneLine, RiDownloadLine, RiFileCopyLine, RiArrowRightSLine, RiPaletteLine, RiDeleteBinLine, RiEditLine } from '@remixicon/vue'
+import { RiSendPlaneLine, RiDownloadLine, RiFileCopyLine, RiArrowRightSLine, RiPaletteLine, RiDeleteBinLine, RiEditLine, RiScalesLine } from '@remixicon/vue'
 import { DdIcon } from '@/components/ui/icon'
 import { useRequestSendActions } from './composables/useRequestSendActions'
 import PluginSendMenu from './PluginSendMenu.vue'
@@ -273,6 +283,7 @@ interface Emits {
   (e: 'send-to-intruder', request: RequestItem): void
   (e: 'send-to-mock', request: RequestItem): void
   (e: 'send-to-hammer', request: RequestItem): void
+  (e: 'send-to-comparer', request: RequestItem): void
   (e: 'copy-request', request: RequestItem): void
   (e: 'copy-url', request: RequestItem): void
   (e: 'copy-curl', request: RequestItem): void
@@ -287,6 +298,7 @@ interface Emits {
   (e: 'batch-send-to-repeater'): void
   (e: 'batch-send-to-intruder'): void
   (e: 'batch-send-to-mock'): void
+  (e: 'batch-send-to-comparer'): void
   (e: 'send-to-plugin', target: PluginSendTarget): void
   (e: 'batch-export'): void
   (e: 'batch-delete'): void
@@ -331,9 +343,11 @@ const {
   handleSendToIntruder,
   handleSendToMock,
   handleSendToHammer,
+  handleSendToComparer,
   handleBatchSendToRepeater,
   handleBatchSendToIntruder,
-  handleBatchSendToMock
+  handleBatchSendToMock,
+  handleBatchSendToComparer
 } = useRequestSendActions(props, emit)
 
 const withRequest = (fn: (request: RequestItem) => void, close = true) => () => {
@@ -361,28 +375,13 @@ const handleSetColor = (color: string | null) => {
 }
 
 // 批量操作处理方法
-const handleBatchExport = () => {
-  emit('batch-export')
-  emit('close')
-}
-
-const handleBatchDelete = () => {
-  emit('batch-delete')
+const closeEmit = (event: 'batch-export' | 'batch-delete' | 'batch-copy-urls' | 'batch-copy-paths') => {
+  emit(event as 'batch-export')
   emit('close')
 }
 
 const handleMarkAll = (color: string) => {
   emit('mark-all', color)
-  emit('close')
-}
-
-const handleBatchCopyUrls = () => {
-  emit('batch-copy-urls')
-  emit('close')
-}
-
-const handleBatchCopyPaths = () => {
-  emit('batch-copy-paths')
   emit('close')
 }
 

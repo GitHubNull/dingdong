@@ -88,6 +88,13 @@ impl ProxyAutoState {
         warning
     }
 
+    /// 从磁盘重载当前有效层级并重建编译快照。
+    pub fn reload(&self) -> Option<String> {
+        let warning = self.store.reload();
+        self.publish(self.store.config());
+        warning
+    }
+
     pub fn snapshot(&self) -> CompiledProxyAuto {
         self.compiled
             .read()

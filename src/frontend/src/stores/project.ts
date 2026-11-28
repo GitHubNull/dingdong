@@ -70,23 +70,6 @@ function registerListeners(): void {
   })
 }
 
-async function importLegacyRepeaterState(): Promise<void> {
-  const legacy = localStorage.getItem('dingdong_repeater_data')
-  if (!legacy) return
-  try {
-    const current = await ipcApiService.getRepeaterState()
-    if (current !== null && current !== undefined) {
-      localStorage.removeItem('dingdong_repeater_data')
-      return
-    }
-    const parsed: unknown = JSON.parse(legacy)
-    await ipcApiService.saveRepeaterState(parsed)
-    localStorage.removeItem('dingdong_repeater_data')
-  } catch (cause) {
-    console.warn('Failed to migrate legacy repeater state:', messageOf(cause))
-  }
-}
-
 async function init(): Promise<void> {
   registerListeners()
   if (initialized) return
@@ -102,7 +85,6 @@ async function init(): Promise<void> {
       info.value = loadedInfo
       settings.value = loadedSettings
       initialized = true
-      await importLegacyRepeaterState()
     } catch (cause) {
       error.value = messageOf(cause)
       throw cause

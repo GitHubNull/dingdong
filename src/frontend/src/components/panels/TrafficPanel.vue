@@ -86,6 +86,7 @@ import ResizableSplitter from '@/components/layout/ResizableSplitter.vue'
 import GTabs from '@/components/ui/navigation/GTabs.vue'
 import { trafficSendTargets } from '@/components/traffic/sendTargets'
 import { sendRequestToHammer } from '@/components/hammer/sendToHammer'
+import { sendRequestsToComparer } from '@/components/comparer/sendToComparer'
 import { sendRequestsToPlugin, usePluginSendTargets } from '@/composables/pluginSendTargets'
 import { trafficStore } from '@/stores/traffic'
 import { intruderTargetsStore } from '@/stores/intruderTargets'
@@ -133,6 +134,9 @@ const sendTargets = computed(() => [
     },
     hammer: (requests) => {
       if (requests.length) void sendRequestToHammer(requests[0])
+    },
+    comparer: (requests) => {
+      void sendRequestsToComparer(requests)
     }
   }),
   ...pluginTargets.value.map((target) => ({

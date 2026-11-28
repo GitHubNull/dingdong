@@ -8,19 +8,16 @@ vi.mock('vue', async () => {
   return createRequire(import.meta.url)('vue') as typeof import('vue')
 })
 
-import { SETTINGS_STORAGE_KEY, loadStoredSettings } from '@/services/settingsStorage'
-import { codeFontSettings, resetCodeFont, setCodeFont, snapshotCodeFont } from './codeFont'
 import {
-  DEFAULT_CODE_FONT,
-  loadCodeFontSettings,
-  sanitizeCodeFont,
-} from './codeFontModel'
-
-const storedUi = (): Record<string, unknown> =>
-  loadStoredSettings().ui as Record<string, unknown>
+  applyLoadedCodeFont,
+  codeFontSettings,
+  resetCodeFont,
+  setCodeFont,
+  snapshotCodeFont,
+} from './codeFont'
+import { DEFAULT_CODE_FONT, sanitizeCodeFont } from './codeFontModel'
 
 beforeEach(() => {
-  localStorage.clear()
   resetCodeFont()
 })
 
@@ -46,39 +43,37 @@ describe('sanitizeCodeFont', () => {
 })
 
 describe('codeFont store', () => {
-  it('写入 ui.codeFont 时保留 ui.language', () => {
-    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ ui: { language: 'en-US' } }))
+  it('应用后端读回的字体设置', () => {
+    applyLoadedCodeFont({ family: 'Consolas, monospace', size: 20, lineHeight: 1.6 })
 
-    setCodeFont({ family: 'monospace', size: 16, lineHeight: 1.8 })
-
-    expect(snapshotCodeFont()).toEqual({ family: 'monospace', size: 16, lineHeight: 1.8 })
-    expect(storedUi()).toEqual({
-      language: 'en-US',
-      codeFont: { family: 'monospace', size: 16, lineHeight: 1.8 },
-    })
-  })
-
-  it('能从设置对象读回字体', () => {
-    localStorage.setItem(
-      SETTINGS_STORAGE_KEY,
-      JSON.stringify({
-        ui: { codeFont: { family: 'Consolas, monospace', size: 20, lineHeight: 1.6 } },
-      }),
-    )
-
-    expect(loadCodeFontSettings()).toEqual({
+    expect(snapshotCodeFont()).toEqual({
       family: 'Consolas, monospace',
       size: 20,
       lineHeight: 1.6,
     })
   })
 
-  it('重置恢复默认值并持久化', () => {
+  it('应用非法字段时逐项回退默认值', () => {
+    applyLoadedCodeFont({ family: '  ', size: 99, lineHeight: 5 })
+
+    expect(snapshotCodeFont()).toEqual({
+      family: DEFAULT_CODE_FONT.family,
+      size: 24,
+      lineHeight: 2,
+    })
+  })
+
+  it('setCodeFont 只更新运行时值', () => {
+    setCodeFont({ family: 'monospace', size: 16, lineHeight: 1.8 })
+
+    expect(snapshotCodeFont()).toEqual({ family: 'monospace', size: 16, lineHeight: 1.8 })
+  })
+
+  it('重置恢复默认值', () => {
     setCodeFont({ size: 20 })
     resetCodeFont()
 
     expect(snapshotCodeFont()).toEqual(DEFAULT_CODE_FONT)
-    expect(storedUi().codeFont).toEqual(DEFAULT_CODE_FONT)
   })
 
   it('snapshot 与全局 store 解耦', () => {

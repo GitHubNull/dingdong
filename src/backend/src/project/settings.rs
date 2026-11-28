@@ -35,8 +35,6 @@ pub struct ProjectUserSettings {
     #[serde(default = "default_backup_interval")]
     pub backup_interval_seconds: u64,
     #[serde(default)]
-    pub legacy_database_imported: bool,
-    #[serde(default)]
     pub recent_projects: Vec<RecentProject>,
     #[serde(default = "default_recent_display_limit")]
     pub recent_projects_display_limit: usize,
@@ -61,7 +59,6 @@ impl Default for ProjectUserSettings {
             autosave_interval_seconds: DEFAULT_AUTOSAVE_SECONDS,
             backup_enabled: true,
             backup_interval_seconds: DEFAULT_BACKUP_INTERVAL_SECONDS,
-            legacy_database_imported: false,
             recent_projects: Vec::new(),
             recent_projects_display_limit: DEFAULT_RECENT_DISPLAY_LIMIT,
         }
@@ -200,10 +197,6 @@ impl ProjectSettingsStore {
 
     pub fn clear_recent(&self) -> Result<ProjectUserSettings, String> {
         self.update(|settings| settings.recent_projects.clear())
-    }
-
-    pub fn mark_legacy_imported(&self) -> Result<ProjectUserSettings, String> {
-        self.update(|settings| settings.legacy_database_imported = true)
     }
 
     fn lock(&self) -> MutexGuard<'_, ProjectUserSettings> {

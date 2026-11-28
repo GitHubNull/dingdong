@@ -37,11 +37,7 @@ fn old_yaml_without_startup_loads_disable() {
 
 #[test]
 fn startup_mode_roundtrips() {
-    for mode in [
-        InterceptStartupMode::Enable,
-        InterceptStartupMode::Disable,
-        InterceptStartupMode::Restore,
-    ] {
+    for mode in [InterceptStartupMode::Enable, InterceptStartupMode::Disable] {
         let config = InterceptConfig {
             startup: mode,
             ..InterceptConfig::default()

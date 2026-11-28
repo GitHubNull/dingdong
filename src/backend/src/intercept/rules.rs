@@ -206,7 +206,6 @@ pub enum InterceptStartupMode {
     #[default]
     Disable,
     Enable,
-    Restore,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

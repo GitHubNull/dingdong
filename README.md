@@ -16,7 +16,7 @@
 - HTTP/HTTPS MITM 抓包，支持同时监听多条 `host:port`；复用已有根 CA，新建 CA 为
   ECDSA P-256，按域名动态签发 ECDSA 站点证书
 - 实时请求/响应列表与详情：原始 / 美化 / 十六进制 / 渲染视图、查找栏、
-  等宽字体（设置 → 界面设置）、行号、复制与下载；双击表格行可打开独立的「HTTP 报文详情」弹窗
+  等宽字体（设置 → 用户界面 → 报文编辑器）、行号、复制与下载；双击表格行可打开独立的「HTTP 报文详情」弹窗
 - 分页、URL/方法/主机/状态快速过滤、列配置、备注与颜色标记、别名/序号列/多选
 - 高级过滤弹窗：响应、URL/Body 参数、MIME、状态表达式、扩展名、备注、高亮颜色、
   监听端口、时间与大小条件，以及多字段正则/大小写/全词/正反向搜索；「过滤设置」与
@@ -46,8 +46,10 @@
 - 证书管理：查看 CA 信息、浏览器下载页（`http://dingdong/`）、一键安装到系统/NSS
   信任存储
 - 顶部状态栏控制代理启停与监听配置；左右侧栏、顶部状态栏均可完全收放
-- 历史数据导入：首次启动导入旧版数据库与 CA 两个文件；此后每次启动补齐列、回填
-  派生字段并归一化时间戳
+- 设置：5 组 17 页（工具/项目/网络/用户界面/套件）全部真实；【全部/用户/项目】标签 +
+  【全部展开/全部收缩】；目标域、拦截规则、代理自动化、Mock、流量日志支持页内切换
+  用户级/项目级（项目覆盖用户，可清除回退）；YAML 设置包导入导出（先整份校验、
+  失败零改动、逆序回滚）
 
 ## 技术栈
 
@@ -139,12 +141,16 @@ dpkg-deb -x src/backend/target/release/bundle/deb/Dingdong_*_amd64.deb /tmp/ding
 | 工程文件 | 默认 `~/.dingdong/projects/<本地时间>.ddproj`（目录/文件名模板可配置） |
 | 当前工程工作目录 | `app_data_dir()/projects/work/<uuid>/`（运行期；退出清理，崩溃恢复） |
 | 工程用户设置 | `app_data_dir()/config/projects.yaml` |
-| 数据库 | 当前工程 `data/dingdong.db`；旧版全局 `app_data_dir()/data/dingdong.db` 仅升级导入 |
+| 数据库 | 当前工程 `data/dingdong.db` |
 | 根 CA | `app_data_dir()/certs/ca.crt`、`ca.key` |
 | 监听配置 | `app_data_dir()/config/proxy.yaml`（多条监听地址/端口） |
+| 网络设置 | `app_data_dir()/config/network.yaml`（连接/HTTP/TLS/DNS） |
+| 界面设置 | `app_data_dir()/config/ui.yaml`（语言、报文等宽字体） |
+| 快捷键 | `app_data_dir()/config/shortcuts.yaml` |
 | 用户级目标域 | `app_data_dir()/config/scope.yaml`（项目级覆盖在工程内） |
 | 用户级拦截配置 | `app_data_dir()/config/intercept.yaml`（项目级覆盖在工程内） |
 | 用户级流量日志 | `app_data_dir()/config/traffic.yaml`（录制开关 + 捕获过滤器） |
+| 用户级 Mock / 代理自动化 | `app_data_dir()/config/mock.yaml`、`proxy_auto.yaml`（项目级覆盖在工程内） |
 | 脚本库 | `app_data_dir()/config/request-filter-scripts.yaml` |
 | 脚本编译缓存 | `app_data_dir()/config/filter-script-cache/` |
 | 插件 | `app_data_dir()/config/plugins.yaml` 与 `config/plugins/<id>/`（含 `plugin.yaml`、`config.yaml`） |
@@ -157,7 +163,6 @@ dpkg-deb -x src/backend/target/release/bundle/deb/Dingdong_*_amd64.deb /tmp/ding
 | 变量 | 作用 |
 |---|---|
 | `DINGDONG_DATA_DIR` | 覆盖应用数据目录 |
-| `DINGDONG_LEGACY_DIR` | 指定旧版数据目录，用于首次导入数据库/证书 |
 | `DINGDONG_AUTOSTART_PROXY=1` | 启动后自动开启代理（自动化验收用） |
 | `DINGDONG_PROXY_PORT=8899` | 自动开启时临时只监听 `0.0.0.0:8899`，不改写监听配置 |
 | `DINGDONG_AUTOSTART_INTERCEPT=1` | 启动后自动开启拦截 |
@@ -166,11 +171,10 @@ dpkg-deb -x src/backend/target/release/bundle/deb/Dingdong_*_amd64.deb /tmp/ding
 | `DINGDONG_UPSTREAM_CA` | 为代理上游 TLS 追加信任的 CA 文件（HTTP 与 wss 共用）；不影响重放使用的独立 `reqwest` 客户端 |
 | `RUST_LOG` | 调整后端日志级别（默认 info；DEBUG/TRACE 需下调才进入日志系统） |
 
-旧库导入仅在目标数据库不存在时执行一次；源库只读。导入时只复制 `data/goditing.db`、
-`certs/ca.crt` 与 `certs/ca.key`，不复制其余配置。每次启动都会执行 schema 补列、Body 参数
-回填、通用回填与时间戳归一化（RFC3339），因此首次启动大库可能较慢。
-从旧品牌版本升级时，首次启动会自动查找同级 `com.goditing.desktop` 数据目录并迁移数据库与
-根 CA，既有证书信任无需重新安装；浏览器本地设置键也会自动迁移。
+设置 → 顶部【导入设置】【导出设置】支持 YAML 设置包（`format: dingdong-settings`）：
+导出可选全部/仅用户/仅项目；导入先整份预校验，任一非法整体拒绝、零改动，运行期失败
+逆序回滚。设置包不含证书/私钥、抓包数据库与最近工程。设置页按 5 组 17 页组织，
+页内可切换用户级与项目级（项目覆盖用户，可一键清除回退）。
 
 ## 项目结构
 
@@ -182,7 +186,7 @@ src/
 │  ├─ src/services/api/         # tauriApi / adapters / ipcApiService / 类型与映射
 │  ├─ src/services/api.ts       # 前端通信层统一导出
 │  ├─ src/stores/               # 请求列表、事件批处理、统计、筛选、Scope、日志、插件
-│  ├─ src/utils/                # 报文格式化、导出/截图、过滤配置、旧键迁移
+│  ├─ src/utils/                # 报文格式化、导出/截图、过滤配置、监听校验
 │  ├─ src/router/ views/        # 单页入口与主视图
 │  └─ src/types/                # 历史遗留类型定义（业务类型从 @/services/api 导入）
 ├─ backend/                     # Rust/Tauri 后端（Cargo.toml、tauri.conf.json、capabilities/、icons/）
@@ -195,7 +199,7 @@ src/
 │  ├─ src/scope/                # 目标域模型、存储、匹配与 DNS 缓存
 │  ├─ src/plugin/               # 插件清单/存储、Go 脚手架、长驻宿主、链执行、被动分析
 │  ├─ src/logging/              # tracing 捕获 Layer、录制 worker、滚动文件 sink
-│  ├─ src/db/                   # schema、单写线程、queries/、时间归一化、旧库导入
+│  ├─ src/db/                   # schema、单写线程、queries/、布局、日志写入
 │  ├─ src/cert/                 # CA 加载/生成、证书信息、平台安装
 │  ├─ src/dto/ utils/           # IPC 返回结构与内部工具
 │  ├─ src/web_debug/            # 仅 debug 构建的本机浏览器调试桥
@@ -260,9 +264,10 @@ make bench-shop-quick ARGS="--display :2"  # 电商靶站冒烟
   正文），编辑持久化到当前工程 `state/repeater.yaml`；没有新建、导入请求的界面，
   批量重放/session 未实现。
 - 工程管理：`.ddproj` 新建/打开/保存/另存为、临时工程、目录与文件名模板、配置分层与
-  崩溃恢复已实现；HAR 导入导出未实现。设置页证书管理、日志设置、网络设置四页、拦截规则与
-  界面语言接通真实 IPC，代理设置仅写 localStorage，性能/安全/高级为占位；拦截配置 v2 已
-  持久化到项目，拦截面板弹窗与设置页「基础设置 → 拦截规则」编辑同一份配置。
+  崩溃恢复已实现；HAR 导入导出未实现。设置按 5 组 17 页组织，全部接入真实 IPC；
+  代理页编辑真实监听配置（保存即重启监听），语言/字体写入 `config/ui.yaml`、快捷键写入
+  `config/shortcuts.yaml`；拦截规则、代理自动化、Mock、目标域、流量日志页内可切用户级/项目级
+  （项目覆盖用户，可清除回退）；设置包支持 YAML 导入导出。
 - 帮助菜单、关于、全屏等底部工具项为占位；右侧栏只提供插件入口。
 - 高级过滤只覆盖当前已加载历史，不是全库分页查询；Go 脚本受信任且非沙箱。
 - 代理启用 hudsucker `http2`，客户端与上游连接均可协商 HTTP/2；请求/响应默认全量缓冲后转发，

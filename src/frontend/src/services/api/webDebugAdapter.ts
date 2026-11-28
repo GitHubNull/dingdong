@@ -19,13 +19,13 @@ import {
   type SiteMapRequest
 } from './sitemapTypes'
 import { WebDebugTransport } from './webDebugTransport'
-import { ProxyAutoWebDebugBase } from './proxyAutoWebDebugBase'
+import { SettingsWebDebugBase } from './settingsWebDebugBase'
 import { normalizeProxyQrPayload, type ProxyQrPayload } from './mobileTypes'
 import type { InterceptConfig } from './interceptTypes'
 import { WEB_DEBUG_EVENT_MAP } from './webDebugEventMap'
 import { i18n } from '@/i18n'
 
-export class WebDebugAdapter extends ProxyAutoWebDebugBase implements CommunicationAdapter {
+export class WebDebugAdapter extends SettingsWebDebugBase implements CommunicationAdapter {
   private readonly transport: WebDebugTransport
   private readonly eventListeners = new Map<string, Function[]>()
 

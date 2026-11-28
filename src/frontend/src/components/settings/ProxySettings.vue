@@ -1,184 +1,153 @@
 <template>
   <div class="proxy-settings">
-    <div class="settings-section">
-      <h4 class="section-title">{{ t('settings.proxyPage.title') }}</h4>
-      
-      <div class="form-grid">
-        <div class="form-item">
-          <label class="form-label">{{ t('settings.proxyPage.port') }}</label>
-          <input 
-            v-model.number="localSettings.port" 
-            type="number" 
-            class="form-input"
-            min="1024"
-            max="65535"
-            @change="emitChange"
-          />
-          <p class="form-help">{{ t('settings.proxyPage.portHelp') }}</p>
-        </div>
-        
-        <div class="form-item">
-          <label class="form-label">
-            <input 
-              v-model="localSettings.autoStart" 
-              type="checkbox" 
-              class="form-checkbox"
-              @change="emitChange"
-            />
-            {{ t('settings.proxyPage.autostart') }}
-          </label>
-          <p class="form-help">{{ t('settings.proxyPage.autostartHelp') }}</p>
-        </div>
-        
-        <div class="form-item">
-          <label class="form-label">
-            <input 
-              v-model="localSettings.enableHttps" 
-              type="checkbox" 
-              class="form-checkbox"
-              @change="emitChange"
-            />
-            {{ t('settings.proxyPage.https') }}
-          </label>
-          <p class="form-help">{{ t('settings.proxyPage.httpsHelp') }}</p>
-        </div>
-      </div>
-    </div>
+    <section class="card">
+      <header class="card-header">
+        <h4 class="card-title">{{ t('settings.proxyPage.title') }}</h4>
+        <p class="card-desc">{{ t('settings.proxyPage.desc') }}</p>
+      </header>
 
-    <div class="settings-section">
-      <h4 class="section-title">{{ t('settings.proxyPage.perfTitle') }}</h4>
-      
-      <div class="form-grid">
-        <div class="form-item">
-          <label class="form-label">{{ t('settings.proxyPage.maxConn') }}</label>
-          <input 
-            v-model.number="localSettings.maxConnections" 
-            type="number" 
-            class="form-input"
-            min="100"
-            max="10000"
-            @change="emitChange"
-          />
-          <p class="form-help">{{ t('settings.proxyPage.maxConnHelp') }}</p>
-        </div>
-        
-        <div class="form-item">
-          <label class="form-label">{{ t('settings.proxyPage.timeout') }}</label>
-          <input 
-            v-model.number="localSettings.timeout" 
-            type="number" 
-            class="form-input"
-            min="5000"
-            max="300000"
-            @change="emitChange"
-          />
-          <p class="form-help">{{ t('settings.proxyPage.timeoutHelp') }}</p>
-        </div>
-        
-        <div class="form-item">
-          <label class="form-label">{{ t('settings.proxyPage.logLevel') }}</label>
-          <select v-model="localSettings.logLevel" class="form-input" @change="emitChange">
-            <option value="debug">{{ t('settings.proxyPage.levelDebug') }}</option>
-            <option value="info">{{ t('settings.proxyPage.levelInfo') }}</option>
-            <option value="warn">{{ t('settings.proxyPage.levelWarn') }}</option>
-            <option value="error">{{ t('settings.proxyPage.levelError') }}</option>
-          </select>
-          <p class="form-help">{{ t('settings.proxyPage.logLevelHelp') }}</p>
-        </div>
+      <div class="status-row">
+        <span class="status-dot" :class="running ? 'on' : 'off'" />
+        <span>{{ running ? t('settings.proxyPage.running') : t('settings.proxyPage.stopped') }}</span>
+        <span v-if="listenerSummary" class="status-detail">{{ listenerSummary }}</span>
+      </div>
+
+      <div class="editor">
+        <p class="hint">
+          {{ t('layout.status.listener.hint1') }}
+          {{ t('layout.status.listener.hint2') }}
+        </p>
+        <p v-if="running" class="hint warn">{{ t('layout.status.listener.hint3') }}</p>
+        <ListenerRowsEditor v-model="drafts" :disabled="saving" />
+        <p v-if="localError" class="error" role="alert">{{ localError }}</p>
+      </div>
+    </section>
+
+    <div class="actions">
+      <span class="apply-hint">{{ t('settings.proxyPage.applyHint') }}</span>
+      <div class="action-buttons">
+        <GButton variant="secondary" :disabled="saving" @click="resetDrafts">
+          {{ t('settings.proxyPage.reset') }}
+        </GButton>
+        <GButton variant="primary" :loading="saving" @click="save">
+          {{ t('settings.proxyPage.save') }}
+        </GButton>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ref, watch } from 'vue'
 
-interface ProxySettings {
-  port: number
-  autoStart: boolean
-  enableHttps: boolean
-  logLevel: string
-  maxConnections: number
-  timeout: number
-}
-
-interface Props {
-  modelValue: ProxySettings
-}
-
-interface Emits {
-  (e: 'update:modelValue', value: ProxySettings): void
-  (e: 'change', key: string, value: any): void
-}
+import GButton from '@/components/ui/basic/GButton.vue'
+import ListenerRowsEditor from '@/components/status/ListenerRowsEditor.vue'
+import { toast } from '@/composables/useToast'
+import { proxyStore } from '@/stores/proxy'
+import {
+  createListenerDrafts,
+  validateListenerDrafts,
+  type ListenerDraft
+} from '@/utils/proxyListeners'
 
 const { t } = useI18n()
+const drafts = ref<ListenerDraft[]>(createListenerDrafts([]))
+const localError = ref('')
+const saving = proxyStore.saving
+const running = proxyStore.running
 
-const props = defineProps<Props>()
-const emit = defineEmits<Emits>()
+const listenerSummary = computed(() =>
+  proxyStore.configured.value.map((listener) => `${listener.host}:${listener.port}`).join('，')
+)
+const validation = computed(() => validateListenerDrafts(drafts.value))
 
-const localSettings = ref<ProxySettings>({ ...props.modelValue })
-
-// 内容相等即跳过，防止与下方 watcher 形成无限回声：
-// 外部赋值 → 本地替换 → emit 新对象 → 外部再赋值 → …（WebKit 下会把 web 进程跑死）
-const isSameSettings = (a: ProxySettings, b: ProxySettings): boolean => {
-  return JSON.stringify(a) === JSON.stringify(b)
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
 }
 
-// 监听外部变化
-watch(() => props.modelValue, (newValue) => {
-  if (!isSameSettings(newValue, localSettings.value)) {
-    localSettings.value = { ...newValue }
-  }
-}, { deep: true })
+function resetDrafts(): void {
+  drafts.value = createListenerDrafts(proxyStore.configured.value)
+  localError.value = ''
+}
 
-// 监听本地变化，同步到外部
-watch(localSettings, (newValue) => {
-  if (!isSameSettings(newValue, props.modelValue)) {
-    emit('update:modelValue', { ...newValue })
+onMounted(async () => {
+  try {
+    await proxyStore.loadConfig()
+  } catch (cause) {
+    localError.value = t('settings.proxyPage.loadFailed', { message: messageOf(cause) })
   }
-}, { deep: true })
+  resetDrafts()
+})
 
-const emitChange = () => {
-  emit('change', 'proxy', localSettings.value)
+async function save(): Promise<void> {
+  if (validation.value.error) {
+    localError.value = validation.value.error
+    return
+  }
+  try {
+    const restarted = await proxyStore.saveListeners(validation.value.listeners)
+    toast.success(
+      restarted
+        ? t('layout.status.listener.savedRestarted')
+        : t('layout.status.listener.saved')
+    )
+    localError.value = ''
+    resetDrafts()
+  } catch (cause) {
+    localError.value = proxyStore.lastError.value ?? messageOf(cause)
+  }
 }
 </script>
 
 <style scoped>
 .proxy-settings {
-  @apply space-y-6;
+  @apply flex flex-col gap-3 h-full min-h-[520px];
 }
-
-.settings-section {
-  @apply bg-white border border-gray-200 rounded-lg p-6;
+.card {
+  @apply flex flex-1 flex-col min-h-0 bg-white border border-gray-200 rounded-lg overflow-hidden;
 }
-
-.section-title {
-  @apply text-lg font-semibold text-gray-800 mb-4 pb-2 border-b border-gray-100;
+.card-header {
+  @apply px-4 py-3 border-b border-gray-200 shrink-0;
 }
-
-.form-grid {
-  @apply grid grid-cols-1 gap-4;
+.card-title {
+  @apply text-sm font-semibold text-gray-800;
 }
-
-.form-item {
-  @apply space-y-2;
+.card-desc {
+  @apply text-xs text-gray-500 mt-1;
 }
-
-.form-label {
-  @apply block text-sm font-medium text-gray-700 flex items-center gap-2;
+.status-row {
+  @apply flex flex-wrap items-center gap-2 px-4 py-2 text-xs text-gray-600
+         border-b border-gray-100 bg-gray-50 shrink-0;
 }
-
-.form-input {
-  @apply w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm 
-         focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500;
+.status-dot {
+  @apply h-2 w-2 rounded-full bg-gray-400;
 }
-
-.form-checkbox {
-  @apply h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded;
+.status-dot.on {
+  @apply bg-emerald-500;
 }
-
-.form-help {
-  @apply text-xs text-gray-500;
+.status-detail {
+  @apply font-mono text-gray-500;
+}
+.editor {
+  @apply flex flex-col gap-3 p-4 overflow-auto;
+}
+.hint {
+  @apply text-xs leading-5 text-gray-500;
+}
+.hint.warn {
+  @apply text-amber-600;
+}
+.error {
+  @apply text-xs leading-5 text-red-600;
+}
+.actions {
+  @apply flex items-center justify-between gap-3 shrink-0;
+}
+.apply-hint {
+  @apply text-xs text-gray-400;
+}
+.action-buttons {
+  @apply flex items-center gap-2;
 }
 </style>

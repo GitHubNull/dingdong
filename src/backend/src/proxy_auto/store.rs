@@ -76,6 +76,16 @@ impl ProxyAutoStore {
         warning
     }
 
+    /// 从磁盘重载当前有效层级（用户/工程配置文件变化后刷新运行时快照）。
+    pub fn reload(&self) -> Option<String> {
+        let project_path = self.lock().project_path.clone();
+        let (config, warning) = load_from_disk(&self.user_path, project_path.as_deref());
+        let mut state = self.lock();
+        state.config = config;
+        state.load_warning = warning.clone();
+        warning
+    }
+
     fn lock(&self) -> MutexGuard<'_, StoreState> {
         self.state
             .lock()

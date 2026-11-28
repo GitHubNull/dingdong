@@ -4,9 +4,6 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 
 use serde::{Deserialize, Serialize};
-use tracing::warn;
-
-use crate::utils::config_io::write_yaml_atomic;
 
 use super::manifest::{extract_inline_manifest, PluginManifest, UiMode};
 use super::model::MAX_PRIORITY;
@@ -20,9 +17,7 @@ use super::store_ui::{read_ui_files, UiFiles, MAX_UI_FILE_BYTES};
 const STORE_FILE_NAME: &str = "plugins.yaml";
 const PLUGINS_DIR_NAME: &str = "plugins";
 const CONFIG_FILE_NAME: &str = "config.yaml";
-const LEGACY_CONFIG_FILE_NAME: &str = "config.json";
 const MANIFEST_FILE_NAME: &str = "plugin.yaml";
-const LEGACY_MANIFEST_FILE_NAME: &str = "plugin.json";
 const MAX_CONFIG_BYTES: u64 = 256 * 1024;
 pub const MAX_PLUGINS: usize = 64;
 
@@ -71,29 +66,11 @@ impl PluginStore {
         let path = config_dir.join(STORE_FILE_NAME);
         let plugins_dir = config_dir.join(PLUGINS_DIR_NAME);
         let plugins = load_store(&path)?;
-        let store = Self {
+        Ok(Self {
             path,
             plugins_dir,
             plugins: Mutex::new(plugins),
-        };
-        store.migrate_manifests();
-        Ok(store)
-    }
-
-    fn migrate_manifests(&self) {
-        for plugin in self.list() {
-            let dir = self.plugin_dir(&plugin);
-            let manifest_path = dir.join(MANIFEST_FILE_NAME);
-            if manifest_path.exists() {
-                continue;
-            }
-            let Ok(serialized) = serde_yaml::to_string(&plugin.manifest) else {
-                continue;
-            };
-            if let Err(error) = atomic_write(&manifest_path, serialized.as_bytes()) {
-                warn!(path = %manifest_path.display(), %error, "failed to migrate plugin manifest to YAML");
-            }
-        }
+        })
     }
 
     pub fn list(&self) -> Vec<StoredPlugin> {
@@ -206,35 +183,9 @@ impl PluginStore {
                 serde_yaml::from_slice(&bytes)
                     .map_err(|error| format!("failed to parse plugin config: {error}"))
             }
-            Err(error) if error.kind() == ErrorKind::NotFound => {
-                self.read_legacy_config(&dir.join(LEGACY_CONFIG_FILE_NAME), &path)
-            }
+            Err(error) if error.kind() == ErrorKind::NotFound => Ok(serde_json::json!({})),
             Err(error) => Err(format!("failed to read plugin config: {error}")),
         }
-    }
-
-    fn read_legacy_config(
-        &self,
-        legacy_path: &Path,
-        target_path: &Path,
-    ) -> Result<serde_json::Value, String> {
-        let bytes = match fs::read(legacy_path) {
-            Ok(bytes) => bytes,
-            Err(error) if error.kind() == ErrorKind::NotFound => return Ok(serde_json::json!({})),
-            Err(error) => return Err(format!("failed to read plugin config: {error}")),
-        };
-        if bytes.len() as u64 > MAX_CONFIG_BYTES {
-            return Err(format!(
-                "plugin config {} is too large",
-                legacy_path.display()
-            ));
-        }
-        let config: serde_json::Value = serde_json::from_slice(&bytes)
-            .map_err(|error| format!("failed to parse plugin config: {error}"))?;
-        if let Err(error) = write_yaml_atomic(target_path, &config) {
-            warn!(path = %target_path.display(), %error, "failed to migrate plugin config to YAML");
-        }
-        Ok(config)
     }
 
     pub fn write_config(
@@ -310,12 +261,12 @@ impl PluginStore {
 fn read_plugin_source(
     source_path: &Path,
 ) -> Result<(PluginManifest, PluginSources, Option<UiFiles>), String> {
-    // 选中目录内的 plugin.yaml / plugin.json 时按整个插件目录导入
+    // 选中目录内的 plugin.yaml 时按整个插件目录导入
     let is_manifest = source_path.is_file()
         && source_path
             .file_name()
             .and_then(|name| name.to_str())
-            .is_some_and(|name| name == MANIFEST_FILE_NAME || name == LEGACY_MANIFEST_FILE_NAME);
+            .is_some_and(|name| name == MANIFEST_FILE_NAME);
     let source_path = if is_manifest {
         source_path
             .parent()
@@ -324,16 +275,13 @@ fn read_plugin_source(
         source_path
     };
     if source_path.is_dir() {
-        let manifest_path = [MANIFEST_FILE_NAME, LEGACY_MANIFEST_FILE_NAME]
-            .into_iter()
-            .map(|name| source_path.join(name))
-            .find(|path| path.is_file())
-            .ok_or_else(|| {
-                format!(
-                    "failed to read plugin manifest in {}: expected plugin.yaml",
-                    source_path.display()
-                )
-            })?;
+        let manifest_path = source_path.join(MANIFEST_FILE_NAME);
+        if !manifest_path.is_file() {
+            return Err(format!(
+                "failed to read plugin manifest in {}: expected plugin.yaml",
+                source_path.display()
+            ));
+        }
         let manifest_bytes = fs::read(&manifest_path).map_err(|error| {
             format!(
                 "failed to read plugin manifest {}: {error}",

@@ -2,11 +2,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use crate::project::manager::ProjectDirty;
-use crate::utils::config_io::{
-    load_yaml_or_legacy, read_yaml_file, write_yaml_atomic, MAX_CONFIG_BYTES,
-};
+use crate::utils::config_io::{load_yaml, read_yaml_file, write_yaml_atomic, MAX_CONFIG_BYTES};
 
-use super::legacy::{migrate_v1, LegacyRulesFile};
 use super::rules::{InterceptConfig, RULES_VERSION};
 
 pub struct InterceptConfigStore {
@@ -48,11 +45,7 @@ impl InterceptConfigStore {
                 }
             }
         }
-        let loaded = load_yaml_or_legacy::<serde_yaml::Value>(
-            &self.user_path,
-            &self.user_path.with_extension("json"),
-            MAX_CONFIG_BYTES,
-        );
+        let loaded = load_yaml::<serde_yaml::Value>(&self.user_path, MAX_CONFIG_BYTES);
         let result = loaded.value.map(parse_value);
         let (config, parse_warning) = match result {
             Some(Ok((config, warning))) => (config, warning),
@@ -85,16 +78,6 @@ fn parse_value(value: serde_yaml::Value) -> Result<(InterceptConfig, Option<Stri
         .get("version")
         .and_then(|value| value.as_u64())
         .unwrap_or(0) as u32;
-    let has_legacy_rules = value.get("rules").is_some();
-    if has_legacy_rules || version == 1 {
-        let legacy: LegacyRulesFile = serde_yaml::from_value(value)
-            .map_err(|error| format!("解析旧版拦截规则失败: {error}"))?;
-        let migration = migrate_v1(&legacy);
-        let mut config = migration.config;
-        config.ensure_ids();
-        config.validate()?;
-        return Ok((config, migration.warning));
-    }
     if version > RULES_VERSION {
         return Err(format!("拦截配置版本 {version} 高于支持的 {RULES_VERSION}"));
     }

@@ -23,6 +23,7 @@
       fill-height
       row-key="id"
       @row-click="handleRowClick"
+      @row-right-click="handleRowRightClick"
       @delete="handleDelete"
     >
       <template #index="{ index }">
@@ -92,12 +93,20 @@
         :description="emptyDescription"
       />
     </div>
+
+    <RowContextMenu
+      :open="rowMenu.open.value"
+      :items="menuItems"
+      :x="rowMenu.x.value"
+      :y="rowMenu.y.value"
+      @close="rowMenu.close"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 
 const { t } = useI18n()
 
@@ -110,10 +119,14 @@ import FilterComponent from '../common/FilterComponent.vue'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import { DdIcon } from '@/components/ui/icon'
+import RowContextMenu from '@/components/common/RowContextMenu.vue'
+import { useRowContextMenu, type RowMenuItem } from '@/components/common/useRowContextMenu'
 import { RiRefreshLine, RiArrowLeftRightLine, RiDeleteBinLine } from '@remixicon/vue'
 import type { RequestItem } from '@/services/api'
 import { mockStore } from '@/stores/mock'
+import { comparerStore } from '@/stores/comparer'
 import { sendRequestToHammer } from '@/components/hammer/sendToHammer'
+import { buildMessageBytes } from './composables/messageBytes'
 import { filterRepeaterRequests, useRepeaterListFilters } from './composables/useRepeaterListFilters'
 import { normalizeReplayHistoryItem } from './composables/replayHistoryUtils'
 
@@ -160,6 +173,34 @@ const emptyDescription = computed(() => {
 })
 
 const handleRowClick = (record: any) => emit('select', record)
+const rowMenu = useRowContextMenu()
+const menuRecord = ref<any | null>(null)
+const menuItems = computed<RowMenuItem[]>(() => {
+  const record = menuRecord.value
+  if (!record) return []
+  const hasResponse = Boolean(record.statusCode || record.responseBody || record.responseBodyBase64)
+  return [
+    {
+      label: t('comparer.send.sendRequest'),
+      onClick: () => sendMessageToComparer(record, 'request')
+    },
+    {
+      label: t('comparer.send.sendResponse'),
+      disabled: !hasResponse,
+      onClick: () => sendMessageToComparer(record, 'response')
+    }
+  ]
+})
+const handleRowRightClick = (record: any, event: MouseEvent) => {
+  menuRecord.value = record
+  rowMenu.show(event)
+}
+function sendMessageToComparer(record: RequestItem, type: 'request' | 'response'): void {
+  const { bytes } = buildMessageBytes(record, type)
+  comparerStore.sendToComparer(new TextDecoder('utf-8').decode(bytes), {
+    label: record.url || record.host
+  })
+}
 const handleDelete = (records: any[]) => {
   records.forEach(record => emit('delete', record))
 }

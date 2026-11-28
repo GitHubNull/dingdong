@@ -57,6 +57,16 @@ async function load(): Promise<boolean> {
   }
 }
 
+function setDraft(config: ScopeConfig): void {
+  replaceDraft(config)
+}
+
+/** 设置页保存/清除项目覆盖后强制重读后端有效配置。 */
+async function reload(): Promise<boolean> {
+  initialized.value = false
+  return load()
+}
+
 async function save(): Promise<boolean> {
   if (saving.value) return false
   saving.value = true
@@ -163,6 +173,8 @@ export const scopeStore = {
   loadFile,
   paste,
   cancel,
+  setDraft,
+  reload,
   upsertRule,
   removeRule,
   setAdvancedControl

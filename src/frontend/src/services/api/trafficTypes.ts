@@ -76,10 +76,11 @@ function stringList(value: unknown): string[] {
 
 export function normalizeCaptureFilter(raw: any): CaptureFilter {
   const fallback = defaultCaptureFilter()
-  const source = raw?.source === 'websocket' ? 'proxy' : raw?.source
   return {
     source:
-      source === 'proxy' || source === 'replay' || source === 'plugin' ? source : fallback.source,
+      raw?.source === 'proxy' || raw?.source === 'replay' || raw?.source === 'plugin'
+        ? raw.source
+        : fallback.source,
     pluginName: text(raw?.pluginName).trim(),
     methods: stringList(raw?.methods).map((method) => method.toUpperCase()),
     hostInclude: text(raw?.hostInclude),

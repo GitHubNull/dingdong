@@ -2,9 +2,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use crate::project::manager::ProjectDirty;
-use crate::utils::config_io::{
-    load_yaml_or_legacy, read_yaml_file, write_yaml_atomic, MAX_CONFIG_BYTES,
-};
+use crate::utils::config_io::{load_yaml, read_yaml_file, write_yaml_atomic, MAX_CONFIG_BYTES};
 
 use super::error::ScopeError;
 use super::model::ScopeConfig;
@@ -86,6 +84,17 @@ impl ScopeStore {
         warning
     }
 
+    /// 从磁盘重载当前有效层级（用户/工程配置文件变化后刷新运行时快照）。
+    pub fn reload(&self) -> Option<String> {
+        let project_path = self.lock().project_path.clone();
+        let (config, warning) = load_from_disk(&self.user_path, project_path.as_deref());
+        let mut state = self.lock();
+        state.config = config;
+        state.revision = state.revision.saturating_add(1);
+        state.load_warning = warning.clone();
+        warning
+    }
+
     fn lock(&self) -> MutexGuard<'_, StoreState> {
         self.state
             .lock()
@@ -113,11 +122,7 @@ fn load_from_disk(user_path: &Path, project_path: Option<&Path>) -> (ScopeConfig
             }
         }
     }
-    let loaded = load_yaml_or_legacy::<ScopeConfig>(
-        user_path,
-        &user_path.with_extension("json"),
-        MAX_CONFIG_BYTES,
-    );
+    let loaded = load_yaml::<ScopeConfig>(user_path, MAX_CONFIG_BYTES);
     let warning = match (project_warning, loaded.warning) {
         (Some(project), Some(user)) => Some(format!("{project}; {user}")),
         (Some(project), None) => Some(project),

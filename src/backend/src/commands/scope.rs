@@ -57,10 +57,6 @@ mod tests {
         assert_eq!(read_scope_config(&path).unwrap(), imported);
         assert_eq!(store.snapshot(), original);
 
-        let legacy = temp.path().join("import.json");
-        fs::write(&legacy, serde_json::to_vec(&imported).unwrap()).unwrap();
-        assert_eq!(read_scope_config(&legacy).unwrap(), imported);
-
         imported_invalid(&path);
         assert!(read_scope_config(&path).is_err());
         assert_eq!(store.snapshot(), original);

@@ -205,6 +205,14 @@ pub fn section_needs_restart(
             previous.http.http1.use_keep_alive != next.http.http1.use_keep_alive
                 || previous.http.http2.prefer != next.http.http2.prefer
         }
+        // 设置包整份导入：任何影响连接器/TLS/解析的段落变化都需要重启。
+        "all" => {
+            previous.connections != next.connections
+                || previous.tls != next.tls
+                || previous.dns != next.dns
+                || previous.http.http1.use_keep_alive != next.http.http1.use_keep_alive
+                || previous.http.http2.prefer != next.http.http2.prefer
+        }
         _ => false,
     }
 }

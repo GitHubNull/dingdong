@@ -343,22 +343,6 @@ impl InterceptState {
         entries.into_iter().map(|(_, view)| view).collect()
     }
 
-    pub fn switch_project(&self, store: Option<InterceptConfigStore>) -> Option<String> {
-        let (config, warning) = match store.as_ref() {
-            Some(store) => store.load(),
-            None => (InterceptConfig::default(), None),
-        };
-        let compiled = CompiledRules::compile(&config);
-        *self
-            .config_store
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner()) = store;
-        *self.config.write().unwrap() = config;
-        *self.compiled.write().unwrap() = compiled;
-        self.emit_queue();
-        warning
-    }
-
     fn release_all(&self) {
         let pending: Vec<Arc<PendingIntercept>> = self
             .queue
@@ -392,6 +376,9 @@ impl InterceptState {
         (self.emit)(events::INTERCEPT_QUEUE_UPDATED, payload);
     }
 }
+
+#[path = "queue_layers.rs"]
+mod layers;
 
 #[cfg(test)]
 #[path = "queue/tests.rs"]

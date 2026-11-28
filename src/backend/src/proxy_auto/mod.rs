@@ -12,6 +12,6 @@ mod store;
 mod test;
 mod tls;
 
-pub use config::ProxyAutoConfig;
+pub use config::{ProxyAutoConfig, PROXY_AUTO_VERSION};
 pub use state::ProxyAutoState;
 pub use test::{run_test, TestRuleInput, TestRuleOutput};

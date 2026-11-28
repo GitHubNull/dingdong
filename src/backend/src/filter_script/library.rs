@@ -7,7 +7,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use chrono::{SecondsFormat, Utc};
 use serde::{Deserialize, Serialize};
 
-use crate::utils::config_io::{load_yaml_or_legacy, write_bytes_atomic};
+use crate::utils::config_io::{load_yaml, write_bytes_atomic};
 
 use super::runner::MAX_SOURCE_BYTES;
 
@@ -149,20 +149,13 @@ impl ScriptLibraryStore {
 }
 
 fn load_library(path: &Path) -> Result<Vec<FilterScript>, String> {
-    let loaded = load_yaml_or_legacy::<Vec<FilterScript>>(
-        path,
-        &path.with_extension("json"),
-        MAX_LIBRARY_BYTES,
-    );
+    let loaded = load_yaml::<Vec<FilterScript>>(path, MAX_LIBRARY_BYTES);
     let Some(scripts) = loaded.value else {
         if let Some(warning) = loaded.warning {
             return Err(warning);
         }
         return Ok(Vec::new());
     };
-    if let Some(warning) = loaded.warning {
-        tracing::warn!(path = %path.display(), %warning, "script library migrated with warning");
-    }
     validate_library(&scripts)
         .map_err(|error| format!("invalid script library {}: {error}", path.display()))?;
     Ok(scripts)

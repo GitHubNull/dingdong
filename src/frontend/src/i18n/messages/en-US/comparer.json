@@ -26,6 +26,13 @@
       "clear": "Clear",
       "remove": "Remove"
     },
+    "send": {
+      "sendToComparer": "Send to Comparer",
+      "batchSendToComparer": "Send to Comparer ({count} items)",
+      "sendRequest": "Send request to Comparer",
+      "sendResponse": "Send response to Comparer",
+      "sendTemplate": "Send template to Comparer"
+    },
     "source": {
       "paste": "Paste",
       "file": "File",

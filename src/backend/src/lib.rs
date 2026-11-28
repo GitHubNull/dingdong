@@ -19,6 +19,7 @@ mod proxy;
 mod proxy_auto;
 mod replay;
 mod scope;
+mod settings;
 mod state;
 mod traffic;
 mod utils;
@@ -47,8 +48,6 @@ pub fn run() {
             let logging = app_state.logging.clone();
             let project = app_state.project.clone();
             let plugins = app_state.plugins.clone();
-            let resume_proxy = app_state.resume_proxy;
-            let resume_intercept = app_state.resume_intercept;
             app.manage(app_state);
             tauri::async_runtime::spawn(logging.run());
             tauri::async_runtime::spawn(async move {
@@ -63,13 +62,7 @@ pub fn run() {
                 web_debug::start(app.handle().clone());
             }
 
-            if resume_proxy {
-                tauri::async_runtime::spawn(async move {
-                    if let Err(error) = proxy.start_from_config().await {
-                        tracing::error!(%error, "failed to resume proxy after project switch");
-                    }
-                });
-            } else if std::env::var("DINGDONG_AUTOSTART_PROXY").ok().as_deref() == Some("1") {
+            if std::env::var("DINGDONG_AUTOSTART_PROXY").ok().as_deref() == Some("1") {
                 let port = std::env::var("DINGDONG_PROXY_PORT")
                     .ok()
                     .and_then(|value| value.parse::<u16>().ok());
@@ -84,12 +77,7 @@ pub fn run() {
                 });
             }
             let startup_mode = intercept.config().startup;
-            let startup_enable = match startup_mode {
-                intercept::InterceptStartupMode::Enable => true,
-                intercept::InterceptStartupMode::Restore => resume_intercept,
-                intercept::InterceptStartupMode::Disable => false,
-            };
-            if startup_enable
+            if startup_mode == intercept::InterceptStartupMode::Enable
                 || std::env::var("DINGDONG_AUTOSTART_INTERCEPT")
                     .ok()
                     .as_deref()
@@ -225,6 +213,15 @@ pub fn run() {
             commands::network::respond_network_credentials,
             commands::network::get_seen_server_certificates,
             commands::network::get_seen_server_certificate,
+            commands::settings::get_ui_settings,
+            commands::settings::save_ui_settings,
+            commands::settings::get_shortcuts,
+            commands::settings::save_shortcuts,
+            commands::settings::get_scoped_settings,
+            commands::settings::save_scoped_settings,
+            commands::settings::clear_scoped_project,
+            commands::settings::export_settings,
+            commands::settings::import_settings,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Dingdong");

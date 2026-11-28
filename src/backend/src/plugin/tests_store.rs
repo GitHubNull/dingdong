@@ -149,23 +149,6 @@ fn store_adds_directory_plugin_and_enforces_unique_names() {
 }
 
 #[test]
-fn store_imports_legacy_plugin_json_manifest() {
-    let temp = tempfile::tempdir().unwrap();
-    let store = PluginStore::new(&temp.path().join("config")).unwrap();
-    let dir = temp.path().join("legacy");
-    fs::create_dir_all(&dir).unwrap();
-    fs::write(
-        dir.join("plugin.json"),
-        br#"{"name":"legacy","version":"1.0.0","hooks":["preSend"]}"#,
-    )
-    .unwrap();
-    fs::write(dir.join("main.go"), "package main\n").unwrap();
-    let added = store.add_from_path(&dir).unwrap();
-    assert_eq!(added.manifest.name, "legacy");
-    assert!(store.plugin_dir(&added).join("plugin.yaml").is_file());
-}
-
-#[test]
 fn store_adds_single_file_plugin_via_inline_manifest() {
     let temp = tempfile::tempdir().unwrap();
     let config = temp.path().join("config");

@@ -1,7 +1,8 @@
 import { apiService } from './api'
 import type { PluginUiBundle } from './api/pluginTypes'
+import { comparerStore } from '@/stores/comparer'
 
-const BRIDGE_CLIENT = String.raw`(function () {
+export const BRIDGE_CLIENT = String.raw`(function () {
   var token = null
   var seq = 0
   var pending = new Map()
@@ -41,7 +42,8 @@ const BRIDGE_CLIENT = String.raw`(function () {
     pickDirectory: function () { return request('pickDirectory') },
     pickFile: function () { return request('pickFile') },
     getDialogContext: function () { return window.dingdong.__dialog },
-    closeDialog: function () { return request('closeDialog') }
+    closeDialog: function () { return request('closeDialog') },
+    sendToComparer: function (text, label) { return request('sendToComparer', { text: String(text), label: label == null ? undefined : String(label) }) }
   }
   send({ type: 'dingdong-plugin:hello' })
 })()`
@@ -150,6 +152,13 @@ async function routeRequest(
       case 'closeDialog': {
         onCloseDialog?.()
         value = { closed: true }
+        break
+      }
+      case 'sendToComparer': {
+        comparerStore.sendToComparer(String(data.payload?.text ?? ''), {
+          label: data.payload?.label == null ? undefined : String(data.payload.label)
+        })
+        value = { sent: true }
         break
       }
       default:

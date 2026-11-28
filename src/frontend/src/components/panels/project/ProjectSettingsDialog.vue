@@ -42,8 +42,8 @@
             v-model="recentLimit"
             class="limit-input"
             size="small"
-            :min="1"
-            :max="50"
+            :min="RECENT_LIMIT_MIN"
+            :max="RECENT_LIMIT_MAX"
             :precision="0"
             controls
           />
@@ -74,17 +74,19 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import GButton from '@/components/ui/basic/GButton.vue'
 import GInput from '@/components/ui/basic/GInput.vue'
 import GNumberInput from '@/components/ui/basic/GNumberInput.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
-import { projectStore } from '@/stores/project'
 import type { ProjectSettings, ProjectSettingsInput } from '@/services/api/projectTypes'
-
-const DEFAULT_TEMPLATE = '%Y-%m%d-%H%M%S'
+import {
+  RECENT_LIMIT_MAX,
+  RECENT_LIMIT_MIN,
+  useProjectPreferences
+} from './useProjectPreferences'
 
 const props = defineProps<{
   modelValue: boolean
@@ -100,33 +102,28 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-const tempDir = ref('')
-const template = ref(DEFAULT_TEMPLATE)
-const recentLimit = ref<number | undefined>(9)
-const preview = ref('')
-const previewError = ref('')
-const dirError = ref('')
-let previewTimer: ReturnType<typeof setTimeout> | null = null
-let previewSeq = 0
+const {
+  tempDir,
+  template,
+  recentLimit,
+  preview,
+  previewError,
+  dirError,
+  applySettings,
+  chooseDirectory,
+  resetDefaultDir,
+  resetDefaultTemplate,
+  buildInput,
+  deactivate
+} = useProjectPreferences()
 
 watch(
   () => props.modelValue,
   (visible) => {
-    if (!visible) return
-    tempDir.value = props.settings?.temporaryProjectDir ?? ''
-    template.value = props.settings?.temporaryProjectNameTemplate ?? DEFAULT_TEMPLATE
-    recentLimit.value = props.settings?.recentProjectsDisplayLimit ?? 9
-    previewError.value = ''
-    dirError.value = ''
-    void updatePreview()
+    if (visible) applySettings(props.settings)
+    else deactivate()
   }
 )
-
-watch(template, () => {
-  if (!props.modelValue) return
-  if (previewTimer) clearTimeout(previewTimer)
-  previewTimer = setTimeout(() => void updatePreview(), 300)
-})
 
 function handleUpdate(value: boolean): void {
   if (!value) close()
@@ -137,45 +134,14 @@ function close(): void {
   emit('update:modelValue', false)
 }
 
-async function updatePreview(): Promise<void> {
-  const seq = ++previewSeq
-  try {
-    const name = await projectStore.previewTempName(template.value)
-    if (seq !== previewSeq) return
-    preview.value = name
-    previewError.value = ''
-  } catch (cause) {
-    if (seq !== previewSeq) return
-    preview.value = ''
-    const message = cause instanceof Error ? cause.message : String(cause)
-    previewError.value = t('common.project.settingsDialog.invalidTemplate') + message
-  }
-}
-
-async function chooseDirectory(): Promise<void> {
-  try {
-    const path = await projectStore.pickDirectory()
-    if (path) tempDir.value = path
-    dirError.value = ''
-  } catch (cause) {
-    const message = cause instanceof Error ? cause.message : String(cause)
-    dirError.value = t('common.project.errors.pickDirFail') + message
-  }
-}
-
 function resetDefault(): void {
-  tempDir.value = ''
-  template.value = DEFAULT_TEMPLATE
-  void updatePreview()
+  resetDefaultDir()
+  resetDefaultTemplate()
 }
 
 function submit(): void {
   if (previewError.value) return
-  emit('save', {
-    temporaryProjectDir: tempDir.value.trim(),
-    temporaryProjectNameTemplate: template.value.trim(),
-    recentProjectsDisplayLimit: Math.round(recentLimit.value ?? 9)
-  })
+  emit('save', buildInput())
 }
 </script>
 

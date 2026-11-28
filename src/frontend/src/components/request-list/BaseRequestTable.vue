@@ -50,6 +50,7 @@
       :fill-height="fillHeight"
       @row-click="handleRowClick"
       @row-dblclick="handleRowDblClick"
+      @row-right-click="handleRowRightClick"
       @sort-change="handleSortChange"
     >
       <!-- 自定义列插槽 -->
@@ -219,6 +220,7 @@ interface Props {
 interface Emits {
   (e: 'row-click', record: RequestItem): void
   (e: 'row-dblclick', record: RequestItem): void
+  (e: 'row-right-click', record: RequestItem, event: MouseEvent): void
   (e: 'selection-change', selection: RequestItem[]): void
   (e: 'sort-change', sort: { field: string; order: 'asc' | 'desc' | null }): void
   (e: 'page-change', page: number): void
@@ -287,6 +289,10 @@ const handleRowClick = (record: RequestItem) => {
 
 const handleRowDblClick = (record: RequestItem) => {
   emit('row-dblclick', record)
+}
+
+const handleRowRightClick = (record: RequestItem, _index: number, event: MouseEvent) => {
+  emit('row-right-click', record, event)
 }
 
 const handleSortChange = (sortKey: string, sortOrder: 'asc' | 'desc' | null) => {

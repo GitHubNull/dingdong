@@ -16,6 +16,7 @@ pub mod proxy_auto;
 pub mod replay;
 pub mod requests;
 pub mod scope;
+pub mod settings;
 pub mod sitemap;
 pub mod system;
 pub mod traffic;

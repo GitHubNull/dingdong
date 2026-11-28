@@ -5,7 +5,7 @@ use std::sync::{Mutex, MutexGuard};
 use serde::{Deserialize, Serialize};
 use tracing::{info, warn};
 
-use crate::utils::config_io::{load_yaml_or_legacy, write_yaml_atomic, MAX_CONFIG_BYTES};
+use crate::utils::config_io::{load_yaml, write_yaml_atomic, MAX_CONFIG_BYTES};
 
 pub const DEFAULT_HOST: &str = "0.0.0.0";
 pub const DEFAULT_PORT: u16 = 8888;
@@ -177,8 +177,7 @@ impl ProxyConfigStore {
 }
 
 fn load_config(path: &Path) -> ProxyConfig {
-    let legacy = path.with_extension("json");
-    let loaded = load_yaml_or_legacy::<ProxyConfig>(path, &legacy, MAX_CONFIG_BYTES);
+    let loaded = load_yaml::<ProxyConfig>(path, MAX_CONFIG_BYTES);
     if let Some(warning) = loaded.warning {
         warn!(path = %path.display(), %warning, "failed to load proxy config; using defaults");
     }
@@ -270,24 +269,6 @@ mod tests {
         assert!(text.contains("listeners:"));
         let reloaded = ProxyConfigStore::load(path);
         assert_eq!(reloaded.snapshot().listeners[0].display(), "127.0.0.1:8899");
-    }
-
-    #[test]
-    fn legacy_json_is_migrated_to_yaml() {
-        let temp = tempfile::tempdir().unwrap();
-        let path = temp.path().join("config").join("proxy.yaml");
-        let legacy = path.with_extension("json");
-        fs::create_dir_all(path.parent().unwrap()).unwrap();
-        fs::write(
-            &legacy,
-            br#"{"version":1,"listeners":[{"host":"127.0.0.1","port":8899}]}"#,
-        )
-        .unwrap();
-
-        let store = ProxyConfigStore::load(path.clone());
-        assert_eq!(store.snapshot().listeners[0].display(), "127.0.0.1:8899");
-        assert!(path.exists());
-        assert!(legacy.exists());
     }
 
     #[test]

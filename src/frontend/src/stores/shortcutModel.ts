@@ -1,6 +1,6 @@
 /**
- * 快捷键绑定模型：类型、持久化（localStorage）、默认值与冲突/孤儿判定纯函数。
- * 存储键为 dingdong_shortcuts（下划线风格，与 dingdong_settings 一致）。
+ * 快捷键绑定模型：类型、默认值与冲突/孤儿判定纯函数。
+ * 持久化由后端 config/shortcuts.yaml 负责（经设置通信层读写）。
  */
 
 import { validateCombo } from '@/utils/shortcutCombo'
@@ -20,8 +20,6 @@ export interface ShortcutsPersisted {
   /** 插件动作绑定，键为 `${pluginId}::${actionId}`。 */
   plugin: ShortcutBindingMap
 }
-
-export const SHORTCUTS_STORAGE_KEY = 'dingdong_shortcuts'
 
 /**
  * 底部工具栏（MenuToolbar mainMenus）的模块顺序；Ctrl+1..9 默认绑定与设置页行序都与它对齐。
@@ -90,67 +88,16 @@ export function defaultBuiltinBindings(): ShortcutBindingMap {
 
 const UNBOUND_MODULES: ReadonlySet<string> = new Set(['hammer', 'comparer'])
 
-/**
- * 1.0 之前的旧默认布局（Ctrl+1..9 按 navigation.ts 数组序，与工具栏不一致）。
- * 加载时把「仍等于旧默认组合」的模块键就地重映射为新默认组合；用户改过键的组合
- * （不等于该模块的旧默认）原样保留，global 标记与非模块动作不受影响。
- */
-const LEGACY_MODULE_COMBOS: Record<string, string> = {
-  proxy: 'Ctrl+1',
-  traffic: 'Ctrl+2',
-  target: 'Ctrl+3',
-  repeater: 'Ctrl+4',
-  intruder: 'Ctrl+5',
-  decoder: 'Ctrl+6',
-  log: 'Ctrl+7',
-  settings: 'Ctrl+8',
-  plugins: 'Ctrl+9',
-}
-
-const DEFAULT_COMBOS_BY_MODULE: Record<string, string> = Object.fromEntries(
-  MODULE_TOOLBAR_ORDER.map((module, index) => [module, defaultComboForIndex(index)]),
-)
-
-function remapLegacyModuleCombos(builtin: ShortcutBindingMap): ShortcutBindingMap {
-  const remapped: ShortcutBindingMap = { ...builtin }
-  for (const [module, legacyCombo] of Object.entries(LEGACY_MODULE_COMBOS)) {
-    const binding = remapped[`module.${module}`]
-    if (binding && binding.combo === legacyCombo) {
-      remapped[`module.${module}`] = { ...binding, combo: DEFAULT_COMBOS_BY_MODULE[module] }
-    }
-  }
-  return remapped
-}
-
-/** 读取持久化绑定；损坏数据逐条丢弃，内置缺省项回退默认值。 */
-export function loadPersistedBindings(): ShortcutsPersisted {
-  let raw: unknown = null
-  try {
-    raw = JSON.parse(localStorage.getItem(SHORTCUTS_STORAGE_KEY) ?? 'null')
-  } catch {
-    raw = null
-  }
+/** 归一化后端读回的绑定：非法条目逐条丢弃，内置缺省项回退默认值。 */
+export function normalizeShortcutsData(raw: unknown): ShortcutsPersisted {
   if (typeof raw !== 'object' || raw === null) {
     return { version: 1, builtin: defaultBuiltinBindings(), plugin: {} }
   }
   const data = raw as Partial<ShortcutsPersisted>
-  const builtin = remapLegacyModuleCombos({
-    ...defaultBuiltinBindings(),
-    ...sanitizeMap(data.builtin, false),
-  })
   return {
     version: 1,
-    builtin,
+    builtin: { ...defaultBuiltinBindings(), ...sanitizeMap(data.builtin, false) },
     plugin: sanitizeMap(data.plugin, true),
-  }
-}
-
-/** 持久化绑定（失败静默，避免影响保存主流程）。 */
-export function savePersistedBindings(data: ShortcutsPersisted): void {
-  try {
-    localStorage.setItem(SHORTCUTS_STORAGE_KEY, JSON.stringify(data))
-  } catch {
-    /* 忽略配额/隐私模式失败 */
   }
 }
 

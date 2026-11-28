@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use rusqlite::Connection;
 
 use super::writer;
-use super::{schema, time, Db};
+use super::{schema, Db};
 
 fn configure(connection: &Connection) -> Result<(), String> {
     connection
@@ -20,7 +20,6 @@ pub(super) fn initialize_database(path: &Path) -> Result<(), String> {
     let connection = Connection::open(path).map_err(|error| error.to_string())?;
     configure(&connection)?;
     schema::initialize(&connection)?;
-    time::normalize_timestamps(&connection)?;
     Ok(())
 }
 

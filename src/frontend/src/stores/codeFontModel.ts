@@ -1,9 +1,7 @@
 /**
- * 报文等宽字体模型：默认值、选项、校验与持久化纯函数。
- * 存储位置为 dingdong_settings.ui.codeFont（与语言共用设置对象）。
+ * 报文等宽字体模型：默认值、选项与校验纯函数。
+ * 持久化由后端 config/ui.yaml 负责（经设置通信层读写）。
  */
-
-import { loadStoredSettings, saveStoredSettings } from '@/services/settingsStorage'
 
 export interface CodeFontSettings {
   family: string
@@ -57,16 +55,4 @@ export function sanitizeCodeFont(value: unknown): CodeFontSettings {
         )
       : DEFAULT_CODE_FONT.lineHeight
   return { family, size, lineHeight }
-}
-
-export function loadCodeFontSettings(): CodeFontSettings {
-  const ui = loadStoredSettings().ui
-  return sanitizeCodeFont(isRecord(ui) ? ui.codeFont : undefined)
-}
-
-/** 只合并 ui.codeFont，保留 ui.language 及其它设置。 */
-export function saveCodeFontSettings(font: CodeFontSettings): void {
-  const settings = loadStoredSettings()
-  const ui = isRecord(settings.ui) ? settings.ui : {}
-  saveStoredSettings({ ...settings, ui: { ...ui, codeFont: sanitizeCodeFont(font) } })
 }

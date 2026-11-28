@@ -19,6 +19,8 @@ const mocks = vi.hoisted(() => {
     pluginActionFailures: new Set<string>(),
     toastErrors: [] as string[],
     pluginList: [] as Array<Record<string, unknown>>,
+    storedShortcuts: null as unknown,
+    savedShortcuts: null as unknown,
     reset(): void {
       state.globalSupported = true
       state.registerCalls.length = 0
@@ -30,6 +32,8 @@ const mocks = vi.hoisted(() => {
       state.pluginActionFailures.clear()
       state.toastErrors.length = 0
       state.pluginList = []
+      state.storedShortcuts = null
+      state.savedShortcuts = null
     },
   }
   return state
@@ -62,6 +66,11 @@ vi.mock('@/services/api', () => ({
 
 vi.mock('@/services/api/ipcApiService', () => ({
   ipcApiService: {
+    getShortcuts: vi.fn(async () => mocks.storedShortcuts),
+    saveShortcuts: vi.fn(async (data: unknown) => {
+      mocks.savedShortcuts = data
+      return data
+    }),
     callPluginAction: vi.fn(async (pluginId: string, actionId: string) => {
       if (mocks.pluginActionFailures.has(`${pluginId}::${actionId}`)) throw new Error('plugin not running')
       mocks.pluginActionCalls.push({ pluginId, actionId })
@@ -80,20 +89,14 @@ vi.mock('@/i18n', () => ({
 
 import { navigationStore } from './navigation'
 import { pluginsStore } from './plugins'
-import {
-  defaultBuiltinBindings,
-  loadPersistedBindings,
-  SHORTCUTS_STORAGE_KEY,
-} from './shortcutModel'
+import { defaultBuiltinBindings, normalizeShortcutsData } from './shortcutModel'
 import { shortcutsStore } from './shortcuts'
 import { fakeKeyEvent, flush, keydownHandler } from './shortcuts.spec.helpers'
 
-const LEGACY_MODULE_ORDER = ['proxy', 'traffic', 'target', 'repeater', 'intruder', 'decoder', 'log', 'settings', 'plugins']
 
 beforeEach(() => {
   vi.clearAllMocks()
   mocks.reset()
-  localStorage.clear()
   shortcutsStore.resetForTest()
   shortcutsStore.uninstallDispatcher()
 })
@@ -108,15 +111,12 @@ describe('shortcutsStore init', () => {
     expect(Object.keys(shortcutsStore.draft.value.builtin)).toHaveLength(12)
   })
 
-  it('reloads persisted bindings including plugin section', async () => {
-    localStorage.setItem(
-      SHORTCUTS_STORAGE_KEY,
-      JSON.stringify({
-        version: 1,
-        builtin: { 'module.proxy': { combo: 'Alt+X', global: false } },
-        plugin: { 'p1::ping': { combo: 'Alt+P', global: true } },
-      }),
-    )
+  it('reloads stored bindings including plugin section', async () => {
+    mocks.storedShortcuts = {
+      version: 1,
+      builtin: { 'module.proxy': { combo: 'Alt+X', global: false } },
+      plugin: { 'p1::ping': { combo: 'Alt+P', global: true } },
+    }
     await shortcutsStore.init()
     // 内置绑定与持久化合并：持久化覆盖默认值，其余回默认
     expect(shortcutsStore.bindings.value.builtin['module.proxy']).toEqual({ combo: 'Alt+X', global: false })
@@ -125,30 +125,24 @@ describe('shortcutsStore init', () => {
     expect(shortcutsStore.bindings.value.plugin['p1::ping']).toEqual({ combo: 'Alt+P', global: true })
   })
 
-  it('drops persisted entries with invalid combos', () => {
-    localStorage.setItem(
-      SHORTCUTS_STORAGE_KEY,
-      JSON.stringify({ version: 1, builtin: { 'module.proxy': { combo: 'Not A Combo', global: false } }, plugin: { 'evil::x': { combo: 'Ctrl+Nonexistent', global: false } } }),
-    )
-    const loaded = loadPersistedBindings()
+  it('drops stored entries with invalid combos', () => {
+    const loaded = normalizeShortcutsData({
+      version: 1,
+      builtin: { 'module.proxy': { combo: 'Not A Combo', global: false } },
+      plugin: { 'evil::x': { combo: 'Ctrl+Nonexistent', global: false } },
+    })
     expect(loaded.builtin['module.proxy']).toEqual({ combo: 'Ctrl+1', global: false })
     expect(Object.keys(loaded.plugin)).toHaveLength(0)
   })
 
-  it('migrates untouched legacy default layout to toolbar-aligned defaults', () => {
-    const builtin: Record<string, { combo: string; global: boolean }> = {}
-    LEGACY_MODULE_ORDER.forEach((module, index) => { builtin[`module.${module}`] = { combo: `Ctrl+${index + 1}`, global: true } })
-    builtin['proxy.toggleProxy'] = { combo: 'Ctrl+F1', global: false }
-    localStorage.setItem(SHORTCUTS_STORAGE_KEY, JSON.stringify({ version: 1, builtin, plugin: {} }))
-    const loaded = loadPersistedBindings()
-    expect(loaded.builtin['module.repeater']).toEqual({ combo: 'Ctrl+3', global: true })
-    expect(loaded.builtin['module.settings']).toEqual({ combo: 'Ctrl+9', global: true })
-  })
-
   it('registers each global combo exactly once despite overlapping syncs', async () => {
-    localStorage.setItem(SHORTCUTS_STORAGE_KEY, JSON.stringify({ version: 1, builtin: Object.fromEntries(['proxy', 'traffic', 'target', 'repeater', 'intruder', 'decoder', 'log', 'settings', 'plugins'].map((module, index) => [`module.${module}`, { combo: `Ctrl+${index + 1}`, global: true }])), plugin: {} }))
+    mocks.storedShortcuts = {
+      version: 1,
+      builtin: Object.fromEntries(['proxy', 'traffic', 'target', 'repeater', 'intruder', 'decoder', 'log', 'settings', 'plugins'].map((module, index) => [`module.${module}`, { combo: `Ctrl+${index + 1}`, global: true }])),
+      plugin: {},
+    }
     await shortcutsStore.init()
-    expect(mocks.registerCalls.map((call) => call.combo)).toEqual(['Ctrl+1', 'Ctrl+2', 'Ctrl+3', 'Ctrl+4', 'Ctrl+5', 'Ctrl+6', 'Ctrl+7', 'Ctrl+8', 'Ctrl+9'])
+    expect(mocks.registerCalls.map((call) => call.combo).sort()).toEqual(['Ctrl+1', 'Ctrl+2', 'Ctrl+3', 'Ctrl+4', 'Ctrl+5', 'Ctrl+6', 'Ctrl+7', 'Ctrl+8', 'Ctrl+9'])
   })
 })
 
@@ -170,7 +164,7 @@ describe('shortcutsStore draft editing', () => {
       combo: 'Alt+Y',
       global: false,
     })
-    expect(JSON.parse(localStorage.getItem(SHORTCUTS_STORAGE_KEY)!).builtin['module.traffic']).toEqual({
+    expect((mocks.savedShortcuts as { builtin: Record<string, unknown> }).builtin['module.traffic']).toEqual({
       combo: 'Alt+Y',
       global: false,
     })
@@ -281,10 +275,10 @@ describe('shortcutsStore dispatcher', () => {
     expect(unmatched.preventDefault).not.toHaveBeenCalled()
   })
 
-  it('guards bare combos in editable targets but allows strong modifiers', () => {
+  it('guards bare combos in editable targets but allows strong modifiers', async () => {
     shortcutsStore.setDraftBinding('module.log', 'F9')
     shortcutsStore.setDraftBinding('proxy.toggleProxy', 'KeyP')
-    void shortcutsStore.saveDraft()
+    await shortcutsStore.saveDraft()
     const handler = keydownHandler()
 
     const inputTarget = document.createElement('input')
@@ -328,9 +322,9 @@ describe('shortcutsStore dispatcher', () => {
     expect(mocks.toastErrors).toHaveLength(1)
   })
 
-  it('skips orphan plugin bindings when dispatching', () => {
+  it('skips orphan plugin bindings when dispatching', async () => {
     shortcutsStore.setDraftBinding('ghost::gone', 'Alt+G')
-    void shortcutsStore.saveDraft()
+    await shortcutsStore.saveDraft()
     const handler = keydownHandler()
     handler(fakeKeyEvent({ code: 'KeyG', altKey: true }))
     expect(mocks.pluginActionCalls).toHaveLength(0)

@@ -7,6 +7,7 @@ mod network;
 mod project;
 mod replay;
 mod request;
+mod settings;
 mod sitemap;
 mod system;
 mod traffic;
@@ -36,6 +37,7 @@ pub use project::{
 };
 pub use replay::ReplayRecordDto;
 pub use request::{RequestDto, RequestWithResponse, ResponseDto};
+pub use settings::{ScopedSettingsDto, SettingsExportResultDto, SettingsImportResultDto};
 pub use sitemap::{SiteMapHostDto, SiteMapPathDto, SiteMapRequestDto};
 pub use system::{Statistics, SystemInfo};
 pub use traffic::TrafficPageDto;

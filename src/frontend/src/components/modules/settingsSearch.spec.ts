@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filterSettingGroups, highlightSegments } from './settingsSearch'
+import { filterGroupsByScope, filterSettingGroups, highlightSegments } from './settingsSearch'
 
 interface TestItem {
   name: string
@@ -69,6 +69,69 @@ describe('filterSettingGroups', () => {
   it('保留条目上的其余字段', () => {
     const [group] = filterSettingGroups(groups(), '指纹')
     expect(group.items[0]).toMatchObject({ name: 'certificate', icon: 'b' })
+  })
+})
+
+describe('filterGroupsByScope', () => {
+  interface ScopedItem {
+    name: string
+    title: string
+    keywords: string[]
+    scopes: Array<'user' | 'project'>
+  }
+
+  const scopedGroups = (): Array<{ name: string; title: string; items: ScopedItem[] }> => [
+    {
+      name: 'tool',
+      title: '工具',
+      items: [
+        { name: 'proxy', title: '代理', keywords: [], scopes: ['user'] },
+        { name: 'intercept', title: '拦截规则', keywords: [], scopes: ['user', 'project'] }
+      ]
+    },
+    {
+      name: 'project',
+      title: '项目',
+      items: [
+        { name: 'scope', title: '目标域', keywords: [], scopes: ['user', 'project'] },
+        { name: 'logging', title: '日志设置', keywords: [], scopes: ['user'] }
+      ]
+    },
+    {
+      name: 'suite',
+      title: '套件',
+      items: [{ name: 'suiteProject', title: '工程与临时文件', keywords: [], scopes: ['user'] }]
+    }
+  ]
+
+  const scopedNames = (result: Array<{ items: ScopedItem[] }>): string[] =>
+    result.flatMap((group) => group.items.map((item) => item.name))
+
+  it("'all' 原样返回全部分组", () => {
+    const input = scopedGroups()
+    expect(filterGroupsByScope(input, 'all')).toBe(input)
+  })
+
+  it('用户标签保留所有用户级条目', () => {
+    expect(scopedNames(filterGroupsByScope(scopedGroups(), 'user'))).toEqual([
+      'proxy',
+      'intercept',
+      'scope',
+      'logging',
+      'suiteProject'
+    ])
+  })
+
+  it('项目标签只保留双作用域条目并丢弃空组', () => {
+    const result = filterGroupsByScope(scopedGroups(), 'project')
+    expect(result.map((group) => group.name)).toEqual(['tool', 'project'])
+    expect(scopedNames(result)).toEqual(['intercept', 'scope'])
+  })
+
+  it('过滤结果不与搜索叠加时修改原数组', () => {
+    const input = scopedGroups()
+    filterGroupsByScope(input, 'project')
+    expect(input[0].items).toHaveLength(2)
   })
 })
 

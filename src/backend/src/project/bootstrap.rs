@@ -8,13 +8,10 @@ use crate::utils::config_io::write_yaml_atomic;
 
 use super::format::{ProjectManifest, ProjectMetadata};
 use super::layout::{
-    ensure_private_dir, fallback_temp_dir, render_temp_project_name, session_path,
-    unique_temp_project_path, work_dir, work_root, write_session, SessionFile,
-    DEFAULT_TEMP_NAME_TEMPLATE,
+    ensure_private_dir, fallback_temp_dir, render_temp_project_name, unique_temp_project_path,
+    work_dir, work_root, write_session, SessionFile, DEFAULT_TEMP_NAME_TEMPLATE,
 };
 use super::lock;
-use super::open;
-use super::pending;
 use super::recovery;
 use super::save;
 use super::settings::ProjectSettingsStore;
@@ -24,85 +21,27 @@ pub struct BootstrapResult {
     pub project_path: PathBuf,
     pub manifest: ProjectManifest,
     pub warning: Option<String>,
-    pub resume_proxy: bool,
-    pub resume_intercept: bool,
     pub new_temporary: bool,
 }
 
 pub fn bootstrap(
     app_data: &Path,
     home: &Path,
-    config_dir: &Path,
     settings: &ProjectSettingsStore,
-    legacy_db: Option<&Path>,
 ) -> Result<BootstrapResult, String> {
     let work_root = work_root(app_data);
     ensure_private_dir(&work_root)?;
     lock::sweep_stale_locks(&settings.effective_temp_dir(home));
     let mut warnings = Vec::new();
-    let pending = match pending::load(config_dir) {
-        Ok(pending) => pending,
-        Err(error) => {
-            pending::remove(config_dir);
-            warnings.push(format!("待打开工程记录损坏: {error}"));
-            None
-        }
-    };
-    let mut skip_work_dir = None;
-    if let Some(pending) = pending {
-        let target = pending.project_path();
-        let prepared = pending.prepared_work_dir();
-        let opened = match prepared
-            .as_ref()
-            .filter(|work_dir| session_path(work_dir).is_file())
-        {
-            Some(work_dir) => {
-                open::load_prepared(work_dir, &target).map(|manifest| (work_dir.clone(), manifest))
-            }
-            None => open::prepare_open(&target, &work_root)
-                .map(|prepared| (prepared.work_dir, prepared.manifest)),
-        };
-        match opened {
-            Ok((work_dir, manifest)) => {
-                pending::remove(config_dir);
-                let recovered = recovery::recover_orphans(
-                    &work_root,
-                    Some(&work_dir),
-                    &settings.effective_temp_dir(home),
-                );
-                warnings.extend(recovered);
-                return Ok(BootstrapResult {
-                    work_dir,
-                    project_path: target,
-                    manifest,
-                    warning: join_warnings(warnings),
-                    resume_proxy: pending.resume_proxy,
-                    resume_intercept: pending.resume_intercept,
-                    new_temporary: false,
-                });
-            }
-            Err(error) => {
-                pending::remove(config_dir);
-                warnings.push(format!("打开待处理工程失败，已回到临时工程: {error}"));
-                skip_work_dir = prepared;
-            }
-        }
-    }
-    let recovered = recovery::recover_orphans(
-        &work_root,
-        skip_work_dir.as_deref(),
-        &settings.effective_temp_dir(home),
-    );
+    let recovered = recovery::recover_orphans(&work_root, None, &settings.effective_temp_dir(home));
     warnings.extend(recovered);
     let (work_dir, project_path, manifest) =
-        create_temporary(app_data, home, settings, legacy_db, &mut warnings)?;
+        create_temporary(app_data, home, settings, &mut warnings)?;
     Ok(BootstrapResult {
         work_dir,
         project_path,
         manifest,
         warning: join_warnings(warnings),
-        resume_proxy: false,
-        resume_intercept: false,
         new_temporary: true,
     })
 }
@@ -111,7 +50,6 @@ fn create_temporary(
     app_data: &Path,
     home: &Path,
     settings: &ProjectSettingsStore,
-    legacy_db: Option<&Path>,
     warnings: &mut Vec<String>,
 ) -> Result<(PathBuf, PathBuf, ProjectManifest), String> {
     let snapshot = settings.snapshot();
@@ -142,19 +80,6 @@ fn create_temporary(
     ensure_private_dir(&work)?;
     fs::create_dir_all(work.join("data"))
         .map_err(|error| format!("创建工程数据目录失败: {error}"))?;
-    if let Some(legacy) = legacy_db.filter(|path| path.is_file()) {
-        if !snapshot.legacy_database_imported {
-            let target = work.join("data").join("dingdong.db");
-            match crate::db::import::copy_database(legacy, &target) {
-                Ok(()) => {
-                    if let Err(error) = settings.mark_legacy_imported() {
-                        warnings.push(format!("旧数据库已导入，但记录迁移状态失败: {error}"));
-                    }
-                }
-                Err(error) => warnings.push(format!("旧数据库导入失败，已创建空工程: {error}")),
-            }
-        }
-    }
     let manifest = ProjectManifest::new(ProjectMetadata::new(
         rendered,
         String::new(),

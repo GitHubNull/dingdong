@@ -1,256 +1,175 @@
 {
   "settings": {
     "title": "设置",
-    "categories": "设置分类",
-    "save": "保存设置",
-    "reset": "重置",
-    "resetConfirm": "确定要重置当前设置吗？此操作无法撤销。",
-    "saveSuccess": "设置保存成功！",
-    "saveFailed": "设置保存失败：{message}",
     "searchPlaceholder": "搜索设置分类或项目…",
     "searchEmpty": "未找到匹配的设置",
     "searchClear": "清除搜索",
+    "expandAll": "全部展开",
+    "collapseAll": "全部收缩",
     "groups": {
-      "basic": "基础设置",
-      "advanced": "高级设置",
-      "network": "网络"
+      "tool": "工具",
+      "project": "项目",
+      "network": "网络",
+      "ui": "用户界面",
+      "suite": "套件"
     },
     "items": {
-      "proxy": "代理设置",
+      "proxy": "代理",
       "intercept": "拦截规则",
       "proxyAuto": "代理自动化",
-      "certificate": "证书管理",
-      "ui": "界面设置",
-      "shortcuts": "快捷键",
-      "projectBackup": "工程备份",
-      "performance": "性能优化",
-      "security": "安全设置",
+      "mock": "Mock",
+      "scope": "目标域",
+      "traffic": "流量日志",
       "logging": "日志设置",
-      "advanced": "高级选项",
+      "projectBackup": "工程备份",
       "networkConnections": "连接",
       "networkHttp": "HTTP",
       "networkTls": "TLS",
-      "networkDns": "DNS"
+      "networkDns": "DNS",
+      "certificate": "证书管理",
+      "display": "显示与语言",
+      "messageEditor": "报文编辑器",
+      "shortcuts": "快捷键",
+      "suiteProject": "工程与临时文件"
     },
     "itemKeywords": {
-      "proxy": "端口 port 监听 listen 自动启动 autostart https 拦截 最大连接 并发 超时 timeout 日志级别",
-      "intercept": "拦截 规则 请求 响应 websocket 正则 regex 目标域 scope content-length 工程",
+      "proxy": "端口 port 监听 listen 监听地址 https 保存 save 重启 restart",
+      "intercept": "拦截 规则 请求 响应 websocket 正则 regex 目标域 scope content-length 工程 启动状态 startup",
+      "proxyAuto": "代理自动化 响应修改 匹配替换 tls 直通 misc 杂项 scope",
+      "mock": "mock 规则 脚本 script 超时 timeout 上限 静态 转发 forward",
+      "scope": "目标域 scope in scope out of scope 包含 排除 子域名 主机 通配符",
+      "traffic": "流量日志 traffic 捕获过滤器 filter 录制 recording 来源 source",
       "certificate": "ca 根证书 证书 指纹 sha-256 信任 trust nss 安装 install 下载 download pem x.509",
-      "ui": "界面 外观 语言 language 中文 英文 字体 font 字号 行高 等宽 预览 preview",
+      "display": "界面 外观 语言 language 中文 英文",
+      "messageEditor": "报文 编辑器 字体 font 字号 行高 等宽 预览 preview",
       "shortcuts": "快捷键 热键 hotkey 全局 global 绑定 录制 record 冲突 恢复默认 插件动作",
       "projectBackup": "工程 project 备份 backup 自动备份 间隔 分钟 ddproj",
+      "suiteProject": "工程 临时项目 目录 directory 名称模板 template 最近工程 recent",
       "networkConnections": "连接 connection 平台认证 authentication basic digest ntlm 凭据 超时 上游代理 upstream socks5 绕过",
       "networkHttp": "重定向 redirect 3xx refresh meta 流式 streaming 100 continue expect keep-alive http/2 http/1.1",
       "networkTls": "tls ssl 证书 验证 verify 客户端证书 client pem 服务器证书 server 套件 cipher 会话恢复 sni 协商",
       "networkDns": "dns ipv4 ipv6 解析 resolution 覆盖 override hosts 主机名",
-      "performance": "性能 cache 缓存 压缩 线程 threads",
-      "security": "安全 认证 限速 rate limit 主机",
-      "logging": "日志 log 文件 file 滚动 rotation 时间格式 数据库上限 录制 目录 前缀",
-      "advanced": "高级 debug 调试 指标 metrics 自定义头"
+      "logging": "日志 log 文件 file 滚动 rotation 时间格式 数据库上限 录制 目录 前缀"
     },
-    "ui": {
-      "title": "界面设置",
-      "language": "界面语言",
-      "languageHelp": "选择后立即生效，并在下次启动时保持。",
-      "fontHelp": "作用于所有报文查看器（HTTP 历史、流量日志、重放、拦截、攻击与 WebSocket 帧）；修改后立即生效并自动保存。各面板工具栏的字体弹窗仍只临时调整当前面板。",
-      "zhCN": "中文",
-      "enUS": "English"
+    "scope": {
+      "all": "全部",
+      "user": "用户",
+      "project": "项目",
+      "filterAria": "按作用域过滤设置目录",
+      "switchAria": "选择设置编辑层级",
+      "badgeUser": "用户级",
+      "badgeUserProject": "用户级 / 项目级",
+      "projectSaveHint": "当前保存到项目级配置，覆盖用户级设置。",
+      "projectActive": "已存在项目覆盖",
+      "clearProject": "清除项目覆盖",
+      "clearing": "正在清除…",
+      "undo": "撤销更改",
+      "save": "保存",
+      "saved": "设置已保存",
+      "projectCleared": "已清除项目覆盖，回退到用户级配置",
+      "loadFailed": "读取设置失败：{message}",
+      "saveFailed": "保存设置失败：{message}",
+      "clearFailed": "清除项目覆盖失败：{message}",
+      "emptyFilter": "该分类下没有可用设置"
     },
-    "projectBackup": {
-      "title": "工程备份",
-      "desc": "按固定间隔把当前工程文件复制为独立备份，防止程序异常或突然断电导致数据丢失。",
-      "enable": "启用自动备份",
-      "enableHint": "默认开启；关闭后不再生成周期备份。",
-      "interval": "备份间隔",
-      "intervalUnit": "分钟",
-      "intervalHint": "默认 15 分钟，最长 90 分钟（1.5 小时）。",
-      "path": "备份文件",
-      "pathHint": "位于工程文件同目录，文件名为「<工程名>.ddproj.backup」，每次备份覆盖旧副本。",
-      "tempHint": "当前为临时工程，自动备份不会执行；保存为磁盘工程后按此设置生效。",
-      "save": "保存工程备份设置",
-      "saved": "工程备份设置已保存",
-      "loadFailed": "读取工程备份设置失败：{msg}",
-      "saveFailed": "保存工程备份设置失败：{msg}",
-      "invalidRange": "备份间隔必须在 1–90 分钟之间"
+    "page": {
+      "loading": "正在读取设置…",
+      "loadFailed": "读取设置失败：{message}",
+      "saved": "设置已保存",
+      "saveFailed": "保存设置失败：{message}",
+      "missing": "该设置页面尚未注册"
     },
-    "advanced": {
-      "title": "高级选项",
-      "placeholder": "高级选项功能正在开发中..."
-    },
-    "performance": {
-      "title": "性能优化",
-      "placeholder": "性能优化功能正在开发中..."
-    },
-    "security": {
-      "title": "安全设置",
-      "placeholder": "安全设置功能正在开发中..."
+    "transfer": {
+      "export": "导出设置",
+      "import": "导入设置",
+      "exportTitle": "导出设置",
+      "exportHint": "选择导出范围：用户级配置始终包含；项目级仅导出当前工程显式覆盖的配置。证书与私钥不进入设置包。",
+      "importTitle": "导入设置",
+      "importHint": "选择设置包（YAML）。导入前会先校验全部段落，任一失败则整体拒绝且不产生任何改动。",
+      "exportConfirm": "选择保存位置",
+      "importConfirm": "选择文件并导入",
+      "scopeAll": "全部（用户 + 项目）",
+      "scopeUser": "仅用户级",
+      "scopeProject": "仅项目级",
+      "exported": "设置已导出：{path}",
+      "imported": "设置导入完成",
+      "exportFailed": "导出设置失败：{message}",
+      "importFailed": "导入设置失败：{message}",
+      "appliedTitle": "已应用模块",
+      "appliedNone": "没有应用任何模块",
+      "warningsTitle": "警告",
+      "done": "完成",
+      "fileFilter": "设置包",
+      "sections": {
+        "proxy": "代理",
+        "network": "网络",
+        "logging": "日志",
+        "projects": "工程与临时文件",
+        "ui": "界面与字体",
+        "shortcuts": "快捷键",
+        "plugins": "插件配置",
+        "scope": "目标域",
+        "intercept": "拦截规则",
+        "traffic": "流量日志",
+        "mock": "Mock",
+        "proxyAuto": "代理自动化"
+      }
     },
     "proxyPage": {
-      "title": "代理服务器设置",
-      "port": "代理端口",
-      "portHelp": "代理服务器监听端口，建议使用8888",
-      "autostart": "自动启动代理",
-      "autostartHelp": "应用启动时自动启动代理服务器",
-      "https": "启用HTTPS拦截",
-      "httpsHelp": "拦截和解析HTTPS请求",
-      "perfTitle": "性能设置",
-      "maxConn": "最大连接数",
-      "maxConnHelp": "代理服务器最大并发连接数",
-      "timeout": "超时时间（毫秒）",
-      "timeoutHelp": "请求超时时间",
-      "logLevel": "日志级别",
-      "levelDebug": "调试",
-      "levelInfo": "信息",
-      "levelWarn": "警告",
-      "levelError": "错误",
-      "logLevelHelp": "代理服务器日志输出级别"
+      "title": "代理监听",
+      "desc": "与状态栏共用 config/proxy.yaml。保存后立即重启监听；可配置多条监听地址。",
+      "running": "代理正在运行",
+      "stopped": "代理未运行",
+      "applyHint": "保存后监听配置立即生效；未运行的地址不会自动启动代理。",
+      "save": "保存并重启监听",
+      "reset": "恢复已保存",
+      "loadFailed": "读取监听配置失败：{message}"
     },
     "interceptPage": {
-      "title": "拦截规则",
-      "desc": "与拦截面板的规则入口共用同一份配置，随当前工程保存，保存后立即生效。",
       "globalOff": "总拦截当前已关闭：规则可以保存，但需在拦截面板开启总拦截后才会生效。",
       "startupTitle": "默认拦截状态",
       "startupHint": "选择应用启动时的拦截开关状态（对标 Burp Proxy settings）。",
       "startupEnable": "启动时启用拦截",
       "startupDisable": "启动时禁用拦截",
-      "startupRestore": "恢复上次关闭应用时的状态",
-      "save": "保存拦截规则",
-      "saved": "拦截规则已保存",
-      "loadFailed": "读取拦截规则失败：{message}",
-      "saveFailed": "保存拦截规则失败：{message}",
-      "projectHint": "保存到当前工程 config/intercept.yaml"
+      "startupRestore": "恢复上次关闭应用时的状态"
     },
-    "certPage": {
-      "title": "证书",
-      "ready": "根 CA 已就绪",
-      "notReady": "根 CA 未就绪",
-      "desc": "本机根 CA 与浏览器信任配置 · 仅对已授权的测试目标使用",
-      "sha256Label": "SHA-256 指纹",
-      "guideCommand": "指南命令",
-      "copySha256": "复制 SHA-256",
-      "securityNote": "仅将根 CA 用于已获授权的测试环境；测试结束后可按平台指南移除不再需要的信任配置。",
-      "installConfirmTitle": "安装 CA 根证书",
-      "installConfirmMessage": "将把叮咚 CA 根证书安装到系统信任存储（Chrome/Edge 需导入 NSS 库），是否继续？",
-      "installConfirm": "继续安装"
+    "displayPage": {
+      "scopeNote": "界面语言仅保存到用户级配置（config/ui.yaml）。"
     },
-    "logging": {
-      "targetTitle": "存储目标",
-      "db": "记录到数据库",
-      "dbHint": "录制开启时异步写入 SQLite（app_logs 表）；录制关闭期间的日志不会入库",
-      "file": "同时写入滚动文件（录制期间）",
-      "dir": "日志目录",
-      "dirPlaceholder": "绝对路径，如 /var/log/dingdong（启用文件时必填）",
-      "prefix": "文件名前缀",
-      "dateFormat": "文件名日期格式",
-      "rotation": "滚动方式",
-      "rotationHint": "按天：dingdong-2026-11-02.log；按小时：dingdong-2026-11-02_08.log",
-      "formatTitle": "格式与上限",
-      "timeFormat": "日志时间格式",
-      "timeFormatHint": "示例输出：{example}（机器本地时区）",
-      "dbLimit": "数据库条数上限",
-      "dbLimitHint": "超出上限后自动删除最旧日志，默认 640,000 条",
-      "save": "保存配置",
-      "customFormat": "自定义格式",
-      "fmtDefault": "默认（2026-11-02 08:30:00.12345）",
-      "fmtMillis": "毫秒（2026-11-02 08:30:00.123）",
-      "fmtSeconds": "秒（2026-11-02 08:30:00）",
-      "rotNone": "不滚动（单文件追加）",
-      "rotDaily": "按天滚动",
-      "rotHourly": "按小时滚动"
+    "messagePage": {
+      "scopeNote": "报文等宽字体仅保存到用户级配置（config/ui.yaml），作用于所有报文查看器。",
+      "resetDefaults": "恢复默认字体"
     },
-    "certInstall": {
-      "trustTitle": "浏览器信任配置",
-      "intro": "下载根 CA，或安装到本机信任存储。",
-      "badgeReady": "CA 已就绪",
-      "badgeWait": "等待 CA",
-      "readyTitle": "根 CA 已就绪",
-      "readyDesc": "本机存在可用的 Dingdong 根证书",
-      "loadingDesc": "正在等待本机根证书信息",
-      "trustStoreTitle": "配置信任存储",
-      "trustStoreDesc": "一键安装需要系统授权，也可按下方指南手动导入",
-      "restartTitle": "重启浏览器",
-      "restartDesc": "完全退出并重新打开浏览器后访问授权测试目标",
-      "installing": "正在安装…",
-      "installToTrust": "安装到信任存储",
-      "downloadCa": "浏览器下载 CA",
-      "noteDownload": "下载页需先启动代理并配置浏览器代理；也可访问本机监听地址。",
-      "noteLinux": "Linux 使用 NSS 用户库；Firefox 需在浏览器中单独导入。",
-      "resultOk": "本次安装完成",
-      "resultPartial": "本次安装未完全成功"
+    "mockPage": {
+      "enabled": "全局启用 Mock",
+      "enabledHint": "关闭后所有规则不生效，命中请求按正常代理转发。",
+      "scriptTimeout": "脚本超时（秒）",
+      "scriptTimeoutHint": "Go 脚本响应模式的单次执行上限，超时合成 500 响应。",
+      "maxRules": "规则数量上限",
+      "maxRulesHint": "超出上限后不能再新增规则；不得小于当前规则数量。",
+      "ruleCount": "当前规则：{count} 条",
+      "rulesHint": "规则内容（匹配、响应、启停、排序）在 Mock 模块内编辑。"
     },
-    "certOverview": {
-      "docTitle": "根 CA 文档",
-      "docDesc": "用于为授权测试目标签发本地 HTTPS 叶证书，私钥仅保存在本机。",
-      "loading": "正在读取本机证书信息…",
-      "readFailed": "证书信息读取失败",
-      "reload": "重新加载",
-      "notReady": "根 CA 尚未就绪",
-      "notReadyDesc": "启动应用后会自动加载或创建本机根证书。",
-      "recheck": "重新检查",
-      "subject": "主题 / SUBJECT",
-      "validUntil": "有效期至 / VALID UNTIL",
-      "certPath": "CA 文件 / CERTIFICATE PATH",
-      "sha256": "SHA-256 指纹",
-      "privateKey": "私钥仅保存在本机"
+    "trafficPage": {
+      "recording": "录制状态",
+      "recordingOn": "正在录制",
+      "recordingOff": "未录制",
+      "recordingHint": "录制开关在流量日志模块工具栏控制；此页仅编辑捕获过滤器。"
     },
-    "certGuide": {
-      "title": "平台信任指南",
-      "tabsAria": "证书平台指南",
-      "copyCmd": "复制{title}命令",
-      "platforms": {
-        "linux": {
-          "summary": "Chrome / Chromium / Edge 使用 NSS 用户证书库；Firefox 需要单独导入。",
-          "step0Title": "下载根 CA",
-          "step0Desc": "启动代理并配置浏览器代理后，打开 http://dingdong/ 下载证书。",
-          "step1Title": "导入 NSS 用户库",
-          "step1Desc": "让当前用户的 Chrome、Chromium 和 Edge 信任根证书。",
-          "step2Title": "配置系统信任",
-          "step2Desc": "命令行工具与系统应用使用系统 CA 存储；一键安装会自动完成此步。",
-          "step3Title": "重启浏览器",
-          "step3Desc": "完全退出并重新打开浏览器；Firefox 请在隐私与安全设置中手动导入 CA。"
-        },
-        "macos": {
-          "summary": "将根 CA 加入系统钥匙串并设置为受信任，随后重启浏览器。",
-          "step0Title": "下载根 CA",
-          "step0Desc": "通过证书下载页取得 dingdong-ca.crt，或从本机证书目录复制。",
-          "step1Title": "加入系统钥匙串",
-          "step1Desc": "在终端执行命令，或将证书拖入“钥匙串访问 → 系统”。",
-          "step2Title": "校验证书",
-          "step2Desc": "确认系统可以验证证书，并在钥匙串访问中检查信任设置。",
-          "step3Title": "重启浏览器",
-          "step3Desc": "完全退出并重新打开浏览器，使新的信任配置生效。"
-        },
-        "windows": {
-          "summary": "导入“受信任的根证书颁发机构”，当前用户即可生效。",
-          "step0Title": "下载根 CA",
-          "step0Desc": "通过证书下载页取得 dingdong-ca.crt，或从本机证书目录复制。",
-          "step1Title": "导入当前用户根存储",
-          "step1Desc": "在证书所在目录打开终端并执行 certutil。",
-          "step2Title": "确认证书",
-          "step2Desc": "运行 certmgr.msc，在“受信任的根证书颁发机构 → 证书”中检查。",
-          "step3Title": "重启浏览器",
-          "step3Desc": "完全退出并重新打开浏览器，使新的信任配置生效。"
-        }
-      }
+    "suiteProjectPage": {
+      "scopeNote": "工程与临时文件偏好仅保存到用户级配置（config/projects.yaml）。"
     },
-    "certToast": {
-      "loadFailed": "加载证书信息失败: {msg}",
-      "openDownloadFailed": "打开证书下载页失败: {msg}",
-      "installFailed": "安装失败",
-      "installFailedMsg": "安装失败: {msg}",
-      "copied": "{label}已复制",
-      "copyFailed": "复制失败: {msg}"
-    },
-    "logErr": {
-      "loadFailed": "加载日志配置失败：{msg}",
-      "needDir": "启用文件日志时必须指定日志目录",
-      "absDir": "日志目录必须是绝对路径（如 /var/log/dingdong）",
-      "prefixInvalid": "日志文件名前缀不能为空且不能包含路径分隔符",
-      "dateFormatEmpty": "文件名日期格式不能为空",
-      "timeFormatEmpty": "日志时间格式不能为空",
-      "dbLimitRange": "数据库日志条数上限必须在 {min}-{max} 之间",
-      "saved": "日志配置已保存",
-      "saveFailed": "保存日志配置失败：{msg}"
+    "ui": {
+      "language": "界面语言",
+      "languageHelp": "选择后立即生效，并在下次启动时保持。",
+      "zhCN": "中文",
+      "enUS": "English"
+    }
+  },
+  "common": {
+    "api": {
+      "noSettingsOp": "设置操作不可用: {method}",
+      "settingsWriteOnly": "调试桥只支持设置只读查看，保存/导入/导出请使用桌面窗口"
     }
   }
 }

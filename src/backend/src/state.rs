@@ -23,6 +23,7 @@ use crate::proxy::{ProxyConfigStore, ProxyManager};
 use crate::proxy_auto::ProxyAutoState;
 use crate::replay::ReplayService;
 use crate::scope::{ScopeEvaluator, ScopeStore};
+use crate::settings::{ShortcutsStore, UiSettingsStore};
 use crate::traffic::TrafficService;
 
 pub struct AppState {
@@ -43,13 +44,13 @@ pub struct AppState {
     pub network: Arc<NetworkState>,
     pub mock: Arc<MockService>,
     pub proxy_auto: Arc<ProxyAutoState>,
+    pub ui_settings: Arc<UiSettingsStore>,
+    pub shortcuts: Arc<ShortcutsStore>,
     pub mobile: MobileService,
     pub project: Arc<ProjectService>,
     pub data_root: PathBuf,
     pub config_dir: PathBuf,
     pub home_dir: PathBuf,
-    pub resume_proxy: bool,
-    pub resume_intercept: bool,
 }
 
 impl AppState {
@@ -59,7 +60,6 @@ impl AppState {
             .app_data_dir()
             .map_err(|error| format!("failed to resolve app data directory: {error}"))?;
         let layout = StorageLayout::resolve(&app_data_dir)?;
-        layout.import_legacy(&app_data_dir)?;
 
         let home = app
             .path()
@@ -68,13 +68,7 @@ impl AppState {
         let settings = Arc::new(ProjectSettingsStore::load(
             layout.config_dir.join("projects.yaml"),
         ));
-        let bootstrap = bootstrap::bootstrap(
-            &layout.root,
-            &home,
-            &layout.config_dir,
-            &settings,
-            Some(&layout.db_path),
-        )?;
+        let bootstrap = bootstrap::bootstrap(&layout.root, &home, &settings)?;
         let project_config_dir = bootstrap.work_dir.join("config");
         let mut warning = bootstrap.warning;
         if let Some(settings_warning) = settings.warning() {
@@ -186,6 +180,10 @@ impl AppState {
             go_runner,
         ));
         let scripts = Arc::new(ScriptLibraryStore::new(&layout.config_dir)?);
+        let ui_settings = Arc::new(UiSettingsStore::load(layout.config_dir.join("ui.yaml")));
+        let shortcuts = Arc::new(ShortcutsStore::load(
+            layout.config_dir.join("shortcuts.yaml"),
+        ));
         let log_store = Arc::new(LogConfigStore::load(
             layout.config_dir.join("log-settings.yaml"),
         ));
@@ -215,13 +213,13 @@ impl AppState {
             network,
             mock,
             proxy_auto,
+            ui_settings,
+            shortcuts,
             mobile,
             project,
             data_root: layout.root.clone(),
             config_dir: layout.config_dir.clone(),
             home_dir: home,
-            resume_proxy: bootstrap.resume_proxy,
-            resume_intercept: bootstrap.resume_intercept,
         })
     }
 }

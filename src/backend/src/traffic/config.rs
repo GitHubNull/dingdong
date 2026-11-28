@@ -25,11 +25,6 @@ impl Default for TrafficConfig {
 }
 
 impl TrafficConfig {
-    pub fn normalize_legacy(mut self) -> Self {
-        self.filter = self.filter.normalize_legacy();
-        self
-    }
-
     pub fn validate(&self) -> Result<(), String> {
         if self.version != TRAFFIC_CONFIG_VERSION {
             return Err(format!(
@@ -75,14 +70,6 @@ pub struct CaptureFilter {
 }
 
 impl CaptureFilter {
-    /// 旧版本用 websocket 标记 WS 握手，来源归并后等价于 proxy。
-    pub fn normalize_legacy(mut self) -> Self {
-        if self.source == "websocket" {
-            self.source = "proxy".to_string();
-        }
-        self
-    }
-
     pub fn validate(&self) -> Result<(), String> {
         if !matches!(self.source.as_str(), "" | "proxy" | "replay" | "plugin") {
             return Err(format!("无效的来源筛选: {}", self.source));

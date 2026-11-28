@@ -1,0 +1,55 @@
+/**
+ * 设置通信层类型：与后端 commands/settings.rs 的 DTO 对齐。
+ * 五类分层配置（scope/intercept/traffic/mock/proxyAuto）由后端整份 YAML 校验，
+ * 前端以 unknown 透传，具体形状由各模块自己的类型文件约束。
+ */
+
+export type UiLanguage = 'zh-CN' | 'en-US'
+
+export interface CodeFontSettings {
+  family: string
+  size: number
+  lineHeight: number
+}
+
+export interface UiSettings {
+  version: number
+  language: UiLanguage
+  codeFont: CodeFontSettings
+}
+
+export interface ShortcutBindingData {
+  combo: string
+  global: boolean
+}
+
+export interface ShortcutsData {
+  version: number
+  builtin: Record<string, ShortcutBindingData>
+  plugin: Record<string, ShortcutBindingData>
+}
+
+export type ScopedKind = 'scope' | 'intercept' | 'traffic' | 'mock' | 'proxyAuto'
+export type SettingsScope = 'user' | 'project'
+export type SettingsExportScope = SettingsScope | 'all'
+
+export interface ScopedSettingsDto {
+  /** 用户级文件内容；缺失或非法时为 null。 */
+  user: unknown | null
+  /** 工程级覆盖内容；无覆盖或非法时为 null。 */
+  project: unknown | null
+  /** 运行时有效值：工程级 ?? 用户级 ?? 默认。 */
+  effective: unknown
+  defaults: unknown
+  warnings: string[]
+}
+
+export interface SettingsExportResult {
+  path: string
+  warnings: string[]
+}
+
+export interface SettingsImportResult {
+  applied: string[]
+  warnings: string[]
+}

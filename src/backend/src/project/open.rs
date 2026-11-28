@@ -8,19 +8,14 @@ use rusqlite::{Connection, OpenFlags};
 use crate::db::schema::SCHEMA_VERSION;
 
 use super::archive::{extract_project_with_progress, read_manifest_from_zip};
-use super::format::{format_local, ProjectManifest};
+use super::format::ProjectManifest;
 use super::layout::{ensure_private_dir, write_session, SessionFile};
 use super::lock::ProjectFileLock;
-use super::save::{db_path, manifest_from_work_dir};
+use super::save::db_path;
 
 pub struct PreparedProject {
     pub work_dir: PathBuf,
     pub manifest: ProjectManifest,
-}
-
-pub fn prepare_open(project_path: &Path, work_root: &Path) -> Result<PreparedProject, String> {
-    let noop = |_: u8| {};
-    prepare_open_with_progress(project_path, work_root, &noop)
 }
 
 pub fn prepare_open_with_progress(
@@ -107,21 +102,6 @@ fn corrupt_path(path: &Path) -> PathBuf {
         .unwrap_or("project");
     let stamp = Local::now().format("%Y%m%d-%H%M%S");
     path.with_file_name(format!("{file_name}.corrupt-{stamp}"))
-}
-
-pub fn load_prepared(work_dir: &Path, project_path: &Path) -> Result<ProjectManifest, String> {
-    let manifest = manifest_from_work_dir(work_dir)?;
-    validate_database(&db_path(work_dir))?;
-    let session = SessionFile {
-        version: 1,
-        project_path: project_path.display().to_string(),
-        temporary: manifest.project.temporary,
-        started_at: manifest.project.start_time.clone(),
-        last_saved_at: Some(format_local(Local::now())),
-        last_saved_mtime_ms: None,
-    };
-    write_session(work_dir, &session)?;
-    Ok(manifest)
 }
 
 pub fn validate_database(path: &Path) -> Result<(), String> {

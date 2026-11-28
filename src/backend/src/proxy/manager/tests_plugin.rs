@@ -22,8 +22,8 @@ async fn plugin_pre_send_modifies_proxied_request() {
     let plugin_dir = temp.path().join("hdr");
     std::fs::create_dir_all(&plugin_dir).unwrap();
     std::fs::write(
-        plugin_dir.join("plugin.json"),
-        r#"{"name":"hdr","version":"1.0.0","hooks":["preSend"],"priority":100}"#,
+        plugin_dir.join("plugin.yaml"),
+        "name: hdr\nversion: \"1.0.0\"\nhooks: [preSend]\npriority: 100\n",
     )
     .unwrap();
     std::fs::write(

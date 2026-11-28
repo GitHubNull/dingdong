@@ -49,6 +49,7 @@
             class="results-row results-grid"
             :class="markColorClass(item.markColor)"
             @click="openDetail(item)"
+            @contextmenu.prevent="openRowMenu($event, item)"
           >
             <span class="cell mono">{{ item.id }}</span>
             <span class="cell mono">{{ item.vu }}</span>
@@ -96,6 +97,14 @@
         <pre v-else class="detail-pre logs-pre">{{ hammerStore.logs.value.join('\n') }}</pre>
       </div>
     </GModal>
+
+    <RowContextMenu
+      :open="rowMenu.open.value"
+      :items="menuItems"
+      :x="rowMenu.x.value"
+      :y="rowMenu.y.value"
+      @close="rowMenu.close"
+    />
   </div>
 </template>
 
@@ -108,10 +117,13 @@ import GButton from '@/components/ui/basic/GButton.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
 import GSearchInput from '@/components/ui/form/GSearchInput.vue'
 import GVirtualList from '@/components/ui/display/GVirtualList.vue'
+import RowContextMenu from '@/components/common/RowContextMenu.vue'
+import { useRowContextMenu, type RowMenuItem } from '@/components/common/useRowContextMenu'
 import { ipcApiService } from '@/services/api/ipcApiService'
 import type { HammerResultRow } from '@/services/api'
 import { useToast } from '@/composables/useToast'
 import { hammerStore } from '@/stores/hammer'
+import { comparerStore } from '@/stores/comparer'
 
 import { buildHtmlReport, buildMarkdownReport, markColorClass } from './hammerExport'
 
@@ -192,6 +204,30 @@ function statusClass(status: number): string {
 function openDetail(row: HammerResultRow): void {
   detailRow.value = row
   detailOpen.value = true
+}
+
+const rowMenu = useRowContextMenu()
+const menuRow = ref<HammerResultRow | null>(null)
+const menuItems = computed<RowMenuItem[]>(() => {
+  if (!menuRow.value) return []
+  const row = menuRow.value
+  const label = `#${row.id}`
+  return [
+    {
+      label: t('comparer.send.sendRequest'),
+      onClick: () => comparerStore.sendToComparer(row.request, { label })
+    },
+    {
+      label: t('comparer.send.sendResponse'),
+      disabled: !row.response,
+      onClick: () => comparerStore.sendToComparer(row.response, { label })
+    }
+  ]
+})
+
+function openRowMenu(event: MouseEvent, row: HammerResultRow): void {
+  menuRow.value = row
+  rowMenu.show(event)
 }
 
 watch(

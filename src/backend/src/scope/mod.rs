@@ -14,4 +14,5 @@ pub use error::ScopeError;
 pub(crate) use matcher::is_in_scope;
 pub use model::ScopeConfig;
 pub use model::ScopeRule;
+pub use model::SCOPE_CONFIG_VERSION;
 pub use store::ScopeStore;

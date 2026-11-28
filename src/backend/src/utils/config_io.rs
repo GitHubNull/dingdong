@@ -4,7 +4,6 @@ use std::path::Path;
 
 use serde::de::DeserializeOwned;
 use serde::Serialize;
-use tracing::warn;
 
 pub const MAX_CONFIG_BYTES: u64 = 32 * 1024 * 1024;
 
@@ -36,19 +35,14 @@ impl<T> ConfigLoad<T> {
     }
 }
 
-/// Reads YAML when present. When YAML is missing, reads the legacy JSON file and
-/// best-effort writes the same value back as YAML. Legacy JSON is left untouched.
-pub fn load_yaml_or_legacy<T: DeserializeOwned + Serialize>(
-    yaml_path: &Path,
-    legacy_json_path: &Path,
-    max_bytes: u64,
-) -> ConfigLoad<T> {
-    match read_limited(yaml_path, max_bytes) {
+/// Reads YAML when present. Missing files yield `None` without warning.
+pub fn load_yaml<T: DeserializeOwned>(path: &Path, max_bytes: u64) -> ConfigLoad<T> {
+    match read_limited(path, max_bytes) {
         Ok(Some(bytes)) => match serde_yaml::from_slice::<T>(&bytes) {
             Ok(value) => ConfigLoad::found(value, None),
-            Err(error) => ConfigLoad::failed(format!("解析 {} 失败: {error}", yaml_path.display())),
+            Err(error) => ConfigLoad::failed(format!("解析 {} 失败: {error}", path.display())),
         },
-        Ok(None) => load_legacy(yaml_path, legacy_json_path, max_bytes),
+        Ok(None) => ConfigLoad::missing(),
         Err(error) => ConfigLoad::failed(error),
     }
 }
@@ -63,35 +57,6 @@ pub fn read_yaml_file<T: DeserializeOwned>(
             .map_err(|error| format!("解析 {} 失败: {error}", path.display())),
         None => Ok(None),
     }
-}
-
-fn load_legacy<T: DeserializeOwned + Serialize>(
-    yaml_path: &Path,
-    legacy_json_path: &Path,
-    max_bytes: u64,
-) -> ConfigLoad<T> {
-    let bytes = match read_limited(legacy_json_path, max_bytes) {
-        Ok(Some(bytes)) => bytes,
-        Ok(None) => return ConfigLoad::missing(),
-        Err(error) => return ConfigLoad::failed(error),
-    };
-    let value = match serde_json::from_slice::<T>(&bytes) {
-        Ok(value) => value,
-        Err(error) => {
-            return ConfigLoad::failed(format!("解析 {} 失败: {error}", legacy_json_path.display()))
-        }
-    };
-    let warning = write_yaml_atomic(yaml_path, &value)
-        .err()
-        .map(|error| format!("配置已按旧 JSON 加载，但迁移 YAML 失败: {error}"));
-    if warning.is_some() {
-        warn!(
-            target = %legacy_json_path.display(),
-            output = %yaml_path.display(),
-            "failed to migrate legacy JSON config to YAML"
-        );
-    }
-    ConfigLoad::found(value, warning)
 }
 
 pub fn write_yaml_atomic<T: Serialize>(path: &Path, value: &T) -> Result<(), String> {
@@ -225,26 +190,11 @@ mod tests {
     }
 
     #[test]
-    fn legacy_json_is_migrated_without_deleting_source() {
-        let temp = tempfile::tempdir().unwrap();
-        let yaml = temp.path().join("scope.yaml");
-        let json = temp.path().join("scope.json");
-        fs::write(&json, serde_json::to_vec(&sample()).unwrap()).unwrap();
-
-        let loaded = load_yaml_or_legacy::<Sample>(&yaml, &json, MAX_CONFIG_BYTES);
-        assert!(loaded.warning.is_none());
-        assert_eq!(loaded.value, Some(sample()));
-        assert!(yaml.exists());
-        assert!(json.exists());
-        assert!(yaml_file_contains(&yaml, "values:"));
-    }
-
-    #[test]
     fn corrupt_yaml_returns_warning() {
         let temp = tempfile::tempdir().unwrap();
         let yaml = temp.path().join("broken.yaml");
         fs::write(&yaml, b"version: [").unwrap();
-        let loaded = load_yaml_or_legacy::<Sample>(&yaml, &temp.path().join("none.json"), 4096);
+        let loaded = load_yaml::<Sample>(&yaml, 4096);
         assert!(loaded.value.is_none());
         assert!(loaded.warning.is_some());
     }
@@ -252,11 +202,7 @@ mod tests {
     #[test]
     fn missing_files_return_none_without_warning() {
         let temp = tempfile::tempdir().unwrap();
-        let loaded = load_yaml_or_legacy::<Sample>(
-            &temp.path().join("none.yaml"),
-            &temp.path().join("none.json"),
-            4096,
-        );
+        let loaded = load_yaml::<Sample>(&temp.path().join("none.yaml"), 4096);
         assert!(loaded.value.is_none());
         assert!(loaded.warning.is_none());
     }
@@ -266,14 +212,8 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let path = temp.path().join("large.yaml");
         fs::write(&path, vec![b'a'; 2048]).unwrap();
-        let loaded = load_yaml_or_legacy::<Sample>(&path, &temp.path().join("none.json"), 1024);
+        let loaded = load_yaml::<Sample>(&path, 1024);
         assert!(loaded.value.is_none());
         assert!(loaded.warning.unwrap().contains("上限"));
-    }
-
-    fn yaml_file_contains(path: &Path, needle: &str) -> bool {
-        fs::read_to_string(path)
-            .map(|content| content.contains(needle))
-            .unwrap_or(false)
     }
 }

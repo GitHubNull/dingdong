@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use crate::project::manager::ProjectDirty;
-use crate::utils::config_io::{load_yaml_or_legacy, read_yaml_file, write_yaml_atomic};
+use crate::utils::config_io::{load_yaml, read_yaml_file, write_yaml_atomic};
 
 use super::model::{MockConfig, MOCK_CONFIG_VERSION};
 
@@ -47,11 +47,7 @@ impl MockStore {
                 }
             }
         }
-        let loaded = load_yaml_or_legacy::<serde_yaml::Value>(
-            &self.user_path,
-            &self.user_path.with_extension("json"),
-            MAX_BYTES,
-        );
+        let loaded = load_yaml::<serde_yaml::Value>(&self.user_path, MAX_BYTES);
         let (config, parse_warning) = match loaded.value.map(parse_value) {
             Some(Ok(config)) => (config, None),
             Some(Err(error)) => (

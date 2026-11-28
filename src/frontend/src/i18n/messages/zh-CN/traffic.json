@@ -68,6 +68,8 @@
       "mockTitle": "用所选请求预填 Mock 规则",
       "hammer": "发送到并发测试",
       "hammerTitle": "在并发测试中打开所选请求",
+      "comparer": "发送到比较",
+      "comparerTitle": "追加到报文比较条目",
       "plugin": "发送到",
       "pluginTitle": "将所选请求发送到插件",
       "pluginResult": "{plugin}：成功 {sent} 条，失败 {failed} 条"

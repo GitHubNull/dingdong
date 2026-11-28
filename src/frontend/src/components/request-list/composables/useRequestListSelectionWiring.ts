@@ -9,6 +9,7 @@ interface RequestListSelectionWiringOptions {
   onSendToIntruder: (requests: RequestItem[]) => void
   onSendToMock: (requests: RequestItem[]) => void
   onSendToHammer: (requests: RequestItem[]) => void
+  onSendToComparer: (requests: RequestItem[]) => void
 }
 
 export function useRequestListSelectionWiring(options: RequestListSelectionWiringOptions) {
@@ -73,6 +74,18 @@ export function useRequestListSelectionWiring(options: RequestListSelectionWirin
     options.onSendToHammer([request])
   }
 
+  const sendToComparer = (requests?: RequestItem[]) => {
+    options.onSendToComparer(requests || selection.selectedItems.value)
+  }
+
+  const handleSendToComparer = (request: RequestItem) => {
+    sendToComparer([request])
+  }
+
+  const handleBatchSendToComparer = () => {
+    sendToComparer(selection.selectedItems.value)
+  }
+
   return {
     selectedIds: selection.selectedIds,
     currentSelectedId: selection.currentSelectedId,
@@ -93,6 +106,9 @@ export function useRequestListSelectionWiring(options: RequestListSelectionWirin
     sendToMock,
     handleSendToMock,
     handleBatchSendToMock,
-    handleSendToHammer
+    handleSendToHammer,
+    sendToComparer,
+    handleSendToComparer,
+    handleBatchSendToComparer
   }
 }

@@ -23,7 +23,7 @@ impl ProjectDirty {
         }
     }
 
-    pub(super) fn is_dirty(&self) -> bool {
+    pub fn is_dirty(&self) -> bool {
         self.flag.load(Ordering::SeqCst)
     }
 }

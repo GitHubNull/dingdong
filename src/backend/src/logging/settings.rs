@@ -4,7 +4,7 @@ use std::sync::{Mutex, MutexGuard};
 use chrono::{Local, TimeZone};
 use serde::{Deserialize, Serialize};
 
-use crate::utils::config_io::{load_yaml_or_legacy, write_yaml_atomic, MAX_CONFIG_BYTES};
+use crate::utils::config_io::{load_yaml, write_yaml_atomic, MAX_CONFIG_BYTES};
 
 pub const CONFIG_VERSION: u32 = 1;
 pub const DEFAULT_DB_LIMIT: i64 = 640_000;
@@ -182,8 +182,7 @@ fn validate_format(fmt: &str, label: &str) -> Result<(), String> {
 }
 
 fn load_config(path: &Path) -> LogSettings {
-    let loaded =
-        load_yaml_or_legacy::<LogSettings>(path, &path.with_extension("json"), MAX_CONFIG_BYTES);
+    let loaded = load_yaml::<LogSettings>(path, MAX_CONFIG_BYTES);
     let Some(config) = loaded.value else {
         return LogSettings::default();
     };

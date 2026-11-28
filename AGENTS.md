@@ -67,7 +67,8 @@
 | `src/backend/src/mock/` | HTTP Mock：规则模型/五种匹配、分层 `mock.yaml` 存储、静态/Go 脚本/转发三种响应解析、Go 脚本编译缓存与超时执行 |
 | `src/backend/src/hammer/` | 并发测试（对标 TurboHammer）：Rust 引擎（`engine.rs` 调度 + `worker.rs` 单条/管道批量执行、`pool.rs` 连接池预连接、`http1.rs` 原始响应解析）、`config.rs` 脚本配置提取、`script_host.rs` Go 三件套编译 + JSONL 双工、`build.rs` 编译缓存、`templates.rs` 11 内置模板、`service.rs` 生命周期编排与事件聚合；全部结果仅内存 |
 | `src/backend/src/network/` | 网络设置（Burp Network 四页）：配置仓/校验/运行时快照、自定义连接器（SOCKS/链式代理/DNS 覆盖/超时）、TLS 工厂（版本/套件/客户端证书/证书记录）、认证引擎（Basic/Digest/NTLM）、HTTP 行为判定（流式/100/重定向类型） |
-| `src/backend/src/db/` | schema（含 `websocket_sessions`/`websocket_frames`）、单写线程、`queries/`、时间归一化、旧库导入 |
+| `src/backend/src/db/` | schema（含 `websocket_sessions`/`websocket_frames`）、单写线程、`queries/`、数据库文件复制 |
+| `src/backend/src/settings/` | 设置域：`ui.yaml`（语言/报文等宽字体）、`shortcuts.yaml`、5 类分层配置统一读写（`scoped.rs`）与 YAML 设置包导出/导入/预校验/逆序回滚（`bundle.rs`、`import/`） |
 | `src/backend/src/project/` | 工程文件格式（`.ddproj` ZIP）、manifest/校验和/锁/备份、工作目录与会话、临时工程、保存/另存为/打开/崩溃恢复、`state/repeater.yaml` |
 | `src/backend/src/cert/` | CA 加载/生成、信息、Linux/macOS/Windows 安装 |
 | `src/backend/src/dto/`、`utils/` | IPC 返回结构与内部工具 |
@@ -153,9 +154,8 @@ cd src/backend && cargo test
 |---|---|
 | 工程文件 | 默认 `~/.dingdong/projects/<YYYY-MMDD-HHmmss>.ddproj`（目录与文件名模板可在工程设置修改）；单文件 ZIP，含 `project.yaml`、`config/*.yaml`、`state/repeater.yaml`、`data/dingdong.db` |
 | 当前工程工作目录 | `app_data_dir()/projects/work/<uuid>/`（运行期权威副本，含 `session.yaml`；保存/退出后清理，崩溃时启动恢复） |
-| 工程用户设置 | `app_data_dir()/config/projects.yaml`（临时目录、文件名模板、自动保存间隔、自动备份开关与间隔、最近工程与展示数量、旧库导入标记） |
-| 待打开工程（兼容） | `app_data_dir()/config/pending-project.yaml`（仅旧版本重启流程遗留；启动时消费并删除，新流程不再写入） |
-| SQLite | 当前工程工作目录 `data/dingdong.db`；旧版全局库 `app_data_dir()/data/dingdong.db` 仅首次升级导入源 |
+| 工程用户设置 | `app_data_dir()/config/projects.yaml`（临时目录、文件名模板、自动保存间隔、自动备份开关与间隔、最近工程与展示数量） |
+| SQLite | 当前工程工作目录 `data/dingdong.db` |
 | 根 CA | `app_data_dir()/certs/ca.crt`、`ca.key` |
 | 监听配置 | `app_data_dir()/config/proxy.yaml`（多条 `{host,port}`，桌面端与浏览器调试桥共享） |
 | 网络设置 | `app_data_dir()/config/network.yaml`（Burp Network 四页全部配置，含上游代理/SOCKS/TLS/客户端证书/DNS 覆盖，原子写回） |
@@ -165,12 +165,15 @@ cd src/backend && cargo test
 | 用户级 Mock 配置 | `app_data_dir()/config/mock.yaml`（全局开关、规则、超时与规则上限；项目级覆盖在工程 `config/mock.yaml`；Go 脚本编译缓存在 `config/mock-script-cache/`） |
 | 脚本库 | `app_data_dir()/config/request-filter-scripts.yaml` |
 | 脚本编译缓存 | `app_data_dir()/config/filter-script-cache/` |
-| 插件 | `app_data_dir()/config/plugins.yaml` 与 `config/plugins/<id>/`（含 `plugin.yaml`、`config.yaml`；旧 `plugin.json` 仅兼容导入） |
+| 插件 | `app_data_dir()/config/plugins.yaml` 与 `config/plugins/<id>/`（含 `plugin.yaml`、`config.yaml`） |
 | 插件编译缓存 | `app_data_dir()/config/plugin-cache/` |
+| 界面设置 | `app_data_dir()/config/ui.yaml`（界面语言与报文等宽字体；启动 bootstrap 读取，保存即时生效） |
+| 快捷键 | `app_data_dir()/config/shortcuts.yaml`（内置动作与插件动作绑定） |
+| 设置包 | 用户选择的任意路径（`.yaml`，`format: dingdong-settings`；不含证书/私钥） |
 | 日志配置 | `app_data_dir()/config/log-settings.yaml` 与 `config/log-recording.yaml` |
 | 应用日志 | stderr（开发时终端）+ 当前工程 SQLite `app_logs`（录制开启时批量写入）；启用文件 sink 后滚动写 `logs/` |
 
-环境变量：`DINGDONG_DATA_DIR` 覆盖数据目录；`DINGDONG_LEGACY_DIR` 指定旧库导入来源；
+环境变量：`DINGDONG_DATA_DIR` 覆盖数据目录；
 `DINGDONG_AUTOSTART_PROXY=1` 用于无 UI 验收，配 `DINGDONG_PROXY_PORT=8899` 时临时只监听
 `0.0.0.0:8899`（不写配置文件），否则按 `config/proxy.yaml` 启动；
 `DINGDONG_AUTOSTART_INTERCEPT=1` 自动开启拦截。默认监听 `0.0.0.0:8888`，可配置多条监听地址。
@@ -180,11 +183,6 @@ cd src/backend && cargo test
 避免覆盖正在运行的 dev 实例 token）。
 `DINGDONG_UPSTREAM_CA` 为代理上游 TLS 追加信任的 CA 文件（HTTP 与 wss 共用同一根证书配置），
 不影响 replay 的独立 `reqwest` 客户端；`RUST_LOG` 控制后端日志级别（默认 info）。
-
-启动时若新库不存在，会依次查找 `DINGDONG_LEGACY_DIR`、同级旧品牌目录
-`com.goditing.desktop`、当前目录/可执行文件祖先中的 `data/goditing.db`，只读复制数据库与
-`certs/ca.crt`、`certs/ca.key`（不复制其余配置）；浏览器 `localStorage` 的旧 `goditing_*`
-键由 `src/frontend/src/utils/legacyStorage.ts` 迁移。改品牌名或数据目录时不得删除这段兼容逻辑。
 
 ## 5. 架构与数据流
 
@@ -244,7 +242,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   **录制关闭期间的日志丢弃，不补写、不入库、不写文件。**
 - 流量日志（Logger）：`requests.source` 与 `logger_captured` 标记 Logger 成员；页面只读、
   按 keyset 分页（`before_id`）读取已标记条目，可发送到重放器。来源三值：`proxy`
-  （代理 HTTP 与 WS 握手，WS 身份由 kind 列承载，旧 `websocket` 值启动时一次性回填）、
+  （代理 HTTP 与 WS 握手，WS 身份由 kind 列承载）、
   `replay`（重放结果经 `replay/logger.rs` 写入，只进流量日志——主列表/站点地图/统计查询
   排除且不发 captured 事件；进入流量日志的条目（IncludeNow 带响应、Pending 提升、
   无响应的失败重放）发 `traffic:entryPromoted`）、
@@ -264,7 +262,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   工作区：`ui.mode: inline` 用三文件 srcdoc，`ui.mode: static` 递归导入 `ui/` 并由 loopback
   静态服务以 iframe `src=` 直载（可承载 Vue/Vite 产物）；仅有 `configSchema` 时显示兜底
   配置表单。桥能力 getConfig/setConfig/call/log/copyText/saveFile/pickDirectory/pickFile/
-  getDialogContext/closeDialog（前后端双端桥脚本能力必须逐条对齐，有防漂移单测）。
+  getDialogContext/closeDialog/sendToComparer（前后端双端桥脚本能力必须逐条对齐，有防漂移单测）。
   action 返回值 `data.ddDialog` 指令可让右键直接弹出宿主 GModal 插件弹窗（优先于
   openWorkspace），弹窗上下文经桥握手的 `dialog` 字段下发；弹窗按标题栏拖动换位
   （GModal `draggable`，基线+delta + 边界钳制，逻辑在 useModalDrag）。插件输出/错误
@@ -297,10 +295,15 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   文本/二进制数据帧可进统一拦截队列做 Forward/Drop/Modify（30s 超时自动放行），
   修改经 `modified_frame`（text 明文 / payloadBase64）提交；WS 条目 `kind=websocket`。
   WS 上游与 HTTP 共用同一根证书配置，`DINGDONG_UPSTREAM_CA` 对 wss 生效。
+- 设置：5 组 17 页（工具/项目/网络/用户界面/套件），目录按【全部】【用户】【项目】过滤，
+  分组可折叠、搜索时自动展开；双作用域页（拦截规则/代理自动化/Mock/目标域/流量日志）页内切换
+  用户全局与当前项目，项目级覆盖用户级，清除项目覆盖后回退用户配置；语言/字体与快捷键分别持久化在
+  `config/ui.yaml` / `config/shortcuts.yaml`；设置包 YAML（`format: dingdong-settings`）导出用户/
+  项目/全部，导入前整份预校验、失败逆序回滚且零改动；证书/私钥与最近工程不进入设置包。
 - 测试靶标：`tools/perf-shop` 0.3.0 提供 `/api/ws/{echo,live,support,large,close,stats}`
   与「实时中心」「WS 实验室」页面；`ws-probe` 支持代理 CONNECT/ws/wss/自定义 CA。
   `make ws-e2e` 用真实靶站 + debug 叮咚 + 调试桥跑 42 项断言（不在 `make verify`）。
-- 当前 IPC 契约共 **125 个命令、25 个事件**；浏览器调试桥白名单 **92 个命令**（排除
+- 当前 IPC 契约共 **134 个命令、25 个事件**；浏览器调试桥白名单 **95 个命令**（排除
   `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
   `get_request_count`、`set_intercept_config`、日志写类命令 `save_log_settings`、
   `set_log_recording`、`clear_logs`，以及流量日志写类命令 `save_traffic_config`、
@@ -311,8 +314,10 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   `set_proxy_auto_config`、`proxy_auto_save_file`，以及工程写类命令
   `save_project`、`save_project_as`、`open_project`、`create_project`、
   `save_project_settings`、`clear_recent_projects`、`pin_project_configs`、
-  `save_repeater_state`、`pick_directory`
-  ——工程、日志、流量日志、网络、Mock 与代理自动化写操作均不桥接，浏览器端只读）。
+  `save_repeater_state`、`pick_directory`，以及设置写类命令 `save_ui_settings`、
+  `save_shortcuts`、`save_scoped_settings`、`clear_scoped_project`、`export_settings`、
+  `import_settings`
+  ——工程、日志、流量日志、网络、Mock、代理自动化与设置写操作均不桥接，浏览器端只读）。
 - 调试桥只转发 **16 个事件**：`request:captured`、`response:captured`、`proxy:statusChanged`、
   `intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、
   `websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、
@@ -340,7 +345,8 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 10. TypeScript `catch` 中 `error` 是 `unknown`，访问属性前先做类型收窄。
 11. Rust 异步写库走 `Db` 单写线程；不要在命令/handler 中另开写连接。
 12. 跨 IPC 的 body 一律 Base64；列表查询不得读取 `requests.body` / `responses.body`。
-13. 旧库导入只在目标 DB 不存在时执行；源库只读，禁止修改 `data/`、`certs/` 中的旧文件。
+13. 设置包导入必须整份预校验、失败逆序回滚且零改动；证书与私钥不进入设置包；
+    工程文件内配置以工程级覆盖用户级。
 14. 代码规模：全局 **≤500 行/文件**；Rust ≤400、TS/JS ≤350、Vue ≤400（`<script setup>` ≤200、
     `<style>` ≤250）、CSS ≤400、SQL/配置 ≤300；源码超限必须拆分；Markdown 超过 500 行仅
     `make check-size` 警告、不阻断（`doc/legacy`、`doc/img` 不扫描）；
@@ -353,7 +359,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
     会漏扫。
 18. Go 脚本与插件是**受信任本地代码，不是沙箱**；不得在文档/UI 中宣称隔离，也不得运行
     不可信来源。
-19. 应用自有运行时配置统一 YAML（旧 JSON 只作迁移读取）；工程文件格式变更必须提高
+19. 应用自有运行时配置统一 YAML（不保留旧 JSON 读取）；工程文件格式变更必须提高
     `formatVersion` 并同步 `doc/开发/工程文件格式.md`。
 
 ## 7. 数据库
@@ -361,14 +367,9 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 - 最终 schema 集中在 `src/backend/src/db/schema.rs`，不再使用独立迁移文件。
 - 数据库结构版本用 `PRAGMA user_version` 记录（当前 1）；初始化时高于支持版本直接拒绝，
   0 或当前版本才写入 1，禁止降级打开。
-- 启动时 `CREATE TABLE/INDEX IF NOT EXISTS`，并按固定顺序维护：
-  1. `ensure_columns`：只对 `requests` 用 `PRAGMA table_info` 补齐缺失列；
-  2. Body 参数标记回填：每批 200 条处理旧数据；
-  3. 通用回填：`data_sequence`、`date_time`、`status_code`、`response_length`；
-  4. `INSERT OR IGNORE` 默认项目 `projects(id=1)`；
-  5. 时间戳归一化：每次启动遍历 6 张表、22 个时间列，统一为 RFC3339。
-- 旧库导入：仅在目标 DB 不存在时执行，通过 `rusqlite::backup` 复制并处理 WAL；
-  只复制数据库与 `certs/ca.crt`、`certs/ca.key`，源库只读。导入后同样走上述启动维护。
+- 启动时 `CREATE TABLE/INDEX IF NOT EXISTS`，并 `INSERT OR IGNORE` 默认项目 `projects(id=1)`；
+  不为旧库补列、不回填、不做启动期时间戳归一化。
+- 不提供旧库/旧品牌数据导入；工程数据只来自新建或打开 `.ddproj`。
 - 列表 SQL 使用 `LEFT JOIN` 取最新响应且不选 body；详情才查 body。
 - 新增字段：改 `schema.rs` + `RequestInsert`/`ResponseInsert` + 查询映射 + DTO，并补测试。
 
@@ -394,7 +395,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 16 | 修改前后端契约只改一侧 | 同步 `tauriApi`、adapter、DTO、事件与文档 |
 | 17 | 在已删除的生成绑定目录里找 API | API 在 `src/frontend/src/services/api/tauriApi.ts` |
 | 18 | 把重放器当完整请求编辑器 | 原始/美化视图可文本编辑（Ctrl+D 删行、行号悬浮复制、软换行/换行符开关），Hex 视图可字节编辑；没有新建/导入或表单编辑 |
-| 19 | 认为拦截规则保存不生效或仍是旧通配符 | `set_intercept_config` 整体校验后写 v2 配置并持久化；v1 启动自动迁移并告警；默认空规则=全部拦截 |
+| 19 | 认为拦截规则保存不生效或仍是旧通配符 | `set_intercept_config` 整体校验后写 v2 配置并持久化；更高版本直接拒绝，不做 v1 迁移；默认空规则=全部拦截 |
 | 20 | 用 `logs/` 找运行日志 | 只有启用文件 sink 且录制开启才写 `logs/`；否则看 stderr 或日志页 |
 | 21 | 认为日志始终入库 | 录制关闭期间日志被丢弃，不补写 |
 | 22 | 移动 `doc/` 后忘记门禁配置 | 同步 `scripts/file-length-limits.json` 与所有文档索引 |
@@ -407,7 +408,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 33 | 让客户端与上游端到端协商 WS 扩展 | `capture_handshake` 剥掉 `Sec-WebSocket-Extensions`：中间 tungstenite 不支持 permessage-deflate，协商出压缩帧会报 `Reserved bits are non-zero` 断流（Burp 同款取舍） |
 | 34 | 把 `Sending after closing is not allowed` 当连接故障 | 双向共享 tungstenite 状态机，一方收到 Close 后另一方向的竞争写入会报此错；应视为良性跳过该帧继续读流，让收到 Close 的方向写入关闭码（晚到的关闭码会覆盖错误终结） |
 | 35 | 认为状态栏 WS 统计会自动跟库对齐 | 帧数由 `frameCaptured` 本地累加，会话总数/活跃数只在 `init`/刷新时取 DB 快照；会话事件须本地增减（`websocket.ts` 已处理） |
-| 25 | 认为设置页都已接后端 | 证书管理、拦截规则、代理自动化、日志设置、网络设置四页、工程备份、界面语言切换、报文等宽字体真实；代理仅 localStorage；性能/安全/高级 3 页占位 |
+| 25 | 认为设置页已全部接后端 | 5 组 17 页全部真实（证书/拦截/代理自动化/Mock/目标域/流量日志/日志/工程备份/网络四页/代理监听/显示与语言/报文编辑器/快捷键/工程与临时文件）；双作用域页经 `get/save_scoped_settings` 写用户级或项目级；语言/字体/快捷键在 `config/ui.yaml`、`config/shortcuts.yaml` |
 | 26 | 认为 passive findings 有 UI | 后端/API 有，前端只存内存最近 200 条，无列表 |
 | 27 | 认为重放页头部按钮会发送 | 头部“重放请求”只打印日志；真正发送在重放工具栏 |
 | 28 | 认为上游只支持 HTTP/1.1 | hudsucker 启用 `http2`，客户端与上游均可协商 H2；未命中流式规则的响应全量缓冲 |
@@ -418,7 +419,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 40 | 以为清空流量日志会删除 HTTP 历史 | 清空/移除只把 `logger_captured` 置 0；HTTP 历史、站点地图与 Scope 不受影响 |
 | 41 | 把流量日志字段都当 camelCase | `RequestDto` 是 snake_case（`source`/`logger_captured`）；`TrafficConfig`、`TrafficPageDto` 是 camelCase |
 | 42 | 认为捕获过滤器会回评历史或中途改配置立即生效 | 只对保存后的新流量生效；Pending 使用请求时的过滤器快照，清空后仍在途的响应可能重新提升 |
-| 43 | 以为 `requests.source` 还区分 `websocket` | 已归并：`proxy` 涵盖 HTTP 与 WS 握手（WS 身份看 kind 列），旧数据启动时回填；过滤器只提供 代理/重放/插件 三选项 |
+| 43 | 以为 `requests.source` 还区分 `websocket` | 已归并：`proxy` 涵盖 HTTP 与 WS 握手（WS 身份看 kind 列）；过滤器只提供 代理/重放/插件 三选项 |
 | 44 | 在拦截/判定/入库之后再处理 `X-Dingdong-Plugin` 头 | 必须在 `handle_request` 入口（headers_to_map 后立即）剥头并归因，否则历史/上游会带上该头、重放历史时会被错误归因 |
 | 45 | 以为重放流量会出现在主 HTTP 历史 | `source='replay'` 被主列表/站点地图/统计查询排除、不发 captured 事件，只经 `logger_captured` 进流量日志；进入流量日志的条目实时经 `traffic:entryPromoted` 推送流量日志页；详情 `get_request` 仍可按 ID 查 |
 | 46 | 给 Android 显式设 `minSdk = 23` 求 Android 6 支持 | Flutter 3.47 最低支持 API 24，`MinSdkVersionMigration` 每次构建把 16-23 的显式值回写为默认；Android 6 登记为已知限制，不要绕过该迁移 |
@@ -434,7 +435,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 56 | `withDefaults(defineProps<...>(), { placeholder: t(...) })` 引用局部变量 | `defineProps` 被编译器提升到 setup 外，dev 能跑但 `pnpm build`/`make build` 直接报 “cannot reference locally declared variables”；默认值改到模板回退（`placeholder || t(...)`） |
 | 57 | 写 `.truncate { @apply truncate; }` 这类与工具类同名的选择器 | Tailwind 生产构建报 “circular dependency”（dev 不报错）；手写等效 CSS（`overflow/text-overflow/white-space`） |
 | 58 | 从 `vue` 导入 `defineProps`/`defineEmits` 编译器宏 | 宏无需导入；导入会在 dev 终端打 “no longer needs to be imported” 告警 |
-| 59 | 认为新增应用配置可以继续写 `.json` | 应用自有配置统一 YAML；旧 JSON 只作启动迁移读取，迁移后仍保留原文件 |
+| 59 | 认为新增应用配置可以继续写 `.json` | 应用自有配置统一 YAML；旧 JSON 读取路径已全部删除，不要以兼容为名恢复 |
 | 60 | 手工解 ZIP 改 `.ddproj` 里的 YAML 再塞回去 | manifest 记录 SHA-256，改动会导致打开被拒；应通过工程内 UI 修改并保存 |
 | 61 | 打开/新建工程前不停代理、不 flush Repeater | 前端先 flush Repeater；后端停止代理/拦截、保存当前工程后再热切换，否则可能丢最后写入 |
 | 66 | 以为打开/新建工程会重启应用 | 现为进程内切换数据库与项目配置并刷新前端；`tauri dev` 下重启会退出 tauri-dev 链并杀死 Vite，导致 `localhost:1420` 连接失败 |
@@ -445,8 +446,8 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 71 | 把 `kind=response` 队列条目的响应字段当请求字段 | 响应条目复用请求身份字段展示 URL/方法，真实响应用 `responseHeaders` / `responseBody` / `responseStatus`，编辑提交只带 `modified_response` |
 | 72 | 局部提交拦截规则或 WS 开关 | 前端保存整份 `InterceptConfig`（请求/响应规则、WS、编辑选项），非法正则整体拒绝并保留旧配置 |
 | 62 | 以为调试桥能保存/切换工程 | `project:statusChanged` 不转发；工程写命令与 `save_repeater_state` 不在白名单 |
-| 63 | 继续生成/读取 `plugin.json` 作为新插件清单 | 新插件统一 `plugin.yaml`（旧 JSON 仅兼容导入）；插件库 `plugins.yaml`、配置 `config.yaml` |
-| 64 | 给 Intruder 重新加 localStorage 持久化 | 目标/记录/payload/资源池/设置/布局全部仅内存，退出即清空；启动会清理旧 `dingdong_intruder_*` 键 |
+| 63 | 继续生成/读取 `plugin.json` 作为新插件清单 | 插件清单一律 `plugin.yaml`；插件库 `plugins.yaml`、配置 `config.yaml` |
+| 64 | 给 Intruder 重新加 localStorage 持久化 | 目标/记录/payload/资源池/设置/布局全部仅内存，退出即清空；不写 localStorage/工程 |
 | 65 | 临时工程文件名用 UTC 或直接拼接后缀模板 | 模板经 `chrono::Local` 用宿主机本地时区渲染；模板只决定不含 `.ddproj` 的 basename，且需校验非法字符/保留名 |
 | 73 | 把插件伴生 `.go` 当成可独立 `go build` 的完整程序 | entry 由宿主脚手架拼接；伴生文件必须 `package main`、无 `func main`/构建约束。验证用插件仓 `scripts/verify-go.py` + `testdata/scaffold/` 快照，不依赖本仓库检出 |
 | 74 | 认为插件 UI 只能是 `index.html`+`style.css`+`script.js` | `ui.mode: static` 递归导入 `ui/**` 并经 loopback 静态服务直载，可放 Vue/Vite 产物；资源路径必须 `base: './'`，无 SPA history fallback |
@@ -481,6 +482,19 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 4. 新文件立即满足行数门禁。
 5. 更新 [`doc/ai/前端模块.md`](doc/ai/前端模块.md)；占位/mock 在功能状态中标注。
 
+### 新增或调整设置页
+1. 在 `components/modules/settingsConfig.ts` 增加 `SettingItem`（`name/title/icon/component/scopes`），
+   决定其出现在【全部】【用户】【项目】哪些标签下。
+2. 页面组件放 `components/settings/`；双作用域页用 `ScopedScopeBar` + `useScopedSettings(kind)`，
+   不要直接读写用户级 store 单例。新增分层配置类型需在 `settings/scoped.rs` 注册
+   `ScopedKind` 并补用户/项目读写、清除与预校验。
+3. 设置包字段同步 `settings/bundle.rs`（导出、预校验、导入应用与回滚）与
+   `settingsTypes.ts`；写命令不进调试桥白名单，只读命令按需加入。
+4. i18n 两侧同步 `settings.json` / `settingsPages.json`；`locale.spec.ts` 与
+   `settingsSearch.spec.ts` 保持通过。
+5. 更新 [`doc/使用/设置.md`](doc/使用/设置.md)、[`doc/ai/数据与配置.md`](doc/ai/数据与配置.md)
+   与 [`doc/ai/IPC契约.md`](doc/ai/IPC契约.md)。
+
 ### 修改工程文件格式
 1. 改 `project/format.rs` 的 `formatVersion`/字段/校验；旧版本读取必须保留或提供迁移。
 2. 同步 `project/archive*` 打包/解包、`manager` 保存流程、`project.yaml` 文档与示例。
@@ -509,7 +523,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.33.0**（2026-11-22）。Rust 测试 **670** 项；前端 vitest **735** 个有效用例（99 个 spec 文件）；靶站 cargo test **15** 项。
+- 版本 **1.34.0**（2026-11-22）。Rust 测试 **685** 项；前端 vitest **737** 个有效用例（99 个 spec 文件）；靶站 cargo test **15** 项。
 - 已实现：项目工程文件（`.ddproj`，ZIP + YAML 配置/SQLite/Repeater 状态；新建/打开/保存/另存为、
   临时工程、目录与文件名模板、SHA-256/`.bak`/锁/崩溃恢复、项目/用户配置分层；打开/新建为
   进程内热切换 + 前端刷新，带阶段/百分比进度遮罩）、
@@ -532,18 +546,19 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   JWT 解析、MD5/SHA-1/256/384/512/CRC32、可视化转换链、智能识别链、历史记录、
   「发送到编解码器」联动，纯前端零 IPC）、报文比较（Comparer，对标 Burp Comparer 并增强：
   词/行/字节三档对比、双侧多候选点选实时出结果、相似度徽标、字节档差异区间表、
-  「发送到比较」联动，纯前端零 IPC）、网络设置（Burp Network 四页：连接/HTTP/TLS/DNS
+  「发送到比较」联动（工具栏 + HTTP 历史/流量日志/重放历史/攻击目标/并发测试结果右键
+  + 插件桥 sendToComparer，纯前端零 IPC）、网络设置（Burp Network 四页：连接/HTTP/TLS/DNS
   ——上游代理规则与链式代理、SOCKS5、DNS 覆盖、超时、TLS 版本/套件/客户端证书/证书记录、
   Basic/Digest/NTLM 平台认证与凭据弹窗、流式响应/100-Continue/重定向类型、HTTP/1 keep-alive
   与 HTTP/2 偏好；作用于代理、重放与攻击，保存试启失败回滚）、快捷键系统
   （应用内 capture 分发 + 设置-快捷键页录制/冲突检测/恢复默认 + 逐条系统全局热键
-  tauri-plugin-global-shortcut + 插件 manifest `actions` 声明绑定；持久化 localStorage
-  `dingdong_shortcuts`，默认 Ctrl+1..9 切换前九个模块、Ctrl+0 切换 Mock；浏览器调试桥/
+  tauri-plugin-global-shortcut + 插件 manifest `actions` 声明绑定；持久化
+  `config/shortcuts.yaml`，默认 Ctrl+1..9 切换前九个模块、Ctrl+0 切换 Mock；浏览器调试桥/
   Wayland 全局降级）、
   移动端扫码代理配置（状态栏手机按钮 +
   `dingdong-proxy://` 二维码 + CA 局域网下发端点 17890 + 3 个 IPC，移动客户端
   App 为子模块 `src/mobile`，Flutter、Android 优先，阶段 3 VPN 抓包
-  转发已真机验收）、旧库/CA 导入、开发浏览器调试桥。
+  转发已真机验收）、开发浏览器调试桥。
 - 移动端 VPN 抓包转发（阶段 3，2026-11-05 真机验收）：VpnService 建 tun
   （`10.10.10.1/30`，路由 `0.0.0.0/0`）→ gomobile AAR 同进程 mihomo → `sing_tun`
   gVisor 栈 → HTTP CONNECT → 桌面代理。mihomo 以 fake-ip DNS（`198.18.0.1/16` +
@@ -620,13 +635,17 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 - WebSocket 验证：12 项无头 E2E（握手/帧/截断/拦截/超时/backlog/扩展剥离/并发）纳入
   `cargo test`；`make ws-e2e` 真实靶站 42 项断言（含 wss、双向 Modify、扩展头和实时推送）。
   `tools/perf-shop` 0.3.0 的 WS 场景仅面向本机、无鉴权，不得公网暴露。
-- 设置页：证书管理、拦截规则、代理自动化、日志设置、网络设置四页（连接/HTTP/TLS/DNS）、工程备份接真实 IPC；
+- 设置：5 组 17 页（工具：代理/拦截规则/代理自动化/Mock；项目：目标域/流量日志/日志设置/
+  工程备份；网络：连接/HTTP/TLS/DNS/证书管理；用户界面：显示与语言/报文编辑器/快捷键；
+  套件：工程与临时文件），全部接真实 IPC；侧栏【全部】【用户】【项目】标签过滤目录、分组可折叠、
+  标签行右侧【全部展开】【全部收缩】，搜索与标签叠加过滤；双作用域页（拦截规则/代理自动化/
+  Mock/目标域/流量日志）页内切换用户全局/当前项目，项目级覆盖用户级，清除项目覆盖后回退
+  （`get_scoped_settings` / `save_scoped_settings` / `clear_scoped_project`）；
+  代理页编辑 `config/proxy.yaml` 监听地址并保存即重启监听；语言与字体持久化 `config/ui.yaml`，
+  快捷键持久化 `config/shortcuts.yaml`；设置包 YAML（`format: dingdong-settings`）导出用户/
+  项目/全部，导入先整份预校验、失败逆序回滚且零改动；证书/私钥与最近工程不进入设置包。
   拦截规则页与拦截面板规则弹窗共用 `get_intercept_config` / `set_intercept_config`，整份保存到
-  当前工程 `config/intercept.yaml` v2，不控制总拦截开关；界面设置的
-  语言切换真实（中/英，持久化 `dingdong_settings.ui.language`）、报文等宽字体（字体族/字号/行高，
-  持久化 `dingdong_settings.ui.codeFont`，作用于各报文查看器；面板工具栏字体弹窗仅临时调整）；
-  代理设置只写 localStorage（真实监听配置在状态栏）；性能/安全/高级 3 页占位；设置页底部保存
-  只写 localStorage（语言与字体在改动时已即时持久化）。
+  当前工程 `config/intercept.yaml` v2，不控制总拦截开关。
   工程备份页控制开关与间隔（1–90 分钟，默认 15，最长 1.5 小时，写入 `config/projects.yaml`），
   后台每 15s 巡检，到期先按需保存再复制 `<工程>.ddproj.backup`（单文件覆盖，仅磁盘工程）。
   网络设置页内保存（整节提交）→ 试启失败回滚 → 落盘 `config/network.yaml` → 重建代理/重放
@@ -635,7 +654,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   wss 上游不走链式代理/DNS 覆盖；SOCKS 仅 v5；重放/攻击经上游代理仅 Basic；
   SOCKS→HTTP 链式仅代理栈；「项目级 override」映射为全局；rustls `all` 与 `default`
   套件集一致；无 PKCS#12 样本自动化测试。
-- 多语言：桌面 UI 全部界面文案经 vue-i18n（默认中文，设置 → 界面设置切换英文），词典按域
+- 多语言：桌面 UI 全部界面文案经 vue-i18n（默认中文，设置 → 用户界面 → 显示与语言切换英文），词典按域
   分文件、deepMerge 组装，`locale.spec.ts` 保键位一致；原始报文/插件输出/后端错误不翻译。
   组件用 `useI18n()` 的 `t`，模块级代码（store/纯 utils/被 spec 直接调用的 composable）
   用 `i18n.global.t`，模块级选项常量改为 `(t) => [...]` 工厂，惰性数据用 `label`+`labelKey`
@@ -682,8 +701,8 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   历史删除/清空仅前端；页面头部“重放请求”按钮是 no-op，真正发送在重放工具栏；
   无批量/session、新建/导入。窗口分割布局仍存本机 localStorage。
 - 插件：导入/启停/优先级/重载/配置/UI/日志真实；管理页为表格 + 只读元数据（无源码/
-  配置/输出页签）；右侧入口栏 + 插件自掌控工作区；清单为 `plugin.yaml`
-  （旧 `plugin.json` 仅兼容导入），插件库 `plugins.yaml`、配置 `config.yaml`；
+  配置/输出页签）；右侧入口栏 + 插件自掌控工作区；清单为 `plugin.yaml`，
+  插件库 `plugins.yaml`、配置 `config.yaml`；
   passive findings 无前端列表；导入记录 SHA-256 但加载/启动不校验；非沙箱。
 - 日志：录制/实时刷新/搜索/导出/滚动文件真实；录制关闭期间日志丢弃；DEBUG/TRACE 需
   `RUST_LOG`；导出上限 5 万行；搜索扫描上限 10 万条。
@@ -714,8 +733,8 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 | `doc/ai/后端模块.md` | 后端逐模块职责、关键文件、不变量 |
 | `doc/ai/前端模块.md` | 十模块、stores、composables、adapter 链、占位组件 |
 | `doc/ai/图标体系.md` | DdIcon 自制图标规范、清单、使用方式、新增流程 |
-| `doc/ai/IPC契约.md` | 120 命令、25 事件、调试桥 89 白名单与 16 转发事件 |
-| `doc/ai/数据与配置.md` | 9 表/索引、启动维护、数据路径、config 文件、环境变量 |
+| `doc/ai/IPC契约.md` | 134 命令、25 事件、调试桥 95 白名单与 16 转发事件 |
+| `doc/ai/数据与配置.md` | 9 表/索引、数据路径、config 文件（含 ui/shortcuts/设置包）、环境变量 |
 | `doc/ai/过滤与目标域.md` | 高级过滤、Scope/DNS、Go 脚本契约与限额 |
 | `doc/ai/插件系统.md` | 插件 manifest、7 钩子、优先级链、协议、限额 |
 | `doc/ai/日志系统.md` | tracing→worker→DB/文件、录制语义、查询/导出上限 |
@@ -749,7 +768,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 | `doc/使用/过滤与目标域.md` | 快速/高级过滤、Go 脚本库、Scope 语义 |
 | `doc/使用/插件.md` | 入口栏/工作区、导入/启停/优先级、配置与全局日志、安全 |
 | `doc/使用/日志.md` | 录制、搜索/级别/时间、导出/清空、录制门控 |
-| `doc/使用/设置.md` | 逐页真实状态（真实/localStorage/占位） |
+| `doc/使用/设置.md` | 5 组 17 页真实状态、用户/项目作用域、设置包导入导出 |
 | `doc/使用/数据与路径.md` | 数据/证书/config/logs 路径、环境变量、备份迁移 |
 | `doc/使用/常见问题.md` | CA、端口、日志为空、Go/插件编译、占位项 |
 | `doc/performance/` | 代理性能基线报告存档 |

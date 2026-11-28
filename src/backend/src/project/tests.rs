@@ -42,9 +42,8 @@ fn bootstrap_creates_temporary_project_in_home_directory() {
     let temp = tempfile::tempdir().unwrap();
     let app_data = temp.path().join("data-root");
     let home = temp.path().join("home");
-    let config = temp.path().join("config");
     let settings = settings_store(temp.path());
-    let result = bootstrap::bootstrap(&app_data, &home, &config, &settings, None).unwrap();
+    let result = bootstrap::bootstrap(&app_data, &home, &settings).unwrap();
     assert!(result.new_temporary);
     assert!(result.work_dir.is_dir());
     assert_eq!(
@@ -89,7 +88,7 @@ fn save_reopen_and_repeater_state_round_trip() {
     drop(service);
 
     let staging_root = root.join("staging");
-    let prepared = open::prepare_open(&project_path, &staging_root).unwrap();
+    let prepared = open::prepare_open_with_progress(&project_path, &staging_root, &|_| {}).unwrap();
     assert_eq!(prepared.manifest.project.name, "case");
     let state = RepeaterStateFile::read(
         &prepared
@@ -185,7 +184,8 @@ fn corrupt_project_restores_from_backup() {
     assert!(root.join("backup-case.ddproj.bak").is_file());
     std::fs::write(&project_path, b"not a zip").unwrap();
 
-    let prepared = open::prepare_open(&project_path, &root.join("staging")).unwrap();
+    let prepared =
+        open::prepare_open_with_progress(&project_path, &root.join("staging"), &|_| {}).unwrap();
     assert_eq!(prepared.manifest.project.name, "backup");
     assert!(std::fs::read(&project_path)
         .map(|bytes| bytes.starts_with(b"PK"))

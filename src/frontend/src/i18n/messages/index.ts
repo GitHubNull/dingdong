@@ -15,6 +15,7 @@ import zhComparer from './zh-CN/comparer.json'
 import zhLog from './zh-CN/log.json'
 import zhPlugins from './zh-CN/plugins.json'
 import zhSettings from './zh-CN/settings.json'
+import zhSettingsPages from './zh-CN/settingsPages.json'
 import zhSettingsNetwork from './zh-CN/settingsNetwork.json'
 import zhSettingsNetworkTls from './zh-CN/settingsNetworkTls.json'
 import zhSettingsShortcuts from './zh-CN/settingsShortcuts.json'
@@ -42,6 +43,7 @@ import enComparer from './en-US/comparer.json'
 import enLog from './en-US/log.json'
 import enPlugins from './en-US/plugins.json'
 import enSettings from './en-US/settings.json'
+import enSettingsPages from './en-US/settingsPages.json'
 import enSettingsNetwork from './en-US/settingsNetwork.json'
 import enSettingsNetworkTls from './en-US/settingsNetworkTls.json'
 import enSettingsShortcuts from './en-US/settingsShortcuts.json'
@@ -80,13 +82,13 @@ export const messages = {
   'zh-CN': buildLocale(
     zhCommon, zhLayout, zhRequest, zhRequestExtras, zhProxy, zhTraffic,
     zhTarget, zhRepeater, zhIntruder, zhIntruderSettings, zhIntruderPool, zhIntruderResults, zhDecoder, zhComparer, zhLog,
-    zhPlugins, zhSettings, zhUi, zhFilter, zhMobile, zhSettingsNetwork, zhSettingsNetworkTls,
+    zhPlugins, zhSettings, zhSettingsPages, zhUi, zhFilter, zhMobile, zhSettingsNetwork, zhSettingsNetworkTls,
     zhSettingsShortcuts, zhProjectProgress, zhMock, zhHammer, zhProxyAuto
   ),
   'en-US': buildLocale(
     enCommon, enLayout, enRequest, enRequestExtras, enProxy, enTraffic,
     enTarget, enRepeater, enIntruder, enIntruderSettings, enIntruderPool, enIntruderResults, enDecoder, enComparer, enLog,
-    enPlugins, enSettings, enUi, enFilter, enMobile, enSettingsNetwork, enSettingsNetworkTls,
+    enPlugins, enSettings, enSettingsPages, enUi, enFilter, enMobile, enSettingsNetwork, enSettingsNetworkTls,
     enSettingsShortcuts, enProjectProgress, enMock, enHammer, enProxyAuto
   )
 }

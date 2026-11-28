@@ -6,16 +6,15 @@ use std::time::Duration;
 use rusqlite::{Connection, OpenFlags};
 use tokio::sync::{mpsc, oneshot};
 
-pub mod import;
+pub mod layout;
 pub mod log_writer;
 pub mod queries;
 pub mod schema;
 mod switch;
-pub mod time;
 mod traffic_store;
 mod writer;
 
-pub use import::StorageLayout;
+pub use layout::StorageLayout;
 pub use log_writer::LogInsert;
 pub use writer::{
     ReplayRecordInsert, RequestInsert, ResponseInsert, WsFrameInsert, WsSessionInsert,

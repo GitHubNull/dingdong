@@ -1,6 +1,8 @@
 /**
- * 设置模块左栏搜索的纯逻辑：按分组标题 / 条目标题 / 关键词过滤导航。
+ * 设置模块左栏导航的纯逻辑：作用域标签过滤、按分组标题 / 条目标题 / 关键词过滤与高亮。
  */
+
+import type { ScopeFilter } from './settingsConfig'
 
 export interface HighlightSegment {
   text: string
@@ -8,6 +10,20 @@ export interface HighlightSegment {
 }
 
 const normalize = (value: string): string => value.trim().toLowerCase()
+
+/** 按作用域标签过滤目录：'all' 原样返回，否则只保留声明了该作用域的条目。 */
+export function filterGroupsByScope<
+  T extends { scopes: readonly string[] },
+  G extends { items: T[] }
+>(groups: G[], scope: ScopeFilter): G[] {
+  if (scope === 'all') return groups
+  const result: G[] = []
+  for (const group of groups) {
+    const items = group.items.filter((item) => item.scopes.includes(scope))
+    if (items.length) result.push({ ...group, items })
+  }
+  return result
+}
 
 const itemMatches = (
   item: { title: string; keywords?: string[] },

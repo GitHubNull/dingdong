@@ -240,27 +240,18 @@ fn library_enforces_single_enabled_selection_and_preserves_timestamps() {
 }
 
 #[test]
-fn legacy_library_defaults_to_disabled_and_rejects_multiple_enabled() {
+fn rejects_persisted_library_with_multiple_enabled() {
     let temp = tempfile::tempdir().unwrap();
     let config = temp.path().join("config");
     let store = ScriptLibraryStore::new(&config).unwrap();
     store.upsert(script("first", "return true")).unwrap();
     store.upsert(script("second", "return true")).unwrap();
     let path = config.join("request-filter-scripts.yaml");
-    let mut value: serde_json::Value = serde_yaml::from_slice(&fs::read(&path).unwrap()).unwrap();
-    for item in value.as_array_mut().unwrap() {
-        item.as_object_mut().unwrap().remove("enabled");
-    }
-    fs::write(&path, serde_yaml::to_string(&value).unwrap()).unwrap();
-    assert!(ScriptLibraryStore::new(&config)
-        .unwrap()
-        .list()
-        .iter()
-        .all(|item| !item.enabled));
-    for item in value.as_array_mut().unwrap() {
-        item.as_object_mut()
+    let mut value: serde_yaml::Value = serde_yaml::from_slice(&fs::read(&path).unwrap()).unwrap();
+    for item in value.as_sequence_mut().unwrap() {
+        item.as_mapping_mut()
             .unwrap()
-            .insert("enabled".to_string(), true.into());
+            .insert("enabled".into(), true.into());
     }
     fs::write(&path, serde_yaml::to_string(&value).unwrap()).unwrap();
     assert!(ScriptLibraryStore::new(&config).is_err());

@@ -14,10 +14,8 @@ import ProjectOperationOverlay from '@/components/panels/project/ProjectOperatio
 import GToast from '@/components/ui/feedback/GToast.vue'
 import { shortcutsStore } from '@/stores/shortcuts'
 import { projectStore } from '@/stores/project'
-import { clearIntruderSessionStorage } from '@/utils/intruderStorageCleanup'
 
 onMounted(() => {
-  clearIntruderSessionStorage()
   shortcutsStore.installDispatcher()
   void projectStore.init().catch((error) => {
     console.error('Failed to initialize project state:', error)

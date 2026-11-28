@@ -18,48 +18,8 @@
       </p>
 
       <div class="listener-modal__rows">
-        <div v-for="(draft, index) in drafts" :key="index" class="listener-row">
-          <input
-            v-model="draft.host"
-            class="listener-input listener-input--host"
-            type="text"
-            spellcheck="false"
-            placeholder="0.0.0.0"
-            :disabled="saving"
-            :aria-label="t('layout.status.listener.addrAria', { n: index + 1 })"
-          />
-          <input
-            v-model="draft.port"
-            class="listener-input listener-input--port"
-            type="number"
-            min="1"
-            max="65535"
-            placeholder="8888"
-            :disabled="saving"
-            :aria-label="t('layout.status.listener.portAria', { n: index + 1 })"
-          />
-          <button
-            type="button"
-            class="listener-remove"
-            :disabled="saving || drafts.length <= 1"
-            :title="drafts.length <= 1 ? t('layout.status.listener.delMin') : t('layout.status.listener.delTitle')"
-            :aria-label="t('layout.status.listener.delAria')"
-            @click="removeRow(index)"
-          >
-            <RiDeleteBinLine size="16" />
-          </button>
-        </div>
+        <ListenerRowsEditor v-model="drafts" :disabled="saving" />
       </div>
-
-      <button
-        type="button"
-        class="listener-add"
-        :disabled="saving || drafts.length >= MAX_LISTENERS"
-        @click="addRow"
-      >
-        <RiAddLine size="16" class="mr-1" />
-        {{ t('layout.status.listener.add') }}
-      </button>
 
       <p v-if="errorText" class="listener-modal__error" role="alert">{{ errorText }}</p>
     </div>
@@ -76,18 +36,17 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
-import { RiAddLine, RiDeleteBinLine } from '@remixicon/vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
 import { toast } from '@/composables/useToast'
 import { proxyStore } from '@/stores/proxy'
 
 const { t } = useI18n()
 import {
-  MAX_LISTENERS,
   createListenerDrafts,
   validateListenerDrafts,
   type ListenerDraft
 } from '@/utils/proxyListeners'
+import ListenerRowsEditor from './ListenerRowsEditor.vue'
 
 interface Props {
   modelValue: boolean
@@ -107,16 +66,6 @@ watch(() => props.modelValue, (open) => {
   drafts.value = createListenerDrafts(proxyStore.configured.value)
   errorText.value = null
 })
-
-function addRow() {
-  if (drafts.value.length >= MAX_LISTENERS) return
-  drafts.value.push({ host: '', port: '' })
-}
-
-function removeRow(index: number) {
-  if (drafts.value.length <= 1) return
-  drafts.value.splice(index, 1)
-}
 
 function handleModelUpdate(value: boolean) {
   if (saving.value && !value) return
@@ -159,37 +108,6 @@ async function handleSave() {
 
 .listener-modal__rows {
   @apply flex flex-col gap-2;
-}
-
-.listener-row {
-  @apply grid gap-2;
-  grid-template-columns: 1fr 6rem 2rem;
-}
-
-.listener-input {
-  @apply h-9 px-3 text-sm border border-gray-300 rounded
-         focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent
-         disabled:bg-gray-100 disabled:text-gray-400;
-}
-
-.listener-input--host {
-  @apply font-mono;
-}
-
-.listener-input--port {
-  @apply font-mono;
-}
-
-.listener-remove {
-  @apply h-9 flex items-center justify-center rounded border border-transparent
-         text-gray-400 hover:text-red-600 hover:bg-red-50
-         disabled:opacity-40 disabled:hover:text-gray-400 disabled:hover:bg-transparent;
-}
-
-.listener-add {
-  @apply flex items-center justify-center h-9 rounded border border-dashed border-gray-300
-         text-sm text-gray-600 hover:border-emerald-400 hover:text-emerald-600
-         disabled:opacity-40 disabled:hover:border-gray-300 disabled:hover:text-gray-600;
 }
 
 .listener-modal__error {
