@@ -1,6 +1,7 @@
 mod authority;
 mod cert_page;
 pub mod config;
+pub mod ext;
 mod handler;
 mod manager;
 pub(crate) mod meta;

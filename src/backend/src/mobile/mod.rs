@@ -83,7 +83,8 @@ impl MobileService {
     }
 }
 
-/// 收集局域网地址：过滤回环/未指定/IPv6 链路本地/虚拟容器网卡，
+/// 收集局域网地址：过滤回环/未指定/IPv6 链路本地/虚拟网卡，
+/// 内核默认路由所用源 IP 最优先（Windows 下避免默认选中 Hyper-V 等虚拟网卡），
 /// 物理网卡优先、隧道靠后，IPv4 私网优先。
 fn lan_ip_addrs() -> Vec<IpAddr> {
     let mut rows: Vec<(String, IpAddr)> = local_ip_address::list_afinet_netifas()
@@ -93,26 +94,65 @@ fn lan_ip_addrs() -> Vec<IpAddr> {
                 .filter(|(name, ip)| {
                     !ip.is_loopback()
                         && !ip.is_unspecified()
+                        && !is_ipv4_link_local(ip)
                         && !is_ipv6_link_local(ip)
                         && !is_virtual_interface(name)
                 })
                 .collect()
         })
         .unwrap_or_default();
-    rows.sort_by_key(|(name, ip)| (iface_rank(name), ip_rank(ip), ip.to_string()));
+    sort_lan_rows(&mut rows, default_route_ip());
     rows.dedup_by_key(|(_, ip)| *ip);
     rows.into_iter().map(|(_, ip)| ip).collect()
 }
 
-/// docker/网桥/虚拟机网卡不出现在扫码候选里。
+/// 默认路由所用的本机源 IP：UDP connect 不实际发包，只让内核按路由表选路。
+fn default_route_ip() -> Option<IpAddr> {
+    let socket = std::net::UdpSocket::bind("0.0.0.0:0").ok()?;
+    socket.connect("8.8.8.8:80").ok()?;
+    match socket.local_addr().ok()? {
+        std::net::SocketAddr::V4(addr) => Some(IpAddr::V4(*addr.ip())),
+        std::net::SocketAddr::V6(addr) => Some(IpAddr::V6(*addr.ip())),
+    }
+}
+
+fn sort_lan_rows(rows: &mut [(String, IpAddr)], default_route: Option<IpAddr>) {
+    rows.sort_by_key(|(name, ip)| {
+        (
+            if default_route == Some(*ip) { 0u8 } else { 1 },
+            iface_rank(name),
+            ip_rank(ip),
+            ip.to_string(),
+        )
+    });
+}
+
+/// docker/网桥/虚拟机/隧道（WireGuard/Wintun/Clash/ZeroTier）等虚拟网卡不出现在扫码候选里。
 fn is_virtual_interface(name: &str) -> bool {
+    const VIRTUAL_KEYWORDS: [&str; 20] = [
+        "docker",
+        "veth",
+        "br-",
+        "virbr",
+        "vmnet",
+        "vboxnet",
+        "vethernet",
+        "hyper-v",
+        "wsl",
+        "virtualbox",
+        "vmware",
+        "bluetooth",
+        "npcap",
+        "loopback",
+        "pseudo",
+        "wireguard",
+        "wintun",
+        "vgate",
+        "clash",
+        "zt-",
+    ];
     let n = name.to_ascii_lowercase();
-    n.starts_with("docker")
-        || n.starts_with("veth")
-        || n.starts_with("br-")
-        || n.starts_with("virbr")
-        || n.starts_with("vmnet")
-        || n.starts_with("vboxnet")
+    VIRTUAL_KEYWORDS.iter().any(|keyword| n.contains(keyword))
 }
 
 /// 物理网卡（en*/eth*/wl*）优先，未知次之，隧道（wg*/tun*/tailscale）靠后。
@@ -124,6 +164,13 @@ fn iface_rank(name: &str) -> u8 {
         2
     } else {
         1
+    }
+}
+
+fn is_ipv4_link_local(ip: &IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(v4) => v4.is_link_local(),
+        IpAddr::V6(_) => false,
     }
 }
 
@@ -213,9 +260,57 @@ mod tests {
         assert!(is_virtual_interface("veth3f2a1b"));
         assert!(is_virtual_interface("br-0a1b2c"));
         assert!(is_virtual_interface("virbr0"));
+        assert!(is_virtual_interface("vEthernet (Default Switch)"));
+        assert!(is_virtual_interface("vEthernet (WSL)"));
+        assert!(is_virtual_interface("Bluetooth Network Connection"));
+        assert!(is_virtual_interface("Npcap Loopback Adapter"));
+        assert!(is_virtual_interface("vgate0"));
+        assert!(is_virtual_interface("Clash"));
+        assert!(is_virtual_interface("WireGuard Tunnel"));
+        assert!(is_virtual_interface("zt-abc123"));
         assert!(!is_virtual_interface("enp2s0"));
         assert!(!is_virtual_interface("wlan0"));
         assert!(!is_virtual_interface("wg0"));
+        assert!(!is_virtual_interface("以太网"));
+        assert!(!is_virtual_interface("WLAN"));
+        assert!(!is_virtual_interface("sz-maxitx-win11"));
+    }
+
+    #[test]
+    fn ipv4_link_local_is_filtered() {
+        assert!(is_ipv4_link_local(&"169.254.168.144".parse().unwrap()));
+        assert!(!is_ipv4_link_local(&"192.168.31.206".parse().unwrap()));
+        assert!(!is_ipv4_link_local(&"10.0.0.3".parse().unwrap()));
+        assert!(!is_ipv4_link_local(&"fe80::1".parse().unwrap()));
+    }
+
+    #[test]
+    fn default_route_ip_ranks_first() {
+        let mut rows = vec![
+            (
+                "WLAN".to_string(),
+                "192.168.31.114".parse::<IpAddr>().unwrap(),
+            ),
+            (
+                "以太网".to_string(),
+                "172.28.96.1".parse::<IpAddr>().unwrap(),
+            ),
+        ];
+        sort_lan_rows(&mut rows, Some("192.168.31.114".parse().unwrap()));
+        assert_eq!(rows[0].1, "192.168.31.114".parse::<IpAddr>().unwrap());
+    }
+
+    #[test]
+    fn physical_interface_ranks_before_unknown_without_default_route() {
+        let mut rows = vec![
+            (
+                "zt-abc123".to_string(),
+                "10.0.0.8".parse::<IpAddr>().unwrap(),
+            ),
+            ("enp2s0".to_string(), "10.0.0.9".parse::<IpAddr>().unwrap()),
+        ];
+        sort_lan_rows(&mut rows, None);
+        assert_eq!(rows[0].0, "enp2s0");
     }
 
     #[test]

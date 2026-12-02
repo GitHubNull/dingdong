@@ -2,7 +2,7 @@
   <GModal
     :model-value="modelValue"
     :title="t('mobile.qr.title')"
-    size="small"
+    :width="560"
     :closable="!loading"
     :mask-closable="true"
     close-on-escape
@@ -345,7 +345,7 @@ function handleClose() {
 }
 
 .qr-modal__btn {
-  @apply px-4 py-2 text-sm rounded border border-gray-300 bg-white text-gray-700
+  @apply px-4 py-2 text-sm rounded border border-gray-300 bg-white text-gray-700 whitespace-nowrap
          hover:bg-gray-50 disabled:opacity-60;
 }
 

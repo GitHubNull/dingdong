@@ -1,5 +1,6 @@
 import type { RequestItem } from './apiTypes'
 import { decodeResponseBody } from '../../utils/encoding'
+import { sanitizeFileExtension } from '../../utils/fileExtension'
 
 function parseHeaders(headers: any): Record<string, string> {
   if (!headers) return {}
@@ -64,7 +65,7 @@ export function convertToRequestItem(req: any): RequestItem {
     hasResponse: base.has_response ?? base.hasResponse ?? Boolean(response),
     isModified: base.is_modified || false,
     isTLS: base.is_tls || base.url?.startsWith('https://') || false,
-    fileExtension: base.file_extension ?? base.fileExtension ?? '',
+    fileExtension: sanitizeFileExtension(base.file_extension ?? base.fileExtension ?? ''),
     listenPort: base.listen_port ?? base.listenPort ?? undefined,
     timestamp: new Date(timestampSource || Date.now()),
     duration,

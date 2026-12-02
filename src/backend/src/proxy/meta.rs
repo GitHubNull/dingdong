@@ -356,15 +356,7 @@ pub fn traffic_path(path: &str, query: Option<&str>) -> String {
     }
 }
 
-pub fn file_extension(path: &str) -> Option<String> {
-    let name = path.rsplit('/').next()?;
-    let (_, extension) = name.rsplit_once('.')?;
-    if extension.is_empty() {
-        None
-    } else {
-        Some(extension.to_string())
-    }
-}
+pub use crate::proxy::ext::file_extension;
 
 pub fn non_empty(value: String) -> Option<String> {
     if value.is_empty() {

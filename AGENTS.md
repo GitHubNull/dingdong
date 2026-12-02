@@ -523,7 +523,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.34.0**（2026-11-22）。Rust 测试 **685** 项；前端 vitest **737** 个有效用例（99 个 spec 文件）；靶站 cargo test **15** 项。
+- 版本 **1.34.0**（2026-11-22）。Rust 测试 **696** 项；前端 vitest **740** 个有效用例（100 个 spec 文件）；靶站 cargo test **15** 项。
 - 已实现：项目工程文件（`.ddproj`，ZIP + YAML 配置/SQLite/Repeater 状态；新建/打开/保存/另存为、
   临时工程、目录与文件名模板、SHA-256/`.bak`/锁/崩溃恢复、项目/用户配置分层；打开/新建为
   进程内热切换 + 前端刷新，带阶段/百分比进度遮罩）、

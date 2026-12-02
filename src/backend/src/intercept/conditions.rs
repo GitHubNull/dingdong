@@ -43,11 +43,7 @@ pub fn file_extension(url: &str) -> String {
     let path = Url::parse(url)
         .map(|url| url.path().to_string())
         .unwrap_or_else(|_| url.split(['?', '#']).next().unwrap_or("").to_string());
-    path.rsplit('/')
-        .next()
-        .and_then(|name| name.rsplit_once('.'))
-        .map(|(_, extension)| extension.to_string())
-        .unwrap_or_default()
+    crate::proxy::ext::file_extension(&path).unwrap_or_default()
 }
 
 pub fn param_pairs(url: &str, content_type: &str, body: &[u8]) -> Vec<(String, String)> {

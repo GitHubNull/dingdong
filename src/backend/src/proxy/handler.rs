@@ -374,12 +374,10 @@ impl HttpHandler for CaptureHandler {
     ) -> impl Future<Output = Response<Body>> + Send {
         let state = Arc::clone(&self.state);
         async move {
-            warn!(
-                error = &err as &dyn std::error::Error,
-                "failed to forward proxied request"
-            );
+            let detail = crate::utils::error_chain::format_error_chain(&err);
+            warn!(error = %detail, "failed to forward proxied request");
             let suppress = state.proxy_auto.snapshot().misc.suppress_error_messages;
-            crate::proxy_auto::misc::proxy_error_response(suppress, &err.to_string())
+            crate::proxy_auto::misc::proxy_error_response(suppress, &detail)
         }
     }
 }
