@@ -56,6 +56,10 @@
   `BarcodeScanning.getClient()` NPE），6.0.11 内置 consumer 规则单星号覆盖不到子包。
   现补 `android/app/proguard-rules.pro` keep 集（上游 7.5.0 同款，不升级插件），并为
   `MobileScanner` 增加 `errorBuilder`，失败时显示真实错误码与原因而非统一文案。
+- 移动端扫码进入证书页后界面卡死（ANR）：root 探测经 MethodChannel 在主线程同步执行
+  `su`，Magisk 授权弹窗未应答时 `inputStream.readBytes()` 无超时挂起；且 `su()` 先读输出
+  再 `waitFor`，声明的超时永远不生效。现 root 探测移入后台线程、`su()` 并发抽干
+  stdout/stderr 后按 `waitFor(timeout)` 判定（到时销毁子进程），授权等待窗口放宽到 20s。
 
 ## [1.34.0] - 2026-11-22
 
