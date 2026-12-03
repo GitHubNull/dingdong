@@ -31,6 +31,11 @@
 - 桌面扫码弹窗拆分：`QrCodeModal` 只做编排，昵称条/详情/ADB 面板/导出卡拆为独立组件；
   二维码 URL 改为按所选局域网 IP 从 `payload.links` 取，删除前端本地拼接模板。
 
+### Fixed
+
+- 打包版（WebKitGTK）「导出二维码」得到全黑图片：html-to-image 捕获
+  `position:fixed` 离屏宿主时 foreignObject 被栅格化为空白，改为捕获内部静态卡片本体。
+
 ## [1.35.0] - 2026-12-04
 
 ### Added

@@ -204,7 +204,9 @@ async function regenerate(style?: string) {
 }
 
 async function exportImage() {
-  await exportQr(exportHost.value, payload.value?.nickname ?? '', selectedIp.value)
+  // WebKitGTK 会把 position:fixed 离屏宿主的 foreignObject 栅格化为空白，须捕获内部静态卡片
+  const card = exportHost.value?.querySelector<HTMLElement>('.export-card') ?? null
+  await exportQr(card, payload.value?.nickname ?? '', selectedIp.value)
 }
 
 async function startProxy() {
