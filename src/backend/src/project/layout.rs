@@ -190,6 +190,8 @@ pub fn set_private_file(path: &Path) -> Result<(), String> {
         fs::set_permissions(path, fs::Permissions::from_mode(0o600))
             .map_err(|error| format!("设置文件权限 {} 失败: {error}", path.display()))?;
     }
+    #[cfg(windows)]
+    let _ = path;
     Ok(())
 }
 
