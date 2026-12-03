@@ -60,6 +60,12 @@
   `su`，Magisk 授权弹窗未应答时 `inputStream.readBytes()` 无超时挂起；且 `su()` 先读输出
   再 `waitFor`，声明的超时永远不生效。现 root 探测移入后台线程、`su()` 并发抽干
   stdout/stderr 后按 `waitFor(timeout)` 判定（到时销毁子进程），授权等待窗口放宽到 20s。
+- 移动端 CA 安装页 root 检测结果不可见且无重试：Magisk 授权弹窗应答窗口只有约 10 秒，
+  错过或被拒后「写入系统证书区」入口静默消失，用户无从得知原因也无从重试。现页面内展示
+  root 检测三态（检测中 / root 可用 / 未授权 + 底层原因），未授权时给出 Magisk 放行指引
+  （含「Magisk 主程序被隐藏或冻结时弹窗不会显示」提示）并提供「重新检测 root」；App 回到
+  前台自动复检。真机排查确认一次设备侧环境问题：Magisk 主程序被 `pm hide` 隐藏时
+  SuRequestActivity 无法显示，所有 root 请求 10s 后自动拒绝。
 
 ## [1.34.0] - 2026-11-22
 
