@@ -115,13 +115,15 @@ fn escape_ps_single(value: &str) -> String {
     value.replace('\'', "''")
 }
 
-/// 提权后执行的规则脚本：先删同名旧规则再添加（覆盖升级后 exe 路径变化的场景）。
+/// 提权后执行的规则脚本：先删自己名下（内部 Name=`Dingdong`）的旧规则再添加，
+/// 覆盖升级后 exe 路径变化的场景；按 Name 而非 DisplayName 删除，不连带清除系统
+/// 为旧版本副本自动生成的同名放行规则（Windows 11 实机 E2E 观察）。
 #[cfg(any(windows, test))]
 pub(crate) fn build_rule_script(exe: &str) -> String {
     let quoted = escape_ps_single(exe);
     format!(
         "$ErrorActionPreference = 'Stop'\r\n\
-         Get-NetFirewallRule -DisplayName '{name}' -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction SilentlyContinue\r\n\
+         Get-NetFirewallRule -Name '{name}' -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction SilentlyContinue\r\n\
          New-NetFirewallRule -Name '{name}' -DisplayName '{name}' -Direction Inbound -Action Allow -Program '{quoted}' -Protocol TCP -Profile Any | Out-Null\r\n\r\n\
          exit 0\r\n",
         name = RULE_NAME,
@@ -129,12 +131,14 @@ pub(crate) fn build_rule_script(exe: &str) -> String {
 }
 
 /// 外层提权脚本：`Start-Process -Verb RunAs` 拉起内层脚本并等待其结束（单次 UAC）。
+/// 内层程序同样用绝对路径，避免 PATH 被裁剪的机器上 `Start-Process` 解析失败。
 /// 用户取消 UAC 时 Start-Process 抛异常，以非零退出码收场。
 #[cfg(any(windows, test))]
-pub(crate) fn build_elevate_script(inner_encoded: &str) -> String {
+pub(crate) fn build_elevate_script(inner_encoded: &str, powershell: &str) -> String {
+    let quoted = escape_ps_single(powershell);
     format!(
         "$inner = '-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand {inner_encoded}'\r\n\
-         try {{ $process = Start-Process powershell -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ArgumentList $inner; exit $process.ExitCode }} catch {{ exit 1 }}\r\n"
+         try {{ $process = Start-Process '{quoted}' -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ArgumentList $inner; exit $process.ExitCode }} catch {{ exit 1 }}\r\n"
     )
 }
 
@@ -177,9 +181,11 @@ mod tests {
     #[test]
     fn rule_script_replaces_old_rule_and_escapes_quotes() {
         let script = build_rule_script("C:\\Users\\O'Brien\\app.exe");
-        assert!(script.contains("-DisplayName 'Dingdong'"));
+        assert!(script.contains("Get-NetFirewallRule -Name 'Dingdong'"));
+        assert!(!script.contains("Get-NetFirewallRule -DisplayName"));
         assert!(script.contains("Remove-NetFirewallRule"));
         assert!(script.contains("New-NetFirewallRule"));
+        assert!(script.contains("-DisplayName 'Dingdong'"));
         assert!(script.contains("-Direction Inbound"));
         assert!(script.contains("-Action Allow"));
         assert!(script.contains("-Protocol TCP"));
@@ -189,13 +195,15 @@ mod tests {
     }
 
     #[test]
-    fn elevate_script_embeds_encoded_payload() {
+    fn elevate_script_embeds_encoded_payload_and_absolute_powershell() {
         let inner = encode_ps_command(build_rule_script("C:\\app.exe").as_str());
-        let outer = build_elevate_script(&inner);
+        let ps = "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe";
+        let outer = build_elevate_script(&inner, ps);
         assert!(outer.contains("-Verb RunAs"));
         assert!(outer.contains("-EncodedCommand"));
         assert!(outer.contains(&inner));
         assert!(outer.contains("-Wait"));
+        assert!(outer.contains(&format!("Start-Process '{ps}'")));
     }
 
     #[test]

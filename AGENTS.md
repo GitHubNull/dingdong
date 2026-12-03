@@ -456,6 +456,8 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 75 | 把「发送到插件」当成每插件一个动作 | 按 manifest `sendTarget` 动作逐条枚举；`group` 渲染二级菜单；`singleSelectionOnly` 过滤多选、`openWorkspace` 先导航；无 sendTarget 的旧插件才回退单入口 |
 | 76 | 在 sandbox 插件 UI 里直接读写 localStorage/剪贴板/触发下载 | iframe 无 allow-same-origin，是不透明源；经桥 `getConfig/setConfig/copyText/saveFile`，等 `dingdong-ready` 后再发请求 |
 | 77 | 认为 `enabled=true` 就代表插件进程在运行 | 以 `status` 为准；应用启动会拉起已启用插件，`call_action` 也会自动拉起已启用但停止的插件，工作区身份栏可手动启用/重试 |
+| 78 | 用裸 `powershell` 名 spawn 提权/查询进程 | 部分机器 PATH 被裁剪到不含 `System32\WindowsPowerShell\v1.0`，CreateProcess 直接 ENOENT（UAC 静默不弹）；一律用 `%SystemRoot%` 绝对路径，内层 `Start-Process` 同改 |
+| 79 | 按 DisplayName 删除防火墙规则 | Windows 会为旧副本自动生成同名「Query User」规则；只按内部 Name=`Dingdong` 删除自己的规则，避免连带清除用户已授权的自动规则 |
 
 ## 9. 变更工作流
 
@@ -591,10 +593,13 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   会话内 guard）→ 自动执行 `ensure_firewall_rule(auto)` 弹一次 UAC，添加程序级 TCP 入站规则
   `Dingdong`（覆盖全部端口，代理与 CA 端点同时放行）；UAC 取消按「未放行」呈现且不再自动打扰。
   设置「工具 → 代理」页与手机连接二维码弹窗均有手动「添加/修复规则」按钮（exe 路径变化/取消后
-  重试走 delete+re-add）。状态判断只查 `Get-NetFirewallRule` 的 Program 字段子串（大小写不敏感），
+  重试走 delete+re-add，按内部规则名 `Dingdong` 删除，不动系统为旧副本自动生成的同名显示名规则）。
+  状态判断只查 `Get-NetFirewallRule` 的 Program 字段子串（大小写不敏感），
   不解析本地化文案；Linux/macOS 返回 `supported=false`。构造提权脚本用 PowerShell
   `-EncodedCommand`（UTF-16LE Base64）双层嵌套，不落 .ps1 文件（Windows 测试机上会被 AV 删除）；
-  调试桥只桥接只读 `get_firewall_status`。
+  PowerShell 一律以 `%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe` 绝对路径启动
+  （外层 spawn 与内层 `Start-Process` 同步；PATH 被裁剪的机器裸 `powershell` 名直接 ENOENT，
+  UAC 静默不弹——Windows 11 实机踩坑）。调试桥只桥接只读 `get_firewall_status`。
 - 编解码器：中间态为 文本/字节 二态（`utils/codec/types.ts`），字节按 UTF-8 解释失败
   时保留字节态走 Hex 视图；算法全部 throw 由 store 逐步捕获显示；输入计算 300ms 防抖；
   历史仅存内存（上限 50）；「发送到编解码器」按钮在 `HttpMessageSection.vue` 工具栏
