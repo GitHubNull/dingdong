@@ -573,6 +573,9 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   `addDisallowedApplication` + `dialer.DefaultSocketHook→VpnService.protect` 双保险；
   核心构建标签 `-tags "cmfa with_gvisor"`（见 `tools/build_tunnel_core.sh`）。
   外部二进制 exec 方案已证伪（Android `Runtime.exec` 清扫子进程 fd，tun fd 无法传递）。
+  隧道为应用级共享单例（`TunnelController.shared`）：页面销毁/返回不停止隧道（仅「断开」
+  与系统撤销触发停止）；Activity 重建或冷启动时经 `stats` 采纳平台侧仍连接的会话，
+  直接落在「连接」页（不重启、不重复 start）。
   已知限制：UDP/QUIC 不转发（浏览器回落 TCP）、仅 IPv4 路由、用户区 CA 仅能被信任
   用户证书的 App 接受。系统证书区支持三条路径：root 设备 App 内一键写入（remount
   或 tmpfs overlay，`nsenter -t 1 -m --` 前缀挂载全局可见——toybox 会继续解析
