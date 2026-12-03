@@ -24,6 +24,11 @@
           <button type="button" class="qr-modal__link" @click="startProxy">{{ t('mobile.qr.startProxy') }}</button>
         </p>
 
+        <p v-if="showFirewallWarning" class="qr-modal__warning">
+          {{ t('mobile.qr.firewallWarn') }}
+          <button type="button" class="qr-modal__link" @click="fixFirewall">{{ t('mobile.qr.firewallFix') }}</button>
+        </p>
+
         <div v-if="qrImage" class="qr-modal__canvas">
           <img :src="qrImage" :alt="t('mobile.qr.qrAlt')" class="qr-modal__image" />
         </div>
@@ -143,6 +148,15 @@ const qrUrl = computed(() => {
   return `dingdong-proxy://v1/connect?h=${ip}&p=${data.port}${ca}&fp=${data.fp}`
 })
 
+const showFirewallWarning = computed(() => {
+  const status = proxyStore.firewall.value
+  return !!status && status.supported && !status.rulePresent
+})
+
+async function fixFirewall() {
+  await proxyStore.ensureFirewall(false)
+}
+
 watch(qrUrl, async (url) => {
   if (!url) {
     qrImage.value = null
@@ -160,6 +174,7 @@ watch(() => props.modelValue, (open) => {
   if (open) {
     errorText.value = null
     void refresh()
+    void proxyStore.refreshFirewall()
     keepaliveTimer = setInterval(() => void refresh(), KEEPALIVE_MS)
   } else {
     stopKeepalive()

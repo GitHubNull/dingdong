@@ -84,6 +84,7 @@ pub fn is_supported(name: &str) -> bool {
             | "get_lan_addresses"
             | "get_proxy_qr_payload"
             | "get_ca_pem"
+            | "get_firewall_status"
             | "get_network_config"
             | "get_seen_server_certificates"
             | "get_seen_server_certificate"

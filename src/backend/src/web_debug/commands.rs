@@ -323,6 +323,7 @@ pub async fn dispatch(app: AppHandle, name: &str, args: Value) -> Result<Value, 
         "get_lan_addresses" => serialize(commands::mobile::get_lan_addresses(state).await?),
         "get_proxy_qr_payload" => serialize(commands::mobile::get_proxy_qr_payload(state).await?),
         "get_ca_pem" => serialize(commands::mobile::get_ca_pem(state).await?),
+        "get_firewall_status" => serialize(commands::firewall::get_firewall_status(state).await?),
         "get_network_config" => serialize(commands::network::get_network_config(state)),
         "get_seen_server_certificates" => {
             serialize(commands::network::get_seen_server_certificates(state))

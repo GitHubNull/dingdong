@@ -21,6 +21,28 @@
         <ListenerRowsEditor v-model="drafts" :disabled="saving" />
         <p v-if="localError" class="error" role="alert">{{ localError }}</p>
       </div>
+
+      <div v-if="firewall?.supported" class="firewall">
+        <div class="firewall-head">
+          <span class="status-dot" :class="firewall.rulePresent ? 'on' : 'off'" />
+          <span class="firewall-title">{{ t('settings.proxyPage.firewallTitle') }}</span>
+          <span>
+            {{ firewall.rulePresent ? t('settings.proxyPage.firewallOk') : t('settings.proxyPage.firewallMissing') }}
+          </span>
+          <span class="status-detail">{{ firewall.exePath }}</span>
+        </div>
+        <p class="hint">{{ t('settings.proxyPage.firewallHint') }}</p>
+        <div class="action-buttons">
+          <GButton
+            variant="secondary"
+            :loading="firewallBusy"
+            :disabled="firewallBusy"
+            @click="fixFirewall"
+          >
+            {{ t('settings.proxyPage.firewallAdd') }}
+          </GButton>
+        </div>
+      </div>
     </section>
 
     <div class="actions">
@@ -56,6 +78,8 @@ const drafts = ref<ListenerDraft[]>(createListenerDrafts([]))
 const localError = ref('')
 const saving = proxyStore.saving
 const running = proxyStore.running
+const firewall = proxyStore.firewall
+const firewallBusy = proxyStore.firewallBusy
 
 const listenerSummary = computed(() =>
   proxyStore.configured.value.map((listener) => `${listener.host}:${listener.port}`).join('，')
@@ -72,6 +96,7 @@ function resetDrafts(): void {
 }
 
 onMounted(async () => {
+  void proxyStore.refreshFirewall()
   try {
     await proxyStore.loadConfig()
   } catch (cause) {
@@ -79,6 +104,10 @@ onMounted(async () => {
   }
   resetDrafts()
 })
+
+async function fixFirewall(): Promise<void> {
+  await proxyStore.ensureFirewall(false)
+}
 
 async function save(): Promise<void> {
   if (validation.value.error) {
@@ -131,6 +160,15 @@ async function save(): Promise<void> {
 }
 .editor {
   @apply flex flex-col gap-3 p-4 overflow-auto;
+}
+.firewall {
+  @apply flex flex-col gap-2 px-4 py-3 border-t border-gray-200 bg-gray-50 shrink-0;
+}
+.firewall-head {
+  @apply flex flex-wrap items-center gap-2 text-xs text-gray-600;
+}
+.firewall-title {
+  @apply text-sm font-semibold text-gray-800;
 }
 .hint {
   @apply text-xs leading-5 text-gray-500;

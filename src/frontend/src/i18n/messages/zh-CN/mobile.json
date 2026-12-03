@@ -7,6 +7,8 @@
       "loading": "加载中…",
       "proxyOff": "代理当前未启动，手机扫码后可能无法连接。",
       "startProxy": "去启动",
+      "firewallWarn": "Windows 防火墙未放行当前程序，手机可能无法连接代理。",
+      "firewallFix": "去放行",
       "qrAlt": "移动端代理配置二维码",
       "noLan1": "没有可用的局域网地址。当前监听为回环地址（127.0.0.1）或局域网不可用，",
       "noLan2": "请在「监听配置」中改用 0.0.0.0 或本机局域网 IP。",
@@ -24,6 +26,12 @@
       "adbInstalling": "安装中…",
       "adbInstall": "ADB 安装系统证书",
       "copyConnStr": "复制连接串"
+    }
+  },
+  "common": {
+    "api": {
+      "noFirewallOp": "适配器不支持防火墙操作 {method}",
+      "firewallWriteOnly": "调试桥只读：防火墙规则修改请在桌面窗口操作"
     }
   }
 }

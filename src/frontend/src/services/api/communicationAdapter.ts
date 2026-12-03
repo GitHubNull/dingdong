@@ -236,6 +236,10 @@ export interface CommunicationAdapter {
   getCaPem?(): Promise<string>
   mobileAdbInstallCa?(): Promise<AdbInstallResult>
 
+  // Windows 防火墙放行（可选实现；ensure 会触发 UAC 提权）
+  getFirewallStatus?(): Promise<import('./firewallTypes').FirewallStatus>
+  ensureFirewallRule?(auto: boolean): Promise<import('./firewallTypes').FirewallStatus>
+
   // 网络设置（可选实现）
   getNetworkConfig?(): Promise<NetworkConfigDto>
   saveNetworkConnections?(connections: ConnectionsSection): Promise<NetworkSaveResult>

@@ -14,7 +14,7 @@ import { filterTauriApi } from './filterTauriApi'
 import { projectTauriApi } from './projectTauriApi'
 import { intruderTauriApi } from './intruderTauriApi'
 import { hammerTauriApi } from './hammerTauriApi'
-import { SettingsAdapterBase } from './settingsAdapterBase'
+import { FirewallAdapterBase } from './firewallAdapterBase'
 import { trafficTauriApi } from './trafficTauriApi'
 import { mobileTauriApi } from './mobileTauriApi'
 import { wsTauriApi } from './wsTauriApi'
@@ -26,7 +26,7 @@ import { logger } from '../../utils/logger'
 /**
  * Tauri 适配器 - 使用 Tauri invoke/event 与 Rust 后端通信
  */
-export class TauriAdapter extends SettingsAdapterBase implements CommunicationAdapter {
+export class TauriAdapter extends FirewallAdapterBase implements CommunicationAdapter {
   private connected = false
   private eventListeners: Map<string, Function[]> = new Map()
 

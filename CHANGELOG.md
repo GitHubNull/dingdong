@@ -22,6 +22,13 @@
   启动时由后端加载后挂载前端，重启与导入后保持一致。
 - 浏览器调试桥新增只读命令 `get_ui_settings` / `get_shortcuts` / `get_scoped_settings`
   （白名单 95）；设置写、导入、导出不桥接。
+- Windows 防火墙放行：启动代理后自动检查系统防火墙，规则缺失且该 exe 未自动弹过时请求一次
+  UAC，添加程序级 TCP 入站规则 `Dingdong`（覆盖代理与 CA 下载端点全部端口）；取消后按未放行
+  呈现且不再自动打扰。设置「工具 → 代理」页与手机连接二维码弹窗新增放行状态与「添加/修复
+  放行规则」按钮（程序升级路径变化后可重建）。新增 `get_firewall_status` /
+  `ensure_firewall_rule` 两条命令（总数 136），标记文件 `config/firewall.yaml`；调试桥仅桥接
+  只读 `get_firewall_status`（白名单 96），提权写操作不桥接。Linux/macOS 返回
+  `supported=false`，非 Windows 行为不变。
 
 ### Changed
 
@@ -44,6 +51,11 @@
 - 干净退出（无未保存变更）时不再遗留工作目录等待下次恢复。
 - 临时工程目录下的 `.lock` 文件随进程退出成为无主文件后永久累积：启动时经排他锁
   探测清扫无主锁（活跃实例持有的锁不受影响）。
+- 移动端（子仓 `dingdong-mobile`）扫码页在 release 构建即报「An unexpected error occurred.」：
+  R8 full mode 裁剪了 MLKit 组件注册器的无参构造器（ComponentDiscovery 反射实例化失败 →
+  `BarcodeScanning.getClient()` NPE），6.0.11 内置 consumer 规则单星号覆盖不到子包。
+  现补 `android/app/proguard-rules.pro` keep 集（上游 7.5.0 同款，不升级插件），并为
+  `MobileScanner` 增加 `errorBuilder`，失败时显示真实错误码与原因而非统一文案。
 
 ## [1.34.0] - 2026-11-22
 

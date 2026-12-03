@@ -2,7 +2,7 @@
 
 本文件是 Tauri 命令、事件与浏览器调试桥白名单的**唯一完整表**。其他文档只引用计数。
 
-## 1. 命令（134 个）
+## 1. 命令（136 个）
 
 Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 camelCase 互转。
 注册位置：`src/backend/src/lib.rs` 的 `invoke_handler`。
@@ -26,6 +26,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | 流量日志（6） | `get_traffic_config`、`save_traffic_config`、`set_traffic_recording`、`get_traffic_requests`、`remove_traffic_entries`、`clear_traffic` |
 | 证书（2） | `get_ca_certificate_info`、`install_ca_certificate` |
 | 移动端（4） | `get_lan_addresses`、`get_proxy_qr_payload`、`get_ca_pem`、`mobile_adb_install_ca` |
+| 防火墙（2） | `get_firewall_status`、`ensure_firewall_rule` |
 | WebSocket（6） | `get_websocket_sessions`、`get_websocket_frames`、`list_websocket_frame_feed`、`get_websocket_frame`、`get_websocket_stats`、`clear_websocket_history` |
 | 网络设置（8） | `get_network_config`、`save_network_connections`、`save_network_http`、`save_network_tls`、`save_network_dns`、`respond_network_credentials`、`get_seen_server_certificates`、`get_seen_server_certificate` |
 | Mock（4） | `get_mock_config`、`save_mock_config`、`load_mock_script_file`、`test_mock_script` |
@@ -135,6 +136,11 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
   系统证书区（需 root 或 userdebug），同步返回 `{success, persistent, message, steps}`
   （逐步命令与输出日志；`persistent=false` 表示 tmpfs 覆盖层写入、重启后失效）。
   该命令不进浏览器调试桥白名单（写设备副作用）。
+- 防火墙：`get_firewall_status` / `ensure_firewall_rule(auto)` 返回 `{supported, rulePresent,
+  exePath, autoPrompted}`（camelCase）。`supported` 仅 Windows 为 true；`rulePresent` 按系统
+  防火墙规则 `Dingdong` 的 Program 字段与当前 exe 路径做大小写不敏感子串比较；`autoPrompted`
+  读 `config/firewall.yaml` 标记（`auto=true` 时先写标记再提权，UAC 取消后返回
+  `rulePresent=false` 而非错误，之后不再自动提示）。`ensure_firewall_rule` 不进桥白名单。
 - 网络设置：`get_network_config` 返回整份 `config`（四节 camelCase）与逐条客户端证书
   `clientCertStatuses`（alias/subject/issuer/keyAlgorithm/intermediateCas/error）；四个
   `save_network_*` 为整节提交，返回 `{config, restarted}`——影响连接器的节在代理运行中会
@@ -220,11 +226,11 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | token | 32 字节随机 URL-safe Base64，写入 gitignore 的 `src/backend/target/dingdong-web-debug.json`（0600）；`DINGDONG_WEB_DEBUG_CONFIG` 可覆盖路径（`make ws-e2e` 用于隔离，避免覆盖 dev 实例）；Vite dev server 经 `/__dingdong_debug__/config` 同源提供 |
 | 校验 | 严格校验 loopback Host 与 Vite Origin（`http://localhost:1420` / `http://127.0.0.1:1420`）；不使用通配 CORS 或 cookie |
 | WS 首帧 | 鉴权成功后发送 `debug:ready` 与代理/拦截状态快照 |
-| 白名单 | **95** 个命令 |
+| 白名单 | **96** 个命令 |
 | 事件转发 | **仅 16 个**：`request:captured`、`response:captured`、`proxy:statusChanged`、`intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、`websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、`intruder:progress`、`intruder:finished` 与并发测试 5 个（`hammer:statusChanged`/`hammer:progress`/`hammer:log`/`hammer:issue`/`hammer:finished`） |
 | 前端 | `webDebugAdapter` 映射 20 个事件名，但桥只推送上述 16 个；断线重连后请求 store 重新加载历史，修改类命令不自动重试 |
 
-白名单排除的 39 个命令：
+白名单排除的 40 个命令：
 
 系统/文件：`get_app_version`、`save_file_dialog`、`pick_directory`、`write_binary_file`；
 请求：`delete_request`、`get_request_count`；
@@ -240,6 +246,7 @@ Mock：`save_mock_config`、`test_mock_script`（只读放行 `get_mock_config`�
 `save_network_dns`、`respond_network_credentials`（只读放行 `get_network_config`、
 `get_seen_server_certificates`、`get_seen_server_certificate`）；
 移动端：`mobile_adb_install_ca`（写设备副作用）；
+防火墙：`ensure_firewall_rule`（UAC 提权写操作；只读放行 `get_firewall_status`）；
 插件：`log_plugin_ui_message`（日志写类）；
 设置：`save_ui_settings`、`save_shortcuts`、`save_scoped_settings`、`clear_scoped_project`、
 `export_settings`、`import_settings`。

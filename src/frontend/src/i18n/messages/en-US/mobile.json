@@ -7,6 +7,8 @@
       "loading": "Loading…",
       "proxyOff": "The proxy is not running; the phone may fail to connect after scanning.",
       "startProxy": "Start proxy",
+      "firewallWarn": "Windows Firewall is blocking this program; the phone may fail to connect to the proxy.",
+      "firewallFix": "Allow",
       "qrAlt": "Mobile proxy configuration QR code",
       "noLan1": "No LAN address available. The current listener is loopback (127.0.0.1) or the LAN is unavailable.",
       "noLan2": "Change to 0.0.0.0 or the machine's LAN IP in Listener Settings.",
@@ -24,6 +26,12 @@
       "adbInstalling": "Installing…",
       "adbInstall": "ADB install system CA",
       "copyConnStr": "Copy connection string"
+    }
+  },
+  "common": {
+    "api": {
+      "noFirewallOp": "Adapter does not support firewall operation {method}",
+      "firewallWriteOnly": "Web debug bridge is read-only for firewall; modify rules from the desktop window"
     }
   }
 }

@@ -123,7 +123,15 @@
       "applyHint": "保存后监听配置立即生效；未运行的地址不会自动启动代理。",
       "save": "保存并重启监听",
       "reset": "恢复已保存",
-      "loadFailed": "读取监听配置失败：{message}"
+      "loadFailed": "读取监听配置失败：{message}",
+      "firewallTitle": "Windows 防火墙",
+      "firewallOk": "已放行（全部 TCP 入站端口）",
+      "firewallMissing": "未放行",
+      "firewallHint": "未放行时外部设备无法连入代理与 CA 下载端点。添加规则需要一次管理员授权（UAC），规则按当前程序路径放行全部 TCP 入站端口。",
+      "firewallAdd": "添加/修复放行规则",
+      "firewallAdded": "已添加防火墙放行规则",
+      "firewallCancelled": "未获得管理员授权，规则未生效；稍后可通过本页按钮手动重试。",
+      "firewallMissingHint": "防火墙未放行当前程序，外部设备可能无法连接代理；请在 设置 → 工具 → 代理 中点击「添加/修复放行规则」。"
     },
     "interceptPage": {
       "globalOff": "总拦截当前已关闭：规则可以保存，但需在拦截面板开启总拦截后才会生效。",

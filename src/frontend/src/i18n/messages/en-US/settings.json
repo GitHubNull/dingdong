@@ -123,7 +123,15 @@
       "applyHint": "Listener changes apply immediately on save; inactive listeners do not start the proxy automatically.",
       "save": "Save and restart listeners",
       "reset": "Revert to saved",
-      "loadFailed": "Failed to load listener configuration: {message}"
+      "loadFailed": "Failed to load listener configuration: {message}",
+      "firewallTitle": "Windows Firewall",
+      "firewallOk": "Allowed (all TCP inbound ports)",
+      "firewallMissing": "Not allowed",
+      "firewallHint": "While blocked, external devices cannot reach the proxy or the CA download endpoint. Adding the rule needs one admin elevation (UAC); it allows all TCP inbound ports for the current program path.",
+      "firewallAdd": "Add / repair allow rule",
+      "firewallAdded": "Firewall allow rule added",
+      "firewallCancelled": "Elevation was not granted; the rule is not active. You can retry from this page later.",
+      "firewallMissingHint": "Windows Firewall is blocking this program; external devices may fail to connect to the proxy. Open Settings → Tools → Proxy and click \"Add / repair allow rule\"."
     },
     "interceptPage": {
       "globalOff": "Intercept is currently off. Rules can be saved, but they take effect only after intercept is enabled in the Intercept panel.",

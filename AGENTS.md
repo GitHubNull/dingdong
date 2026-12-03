@@ -58,6 +58,7 @@
 | `src/backend/src/replay/` | 重放执行与历史 |
 | `src/backend/src/filter/` | 候选 ID 高级搜索、Scope 与 Go 过滤编排 |
 | `src/backend/src/filter_script/` | Go 编译缓存、分批执行与脚本库 |
+| `src/backend/src/firewall/` | Windows 防火墙放行（程序级 TCP 入站规则 `Dingdong`；状态查询与一次性 UAC 提权添加/修复；标记文件见 §5） |
 | `src/backend/src/scope/` | 目标域模型、存储、匹配与 DNS 缓存 |
 | `src/backend/src/plugin/` | 插件清单/存储（`plugin.yaml`、多文件 Go `files`）、Go 脚手架、长驻宿主、链执行、被动分析、静态 UI loopback 服务（`ui_server.rs`） |
 | `src/backend/src/logging/` | tracing 捕获 Layer、录制 worker、滚动文件 sink、`log-settings.yaml` |
@@ -169,6 +170,7 @@ cd src/backend && cargo test
 | 插件编译缓存 | `app_data_dir()/config/plugin-cache/` |
 | 界面设置 | `app_data_dir()/config/ui.yaml`（界面语言与报文等宽字体；启动 bootstrap 读取，保存即时生效） |
 | 快捷键 | `app_data_dir()/config/shortcuts.yaml`（内置动作与插件动作绑定） |
+| 防火墙放行标记 | `app_data_dir()/config/firewall.yaml`（`autoPromptedExe`：已自动弹过 UAC 的 exe 路径，不区分大小写；规则本身在系统防火墙，名 `Dingdong`） |
 | 设置包 | 用户选择的任意路径（`.yaml`，`format: dingdong-settings`；不含证书/私钥） |
 | 日志配置 | `app_data_dir()/config/log-settings.yaml` 与 `config/log-recording.yaml` |
 | 应用日志 | stderr（开发时终端）+ 当前工程 SQLite `app_logs`（录制开启时批量写入）；启用文件 sink 后滚动写 `logs/` |
@@ -303,7 +305,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 - 测试靶标：`tools/perf-shop` 0.3.0 提供 `/api/ws/{echo,live,support,large,close,stats}`
   与「实时中心」「WS 实验室」页面；`ws-probe` 支持代理 CONNECT/ws/wss/自定义 CA。
   `make ws-e2e` 用真实靶站 + debug 叮咚 + 调试桥跑 42 项断言（不在 `make verify`）。
-- 当前 IPC 契约共 **134 个命令、25 个事件**；浏览器调试桥白名单 **95 个命令**（排除
+- 当前 IPC 契约共 **136 个命令、25 个事件**；浏览器调试桥白名单 **96 个命令**（排除
   `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
   `get_request_count`、`set_intercept_config`、日志写类命令 `save_log_settings`、
   `set_log_recording`、`clear_logs`，以及流量日志写类命令 `save_traffic_config`、
@@ -316,8 +318,8 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   `save_project_settings`、`clear_recent_projects`、`pin_project_configs`、
   `save_repeater_state`、`pick_directory`，以及设置写类命令 `save_ui_settings`、
   `save_shortcuts`、`save_scoped_settings`、`clear_scoped_project`、`export_settings`、
-  `import_settings`
-  ——工程、日志、流量日志、网络、Mock、代理自动化与设置写操作均不桥接，浏览器端只读）。
+  `import_settings`，以及防火墙提权命令 `ensure_firewall_rule`（UAC 弹窗写操作）
+  ——工程、日志、流量日志、网络、Mock、代理自动化、设置与防火墙写操作均不桥接，浏览器端只读）。
 - 调试桥只转发 **16 个事件**：`request:captured`、`response:captured`、`proxy:statusChanged`、
   `intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、
   `websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、
@@ -583,6 +585,16 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   （`fp` 为根 CA DER SHA-256 冒号分隔大写，与 `get_ca_certificate_info` 的 `sha256` 一致；
   不内嵌 PEM）；CA 端点仅 `GET /ca.crt`、TTL 30s、弹窗 20s 保活；`0.0.0.0`→局域网 IP
   由后端 `mobile/mod.rs` 换算，回环监听 `url` 返回 null。
+- Windows 防火墙放行（`src/backend/src/firewall/`，v1.35 批）：Windows 默认启用系统防火墙会拦截
+  入站 SYN（绑定成功但外部设备连不上代理/CA 端点，UI 无感知）。启动代理成功后前端自动检查一次
+  （`get_firewall_status`）：规则缺失且该 exe 未自动弹过（`config/firewall.yaml` 标记 +
+  会话内 guard）→ 自动执行 `ensure_firewall_rule(auto)` 弹一次 UAC，添加程序级 TCP 入站规则
+  `Dingdong`（覆盖全部端口，代理与 CA 端点同时放行）；UAC 取消按「未放行」呈现且不再自动打扰。
+  设置「工具 → 代理」页与手机连接二维码弹窗均有手动「添加/修复规则」按钮（exe 路径变化/取消后
+  重试走 delete+re-add）。状态判断只查 `Get-NetFirewallRule` 的 Program 字段子串（大小写不敏感），
+  不解析本地化文案；Linux/macOS 返回 `supported=false`。构造提权脚本用 PowerShell
+  `-EncodedCommand`（UTF-16LE Base64）双层嵌套，不落 .ps1 文件（Windows 测试机上会被 AV 删除）；
+  调试桥只桥接只读 `get_firewall_status`。
 - 编解码器：中间态为 文本/字节 二态（`utils/codec/types.ts`），字节按 UTF-8 解释失败
   时保留字节态走 Hex 视图；算法全部 throw 由 store 逐步捕获显示；输入计算 300ms 防抖；
   历史仅存内存（上限 50）；「发送到编解码器」按钮在 `HttpMessageSection.vue` 工具栏
@@ -733,7 +745,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 | `doc/ai/后端模块.md` | 后端逐模块职责、关键文件、不变量 |
 | `doc/ai/前端模块.md` | 十模块、stores、composables、adapter 链、占位组件 |
 | `doc/ai/图标体系.md` | DdIcon 自制图标规范、清单、使用方式、新增流程 |
-| `doc/ai/IPC契约.md` | 134 命令、25 事件、调试桥 95 白名单与 16 转发事件 |
+| `doc/ai/IPC契约.md` | 136 命令、25 事件、调试桥 96 白名单与 16 转发事件 |
 | `doc/ai/数据与配置.md` | 9 表/索引、数据路径、config 文件（含 ui/shortcuts/设置包）、环境变量 |
 | `doc/ai/过滤与目标域.md` | 高级过滤、Scope/DNS、Go 脚本契约与限额 |
 | `doc/ai/插件系统.md` | 插件 manifest、7 钩子、优先级链、协议、限额 |
