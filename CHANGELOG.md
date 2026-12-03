@@ -33,8 +33,9 @@
 
 ### Fixed
 
-- 打包版（WebKitGTK）「导出二维码」得到全黑图片：html-to-image 捕获
-  `position:fixed` 离屏宿主时 foreignObject 被栅格化为空白，改为捕获内部静态卡片本体。
+- 打包版（WebKitGTK）「导出二维码」图片异常：html-to-image 捕获
+  `position:fixed` 离屏宿主时 foreignObject 被栅格化为空白（全黑），改为捕获内部静态卡片本体；
+  foreignObject 内亦不绘制 512px 位图（二维码区空白），二维码改为内联矢量 SVG 渲染。
 
 ## [1.35.0] - 2026-12-04
 

@@ -27,7 +27,7 @@
     <p class="export-card__meta">{{ hostname }} · {{ endpoint }}</p>
 
     <div class="export-card__qr">
-      <img v-if="qrImage" :src="qrImage" alt="" class="export-card__qr-img" />
+      <div v-if="qrSvg" class="export-card__qr-svg" v-html="qrSvg" />
     </div>
 
     <p v-if="fpShort" class="export-card__fp">CA · {{ fpShort }}</p>
@@ -49,7 +49,7 @@ const props = defineProps<{
   selectedIp: string | null
 }>()
 
-const qrImage = ref<string | null>(null)
+const qrSvg = ref<string | null>(null)
 
 const displayName = computed(() => props.payload.nickname || props.payload.hostname || 'Dingdong')
 const hostname = computed(() => props.payload.hostname || 'Dingdong')
@@ -66,18 +66,19 @@ watch(
   () => props.qrUrl,
   async (url) => {
     if (!url) {
-      qrImage.value = null
+      qrSvg.value = null
       return
     }
     try {
-      qrImage.value = await QRCode.toDataURL(url, {
-        width: 512,
+      // WebKitGTK 的 foreignObject 不绘制 512px 位图，二维码改用矢量 SVG
+      qrSvg.value = await QRCode.toString(url, {
+        type: 'svg',
         margin: 2,
         errorCorrectionLevel: 'H',
         color: { dark: '#0B0E13', light: '#FFFFFF' }
       })
     } catch {
-      qrImage.value = null
+      qrSvg.value = null
     }
   },
   { immediate: true }
@@ -117,7 +118,7 @@ watch(
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(201, 164, 92, 0.35);
 }
 
-.export-card__qr-img {
+.export-card__qr-svg :deep(svg) {
   @apply block h-[248px] w-[248px];
 }
 
