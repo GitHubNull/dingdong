@@ -67,6 +67,13 @@
   前台自动复检。真机排查确认一次设备侧环境问题：Magisk 主程序被 `pm hide` 隐藏时
   SuRequestActivity 无法显示，所有 root 请求 10s 后自动拒绝。
 
+- 移动端 root 设备「写入系统证书区」后 Chrome 仍报 `ERR_CERT_AUTHORITY_INVALID`：
+  真机实测 Chrome 132 不信任运行期 tmpfs 覆盖层写入的系统区证书（PEM/DER 载体均
+  拒绝；Conscrypt 系 App 正常），只信任用户证书区。现一键安装同时写入用户证书区
+  `/data/misc/user/0/cacerts-added/<hash>.0`（等效系统设置安装、随重启保留），
+  证书区载体统一为 PEM（此前写 DER，与系统自带证书格式不一致）；「写入系统证书区」
+  在已安装状态下也可重跑，旧版本装过的设备可补齐用户区。
+
 ## [1.34.0] - 2026-11-22
 
 ### Added
