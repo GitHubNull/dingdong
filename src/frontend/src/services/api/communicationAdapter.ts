@@ -233,6 +233,7 @@ export interface CommunicationAdapter {
   // 移动端扫码配置（可选实现）
   getLanAddresses?(): Promise<string[]>
   getProxyQrPayload?(): Promise<ProxyQrPayload>
+  regenerateMobileNickname?(style?: string): Promise<ProxyQrPayload>
   getCaPem?(): Promise<string>
   mobileAdbInstallCa?(): Promise<AdbInstallResult>
 

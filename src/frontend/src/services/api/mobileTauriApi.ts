@@ -10,6 +10,12 @@ export const mobileTauriApi = {
     return normalizeProxyQrPayload(await invoke('get_proxy_qr_payload'))
   },
 
+  async regenerateMobileNickname(style?: string): Promise<ProxyQrPayload> {
+    return normalizeProxyQrPayload(
+      await invoke('regenerate_mobile_nickname', { style: style ?? null })
+    )
+  },
+
   getCaPem(): Promise<string> {
     return invoke('get_ca_pem')
   },

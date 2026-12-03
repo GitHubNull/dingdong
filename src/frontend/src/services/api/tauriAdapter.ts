@@ -326,6 +326,10 @@ export class TauriAdapter extends FirewallAdapterBase implements CommunicationAd
     return mobileTauriApi.getProxyQrPayload()
   }
 
+  regenerateMobileNickname(style?: string) {
+    return mobileTauriApi.regenerateMobileNickname(style)
+  }
+
   getCaPem(): Promise<string> {
     return mobileTauriApi.getCaPem()
   }

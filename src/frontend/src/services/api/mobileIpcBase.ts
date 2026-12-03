@@ -11,6 +11,12 @@ export abstract class MobileIpcApiBase extends IntruderIpcApiBase {
     return this.ipcCall('mobile.qrPayload', () => this.mobileCall<ProxyQrPayload>('getProxyQrPayload'))
   }
 
+  regenerateMobileNickname(style?: string): Promise<ProxyQrPayload> {
+    return this.ipcCall('mobile.regenerateNickname', () =>
+      this.mobileCall<ProxyQrPayload>('regenerateMobileNickname', style)
+    )
+  }
+
   getCaPem(): Promise<string> {
     return this.ipcCall('mobile.caPem', () => this.mobileCall<string>('getCaPem'))
   }

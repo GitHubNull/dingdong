@@ -200,6 +200,7 @@ pub fn run() {
             commands::mobile::get_proxy_qr_payload,
             commands::mobile::get_ca_pem,
             commands::mobile::mobile_adb_install_ca,
+            commands::mobile::regenerate_mobile_nickname,
             commands::firewall::get_firewall_status,
             commands::firewall::ensure_firewall_rule,
             commands::traffic::get_traffic_config,

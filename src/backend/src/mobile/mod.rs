@@ -1,12 +1,21 @@
 pub mod adb_install;
 pub mod ca_server;
+pub mod connect_url;
+pub mod host;
+pub mod identity;
+pub mod nickname;
+mod nickname_words;
 
 use std::net::IpAddr;
+use std::path::Path;
 use std::sync::Arc;
 
 use crate::cert::CertManager;
-use crate::dto::ProxyQrPayload;
+use crate::dto::{ProxyQrPayload, QrLink};
 use crate::proxy::{ListenerStatus, ProxyManager};
+
+use identity::MobileIdentityStore;
+use nickname::NickStyle;
 
 /// 移动端连接二维码的自定义协议 scheme。
 pub const QR_SCHEME: &str = "dingdong-proxy";
@@ -14,13 +23,15 @@ pub const QR_SCHEME: &str = "dingdong-proxy";
 pub struct MobileService {
     cert: Arc<CertManager>,
     ca_server: ca_server::CaServer,
+    identity: MobileIdentityStore,
 }
 
 impl MobileService {
-    pub fn new(cert: Arc<CertManager>) -> Self {
+    pub fn new(cert: Arc<CertManager>, config_dir: &Path) -> Self {
         Self {
             cert,
             ca_server: ca_server::CaServer::new(),
+            identity: MobileIdentityStore::load(config_dir.join("mobile.yaml")),
         }
     }
 
@@ -38,11 +49,20 @@ impl MobileService {
         adb_install::install_ca_system(self.cert.ca_pem()).await
     }
 
+    /// 换一个设备昵称（可同时切换风格），下次拉起二维码即生效。
+    pub fn regenerate_nickname(&self, style: Option<NickStyle>) -> Result<(), String> {
+        self.identity.regenerate(style).map(|_| ())
+    }
+
     /// 构建二维码负载：确保 CA 端点运行、解析可用连接地址。
     pub async fn qr_payload(&self, proxy: &ProxyManager) -> ProxyQrPayload {
         let status = proxy.status().await;
         let fp = self.cert.info().sha256.clone();
         let lan_ips = lan_ip_addrs();
+        let identity = self.identity.snapshot();
+        let nickname = identity.current().to_string();
+        let style = identity.style().as_str().to_string();
+        let hostname = host::hostname();
 
         let (connect_ip, candidates) = resolve_connect(&status.listeners, &lan_ips);
         let ips: Vec<String> = candidates.iter().map(display_ip).collect();
@@ -53,32 +73,34 @@ impl MobileService {
             .unwrap_or(status.port);
         let ca_port = self.ca_server.ensure_started(self.cert.ca_pem()).await.ok();
 
-        let (url, ca_url) = match (connect_ip, port, ca_port) {
-            (Some(ip), port, Some(ca_port)) => {
-                let display = display_ip(&ip);
-                let ca_url = format!("http://{display}:{ca_port}/ca.crt");
-                let url =
-                    format!("{QR_SCHEME}://v1/connect?h={display}&p={port}&ca={ca_url}&fp={fp}");
-                (Some(url), Some(ca_url))
-            }
-            (Some(ip), port, None) => {
-                let url = format!(
-                    "{QR_SCHEME}://v1/connect?h={}&p={port}&fp={fp}",
-                    display_ip(&ip)
-                );
-                (Some(url), None)
-            }
-            _ => (None, None),
+        let links: Vec<QrLink> = candidates
+            .iter()
+            .map(|ip| {
+                let display = display_ip(ip);
+                QrLink {
+                    url: connect_url::build_link(&display, port, ca_port, &fp, &nickname),
+                    ip: display,
+                }
+            })
+            .collect();
+        let url = links.first().map(|link| link.url.clone());
+        let ca_url = match (connect_ip, ca_port) {
+            (Some(ip), Some(ca_port)) => Some(connect_url::ca_url(&display_ip(&ip), ca_port)),
+            _ => None,
         };
 
         ProxyQrPayload {
             url,
             ips,
+            links,
             port,
             running: status.running,
             ca_url,
             ca_port,
             fp,
+            nickname,
+            hostname,
+            style,
         }
     }
 }

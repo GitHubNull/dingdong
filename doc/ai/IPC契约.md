@@ -2,7 +2,7 @@
 
 本文件是 Tauri 命令、事件与浏览器调试桥白名单的**唯一完整表**。其他文档只引用计数。
 
-## 1. 命令（136 个）
+## 1. 命令（137 个）
 
 Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 camelCase 互转。
 注册位置：`src/backend/src/lib.rs` 的 `invoke_handler`。
@@ -25,7 +25,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | 日志（6） | `get_log_settings`、`save_log_settings`、`set_log_recording`、`get_log_recording_status`、`get_logs`、`clear_logs` |
 | 流量日志（6） | `get_traffic_config`、`save_traffic_config`、`set_traffic_recording`、`get_traffic_requests`、`remove_traffic_entries`、`clear_traffic` |
 | 证书（2） | `get_ca_certificate_info`、`install_ca_certificate` |
-| 移动端（4） | `get_lan_addresses`、`get_proxy_qr_payload`、`get_ca_pem`、`mobile_adb_install_ca` |
+| 移动端（5） | `get_lan_addresses`、`get_proxy_qr_payload`、`regenerate_mobile_nickname`、`get_ca_pem`、`mobile_adb_install_ca` |
 | 防火墙（2） | `get_firewall_status`、`ensure_firewall_rule` |
 | WebSocket（6） | `get_websocket_sessions`、`get_websocket_frames`、`list_websocket_frame_feed`、`get_websocket_frame`、`get_websocket_stats`、`clear_websocket_history` |
 | 网络设置（8） | `get_network_config`、`save_network_connections`、`save_network_http`、`save_network_tls`、`save_network_dns`、`respond_network_credentials`、`get_seen_server_certificates`、`get_seen_server_certificate` |
@@ -126,12 +126,19 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 - 攻击 `IntruderResultRow` 扩展（均可选/可跳过序列化）：`payload_hits:[bool]`、
   `is_baseline`、`request_base64`（`store_requests` 开启时含原始请求报文）、
   `auto_pause`。
-- 移动端：`get_proxy_qr_payload` 返回 `{url, ips, port, running, caUrl, caPort, fp}`（camelCase）；
-  `url` 为 `dingdong-proxy://v1/connect?h=<ip>&p=<port>&ca=<http://ip:port/ca.crt>&fp=<sha256>`
-  连接串（`fp` 为根 CA DER SHA-256 冒号分隔大写十六进制，与 `get_ca_certificate_info` 的
-  `sha256` 一致）；后端负责 `0.0.0.0`→局域网 IP 换算，回环监听时 `url` 为 null。
+- 移动端：`get_proxy_qr_payload` 返回
+  `{url, ips, port, running, caUrl, caPort, fp, nickname, hostname, style, links}`（camelCase）；
+  `links` 为每个候选局域网 IP 的 `{ip, url}`，`url` 为第一条链接（兼容字段）。
+  连接串为 `dingdong-proxy://v1/connect?h=<ip>&p=<port>[&ca=<http://ip:port/ca.crt>]&fp=<sha256>[&n=<URL 编码昵称>]`
+  （`fp` 为根 CA DER SHA-256 冒号分隔大写十六进制，与 `get_ca_certificate_info` 的
+  `sha256` 一致；`n` 为设备昵称，`form_urlencoded` 编码，旧 App 忽略该参数）；
+  `nickname/hostname/style` 为当前设备身份（昵称风格见 `config/mobile.yaml`）。
+  后端负责 `0.0.0.0`→局域网 IP 换算，回环监听时 `url`/`links` 为空。
   调用即启动 CA 下发端点（默认 17890、被占自动换临时端口、仅 `GET /ca.crt`、TTL 30s
   自动停止），弹窗打开期间前端周期调用保活。
+- 移动端 `regenerate_mobile_nickname(style?)`：按风格（`elegant|playful|geek|minimal`，缺省
+  沿用当前风格）生成新昵称（避开最近 8 个），持久化 `config/mobile.yaml` 后返回完整
+  `ProxyQrPayload`（含重算后的 links）；属写命令，不进浏览器调试桥白名单。
 - 移动端 `mobile_adb_install_ca`：经系统 PATH 上的 `adb` 把根 CA 一键写入已连接手机的
   系统证书区（需 root 或 userdebug），同步返回 `{success, persistent, message, steps}`
   （逐步命令与输出日志；`persistent=false` 表示 tmpfs 覆盖层写入、重启后失效）。
@@ -245,7 +252,7 @@ Mock：`save_mock_config`、`test_mock_script`（只读放行 `get_mock_config`�
 网络设置：`save_network_connections`、`save_network_http`、`save_network_tls`、
 `save_network_dns`、`respond_network_credentials`（只读放行 `get_network_config`、
 `get_seen_server_certificates`、`get_seen_server_certificate`）；
-移动端：`mobile_adb_install_ca`（写设备副作用）；
+移动端：`mobile_adb_install_ca`（写设备副作用）、`regenerate_mobile_nickname`（写昵称）；
 防火墙：`ensure_firewall_rule`（UAC 提权写操作；只读放行 `get_firewall_status`）；
 插件：`log_plugin_ui_message`（日志写类）；
 设置：`save_ui_settings`、`save_shortcuts`、`save_scoped_settings`、`clear_scoped_project`、

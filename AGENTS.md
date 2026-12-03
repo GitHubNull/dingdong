@@ -85,7 +85,7 @@
 | `doc/legacy/` | 迁移前历史资料，冻结，不作为实现依据 |
 | `doc/img/` | 历史截图/设计图，仅服务 legacy 文档；不参与扫描 |
 | `tools/perf-shop/` | 性能测试电商靶站（独立 git 子模块，0.3.0 含 WebSocket 场景/实验室/`ws-probe`） |
-| `src/mobile/` | 叮咚移动端 Flutter 客户端（独立 git 子模块，仓库 `GitHubNull/dingdong-mobile`）：扫码代理配置、CA 下载/指纹校验/安装引导、VPN 隧道（已验收）；业务逻辑在 `lib/core`（平台无关），平台适配在 `lib/platform`；隧道核心 mihomo 经 gomobile AAR（`tools/core-aar/`，产物 `android/app/libs/mobilecore.aar`）同进程嵌入，VpnService tun fd 直传 `sing_tun` gVisor 栈转发到桌面代理 |
+| `src/mobile/` | 叮咚移动端 Flutter 客户端（独立 git 子模块，仓库 `GitHubNull/dingdong-mobile`）：扫码代理配置（扫码/相册/手输、扫码历史、CA 指纹级复用：已装跳过）、CA 下载/指纹校验/安装引导、VPN 隧道（已验收）；墨夜金钟深色主题，业务逻辑在 `lib/core`（平台无关），平台适配在 `lib/platform`；隧道核心 mihomo 经 gomobile AAR（`tools/core-aar/`，产物 `android/app/libs/mobilecore.aar`）同进程嵌入，VpnService tun fd 直传 `sing_tun` gVisor 栈转发到桌面代理 |
 
 官方 SQLMap 插件 `sqlmapWebUIDDClient` 是**独立仓库**（`GitHubNull/sqlmapWebUIDDClient`，
 本地联调路径 `/home/wgh/dev/vue_dev/sqlmapWebUIDDClient`），不再作为本仓库子模块；
@@ -169,6 +169,7 @@ cd src/backend && cargo test
 | 插件 | `app_data_dir()/config/plugins.yaml` 与 `config/plugins/<id>/`（含 `plugin.yaml`、`config.yaml`） |
 | 插件编译缓存 | `app_data_dir()/config/plugin-cache/` |
 | 界面设置 | `app_data_dir()/config/ui.yaml`（界面语言与报文等宽字体；启动 bootstrap 读取，保存即时生效） |
+| 移动端身份 | `app_data_dir()/config/mobile.yaml`（`{version:1, nickname:{style,current,recent:[≤8]}}`：设备昵称风格与最近昵称，二维码 `&n=` 与弹窗展示共用） |
 | 快捷键 | `app_data_dir()/config/shortcuts.yaml`（内置动作与插件动作绑定） |
 | 防火墙放行标记 | `app_data_dir()/config/firewall.yaml`（`autoPromptedExe`：已自动弹过 UAC 的 exe 路径，不区分大小写；规则本身在系统防火墙，名 `Dingdong`） |
 | 设置包 | 用户选择的任意路径（`.yaml`，`format: dingdong-settings`；不含证书/私钥） |
@@ -305,12 +306,12 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 - 测试靶标：`tools/perf-shop` 0.3.0 提供 `/api/ws/{echo,live,support,large,close,stats}`
   与「实时中心」「WS 实验室」页面；`ws-probe` 支持代理 CONNECT/ws/wss/自定义 CA。
   `make ws-e2e` 用真实靶站 + debug 叮咚 + 调试桥跑 42 项断言（不在 `make verify`）。
-- 当前 IPC 契约共 **136 个命令、25 个事件**；浏览器调试桥白名单 **96 个命令**（排除
+- 当前 IPC 契约共 **137 个命令、25 个事件**；浏览器调试桥白名单 **96 个命令**（排除
   `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
   `get_request_count`、`set_intercept_config`、日志写类命令 `save_log_settings`、
   `set_log_recording`、`clear_logs`，以及流量日志写类命令 `save_traffic_config`、
   `set_traffic_recording`、`remove_traffic_entries`、`clear_traffic`、`mobile_adb_install_ca`
-  （写设备副作用），以及网络写类命令 `save_network_connections`、`save_network_http`、
+  （写设备副作用）、`regenerate_mobile_nickname`（写昵称），以及网络写类命令 `save_network_connections`、`save_network_http`、
   `save_network_tls`、`save_network_dns`、`respond_network_credentials`，以及 Mock 写类/
   脚本执行命令 `save_mock_config`、`test_mock_script`，以及代理自动化写类命令
   `set_proxy_auto_config`、`proxy_auto_save_file`，以及工程写类命令
@@ -560,9 +561,9 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   `config/shortcuts.yaml`，默认 Ctrl+1..9 切换前九个模块、Ctrl+0 切换 Mock；浏览器调试桥/
   Wayland 全局降级）、
   移动端扫码代理配置（状态栏手机按钮 +
-  `dingdong-proxy://` 二维码 + CA 局域网下发端点 17890 + 3 个 IPC，移动客户端
+  `dingdong-proxy://` 二维码 + CA 局域网下发端点 17890 + 5 个 IPC，移动客户端
   App 为子模块 `src/mobile`，Flutter、Android 优先，阶段 3 VPN 抓包
-  转发已真机验收）、开发浏览器调试桥。
+  转发已真机验收；设备昵称四种风格持久可换、二维码 PNG 导出带昵称与主机名）、开发浏览器调试桥。
 - 移动端 VPN 抓包转发（阶段 3，2026-11-05 真机验收）：VpnService 建 tun
   （`10.10.10.1/30`，路由 `0.0.0.0/0`）→ gomobile AAR 同进程 mihomo → `sing_tun`
   gVisor 栈 → HTTP CONNECT → 桌面代理。mihomo 以 fake-ip DNS（`198.18.0.1/16` +
@@ -583,10 +584,21 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   （MD5 原始 DER，Rust `cert::subject_hash_old_pem` 与 Kotlin `SubjectHash` 双实现）。
   双安装器已于 Pixel 4（Android 11 + Magisk v31.1）真机验收，七项真机修复见
   CHANGELOG 1.16.0 Fixed。
-- 移动端扫码配置：二维码协议 `dingdong-proxy://v1/connect?h=<ip>&p=<port>&ca=<url>&fp=<sha256>`
+- 移动端扫码配置：二维码协议 `dingdong-proxy://v1/connect?h=<ip>&p=<port>[&ca=<url>]&fp=<sha256>[&n=<URL 编码昵称>]`
   （`fp` 为根 CA DER SHA-256 冒号分隔大写，与 `get_ca_certificate_info` 的 `sha256` 一致；
-  不内嵌 PEM）；CA 端点仅 `GET /ca.crt`、TTL 30s、弹窗 20s 保活；`0.0.0.0`→局域网 IP
-  由后端 `mobile/mod.rs` 换算，回环监听 `url` 返回 null。
+  不内嵌 PEM；`n` 可选，旧 App 忽略）；`get_proxy_qr_payload` 另返回
+  `nickname/hostname/style` 与逐 IP 的 `links:[{ip,url}]`，链接仅在 `mobile/connect_url.rs`
+  生成；`regenerate_mobile_nickname(style?)` 更换昵称（避开最近 8 个）后返回完整 payload。
+  CA 端点仅 `GET /ca.crt`、TTL 30s、弹窗 20s 保活；`0.0.0.0`→局域网 IP
+  由后端 `mobile/` 换算，回环监听 `url`/`links` 为空。
+- PC 扫码弹窗：昵称身份条（昵称/主机名/四种风格 chips/「换一个」）→ 按所选 IP 取
+  `payload.links` 生成二维码（本地模板已删除）→「导出二维码」用隐藏深墨金卡片
+  （昵称 + 主机名·IP:端口 + 512px 高纠错二维码 + CA 指纹前缀，html-to-image 3x PNG，
+  文件名 `dingdong-qr-<昵称>-<ip>.png`）。
+- 移动端扫码体验：CA 以指纹登记（`dingdong.caRegistry.v1`，PEM 按指纹分键）做前置判定——
+  已装（现场 `checkPemInstalled` 复核）直达连接页、已下载离线复用不下载、指纹不匹配提示桌面端
+  证书已更新；扫码历史（`dingdong.scanHistory.v1`，去重置顶、上限 50、默认首页 3 条 + 查看全部，
+  搜索/排序/过滤）；相册扫码（image_picker）；最近历史与 CA 页重做为墨夜金钟深色主题。
 - Windows 防火墙放行（`src/backend/src/firewall/`，v1.35 批）：Windows 默认启用系统防火墙会拦截
   入站 SYN（绑定成功但外部设备连不上代理/CA 端点，UI 无感知）。启动代理成功后前端自动检查一次
   （`get_firewall_status`）：规则缺失且该 exe 未自动弹过（`config/firewall.yaml` 标记 +
@@ -750,7 +762,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 | `doc/ai/后端模块.md` | 后端逐模块职责、关键文件、不变量 |
 | `doc/ai/前端模块.md` | 十模块、stores、composables、adapter 链、占位组件 |
 | `doc/ai/图标体系.md` | DdIcon 自制图标规范、清单、使用方式、新增流程 |
-| `doc/ai/IPC契约.md` | 136 命令、25 事件、调试桥 96 白名单与 16 转发事件 |
+| `doc/ai/IPC契约.md` | 137 命令、25 事件、调试桥 96 白名单与 16 转发事件 |
 | `doc/ai/数据与配置.md` | 9 表/索引、数据路径、config 文件（含 ui/shortcuts/设置包）、环境变量 |
 | `doc/ai/过滤与目标域.md` | 高级过滤、Scope/DNS、Go 脚本契约与限额 |
 | `doc/ai/插件系统.md` | 插件 manifest、7 钩子、优先级链、协议、限额 |

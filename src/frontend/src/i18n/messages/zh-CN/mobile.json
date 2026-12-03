@@ -14,6 +14,15 @@
       "noLan2": "请在「监听配置」中改用 0.0.0.0 或本机局域网 IP。",
       "lanAddr": "局域网地址",
       "selectLan": "选择局域网地址",
+      "unnamed": "未命名设备",
+      "styleLabel": "昵称风格",
+      "style": {
+        "elegant": "优雅",
+        "playful": "俏皮",
+        "geek": "极客",
+        "minimal": "简约"
+      },
+      "regenerate": "换一个",
       "connStr": "连接串",
       "caFp": "CA 指纹",
       "caOff": "CA 下发端点未启动，扫码后请在桌面端手动导出根 CA 安装到手机。",
@@ -25,7 +34,12 @@
       "stepLog": "步骤日志（{ok}/{total} 成功）",
       "adbInstalling": "安装中…",
       "adbInstall": "ADB 安装系统证书",
-      "copyConnStr": "复制连接串"
+      "copyConnStr": "复制连接串",
+      "exportQr": "导出二维码",
+      "exporting": "导出中…",
+      "exported": "二维码已导出",
+      "exportFail": "二维码导出失败",
+      "exportCardFooter": "叮咚 · 移动端扫码连接"
     }
   },
   "common": {

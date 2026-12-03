@@ -26,7 +26,7 @@ pub use intruder_settings::{
 pub use log::{
     LogEntryDto, LogPageDto, LogQueryInput, LogRecordingStatusDto, LogSettingsDto, LogSettingsInput,
 };
-pub use mobile::ProxyQrPayload;
+pub use mobile::{ProxyQrPayload, QrLink};
 pub use network::{
     CredentialReplyInput, NetworkConfigDto, NetworkSaveResultDto, SeenCertDetailDto,
     SeenCertSummaryDto,

@@ -169,7 +169,7 @@ impl AppState {
             events::app_event_sink(app.clone()),
         );
         let scope_evaluator = Arc::new(ScopeEvaluator::new());
-        let mobile = MobileService::new(Arc::clone(&cert));
+        let mobile = MobileService::new(Arc::clone(&cert), &layout.config_dir);
         let go_runner = Arc::new(GoScriptRunner::new(
             layout.config_dir.join("filter-script-cache"),
         ));

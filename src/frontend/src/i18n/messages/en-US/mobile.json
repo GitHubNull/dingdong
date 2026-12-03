@@ -14,6 +14,15 @@
       "noLan2": "Change to 0.0.0.0 or the machine's LAN IP in Listener Settings.",
       "lanAddr": "LAN address",
       "selectLan": "Select LAN address",
+      "unnamed": "Unnamed device",
+      "styleLabel": "Nickname style",
+      "style": {
+        "elegant": "Elegant",
+        "playful": "Playful",
+        "geek": "Geek",
+        "minimal": "Minimal"
+      },
+      "regenerate": "Shuffle",
       "connStr": "Connection string",
       "caFp": "CA fingerprint",
       "caOff": "The CA delivery endpoint is not running; export the root CA from the desktop and install it on the phone manually.",
@@ -25,7 +34,12 @@
       "stepLog": "Step log ({ok}/{total} succeeded)",
       "adbInstalling": "Installing…",
       "adbInstall": "ADB install system CA",
-      "copyConnStr": "Copy connection string"
+      "copyConnStr": "Copy connection string",
+      "exportQr": "Export QR image",
+      "exporting": "Exporting…",
+      "exported": "QR image exported",
+      "exportFail": "Failed to export QR image",
+      "exportCardFooter": "Dingdong · Scan to connect"
     }
   },
   "common": {
