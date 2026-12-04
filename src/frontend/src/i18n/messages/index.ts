@@ -1,3 +1,7 @@
+import libZhCommon from 'dingdong-ui/i18n/zh-CN/common.json'
+import libZhUi from 'dingdong-ui/i18n/zh-CN/ui.json'
+import libEnCommon from 'dingdong-ui/i18n/en-US/common.json'
+import libEnUi from 'dingdong-ui/i18n/en-US/ui.json'
 import zhCommon from './zh-CN/common.json'
 import zhLayout from './zh-CN/layout.json'
 import zhRequest from './zh-CN/request.json'
@@ -78,14 +82,17 @@ function buildLocale(...parts: MessageTree[]): MessageTree {
   return parts.reduce<MessageTree>((acc, part) => deepMerge(acc, part), {})
 }
 
+// dingdong-ui 组件库词条作为基底，主应用同名词条覆盖/扩展（已核对零冲突）
 export const messages = {
   'zh-CN': buildLocale(
+    libZhCommon, libZhUi,
     zhCommon, zhLayout, zhRequest, zhRequestExtras, zhProxy, zhTraffic,
     zhTarget, zhRepeater, zhIntruder, zhIntruderSettings, zhIntruderPool, zhIntruderResults, zhDecoder, zhComparer, zhLog,
     zhPlugins, zhSettings, zhSettingsPages, zhUi, zhFilter, zhMobile, zhSettingsNetwork, zhSettingsNetworkTls,
     zhSettingsShortcuts, zhProjectProgress, zhMock, zhHammer, zhProxyAuto
   ),
   'en-US': buildLocale(
+    libEnCommon, libEnUi,
     enCommon, enLayout, enRequest, enRequestExtras, enProxy, enTraffic,
     enTarget, enRepeater, enIntruder, enIntruderSettings, enIntruderPool, enIntruderResults, enDecoder, enComparer, enLog,
     enPlugins, enSettings, enSettingsPages, enUi, enFilter, enMobile, enSettingsNetwork, enSettingsNetworkTls,

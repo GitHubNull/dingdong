@@ -243,6 +243,13 @@
       "inScope": "是否位于当前 Target Scope 内",
       "matchesDetail": "HistoryItem 过滤入口",
       "matchesInfo": "返回 true 保留请求，返回 false 排除请求。"
+    },
+    "panel": {
+      "title": "过滤",
+      "expand": "展开过滤栏",
+      "collapse": "收起过滤栏",
+      "float": "弹出为浮窗",
+      "dock": "停靠回内联"
     }
   }
 }

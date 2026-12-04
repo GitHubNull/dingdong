@@ -32,6 +32,8 @@
             {{ response.statusCode }}
           </span>
         </button>
+        <!-- 当前标签页报文的信息与工具入口挂载点 -->
+        <div ref="tabExtrasEl" class="tab-extras" />
       </div>
       
       <!-- 消息内容 -->
@@ -80,6 +82,7 @@
             class="decode-badge"
             :title="t('repeater.msgViewer.decodedBy', { plugins: request.decodedBy.join(', ') })"
           >{{ t('repeater.msgViewer.decoded') }}</span>
+          <div ref="reqPaneHeaderEl" class="pane-header-extras" />
         </div>
         <div class="pane-content">
           <HttpMessageSection
@@ -115,6 +118,7 @@
           <span v-if="response?.statusCode" class="status-badge" :class="getStatusClass(response.statusCode)">
             {{ response.statusCode }}
           </span>
+          <div ref="respPaneHeaderEl" class="pane-header-extras" />
         </div>
         <div class="pane-content">
           <HttpMessageSection
@@ -143,6 +147,7 @@
             class="decode-badge"
             :title="t('repeater.msgViewer.decodedBy', { plugins: request.decodedBy.join(', ') })"
           >{{ t('repeater.msgViewer.decoded') }}</span>
+          <div ref="reqPaneHeaderEl" class="pane-header-extras" />
         </div>
         <div class="pane-content">
           <HttpMessageSection
@@ -178,6 +183,7 @@
           <span v-if="response?.statusCode" class="status-badge" :class="getStatusClass(response.statusCode)">
             {{ response.statusCode }}
           </span>
+          <div ref="respPaneHeaderEl" class="pane-header-extras" />
         </div>
         <div class="pane-content">
           <HttpMessageSection
@@ -199,12 +205,14 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { ref, watch, onUnmounted } from 'vue'
+import { computed, provide, ref, watch } from 'vue'
 
 const { t } = useI18n()
 import { RiSendPlaneLine, RiDownloadLine, RiArrowLeftRightLine, RiArrowUpDownLine } from '@remixicon/vue'
 import HttpMessageSection from './HttpMessageSection.vue'
 import { buildMessageContent } from './composables/useMessageContent'
+import { messageHeaderTargetsKey } from './composables/messageHeaderTargets'
+import { usePaneSplit } from './composables/usePaneSplit'
 import { canPretty } from '../views/http/composables/usePrettyContent'
 import type { RequestItem } from '../../services/api'
 import { getStatusClass } from '../../utils/request-utils'
@@ -266,106 +274,21 @@ watch(() => props.response, (message, previous) => {
   responseDisplayMode.value = defaultDisplayMode(message, 'response')
 }, { immediate: true })
 
-// 分割比例状态
-const horizontalSplit = ref(50) // 左右分栏时，左边面板占用的百分比
-const verticalSplit = ref(50)   // 上下分栏时，上边面板占用的百分比
+// 分栏分割比例与拖拽
+const { horizontalSplit, verticalSplit, startHorizontalDrag, startVerticalDrag } = usePaneSplit()
 
-// 拖拽状态
-const isDragging = ref(false)
-const dragType = ref<'horizontal' | 'vertical' | null>(null)
-const startPosition = ref({ x: 0, y: 0 })
-const startSplit = ref(0)
+// 报文区标题行挂载点：标签页模式共用标签栏尾部，分栏模式各用 pane 标题行
+const tabExtrasEl = ref<HTMLElement | null>(null)
+const reqPaneHeaderEl = ref<HTMLElement | null>(null)
+const respPaneHeaderEl = ref<HTMLElement | null>(null)
+
+provide(messageHeaderTargetsKey, {
+  request: computed(() => (props.viewMode === 'tabs' ? tabExtrasEl.value : reqPaneHeaderEl.value)),
+  response: computed(() => (props.viewMode === 'tabs' ? tabExtrasEl.value : respPaneHeaderEl.value))
+})
 
 const setActiveTab = (tab: 'request' | 'response') => {
   activeTab.value = tab
-}
-
-// 开始水平拖拽
-const startHorizontalDrag = (event: MouseEvent) => {
-  isDragging.value = true
-  dragType.value = 'horizontal'
-  startPosition.value = { x: event.clientX, y: event.clientY }
-  startSplit.value = horizontalSplit.value
-  
-  // 添加拖拽样式
-  const divider = event.target as HTMLElement
-  divider.classList.add('dragging')
-  
-  document.addEventListener('mousemove', handleDrag)
-  document.addEventListener('mouseup', stopDrag)
-  document.body.style.cursor = 'col-resize'
-  document.body.style.userSelect = 'none'
-  
-  event.preventDefault()
-}
-
-// 开始垂直拖拽
-const startVerticalDrag = (event: MouseEvent) => {
-  isDragging.value = true
-  dragType.value = 'vertical'
-  startPosition.value = { x: event.clientX, y: event.clientY }
-  startSplit.value = verticalSplit.value
-  
-  // 添加拖拽样式
-  const divider = event.target as HTMLElement
-  divider.classList.add('dragging')
-  
-  document.addEventListener('mousemove', handleDrag)
-  document.addEventListener('mouseup', stopDrag)
-  document.body.style.cursor = 'row-resize'
-  document.body.style.userSelect = 'none'
-  
-  event.preventDefault()
-}
-
-// 处理拖拽移动
-const handleDrag = (event: MouseEvent) => {
-  if (!isDragging.value || !dragType.value) return
-  
-  if (dragType.value === 'horizontal') {
-    // 计算水平移动的百分比变化
-    const container = document.querySelector('.horizontal-layout') as HTMLElement
-    if (!container) return
-    
-    const containerWidth = container.offsetWidth
-    const deltaX = event.clientX - startPosition.value.x
-    const deltaPercent = (deltaX / containerWidth) * 100
-    
-    let newSplit = startSplit.value + deltaPercent
-    
-    // 限制范围在 20% 到 80% 之间
-    newSplit = Math.max(20, Math.min(80, newSplit))
-    horizontalSplit.value = newSplit
-  } else if (dragType.value === 'vertical') {
-    // 计算垂直移动的百分比变化
-    const container = document.querySelector('.vertical-layout') as HTMLElement
-    if (!container) return
-    
-    const containerHeight = container.offsetHeight
-    const deltaY = event.clientY - startPosition.value.y
-    const deltaPercent = (deltaY / containerHeight) * 100
-    
-    let newSplit = startSplit.value + deltaPercent
-    
-    // 限制范围在 20% 到 80% 之间
-    newSplit = Math.max(20, Math.min(80, newSplit))
-    verticalSplit.value = newSplit
-  }
-}
-
-// 停止拖拽
-const stopDrag = () => {
-  // 移除拖拽样式
-  const dividers = document.querySelectorAll('.pane-divider.dragging')
-  dividers.forEach(divider => divider.classList.remove('dragging'))
-  
-  isDragging.value = false
-  dragType.value = null
-  
-  document.removeEventListener('mousemove', handleDrag)
-  document.removeEventListener('mouseup', stopDrag)
-  document.body.style.cursor = ''
-  document.body.style.userSelect = ''
 }
 
 const handleCopyRequest = (content: string) => {
@@ -383,13 +306,6 @@ const handleDownloadRequest = (content: string, filename: string) => {
 const handleDownloadResponse = (content: string, filename: string) => {
   emit('download', { type: 'response', content, filename })
 }
-
-// 组件卸载时清理事件监听器
-onUnmounted(() => {
-  if (isDragging.value) {
-    stopDrag()
-  }
-})
 </script>
 
 <style scoped src="./HttpMessageViewer.styles.css">.decode-badge {

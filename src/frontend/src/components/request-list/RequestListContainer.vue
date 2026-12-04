@@ -14,8 +14,10 @@
       @send-to-mock="handleBatchSendToMock"
     />
 
-    <!-- 过滤器 -->
+    <!-- 过滤器（收缩 / 内联 / 浮窗三态） -->
     <RequestListFilters
+      mode="collapsible"
+      surface="httpHistory"
       :filters="filters"
       :filtered-count="sortedAndFilteredRequests.length"
       :total-count="requestsData.length"
@@ -53,7 +55,11 @@
       @open-overview="showOverview = true"
       @page-change="handlePageChange"
       @page-size-change="handlePageSizeChange"
-    />
+    >
+      <template #titleSuffix>
+        <RequestListFiltersToggle surface="httpHistory" :filters="filters" />
+      </template>
+    </RequestListTable>
     </div>
 
     <RequestListFooter
@@ -183,6 +189,7 @@ import { useRequestListContainerWidth } from './composables/useRequestListContai
 import { useRequestListExport } from './composables/useRequestListExport'
 import RequestListToolbar from './RequestListToolbar.vue'
 import RequestListFilters from './RequestListFilters.vue'
+import RequestListFiltersToggle from './RequestListFiltersToggle.vue'
 import RequestListTable from './RequestListTable.vue'
 import RequestContextMenu from './RequestContextMenu.vue'
 import RequestListDeletionOverlay from './RequestListDeletionOverlay.vue'

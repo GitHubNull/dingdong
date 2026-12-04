@@ -199,6 +199,7 @@
           </template>
         </GButton>
       </div>
+      <slot name="titleSuffix" />
     </template>
 
     <template #actions v-if="showColumns">
@@ -246,7 +247,6 @@ import {
 import { formatFileSize } from '../../utils/request-utils'
 import { requestTarget } from '../../utils/requestTarget'
 import { formatSource } from '../../utils/sourceLabel'
-// 移除了单独的cell组件导入，现在使用GTable的slot系统
 import GButton from '../ui/basic/GButton.vue'
 import GTable from '../ui/display/GTable.vue'
 import RequestListHeaderActions from './RequestListHeaderActions.vue'

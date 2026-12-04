@@ -1,12 +1,12 @@
-# @dingdong/ui 公共组件库
+# dingdong-ui 公共组件库
 
-`@dingdong/ui` 是叮咚的 Vue 3 + Tailwind 公共组件库，独立成仓，供主应用、插件与后续项目
+`dingdong-ui` 是叮咚的 Vue 3 + Tailwind 公共组件库，独立成仓，供主应用、插件与后续项目
 复用同一套组件、图标与主题。本文件是消费方接入说明；组件代码与发布流程见该仓库 README。
 
-- 仓库：`dingdong-ui`（计划公开于 `GitHubNull/dingdong-ui`；当前处于**本地联调**阶段，
-  尚未发布 npm，消费方使用 vendored tarball）
+- 仓库：`GitHubNull/dingdong-ui`
 - 本地路径：`/home/wgh/dev/vue_dev/dingdong-ui`
-- 版本：0.1.1（本地 tag `v0.1.1`；修复禁用/加载按钮白底不可读、搜索/Toast 图标对比度）
+- 版本：0.6.0（主应用 vendor `src/frontend/vendor/dingdong-ui-0.6.0.tgz`；尚未发布 npm，
+  消费方使用 vendored tarball）
 - 许可：MIT
 
 ## 1. 包结构
@@ -31,21 +31,21 @@ npm 发布前（当前）：
 
 ```bash
 # 在消费方工程
-pnpm add file:vendor/dingdong-ui-0.1.1.tgz
+pnpm add file:vendor/dingdong-ui-0.6.0.tgz
 # 或直接 pnpm pack 本仓库后安装生成的 tgz
 ```
 
 发布后：
 
 ```bash
-pnpm add @dingdong/ui vue vue-i18n @remixicon/vue
+pnpm add dingdong-ui vue vue-i18n @remixicon/vue
 ```
 
 Vite：
 
 ```ts
 resolve: { dedupe: ['vue', 'vue-i18n'] },
-optimizeDeps: { exclude: ['@dingdong/ui'] }
+optimizeDeps: { exclude: ['dingdong-ui'] }
 ```
 
 `optimizeDeps.exclude` 是必须的：DdIcon 使用 `import.meta.glob` 载入随包 SVG，预打包会破坏
@@ -54,32 +54,35 @@ glob；包内导入全部为相对路径，**不需要**为 `@` 配置别名。
 Tailwind：
 
 ```js
-import uiPreset from '@dingdong/ui/tailwind.preset.js'
+import uiPreset from 'dingdong-ui/tailwind.preset.js'
 
 export default {
   presets: [uiPreset],
   content: [
     './index.html',
     './src/**/*.{vue,ts}',
-    './node_modules/@dingdong/ui/src/components/ui/**/*.{vue,ts}'
+    './node_modules/dingdong-ui/src/**/*.{vue,ts,js}'
   ]
 }
 ```
 
-样式入口：`import '@dingdong/ui/styles.css'`。
+样式入口：`import 'dingdong-ui/styles.css'`。**主应用例外**：库的
+`src/assets/styles/` 与主应用 `src/frontend/src/assets/styles/` 逐字节同源，
+主应用**不导入** `styles.css`，靠自身 Tailwind 管线 + content 扫描库源码生成库组件样式，
+避免整份 Tailwind base/utilities 重复打进产物。
 
 ## 3. 组件与导入
 
 ```vue
 <script setup lang="ts">
-import { GButton, GSearchInput } from '@dingdong/ui/components/basic'
-import { GTable, GEmpty } from '@dingdong/ui/components/display'
-import { GModal, GToast } from '@dingdong/ui/components/feedback'
+import { GButton, GSearchInput } from 'dingdong-ui/components/basic'
+import { GTable, GEmpty } from 'dingdong-ui/components/display'
+import { GModal, GToast } from 'dingdong-ui/components/feedback'
 </script>
 ```
 
 建议按目录深路径导入，避免根 barrel 拉入全部组件。图标用 `DdIcon`
-（`@dingdong/ui/components/icon`），通用控件图标仍可用 `@remixicon/vue` 按需导入。
+（`dingdong-ui/components/icon`），通用控件图标仍可用 `@remixicon/vue` 按需导入。
 
 ## 4. 词条（i18n）
 
@@ -105,11 +108,12 @@ const i18n = createI18n({ legacy: false, locale: 'zh-CN', fallbackLocale: 'en-US
 
 ## 6. 主应用接入状态
 
-主应用当前仍使用本地 `src/frontend/src/components/ui`（约 86 个文件）。切换到本库列入后续
-工作：计划用 Vite/TS 别名把 `@/components/ui` 映射到包内路径，保持现有 119 处导入不变，
-并同步 Tailwind preset/content、i18n 基底词条、图标校验脚本与行数门禁配置。
-在完成切换与 `make verify` / `make build` 验收前，主应用与组件库存在两份同源 UI 代码，
-改动公共组件时需要两边同步。
+主应用自 0.6.0 起**已接入本库**（vendor tgz + tailwind preset/content + vite dedupe，
+新增组件可直接从 `dingdong-ui/components/*` 导入；首个消费点是报文区工具面板
+`HttpMessageToolsPanel`）。存量本地 `src/frontend/src/components/ui`（约 86 个文件）
+暂未整体迁移：计划用 Vite/TS 别名把 `@/components/ui` 映射到包内路径，保持现有导入不变，
+并同步 i18n 基底词条、图标校验脚本与行数门禁配置。
+在完成整体切换前，主应用与组件库存在两份同源 UI 代码，改动公共组件时需要两边同步。
 
 ## 7. 约束
 

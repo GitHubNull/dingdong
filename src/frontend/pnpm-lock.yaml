@@ -47,6 +47,9 @@ importers:
       codemirror:
         specifier: ^6.0.2
         version: 6.0.2
+      dingdong-ui:
+        specifier: file:vendor/dingdong-ui-0.6.0.tgz
+        version: file:vendor/dingdong-ui-0.6.0.tgz(@remixicon/vue@4.9.0(vue@3.5.44(typescript@5.1.6)))(vue-i18n@11.4.16(vue@3.5.44(typescript@5.1.6)))(vue@3.5.44(typescript@5.1.6))
       html-to-image:
         specifier: ^1.11.13
         version: 1.11.13
@@ -1016,6 +1019,15 @@ packages:
 
   dijkstrajs@1.0.3:
     resolution: {integrity: sha512-qiSlmBq9+BCdCA/L46dw8Uy93mloxsPSbwnm5yrKn2vMPiy8KyAskTF6zuV/j5BMsmOGZDPs7KjU+mjb670kfA==}
+
+  dingdong-ui@file:vendor/dingdong-ui-0.6.0.tgz:
+    resolution: {integrity: sha512-nRjCKbYVH77YYCr/yjnQ9Rc6JAX7EEwvf1PtXy4yLu5JLdx/3YFsO35BOW4qA53zW88o0uSWDLP/1R651e62sg==, tarball: file:vendor/dingdong-ui-0.6.0.tgz}
+    version: 0.6.0
+    engines: {node: '>=18'}
+    peerDependencies:
+      '@remixicon/vue': ^4.6.0
+      vue: ^3.3.4
+      vue-i18n: ^11.0.0
 
   dir-glob@3.0.1:
     resolution: {integrity: sha512-WkrWp9GR4KXfKGYzOLmTuGVi1UWFfws377n9cc55/tb6DuqyF6pcQ5AbiHEshaDpY9v6oaSr2XCDidGmMwdzIA==}
@@ -2920,6 +2932,12 @@ snapshots:
   diff-sequences@29.6.3: {}
 
   dijkstrajs@1.0.3: {}
+
+  dingdong-ui@file:vendor/dingdong-ui-0.6.0.tgz(@remixicon/vue@4.9.0(vue@3.5.44(typescript@5.1.6)))(vue-i18n@11.4.16(vue@3.5.44(typescript@5.1.6)))(vue@3.5.44(typescript@5.1.6)):
+    dependencies:
+      '@remixicon/vue': 4.9.0(vue@3.5.44(typescript@5.1.6))
+      vue: 3.5.44(typescript@5.1.6)
+      vue-i18n: 11.4.16(vue@3.5.44(typescript@5.1.6))
 
   dir-glob@3.0.1:
     dependencies:

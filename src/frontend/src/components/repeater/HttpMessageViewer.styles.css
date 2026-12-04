@@ -58,6 +58,15 @@
   margin-left: 0.25rem;
 }
 
+/* 标签栏尾部：当前报文的信息与工具入口挂载点 */
+.tab-extras {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 0 0 0.75rem;
+}
+
 .message-content {
   flex: 1;
   min-height: 0;
@@ -155,6 +164,14 @@
   font-weight: 500;
   color: #374151;
   flex-shrink: 0;
+}
+
+/* pane 标题行尾部：报文信息与工具入口挂载点 */
+.pane-header-extras {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
 }
 
 .pane-content {

@@ -27,8 +27,6 @@
       "sendToComparer": "发送到比较",
       "screenshot": "截图报文可视区",
       "screenshotRender": "渲染视图不支持截图",
-      "savePng": "另存为 PNG",
-      "copyClipboard": "复制到剪贴板",
       "toggleLineNumbers": "显示/隐藏行号",
       "toggleSoftWrap": "软换行",
       "toggleEol": "显示/隐藏换行符",
@@ -42,7 +40,11 @@
       "emptyRequest": "暂无请求数据",
       "emptyResponse": "暂无响应数据",
       "emptyRequestHint": "在左侧请求列表中选择一条请求查看完整报文",
-      "emptyResponseHint": "该请求暂时没有响应数据"
+      "emptyResponseHint": "该请求暂时没有响应数据",
+      "shotVisibleSave": "可视区另存 PNG",
+      "shotVisibleCopy": "复制可视区截图",
+      "shotFullSave": "完整报文另存 PNG",
+      "shotFullCopy": "复制完整报文截图"
     },
     "msgViewer": {
       "request": "请求",
@@ -162,7 +164,10 @@
       "saved": "截图已保存到 {path}",
       "failed": "截图失败：{msg}",
       "copied": "截图已复制到剪贴板",
-      "copyFailed": "复制截图失败：{msg}"
+      "copyFailed": "复制截图失败：{msg}",
+      "fullGenerating": "正在生成完整报文截图…",
+      "fullTooLarge": "报文过大，无法生成完整截图，请改用下载",
+      "fullBlank": "完整截图生成失败：内容栅格化为空白"
     },
     "module": {
       "historyTitle": "请求重放历史",
@@ -170,6 +175,11 @@
       "replayRequest": "重放请求",
       "copy": "复制",
       "diffTitle": "响应对比"
+    },
+    "msgTools": {
+      "groupSend": "发送到",
+      "groupView": "视图",
+      "groupExport": "导出"
     }
   }
 }

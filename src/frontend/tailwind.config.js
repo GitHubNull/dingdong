@@ -1,8 +1,13 @@
+import uiPreset from 'dingdong-ui/tailwind.preset.js'
+
 /** @type {import('tailwindcss').Config} */
 export default {
+  presets: [uiPreset],
   content: [
     "./index.html",
     "./src/**/*.{vue,js,ts,jsx,tsx}",
+    // dingdong-ui 以源码发布，库内 class 字符串须纳入扫描
+    "./node_modules/dingdong-ui/src/**/*.{vue,ts,js}",
   ],
   theme: {
     extend: {

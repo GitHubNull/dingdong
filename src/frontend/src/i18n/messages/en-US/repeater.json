@@ -27,8 +27,6 @@
       "sendToComparer": "Send to comparer",
       "screenshot": "Screenshot visible area",
       "screenshotRender": "Screenshot unavailable in render view",
-      "savePng": "Save as PNG",
-      "copyClipboard": "Copy to clipboard",
       "toggleLineNumbers": "Toggle line numbers",
       "toggleSoftWrap": "Soft wrap",
       "toggleEol": "Show line breaks",
@@ -42,7 +40,11 @@
       "emptyRequest": "No request data",
       "emptyResponse": "No response data",
       "emptyRequestHint": "Select a request in the left list to view the full message",
-      "emptyResponseHint": "This request has no response data yet"
+      "emptyResponseHint": "This request has no response data yet",
+      "shotVisibleSave": "Save visible area as PNG",
+      "shotVisibleCopy": "Copy visible area shot",
+      "shotFullSave": "Save full message as PNG",
+      "shotFullCopy": "Copy full message shot"
     },
     "msgViewer": {
       "request": "Request",
@@ -162,7 +164,10 @@
       "saved": "Screenshot saved to {path}",
       "failed": "Screenshot failed: {msg}",
       "copied": "Screenshot copied to clipboard",
-      "copyFailed": "Copy screenshot failed: {msg}"
+      "copyFailed": "Copy screenshot failed: {msg}",
+      "fullGenerating": "Generating full message screenshot…",
+      "fullTooLarge": "Message too large for a full screenshot; use Download instead",
+      "fullBlank": "Full screenshot failed: content rasterized blank"
     },
     "module": {
       "historyTitle": "Replay history",
@@ -170,6 +175,11 @@
       "replayRequest": "Replay request",
       "copy": "Copy",
       "diffTitle": "Response compare"
+    },
+    "msgTools": {
+      "groupSend": "Send to",
+      "groupView": "View",
+      "groupExport": "Export"
     }
   }
 }

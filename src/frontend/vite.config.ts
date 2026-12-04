@@ -10,7 +10,9 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': resolve(__dirname, 'src')
-    }
+    },
+    // dingdong-ui 以源码发布，强制与主应用共用同一份 vue/vue-i18n 实例
+    dedupe: ['vue', 'vue-i18n']
   },
   server: {
     host: 'localhost',
@@ -37,6 +39,8 @@ export default defineConfig({
   },
   // 优化依赖处理
   optimizeDeps: {
-    include: ['vue', 'vue-router', 'pinia']
+    include: ['vue', 'vue-router', 'pinia'],
+    // 源码发布的组件库不做预打包（含 import.meta.glob 与 .vue SFC）
+    exclude: ['dingdong-ui']
   }
 })

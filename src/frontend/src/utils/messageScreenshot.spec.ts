@@ -1,5 +1,12 @@
+// @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import { scrollOffsetStyle } from './messageScreenshot'
+import {
+  buildHexShotNode,
+  buildTextShotNode,
+  FULL_SHOT_MAX_LINES,
+  FullShotTooLargeError,
+  scrollOffsetStyle
+} from './messageScreenshot'
 
 describe('scrollOffsetStyle', () => {
   it('offsets frozen content by the current scroll position', () => {
@@ -8,5 +15,75 @@ describe('scrollOffsetStyle', () => {
 
   it('keeps zero offsets at the origin', () => {
     expect(scrollOffsetStyle(0, 0)).toBe('position:relative;top:0px;left:0px;')
+  })
+})
+
+describe('buildTextShotNode', () => {
+  const base = { kind: 'text' as const, text: 'GET / HTTP/1.1\nHost: a\n\nbody', width: 600 }
+
+  it('rebuilds every logical line including empty ones', () => {
+    const { node, lines } = buildTextShotNode(base)
+    expect(lines).toBe(4)
+    expect(node.children).toHaveLength(4)
+    expect(node.textContent).toContain('body')
+  })
+
+  it('renders gutter cells when line numbers are enabled', () => {
+    const { node } = buildTextShotNode({ ...base, showLineNumbers: true })
+    expect(node.firstElementChild?.children[0]?.textContent).toBe('1')
+    const noGutter = buildTextShotNode({ ...base, showLineNumbers: false })
+    expect(noGutter.node.firstElementChild?.children).toHaveLength(1)
+  })
+
+  it('marks every terminated line with an EOL glyph except the last', () => {
+    const { node } = buildTextShotNode({ ...base, showEol: true })
+    expect(node.textContent?.match(/¶/g)).toHaveLength(3)
+    const hidden = buildTextShotNode({ ...base, showEol: false })
+    expect(hidden.node.textContent).not.toContain('¶')
+  })
+
+  it('uses pre-wrap for soft wrap and pre + max-content otherwise', () => {
+    const wrap = buildTextShotNode({ ...base, softWrap: true })
+    expect(wrap.node.style.width).toBe('600px')
+    const noWrap = buildTextShotNode({ ...base, softWrap: false })
+    expect(noWrap.node.style.width).toBe('max-content')
+    expect(noWrap.node.style.minWidth).toBe('600px')
+  })
+
+  it('rejects documents beyond the line limit', () => {
+    const text = Array.from({ length: FULL_SHOT_MAX_LINES + 1 }, () => 'x').join('\n')
+    expect(() => buildTextShotNode({ ...base, text })).toThrow(FullShotTooLargeError)
+  })
+})
+
+describe('buildHexShotNode', () => {
+  function makeHexView(rows: number): HTMLElement {
+    const root = document.createElement('div')
+    root.className = 'http-hex-view'
+    const scroll = document.createElement('div')
+    scroll.className = 'hex-scroll'
+    for (let i = 0; i < rows; i++) {
+      const row = document.createElement('div')
+      row.className = 'hex-row hex-data-row'
+      scroll.appendChild(row)
+    }
+    const minimap = document.createElement('div')
+    minimap.className = 'hex-minimap'
+    root.append(scroll, minimap)
+    return root
+  }
+
+  it('drops the minimap and unlocks the scroll container', () => {
+    const { node, lines } = buildHexShotNode(makeHexView(3))
+    expect(lines).toBe(3)
+    expect(node.querySelector('.hex-minimap')).toBeNull()
+    expect(node.querySelectorAll('.hex-data-row')).toHaveLength(3)
+    const scroll = node.querySelector<HTMLElement>('.hex-scroll')
+    expect(scroll?.style.overflow).toBe('visible')
+    expect(node.style.height).toBe('auto')
+  })
+
+  it('rejects dumps beyond the line limit', () => {
+    expect(() => buildHexShotNode(makeHexView(FULL_SHOT_MAX_LINES + 1))).toThrow(FullShotTooLargeError)
   })
 })

@@ -243,6 +243,13 @@
       "inScope": "Whether inside the current Target Scope",
       "matchesDetail": "HistoryItem filter entrypoint",
       "matchesInfo": "Return true to keep the request, false to exclude it."
+    },
+    "panel": {
+      "title": "Filters",
+      "expand": "Expand filter bar",
+      "collapse": "Collapse filter bar",
+      "float": "Pop out as floating window",
+      "dock": "Dock back inline"
     }
   }
 }

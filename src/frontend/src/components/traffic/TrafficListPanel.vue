@@ -1,6 +1,8 @@
 <template>
   <div class="traffic-list-panel">
     <RequestListFilters
+      mode="collapsible"
+      surface="traffic"
       :filters="filters"
       :filtered-count="sortedAndFilteredRequests.length"
       :total-count="requestsData.length"
@@ -74,7 +76,11 @@
           @column-resize="handleColumnResize"
           @column-reorder="handleColumnReorder"
           @open-column-config="showColumnConfig = true"
-        />
+        >
+          <template #titleSuffix>
+            <RequestListFiltersToggle surface="traffic" :filters="filters" />
+          </template>
+        </RequestListTable>
       </div>
     </div>
 
@@ -123,6 +129,7 @@ import { useRequestListPaging } from '../request-list/composables/useRequestList
 import { useRequestListColumns } from '../request-list/composables/useRequestListColumns'
 import { useRequestListExport } from '../request-list/composables/useRequestListExport'
 import RequestListFilters from '../request-list/RequestListFilters.vue'
+import RequestListFiltersToggle from '../request-list/RequestListFiltersToggle.vue'
 import RequestListTable from '../request-list/RequestListTable.vue'
 import RequestListFooter from '../request-list/RequestListFooter.vue'
 import ColumnConfigModal from '../request-list/config/ColumnConfigModal.vue'
