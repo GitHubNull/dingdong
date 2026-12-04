@@ -594,7 +594,9 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   生成；`regenerate_mobile_nickname(style?)` 更换昵称（避开最近 8 个）后返回完整 payload。
   CA 端点仅 `GET /ca.crt`、TTL 30s、弹窗 20s 保活；`0.0.0.0`→局域网 IP
   由后端 `mobile/` 换算，回环监听 `url`/`links` 为空。
-- PC 扫码弹窗：昵称身份条（昵称/主机名/四种风格 chips/「换一个」）→ 按所选 IP 取
+- PC 扫码弹窗：600px 双栏布局——左栏二维码白卡（边框+投影+扫码提示），右栏浅色昵称身份条
+  （昵称/主机名/四种风格 chips/「换一个」）+ 信息卡列表（局域网地址下拉、连接串与 CA 指纹
+  单行截断各带复制按钮）→ 按所选 IP 取
   `payload.links` 生成二维码（本地模板已删除）→「导出二维码」用隐藏深墨金卡片
   （昵称 + 主机名·IP:端口 + 512px 高纠错二维码 + CA 指纹前缀，html-to-image 3x PNG，
   文件名 `dingdong-qr-<昵称>-<ip>.png`）。

@@ -2,7 +2,7 @@
   <GModal
     :model-value="modelValue"
     :title="t('mobile.qr.title')"
-    :width="560"
+    :width="600"
     :closable="!loading"
     :mask-closable="true"
     close-on-escape
@@ -29,22 +29,34 @@
           <button type="button" class="qr-modal__link" @click="fixFirewall">{{ t('mobile.qr.firewallFix') }}</button>
         </p>
 
-        <QrIdentityBar :payload="payload" :busy="regenerating" @regenerate="regenerate" />
-
-        <div v-if="qrImage" class="qr-modal__canvas">
-          <img :src="qrImage" :alt="t('mobile.qr.qrAlt')" class="qr-modal__image" />
+        <div v-if="qrImage" class="qr-modal__grid">
+          <div class="qr-modal__qr-col">
+            <div class="qr-modal__canvas">
+              <img :src="qrImage" :alt="t('mobile.qr.qrAlt')" class="qr-modal__image" />
+            </div>
+            <p class="qr-modal__scan-hint">
+              <RiSmartphoneLine size="13" aria-hidden="true" />
+              {{ t('mobile.qr.scanHint') }}
+            </p>
+          </div>
+          <div class="qr-modal__side">
+            <QrIdentityBar :payload="payload" :busy="regenerating" @regenerate="regenerate" />
+            <QrDetails
+              v-if="qrUrl"
+              v-model:selected-ip="selectedIp"
+              :payload="payload"
+              :qr-url="qrUrl"
+            />
+          </div>
         </div>
-        <div v-else class="qr-modal__state">
-          {{ t('mobile.qr.noLan1') }}
-          {{ t('mobile.qr.noLan2') }}
-        </div>
 
-        <QrDetails
-          v-if="qrUrl"
-          v-model:selected-ip="selectedIp"
-          :payload="payload"
-          :qr-url="qrUrl"
-        />
+        <template v-else>
+          <QrIdentityBar :payload="payload" :busy="regenerating" @regenerate="regenerate" />
+          <div class="qr-modal__state">
+            {{ t('mobile.qr.noLan1') }}
+            {{ t('mobile.qr.noLan2') }}
+          </div>
+        </template>
       </template>
 
       <QrAdbPanel v-if="adbResult" :result="adbResult" />
@@ -73,9 +85,6 @@
       >
         {{ exporting ? t('mobile.qr.exporting') : t('mobile.qr.exportQr') }}
       </button>
-      <button type="button" class="qr-modal__btn" :disabled="!qrUrl" @click="copyUrl">
-        {{ t('mobile.qr.copyConnStr') }}
-      </button>
       <button type="button" class="qr-modal__btn qr-modal__btn--primary" @click="handleClose">
         {{ t('ui.close') }}
       </button>
@@ -87,6 +96,7 @@
 import { useI18n } from 'vue-i18n'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import QRCode from 'qrcode'
+import { RiSmartphoneLine } from '@remixicon/vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
 import QrIdentityBar from './QrIdentityBar.vue'
 import QrDetails from './QrDetails.vue'
@@ -218,16 +228,6 @@ async function startProxy() {
   }
 }
 
-async function copyUrl() {
-  if (!qrUrl.value) return
-  try {
-    await navigator.clipboard.writeText(qrUrl.value)
-    toast.success(t('mobile.qr.copied'))
-  } catch {
-    toast.error(t('mobile.qr.copyFail'))
-  }
-}
-
 const adbRunning = ref(false)
 const adbResult = ref<AdbInstallResult | null>(null)
 
@@ -274,16 +274,32 @@ function handleClose() {
   @apply text-xs leading-5 text-red-600;
 }
 
+.qr-modal__grid {
+  @apply flex items-start gap-4;
+}
+
+.qr-modal__qr-col {
+  @apply flex w-[232px] shrink-0 flex-col gap-2;
+}
+
+.qr-modal__side {
+  @apply flex min-w-0 flex-1 flex-col gap-3;
+}
+
 .qr-modal__state {
   @apply rounded border border-dashed border-gray-300 px-4 py-8 text-center text-sm text-gray-500;
 }
 
 .qr-modal__canvas {
-  @apply flex justify-center;
+  @apply flex items-center justify-center rounded-xl border border-gray-200 bg-white p-3 shadow-sm;
 }
 
 .qr-modal__image {
-  @apply h-52 w-52 rounded border border-gray-200;
+  @apply h-52 w-52;
+}
+
+.qr-modal__scan-hint {
+  @apply flex items-center justify-center gap-1 text-[11px] text-gray-400;
 }
 
 .qr-modal__link {

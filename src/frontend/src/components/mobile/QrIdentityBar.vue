@@ -50,7 +50,7 @@ const initial = computed(() => displayName.value.trim().charAt(0).toUpperCase() 
 
 <style scoped>
 .qr-id {
-  @apply flex flex-col gap-2 rounded-lg border border-amber-200/70 bg-gradient-to-br from-[#151a22] to-[#0d1117] px-3 py-2.5;
+  @apply flex flex-col gap-2 rounded-lg border border-gray-200 bg-gradient-to-br from-gray-50 to-gray-100 px-3 py-2.5 shadow-sm;
 }
 
 .qr-id__head {
@@ -59,7 +59,7 @@ const initial = computed(() => displayName.value.trim().charAt(0).toUpperCase() 
 
 .qr-id__avatar {
   @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-full
-         bg-gradient-to-br from-[#E8C97A] to-[#C9A45C] text-base font-semibold text-[#0d1117];
+         bg-gradient-to-br from-emerald-500 to-emerald-600 text-base font-semibold text-white shadow-sm;
 }
 
 .qr-id__info {
@@ -67,16 +67,16 @@ const initial = computed(() => displayName.value.trim().charAt(0).toUpperCase() 
 }
 
 .qr-id__name {
-  @apply truncate text-sm font-semibold text-[#F2EFE8];
+  @apply truncate text-sm font-semibold text-gray-900;
 }
 
 .qr-id__host {
-  @apply truncate font-mono text-[11px] text-[#9AA3AF];
+  @apply truncate font-mono text-[11px] text-gray-500;
 }
 
 .qr-id__regen {
-  @apply flex shrink-0 items-center gap-1 rounded border border-amber-500/40 px-2 py-1 text-xs text-[#E8C97A]
-         hover:bg-amber-500/10 disabled:opacity-50;
+  @apply flex shrink-0 items-center gap-1 rounded border border-emerald-600/40 px-2 py-1 text-xs text-emerald-700
+         hover:bg-emerald-50 disabled:opacity-50;
 }
 
 .qr-id__regen-icon {
@@ -98,11 +98,11 @@ const initial = computed(() => displayName.value.trim().charAt(0).toUpperCase() 
 }
 
 .qr-id__style {
-  @apply rounded-full border border-gray-600/60 px-2.5 py-0.5 text-[11px] text-gray-300
-         hover:border-amber-400/60 hover:text-amber-200 disabled:opacity-50;
+  @apply rounded-full border border-gray-300 px-2.5 py-0.5 text-[11px] text-gray-600
+         hover:border-emerald-500 hover:text-emerald-700 disabled:opacity-50;
 }
 
 .qr-id__style--active {
-  @apply border-amber-400/80 bg-amber-400/15 text-[#E8C97A];
+  @apply border-emerald-600 bg-emerald-50 text-emerald-700;
 }
 </style>
