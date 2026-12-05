@@ -1,4 +1,5 @@
 import type { MockRule, RequestItem } from '@/services/api'
+import { decodeResponseBody } from '@/utils/encoding'
 import { parseMessageBytes } from '@/components/repeater/composables/messageBytes'
 
 export function staticResponseMessage(rule: MockRule): RequestItem {
@@ -29,7 +30,7 @@ export function staticResponseMessage(rule: MockRule): RequestItem {
     headers: {},
     requestBody: '',
     responseHeaders: { ...headers },
-    responseBody: '',
+    responseBody: decodeResponseBody(response?.bodyBase64 ?? '', contentType),
     responseBodyBase64: response?.bodyBase64 ?? ''
   }
 }

@@ -79,7 +79,7 @@ pub async fn dispatch(app: AppHandle, name: &str, args: Value) -> Result<Value, 
         "get_intercept_config" => {
             serialize(commands::intercept::get_intercept_config(state).await?)
         }
-        "get_mock_config" => serialize(commands::mock::get_mock_config(state)),
+        "get_mock_config" => serialize(commands::mock::get_mock_config(state)?),
         "load_mock_script_file" => {
             serialize(commands::mock::load_mock_script_file(parse(&args, "path")?))
         }

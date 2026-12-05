@@ -44,6 +44,7 @@ describe('staticResponseMessage', () => {
     expect(new TextDecoder().decode(
       Uint8Array.from(atob(message.responseBodyBase64 ?? ''), (char) => char.charCodeAt(0))
     )).toBe('{"ok":true}')
+    expect(message.responseBody).toBe('{"ok":true}')
   })
 
   it('falls back to defaults for a non-static rule', () => {
