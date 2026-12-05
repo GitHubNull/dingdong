@@ -5,6 +5,33 @@
 
 ## [Unreleased]
 
+## [1.37.0] - 2026-12-05
+
+### Added
+
+- **发送到重放总是新建条目**：同一请求可重复发送到重放（同 path、正文不同的报文各自
+  独立重放），不再按原请求去重；发送链路补全正文后换发前端唯一 id（
+  `utils/repeaterEntryId.ts`），原请求 id 保留为 `sourceRequestId` 供重放 DTO 的
+  `original_request_id` 与历史关联。
+- **「发送到 X」成功反馈**：发送成功后底部工具栏目标模块入口图标高亮闪烁 3 次
+  （`stores/moduleFlash.ts`，重放/攻击/编解码/比较/并发测试/Mock 共用，
+  `prefers-reduced-motion` 下自动禁用）。
+- **设置 → 工具 → 重放**（第 18 个设置页）：「发送后自动跳转到重放」开关
+  （`config/ui.yaml` `repeaterAutoJump`，默认关）；开启后发送即切模块、选中并滚动
+  定位刚发送的条目（`stores/repeaterEntry.ts` pendingFocusId），可直接编辑再重放。
+
+### Changed
+
+- 布局切换组统一为重放器分段样式：`ViewModeToggle` compact 变体换肤为白底描边分段组 +
+  激活项蓝色渐变填充（accent 变体保留浅蓝面板用于相邻组区分）。
+- 流量日志：报文布局切换组上移到页面顶栏（页面布局组右侧，浅蓝 accent 面板 +
+  组名悬停提示），报文详情区自带工具条整行移除，节省一行纵向空间。
+
+### Removed
+
+- 重放工具栏「A」字体设置按钮（与报文查看器内字体设置入口功能重复；字体设置弹窗
+  本身保留）。
+
 ## [1.36.0] - 2026-12-05
 
 ### Added

@@ -71,7 +71,7 @@
 | `src/backend/src/hammer/` | 并发测试（对标 TurboHammer）：Rust 引擎（`engine.rs` 调度 + `worker.rs` 单条/管道批量执行、`pool.rs` 连接池预连接、`http1.rs` 原始响应解析）、`config.rs` 脚本配置提取、`script_host.rs` Go 三件套编译 + JSONL 双工、`build.rs` 编译缓存、`templates.rs` 11 内置模板、`service.rs` 生命周期编排与事件聚合；全部结果仅内存 |
 | `src/backend/src/network/` | 网络设置（Burp Network 四页）：配置仓/校验/运行时快照、自定义连接器（SOCKS/链式代理/DNS 覆盖/超时）、TLS 工厂（版本/套件/客户端证书/证书记录）、认证引擎（Basic/Digest/NTLM）、HTTP 行为判定（流式/100/重定向类型） |
 | `src/backend/src/db/` | schema（含 `websocket_sessions`/`websocket_frames`）、单写线程、`queries/`、数据库文件复制 |
-| `src/backend/src/settings/` | 设置域：`ui.yaml`（语言/报文等宽字体）、`shortcuts.yaml`、5 类分层配置统一读写（`scoped.rs`）与 YAML 设置包导出/导入/预校验/逆序回滚（`bundle.rs`、`import/`） |
+| `src/backend/src/settings/` | 设置域：`ui.yaml`（语言/报文等宽字体/会话入口显隐/重放自动跳转）、`shortcuts.yaml`、5 类分层配置统一读写（`scoped.rs`）与 YAML 设置包导出/导入/预校验/逆序回滚（`bundle.rs`、`import/`） |
 | `src/backend/src/project/` | 工程文件格式（`.ddproj` ZIP）、manifest/校验和/锁/备份、工作目录与会话、临时工程、保存/另存为/打开/崩溃恢复、`state/repeater.yaml` |
 | `src/backend/src/cert/` | CA 加载/生成、信息、Linux/macOS/Windows 安装 |
 | `src/backend/src/dto/`、`utils/` | IPC 返回结构与内部工具 |
@@ -170,7 +170,7 @@ cd src/backend && cargo test
 | 脚本编译缓存 | `app_data_dir()/config/filter-script-cache/` |
 | 插件 | `app_data_dir()/config/plugins.yaml` 与 `config/plugins/<id>/`（含 `plugin.yaml`、`config.yaml`） |
 | 插件编译缓存 | `app_data_dir()/config/plugin-cache/` |
-| 界面设置 | `app_data_dir()/config/ui.yaml`（界面语言与报文等宽字体；启动 bootstrap 读取，保存即时生效） |
+| 界面设置 | `app_data_dir()/config/ui.yaml`（界面语言、报文等宽字体、会话入口显隐与重放自动跳转；启动 bootstrap 读取，保存即时生效） |
 | 移动端身份 | `app_data_dir()/config/mobile.yaml`（`{version:1, nickname:{style,current,recent:[≤8]}}`：设备昵称风格与最近昵称，二维码 `&n=` 与弹窗展示共用） |
 | 快捷键 | `app_data_dir()/config/shortcuts.yaml`（内置动作与插件动作绑定） |
 | 防火墙放行标记 | `app_data_dir()/config/firewall.yaml`（`autoPromptedExe`：已自动弹过 UAC 的 exe 路径，不区分大小写；规则本身在系统防火墙，名 `Dingdong`） |
@@ -314,7 +314,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   文本/二进制数据帧可进统一拦截队列做 Forward/Drop/Modify（30s 超时自动放行），
   修改经 `modified_frame`（text 明文 / payloadBase64）提交；WS 条目 `kind=websocket`。
   WS 上游与 HTTP 共用同一根证书配置，`DINGDONG_UPSTREAM_CA` 对 wss 生效。
-- 设置：5 组 17 页（工具/项目/网络/用户界面/套件），目录按【全部】【用户】【项目】过滤，
+- 设置：5 组 18 页（工具/项目/网络/用户界面/套件），目录按【全部】【用户】【项目】过滤，
   分组可折叠、搜索时自动展开；双作用域页（拦截规则/代理自动化/Mock/目标域/流量日志）页内切换
   用户全局与当前项目，项目级覆盖用户级，清除项目覆盖后回退用户配置；语言/字体与快捷键分别持久化在
   `config/ui.yaml` / `config/shortcuts.yaml`；设置包 YAML（`format: dingdong-settings`）导出用户/
@@ -429,7 +429,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 33 | 让客户端与上游端到端协商 WS 扩展 | `capture_handshake` 剥掉 `Sec-WebSocket-Extensions`：中间 tungstenite 不支持 permessage-deflate，协商出压缩帧会报 `Reserved bits are non-zero` 断流（Burp 同款取舍） |
 | 34 | 把 `Sending after closing is not allowed` 当连接故障 | 双向共享 tungstenite 状态机，一方收到 Close 后另一方向的竞争写入会报此错；应视为良性跳过该帧继续读流，让收到 Close 的方向写入关闭码（晚到的关闭码会覆盖错误终结） |
 | 35 | 认为状态栏 WS 统计会自动跟库对齐 | 帧数由 `frameCaptured` 本地累加，会话总数/活跃数只在 `init`/刷新时取 DB 快照；会话事件须本地增减（`websocket.ts` 已处理） |
-| 25 | 认为设置页已全部接后端 | 5 组 17 页全部真实（证书/拦截/代理自动化/Mock/目标域/流量日志/日志/工程备份/网络四页/代理监听/显示与语言/报文编辑器/快捷键/工程与临时文件）；双作用域页经 `get/save_scoped_settings` 写用户级或项目级；语言/字体/快捷键在 `config/ui.yaml`、`config/shortcuts.yaml` |
+| 25 | 认为设置页已全部接后端 | 5 组 18 页全部真实（证书/拦截/代理自动化/Mock/重放/目标域/流量日志/日志/工程备份/网络四页/代理监听/显示与语言/报文编辑器/快捷键/工程与临时文件）；双作用域页经 `get/save_scoped_settings` 写用户级或项目级；语言/字体/快捷键在 `config/ui.yaml`、`config/shortcuts.yaml` |
 | 26 | 认为 passive findings 有 UI | 后端/API 有，前端只存内存最近 200 条，无列表 |
 | 28 | 认为上游只支持 HTTP/1.1 | hudsucker 启用 `http2`，客户端与上游均可协商 H2；未命中流式规则的响应全量缓冲 |
 | 36 | 以为 `DINGDONG_UPSTREAM_CA` 只影响 HTTP 上游 | 现同时用于 wss；新增/替换上游 connector 时必须同时挂 `.with_websocket_connector()` |
@@ -545,7 +545,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.36.0**（2026-12-05）。Rust 测试 **827** 项（另 1 项 ignored）；前端 vitest **773** 个有效用例（106 个 spec 文件）；靶站 cargo test **15** 项。
+- 版本 **1.37.0**（2026-12-05）。Rust 测试 **836** 项（另 1 项 ignored）；前端 vitest **801** 个有效用例（113 个 spec 文件）；靶站 cargo test **15** 项。
 - 已实现：项目工程文件（`.ddproj`，ZIP + YAML 配置/SQLite/Repeater 状态；新建/打开/保存/另存为、
   临时工程、目录与文件名模板、SHA-256/`.bak`/锁/崩溃恢复、项目/用户配置分层；打开/新建为
   进程内热切换 + 前端刷新，带阶段/百分比进度遮罩）、
@@ -702,7 +702,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 - WebSocket 验证：12 项无头 E2E（握手/帧/截断/拦截/超时/backlog/扩展剥离/并发）纳入
   `cargo test`；`make ws-e2e` 真实靶站 42 项断言（含 wss、双向 Modify、扩展头和实时推送）。
   `tools/perf-shop` 0.3.0 的 WS 场景仅面向本机、无鉴权，不得公网暴露。
-- 设置：5 组 17 页（工具：代理/拦截规则/代理自动化/Mock；项目：目标域/流量日志/日志设置/
+- 设置：5 组 18 页（工具：代理/拦截规则/代理自动化/Mock/重放；项目：目标域/流量日志/日志设置/
   工程备份；网络：连接/HTTP/TLS/DNS/证书管理；用户界面：显示与语言/报文编辑器/快捷键；
   套件：工程与临时文件），全部接真实 IPC；侧栏【全部】【用户】【项目】标签过滤目录、分组可折叠、
   标签行右侧【全部展开】【全部收缩】，搜索与标签叠加过滤；双作用域页（拦截规则/代理自动化/
@@ -764,6 +764,12 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   流式响应不解压/不加 Connection 头、WS 握手请求不走 Misc 请求侧（扩展头选项除外）、
   keep-alive 不重复建模（见网络设置 HTTP 节）。
 - 重放：发送/历史/三种视图编辑（原始/美化文本编辑 + Hex 字节编辑）/二进制正文/响应对比真实；
+  「发送到重放」每次发送都新建条目（允许重复）：发送链路补全正文后换发前端唯一 id
+  （`utils/repeaterEntryId.ts`，原始后端 id 存 `sourceRequestId` 供重放 DTO 的
+  `original_request_id`），成功发送后底部工具栏目标入口闪烁 3 次（`stores/moduleFlash.ts`，
+  重放/攻击/编解码器/比较/并发测试/Mock 的「发送到 X」共用）；设置 → 工具 → 重放可开启
+  「发送后自动跳转到重放」（`config/ui.yaml` `repeaterAutoJump`，默认关），开启即切模块、
+  选中并滚动定位刚发送的条目（经 `stores/repeaterEntry.ts` 的 pendingFocusId 传递）；
   编辑持久化到当前工程 `state/repeater.yaml`（跨机随工程迁移，不写回后端历史库）；
   历史删除/清空仅前端；发送只在重放工具栏；详情面板标题栏（含原「重放请求」「复制」按钮）
   已整体移除，内容区直贴面板边框；
@@ -837,7 +843,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 | `doc/使用/过滤与目标域.md` | 快速/高级过滤、Go 脚本库、Scope 语义 |
 | `doc/使用/插件.md` | 入口栏/工作区、导入/启停/优先级、配置与全局日志、安全 |
 | `doc/使用/日志.md` | 录制、搜索/级别/时间、导出/清空、录制门控 |
-| `doc/使用/设置.md` | 5 组 17 页真实状态、用户/项目作用域、设置包导入导出 |
+| `doc/使用/设置.md` | 5 组 18 页真实状态、用户/项目作用域、设置包导入导出 |
 | `doc/使用/数据与路径.md` | 数据/证书/config/logs 路径、环境变量、备份迁移 |
 | `doc/使用/常见问题.md` | CA、端口、日志为空、Go/插件编译、占位项 |
 | `doc/performance/` | 代理性能基线报告存档 |
