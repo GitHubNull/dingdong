@@ -59,6 +59,16 @@
       "clearTitle": "清空流量日志（不影响 HTTP 历史）",
       "clearConfirmTitle": "再次点击确认清空"
     },
+    "layoutGroups": {
+      "page": {
+        "label": "页面布局",
+        "description": "切换列表与报文详情的排布方式"
+      },
+      "message": {
+        "label": "报文布局",
+        "description": "切换请求报文与响应报文的排布方式"
+      }
+    },
     "send": {
       "repeater": "发送到重放器",
       "repeaterTitle": "在重放器中打开所选请求",

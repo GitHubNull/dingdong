@@ -59,6 +59,16 @@
       "clearTitle": "Clear traffic log (HTTP history unaffected)",
       "clearConfirmTitle": "Click again to confirm clearing"
     },
+    "layoutGroups": {
+      "page": {
+        "label": "Page layout",
+        "description": "Change how the list and detail panes are arranged"
+      },
+      "message": {
+        "label": "Message layout",
+        "description": "Change how request and response messages are arranged"
+      }
+    },
     "send": {
       "repeater": "Send to Repeater",
       "repeaterTitle": "Open selected requests in Repeater",

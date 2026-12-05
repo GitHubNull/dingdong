@@ -22,6 +22,7 @@
           <ContentPanel
             :selected-request="selectedRequest"
             :readonly="true"
+            hide-toolbar
             @send-to-repeater="handleSendToRepeater"
           />
         </div>
@@ -42,6 +43,7 @@
           <ContentPanel
             :selected-request="selectedRequest"
             :readonly="true"
+            hide-toolbar
             @send-to-repeater="handleSendToRepeater"
           />
         </div>
@@ -60,6 +62,7 @@
             <ContentPanel
               :selected-request="selectedRequest"
               :readonly="true"
+              hide-toolbar
               @send-to-repeater="handleSendToRepeater"
             />
           </div>

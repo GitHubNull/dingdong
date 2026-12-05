@@ -45,7 +45,19 @@
       </button>
 
       <span class="divider" />
-      <ViewModeToggle :model-value="viewMode" @update:model-value="updateViewMode" />
+      <ViewModeToggle
+        :model-value="viewMode"
+        :group-label="t('traffic.layoutGroups.page.label')"
+        :group-description="t('traffic.layoutGroups.page.description')"
+        @update:model-value="updateViewMode"
+      />
+      <ViewModeToggle
+        v-model="messageLayout"
+        variant="accent"
+        class="ml-2"
+        :group-label="t('traffic.layoutGroups.message.label')"
+        :group-description="t('traffic.layoutGroups.message.description')"
+      />
     </div>
 
     <div v-if="errorText" class="error-line">{{ errorText }}</div>
@@ -60,6 +72,7 @@ import GButton from '@/components/ui/basic/GButton.vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
 import ViewModeToggle from '@/components/common/ViewModeToggle.vue'
 import { trafficStore } from '@/stores/traffic'
+import { viewLayoutStore } from '@/stores/viewLayout'
 
 type ViewMode = 'left-right' | 'top-bottom' | 'tabs'
 
@@ -74,6 +87,13 @@ const emit = defineEmits<{
 const recordingBusy = ref(false)
 const localError = ref('')
 const errorText = computed(() => localError.value || trafficStore.error.value)
+
+const messageLayout = computed<ViewMode>({
+  get: () => viewLayoutStore.messageViewMode.value,
+  set: (value) => {
+    viewLayoutStore.messageViewMode.value = value
+  }
+})
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
