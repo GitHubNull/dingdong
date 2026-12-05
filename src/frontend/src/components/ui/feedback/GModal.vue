@@ -4,7 +4,7 @@
       <div
         v-if="modelValue"
         class="g-modal-overlay"
-        :class="{ 'g-modal-overlay--fullscreen': size === 'fullscreen' }"
+        :class="{ 'g-modal-overlay--fullscreen': effectiveSize === 'fullscreen' }"
         @click="handleOverlayClick"
       >
         <div class="g-modal-container">
@@ -13,7 +13,7 @@
             <div
               v-if="$slots.header || title || closable"
               class="g-modal__header"
-              :class="{ 'g-modal__header--draggable': draggable }"
+              :class="{ 'g-modal__header--draggable': draggable && !isMaximized }"
               @pointerdown="onDragStart"
             >
               <div class="g-modal__title">
@@ -23,6 +23,16 @@
               </div>
               <div class="g-modal__header-actions">
                 <slot name="header-actions"></slot>
+                <button
+                  v-if="maximizable"
+                  class="g-modal__close g-modal__maximize"
+                  :title="isMaximized ? t('ui.modal.restore') : t('ui.modal.maximize')"
+                  :aria-label="isMaximized ? t('ui.modal.restore') : t('ui.modal.maximize')"
+                  @click="toggleMaximize"
+                >
+                  <RiFullscreenExitLine v-if="isMaximized" size="16" />
+                  <RiFullscreenLine v-else size="16" />
+                </button>
                 <button
                   v-if="closable"
                   class="g-modal__close"
@@ -44,6 +54,13 @@
             <div v-if="$slots.footer" class="g-modal__footer">
               <slot name="footer"></slot>
             </div>
+
+            <!-- Resize handle -->
+            <div
+              v-if="resizable && !isMaximized"
+              class="g-modal__resize-handle"
+              @pointerdown="onResizeStart"
+            ></div>
           </div>
         </div>
       </div>
@@ -54,8 +71,9 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { RiCloseLine } from '@remixicon/vue'
+import { RiCloseLine, RiFullscreenLine, RiFullscreenExitLine } from '@remixicon/vue'
 import { useModalDrag } from './composables/useModalDrag'
+import { useModalResize } from './composables/useModalResize'
 
 interface Props {
   modelValue: boolean
@@ -73,6 +91,10 @@ interface Props {
   compactHeader?: boolean
   /** 按住页头可拖动弹窗位置（基线+delta，边界钳制防止拖出屏幕） */
   draggable?: boolean
+  /** 右下角拖拽调整尺寸（钳制最小尺寸与视口） */
+  resizable?: boolean
+  /** 页头提供最大化/还原按钮；最大化时禁用拖动与 resize */
+  maximizable?: boolean
 }
 
 const { t } = useI18n()
@@ -85,7 +107,9 @@ const props = withDefaults(defineProps<Props>(), {
   size: 'medium',
   compact: false,
   compactHeader: false,
-  draggable: false
+  draggable: false,
+  resizable: false,
+  maximizable: false
 })
 
 const emit = defineEmits<{
@@ -94,12 +118,16 @@ const emit = defineEmits<{
   open: []
 }>()
 
+const isMaximized = ref(false)
+const effectiveSize = computed(() => (isMaximized.value ? 'fullscreen' : props.size))
+
 const modalClasses = computed(() => {
   const baseClasses = [
     'g-modal',
     'bg-white rounded-lg shadow-2xl transform transition-all',
     ...(props.compact ? ['g-modal--compact'] : []),
-    ...(props.compactHeader ? ['g-modal--compact-header'] : [])
+    ...(props.compactHeader ? ['g-modal--compact-header'] : []),
+    ...(isResizing.value ? ['g-modal--resizing'] : [])
   ]
 
   // Size classes
@@ -112,7 +140,10 @@ const modalClasses = computed(() => {
   }
 
   const classes = [...baseClasses]
-  if (!props.width && !props.height) {
+  if (isMaximized.value) {
+    classes.push(sizeClasses.fullscreen, 'g-modal--fullscreen')
+  } else if (!props.width && !props.height && resizeWidth.value === null) {
+    // 手动 resize 后改走内联宽高；size 类（含 max-w-*）必须丢弃，否则会钳住放大
     classes.push(sizeClasses[props.size])
     if (props.size === 'fullscreen') {
       classes.push('g-modal--fullscreen')
@@ -123,12 +154,21 @@ const modalClasses = computed(() => {
 
 // 运行时动态宽高必须用内联样式；动态拼接的 Tailwind 任意值类不会被编译
 const modalStyle = computed(() => {
+  // 最大化时显式 transform:none：防止被拖动偏移推出视口；也比「清空后重设同值」
+  // 更稳（happy-dom 对同值回设有去重缺陷，真实浏览器无此问题）
+  if (isMaximized.value) return { transform: 'none' }
   const style: Record<string, string> = {}
-  if (props.width) {
-    style.width = typeof props.width === 'number' ? `${props.width}px` : props.width
+  if (resizeWidth.value !== null && resizeHeight.value !== null) {
+    style.width = `${resizeWidth.value}px`
+    style.height = `${resizeHeight.value}px`
     style.maxWidth = '95vw'
+  } else {
+    if (props.width) {
+      style.width = typeof props.width === 'number' ? `${props.width}px` : props.width
+      style.maxWidth = '95vw'
+    }
+    if (props.height) style.height = typeof props.height === 'number' ? `${props.height}px` : props.height
   }
-  if (props.height) style.height = typeof props.height === 'number' ? `${props.height}px` : props.height
   // (0,0) 时不写 transform，保留进场动画
   if (dragX.value !== 0 || dragY.value !== 0) {
     style.transform = `translate(${dragX.value}px, ${dragY.value}px)`
@@ -139,9 +179,15 @@ const modalStyle = computed(() => {
 // ── 页头拖动（基线 + delta，边界钳制），逻辑在 useModalDrag ──
 const modalEl = ref<HTMLElement | null>(null)
 const { dragX, dragY, onDragStart: onHeaderDragStart, resetDrag } = useModalDrag(modalEl)
+// ── 右下角 resize，逻辑在 useModalResize ──
+const { resizeWidth, resizeHeight, isResizing, onResizeStart, resetResize } = useModalResize(modalEl)
 
 function onDragStart(event: PointerEvent): void {
-  if (props.draggable) onHeaderDragStart(event)
+  if (props.draggable && !isMaximized.value) onHeaderDragStart(event)
+}
+
+function toggleMaximize(): void {
+  isMaximized.value = !isMaximized.value
 }
 
 const handleClose = () => {
@@ -175,12 +221,14 @@ onUnmounted(() => {
   resetDrag()
 })
 
-// 关闭后重开时位置复位
+// 关闭后重开时位置与几何复位
 watch(
   () => props.modelValue,
   (open) => {
     if (!open) {
       resetDrag()
+      resetResize()
+      isMaximized.value = false
     }
   }
 )
@@ -255,6 +303,23 @@ defineExpose({ handleBodyScroll })
 
 .g-modal__footer {
   @apply flex items-center justify-end gap-3 px-6 py-4 border-t border-gray-200 bg-gray-50;
+}
+
+/* resize 期间关掉根类 transition-all，避免橡皮筋滞后与抖动 */
+.g-modal--resizing {
+  transition: none;
+}
+
+.g-modal__resize-handle {
+  @apply absolute bottom-0 right-0 h-3.5 w-3.5;
+  cursor: nwse-resize;
+  touch-action: none;
+  background: linear-gradient(135deg, transparent 50%, #d1d5db 50%);
+  border-bottom-right-radius: 0.5rem;
+}
+
+.g-modal__resize-handle:hover {
+  background: linear-gradient(135deg, transparent 50%, #9ca3af 50%);
 }
 
 .g-modal--compact .g-modal__header {

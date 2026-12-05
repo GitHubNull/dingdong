@@ -151,3 +151,166 @@ describe('GModal non-draggable regression', () => {
     expect((wrapper.get('.g-modal').element as HTMLElement).style.transform).toBe('')
   })
 })
+
+function mountResizableMaximizable() {
+  return mount(GModal, {
+    attachTo: document.body,
+    props: {
+      modelValue: true,
+      title: '使用教程',
+      draggable: true,
+      resizable: true,
+      maximizable: true,
+      size: 'medium' as const
+    },
+    global: {
+      stubs: { teleport: true, transition: true }
+    }
+  })
+}
+
+describe('GModal resizable', () => {
+  it('grows from the current rect via the corner handle', async () => {
+    const wrapper = mountResizableMaximizable()
+    mockModalRect(wrapper, { left: 100, top: 50, width: 600, height: 400 })
+    const handle = wrapper.get('.g-modal__resize-handle').element as HTMLElement
+
+    handle.dispatchEvent(pointer('pointerdown', { clientX: 700, clientY: 450, button: 0 }))
+    window.dispatchEvent(pointer('pointermove', { clientX: 740, clientY: 480 }))
+    await wrapper.vm.$nextTick()
+
+    const modal = wrapper.get('.g-modal').element as HTMLElement
+    expect(modal.style.width).toBe('640px')
+    expect(modal.style.height).toBe('430px')
+    window.dispatchEvent(pointer('pointerup', { clientX: 740, clientY: 480 }))
+  })
+
+  it('drops the size class and keeps the max-width guard after manual resize', async () => {
+    const wrapper = mountResizableMaximizable()
+    mockModalRect(wrapper, { left: 100, top: 50, width: 600, height: 400 })
+    const handle = wrapper.get('.g-modal__resize-handle').element as HTMLElement
+
+    handle.dispatchEvent(pointer('pointerdown', { clientX: 700, clientY: 450, button: 0 }))
+    window.dispatchEvent(pointer('pointermove', { clientX: 900, clientY: 480 }))
+    window.dispatchEvent(pointer('pointerup', { clientX: 900, clientY: 480 }))
+    await wrapper.vm.$nextTick()
+
+    const modal = wrapper.get('.g-modal').element as HTMLElement
+    // size 类的 max-w-md 会钳住放大，必须随手动 resize 丢弃
+    expect(modal.className).not.toContain('w-[32rem]')
+    expect(modal.style.maxWidth).toBe('95vw')
+    expect(modal.style.width).toBe('800px')
+  })
+
+  it('clamps to the minimum size', async () => {
+    const wrapper = mountResizableMaximizable()
+    mockModalRect(wrapper, { left: 100, top: 50, width: 600, height: 400 })
+    const handle = wrapper.get('.g-modal__resize-handle').element as HTMLElement
+
+    handle.dispatchEvent(pointer('pointerdown', { clientX: 700, clientY: 450, button: 0 }))
+    window.dispatchEvent(pointer('pointermove', { clientX: -5000, clientY: -5000 }))
+    window.dispatchEvent(pointer('pointerup', { clientX: 0, clientY: 0 }))
+    await wrapper.vm.$nextTick()
+
+    const modal = wrapper.get('.g-modal').element as HTMLElement
+    expect(modal.style.width).toBe('480px')
+    expect(modal.style.height).toBe('320px')
+  })
+
+  it('renders no handle when resizable is not set', () => {
+    const wrapper = mountDraggable()
+    expect(wrapper.find('.g-modal__resize-handle').exists()).toBe(false)
+  })
+
+  it('resets manual size after close and reopen', async () => {
+    const wrapper = mountResizableMaximizable()
+    mockModalRect(wrapper, { left: 100, top: 50, width: 600, height: 400 })
+    const handle = wrapper.get('.g-modal__resize-handle').element as HTMLElement
+
+    handle.dispatchEvent(pointer('pointerdown', { clientX: 700, clientY: 450, button: 0 }))
+    window.dispatchEvent(pointer('pointermove', { clientX: 740, clientY: 480 }))
+    window.dispatchEvent(pointer('pointerup', { clientX: 740, clientY: 480 }))
+    await wrapper.vm.$nextTick()
+    expect((wrapper.get('.g-modal').element as HTMLElement).style.width).toBe('640px')
+
+    await wrapper.setProps({ modelValue: false })
+    await wrapper.vm.$nextTick()
+    await wrapper.setProps({ modelValue: true })
+    await wrapper.vm.$nextTick()
+
+    const modal = wrapper.get('.g-modal').element as HTMLElement
+    expect(modal.style.width).toBe('')
+    expect(modal.className).toContain('w-[32rem]')
+  })
+})
+
+describe('GModal maximizable', () => {
+  it('toggles fullscreen geometry and back', async () => {
+    const wrapper = mountResizableMaximizable()
+
+    await wrapper.get('.g-modal__maximize').trigger('click')
+    expect(wrapper.get('.g-modal').classes()).toContain('g-modal--fullscreen')
+    expect(wrapper.get('.g-modal-overlay').classes()).toContain('g-modal-overlay--fullscreen')
+
+    await wrapper.get('.g-modal__maximize').trigger('click')
+    expect(wrapper.get('.g-modal').classes()).not.toContain('g-modal--fullscreen')
+    expect(wrapper.get('.g-modal-overlay').classes()).not.toContain('g-modal-overlay--fullscreen')
+  })
+
+  it('suppresses the drag transform while maximized and restores it after', async () => {
+    const wrapper = mountResizableMaximizable()
+    mockModalRect(wrapper, { left: 200, top: 100, width: 400, height: 300 })
+    const header = wrapper.get('.g-modal__header').element as HTMLElement
+
+    header.dispatchEvent(pointer('pointerdown', { clientX: 300, clientY: 200, button: 0 }))
+    header.dispatchEvent(pointer('pointermove', { clientX: 350, clientY: 230 }))
+    header.dispatchEvent(pointer('pointerup', { clientX: 350, clientY: 230 }))
+    await wrapper.vm.$nextTick()
+    expect((wrapper.get('.g-modal').element as HTMLElement).style.transform).toBe(
+      'translate(50px, 30px)'
+    )
+
+    await wrapper.get('.g-modal__maximize').trigger('click')
+    expect((wrapper.get('.g-modal').element as HTMLElement).style.transform).toBe('none')
+
+    await wrapper.get('.g-modal__maximize').trigger('click')
+    expect((wrapper.get('.g-modal').element as HTMLElement).style.transform).toBe(
+      'translate(50px, 30px)'
+    )
+  })
+
+  it('disables drag and hides the resize handle while maximized', async () => {
+    const wrapper = mountResizableMaximizable()
+    mockModalRect(wrapper, { left: 200, top: 100, width: 400, height: 300 })
+
+    await wrapper.get('.g-modal__maximize').trigger('click')
+
+    expect(wrapper.find('.g-modal__resize-handle').exists()).toBe(false)
+    const header = wrapper.get('.g-modal__header').element as HTMLElement
+    expect(wrapper.get('.g-modal__header').classes()).not.toContain('g-modal__header--draggable')
+    header.dispatchEvent(pointer('pointerdown', { clientX: 300, clientY: 200, button: 0 }))
+    header.dispatchEvent(pointer('pointermove', { clientX: 350, clientY: 230 }))
+    await wrapper.vm.$nextTick()
+    // 最大化时 transform 固定为 none，拖动不产生位移
+    expect((wrapper.get('.g-modal').element as HTMLElement).style.transform).toBe('none')
+  })
+
+  it('renders no maximize button when maximizable is not set', () => {
+    const wrapper = mountDraggable()
+    expect(wrapper.find('.g-modal__maximize').exists()).toBe(false)
+  })
+
+  it('resets the maximized state after close and reopen', async () => {
+    const wrapper = mountResizableMaximizable()
+
+    await wrapper.get('.g-modal__maximize').trigger('click')
+    expect(wrapper.get('.g-modal').classes()).toContain('g-modal--fullscreen')
+
+    await wrapper.setProps({ modelValue: false })
+    await wrapper.vm.$nextTick()
+    await wrapper.setProps({ modelValue: true })
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.get('.g-modal').classes()).not.toContain('g-modal--fullscreen')
+  })
+})

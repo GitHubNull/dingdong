@@ -56,7 +56,6 @@
     "totalCount": "{count} items",
     "fullscreenEnter": "Fullscreen",
     "fullscreenExit": "Exit fullscreen",
-    "aboutMessage": "Dingdong HTTP Proxy Capture Tool v1.9.0\n\nA professional network capture and debugging tool",
     "legacy": {
       "requestActions": "Request actions",
       "refreshList": "Refresh list",

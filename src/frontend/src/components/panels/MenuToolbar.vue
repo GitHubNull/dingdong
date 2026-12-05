@@ -61,6 +61,10 @@
       </div>
 
     </div>
+
+    <!-- 帮助与关于弹窗 -->
+    <TutorialDialog v-model="showTutorial" />
+    <AboutDialog v-model="showAbout" />
   </div>
 </template>
 
@@ -78,6 +82,8 @@ import { DdIcon, type DdIconName } from '@/components/ui/icon'
 import { navigationStore } from '@/stores/navigation'
 import { moduleFlash } from '@/stores/moduleFlash'
 import { moduleVisibility } from '@/stores/moduleVisibility'
+import TutorialDialog from '@/components/help/TutorialDialog.vue'
+import AboutDialog from '@/components/help/AboutDialog.vue'
 
 interface Props {
   statusVisible?: boolean
@@ -233,15 +239,15 @@ const selectTool = (toolName: string) => {
 }
 
 // 工具方法
+const showTutorial = ref(false)
+const showAbout = ref(false)
+
 const openHelp = () => {
-  console.log('打开帮助')
-  // 这里可以打开帮助弹窗或跳转到帮助页面
-  window.open('https://docs.example.com', '_blank')
+  showTutorial.value = true
 }
 
 const openAbout = () => {
-  console.log('显示关于信息')
-  alert(t('common.aboutMessage'))
+  showAbout.value = true
 }
 
 const toggleFullscreen = () => {

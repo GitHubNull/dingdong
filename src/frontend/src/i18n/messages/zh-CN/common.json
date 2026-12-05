@@ -56,7 +56,6 @@
     "totalCount": "共 {count} 条",
     "fullscreenEnter": "全屏显示",
     "fullscreenExit": "退出全屏",
-    "aboutMessage": "叮咚 HTTP代理抓包工具 v1.9.0\n\n一款专业的网络抓包和调试工具",
     "legacy": {
       "requestActions": "请求操作",
       "refreshList": "刷新列表",

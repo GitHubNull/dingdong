@@ -292,6 +292,10 @@ export class IPCApiService extends SessionIpcApiBase {
     return this.call('system.info', () => this.adapter.getSystemInfo?.() ?? Promise.resolve(null))
   }
 
+  async getAppVersion(): Promise<string | null> {
+    return this.call('system.appVersion', () => this.adapter.getAppVersion?.() ?? Promise.resolve(null))
+  }
+
   onRequestCaptured(callback: (data: any) => void): void {
     this.adapter.on('requestCaptured', callback)
   }

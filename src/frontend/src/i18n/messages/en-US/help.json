@@ -1,0 +1,57 @@
+{
+  "help": {
+    "tutorial": {
+      "title": "Tutorial",
+      "navLabel": "Tutorial chapters",
+      "chapters": {
+        "quickStart": {
+          "title": "Quick start",
+          "body": "Welcome to Dingdong! Start capturing in four steps:\n\n1. Install the CA certificate: open Settings → Network → Certificate Management, download the root CA and install it into your system or browser trust store (required for HTTPS capture; restart the browser afterwards).\n\n2. Start the proxy: click the start button in the status bar. It listens on 0.0.0.0:8888 by default; add more listeners under Settings → Tools → Proxy.\n\n3. Point your client at the proxy: set the HTTP proxy of your browser, OS or mobile device to this machine's IP and port; for phones, tap the phone icon in the status bar to scan a QR code.\n\n4. Capture: browse the target site through the proxy and requests appear in the HTTP History list in real time.",
+          "imageAlt": "Dingdong main window with HTTP history"
+        },
+        "capture": {
+          "title": "Capture & history",
+          "body": "HTTP History shows proxied requests in a live table: method, host, URL, status, length, time and more — every column sortable.\n\nSelect a row to inspect the full message in Request Details with Raw, Pretty, Hex and Rendered views; responses are decompressed according to Content-Encoding.\n\nWebSocket handshakes and frames live in the WebSocket History tab as a cross-session flat frame table with direction and type filters plus built-in search.\n\nThe toolbar offers quick filters, method/status filters, export and screenshots; the context menu sends requests to Repeater, Intruder, Mock, Hammer, Decoder or Comparer.",
+          "imageAlt": "HTTP history table and request details"
+        },
+        "intercept": {
+          "title": "Intercept",
+          "body": "Open the Intercept panel from the bottom toolbar. Once enabled, requests and responses matching your rules pause in a queue for review.\n\nSelect an item to edit it directly in the message viewer (Raw / Pretty / Hex), then Forward to release it or Drop to kill it; items auto-forward after 30 seconds.\n\nRequests and responses each have a rule table with left-associative And/Or, regex conditions, disabled rows and reordering; an empty enabled table intercepts everything.\n\nWebSocket text/binary frames can be intercepted and modified too; Ping/Pong/Close control frames always pass through to keep connections alive.",
+          "imageAlt": "Intercept queue and message editing"
+        },
+        "repeater": {
+          "title": "Repeater",
+          "body": "Right-click any request in HTTP History, Logger or Intercept and choose Send to Repeater to debug it repeatedly.\n\nThe left pane lists repeater entries; the right pane edits the message — Raw/Pretty views support text editing (Ctrl+D deletes a line), and the Hex view edits bytes.\n\nPress Send to inspect the response, with binary bodies and live streaming echo; Compare Responses diffs two runs.\n\nEvery Send to Repeater creates a new entry, and your edits are saved with the project so they follow you across machines.",
+          "imageAlt": "Repeater editor and response"
+        },
+        "intruder": {
+          "title": "Intruder",
+          "body": "Intruder automates batch attacks: right-click a request in HTTP History and choose Send to Intruder to create a target.\n\nWrap the positions to replace with §§ in the template (any selection works), then pick an attack type: Sniper, Battering ram, Pitchfork or Cluster bomb.\n\nManage payloads (7 types including wordlists, numbers and brute force, with processing and encoding chains) and the resource pool (concurrency, delays, throttling) in the configuration dialog.\n\nStarting an attack opens a full-screen results dialog showing status, length and custom grep columns for every request.",
+          "imageAlt": "Intruder workspace and results"
+        },
+        "filter": {
+          "title": "Filters & scope",
+          "body": "The quick filter above the list narrows URLs instantly; method, host and status-code groups stack on top.\n\nThe advanced filter dialog offers two exclusive modes: Filter Settings combine metadata and body conditions, while Go Scripts decide matches with custom code.\n\nMaintain Target Scope under Target → Scope: include/exclude rules drive history filtering, script verdicts and the Is in target scope condition of intercept rules.\n\nFilter configurations can be saved for reuse, and Go scripts are compiled with hash-based caching.",
+          "imageAlt": "Advanced filter and target scope"
+        },
+        "more": {
+          "title": "More tools",
+          "body": "Dingdong ships more handy tools, all reachable from the bottom toolbar:\n\n• Mock: answer matching requests with custom responses (static / Go script / forward).\n• Hammer: TurboHammer-style load testing with Go-scripted orchestration and live stats.\n• Decoder: visual transform chains for Base64, URL, Hex, JWT, hashes and more.\n• Comparer: word / line / byte diffing of messages.\n• Session: automatically replace session fields (header / JSON / form) in outgoing requests.\n• Logger: a read-only capture archive with source and capture filters.\n• Plugins: Go extensions with request/response hooks and custom UIs.\n\nSwitch modules with Ctrl+1..0; see each module's empty-state hints and the official docs for details.",
+          "imageAlt": "Module entries on the bottom toolbar"
+        }
+      }
+    },
+    "about": {
+      "title": "About Dingdong",
+      "appName": "Dingdong",
+      "version": "Version {version}",
+      "versionUnknown": "Version unavailable in this environment",
+      "disclaimerTitle": "Disclaimer",
+      "disclaimer": "This software is intended only for authorized security testing. You must ensure that you have legitimate authorization for the targets you test and comply with applicable laws and regulations. Any unauthorized testing and all consequences arising from it are solely your responsibility.",
+      "licenseTitle": "License",
+      "license": "This project is provided for learning and research purposes only. Use it exclusively on targets you are authorized to test.",
+      "repoLabel": "Repository",
+      "repoOpen": "Open repository in browser"
+    }
+  }
+}

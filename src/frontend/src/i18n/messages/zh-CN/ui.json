@@ -59,7 +59,9 @@
       "close": "关闭消息"
     },
     "modal": {
-      "close": "关闭"
+      "close": "关闭",
+      "maximize": "最大化",
+      "restore": "还原"
     },
     "spinner": {
       "loading": "加载中"

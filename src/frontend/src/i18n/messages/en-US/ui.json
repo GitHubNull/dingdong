@@ -59,7 +59,9 @@
       "close": "Close message"
     },
     "modal": {
-      "close": "Close"
+      "close": "Close",
+      "maximize": "Maximize",
+      "restore": "Restore"
     },
     "spinner": {
       "loading": "Loading"

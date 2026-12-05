@@ -9,7 +9,7 @@ export interface ColorMarkOption {
 }
 
 export const COLOR_MARK_OPTIONS: readonly ColorMarkOption[] = [
-  { value: 'none', label: '无颜色', color: '#f3f4f6', labelKey: 'ui.colorPicker.none' },
+  { value: 'none', label: '无颜色', color: '#f3f4f6', labelKey: 'ui.colorPicker.noColor' },
   { value: 'red', label: '红色', color: '#ef4444', labelKey: 'ui.colorPicker.red' },
   { value: 'orange', label: '橙色', color: '#f97316', labelKey: 'ui.colorPicker.orange' },
   { value: 'yellow', label: '黄色', color: '#eab308', labelKey: 'ui.colorPicker.yellow' },
