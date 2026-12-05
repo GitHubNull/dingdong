@@ -1,12 +1,24 @@
 # 叮咚 (Dingdong)
 
-跨平台 HTTP(S) 代理抓包、拦截与重放的安全测试桌面工具，面向**已获授权**的目标使用。
+<p align="center">
+  <img src="doc/assets/dingdong-banner-zh.png" alt="叮咚 Dingdong — 一体化 HTTP(S) 安全测试工作台" width="100%">
+</p>
 
-- 后端：Tauri v2 + Rust（MITM 代理、SQLite、拦截、重放、插件、日志）
+<p align="center"><strong>跨平台 HTTP(S) 代理抓包 · 拦截 · 重放 · 攻击的一体化安全测试工作台（仅限已获授权目标）</strong></p>
+
+<p align="center">
+  <a href="#功能">功能</a> •
+  <a href="#界面预览">界面预览</a> •
+  <a href="#构建与运行">构建与运行</a> •
+  <a href="#使用">使用</a> •
+  <a href="#文档">文档</a>
+</p>
+
+- 后端：Tauri v2 + Rust（MITM 代理、SQLite、拦截、重放、攻击、插件、日志）
 - 前端：Vue 3 + TypeScript + Vite + Tailwind CSS
 - 平台：Linux（实测打包 `.deb`）；Windows/macOS 代码已按平台实现，未产出安装包
 
-当前版本 **1.12.0**（2026-11-03）。
+当前版本 **1.38.0**（2026-12-05）。
 
 ## 功能
 
@@ -42,18 +54,87 @@
   （设置 / Go 脚本），报文查找、加载更早、导出/截图，可单条或批量发送到重放器
 - 重放：在十六进制视图中双击字节可直接修改报文（二进制正文按原始字节保留），
   重发选中的请求并保存重放历史；当前没有新建或导入请求的界面
+- 攻击（对标 Burp Intruder）：Sniper / Battering ram / Pitchfork / Cluster bomb 四种攻击类型，
+  行号模板编辑器任意选区标记 § 位置，7 种 payload 与处理链/字符级 URL 编码、资源池三模式
+  延迟与自动节流、Grep 逐规则结果列，攻击报文全屏弹窗实时查看
+- 并发测试（对标 TurboHammer）：Rust tokio 引擎（VU worker、连接池预连接、HTTP/1.1 管道
+  批量、Blast 模式）+ Go 脚本声明并发模型，11 个内置模板（秒杀/优惠券/幂等/限流等竞态
+  场景），8 列实时结果表（虚拟滚动、排序、过滤、打标）、统计栏与 HTML/MD 报告导出
+- Mock：五种 URL 匹配 + 可选方法，静态响应 / Go 脚本 / 转发上游三种响应模式，逐规则延迟、
+  全局开关与规则上限；命中照常入 HTTP 历史并以 `[Mock] <规则名>` 标注，支持「发送到 Mock」
 - 会话管理（对标 Burp sessionSwitcher）：多用户会话字段集合（Header/JSON/XML/Form/
   urlencoded 五位置），重放器与攻击通道按总开关/模块范围/作用域自动替换，右键手动替换、
   报文解析五级降级导入、从报文更新四态 diff、YAML 导入导出（含敏感提示，不进设置包）；
   入口在【攻击】右侧，可在设置中关闭
+- 编解码器（对标 Burp Decoder 并增强）：Base64/Base64URL、URL、HTML 实体、Hex、Unicode
+  转义、Quoted-Printable、Gzip/Zlib/Deflate、JWT 解析、MD5/SHA 系列/CRC32，可视化转换链、
+  智能识别链与历史记录，纯前端零 IPC
+- 报文比较（对标 Burp Comparer 并增强）：词 / 行 / 字节三档对比、双侧多候选点选实时出结果、
+  相似度徽标与字节档差异区间表，各列表右键「发送到比较」联动
 - 站点地图：「目标 → 站点地图」按域名/目录聚合全量历史，节点请求列表可打开报文详情
+- 代理自动化（对标 Burp Proxy settings）：响应修改 9 开关（隐藏字段反隐藏、去 JS 校验、
+  HTTPS 链接降级等）、HTTP/WS 匹配替换规则表（正则/字面量、7 类作用项）、TLS 直通列表、
+  Misc 杂项（HTTP/1.0 改写、剥 Proxy-*/WS 扩展头、请求/响应解压、抑制错误页、不入历史）
+- 网络设置（Burp Network 四页）：上游代理规则与链式代理、SOCKS5、DNS 覆盖、超时、
+  TLS 版本/套件/客户端证书、Basic/Digest/NTLM 平台认证（凭据弹窗应答）
 - 证书管理：查看 CA 信息、浏览器下载页（`http://dingdong/`）、一键安装到系统/NSS
   信任存储
+- 快捷键系统：应用内快捷键 + 逐条系统全局热键，设置页录制绑定、冲突检测与恢复默认
+- 多语言：界面默认中文，可在设置中切换英文
+- 移动端扫码代理配置：状态栏生成 `dingdong-proxy://` 二维码（含局域网地址与 CA 指纹），
+  配套 Android 客户端（`src/mobile` 子模块）扫码即连，支持 VPN 隧道全量转发
+- 帮助与关于：内置 7 章图文使用教程（中英双语、真实截图）与软件信息弹窗
 - 顶部状态栏控制代理启停与监听配置；左右侧栏、顶部状态栏均可完全收放
 - 设置：5 组 18 页（工具/项目/网络/用户界面/套件）全部真实；【全部/用户/项目】标签 +
   【全部展开/全部收缩】；目标域、拦截规则、代理自动化、Mock、流量日志支持页内切换
   用户级/项目级（项目覆盖用户，可清除回退）；YAML 设置包导入导出（先整份校验、
   失败零改动、逆序回滚）
+
+## 界面预览
+
+**HTTP 抓包与报文详情** —— 实时历史列表 + 原始 / 美化 / 十六进制 / 渲染四视图
+
+<p align="center"><img src="doc/assets/screenshots/main-capture.png" alt="HTTP 抓包与报文详情" width="100%"></p>
+
+**高级过滤** —— 状态/长度/时间条件、多字段正文搜索、Scope 与 Go 脚本
+
+<p align="center"><img src="doc/assets/screenshots/filter.png" alt="高级过滤" width="100%"></p>
+
+**拦截改包** —— 请求/响应/WS 帧统一队列，Burp 式规则表，内联编辑后转发
+
+<p align="center"><img src="doc/assets/screenshots/intercept.png" alt="拦截改包" width="100%"></p>
+
+**重放器** —— 三视图编辑、重放历史与响应对比
+
+<p align="center"><img src="doc/assets/screenshots/repeater.png" alt="重放器" width="100%"></p>
+
+**攻击（Intruder）** —— § 位置模板、四种攻击类型、实时结果与载荷统计
+
+<p align="center"><img src="doc/assets/screenshots/intruder.png" alt="攻击 Intruder" width="100%"></p>
+
+**并发测试（Hammer）** —— Go 脚本声明并发模型，实时结果表与打标，竞态/超卖检测
+
+<p align="center"><img src="doc/assets/screenshots/hammer.png" alt="并发测试 Hammer" width="100%"></p>
+
+**WebSocket 历史** —— 跨会话扁平帧表，文本/二进制帧详情与内置查找
+
+<p align="center"><img src="doc/assets/screenshots/websocket.png" alt="WebSocket 历史" width="100%"></p>
+
+**流量日志** —— 对标 Burp Logger 的只读流量档案，捕获/显示双过滤器
+
+<p align="center"><img src="doc/assets/screenshots/traffic.png" alt="流量日志" width="100%"></p>
+
+**Mock** —— 静态 / Go 脚本 / 转发三种响应，命中照常入库标注
+
+<p align="center"><img src="doc/assets/screenshots/mock.png" alt="Mock 规则" width="100%"></p>
+
+**会话管理** —— 多用户会话字段自动替换，越权/未授权测试利器
+
+<p align="center"><img src="doc/assets/screenshots/session.png" alt="会话管理" width="100%"></p>
+
+**编解码器** —— 可视化转换链与智能识别，JWT/哈希/压缩一站搞定
+
+<p align="center"><img src="doc/assets/screenshots/decoder.png" alt="编解码器" width="100%"></p>
 
 ## 技术栈
 
@@ -272,7 +353,7 @@ make bench-shop-quick ARGS="--display :2"  # 电商靶站冒烟
   代理页编辑真实监听配置（保存即重启监听），语言/字体写入 `config/ui.yaml`、快捷键写入
   `config/shortcuts.yaml`；拦截规则、代理自动化、Mock、目标域、流量日志页内可切用户级/项目级
   （项目覆盖用户，可清除回退）；设置包支持 YAML 导入导出。
-- 帮助菜单、关于、全屏等底部工具项为占位；右侧栏只提供插件入口。
+- 右侧栏只提供插件入口；插件 passive findings 暂无前端列表页（后端与 API 已具备）。
 - 高级过滤只覆盖当前已加载历史，不是全库分页查询；Go 脚本受信任且非沙箱。
 - 代理启用 hudsucker `http2`，客户端与上游连接均可协商 HTTP/2；请求/响应默认全量缓冲后转发，
   命中流式规则的响应边收边转发；响应拦截只作用于全量缓冲响应，响应 Drop 返回合成 502。
