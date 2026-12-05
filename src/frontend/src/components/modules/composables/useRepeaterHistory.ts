@@ -104,7 +104,8 @@ export function useRepeaterHistory(options: UseRepeaterHistoryOptions) {
     console.log('重放器模块 - 重放完成:', result)
 
     const backendId = result?.record?.id
-    const originalRequestId = result?.record?.original_request_id ?? selectedRepeaterRequest.value?.id
+    // 本地历史始终关联重放条目 id（前端唯一 id）；后端 record 里的数字 id 指向原始流量请求
+    const originalRequestId = selectedRepeaterRequest.value?.id ?? result?.record?.original_request_id
     const historyRecord = {
       id: backendId ? String(backendId) : Date.now().toString(),
       backendId,

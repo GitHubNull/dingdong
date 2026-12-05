@@ -22,7 +22,7 @@ export function createReplayRequestData(request: any, config: any): Record<strin
     body: binaryBody ? '' : body,
     ...(binaryBody ? { body_base64: binaryBody } : {}),
     ...(request.bodyDecoded ? { bodyDecoded: true } : {}),
-    original_request_id: Number(request.id) || 1,
+    original_request_id: Number(request.sourceRequestId ?? request.id) || 1,
     ...config
   }
 }

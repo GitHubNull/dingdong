@@ -17,6 +17,7 @@ export interface UiSettings {
   language: UiLanguage
   codeFont: CodeFontSettings
   showSessionEntry: boolean
+  repeaterAutoJump: boolean
 }
 
 export interface ShortcutBindingData {

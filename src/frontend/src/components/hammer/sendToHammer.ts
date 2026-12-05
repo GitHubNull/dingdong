@@ -1,5 +1,6 @@
 import type { RequestItem } from '@/services/api'
 import { apiService } from '@/services/api'
+import { moduleFlash } from '@/stores/moduleFlash'
 import { navigationStore } from '@/stores/navigation'
 import { hammerStore } from '@/stores/hammer'
 
@@ -18,5 +19,6 @@ export async function sendRequestToHammer(request: RequestItem): Promise<void> {
   }
   const { bytes } = buildMessageBytes(full, 'request')
   hammerStore.loadRequest(new TextDecoder('utf-8').decode(bytes))
+  moduleFlash.notifyModuleSent('hammer')
   navigationStore.openModule('hammer')
 }

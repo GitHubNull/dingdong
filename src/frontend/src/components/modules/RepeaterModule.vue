@@ -29,6 +29,7 @@
               :requests="originalRequests"
               :selected-id="selectedOriginalId"
               :filters-collapsed="originalFiltersCollapsed"
+              :focus-id="focusRequestId"
               @select="handleSelectOriginal"
               @multi-select="handleOriginalMultiSelect"
               @delete-selected="handleDeleteOriginalRequests"
@@ -121,6 +122,7 @@ import type { RequestItem } from '@/services/api'
 import { computed, nextTick, ref, watch } from 'vue'
 import { RiDeleteBinLine, RiArrowDownSLine, RiArrowUpSLine } from '@remixicon/vue'
 import { getReplayOriginalRequestId, scopeReplayHistory } from '@/components/repeater/composables/replayHistoryUtils'
+import { repeaterEntry } from '@/stores/repeaterEntry'
 import { useRepeaterModuleState } from './composables/useRepeaterModuleState'
 import { useRepeaterSelection } from './composables/useRepeaterSelection'
 import { useRepeaterHistory } from './composables/useRepeaterHistory'
@@ -177,6 +179,19 @@ const {
   selectionVersion,
   saveRepeaterData
 })
+
+// 自动跳转定位：消费「发送到重放」登记的待定位条目，选中并滚动到可见
+const focusRequestId = ref<string | null>(null)
+watch(() => repeaterEntry.pendingFocusId.value, async (id) => {
+  if (!id) return
+  // receivedRequests 的 immediate watch 已同步推入新条目
+  await nextTick()
+  const target = originalRequests.value.find(request => String(request.id) === id)
+  if (!target) return
+  handleSelectOriginal(target)
+  focusRequestId.value = id
+  repeaterEntry.consumeFocus(id)
+}, { immediate: true })
 
 const {
   showDiffDialog,

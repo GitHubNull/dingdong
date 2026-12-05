@@ -56,4 +56,27 @@ describe('createReplayRequestData', () => {
     expect(data.body).toBe('not base64?')
     expect(data.body_base64).toBeUndefined()
   })
+
+  it('prefers sourceRequestId over the frontend entry id', () => {
+    const data = createReplayRequestData({
+      id: 'repeater-1700000000000-abc123',
+      sourceRequestId: 9,
+      method: 'GET',
+      url: 'http://example.com/',
+      headers: {}
+    }, {})
+
+    expect(data.original_request_id).toBe(9)
+  })
+
+  it('falls back to 1 when only a frontend entry id exists', () => {
+    const data = createReplayRequestData({
+      id: 'repeater-1700000000000-abc123',
+      method: 'GET',
+      url: 'http://example.com/',
+      headers: {}
+    }, {})
+
+    expect(data.original_request_id).toBe(1)
+  })
 })

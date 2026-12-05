@@ -18,6 +18,7 @@
       "intercept": "拦截规则",
       "proxyAuto": "代理自动化",
       "mock": "Mock",
+      "repeater": "重放",
       "scope": "目标域",
       "traffic": "流量日志",
       "logging": "日志设置",
@@ -37,6 +38,7 @@
       "intercept": "拦截 规则 请求 响应 websocket 正则 regex 目标域 scope content-length 工程 启动状态 startup",
       "proxyAuto": "代理自动化 响应修改 匹配替换 tls 直通 misc 杂项 scope",
       "mock": "mock 规则 脚本 script 超时 timeout 上限 静态 转发 forward",
+      "repeater": "重放 repeater 发送 跳转 定位 自动 闪烁 重复",
       "scope": "目标域 scope in scope out of scope 包含 排除 子域名 主机 通配符",
       "traffic": "流量日志 traffic 捕获过滤器 filter 录制 recording 来源 source",
       "certificate": "ca 根证书 证书 指纹 sha-256 信任 trust nss 安装 install 下载 download pem x.509",
@@ -143,6 +145,11 @@
     },
     "displayPage": {
       "scopeNote": "界面语言仅保存到用户级配置（config/ui.yaml）。"
+    },
+    "repeaterPage": {
+      "scopeNote": "重放器偏好仅保存到用户级配置（config/ui.yaml）。",
+      "autoJump": "发送后自动跳转到重放",
+      "autoJumpHelp": "开启后「发送到重放」立即切换到重放模块并选中刚发送的条目，可直接编辑/重放；关闭时仅底部工具栏重放入口闪烁提示。"
     },
     "messagePage": {
       "scopeNote": "报文等宽字体仅保存到用户级配置（config/ui.yaml），作用于所有报文查看器。",

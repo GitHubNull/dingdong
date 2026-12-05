@@ -1,5 +1,5 @@
 /**
- * 设置模块的静态目录：5 组 17 页与每页的作用域声明。
+ * 设置模块的静态目录：5 组 18 页与每页的作用域声明。
  * scopes 决定【用户】【项目】标签下的可见性；双作用域页在页内切换实际编辑层级。
  * 仅描述数据，不依赖 Vue 或具体设置组件。
  */
@@ -56,6 +56,13 @@ export const SETTING_GROUPS: SettingGroup[] = [
         icon: 'dd-mock',
         component: 'MockSettings',
         scopes: USER_PROJECT
+      },
+      {
+        name: 'repeater',
+        title: 'settings.items.repeater',
+        icon: 'dd-repeater',
+        component: 'RepeaterSettings',
+        scopes: USER_ONLY
       }
     ]
   },

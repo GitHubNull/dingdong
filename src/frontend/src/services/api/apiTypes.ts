@@ -50,6 +50,8 @@ export interface RequestItem {
   notes?: string
   source?: string
   loggerCaptured?: boolean
+  /** 发送到重放时保留的原始后端请求 id（条目 id 已换发为前端唯一 id）。 */
+  sourceRequestId?: number | string
 }
 
 export interface ModifiedRequest {

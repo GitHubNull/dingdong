@@ -151,41 +151,17 @@ import ComparerModule from '@/components/modules/ComparerModule.vue'
 import LogModule from '@/components/modules/LogModule.vue'
 import SettingsModule from '@/components/modules/SettingsModule.vue'
 import PluginsModule from '@/components/modules/PluginsModule.vue'
-import type { RequestItem } from '@/services/api'
-import { apiService } from '@/services/api'
 import { navigationStore } from '@/stores/navigation'
 import { moduleVisibility } from '@/stores/moduleVisibility'
+import { useSendToRepeater } from './composables/useSendToRepeater'
 
 // 当前选中的菜单
 const currentMenu = navigationStore.currentMenu
 const activePluginTab = navigationStore.activePluginTab
 const { t } = useI18n()
 
-// 代理列表发送到重放器的请求
-const repeaterRequests = ref<RequestItem[]>([])
-
-const handleSendToRepeater = async (requests: RequestItem[]) => {
-  if (!requests.length) return
-  const knownIds = new Set(repeaterRequests.value.map(item => String(item.id)))
-  const incoming = requests.filter(item => !knownIds.has(String(item.id)))
-  if (!incoming.length) return
-
-  // 列表 DTO 不含正文，发送前补全请求/响应详情，保证重放可用
-  const enriched = await Promise.all(incoming.map(async request => {
-    try {
-      const detail = await apiService.getRequestDetail(request.id)
-      return detail ? { ...request, ...detail } : request
-    } catch {
-      return request
-    }
-  }))
-
-  const latestIds = new Set(repeaterRequests.value.map(item => String(item.id)))
-  const additions = enriched.filter(item => !latestIds.has(String(item.id)))
-  if (additions.length) {
-    repeaterRequests.value = [...repeaterRequests.value, ...additions]
-  }
-}
+// 发送到重放器的请求（每次发送新建条目，允许重复）
+const { repeaterRequests, handleSendToRepeater } = useSendToRepeater()
 
 // 侧边栏开合（由顶部状态栏的左右切换按钮控制）
 const westOpen = ref(false)

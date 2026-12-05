@@ -18,6 +18,7 @@
       "intercept": "Intercept rules",
       "proxyAuto": "Proxy automation",
       "mock": "Mock",
+      "repeater": "Repeater",
       "scope": "Target scope",
       "traffic": "Traffic log",
       "logging": "Logging",
@@ -37,6 +38,7 @@
       "intercept": "intercept rules request response websocket regex target scope content-length project startup",
       "proxyAuto": "proxy automation response modification match replace tls passthrough misc scope",
       "mock": "mock rules script timeout limit static forward",
+      "repeater": "repeater send jump focus auto flash duplicate",
       "scope": "target scope in scope out of scope include exclude subdomain host wildcard",
       "traffic": "traffic log capture filter recording source",
       "certificate": "ca root certificate fingerprint sha-256 trust nss install download pem x.509",
@@ -143,6 +145,11 @@
     },
     "displayPage": {
       "scopeNote": "Display language is stored in user-level configuration only (config/ui.yaml)."
+    },
+    "repeaterPage": {
+      "scopeNote": "Repeater preferences are stored in user-level configuration only (config/ui.yaml).",
+      "autoJump": "Jump to Repeater after sending",
+      "autoJumpHelp": "When enabled, \"Send to Repeater\" immediately switches to the Repeater module and selects the newly sent entry so you can edit/replay it right away; when disabled, only the Repeater entry in the bottom toolbar flashes."
     },
     "messagePage": {
       "scopeNote": "The message monospace font is stored in user-level configuration only (config/ui.yaml) and applies to all message viewers.",

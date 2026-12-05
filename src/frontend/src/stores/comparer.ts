@@ -9,6 +9,7 @@ import { wordDiff, type WordDiffResult } from '@/utils/compare/wordDiff'
 import { lineDiff, type LineDiffResult } from '@/utils/compare/lineDiff'
 import { byteDiff, type ByteDiffResult } from '@/utils/compare/byteDiff'
 import { truncateText } from '@/utils/compare/limits'
+import { moduleFlash } from './moduleFlash'
 import { navigationStore } from './navigation'
 
 export type ComparerSide = 'left' | 'right'
@@ -179,6 +180,7 @@ function renameItem(side: ComparerSide, id: number, label: string): void {
 /** 联动入口：把内容追加到指定侧（默认左）并切到该模块 */
 function sendToComparer(text: string, opts?: { side?: ComparerSide; label?: string }): void {
   addItem(opts?.side ?? 'left', text, 'send', opts?.label)
+  moduleFlash.notifyModuleSent('comparer')
   navigationStore.openModule('comparer')
 }
 

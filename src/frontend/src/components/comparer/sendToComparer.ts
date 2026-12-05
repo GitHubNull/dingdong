@@ -1,6 +1,7 @@
 import type { RequestItem } from '@/services/api'
 import { apiService } from '@/services/api'
 import { comparerStore } from '@/stores/comparer'
+import { moduleFlash } from '@/stores/moduleFlash'
 import { navigationStore } from '@/stores/navigation'
 
 import { buildMessageBytes } from '../repeater/composables/messageBytes'
@@ -33,5 +34,8 @@ export async function sendRequestsToComparer(requests: RequestItem[]): Promise<v
     const text = await requestMessageText(request)
     comparerStore.addItem('left', text, 'send', labelOf(request))
   }
-  if (requests.length > 0) navigationStore.openModule('comparer')
+  if (requests.length > 0) {
+    moduleFlash.notifyModuleSent('comparer')
+    navigationStore.openModule('comparer')
+  }
 }

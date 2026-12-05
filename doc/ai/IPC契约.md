@@ -169,7 +169,8 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
   宿主子进程；已有运行中时拒绝。`validate_hammer_script(scriptText)` 仅做编译检查。
   `hammer_status` 返回 `{running}`。并发测试流量不经过代理、不入库，结果仅经事件推送。
 - 设置：`get_ui_settings` / `save_ui_settings` 读写用户级 `config/ui.yaml`（`language` +
-  `codeFont` + `showSessionEntry`（会话管理入口显隐，默认开），整份提交，非法值整体拒绝）；
+  `codeFont` + `showSessionEntry`（会话管理入口显隐，默认开）+ `repeaterAutoJump`
+  （发送到重放后自动跳转并定位条目，默认关），整份提交，非法值整体拒绝）；
   `get_shortcuts` / `save_shortcuts` 读写
   `config/shortcuts.yaml`（`{version,builtin,plugin}`，仅结构校验）。`get_scoped_settings(kind)`
   对 `scope|intercept|traffic|mock|proxyAuto|session` 返回 `{user,project,effective,defaults,warnings}`

@@ -76,11 +76,12 @@
       </div>
       
       <div class="list-body" ref="listRef" @scroll="handleListScroll">
-        <div 
-          v-for="(request, index) in sortedRequests" 
+        <div
+          v-for="(request, index) in sortedRequests"
           :key="request.id"
           class="request-row"
           :class="{ 'selected': isSelected(String(request.id)) }"
+          :data-request-id="String(request.id)"
           @click="handleRowClick(request, $event)"
         >
           <div class="cell checkbox-cell">
@@ -147,7 +148,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 
 const { t } = useI18n()
 
@@ -199,8 +200,10 @@ const props = withDefaults(defineProps<{
   requests: RequestItem[]
   selectedId: string | number | null
   filtersCollapsed?: boolean
+  focusId?: string | null
 }>(), {
-  filtersCollapsed: false
+  filtersCollapsed: false,
+  focusId: null
 })
 
 // Emits
@@ -261,6 +264,15 @@ const handleListScroll = () => {
     headerRef.value.scrollLeft = listRef.value.scrollLeft
   }
 }
+
+// 自动跳转定位：滚动到目标条目使其可见（immediate 覆盖挂载前已定位的场景）
+watch(() => props.focusId, async (id) => {
+  if (!id) return
+  await nextTick()
+  listRef.value
+    ?.querySelector(`[data-request-id="${CSS.escape(id)}"]`)
+    ?.scrollIntoView({ block: 'nearest' })
+}, { immediate: true })
 </script>
 
 <style scoped src="./OriginalRequestList.styles.css"></style>

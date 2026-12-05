@@ -13,6 +13,7 @@ import { ipcApiService } from '@/services/api/ipcApiService'
 import { applyLoadedCodeFont } from '@/stores/codeFont'
 import { sanitizeCodeFont } from '@/stores/codeFontModel'
 import { setSessionEntryVisible } from '@/stores/moduleVisibility'
+import { repeaterEntry } from '@/stores/repeaterEntry'
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
@@ -24,7 +25,8 @@ export function useUiSettings() {
     version: 1,
     language: 'zh-CN',
     codeFont: sanitizeCodeFont(null),
-    showSessionEntry: true
+    showSessionEntry: true,
+    repeaterAutoJump: false
   })
   const loading = ref(true)
   const saving = ref(false)
@@ -41,7 +43,7 @@ export function useUiSettings() {
   }
 
   async function save(
-    patch: Partial<Pick<UiSettings, 'language' | 'codeFont' | 'showSessionEntry'>>
+    patch: Partial<Pick<UiSettings, 'language' | 'codeFont' | 'showSessionEntry' | 'repeaterAutoJump'>>
   ): Promise<boolean> {
     if (saving.value) return false
     saving.value = true
@@ -56,6 +58,7 @@ export function useUiSettings() {
       setLocale(settings.value.language)
       applyLoadedCodeFont(settings.value.codeFont)
       setSessionEntryVisible(settings.value.showSessionEntry)
+      repeaterEntry.setAutoJumpAfterSend(settings.value.repeaterAutoJump)
       toast.success(t('settings.page.saved'))
       return true
     } catch (cause) {

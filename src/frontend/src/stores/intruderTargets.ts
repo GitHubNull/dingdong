@@ -4,6 +4,7 @@ import type { AttackType, PayloadSetConfig, RequestItem, ResourcePool } from '@/
 import { apiService } from '@/services/api'
 import { toast } from '@/composables/useToast'
 import { i18n } from '@/i18n'
+import { moduleFlash } from '@/stores/moduleFlash'
 import { navigationStore } from '@/stores/navigation'
 import { parseTemplate, renderTemplate } from '@/components/intruder/templateMarkers'
 
@@ -108,9 +109,11 @@ async function addTargets(requests: RequestItem[]): Promise<number> {
   if (added > 0) {
     toast.success(i18n.global.t('intruder.targets.sentOk', { count: added }))
     if (binarySkipped) toast.warning(i18n.global.t('intruder.targets.binarySkipped'))
+    moduleFlash.notifyModuleSent('intruder')
     navigationStore.openModule('intruder')
   } else if (existingSelected) {
     toast.info(i18n.global.t('intruder.targets.alreadyThere'))
+    moduleFlash.notifyModuleSent('intruder')
     navigationStore.openModule('intruder')
   }
   return added

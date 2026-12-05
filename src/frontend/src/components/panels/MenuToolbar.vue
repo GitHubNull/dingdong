@@ -8,11 +8,15 @@
           :key="menu.name"
           type="button"
           class="menu-btn"
-          :class="{ active: !activePluginTab && currentMenu === menu.name }"
+          :class="{
+            active: !activePluginTab && currentMenu === menu.name,
+            'menu-btn--flash': flashingMenu === menu.name
+          }"
           :title="menu.title"
           :aria-label="menu.title"
           :aria-current="!activePluginTab && currentMenu === menu.name ? 'page' : undefined"
           @click="selectMenu(menu.name)"
+          @animationend="flashingMenu = null"
         >
           <DdIcon v-if="menu.icon.startsWith('dd-')" :name="asDdName(menu.icon)" size="16" class="menu-icon" />
           <component :is="getIconComponent(menu.icon)" v-else size="16" class="menu-icon" />
@@ -61,7 +65,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   RiQuestionLine,
@@ -72,6 +76,7 @@ import {
 } from '@remixicon/vue'
 import { DdIcon, type DdIconName } from '@/components/ui/icon'
 import { navigationStore } from '@/stores/navigation'
+import { moduleFlash } from '@/stores/moduleFlash'
 import { moduleVisibility } from '@/stores/moduleVisibility'
 
 interface Props {
@@ -187,6 +192,14 @@ const getIconComponent = (iconName: string) => {
 
 const asDdName = (name: string): DdIconName => name as DdIconName
 
+// 发送到模块成功：目标入口高亮闪烁 3 次；连续发送先移除再加回，强制重启动画
+const flashingMenu = ref<string | null>(null)
+watch(() => moduleFlash.flashTick.value, async () => {
+  flashingMenu.value = null
+  await nextTick()
+  flashingMenu.value = moduleFlash.lastModule.value
+})
+
 // 定义emits
 const emit = defineEmits<{
   'menu-change': [menuName: string]
@@ -271,6 +284,28 @@ const toggleFullscreen = () => {
 
 .menu-btn.active {
   @apply text-blue-600 bg-blue-50 border-blue-200;
+}
+
+.menu-btn--flash {
+  animation: menu-entry-flash 0.5s ease-in-out 3;
+}
+
+@keyframes menu-entry-flash {
+  0%, 100% {
+    background-color: transparent;
+    color: #4b5563;
+  }
+  50% {
+    background-color: #dbeafe;
+    color: #2563eb;
+    border-color: #bfdbfe;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-btn--flash {
+    animation: none;
+  }
 }
 
 .menu-btn.tool {

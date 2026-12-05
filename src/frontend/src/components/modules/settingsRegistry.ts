@@ -23,6 +23,7 @@ import NetworkTlsSettings from '@/components/settings/NetworkTlsSettings.vue'
 import ProjectBackupSettings from '@/components/settings/ProjectBackupSettings.vue'
 import ProxyAutoSettings from '@/components/settings/ProxyAutoSettings.vue'
 import ProxySettings from '@/components/settings/ProxySettings.vue'
+import RepeaterSettings from '@/components/settings/RepeaterSettings.vue'
 import SuiteProjectSettings from '@/components/settings/SuiteProjectSettings.vue'
 import TargetScopeSettings from '@/components/settings/TargetScopeSettings.vue'
 import TrafficSettings from '@/components/settings/TrafficSettings.vue'
@@ -35,6 +36,7 @@ const iconComponents: Record<string, Component> = {
   'dd-intercept-rules': ddIconComponent('dd-intercept-rules'),
   'dd-wand': ddIconComponent('dd-wand'),
   'dd-mock': ddIconComponent('dd-mock'),
+  'dd-repeater': ddIconComponent('dd-repeater'),
   'dd-scope': ddIconComponent('dd-scope'),
   'dd-traffic-log': ddIconComponent('dd-traffic-log'),
   'dd-log': ddIconComponent('dd-log'),
@@ -57,6 +59,7 @@ export const getIconComponent = (iconName: string): Component => {
 /** 组件名字符串 → 导入的组件对象（:is 直接给字符串无法解析 script setup 导入的组件）。 */
 const settingsComponents: Record<string, Component> = {
   ProxySettings,
+  RepeaterSettings,
   InterceptSettings,
   ProxyAutoSettings,
   MockSettings,

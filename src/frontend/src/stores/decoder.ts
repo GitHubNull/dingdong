@@ -10,6 +10,7 @@ import {
   getStep, smartDetectSteps,
   type CodecData
 } from '@/utils/codec'
+import { moduleFlash } from './moduleFlash'
 import { navigationStore } from './navigation'
 
 export type DecoderInputMode = 'text' | 'hex'
@@ -195,6 +196,7 @@ function sendToDecoder(text: string): void {
   inputMode.value = 'text'
   steps.value = []
   pushHistory()
+  moduleFlash.notifyModuleSent('decoder')
   navigationStore.openModule('decoder')
 }
 

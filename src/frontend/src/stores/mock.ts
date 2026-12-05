@@ -4,6 +4,7 @@ import type { MockConfig, MockRule, RequestItem } from '@/services/api'
 import { apiService } from '@/services/api'
 import { toast } from '@/composables/useToast'
 import { i18n } from '@/i18n'
+import { moduleFlash } from '@/stores/moduleFlash'
 import { navigationStore } from '@/stores/navigation'
 import { defaultMockConfig } from '@/services/api/mockTypes'
 import { bytesToBase64 } from '@/utils/encoding'
@@ -194,6 +195,7 @@ async function prefillFromRequests(requests: RequestItem[]): Promise<number> {
   }
   if (added > 0) {
     selectedId.value = firstId
+    moduleFlash.notifyModuleSent('mock')
     navigationStore.openModule('mock')
     toast.success(i18n.global.t('mock.toast.prefilled', { count: added }))
     if (requests.length > added) {

@@ -5,6 +5,7 @@
 
 import type { RequestItem } from '@/services/api'
 import { base64ToBytes, bytesToBase64 } from '@/utils/encoding'
+import { newRepeaterEntryId } from '@/utils/repeaterEntryId'
 import { buildMessageBytes, bytesToBodyString } from '../repeater/composables/messageBytes'
 
 function headerValue(headers: Record<string, string>, name: string): string {
@@ -49,7 +50,7 @@ export function mergeAppliedRequest(
   }
 }
 
-/** 替换后的请求作为新条目发送到重放器时使用的新 ID（避免与原请求在列表中去重）。 */
+/** 替换后的请求作为新条目发送到重放器时使用的新 ID（发送链路会再换发一次，双保险）。 */
 export function sessionReplacedRequestId(): string {
-  return `session-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+  return newRepeaterEntryId('session')
 }

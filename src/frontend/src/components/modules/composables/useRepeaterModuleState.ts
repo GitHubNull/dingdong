@@ -65,10 +65,13 @@ export function useRepeaterModuleState(getReceivedRequests: () => RequestItem[] 
         ...storedRequests.filter((item) => !currentIds.has(String(item.id)))
       ]
       replayHistory.value = Array.isArray(data.replayHistory) ? data.replayHistory : []
-      selectedOriginalId.value =
-        typeof data.selectedOriginalId === 'string' || typeof data.selectedOriginalId === 'number'
-          ? data.selectedOriginalId
-          : null
+      // 仅当尚无选中（未被自动跳转定位抢先）时恢复持久化的选中，避免异步加载覆盖新选择
+      if (selectedOriginalId.value === null) {
+        selectedOriginalId.value =
+          typeof data.selectedOriginalId === 'string' || typeof data.selectedOriginalId === 'number'
+            ? data.selectedOriginalId
+            : null
+      }
       selectedHistoryId.value =
         typeof data.selectedHistoryId === 'string' || typeof data.selectedHistoryId === 'number'
           ? data.selectedHistoryId
