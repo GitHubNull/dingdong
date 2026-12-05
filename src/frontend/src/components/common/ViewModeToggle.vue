@@ -124,25 +124,34 @@ const changeMode = (mode: ViewMode) => {
   @apply whitespace-nowrap;
 }
 
-/* 紧凑模式 - 不显示标签，与 GButtonGroup 工具栏组样式保持一致（无间隙、边框分隔） */
+/* 紧凑模式 - 不显示标签，与重放器工具栏布局切换组同款：
+   白底描边分段组 + 阴影，激活项蓝色渐变填充（无间隙、边框分隔） */
 .view-mode-toggle.compact .toggle-label {
   @apply hidden;
 }
 
 .view-mode-toggle.compact .toggle-group {
-  @apply bg-white border border-gray-300 rounded-lg overflow-hidden shadow-sm p-0 gap-0;
+  @apply bg-white border border-gray-300 rounded-lg overflow-hidden shadow-sm p-0 gap-0 transition-all duration-200;
+}
+
+.view-mode-toggle.compact .toggle-group:hover {
+  @apply border-gray-400;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
 
 .view-mode-toggle.compact .toggle-btn {
-  @apply px-2 py-1.5 rounded-none;
+  @apply px-2 py-1.5 rounded-none hover:bg-gray-50 hover:text-gray-700;
 }
 
 .view-mode-toggle.compact .toggle-btn:not(:last-child) {
   @apply border-r border-gray-300;
 }
 
-.view-mode-toggle.compact .toggle-btn.active {
-  @apply bg-blue-100 text-blue-700 shadow-none;
+.view-mode-toggle.compact .toggle-btn.active,
+.view-mode-toggle.compact .toggle-btn.active:hover {
+  color: #fff;
+  background: linear-gradient(135deg, #3b82f6 0%, #1e40af 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 1px 3px rgba(59, 130, 246, 0.3);
 }
 
 /* 强调变体（紧凑形态）：浅蓝面板，与默认白底灰边组形成区分 */
@@ -158,8 +167,11 @@ const changeMode = (mode: ViewMode) => {
   @apply border-blue-200;
 }
 
-.view-mode-toggle.compact.accent .toggle-btn.active {
-  @apply bg-white text-blue-700 shadow-sm;
+.view-mode-toggle.compact.accent .toggle-btn.active,
+.view-mode-toggle.compact.accent .toggle-btn.active:hover {
+  color: #fff;
+  background: linear-gradient(135deg, #3b82f6 0%, #1e40af 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 1px 3px rgba(59, 130, 246, 0.3);
 }
 
 /* 响应式设计 */

@@ -11,7 +11,6 @@
         :view-mode="viewMode"
         @send-request="handleSendRequest"
         @cancel-request="handleCancelRequest"
-        @font-settings="handleFontSettings"
         @view-mode-change="handleViewModeChange"
       />
 
@@ -203,10 +202,6 @@ const handleCancelRequest = () => {
 }
 
 defineExpose({ replay: handleSendRequest })
-
-const handleFontSettings = () => {
-  showFontSettings.value = true
-}
 
 const handleViewModeChange = (mode: 'tabs' | 'vertical' | 'horizontal') => {
   viewMode.value = mode

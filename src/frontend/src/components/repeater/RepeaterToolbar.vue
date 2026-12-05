@@ -1,14 +1,14 @@
 <!--
   重放器工具栏组件
-  包含发送/取消按钮、视图切换、字体设置等
+  包含发送/取消按钮、视图切换
 -->
 <template>
   <div class="repeater-toolbar">
     <!-- 左侧重放控制 -->
     <div class="toolbar-left">
       <div class="replay-controls">
-        <button 
-          class="replay-btn send-btn" 
+        <button
+          class="replay-btn send-btn"
           @click="$emit('send-request')"
           :disabled="!hasRequest || isReplaying"
           :title="t('repeater.toolbar.sendTitle')"
@@ -27,19 +27,9 @@
         </button>
       </div>
     </div>
-    
+
     <!-- 右侧视图控制 -->
     <div class="toolbar-right">
-      <!-- 字体设置 -->
-      <button 
-        class="view-mode-btn font-settings-btn"
-        @click="$emit('font-settings')"
-        :title="t('repeater.toolbar.fontTitle')"
-      >
-        <RiQuillPenLine size="14" />
-        <span class="font-icon-text">A</span>
-      </button>
-      
       <!-- 视图模式切换 -->
       <div class="view-mode-controls">
         <button 
@@ -73,7 +63,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { RiSendPlaneLine, RiCloseLine, RiQuillPenLine, RiWindowLine, RiLayoutRowLine, RiLayoutColumnLine } from '@remixicon/vue'
+import { RiSendPlaneLine, RiCloseLine, RiWindowLine, RiLayoutRowLine, RiLayoutColumnLine } from '@remixicon/vue'
 
 const { t } = useI18n()
 
@@ -86,7 +76,6 @@ interface Props {
 interface Emits {
   (e: 'send-request'): void
   (e: 'cancel-request'): void
-  (e: 'font-settings'): void
   (e: 'view-mode-change', mode: 'tabs' | 'vertical' | 'horizontal'): void
 }
 

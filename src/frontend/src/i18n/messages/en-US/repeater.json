@@ -62,7 +62,6 @@
       "send": "Send",
       "cancelTitle": "Cancel send",
       "cancel": "Cancel",
-      "fontTitle": "Font settings",
       "tabsView": "Tabs view - switch request/response via tabs",
       "verticalView": "Vertical view - request/response stacked",
       "horizontalView": "Horizontal view - request/response side by side"

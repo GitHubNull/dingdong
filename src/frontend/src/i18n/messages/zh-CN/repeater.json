@@ -62,7 +62,6 @@
       "send": "发送",
       "cancelTitle": "取消发送",
       "cancel": "取消",
-      "fontTitle": "字体设置",
       "tabsView": "标签页视图 - 使用标签页切换请求和响应",
       "verticalView": "垂直视图 - 上下分栏显示请求和响应",
       "horizontalView": "水平视图 - 左右分栏显示请求和响应"

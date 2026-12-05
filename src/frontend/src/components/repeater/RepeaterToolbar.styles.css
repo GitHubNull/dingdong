@@ -144,33 +144,6 @@
   filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.3));
 }
 
-.font-settings-btn {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  border: 1px solid #d1d5db !important;
-  border-radius: 0.5rem !important;
-  margin-right: 0.5rem;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-  transition: all 0.2s ease;
-}
-
-.font-settings-btn:hover {
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-  border-color: #9ca3af !important;
-}
-
-.font-icon-text {
-  font-weight: bold;
-  font-size: 0.75rem;
-  opacity: 0.8;
-  transition: opacity 0.2s ease;
-}
-
-.font-settings-btn:hover .font-icon-text {
-  opacity: 1;
-}
-
 /* 响应式设计 */
 @media (max-width: 768px) {
   .view-btn {
@@ -198,9 +171,5 @@
   .view-btn {
     min-width: 36px;
     height: 32px;
-  }
-  
-  .font-settings-btn {
-    margin-right: 0.25rem;
   }
 }
