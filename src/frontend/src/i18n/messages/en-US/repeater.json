@@ -171,9 +171,6 @@
     },
     "module": {
       "historyTitle": "Replay history",
-      "detailTitle": "Request/Response details",
-      "replayRequest": "Replay request",
-      "copy": "Copy",
       "diffTitle": "Response compare"
     },
     "msgTools": {

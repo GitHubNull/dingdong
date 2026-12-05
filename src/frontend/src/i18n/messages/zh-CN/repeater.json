@@ -171,9 +171,6 @@
     },
     "module": {
       "historyTitle": "请求重放历史",
-      "detailTitle": "请求/响应详情",
-      "replayRequest": "重放请求",
-      "copy": "复制",
       "diffTitle": "响应对比"
     },
     "msgTools": {

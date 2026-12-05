@@ -1,7 +1,5 @@
 import type { Ref } from 'vue'
 import type { RequestItem } from '@/services/api'
-import { requestTarget } from '@/utils/requestTarget'
-import { requestHeaderLines } from '@/utils/httpHeaders'
 
 interface UseRepeaterActionsOptions {
   selectedOriginalId: Ref<string | number | null>
@@ -13,7 +11,7 @@ interface UseRepeaterActionsOptions {
   handleDeleteOriginalRequests: (requestIds: (string | number)[]) => void
 }
 
-/** 重放器工具栏动作：选择删除、重放、复制与过滤回调。 */
+/** 重放器面板动作：选择删除与编辑同步。 */
 export function useRepeaterActions(options: UseRepeaterActionsOptions) {
   const {
     selectedOriginalId,
@@ -29,10 +27,6 @@ export function useRepeaterActions(options: UseRepeaterActionsOptions) {
     if (selectedOriginalId.value) {
       handleDeleteOriginalRequests([selectedOriginalId.value])
     }
-  }
-
-  const handleReplayRequest = async (request: RequestItem) => {
-    console.log('重放器模块 - 重放请求:', request)
   }
 
   const handleUpdateRequest = (request: RequestItem) => {
@@ -62,40 +56,8 @@ export function useRepeaterActions(options: UseRepeaterActionsOptions) {
     saveRepeaterData()
   }
 
-  const replayRequest = () => {
-    if (selectedRepeaterRequest.value) {
-      handleReplayRequest(selectedRepeaterRequest.value)
-    }
-  }
-
-  const formatRequestForCopy = (request: RequestItem): string => {
-    let result = `${request.method} ${requestTarget(request)} HTTP/1.1\n`
-    result += requestHeaderLines(request).map(line => `${line}\n`).join('')
-
-    if (request.requestBody) {
-      result += `\n${request.requestBody}`
-    }
-
-    return result
-  }
-
-  const copyRequest = async () => {
-    if (!selectedRepeaterRequest.value) return
-
-    try {
-      const requestText = formatRequestForCopy(selectedRepeaterRequest.value)
-      await navigator.clipboard.writeText(requestText)
-      console.log('请求已复制到剪贴板')
-    } catch (error) {
-      console.error('复制请求失败:', error)
-    }
-  }
-
   return {
     deleteSelectedOriginal,
-    handleReplayRequest,
-    handleUpdateRequest,
-    replayRequest,
-    copyRequest
+    handleUpdateRequest
   }
 }

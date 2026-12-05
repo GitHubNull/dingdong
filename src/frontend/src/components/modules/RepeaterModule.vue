@@ -77,30 +77,12 @@
       <!-- 右侧：请求/响应查看区域 -->
       <template #content>
         <div class="repeater-content-panel">
-          <div class="panel-header">
-            <h3 class="panel-title">
-              <RiCodeLine size="18" class="mr-2" />
-              {{ t('repeater.module.detailTitle') }}
-            </h3>
-            <div class="panel-actions" v-if="selectedRepeaterRequest">
-              <button class="action-btn primary" @click="replayRequest">
-                <RiPlayLine size="16" class="mr-1" />
-                {{ t('repeater.module.replayRequest') }}
-              </button>
-              <button class="action-btn" @click="copyRequest">
-                <RiFileCopyLine size="16" class="mr-1" />
-                {{ t('repeater.module.copy') }}
-              </button>
-            </div>
-          </div>
-          
           <div class="panel-content">
             <RepeaterContentPanel
               ref="contentPanelRef"
               :selected-request="selectedRepeaterRequest"
               :selected-response="selectedRepeaterResponse"
               :selection-version="selectionVersion"
-              @replay="handleReplayRequest"
               @update-request="handleUpdateRequest"
               @replay-completed="handleReplayCompleted"
             />
@@ -137,7 +119,7 @@ import DiffViewer from '@/components/common/DiffViewer.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
 import type { RequestItem } from '@/services/api'
 import { computed, nextTick, ref, watch } from 'vue'
-import { RiDeleteBinLine, RiCodeLine, RiPlayLine, RiFileCopyLine, RiArrowDownSLine, RiArrowUpSLine } from '@remixicon/vue'
+import { RiDeleteBinLine, RiArrowDownSLine, RiArrowUpSLine } from '@remixicon/vue'
 import { getReplayOriginalRequestId, scopeReplayHistory } from '@/components/repeater/composables/replayHistoryUtils'
 import { useRepeaterModuleState } from './composables/useRepeaterModuleState'
 import { useRepeaterSelection } from './composables/useRepeaterSelection'
@@ -234,10 +216,7 @@ const handleReplayAgain = async (item: any) => {
 
 const {
   deleteSelectedOriginal,
-  handleReplayRequest,
-  handleUpdateRequest,
-  replayRequest,
-  copyRequest
+  handleUpdateRequest
 } = useRepeaterActions({
   selectedOriginalId,
   selectedHistoryId,
