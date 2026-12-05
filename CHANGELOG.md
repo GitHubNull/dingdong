@@ -5,6 +5,32 @@
 
 ## [Unreleased]
 
+## [1.38.0] - 2026-12-05
+
+### Added
+
+- **帮助「使用教程」弹窗**：底部工具栏「?」打开内置图文教程，7 章（快速开始 / 抓包与历史 /
+  拦截 / 重放 / 攻击 / 过滤与目标域 / 更多工具）配真实界面截图，中英双语、离线可用；
+  左侧章节导航 + 右侧图文内容，重开自动复位到第一章。
+- **「关于」弹窗**：底部工具栏「i」打开软件信息——应用图标、真实版本号
+  （`get_app_version`，浏览器调试环境显示兜底文案）、免责声明、许可说明与项目仓库链接
+  （经 `open_url` 走系统浏览器）；固定大小、可拖动。
+- **GModal 两个 opt-in 能力**（默认关闭，既有调用零影响）：`resizable` 右下角手柄调整大小
+  （`useModalResize` 基线 + delta，钳制宽 480–95vw / 高 320–90vh，手动调整后脱落 size 档
+  避免 max-w 钳制放大）；`maximizable` 页头最大化/还原（fullscreen 档切换，最大化时抑制
+  拖动偏移与 resize 手柄，还原后拖动偏移与手动尺寸完整恢复）。
+
+### Changed
+
+- 帮助/关于按钮由占位实现（`window.open` 假地址、硬编码 v1.9.0 的 alert）替换为真实弹窗；
+  删除死键 `common.aboutMessage`，新增 i18n 域 `help.json`（中英）与
+  `ui.modal.maximize/restore`。
+
+### Fixed
+
+- 颜色标记「无颜色」选项引用不存在的 i18n 键 `ui.colorPicker.none`，改指既有
+  `ui.colorPicker.noColor`，消除 intlify 缺键控制台警告（显示此前走 label 回退，不受影响）。
+
 ## [1.37.0] - 2026-12-05
 
 ### Added

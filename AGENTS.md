@@ -545,7 +545,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.37.0**（2026-12-05）。Rust 测试 **836** 项（另 1 项 ignored）；前端 vitest **801** 个有效用例（113 个 spec 文件）；靶站 cargo test **15** 项。
+- 版本 **1.38.0**（2026-12-05）。Rust 测试 **836** 项（另 1 项 ignored）；前端 vitest **827** 个有效用例（116 个 spec 文件）；靶站 cargo test **15** 项。
 - 已实现：项目工程文件（`.ddproj`，ZIP + YAML 配置/SQLite/Repeater 状态；新建/打开/保存/另存为、
   临时工程、目录与文件名模板、SHA-256/`.bak`/锁/崩溃恢复、项目/用户配置分层；打开/新建为
   进程内热切换 + 前端刷新，带阶段/百分比进度遮罩）、
@@ -780,9 +780,14 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   passive findings 无前端列表；导入记录 SHA-256 但加载/启动不校验；非沙箱。
 - 日志：录制/实时刷新/搜索/导出/滚动文件真实；录制关闭期间日志丢弃；DEBUG/TRACE 需
   `RUST_LOG`；导出上限 5 万行；搜索扫描上限 10 万条。
-- 占位/Mock：HAR 导入导出、帮助/关于、通用工具栏若干入口、
+- 占位/Mock：HAR 导入导出、通用工具栏若干入口、
   `ToolsPanel`/`ToolbarPanel`（未挂载）；状态栏内存/时间指标未接入，现有统计来自前端缓存；
   `get_system_info` 的 memory/runtime/capture 返回占位零值。
+- 帮助/关于（底部工具栏右侧）：帮助打开内置使用教程弹窗（7 章图文、中英双语、真实截图，
+  `components/help/TutorialDialog.vue` + `assets/help/`，i18n 在 `help.json`），关于打开
+  软件信息弹窗（图标/真实版本号/免责/许可/仓库，`AboutDialog.vue`）；GModal 因此新增
+  `resizable`（右下角拖拽，`useModalResize`）与 `maximizable`（页头最大化/还原，最大化时
+  禁拖禁 resize、`transform:none` 抑制拖动偏移）两个 opt-in 能力，默认关闭对既有调用零影响。
 - 未实现：批量重放/session、HAR 导入导出、工程加密、请求/响应保留策略、
   代理正文大小上限（流式存储聚合上限 32 MiB 除外）。
 - 平台：上游/客户端均可协商 HTTP/2；Windows/macOS 证书安装代码已实现但未真机验证；
