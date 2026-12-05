@@ -16,6 +16,7 @@ export interface UiSettings {
   version: number
   language: UiLanguage
   codeFont: CodeFontSettings
+  showSessionEntry: boolean
 }
 
 export interface ShortcutBindingData {
@@ -29,7 +30,7 @@ export interface ShortcutsData {
   plugin: Record<string, ShortcutBindingData>
 }
 
-export type ScopedKind = 'scope' | 'intercept' | 'traffic' | 'mock' | 'proxyAuto'
+export type ScopedKind = 'scope' | 'intercept' | 'traffic' | 'mock' | 'proxyAuto' | 'session'
 export type SettingsScope = 'user' | 'project'
 export type SettingsExportScope = SettingsScope | 'all'
 

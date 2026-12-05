@@ -2,7 +2,7 @@
 
 本文件是 Tauri 命令、事件与浏览器调试桥白名单的**唯一完整表**。其他文档只引用计数。
 
-## 1. 命令（137 个）
+## 1. 命令（142 个）
 
 Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 camelCase 互转。
 注册位置：`src/backend/src/lib.rs` 的 `invoke_handler`。
@@ -32,6 +32,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | Mock（4） | `get_mock_config`、`save_mock_config`、`load_mock_script_file`、`test_mock_script` |
 | 并发测试（5） | `list_hammer_templates`、`validate_hammer_script`、`start_hammer`、`stop_hammer`、`hammer_status` |
 | 设置（9） | `get_ui_settings`、`save_ui_settings`、`get_shortcuts`、`save_shortcuts`、`get_scoped_settings`、`save_scoped_settings`、`clear_scoped_project`、`export_settings`、`import_settings` |
+| 会话管理（5） | `session_parse_message`、`session_diff_message`、`session_apply_to_request`、`session_export_yaml`、`session_import_yaml` |
 
 约定：
 
@@ -168,15 +169,26 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
   宿主子进程；已有运行中时拒绝。`validate_hammer_script(scriptText)` 仅做编译检查。
   `hammer_status` 返回 `{running}`。并发测试流量不经过代理、不入库，结果仅经事件推送。
 - 设置：`get_ui_settings` / `save_ui_settings` 读写用户级 `config/ui.yaml`（`language` +
-  `codeFont`，整份提交，非法值整体拒绝）；`get_shortcuts` / `save_shortcuts` 读写
+  `codeFont` + `showSessionEntry`（会话管理入口显隐，默认开），整份提交，非法值整体拒绝）；
+  `get_shortcuts` / `save_shortcuts` 读写
   `config/shortcuts.yaml`（`{version,builtin,plugin}`，仅结构校验）。`get_scoped_settings(kind)`
-  对 `scope|intercept|traffic|mock|proxyAuto` 返回 `{user,project,effective,defaults,warnings}`
+  对 `scope|intercept|traffic|mock|proxyAuto|session` 返回 `{user,project,effective,defaults,warnings}`
   （`project` 为 null 表示无项目覆盖），`save_scoped_settings(kind,scope,config)` 按作用域校验
   写入并刷新运行时快照、标记工程 dirty，`clear_scoped_project(kind)` 删除项目级覆盖并回退
   用户配置。`export_settings(path,scope)` 写设置包 YAML（`format: dingdong-settings`、
   `version: 1`，`scope=user|project|all`，项目段仅显式覆盖；不含证书/私钥/最近工程）；
   `import_settings(path)` 先整份预校验、失败零改动，逐段应用时运行期失败逆序回滚，
   返回 `{applied,warnings}`。三个只读命令在调试桥白名单内，写/导入/导出命令不桥接。
+- 会话管理：配置读写复用 scoped（`kind=session`，用户级 `config/session.yaml`、项目级覆盖，
+  整份校验后原子替换；激活会话全局唯一、禁用会话自动取消激活由后端强制）。5 个专用命令
+  只做报文处理与导入导出：`session_parse_message(rawBase64)` 五级降级解析返回
+  `{matchSource,planName?,candidates[]}`（关键词预勾选）；`session_diff_message(sessionId,
+  rawBase64)` 返回四态 diff（默认勾选 updated/new）；`session_apply_to_request(sessionId,
+  requestData)` 手动替换试算返回替换后的 `requestData`；`session_export_yaml` 返回
+  `version/exportTime/sessions[]` YAML 字符串（含明文 token，前端落盘前提示敏感）；
+  `session_import_yaml(yaml,scope)` 校验后并入目标作用域配置。自动替换在重放/攻击执行内核
+  与代理捕获 handler 内按 总开关→通道开关（重放/攻击默认开、代理默认关）→作用域→
+  存在启用激活会话 判定链生效，无独立事件。
 - 查询上限：`get_replay_history` 默认 100、最大 1000；`list_site_map_requests` 默认 100、
   最大 5000；`get_logs` 默认 500、最大 10,000。前端历史列表初始加载 1000、内存上限 2000。
 
@@ -233,11 +245,11 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | token | 32 字节随机 URL-safe Base64，写入 gitignore 的 `src/backend/target/dingdong-web-debug.json`（0600）；`DINGDONG_WEB_DEBUG_CONFIG` 可覆盖路径（`make ws-e2e` 用于隔离，避免覆盖 dev 实例）；Vite dev server 经 `/__dingdong_debug__/config` 同源提供 |
 | 校验 | 严格校验 loopback Host 与 Vite Origin（`http://localhost:1420` / `http://127.0.0.1:1420`）；不使用通配 CORS 或 cookie |
 | WS 首帧 | 鉴权成功后发送 `debug:ready` 与代理/拦截状态快照 |
-| 白名单 | **96** 个命令 |
+| 白名单 | **100** 个命令 |
 | 事件转发 | **仅 16 个**：`request:captured`、`response:captured`、`proxy:statusChanged`、`intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、`websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、`intruder:progress`、`intruder:finished` 与并发测试 5 个（`hammer:statusChanged`/`hammer:progress`/`hammer:log`/`hammer:issue`/`hammer:finished`） |
 | 前端 | `webDebugAdapter` 映射 20 个事件名，但桥只推送上述 16 个；断线重连后请求 store 重新加载历史，修改类命令不自动重试 |
 
-白名单排除的 40 个命令：
+白名单排除的 42 个命令：
 
 系统/文件：`get_app_version`、`save_file_dialog`、`pick_directory`、`write_binary_file`；
 请求：`delete_request`、`get_request_count`；
@@ -256,7 +268,9 @@ Mock：`save_mock_config`、`test_mock_script`（只读放行 `get_mock_config`�
 防火墙：`ensure_firewall_rule`（UAC 提权写操作；只读放行 `get_firewall_status`）；
 插件：`log_plugin_ui_message`（日志写类）；
 设置：`save_ui_settings`、`save_shortcuts`、`save_scoped_settings`、`clear_scoped_project`、
-`export_settings`、`import_settings`。
+`export_settings`、`import_settings`；
+会话管理：`session_import_yaml`（写类；只读放行 `session_parse_message`、
+`session_diff_message`、`session_apply_to_request`、`session_export_yaml`）。
 
 工程只读放行 `get_project_info`、`get_project_settings`、`preview_temp_project_name`、
 `peek_project_file`、`get_repeater_state`；写类命令与 `pick_directory` 不桥接。

@@ -171,7 +171,9 @@
       "language": "Display language",
       "languageHelp": "Applies immediately and persists across restarts.",
       "zhCN": "中文",
-      "enUS": "English"
+      "enUS": "English",
+      "showSessionEntry": "Show session entry",
+      "showSessionEntryHelp": "When disabled, the Session entry is hidden from the bottom toolbar and module cards; applies on save, and an open Session page returns to Proxy."
     }
   },
   "common": {

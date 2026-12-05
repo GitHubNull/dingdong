@@ -48,7 +48,12 @@ pub(crate) async fn execute_row(
     let mut attempt = 0u32;
     loop {
         match replay
-            .execute_with(&client, &request_data, Some(&settings.redirect_gate))
+            .execute_with_channel(
+                &client,
+                &request_data,
+                Some(&settings.redirect_gate),
+                crate::session::SessionChannel::Intruder,
+            )
             .await
         {
             Ok(exchange) => {

@@ -5,6 +5,7 @@ use crate::intercept::InterceptConfig;
 use crate::mock::MockConfig;
 use crate::proxy_auto::ProxyAutoConfig;
 use crate::scope::ScopeConfig;
+use crate::session::SessionConfig;
 use crate::traffic::TrafficConfig;
 
 fn yaml_of(bundle: &SettingsBundle) -> Vec<u8> {
@@ -18,6 +19,7 @@ fn default_level_value(kind: ScopedKind) -> Value {
         ScopedKind::Traffic => serde_json::to_value(TrafficConfig::default()).unwrap(),
         ScopedKind::Mock => serde_json::to_value(MockConfig::default()).unwrap(),
         ScopedKind::ProxyAuto => serde_json::to_value(ProxyAutoConfig::default()).unwrap(),
+        ScopedKind::Session => serde_json::to_value(SessionConfig::default()).unwrap(),
     }
 }
 
@@ -48,6 +50,7 @@ fn sample_bundle() -> SettingsBundle {
             traffic: Some(default_level_value(ScopedKind::Traffic)),
             mock: None,
             proxy_auto: None,
+            session: None,
         }),
         project: Some(ProjectBundle {
             intercept: Some(default_level_value(ScopedKind::Intercept)),

@@ -30,6 +30,7 @@ const MODULE_LABEL_KEYS: Record<(typeof MODULE_TOOLBAR_ORDER)[number], string> =
   settings: 'moduleSettings',
   plugins: 'modulePlugins',
   mock: 'moduleMock',
+  session: 'moduleSession',
 }
 
 export const BUILTIN_ACTIONS: ShortcutActionDef[] = [

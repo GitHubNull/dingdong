@@ -35,6 +35,7 @@ struct Inner {
     traffic: Arc<TrafficService>,
     network: Arc<NetworkState>,
     scope: Arc<ScopeStore>,
+    session: Arc<crate::session::SessionService>,
     mock: Arc<crate::mock::MockService>,
     config: Arc<ProxyConfigStore>,
     proxy_auto: Arc<crate::proxy_auto::ProxyAutoState>,
@@ -80,6 +81,7 @@ pub struct ProxyManagerDeps {
     pub traffic: Arc<TrafficService>,
     pub network: Arc<NetworkState>,
     pub scope: Arc<ScopeStore>,
+    pub session: Arc<crate::session::SessionService>,
     pub mock: Arc<crate::mock::MockService>,
     pub config: Arc<ProxyConfigStore>,
     pub proxy_auto: Arc<crate::proxy_auto::ProxyAutoState>,
@@ -97,6 +99,7 @@ impl ProxyManager {
                 traffic: deps.traffic,
                 network: deps.network,
                 scope: deps.scope,
+                session: deps.session,
                 mock: deps.mock,
                 config: deps.config,
                 proxy_auto: deps.proxy_auto,
@@ -332,6 +335,8 @@ mod tests_auth;
 mod tests_behavior;
 #[cfg(test)]
 mod tests_plugin;
+#[cfg(test)]
+mod tests_session;
 #[cfg(test)]
 #[path = "manager/tests_ws/mod.rs"]
 mod tests_ws;

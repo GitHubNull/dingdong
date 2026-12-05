@@ -44,6 +44,7 @@
 | `src/frontend/src/components/intruder/` | 攻击工作台：紧凑目标过滤条与目标表、攻击记录（每次攻击配置 run 列表 + 模板/类型/载荷摘要快照）、行号 § 模板编辑器（任意选区）、攻击报文全屏弹窗（结果表 + 报文详情）、配置弹窗（载荷：配置目标下拉 + 条目列表/增改弹窗 + 逐条预览；资源池：预设表格 + 启用开关 + 双击编辑弹窗；设置） |
 | `src/frontend/src/components/mock/` | Mock 模块：规则列表、规则编辑器（静态/Go 脚本/转发三种响应子编辑器）、静态响应报文三视图往返（`composables/staticResponseMessage.ts`）、脚本测试弹窗 |
 | `src/frontend/src/components/hammer/` | 并发测试模块：主面板（工具栏 + 报文/脚本分栏 + 结果区）、实时结果表（虚拟滚动/排序/过滤/标记/导出）、统计栏、请求报文编辑器、curl/原始报文粘贴智能解析（`smartParse.ts`）、HTML/MD 报告导出、「发送到并发测试」 |
+| `src/frontend/src/components/session/` | 会话管理模块：面板五页签（会话管理/字段管理/方案管理/默认字段/配置）与作用域条、会话编辑/报文解析导入/从报文更新三弹窗、会话选择器、自动解析候选与四态 diff 表、搜索过滤（`sessionSearch.ts`） |
 | `src/frontend/src/composables/` | 过滤、选择、长按、远程过滤、报文查看、Toast 等组合式逻辑 |
 | `src/frontend/src/stores/` | 请求列表、事件批处理、统计与筛选、Scope、日志、插件、流量日志、WebSocket 会话/帧等状态 |
 | `src/frontend/src/services/api/` | 通信层：Tauri/开发 Web adapter、`ipcApiService`、类型与映射 |
@@ -66,6 +67,7 @@
 | `src/backend/src/proxy_auto/` | 代理自动化（对标 Burp Proxy settings）：响应修改 9 开关（lol-html）、HTTP 匹配替换引擎、WS 匹配替换、TLS 直通匹配、Misc 杂项（HTTP/1.0 改写、Connection 头、Proxy-* 剥除、WS 扩展剥除、请求/响应解压、抑制错误页、不入历史）与 `proxy_auto.yaml` 分层存储 |
 | `src/backend/src/intruder/` | 攻击：payload 展开/变体迭代/runner/变体应用；复用 replay 执行内核 |
 | `src/backend/src/mock/` | HTTP Mock：规则模型/五种匹配、分层 `mock.yaml` 存储、静态/Go 脚本/转发三种响应解析、Go 脚本编译缓存与超时执行 |
+| `src/backend/src/session/` | 会话管理（对标 Burp 插件 sessionSwitcher）：会话/字段定义/方案/默认字段模型与校验、分层 `session.yaml` 存储（scoped `Session`）、五位置替换引擎（header/JSON/XML/form/urlencoded，json_path·xml_path）、报文解析五级降级与关键词预勾选（`parse.rs`/`auto_parse.rs`）、四态 diff（`update.rs`）、YAML 导入导出；挂点于 replay 执行内核（重放/攻击）与代理捕获 handler（代理通道，默认关） |
 | `src/backend/src/hammer/` | 并发测试（对标 TurboHammer）：Rust 引擎（`engine.rs` 调度 + `worker.rs` 单条/管道批量执行、`pool.rs` 连接池预连接、`http1.rs` 原始响应解析）、`config.rs` 脚本配置提取、`script_host.rs` Go 三件套编译 + JSONL 双工、`build.rs` 编译缓存、`templates.rs` 11 内置模板、`service.rs` 生命周期编排与事件聚合；全部结果仅内存 |
 | `src/backend/src/network/` | 网络设置（Burp Network 四页）：配置仓/校验/运行时快照、自定义连接器（SOCKS/链式代理/DNS 覆盖/超时）、TLS 工厂（版本/套件/客户端证书/证书记录）、认证引擎（Basic/Digest/NTLM）、HTTP 行为判定（流式/100/重定向类型） |
 | `src/backend/src/db/` | schema（含 `websocket_sessions`/`websocket_frames`）、单写线程、`queries/`、数据库文件复制 |
@@ -288,6 +290,20 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   `scriptTimeoutMs` 超时保护；脚本/编译错误合成 500 `text/plain`（含错误信息），
   转发目标非法合成 502。保存整体校验后原子替换内存快照，写工程级 `config/mock.yaml`
   （无工程写用户级）。
+- 会话管理（Session Switcher，对标 Burp 插件）：会话/字段定义/方案/默认字段四类模型，
+  配置经 scoped（`kind=session`）读写用户级 `config/session.yaml` 与项目级覆盖；激活全局
+  唯一、禁用激活会话自动取消激活由后端强制。发送链路在 replay 执行内核挂点（重放与攻击
+  共用 `execute_with_channel`，攻击 baseline 与变体统一经过），代理请求在捕获 handler
+  的 PreSend 插件之后、Mock 与入库之前挂点；判定链为
+  总开关 → 通道开关（重放/攻击各自，代理默认关）→ 作用域（none/targetScope/custom 前缀+路径边界）→
+  存在启用激活会话；替换五位置 header/bodyJson/bodyXml/bodyForm/bodyUrlencoded，
+  Header 有改无增、JSON 简化 path 设值、XML 元素文本设值、urlencoded 无则追加、
+  multipart 按 boundary 切分，Content-Type 不匹配跳过、失败静默。报文解析五级降级
+  （启用方案→未启用方案→启用字段→未启用字段→18 条内置默认字段），关键词预勾选；
+  「从报文更新」四态 diff（更新/相同/新增/缺失）；YAML 导入导出含明文 token，
+  **不进入设置包**。入口在底部工具栏【攻击】右侧（`dd-session`），可由
+  设置 → 用户界面 → 显示与语言「显示会话管理入口」关闭（`config/ui.yaml`
+  `showSessionEntry`，默认开），隐藏后快捷键进入自动降级到抓包页。
 - 代理启用 hudsucker `http2`，客户端与上游连接均可协商 HTTP/2；自定义 upstream connector
   同时启用 HTTP/1.1 + HTTP/2。默认请求/响应全量缓冲；命中「HTTP → Streaming」规则的响应
   改为 tee 流式直通（Open-ended 空闲超时终止；入库聚合上限 32 MiB，超出只截断存储不截断
@@ -306,7 +322,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 - 测试靶标：`tools/perf-shop` 0.3.0 提供 `/api/ws/{echo,live,support,large,close,stats}`
   与「实时中心」「WS 实验室」页面；`ws-probe` 支持代理 CONNECT/ws/wss/自定义 CA。
   `make ws-e2e` 用真实靶站 + debug 叮咚 + 调试桥跑 42 项断言（不在 `make verify`）。
-- 当前 IPC 契约共 **137 个命令、25 个事件**；浏览器调试桥白名单 **96 个命令**（排除
+- 当前 IPC 契约共 **142 个命令、25 个事件**；浏览器调试桥白名单 **100 个命令**（排除
   `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
   `get_request_count`、`set_intercept_config`、日志写类命令 `save_log_settings`、
   `set_log_recording`、`clear_logs`，以及流量日志写类命令 `save_traffic_config`、
@@ -319,8 +335,10 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   `save_project_settings`、`clear_recent_projects`、`pin_project_configs`、
   `save_repeater_state`、`pick_directory`，以及设置写类命令 `save_ui_settings`、
   `save_shortcuts`、`save_scoped_settings`、`clear_scoped_project`、`export_settings`、
-  `import_settings`，以及防火墙提权命令 `ensure_firewall_rule`（UAC 弹窗写操作）
-  ——工程、日志、流量日志、网络、Mock、代理自动化、设置与防火墙写操作均不桥接，浏览器端只读）。
+  `import_settings`，会话写类命令 `session_import_yaml`（只读放行 parse/diff/apply/export），
+  以及防火墙提权命令 `ensure_firewall_rule`（UAC 弹窗写操作）
+  ——工程、日志、流量日志、网络、Mock、代理自动化、会话导入、设置与防火墙写操作均不桥接，
+  浏览器端只读）。
 - 调试桥只转发 **16 个事件**：`request:captured`、`response:captured`、`proxy:statusChanged`、
   `intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、
   `websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、
@@ -413,7 +431,6 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 35 | 认为状态栏 WS 统计会自动跟库对齐 | 帧数由 `frameCaptured` 本地累加，会话总数/活跃数只在 `init`/刷新时取 DB 快照；会话事件须本地增减（`websocket.ts` 已处理） |
 | 25 | 认为设置页已全部接后端 | 5 组 17 页全部真实（证书/拦截/代理自动化/Mock/目标域/流量日志/日志/工程备份/网络四页/代理监听/显示与语言/报文编辑器/快捷键/工程与临时文件）；双作用域页经 `get/save_scoped_settings` 写用户级或项目级；语言/字体/快捷键在 `config/ui.yaml`、`config/shortcuts.yaml` |
 | 26 | 认为 passive findings 有 UI | 后端/API 有，前端只存内存最近 200 条，无列表 |
-| 27 | 认为重放页头部按钮会发送 | 头部“重放请求”只打印日志；真正发送在重放工具栏 |
 | 28 | 认为上游只支持 HTTP/1.1 | hudsucker 启用 `http2`，客户端与上游均可协商 H2；未命中流式规则的响应全量缓冲 |
 | 36 | 以为 `DINGDONG_UPSTREAM_CA` 只影响 HTTP 上游 | 现同时用于 wss；新增/替换上游 connector 时必须同时挂 `.with_websocket_connector()` |
 | 37 | 拦截开启时只 Forward c2s，忽略回显 | 服务端 s2c 回显也是数据帧，会再次进入拦截队列；测试/操作需两个方向都处理 |
@@ -528,7 +545,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.36.0**（2026-12-05）。Rust 测试 **718** 项（另 1 项 ignored）；前端 vitest **762** 个有效用例（104 个 spec 文件）；靶站 cargo test **15** 项。
+- 版本 **1.36.0**（2026-12-05）。Rust 测试 **827** 项（另 1 项 ignored）；前端 vitest **773** 个有效用例（106 个 spec 文件）；靶站 cargo test **15** 项。
 - 已实现：项目工程文件（`.ddproj`，ZIP + YAML 配置/SQLite/Repeater 状态；新建/打开/保存/另存为、
   临时工程、目录与文件名模板、SHA-256/`.bak`/锁/崩溃恢复、项目/用户配置分层；打开/新建为
   进程内热切换 + 前端刷新，带阶段/百分比进度遮罩）、
@@ -552,7 +569,9 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   「发送到编解码器」联动，纯前端零 IPC）、报文比较（Comparer，对标 Burp Comparer 并增强：
   词/行/字节三档对比、双侧多候选点选实时出结果、相似度徽标、字节档差异区间表、
   「发送到比较」联动（工具栏 + HTTP 历史/流量日志/重放历史/攻击目标/并发测试结果右键
-  + 插件桥 sendToComparer，纯前端零 IPC）、网络设置（Burp Network 四页：连接/HTTP/TLS/DNS
+  + 插件桥 sendToComparer，纯前端零 IPC）、会话管理（Session Switcher，对标 Burp 插件：
+  会话/字段定义/方案/默认字段四类模型、五位置字段、重放/攻击/代理三通道自动替换（代理默认关）+ 手动替换、
+  报文解析五级降级导入、从报文更新四态 diff、YAML 导入导出、作用域三模式）、网络设置（Burp Network 四页：连接/HTTP/TLS/DNS
   ——上游代理规则与链式代理、SOCKS5、DNS 覆盖、超时、TLS 版本/套件/客户端证书/证书记录、
   Basic/Digest/NTLM 平台认证与凭据弹窗、流式响应/100-Continue/重定向类型、HTTP/1 keep-alive
   与 HTTP/2 偏好；作用于代理、重放与攻击，保存试启失败回滚）、快捷键系统
@@ -564,6 +583,18 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   `dingdong-proxy://` 二维码 + CA 局域网下发端点 17890 + 5 个 IPC，移动客户端
   App 为子模块 `src/mobile`，Flutter、Android 优先，阶段 3 VPN 抓包
   转发已真机验收；设备昵称四种风格持久可换、二维码 PNG 导出带昵称与主机名）、开发浏览器调试桥。
+- 会话管理（Session Switcher，2026-12 批）：全量对标 Burp 插件 sessionSwitcher——会话 CRUD/
+  分组/启用/全局唯一激活、字段定义/方案/18 条内置默认字段、五位置字段（header/JSON/XML/
+  form/urlencoded）、自动替换（重放 + 攻击 + 代理三通道，各自开关；重放/攻击默认开、
+  代理默认关）+ 表单单次替换、
+  报文解析五级降级导入（关键词预勾选）、从报文更新四态 diff、YAML 导入导出（含明文
+  token/cookie，**不进入设置包**）、作用域三模式（none/Scope/自定义前缀）。配置经 scoped
+  双作用域（用户级 `config/session.yaml`，项目级工程内覆盖）。入口在【攻击】右侧，
+  默认开启，可通过设置 → 用户界面 → 显示与语言 →「显示会话管理入口」隐藏
+  （`config/ui.yaml` `showSessionEntry`），隐藏时快捷键进入自动降级到抓包页。
+  代理通道覆盖经代理的 HTTP 请求（WS 握手路径不经过）；XML 仅支持简化路径子集
+  （`/a/b/c`、`//a/b`，裸点号 `a.b.c` 等价 `/a/b/c`）；
+  multipart 按 boundary 字符串切分；会话字段值明文存 YAML，导出前有敏感提示。
 - 移动端 VPN 抓包转发（阶段 3，2026-11-05 真机验收）：VpnService 建 tun
   （`10.10.10.1/30`，路由 `0.0.0.0/0`）→ gomobile AAR 同进程 mihomo → `sing_tun`
   gVisor 栈 → HTTP CONNECT → 桌面代理。mihomo 以 fake-ip DNS（`198.18.0.1/16` +
@@ -734,7 +765,8 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   keep-alive 不重复建模（见网络设置 HTTP 节）。
 - 重放：发送/历史/三种视图编辑（原始/美化文本编辑 + Hex 字节编辑）/二进制正文/响应对比真实；
   编辑持久化到当前工程 `state/repeater.yaml`（跨机随工程迁移，不写回后端历史库）；
-  历史删除/清空仅前端；页面头部“重放请求”按钮是 no-op，真正发送在重放工具栏；
+  历史删除/清空仅前端；发送只在重放工具栏；详情面板标题栏（含原「重放请求」「复制」按钮）
+  已整体移除，内容区直贴面板边框；
   无批量/session、新建/导入。窗口分割布局仍存本机 localStorage。
 - 插件：导入/启停/优先级/重载/配置/UI/日志真实；管理页为表格 + 只读元数据（无源码/
   配置/输出页签）；右侧入口栏 + 插件自掌控工作区；清单为 `plugin.yaml`，
@@ -767,9 +799,9 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 | `doc/ai/项目概览.md` | 定位、版本、技术栈、仓库地图、模块清单 |
 | `doc/ai/架构与数据流.md` | 运行时架构、抓包/拦截/重放/插件/日志数据流 |
 | `doc/ai/后端模块.md` | 后端逐模块职责、关键文件、不变量 |
-| `doc/ai/前端模块.md` | 十模块、stores、composables、adapter 链、占位组件 |
+| `doc/ai/前端模块.md` | 十二模块、stores、composables、adapter 链、占位组件 |
 | `doc/ai/图标体系.md` | DdIcon 自制图标规范、清单、使用方式、新增流程 |
-| `doc/ai/IPC契约.md` | 137 命令、25 事件、调试桥 96 白名单与 16 转发事件 |
+| `doc/ai/IPC契约.md` | 142 命令、25 事件、调试桥 100 白名单与 16 转发事件 |
 | `doc/ai/数据与配置.md` | 9 表/索引、数据路径、config 文件（含 ui/shortcuts/设置包）、环境变量 |
 | `doc/ai/过滤与目标域.md` | 高级过滤、Scope/DNS、Go 脚本契约与限额 |
 | `doc/ai/插件系统.md` | 插件 manifest、7 钩子、优先级链、协议、限额 |
@@ -801,6 +833,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 | `doc/使用/重放.md` | 发送、三种视图编辑、历史、响应对比、限制 |
 | `doc/使用/Mock.md` | 规则语义、三种响应、Go 脚本契约/示例、导入导出、发送到 Mock、限制 |
 | `doc/使用/流量日志.md` | 只读查看、捕获/显示过滤器、发送到重放 |
+| `doc/使用/会话管理.md` | 会话/字段定义/方案/默认字段、自动与手动替换、报文导入/更新、YAML 导入导出、入口显隐 |
 | `doc/使用/过滤与目标域.md` | 快速/高级过滤、Go 脚本库、Scope 语义 |
 | `doc/使用/插件.md` | 入口栏/工作区、导入/启停/优先级、配置与全局日志、安全 |
 | `doc/使用/日志.md` | 录制、搜索/级别/时间、导出/清空、录制门控 |

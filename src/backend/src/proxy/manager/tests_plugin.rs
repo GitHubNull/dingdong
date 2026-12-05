@@ -89,6 +89,10 @@ func onRequest(req *Request, scope string, chain *ChainInfo) *RequestMod {
             temp.path().join("mock-script-cache"),
         )),
         proxy_auto: crate::proxy_auto::ProxyAutoState::ephemeral(),
+        scope: Arc::new(crate::scope::ScopeStore::load(
+            temp.path().join("config").join("scope.yaml"),
+        )),
+        session: Arc::new(crate::session::SessionService::new(None)),
         proxy_port,
         ws_sessions: crate::proxy::ws_handler::WsSessionRegistry::new(),
         ws_intercept_wait: crate::proxy::ws_handler::DEFAULT_WS_INTERCEPT_WAIT,

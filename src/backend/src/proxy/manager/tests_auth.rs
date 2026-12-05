@@ -56,6 +56,7 @@ fn test_manager_with_platform_auth(
         scope: Arc::new(crate::scope::ScopeStore::load(
             temp.path().join("config").join("scope.yaml"),
         )),
+        session: Arc::new(crate::session::SessionService::new(None)),
         mock: Arc::new(crate::mock::MockService::new(
             None,
             temp.path().join("config").join("mock-script-cache"),

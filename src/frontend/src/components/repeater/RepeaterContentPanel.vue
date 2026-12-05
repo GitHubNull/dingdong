@@ -21,13 +21,44 @@
         :view-mode="viewMode"
         :font-settings="fontSettings"
         show-send-to-intruder
+        show-session-apply
         @copy="handleCopy"
         @download="handleDownload"
         @open-font-settings="showFontSettings = true"
+        @apply-session="openSessionPicker"
+        @session-menu="openSessionMenu"
         @update-request-bytes="handleRequestBytes"
         @update-response-bytes="handleResponseBytes"
       />
     </div>
+
+    <!-- 替换请求：会话选择弹窗（工具栏按钮） -->
+    <SessionPickerDialog
+      v-model="sessionPickerOpen"
+      :sessions="sessionPickerSessions"
+      @pick="applySession"
+    />
+
+    <!-- 会话管理：请求报文右键菜单 + 导入/更新弹窗 -->
+    <SessionContextMenu
+      :show="sessionMenuOpen"
+      :x="sessionMenuX"
+      :y="sessionMenuY"
+      :sessions="sessionPickerSessions"
+      @pick="applySession"
+      @switch="switchSession"
+      @deactivate="deactivateSession"
+      @import="openSessionImport"
+      @update="openSessionUpdate"
+      @collect="collectSessionFields"
+      @close="closeSessionMenu"
+    />
+    <SessionParseDialog v-model="sessionParseOpen" :initial-raw="sessionMenuRaw" />
+    <SessionUpdateDialog
+      v-model="sessionUpdateOpen"
+      :session-id="sessionUpdateId"
+      :initial-raw="sessionMenuRaw"
+    />
     
     <!-- 字体设置弹窗 -->
     <FontSettingsDialog
@@ -46,6 +77,11 @@ import { computed, ref, watch } from 'vue'
 import RepeaterToolbar from './RepeaterToolbar.vue'
 import HttpMessageViewer from './HttpMessageViewer.vue'
 import FontSettingsDialog from '../common/FontSettingsDialog.vue'
+import SessionPickerDialog from '../session/SessionPickerDialog.vue'
+import SessionContextMenu from '../session/SessionContextMenu.vue'
+import SessionParseDialog from '../session/SessionParseDialog.vue'
+import SessionUpdateDialog from '../session/SessionUpdateDialog.vue'
+import { useSessionReplace } from './composables/useSessionReplace'
 import type { RequestItem } from '../../services/api'
 import { ipcApiService } from '../../services/api/ipcApiService'
 import { decodeResponseBody } from '../../utils/encoding'
@@ -185,6 +221,31 @@ const handleRequestBytes = (bytes: Uint8Array) => {
   const updated = parseMessageBytes(props.selectedRequest, 'request', bytes)
   if (updated) emit('update-request', updated)
 }
+
+// 工具栏「替换请求」按钮 + 请求报文右键「会话管理」菜单
+const {
+  pickerOpen: sessionPickerOpen,
+  sessions: sessionPickerSessions,
+  open: openSessionPicker,
+  apply: applySession,
+  menuOpen: sessionMenuOpen,
+  menuX: sessionMenuX,
+  menuY: sessionMenuY,
+  openContextMenu: openSessionMenu,
+  closeContextMenu: closeSessionMenu,
+  parseOpen: sessionParseOpen,
+  updateOpen: sessionUpdateOpen,
+  menuRaw: sessionMenuRaw,
+  updateSessionId: sessionUpdateId,
+  openImport: openSessionImport,
+  openUpdate: openSessionUpdate,
+  switchTo: switchSession,
+  deactivate: deactivateSession,
+  collect: collectSessionFields
+} = useSessionReplace({
+  getRequest: () => props.selectedRequest ?? null,
+  onApplied: (request) => emit('update-request', request)
+})
 
 const handleResponseBytes = (bytes: Uint8Array) => {
   const response = visibleResponse.value as RequestItem | null

@@ -20,6 +20,13 @@
         <GSelect v-model="language" :options="languageOptions" />
         <span class="field-hint">{{ t('settings.ui.languageHelp') }}</span>
       </div>
+      <div class="form-field">
+        <div class="switch-row">
+          <span class="field-label">{{ t('settings.ui.showSessionEntry') }}</span>
+          <GSwitch v-model="showSessionEntry" size="small" />
+        </div>
+        <span class="field-hint">{{ t('settings.ui.showSessionEntryHelp') }}</span>
+      </div>
     </section>
   </div>
 </template>
@@ -30,6 +37,7 @@ import { useI18n } from 'vue-i18n'
 
 import GButton from '@/components/ui/basic/GButton.vue'
 import GSelect from '@/components/ui/basic/GSelect.vue'
+import GSwitch from '@/components/ui/basic/GSwitch.vue'
 import type { UiLanguage } from '@/services/api'
 import { useUiSettings } from './ui/useUiSettings'
 
@@ -37,11 +45,13 @@ const { t } = useI18n()
 const { settings, loading, saving, save } = useUiSettings()
 
 const language = ref<UiLanguage>('zh-CN')
+const showSessionEntry = ref(true)
 
 watch(
   settings,
   (value) => {
     language.value = value.language
+    showSessionEntry.value = value.showSessionEntry
   },
   { immediate: true }
 )
@@ -51,14 +61,19 @@ const languageOptions = computed(() => [
   { value: 'en-US', label: t('settings.ui.enUS') }
 ])
 
-const dirty = computed(() => language.value !== settings.value.language)
+const dirty = computed(
+  () =>
+    language.value !== settings.value.language ||
+    showSessionEntry.value !== settings.value.showSessionEntry
+)
 
 function resetDraft(): void {
   language.value = settings.value.language
+  showSessionEntry.value = settings.value.showSessionEntry
 }
 
 async function handleSave(): Promise<void> {
-  await save({ language: language.value })
+  await save({ language: language.value, showSessionEntry: showSessionEntry.value })
 }
 </script>
 
@@ -83,6 +98,9 @@ async function handleSave(): Promise<void> {
 }
 .form-field {
   @apply flex flex-col gap-1.5;
+}
+.switch-row {
+  @apply flex items-center justify-between gap-3;
 }
 .field-label {
   @apply text-sm font-medium text-gray-700;

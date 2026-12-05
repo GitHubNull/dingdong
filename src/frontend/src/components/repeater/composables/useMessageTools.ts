@@ -19,6 +19,7 @@ interface MessageToolsEmit {
   (event: 'download', content: string, filename: string): void
   (event: 'open-font-settings'): void
   (event: 'send-to-repeater', request: RequestItem): void
+  (event: 'apply-session'): void
 }
 
 interface UseMessageToolsOptions {
@@ -85,6 +86,9 @@ export function useMessageTools(opts: UseMessageToolsOptions) {
     sendToRepeater: () => {
       const message = opts.message()
       if (message) opts.emit('send-to-repeater', message)
+    },
+    applySession: () => {
+      if (opts.type === 'request' && opts.message()) opts.emit('apply-session')
     },
     sendToIntruder,
     sendToDecoder: () => {

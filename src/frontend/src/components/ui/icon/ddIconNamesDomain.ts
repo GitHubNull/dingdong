@@ -26,7 +26,6 @@ export const DD_ICON_NAMES_DOMAIN = [
   'dd-sequencer',
   'dd-extender',
   'dd-collaborator',
-  'dd-session',
   'dd-notes'
 ] as const
 

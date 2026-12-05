@@ -13,13 +13,9 @@ fn test_plugins(root: &std::path::Path) -> Arc<crate::plugin::PluginRuntime> {
 }
 
 fn test_network(root: &std::path::Path) -> Arc<crate::network::NetworkState> {
-    Arc::new(
-        crate::network::NetworkState::new(
-            crate::network::NetworkConfigStore::load(root.join("config").join("network.yaml")),
-            Arc::new(|_: &'static str, _: serde_json::Value| {}),
-        )
-        .unwrap(),
-    )
+    let store = crate::network::NetworkConfigStore::load(root.join("config").join("network.yaml"));
+    let sink = Arc::new(|_: &'static str, _: serde_json::Value| {});
+    Arc::new(crate::network::NetworkState::new(store, sink).unwrap())
 }
 
 fn test_service(root: &std::path::Path, db: Db) -> ReplayService {
@@ -33,6 +29,7 @@ fn test_service(root: &std::path::Path, db: Db) -> ReplayService {
         Arc::new(crate::scope::ScopeStore::load(
             root.join("config").join("scope.yaml"),
         )),
+        Arc::new(crate::session::SessionService::new(None)),
         Arc::new(|_: &'static str, _: serde_json::Value| {}),
     )
 }
@@ -258,6 +255,7 @@ async fn streaming_replay_emits_chunks_and_persists_history() {
         Arc::new(crate::scope::ScopeStore::load(
             temp.path().join("config").join("scope.yaml"),
         )),
+        Arc::new(crate::session::SessionService::new(None)),
         emit,
     );
 
@@ -366,6 +364,7 @@ async fn streaming_replay_open_ended_idle_timeout_truncates() {
         Arc::new(crate::scope::ScopeStore::load(
             temp.path().join("config").join("scope.yaml"),
         )),
+        Arc::new(crate::session::SessionService::new(None)),
         emit,
     );
     let started = std::time::Instant::now();

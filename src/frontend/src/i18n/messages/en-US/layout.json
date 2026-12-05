@@ -15,7 +15,8 @@
       "help": "Help",
       "about": "About",
       "fullscreen": "Fullscreen",
-      "mock": "Mock"
+      "mock": "Mock",
+      "session": "Session"
     },
     "status": {
       "collapse": "Collapse status bar",

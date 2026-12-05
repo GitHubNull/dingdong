@@ -83,6 +83,11 @@ fn command_surface_is_explicit() {
     assert!(commands::is_supported("get_ui_settings"));
     assert!(commands::is_supported("get_shortcuts"));
     assert!(commands::is_supported("get_scoped_settings"));
+    assert!(commands::is_supported("session_parse_message"));
+    assert!(commands::is_supported("session_diff_message"));
+    assert!(commands::is_supported("session_apply_to_request"));
+    assert!(commands::is_supported("session_export_yaml"));
+    assert!(!commands::is_supported("session_import_yaml"));
     assert!(!commands::is_supported("save_ui_settings"));
     assert!(!commands::is_supported("save_shortcuts"));
     assert!(!commands::is_supported("save_scoped_settings"));

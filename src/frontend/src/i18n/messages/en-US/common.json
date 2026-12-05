@@ -292,8 +292,8 @@
       "wsConnectFail": "Web debug WebSocket connection failed",
       "wsAuthFail": "Web debug WebSocket authentication failed or connection closed",
       "noMockOp": "Adapter does not support Mock operation {method}",
-      "noHammerOp": "Adapter does not support concurrent test operation {method}"
+      "noHammerOp": "Adapter does not support concurrent test operation {method}",
+      "noSessionOp": "Adapter does not support session operation {method}"
     }
-  },
-  "api": {}
+  }
 }

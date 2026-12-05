@@ -15,6 +15,7 @@ use crate::mock::{MockConfig, MOCK_CONFIG_VERSION};
 use crate::project::manager::ProjectDirty;
 use crate::proxy_auto::{ProxyAutoConfig, PROXY_AUTO_VERSION};
 use crate::scope::{ScopeConfig, SCOPE_CONFIG_VERSION};
+use crate::session::{SessionConfig, SESSION_CONFIG_VERSION};
 use crate::traffic::{TrafficConfig, TRAFFIC_CONFIG_VERSION};
 use crate::utils::config_io::{read_yaml_file, write_yaml_atomic, MAX_CONFIG_BYTES};
 
@@ -26,6 +27,7 @@ pub enum ScopedKind {
     Traffic,
     Mock,
     ProxyAuto,
+    Session,
 }
 
 impl ScopedKind {
@@ -36,6 +38,7 @@ impl ScopedKind {
             Self::Traffic => "traffic.yaml",
             Self::Mock => "mock.yaml",
             Self::ProxyAuto => "proxy_auto.yaml",
+            Self::Session => "session.yaml",
         }
     }
 
@@ -46,6 +49,7 @@ impl ScopedKind {
             Self::Traffic => "流量日志",
             Self::Mock => "Mock",
             Self::ProxyAuto => "代理自动化",
+            Self::Session => "会话",
         }
     }
 }
@@ -132,10 +136,8 @@ pub fn save_level(
         .map_err(|error| format!("序列化{}配置失败: {error}", kind.label()))?;
     write_yaml_atomic(paths.level(scope), &yaml)
         .map_err(|error| format!("保存{}失败: {error}", kind.label()))?;
-    if scope == SettingsScope::Project {
-        if let Some(dirty) = dirty {
-            dirty.mark();
-        }
+    if let (SettingsScope::Project, Some(dirty)) = (scope, dirty) {
+        dirty.mark();
     }
     Ok(normalized)
 }
@@ -212,6 +214,13 @@ fn decode(kind: ScopedKind, value: serde_yaml::Value) -> Result<Value, String> {
             config.validate()?;
             to_json(config)
         }
+        ScopedKind::Session => {
+            guard_version(&value, SESSION_CONFIG_VERSION, kind.label())?;
+            let mut config: SessionConfig = from_yaml(value)?;
+            config.normalize();
+            config.validate()?;
+            to_json(config)
+        }
     }
 }
 
@@ -259,6 +268,10 @@ mod tests {
             (
                 ScopedKind::ProxyAuto,
                 serde_json::to_value(ProxyAutoConfig::default()).unwrap(),
+            ),
+            (
+                ScopedKind::Session,
+                serde_json::to_value(SessionConfig::default()).unwrap(),
             ),
         ]
     }

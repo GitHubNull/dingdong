@@ -90,6 +90,11 @@
             <IntruderModule @send-to-repeater="handleSendToRepeater" />
           </template>
 
+          <!-- 会话管理卡片 -->
+          <template #session>
+            <SessionModule />
+          </template>
+
           <!-- 并发测试卡片 -->
           <template #hammer>
             <HammerModule />
@@ -139,6 +144,7 @@ import TargetModule from '@/components/modules/TargetModule.vue'
 import RepeaterModule from '@/components/modules/RepeaterModule.vue'
 import MockModule from '@/components/modules/MockModule.vue'
 import IntruderModule from '@/components/modules/IntruderModule.vue'
+import SessionModule from '@/components/modules/SessionModule.vue'
 import HammerModule from '@/components/modules/HammerModule.vue'
 import DecoderModule from '@/components/modules/DecoderModule.vue'
 import ComparerModule from '@/components/modules/ComparerModule.vue'
@@ -148,6 +154,7 @@ import PluginsModule from '@/components/modules/PluginsModule.vue'
 import type { RequestItem } from '@/services/api'
 import { apiService } from '@/services/api'
 import { navigationStore } from '@/stores/navigation'
+import { moduleVisibility } from '@/stores/moduleVisibility'
 
 // 当前选中的菜单
 const currentMenu = navigationStore.currentMenu
@@ -187,21 +194,24 @@ const eastOpen = ref(false)
 // 状态栏收起（由底部工具栏右侧按钮控制）
 const statusCollapsed = ref(false)
 
-// 菜单卡片配置
-const menuCards = computed(() => [
-  { name: 'proxy', title: t('layout.nav.proxy'), icon: 'fas fa-exchange-alt' },
-  { name: 'traffic', title: t('layout.nav.traffic') },
-  { name: 'repeater', title: t('layout.nav.repeater'), icon: 'fas fa-redo' },
-  { name: 'mock', title: t('layout.nav.mock') },
-  { name: 'intruder', title: t('layout.nav.intruder') },
-  { name: 'hammer', title: t('layout.nav.hammer') },
-  { name: 'decoder', title: t('layout.nav.decoder') },
-  { name: 'comparer', title: t('layout.nav.comparer') },
-  { name: 'target', title: t('layout.nav.target') },
-  { name: 'log', title: t('layout.nav.log'), icon: 'fas fa-file-alt' },
-  { name: 'plugins', title: t('layout.nav.plugins') },
-  { name: 'settings', title: t('layout.nav.settings'), icon: 'fas fa-cog' }
-])
+// 菜单卡片配置（会话入口可按 ui.yaml 隐藏，与底部工具栏过滤保持一致）
+const menuCards = computed(() =>
+  [
+    { name: 'proxy', title: t('layout.nav.proxy'), icon: 'fas fa-exchange-alt' },
+    { name: 'traffic', title: t('layout.nav.traffic') },
+    { name: 'repeater', title: t('layout.nav.repeater'), icon: 'fas fa-redo' },
+    { name: 'mock', title: t('layout.nav.mock') },
+    { name: 'intruder', title: t('layout.nav.intruder') },
+    { name: 'session', title: t('layout.nav.session') },
+    { name: 'hammer', title: t('layout.nav.hammer') },
+    { name: 'decoder', title: t('layout.nav.decoder') },
+    { name: 'comparer', title: t('layout.nav.comparer') },
+    { name: 'target', title: t('layout.nav.target') },
+    { name: 'log', title: t('layout.nav.log'), icon: 'fas fa-file-alt' },
+    { name: 'plugins', title: t('layout.nav.plugins') },
+    { name: 'settings', title: t('layout.nav.settings'), icon: 'fas fa-cog' }
+  ].filter((card) => card.name !== 'session' || moduleVisibility.sessionEntryVisible.value)
+)
 
 // 事件处理
 const handleMenuChange = (menuName: string) => {

@@ -9,6 +9,7 @@ use crate::dto::{ScopedSettingsDto, SettingsExportResultDto, SettingsImportResul
 use crate::intercept::InterceptConfig;
 use crate::mock::MockConfig;
 use crate::proxy_auto::ProxyAutoConfig;
+use crate::session::SessionConfig;
 use crate::settings::{
     apply_bundle, clear_project_level, load_levels, normalize_level, parse_bytes, preferences,
     proxy_bundle, reload_kind, save_level, ExportScope, PluginConfigEntry, ProjectBundle,
@@ -19,7 +20,7 @@ use crate::state::AppState;
 use crate::traffic::TrafficConfig;
 use crate::utils::config_io::MAX_CONFIG_BYTES;
 
-fn scoped_paths(state: &AppState, kind: ScopedKind) -> ScopedPaths {
+pub(crate) fn scoped_paths(state: &AppState, kind: ScopedKind) -> ScopedPaths {
     ScopedPaths::new(
         &state.config_dir,
         &state.project.work_dir().join("config"),
@@ -34,6 +35,7 @@ fn default_level(kind: ScopedKind) -> Value {
         ScopedKind::Traffic => serde_json::to_value(TrafficConfig::default()),
         ScopedKind::Mock => serde_json::to_value(MockConfig::default()),
         ScopedKind::ProxyAuto => serde_json::to_value(ProxyAutoConfig::default()),
+        ScopedKind::Session => serde_json::to_value(SessionConfig::default()),
     };
     value
         .ok()
@@ -41,7 +43,7 @@ fn default_level(kind: ScopedKind) -> Value {
         .unwrap_or(Value::Null)
 }
 
-fn scoped_dto(state: &AppState, kind: ScopedKind) -> ScopedSettingsDto {
+pub(crate) fn scoped_dto(state: &AppState, kind: ScopedKind) -> ScopedSettingsDto {
     let levels = load_levels(kind, &scoped_paths(state, kind));
     let defaults = default_level(kind);
     let effective = levels

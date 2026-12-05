@@ -23,6 +23,7 @@ use crate::proxy::{ProxyConfigStore, ProxyManager};
 use crate::proxy_auto::ProxyAutoState;
 use crate::replay::ReplayService;
 use crate::scope::{ScopeEvaluator, ScopeStore};
+use crate::session::SessionService;
 use crate::settings::{ShortcutsStore, UiSettingsStore};
 use crate::traffic::TrafficService;
 
@@ -35,6 +36,7 @@ pub struct AppState {
     pub intruder: Arc<IntruderRunner>,
     pub hammer: Arc<HammerService>,
     pub scope: Arc<ScopeStore>,
+    pub session: Arc<SessionService>,
     pub filter: Arc<FilterService>,
     pub scripts: Arc<ScriptLibraryStore>,
     pub plugins: Arc<PluginRuntime>,
@@ -138,6 +140,10 @@ impl AppState {
             Some(project_config_dir.join("proxy_auto.yaml")),
             Some(Arc::clone(&dirty)),
         );
+        let session = Arc::new(SessionService::load_layered(
+            layout.config_dir.join("session.yaml"),
+            Some(project_config_dir.join("session.yaml")),
+        ));
         let proxy = ProxyManager::new(crate::proxy::ProxyManagerDeps {
             db: db.clone(),
             cert: Arc::clone(&cert),
@@ -147,6 +153,7 @@ impl AppState {
             traffic: Arc::clone(&traffic),
             network: Arc::clone(&network),
             scope: Arc::clone(&scope),
+            session: Arc::clone(&session),
             mock: Arc::clone(&mock),
             proxy_auto: Arc::clone(&proxy_auto),
             config: Arc::new(ProxyConfigStore::load(layout.config_dir.join("proxy.yaml"))),
@@ -157,6 +164,7 @@ impl AppState {
             Arc::clone(&traffic),
             Arc::clone(&network),
             Arc::clone(&scope),
+            Arc::clone(&session),
             events::app_event_sink(app.clone()),
         ));
         let intruder = Arc::new(IntruderRunner::new(
@@ -213,6 +221,7 @@ impl AppState {
             network,
             mock,
             proxy_auto,
+            session,
             ui_settings,
             shortcuts,
             mobile,

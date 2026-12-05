@@ -84,6 +84,7 @@ interface Props {
   hasMessage: boolean
   showSendToRepeater?: boolean
   showSendToIntruder?: boolean
+  showSessionApply?: boolean
   textTogglesDisabled: boolean
   lineNumbersDisabled: boolean
   shotDisabled: boolean
@@ -94,7 +95,8 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   showSendToRepeater: false,
-  showSendToIntruder: false
+  showSendToIntruder: false,
+  showSessionApply: false
 })
 
 const emit = defineEmits<{
@@ -112,6 +114,7 @@ const groups = computed<ToolGroup[]>(() => [
     items: [
       { key: 'sendToRepeater', icon: RiSendPlaneLine, label: t('repeater.msgSection.sendToRepeater'), visible: props.showSendToRepeater && props.type === 'request', disabled: !props.hasMessage },
       { key: 'sendToIntruder', ddIcon: 'dd-intruder', label: t('repeater.msgSection.sendToIntruder'), visible: props.showSendToIntruder && props.type === 'request', disabled: !props.hasMessage },
+      { key: 'applySession', ddIcon: 'dd-session', label: t('session.apply.label'), visible: props.showSessionApply && props.type === 'request', disabled: !props.hasMessage },
       { key: 'sendToDecoder', icon: RiBracesLine, label: t('repeater.msgSection.sendToDecoder'), disabled: !props.hasMessage },
       { key: 'sendToComparer', icon: RiScalesLine, label: t('repeater.msgSection.sendToComparer'), disabled: !props.hasMessage }
     ]

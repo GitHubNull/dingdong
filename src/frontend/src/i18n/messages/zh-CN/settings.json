@@ -171,7 +171,9 @@
       "language": "界面语言",
       "languageHelp": "选择后立即生效，并在下次启动时保持。",
       "zhCN": "中文",
-      "enUS": "English"
+      "enUS": "English",
+      "showSessionEntry": "显示会话管理入口",
+      "showSessionEntryHelp": "关闭后底部工具栏与模块卡片隐藏会话管理入口；保存后立即生效，正停留在会话页时回到抓包页。"
     }
   },
   "common": {

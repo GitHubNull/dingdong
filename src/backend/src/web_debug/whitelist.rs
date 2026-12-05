@@ -98,5 +98,9 @@ pub fn is_supported(name: &str) -> bool {
             | "get_ui_settings"
             | "get_shortcuts"
             | "get_scoped_settings"
+            | "session_parse_message"
+            | "session_diff_message"
+            | "session_apply_to_request"
+            | "session_export_yaml"
     )
 }

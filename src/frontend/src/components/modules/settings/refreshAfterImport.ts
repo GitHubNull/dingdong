@@ -6,6 +6,7 @@
 import { setLocale } from '@/i18n'
 import { ipcApiService } from '@/services/api/ipcApiService'
 import { applyLoadedCodeFont } from '@/stores/codeFont'
+import { setSessionEntryVisible } from '@/stores/moduleVisibility'
 import { mockStore } from '@/stores/mock'
 import { proxyStore } from '@/stores/proxy'
 import { scopeStore } from '@/stores/scope'
@@ -18,6 +19,7 @@ export async function refreshAfterSettingsImport(): Promise<void> {
     ipcApiService.getUiSettings().then((ui) => {
       setLocale(ui.language)
       applyLoadedCodeFont(ui.codeFont)
+      setSessionEntryVisible(ui.showSessionEntry)
     }),
     shortcutsStore.reloadFromBackend(),
     scopeStore.reload(),

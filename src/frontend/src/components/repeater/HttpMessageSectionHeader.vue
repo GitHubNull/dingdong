@@ -29,6 +29,7 @@
         :has-message="!!message"
         :show-send-to-repeater="showSendToRepeater"
         :show-send-to-intruder="showSendToIntruder"
+        :show-session-apply="showSessionApply"
         :text-toggles-disabled="textTogglesDisabled"
         :line-numbers-disabled="lineNumbersDisabled"
         :shot-disabled="shotDisabled"
@@ -58,6 +59,7 @@ interface Props {
   inTitle?: boolean
   showSendToRepeater?: boolean
   showSendToIntruder?: boolean
+  showSessionApply?: boolean
   textTogglesDisabled: boolean
   lineNumbersDisabled: boolean
   shotDisabled: boolean
@@ -69,7 +71,8 @@ interface Props {
 withDefaults(defineProps<Props>(), {
   inTitle: false,
   showSendToRepeater: false,
-  showSendToIntruder: false
+  showSendToIntruder: false,
+  showSessionApply: false
 })
 
 const emit = defineEmits<{

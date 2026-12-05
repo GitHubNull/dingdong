@@ -321,6 +321,7 @@ pub(crate) mod tests {
             Arc::new(crate::scope::ScopeStore::load(
                 temp.path().join("config").join("scope.yaml"),
             )),
+            Arc::new(crate::session::SessionService::new(None)),
             Arc::new(|_: &'static str, _: Value| {}),
         ))
     }

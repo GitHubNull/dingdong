@@ -17,6 +17,7 @@
         v-model:show-line-numbers="showLineNumbers"
         :show-send-to-repeater="showSendToRepeater"
         :show-send-to-intruder="showSendToIntruder"
+        :show-session-apply="showSessionApply"
         :text-toggles-disabled="!message || isRender || displayMode === 'hex'"
         :line-numbers-disabled="!message || isRender"
         :shot-disabled="captureDisabled"
@@ -34,6 +35,7 @@
       v-model:show-line-numbers="showLineNumbers"
       :show-send-to-repeater="showSendToRepeater"
       :show-send-to-intruder="showSendToIntruder"
+      :show-session-apply="showSessionApply"
       :text-toggles-disabled="!message || isRender || displayMode === 'hex'"
       :line-numbers-disabled="!message || isRender"
       :shot-disabled="captureDisabled"
@@ -58,7 +60,7 @@
     </div>
 
     <!-- 报文体 -->
-    <div ref="messageBodyRef" class="message-body">
+    <div ref="messageBodyRef" class="message-body" @contextmenu="onBodyContextMenu">
       <template v-if="message">
         <HttpRawView
           v-if="displayMode === 'raw'"
@@ -180,12 +182,14 @@ interface Props {
   fontSettings: FontSettings
   showSendToRepeater?: boolean
   showSendToIntruder?: boolean
+  showSessionApply?: boolean
   readonly?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   showSendToRepeater: false,
   showSendToIntruder: false,
+  showSessionApply: false,
   readonly: false
 })
 
@@ -195,6 +199,8 @@ const emit = defineEmits<{
   'open-font-settings': []
   'update:displayMode': [mode: DisplayMode]
   'send-to-repeater': [request: RequestItem]
+  'apply-session': []
+  'session-menu': [pos: { x: number; y: number }]
   'update-bytes': [bytes: Uint8Array]
 }>()
 
@@ -223,6 +229,13 @@ const currentIndex = ref(0)
 const textViewRef = ref<{ findNext: () => void; findPrevious: () => void } | null>(null)
 
 const isRender = computed(() => props.displayMode === 'render')
+
+// 报文体右键「会话管理」菜单：仅重放器请求区（showSessionApply）接管原生菜单
+const onBodyContextMenu = (event: MouseEvent) => {
+  if (!props.showSessionApply || !props.message) return
+  event.preventDefault()
+  emit('session-menu', { x: event.clientX, y: event.clientY })
+}
 
 const editBlockReason = computed<'binary' | 'encoded' | null>(() => {
   if (props.readonly || !props.message) return null

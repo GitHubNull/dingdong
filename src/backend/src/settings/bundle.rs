@@ -64,6 +64,9 @@ pub struct UserBundle {
     pub mock: Option<Value>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub proxy_auto: Option<Value>,
+    /// 会话配置含明文凭据，不进入设置包；字段存在仅为匹配 `ScopedKind::Session`。
+    #[serde(skip)]
+    pub session: Option<Value>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -79,6 +82,9 @@ pub struct ProjectBundle {
     pub mock: Option<Value>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub proxy_auto: Option<Value>,
+    /// 会话配置含明文凭据，不进入设置包；字段存在仅为匹配 `ScopedKind::Session`。
+    #[serde(skip)]
+    pub session: Option<Value>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -128,6 +134,7 @@ impl UserBundle {
             ScopedKind::Traffic => self.traffic.as_ref(),
             ScopedKind::Mock => self.mock.as_ref(),
             ScopedKind::ProxyAuto => self.proxy_auto.as_ref(),
+            ScopedKind::Session => self.session.as_ref(),
         }
     }
 
@@ -138,6 +145,7 @@ impl UserBundle {
             ScopedKind::Traffic => &mut self.traffic,
             ScopedKind::Mock => &mut self.mock,
             ScopedKind::ProxyAuto => &mut self.proxy_auto,
+            ScopedKind::Session => &mut self.session,
         }
     }
 }
@@ -150,6 +158,7 @@ impl ProjectBundle {
             ScopedKind::Traffic => self.traffic.as_ref(),
             ScopedKind::Mock => self.mock.as_ref(),
             ScopedKind::ProxyAuto => self.proxy_auto.as_ref(),
+            ScopedKind::Session => self.session.as_ref(),
         }
     }
 
@@ -160,6 +169,7 @@ impl ProjectBundle {
             ScopedKind::Traffic => &mut self.traffic,
             ScopedKind::Mock => &mut self.mock,
             ScopedKind::ProxyAuto => &mut self.proxy_auto,
+            ScopedKind::Session => &mut self.session,
         }
     }
 }

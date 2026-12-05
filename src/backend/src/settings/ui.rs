@@ -63,6 +63,8 @@ pub struct UiSettings {
     pub version: u32,
     pub language: String,
     pub code_font: CodeFontSettings,
+    /// 会话管理模块入口显隐；容器级 `default` 保证旧文件缺字段时为 true。
+    pub show_session_entry: bool,
 }
 
 impl Default for UiSettings {
@@ -71,6 +73,7 @@ impl Default for UiSettings {
             version: UI_SETTINGS_VERSION,
             language: "zh-CN".to_string(),
             code_font: CodeFontSettings::default(),
+            show_session_entry: true,
         }
     }
 }
@@ -164,6 +167,7 @@ mod tests {
         let settings = store.snapshot();
         assert_eq!(settings.language, "zh-CN");
         assert_eq!(settings.code_font, CodeFontSettings::default());
+        assert!(settings.show_session_entry);
         assert!(!path.exists());
     }
 
@@ -179,10 +183,12 @@ mod tests {
                 size: 15,
                 line_height: 1.6,
             },
+            show_session_entry: false,
             ..UiSettings::default()
         };
         let saved = store.replace(settings).unwrap();
         assert_eq!(saved.code_font.family, "Monaco, monospace");
+        assert!(!saved.show_session_entry);
         assert_eq!(store.snapshot(), saved);
         assert_eq!(UiSettingsStore::load(path).snapshot(), saved);
     }
@@ -245,6 +251,20 @@ mod tests {
             UiSettingsStore::load(path).snapshot(),
             UiSettings::default()
         );
+    }
+
+    #[test]
+    fn legacy_file_without_session_entry_defaults_to_visible() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("ui.yaml");
+        std::fs::write(
+            &path,
+            b"version: 1\nlanguage: en-US\ncodeFont:\n  family: Monaco\n  size: 14\n  lineHeight: 1.5\n",
+        )
+        .unwrap();
+        let settings = UiSettingsStore::load(path).snapshot();
+        assert_eq!(settings.language, "en-US");
+        assert!(settings.show_session_entry);
     }
 
     #[test]

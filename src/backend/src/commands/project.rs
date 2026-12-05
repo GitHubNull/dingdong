@@ -16,6 +16,7 @@ use crate::project::lock::ProjectFileLock;
 use crate::project::manager::ProjectSnapshot;
 use crate::project::peek::peek_project_file as peek_file_metadata;
 use crate::project::save::manifest_from_work_dir;
+use crate::session::SessionStore;
 use crate::state::AppState;
 use crate::utils::config_io::write_yaml_atomic;
 
@@ -234,6 +235,10 @@ fn switch_project_configs(state: &AppState, work_dir: &Path) -> Option<String> {
         Some(state.project.dirty_tracker()),
     );
     let mock_warning = state.mock.switch_project(Some(mock_store));
+    let session_warning = state.session.switch_project(Some(SessionStore::new(
+        state.config_dir.join("session.yaml"),
+        Some(config_dir.join("session.yaml")),
+    )));
     let proxy_auto_warning = state
         .proxy_auto
         .switch_project(Some(config_dir.join("proxy_auto.yaml")));
@@ -242,6 +247,7 @@ fn switch_project_configs(state: &AppState, work_dir: &Path) -> Option<String> {
         traffic_warning,
         intercept_warning,
         mock_warning,
+        session_warning,
         proxy_auto_warning,
     ]
     .into_iter()
@@ -298,6 +304,7 @@ pub fn pin_project_configs(state: State<'_, AppState>) -> Result<ProjectInfoDto,
     let intercept_store = InterceptConfigStore::new(config_dir.join("intercept.yaml"), None, None);
     intercept_store.save(&state.intercept.config())?;
     MockStore::new(config_dir.join("mock.yaml"), None, None).save(&state.mock.config())?;
+    write_yaml_atomic(&config_dir.join("session.yaml"), &*state.session.config())?;
     write_yaml_atomic(
         &config_dir.join("proxy_auto.yaml"),
         &state.proxy_auto.config(),

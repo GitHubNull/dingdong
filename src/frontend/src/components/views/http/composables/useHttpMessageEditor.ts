@@ -80,6 +80,9 @@ export function useHttpMessageEditor(options: UseHttpMessageEditorOptions) {
     emitTimer = setTimeout(() => {
       emitTimer = null
       options.onUpdateText(docText.value)
+      // 防抖提交完成后本地编辑即已同步，必须解除标记；
+      // 否则标记滞留为 true，后续外部更新（如会话替换请求）会被 content watch 的守卫永久拦截
+      localEditActive = false
     }, 300)
   }
 
@@ -148,7 +151,15 @@ export function useHttpMessageEditor(options: UseHttpMessageEditorOptions) {
       gutterCompartment.of(gutterExtensions()),
       eolCompartment.of(options.showEol() ? eolMarkersExtension : []),
       EditorView.updateListener.of(handleUpdate),
-      EditorView.domEventHandlers({ blur: () => flushEmit() }),
+      EditorView.domEventHandlers({
+        blur: () => flushEmit(),
+        // 右键（如会话替换菜单）先提交待定编辑：保证菜单动作读到最新报文，
+        // 且 localEditActive 归零后替换结果能同步回编辑器
+        contextmenu: () => {
+          flushEmit()
+          return false
+        }
+      }),
       searchHighlightPlugin
     ]
   }

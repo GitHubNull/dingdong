@@ -60,6 +60,8 @@ impl ProxyManager {
                 traffic: Arc::clone(&self.inner.traffic),
                 mock: Arc::clone(&self.inner.mock),
                 proxy_auto: Arc::clone(&self.inner.proxy_auto),
+                scope: Arc::clone(&self.inner.scope),
+                session: Arc::clone(&self.inner.session),
                 proxy_port: actual_port,
                 ws_sessions: ws_sessions.clone(),
                 ws_intercept_wait: crate::proxy::ws_handler::DEFAULT_WS_INTERCEPT_WAIT,

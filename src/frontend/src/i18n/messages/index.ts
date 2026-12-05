@@ -30,6 +30,8 @@ import zhProjectProgress from './zh-CN/projectProgress.json'
 import zhMock from './zh-CN/mock.json'
 import zhHammer from './zh-CN/hammer.json'
 import zhProxyAuto from './zh-CN/proxyAuto.json'
+import zhSession from './zh-CN/session.json'
+import zhSessionTabs from './zh-CN/sessionTabs.json'
 import enCommon from './en-US/common.json'
 import enLayout from './en-US/layout.json'
 import enRequest from './en-US/request.json'
@@ -58,6 +60,8 @@ import enProjectProgress from './en-US/projectProgress.json'
 import enMock from './en-US/mock.json'
 import enHammer from './en-US/hammer.json'
 import enProxyAuto from './en-US/proxyAuto.json'
+import enSession from './en-US/session.json'
+import enSessionTabs from './en-US/sessionTabs.json'
 
 type MessageTree = { [key: string]: string | MessageTree }
 
@@ -89,13 +93,13 @@ export const messages = {
     zhCommon, zhLayout, zhRequest, zhRequestExtras, zhProxy, zhTraffic,
     zhTarget, zhRepeater, zhIntruder, zhIntruderSettings, zhIntruderPool, zhIntruderResults, zhDecoder, zhComparer, zhLog,
     zhPlugins, zhSettings, zhSettingsPages, zhUi, zhFilter, zhMobile, zhSettingsNetwork, zhSettingsNetworkTls,
-    zhSettingsShortcuts, zhProjectProgress, zhMock, zhHammer, zhProxyAuto
+    zhSettingsShortcuts, zhProjectProgress, zhMock, zhHammer, zhProxyAuto, zhSession, zhSessionTabs
   ),
   'en-US': buildLocale(
     libEnCommon, libEnUi,
     enCommon, enLayout, enRequest, enRequestExtras, enProxy, enTraffic,
     enTarget, enRepeater, enIntruder, enIntruderSettings, enIntruderPool, enIntruderResults, enDecoder, enComparer, enLog,
     enPlugins, enSettings, enSettingsPages, enUi, enFilter, enMobile, enSettingsNetwork, enSettingsNetworkTls,
-    enSettingsShortcuts, enProjectProgress, enMock, enHammer, enProxyAuto
+    enSettingsShortcuts, enProjectProgress, enMock, enHammer, enProxyAuto, enSession, enSessionTabs
   )
 }

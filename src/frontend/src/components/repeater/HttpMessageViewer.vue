@@ -48,10 +48,13 @@
             :readonly="readonly"
             :show-send-to-repeater="showSendToRepeater"
             :show-send-to-intruder="showSendToIntruder"
+            :show-session-apply="showSessionApply"
             @copy="handleCopyRequest"
             @download="handleDownloadRequest"
             @open-font-settings="emit('open-font-settings')"
             @send-to-repeater="emit('send-to-repeater', $event)"
+            @apply-session="emit('apply-session')"
+            @session-menu="emit('session-menu', $event)"
           />
         </div>
         
@@ -94,10 +97,13 @@
             :readonly="readonly"
             :show-send-to-repeater="showSendToRepeater"
             :show-send-to-intruder="showSendToIntruder"
+            :show-session-apply="showSessionApply"
             @copy="handleCopyRequest"
             @download="handleDownloadRequest"
             @open-font-settings="emit('open-font-settings')"
             @send-to-repeater="emit('send-to-repeater', $event)"
+            @apply-session="emit('apply-session')"
+            @session-menu="emit('session-menu', $event)"
           />
         </div>
       </div>
@@ -159,10 +165,13 @@
             :readonly="readonly"
             :show-send-to-repeater="showSendToRepeater"
             :show-send-to-intruder="showSendToIntruder"
+            :show-session-apply="showSessionApply"
             @copy="handleCopyRequest"
             @download="handleDownloadRequest"
             @open-font-settings="emit('open-font-settings')"
             @send-to-repeater="emit('send-to-repeater', $event)"
+            @apply-session="emit('apply-session')"
+            @session-menu="emit('session-menu', $event)"
           />
         </div>
       </div>
@@ -230,6 +239,7 @@ interface Props {
   }
   showSendToRepeater?: boolean
   showSendToIntruder?: boolean
+  showSessionApply?: boolean
   readonly?: boolean
 }
 
@@ -238,6 +248,8 @@ interface Emits {
   (e: 'download', data: { type: 'request' | 'response', content: string, filename: string }): void
   (e: 'open-font-settings'): void
   (e: 'send-to-repeater', request: RequestItem): void
+  (e: 'apply-session'): void
+  (e: 'session-menu', pos: { x: number; y: number }): void
   (e: 'update-request-bytes', bytes: Uint8Array): void
   (e: 'update-response-bytes', bytes: Uint8Array): void
 }
@@ -246,6 +258,7 @@ const props = withDefaults(defineProps<Props>(), {
   viewMode: 'tabs',
   showSendToRepeater: false,
   showSendToIntruder: false,
+  showSessionApply: false,
   readonly: false
 })
 const emit = defineEmits<Emits>()

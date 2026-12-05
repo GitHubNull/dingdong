@@ -12,6 +12,7 @@ import type { UiSettings } from '@/services/api'
 import { ipcApiService } from '@/services/api/ipcApiService'
 import { applyLoadedCodeFont } from '@/stores/codeFont'
 import { sanitizeCodeFont } from '@/stores/codeFontModel'
+import { setSessionEntryVisible } from '@/stores/moduleVisibility'
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
@@ -22,7 +23,8 @@ export function useUiSettings() {
   const settings = ref<UiSettings>({
     version: 1,
     language: 'zh-CN',
-    codeFont: sanitizeCodeFont(null)
+    codeFont: sanitizeCodeFont(null),
+    showSessionEntry: true
   })
   const loading = ref(true)
   const saving = ref(false)
@@ -38,7 +40,9 @@ export function useUiSettings() {
     }
   }
 
-  async function save(patch: Partial<Pick<UiSettings, 'language' | 'codeFont'>>): Promise<boolean> {
+  async function save(
+    patch: Partial<Pick<UiSettings, 'language' | 'codeFont' | 'showSessionEntry'>>
+  ): Promise<boolean> {
     if (saving.value) return false
     saving.value = true
     try {
@@ -51,6 +55,7 @@ export function useUiSettings() {
       settings.value = await ipcApiService.saveUiSettings(next)
       setLocale(settings.value.language)
       applyLoadedCodeFont(settings.value.codeFont)
+      setSessionEntryVisible(settings.value.showSessionEntry)
       toast.success(t('settings.page.saved'))
       return true
     } catch (cause) {

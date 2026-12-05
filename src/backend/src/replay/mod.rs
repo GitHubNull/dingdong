@@ -12,6 +12,7 @@ use crate::events::EventSink;
 use crate::network::NetworkState;
 use crate::plugin::PluginRuntime;
 use crate::scope::ScopeStore;
+use crate::session::SessionService;
 use crate::traffic::TrafficService;
 
 pub(crate) mod auth_bridge;
@@ -59,6 +60,7 @@ pub struct ReplayService {
     traffic: Arc<TrafficService>,
     network: Arc<NetworkState>,
     scope: Arc<ScopeStore>,
+    session: Arc<SessionService>,
     emit: EventSink,
 }
 
@@ -69,6 +71,7 @@ impl ReplayService {
         traffic: Arc<TrafficService>,
         network: Arc<NetworkState>,
         scope: Arc<ScopeStore>,
+        session: Arc<SessionService>,
         emit: EventSink,
     ) -> Self {
         let client = client::build_replay_client(network.snapshot())
@@ -83,6 +86,7 @@ impl ReplayService {
             traffic,
             network,
             scope,
+            session,
             emit,
         }
     }

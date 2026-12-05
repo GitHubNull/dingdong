@@ -39,6 +39,7 @@ export const MODULE_TOOLBAR_ORDER = [
   // 新模块一律追加在末尾：前十个的 Ctrl+1..9/Ctrl+0 默认绑定保持不动。
   'hammer',
   'comparer',
+  'session',
 ] as const
 
 export function makeBinding(combo = '', global = false): ShortcutBinding {
@@ -86,7 +87,7 @@ export function defaultBuiltinBindings(): ShortcutBindingMap {
   return bindings
 }
 
-const UNBOUND_MODULES: ReadonlySet<string> = new Set(['hammer', 'comparer'])
+const UNBOUND_MODULES: ReadonlySet<string> = new Set(['hammer', 'comparer', 'session'])
 
 /** 归一化后端读回的绑定：非法条目逐条丢弃，内置缺省项回退默认值。 */
 export function normalizeShortcutsData(raw: unknown): ShortcutsPersisted {

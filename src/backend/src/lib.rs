@@ -20,6 +20,7 @@ mod proxy;
 mod proxy_auto;
 mod replay;
 mod scope;
+mod session;
 mod settings;
 mod state;
 mod traffic;
@@ -226,6 +227,11 @@ pub fn run() {
             commands::settings::clear_scoped_project,
             commands::settings::export_settings,
             commands::settings::import_settings,
+            commands::session::session_parse_message,
+            commands::session::session_diff_message,
+            commands::session::session_apply_to_request,
+            commands::session::session_export_yaml,
+            commands::session::session_import_yaml,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Dingdong");

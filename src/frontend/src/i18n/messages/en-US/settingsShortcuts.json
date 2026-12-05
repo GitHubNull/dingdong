@@ -22,7 +22,8 @@
         "toggleProxy": "Toggle proxy",
         "toggleIntercept": "Toggle interception",
         "moduleMock": "Switch to Mock",
-        "moduleHammer": "Switch to Hammer"
+        "moduleHammer": "Switch to Hammer",
+        "moduleSession": "Go to Session"
       },
       "recorder": {
         "recording": "Press a combo… (Esc to cancel)",

@@ -9,6 +9,8 @@ use crate::intercept::{InterceptState, ModifiedResponse};
 use crate::mock::MockService;
 use crate::plugin::{PluginRuntime, RequestHook};
 use crate::proxy_auto::ProxyAutoState;
+use crate::scope::ScopeStore;
+use crate::session::SessionService;
 use crate::traffic::{CaptureFilterSnapshot, TrafficService};
 
 pub struct CaptureState {
@@ -21,6 +23,8 @@ pub struct CaptureState {
     pub traffic: Arc<TrafficService>,
     pub mock: Arc<MockService>,
     pub proxy_auto: Arc<ProxyAutoState>,
+    pub scope: Arc<ScopeStore>,
+    pub session: Arc<SessionService>,
     pub proxy_port: u16,
     pub ws_sessions: super::super::ws_handler::WsSessionRegistry,
     pub ws_intercept_wait: Duration,

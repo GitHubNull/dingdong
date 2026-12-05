@@ -15,7 +15,8 @@
       "help": "帮助",
       "about": "关于",
       "fullscreen": "全屏",
-      "mock": "Mock"
+      "mock": "Mock",
+      "session": "会话"
     },
     "status": {
       "collapse": "收起状态栏",

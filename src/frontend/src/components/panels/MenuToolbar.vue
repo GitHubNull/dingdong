@@ -72,6 +72,7 @@ import {
 } from '@remixicon/vue'
 import { DdIcon, type DdIconName } from '@/components/ui/icon'
 import { navigationStore } from '@/stores/navigation'
+import { moduleVisibility } from '@/stores/moduleVisibility'
 
 interface Props {
   statusVisible?: boolean
@@ -94,69 +95,76 @@ const currentMenu = navigationStore.currentMenu
 const activePluginTab = navigationStore.activePluginTab
 const { t } = useI18n()
 
-// 主要功能菜单（dd-* 为自制 DdIcon 品牌图标）
-const mainMenus = computed<MenuItem[]>(() => [
-  {
-    name: 'proxy',
-    title: t('layout.nav.proxy'),
-    icon: 'dd-proxy'
-  },
-  {
-    name: 'traffic',
-    title: t('layout.nav.traffic'),
-    icon: 'dd-traffic'
-  },
-  {
-    name: 'repeater',
-    title: t('layout.nav.repeater'),
-    icon: 'dd-repeater'
-  },
-  {
-    name: 'mock',
-    title: t('layout.nav.mock'),
-    icon: 'dd-mock'
-  },
-  {
-    name: 'intruder',
-    title: t('layout.nav.intruder'),
-    icon: 'dd-intruder'
-  },
-  {
-    name: 'hammer',
-    title: t('layout.nav.hammer'),
-    icon: 'dd-hammer'
-  },
-  {
-    name: 'decoder',
-    title: t('layout.nav.decoder'),
-    icon: 'dd-decoder'
-  },
-  {
-    name: 'comparer',
-    title: t('layout.nav.comparer'),
-    icon: 'dd-comparer'
-  },
-  {
-    name: 'target',
-    title: t('layout.nav.target'),
-    icon: 'dd-target'
-  },
-  {
-    name: 'log',
-    title: t('layout.nav.log'),
-    icon: 'dd-log'
-  },
-  {
-    name: 'plugins',
-    title: t('layout.nav.plugins'),
-    icon: 'dd-plugins'
-  },
-  {
-    name: 'settings',
-    title: t('layout.nav.settings'),
-    icon: 'dd-settings'
-  }
-])
+// 主要功能菜单（dd-* 为自制 DdIcon 品牌图标）；会话入口可按 ui.yaml 隐藏
+const mainMenus = computed<MenuItem[]>(() =>
+  [
+    {
+      name: 'proxy',
+      title: t('layout.nav.proxy'),
+      icon: 'dd-proxy'
+    },
+    {
+      name: 'traffic',
+      title: t('layout.nav.traffic'),
+      icon: 'dd-traffic'
+    },
+    {
+      name: 'repeater',
+      title: t('layout.nav.repeater'),
+      icon: 'dd-repeater'
+    },
+    {
+      name: 'mock',
+      title: t('layout.nav.mock'),
+      icon: 'dd-mock'
+    },
+    {
+      name: 'intruder',
+      title: t('layout.nav.intruder'),
+      icon: 'dd-intruder'
+    },
+    {
+      name: 'session',
+      title: t('layout.nav.session'),
+      icon: 'dd-session'
+    },
+    {
+      name: 'hammer',
+      title: t('layout.nav.hammer'),
+      icon: 'dd-hammer'
+    },
+    {
+      name: 'decoder',
+      title: t('layout.nav.decoder'),
+      icon: 'dd-decoder'
+    },
+    {
+      name: 'comparer',
+      title: t('layout.nav.comparer'),
+      icon: 'dd-comparer'
+    },
+    {
+      name: 'target',
+      title: t('layout.nav.target'),
+      icon: 'dd-target'
+    },
+    {
+      name: 'log',
+      title: t('layout.nav.log'),
+      icon: 'dd-log'
+    },
+    {
+      name: 'plugins',
+      title: t('layout.nav.plugins'),
+      icon: 'dd-plugins'
+    },
+    {
+      name: 'settings',
+      title: t('layout.nav.settings'),
+      icon: 'dd-settings'
+    }
+  ].filter((item) => item.name !== 'session' || moduleVisibility.sessionEntryVisible.value)
+)
 
 // 辅助工具菜单
 const toolMenus = computed<MenuItem[]>(() => [

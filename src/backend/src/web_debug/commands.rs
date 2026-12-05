@@ -347,6 +347,26 @@ pub async fn dispatch(app: AppHandle, name: &str, args: Value) -> Result<Value, 
             state,
             parse(&args, "kind")?,
         )),
+        "session_parse_message" => serialize(
+            commands::session::session_parse_message(state, parse(&args, "raw_base64")?).await?,
+        ),
+        "session_diff_message" => serialize(
+            commands::session::session_diff_message(
+                state,
+                parse(&args, "session_id")?,
+                parse(&args, "raw_base64")?,
+            )
+            .await?,
+        ),
+        "session_apply_to_request" => serialize(
+            commands::session::session_apply_to_request(
+                state,
+                parse(&args, "session_id")?,
+                parse(&args, "request_data")?,
+            )
+            .await?,
+        ),
+        "session_export_yaml" => serialize(commands::session::session_export_yaml(state).await?),
         _ => Err(format!("unsupported web debug command: {name}")),
     }
 }

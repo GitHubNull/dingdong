@@ -4,6 +4,7 @@ mod network_bridge;
 mod persist_bridge;
 mod response_flow;
 mod response_intercept;
+mod session_hook;
 mod tls_gate;
 mod types;
 
@@ -255,6 +256,20 @@ impl HttpHandler for CaptureHandler {
                 headers = headers_to_map(&parts.headers);
                 meta = request_meta(&parts, &headers);
             }
+        }
+
+        // 会话自动替换（代理通道，默认关闭）：拦截与插件 PreSend 之后、Mock 与入库之前，
+        // 历史记录与上行请求看到的是替换后的报文。
+        let session_scope = self.state.scope.snapshot();
+        if session_hook::apply(
+            &self.state.session,
+            &session_scope,
+            &meta.url,
+            &mut parts,
+            &mut headers,
+            &mut collected,
+        ) {
+            is_modified = true;
         }
 
         let mock = self

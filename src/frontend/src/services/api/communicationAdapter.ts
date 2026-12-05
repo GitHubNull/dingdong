@@ -274,4 +274,11 @@ export interface CommunicationAdapter {
   saveMockConfig?(config: MockConfig): Promise<MockConfig>
   loadMockScriptFile?(path: string): Promise<string>
   testMockScript?(source: string, request: MockScriptTestRequest): Promise<MockScriptTestResult>
+
+  // 会话管理（可选实现；导入为写操作，调试桥拒绝）
+  sessionParseMessage?(rawBase64: string): Promise<import('./sessionTypes').SessionParseResult>
+  sessionDiffMessage?(sessionId: string, rawBase64: string): Promise<import('./sessionTypes').SessionDiffResult>
+  sessionApplyToRequest?(sessionId: string, requestData: Record<string, unknown>): Promise<import('./sessionTypes').SessionApplyResult>
+  sessionExportYaml?(): Promise<string>
+  sessionImportYaml?(yaml: string, scope: SettingsScope): Promise<import('./sessionTypes').SessionImportOutcome>
 }

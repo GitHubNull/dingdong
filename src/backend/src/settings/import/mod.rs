@@ -32,6 +32,7 @@ pub fn reload_kind(state: &AppState, kind: ScopedKind) -> Option<String> {
         ScopedKind::Traffic => state.traffic.reload(),
         ScopedKind::Mock => state.mock.reload(),
         ScopedKind::ProxyAuto => state.proxy_auto.reload(),
+        ScopedKind::Session => state.session.reload(),
     }
 }
 
@@ -42,6 +43,7 @@ fn kind_key(kind: ScopedKind) -> &'static str {
         ScopedKind::Traffic => "traffic",
         ScopedKind::Mock => "mock",
         ScopedKind::ProxyAuto => "proxyAuto",
+        ScopedKind::Session => "session",
     }
 }
 

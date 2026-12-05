@@ -7,6 +7,7 @@ use serde_json::Value;
 
 use crate::plugin::{HookKind, HookScope, WireHook};
 use crate::proxy::{request_hook, response_hook};
+use crate::session::SessionChannel;
 use crate::utils::http_decode::{decode_body, header_value};
 
 use super::parse::{parse_headers, replay_body_bytes};
@@ -38,6 +39,18 @@ impl ReplayService {
         client: &Client,
         request_data: &Value,
         gate: Option<&crate::replay::redirect_gate::RedirectGate>,
+    ) -> Result<ExecutedExchange, ExecuteFailure> {
+        self.execute_with_channel(client, request_data, gate, SessionChannel::Repeater)
+            .await
+    }
+
+    /// 带通道标识的执行内核：在构建 reqwest 请求前按判定链自动替换会话字段。
+    pub(crate) async fn execute_with_channel(
+        &self,
+        client: &Client,
+        request_data: &Value,
+        gate: Option<&crate::replay::redirect_gate::RedirectGate>,
+        channel: SessionChannel,
     ) -> Result<ExecutedExchange, ExecuteFailure> {
         let started = Instant::now();
         let method_text = request_data
@@ -163,14 +176,23 @@ impl ReplayService {
                 &hook.body,
             )
         })?;
-        let headers: HashMap<String, String> = hook
+        let mut headers: HashMap<String, String> = hook
             .headers
             .iter()
             .map(|(name, value)| (name.clone(), value.clone()))
             .collect();
-        let body_bytes = hook.body.clone();
+        let mut body_bytes = hook.body.clone();
         let method_text = hook.method.clone();
         let url_text = hook.url.clone();
+
+        let scope = self.scope.snapshot();
+        let _ = self.session.apply_if_enabled(
+            channel,
+            &url_text,
+            &scope,
+            &mut headers,
+            &mut body_bytes,
+        );
 
         let redirect_settings = self.network.snapshot().settings.http.redirects.clone();
         let mut current_method = method;

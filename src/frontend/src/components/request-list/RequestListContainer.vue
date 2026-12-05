@@ -42,7 +42,7 @@
       :page-size="pageSize"
       :current-page="currentPage"
       :column-order="columnOrder"
-      @selection-change="handleTableSelectionChange"
+      @selection-change="$event.length ? syncSelection($event) : clearSelection()"
       @clear-selection="clearSelection"
       @clear-history="handleClearHistory"
       @reset-sequence="handleResetSequence"
@@ -51,7 +51,7 @@
       @sort="handleSort"
       @column-resize="handleColumnResize"
       @column-reorder="handleColumnReorder"
-      @open-column-config="handleOpenColumnConfig"
+      @open-column-config="showColumnConfig = true"
       @open-overview="showOverview = true"
       @page-change="handlePageChange"
       @page-size-change="handlePageSizeChange"
@@ -105,18 +105,32 @@
       @download-raw-http="downloadRawHttp"
       @add-note="handleAddNote"
       @set-color="handleSetColor"
-      @delete="handleDeleteFromMenu"
+      @delete="deleteRequests([String($event.id)])"
       @batch-send-to-repeater="handleBatchSendToRepeater"
       @batch-send-to-intruder="handleBatchSendToIntruder"
       @batch-send-to-mock="handleBatchSendToMock"
       @send-to-comparer="handleSendToComparer"
       @batch-send-to-comparer="handleBatchSendToComparer"
       @send-to-plugin="handleSendToPlugin"
+      @session-replace="sessionMenu.handleSessionReplace"
+      @session-switch="sessionMenu.handleSessionSwitch"
+      @session-deactivate="sessionMenu.handleSessionDeactivate"
+      @session-import="sessionMenu.handleSessionOpenImport"
+      @session-update="sessionMenu.handleSessionOpenUpdate"
+      @session-collect="sessionMenu.handleSessionCollect"
       @batch-delete="showDeleteConfirm = true"
       @batch-copy-urls="batchCopyUrls"
       @batch-copy-paths="batchCopyPaths"
       @mark-all="handleMarkAll"
       @close="closeContextMenu"
+    />
+
+    <!-- 会话管理：从报文导入 / 从报文更新（右键动作携带预填报文与目标会话） -->
+    <SessionParseDialog v-model="sessionMenu.parseDialogOpen" :initial-raw="sessionMenu.sessionRaw" />
+    <SessionUpdateDialog
+      v-model="sessionMenu.updateDialogOpen"
+      :session-id="sessionMenu.updateSessionId"
+      :initial-raw="sessionMenu.sessionRaw"
     />
 
     <!-- 删除确认、删除进度与撤销提示 -->
@@ -159,8 +173,8 @@
       :column-widths="localColumnWidths"
       :column-order="columnOrder"
       :current-selected-id="currentSelectedId"
-      @request-select="handleOverviewSelect"
-      @open-column-config="handleOpenColumnConfig"
+      @request-select="emit('request-select', $event)"
+      @open-column-config="showColumnConfig = true"
     />
   </div>
 </template>
@@ -192,6 +206,9 @@ import RequestListFilters from './RequestListFilters.vue'
 import RequestListFiltersToggle from './RequestListFiltersToggle.vue'
 import RequestListTable from './RequestListTable.vue'
 import RequestContextMenu from './RequestContextMenu.vue'
+import SessionParseDialog from '@/components/session/SessionParseDialog.vue'
+import SessionUpdateDialog from '@/components/session/SessionUpdateDialog.vue'
+import { useSessionMenuActions } from './composables/useSessionMenuActions'
 import RequestListDeletionOverlay from './RequestListDeletionOverlay.vue'
 import RequestListNoteDialog from './RequestListNoteDialog.vue'
 import ColumnConfigModal from './config/ColumnConfigModal.vue'
@@ -278,10 +295,6 @@ const {
   onSendToComparer: requests => { if (requests.length) void sendRequestsToComparer(requests) }
 })
 
-// 表格勾选列同步到选择集合
-const handleTableSelectionChange = (requestIds: string[]) =>
-  requestIds.length ? syncSelection(requestIds) : clearSelection()
-
 // 列配置与持久化
 const {
   localColumnWidths,
@@ -312,8 +325,6 @@ const {
   columnOrder,
   tableRootRef
 })
-
-const handleOverviewSelect = (request: RequestItem) => handleRowClick(request, new MouseEvent('click'))
 
 // 复制、下载与批量复制
 const {
@@ -359,13 +370,16 @@ const { contextMenu, closeContextMenu, handleRowRightClick } = useRequestListCon
 const { containerRef } = useRequestListContainerWidth()
 const { pluginMenu, handleSendToPlugin } = useRequestPluginSend({ selectedIds, selectedItems, contextMenu, closeContextMenu })
 
+// 会话管理右键动作（替换发送/切换角色/导入/更新/采集字段）
+const sessionMenu = useSessionMenuActions({
+  contextMenu,
+  onSendToRepeater: requests => emit('send-to-repeater', requests)
+})
+
 // 键盘快捷键
 useRequestListShortcuts({ selectedIds, showDeleteConfirm, clearSelection, handleSelectAll })
 
-const handleDeleteFromMenu = (request: RequestItem) => deleteRequests([String(request.id)])
 const { handleResetSequence, handleClearHistory } = useRequestListStoreActions(clearSelection)
-
-const handleOpenColumnConfig = () => { showColumnConfig.value = true }
 </script>
 
 <style scoped src="./RequestListContainer.styles.css"></style>

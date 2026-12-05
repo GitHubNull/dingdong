@@ -21,6 +21,7 @@ use crate::intercept::{InterceptState, InterceptView};
 use crate::plugin::PluginRuntime;
 use crate::proxy::handler::{CaptureHandler, CaptureState};
 use crate::proxy::ws_handler::{WsCaptureHandler, WsSessionRegistry};
+use crate::scope::ScopeStore;
 use crate::traffic::TrafficService;
 
 use crate::proxy::authority::CaAuthority;
@@ -42,13 +43,14 @@ pub struct WsHarness {
 
 pub async fn start_harness(ws_intercept_wait: Duration, intercept_enabled: bool) -> WsHarness {
     let temp = tempfile::tempdir().unwrap();
+    let config_dir = temp.path().join("config");
     let db = Db::new(temp.path().join("data").join("dingdong.db")).unwrap();
     let cert = Arc::new(CertManager::load_or_create(&temp.path().join("certs")).unwrap());
     let authority = CaAuthority::new(cert.ca_pem(), cert.key_pem()).unwrap();
     let intercept = Arc::new(InterceptState::without_events());
     intercept.set_enabled(intercept_enabled);
     let emit: EventSink = Arc::new(|_, _| {});
-    let plugins = Arc::new(PluginRuntime::new(&temp.path().join("config"), emit.clone()).unwrap());
+    let plugins = Arc::new(PluginRuntime::new(&config_dir, emit.clone()).unwrap());
 
     let seen_headers: SeenHeaders = Arc::new(Mutex::new(Vec::new()));
     let seen_frames: SeenFrames = Arc::new(Mutex::new(Vec::new()));
@@ -63,14 +65,14 @@ pub async fn start_harness(ws_intercept_wait: Duration, intercept_enabled: bool)
         cert: Arc::clone(&cert),
         intercept: Arc::clone(&intercept),
         plugins,
-        traffic: Arc::new(TrafficService::load(
-            temp.path().join("config").join("traffic.yaml"),
-        )),
+        traffic: Arc::new(TrafficService::load(config_dir.join("traffic.yaml"))),
         mock: Arc::new(crate::mock::MockService::new(
             None,
             temp.path().join("mock-script-cache"),
         )),
         proxy_auto: crate::proxy_auto::ProxyAutoState::ephemeral(),
+        scope: Arc::new(ScopeStore::load(config_dir.join("scope.yaml"))),
+        session: Arc::new(crate::session::SessionService::new(None)),
         proxy_port,
         ws_sessions: WsSessionRegistry::new(),
         ws_intercept_wait,
