@@ -29,3 +29,10 @@ tmp/
 .vscode/settings.json
 .idea/
 .DS_Store
+
+# Promo video — generated artifacts (sources in promo/ are tracked)
+promo/*/out/
+promo/*/qa/
+promo/*/audio/
+promo/*/node_modules/
+promo/*/.showreel-editor/
