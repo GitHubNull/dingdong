@@ -6,8 +6,8 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 V=${1:?usage: audit.sh <version-dir>}
 SKILL=${SKILL:-/home/wgh/.qoder/skills/motion-showreel}
 
-echo '── 1/5 渲染审计静帧（?audit=1：截图/logo 区域遮黑，只审计设计层）──'
-node "$SKILL/scripts/render.mjs" "$V" --size 960x540 --range 0:40:0.25 --q "audit=1" --out "$V/qa/audit" >/dev/null
+echo '── 1/5 渲染审计静帧（?audit=1：截图/logo/手机屏区域遮黑，只审计设计层）──'
+node "$SKILL/scripts/render.mjs" "$V" --size 960x540 --range 0:120:0.5 --q "audit=1" --out "$V/qa/audit" >/dev/null
 
 echo '── 2/5 源码色值审计 ──'
 node "$HERE/check-palette.mjs" --source "$V"

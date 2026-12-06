@@ -36,3 +36,4 @@ promo/*/qa/
 promo/*/audio/
 promo/*/node_modules/
 promo/*/.showreel-editor/
+promo/.venv/

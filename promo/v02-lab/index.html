@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>叮咚 · 推广片 v02《叮咚实验室》</title>
+<style>
+  @font-face { font-family: "Inter"; src: url(fonts/InterVariable.woff2) format("woff2"); font-weight: 100 900; font-style: normal; font-display: block; }
+  @font-face { font-family: "JetBrainsMono"; src: url(fonts/JetBrainsMono-subset.woff2) format("woff2"); font-weight: 400; font-style: normal; font-display: block; }
+  @font-face { font-family: "NotoSansSC"; src: url(fonts/NotoSansSC-w400.woff2) format("woff2"); font-weight: 400; font-style: normal; font-display: block; }
+  @font-face { font-family: "NotoSansSC"; src: url(fonts/NotoSansSC-w600.woff2) format("woff2"); font-weight: 600; font-style: normal; font-display: block; }
+  html, body { margin: 0; background: #F8FAFC; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script type="module" src="./preview.js"></script>
+<script type="module">
+import { DUR } from './timeline.js';
+import { stageSize, setupCanvas, loadFonts, loadImage } from './motion.js';
+import { drawFrame } from './scene.js';
+import { drawCover } from './cover.js';
+
+const { W, H } = stageSize();
+const ctx = setupCanvas(document.getElementById('c'), W, H);
+const AUDIT = new URLSearchParams(location.search).has('audit');
+const COVER = new URLSearchParams(location.search).has('cover');
+const files = {
+  capture: 'assets/tutorial-capture.png',
+  intercept: 'assets/tutorial-intercept.png',
+  repeater: 'assets/tutorial-repeater.png',
+  intruder: 'assets/tutorial-intruder.png',
+  traffic: 'assets/traffic.png',
+  hammer: 'assets/hammer.png',
+  logo: 'assets/logo-ink.png',
+};
+const imgs = {};
+await Promise.all(Object.entries(files).map(async ([k, src]) => { imgs[k] = await loadImage(src); }));
+await loadFonts([
+  '600 78px Inter', '600 78px NotoSansSC', '400 30px Inter', '400 30px NotoSansSC',
+  '600 24px Inter', '600 24px NotoSansSC', '600 38px Inter', '600 38px NotoSansSC',
+  '600 66px Inter', '600 66px NotoSansSC', '600 640px NotoSansSC', '600 260px NotoSansSC',
+  '400 20px Inter', '400 22px Inter', '400 22px NotoSansSC', '600 96px NotoSansSC',
+  '400 13px Inter', '600 15px Inter', '600 15px NotoSansSC', '400 13px NotoSansSC',
+  '400 10px Inter', '400 10px NotoSansSC', '400 10.5px NotoSansSC', '600 10px NotoSansSC',
+  '400 11px NotoSansSC', '600 11px NotoSansSC', '600 12px NotoSansSC', '400 12px NotoSansSC',
+  '400 9.5px NotoSansSC', '600 16px NotoSansSC', '400 16px NotoSansSC', '400 10.5px JetBrainsMono',
+  '400 27px JetBrainsMono', '400 17px JetBrainsMono',
+]);
+window.DUR = DUR;
+window.render = t => (COVER
+  ? drawCover(ctx, W, H, t, imgs)
+  : drawFrame(ctx, W, H, t, imgs, { audit: AUDIT }));
+window.render(0);
+window.READY = true;
+</script>
+</body>
+</html>

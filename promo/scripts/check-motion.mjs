@@ -40,8 +40,9 @@ for (const id of Object.keys(M.LAYOUT)) {
   const m = M.maxMagnification(id);
   if (m > 1.3) fails.push(`镜头 ${id} 有效放大 ${m.toFixed(2)} > 1.30`);
 }
-// 5) 落版仍在动：40–45s 相机参考点每 0.5s 位移 >0.5px
-for (let t = 40; t < 44.5; t += 0.5) {
+// 5) 落版仍在动：末镜内每 0.5s 相机参考点位移 >0.5px
+const lastShot = SHOTS[SHOTS.length - 1];
+for (let t = lastShot.t0 + 0.5; t < lastShot.t1 - 0.5; t += 0.5) {
   const d = move(camPt, t, t + 0.5);
   if (d < 0.5) fails.push(`落版 ${t}s→${t + 0.5}s 几乎静止 (${d.toFixed(2)}px)`);
 }

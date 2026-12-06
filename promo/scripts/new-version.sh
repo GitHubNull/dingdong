@@ -14,7 +14,7 @@ mkdir -p "$V"
 sh "$SKILL/scripts/scaffold.sh" "$V" --audio synth
 sh "$HERE/sync-shared.sh" "$V"
 if [ -n "$FROM" ]; then
-  for f in index.html scene.js scene-motion.js copy.js timeline.js score.mjs brief.md; do
+  for f in index.html scene.js scene-motion.js scene-kit.js fx.js interactions.js motion.js cover.js copy.js timeline.js score.mjs brief.md; do
     if [ -f "$PROMO/$FROM/$f" ]; then cp -p "$PROMO/$FROM/$f" "$V/$f"; fi
   done
   echo "✓ 已从 $FROM 复制源码"

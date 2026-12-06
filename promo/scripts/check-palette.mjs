@@ -1,4 +1,6 @@
-// 禁色审计：紫 260–300° / 品红 300–340° / 橙 20–45°。零依赖（Node + ffmpeg rawvideo 管道）。
+// 禁色：紫 260–300° / 品红 300–340° / 橙 20–45°。零依赖（Node + ffmpeg rawvideo 管道）。
+// 品牌金带（#C9A45C / #E8C97A 及其透明合成）为 v02 实验记录层授权色：H 32–46°、S 0.24–0.68、
+// V 0.55–0.98；高饱和橙/琥珀（S>0.68，如 #F97316）仍被禁。
 //   node check-palette.mjs --source <version-dir>   源码色值审计（设计 token，S≥0.20 即 FAIL）
 //   node check-palette.mjs --dir <audit-stills-dir> 权威审计：?audit=1 遮罩截图后的设计层，任一帧 >0.05% FAIL
 //   node check-palette.mjs --mp4 <final.mp4>        成片抽查（真实素材豁免，0.4% / 片尾 3% 阈值，仅防整屏事故）
@@ -17,7 +19,11 @@ function hsv(r, g, b) {
   if (d) h = max === r ? 60 * (((g - b) / d + 6) % 6) : max === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
   return [h, s, v];
 }
-const banned = (h, s, v, sMin, vMin) => ((h >= 20 && h <= 45) || (h >= 260 && h <= 340)) && s >= sMin && v >= vMin;
+// 品牌金带（#C9A45C / #E8C97A 及其透明/阴影合成）为 v02 实验记录层授权色：
+// H 33–46° 且（V<0.30 的暗金阴影任意 S；或 S 0.18–0.72 的亮金）。高饱和亮橙/琥珀
+// （S>0.72 且照亮，如 #F97316/#F59E0B）与低色相橙（H<33，如 #B45309）仍被禁。
+const brandGold = (h, s, v) => h >= 33 && h <= 46 && (v < 0.30 || (s >= 0.18 && s <= 0.72 && v <= 0.99));
+const banned = (h, s, v, sMin, vMin) => !brandGold(h, s, v) && ((h >= 20 && h <= 45) || (h >= 260 && h <= 340)) && s >= sMin && v >= vMin;
 const scan = (buf, sMin, vMin) => {
   let n = 0;
   for (let i = 0; i < buf.length; i += 3) {

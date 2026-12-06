@@ -7,6 +7,7 @@
 | 版本 | 规格 | 结构 | 状态 | 成片 |
 |---|---|---|---|---|
 | v01-keynote | 45s · 1920×1080 · 30fps · −14.1 LUFS · 无旁白 | 10 镜 / 96 BPM × 18 小节 / 白色玻璃舞台 + 交互演示（光标点击 / 点击局部放大 / 报文编辑打字 / § 标记） | **已交付（2026-12-06，含交互动效；技术验收全 PASS，禁色审计通过）** | `v01-keynote/out/final.mp4`（约 29.8MB，gitignore） |
+| v02-lab | 120s · 1920×1080 · 30fps · 中文 TTS 旁白（edge-tts 云希 +30%）+ 合成配乐 + 音效 | 11 镜 / 96 BPM × 48 小节 / 实验记录层：七回合「痛点→解决」+ 手机复刻与桌面联动高潮 | **已交付（2026-12-07；确定性/文字检查/禁色/运动/成片抽查全 PASS）** | `v02-lab/out/final.mp4`（约 62.8MB，gitignore） |
 
 状态取值：草稿 → 风格帧确认 → 预览确认 → 已交付。
 
@@ -29,12 +30,19 @@ promo/
 │   ├── check-motion.mjs # 无静止切（切点 ≥3px/帧）、入/出场速度、有效放大 ≤1.30、落版持续运动
 │   ├── check-palette.mjs# 禁色审计：源码色值 / ?audit=1 遮罩静帧 / 成片抽查
 │   └── audit.sh         # 串起上述审计
-└── v01-keynote/         # 第一版（motion-showreel 项目，自包含）
+├── v01-keynote/         # 第一版（motion-showreel 项目，自包含）
     ├── index.html  scene.js  scene-motion.js  motion.js  timeline.js  copy.js  score.mjs  build.sh
     ├── brief.md         # 需求/对标/分镜/声音/构建/风险
     ├── fonts/ assets/   # shared 同步副本（git 跟踪 woff2 与 png）
     └── out/ qa/ audio/ .showreel-editor/   # 生成物（gitignore）
+└── v02-lab/             # 第二版《叮咚实验室》：七回合痛点实验 + 手机联动 + 中文 TTS 旁白
+    ├── index.html  scene.js  shots-a.js  shots-b.js  fx-lab.js  phone-kit.js  authz-kit.js
+    ├── timeline.js  copy.js  score.mjs  score-sfx.mjs  build.sh  brief.md  review_log.md
+    └── fonts/ assets/ out/ qa/ audio/     # 同上（生成物 gitignore）
 ```
+
+旁白流水线脚本：`promo/scripts/{vo-plan.mjs, vo_gen.py, vo-assemble.mjs, vo-ab.mjs, make-vo.sh, make-audio.sh}`
+（依赖仓库内 `promo/.venv` + edge-tts；`audio/` 全部为生成物，不入库）。
 
 ## 常用命令
 
@@ -64,6 +72,23 @@ cd promo/v01-keynote && sh build.sh --subframes 4 --dpr 1.5 --grain 2 --workers 
 
 # 契约与禁色审计
 sh promo/scripts/audit.sh promo/v01-keynote
+```
+
+### v02-lab（中文旁白版）
+
+```bash
+# 一次性：仓库内 TTS 环境
+uv venv promo/.venv && https_proxy=http://127.0.0.1:7890 uv pip install --python promo/.venv/bin/python edge-tts
+
+# 旁白：A/B 样音 → 定稿全片（缓存按 text/voice/rate 分键）
+sh promo/scripts/make-vo.sh promo/v02-lab zh-CN-YunxiNeural +30% yunxi
+node promo/scripts/vo-ab.mjs promo/v02-lab ab-yunxi     # audio/ab-ab-yunxi.mp3
+
+# 音乐 + 音效 + 混音（ducking、−14 LUFS；输出 audio/final.wav 精确 120s）
+sh promo/scripts/make-audio.sh promo/v02-lab
+
+# 正式构建（build.sh 已固定 AUDIO=file）
+cd promo/v02-lab && sh build.sh --subframes 4 --dpr 1.5 --grain 2 --workers 4
 ```
 
 ## 素材与授权
