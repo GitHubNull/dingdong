@@ -148,7 +148,7 @@ const exportSettings = async () => {
   @apply px-3 py-1.5 rounded border border-gray-300 text-xs text-gray-600 bg-white hover:bg-gray-50;
 }
 .footer-btn.primary {
-  @apply bg-blue-600 border-blue-600 text-white hover:bg-blue-700;
+  @apply bg-blue-600 border-blue-600 text-on-accent hover:bg-blue-700;
 }
 .footer-btn:disabled {
   @apply opacity-50 cursor-not-allowed;

@@ -27,7 +27,8 @@
       <WsStatsDisplay />
     </div>
 
-    <div class="status-side">
+    <div class="status-side status-side--right">
+      <ThemeToggle />
       <button
         type="button"
         class="side-toggle"
@@ -50,6 +51,7 @@ import ProjectStatusDisplay from '@/components/status/ProjectStatusDisplay.vue'
 import MobileQrButton from '@/components/status/MobileQrButton.vue'
 import HttpStatsDisplay from '@/components/status/HttpStatsDisplay.vue'
 import WsStatsDisplay from '@/components/status/WsStatsDisplay.vue'
+import ThemeToggle from '@/components/common/ThemeToggle.vue'
 
 const { t } = useI18n()
 
@@ -73,6 +75,10 @@ const emit = defineEmits<{
 
 .status-side {
   @apply flex w-8 shrink-0 items-center;
+}
+
+.status-side--right {
+  @apply w-auto gap-2;
 }
 
 .status-center {

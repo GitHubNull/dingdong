@@ -85,8 +85,8 @@ const handleItemClick = (item: MenuItem) => {
 
 .context-menu {
   position: fixed;
-  background: white;
-  border: 1px solid #e5e7eb;
+  background: rgb(var(--c-white));
+  border: 1px solid rgb(var(--c-gray-200));
   border-radius: 0.5rem;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
   padding: 0.5rem 0;
@@ -101,23 +101,23 @@ const handleItemClick = (item: MenuItem) => {
   padding: 0.5rem 1rem;
   cursor: pointer;
   transition: background-color 0.15s ease;
-  color: #374151;
+  color: rgb(var(--c-gray-700));
 }
 
 .menu-item:hover:not(.disabled) {
-  background: #f3f4f6;
+  background: rgb(var(--c-gray-100));
 }
 
 .menu-item.danger {
-  color: #dc2626;
+  color: rgb(var(--c-red-600));
 }
 
 .menu-item.danger:hover:not(.disabled) {
-  background: #fef2f2;
+  background: rgb(var(--c-red-50));
 }
 
 .menu-item.disabled {
-  color: #9ca3af;
+  color: rgb(var(--c-gray-400));
   cursor: not-allowed;
 }
 
@@ -134,13 +134,13 @@ const handleItemClick = (item: MenuItem) => {
 
 .menu-shortcut {
   font-size: 0.75rem;
-  color: #6b7280;
+  color: rgb(var(--c-gray-500));
   margin-left: 1rem;
 }
 
 .menu-separator {
   border: none;
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid rgb(var(--c-gray-200));
   margin: 0.25rem 0;
 }
 </style>

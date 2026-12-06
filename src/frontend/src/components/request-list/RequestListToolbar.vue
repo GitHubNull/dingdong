@@ -62,8 +62,8 @@ const { t } = useI18n()
   justify-content: space-between;
   align-items: center;
   padding: 0.375rem 0.5rem;
-  background: #f8fafc;
-  border-bottom: 1px solid #e2e8f0;
+  background: rgb(var(--c-slate-50));
+  border-bottom: 1px solid rgb(var(--c-slate-200));
   min-height: 2.25rem;
 }
 
@@ -79,7 +79,7 @@ const { t } = useI18n()
   gap: 0.5rem;
   cursor: pointer;
   font-size: 0.875rem;
-  color: #374151;
+  color: rgb(var(--c-gray-700));
 }
 
 .select-all-checkbox input[type="checkbox"] {
@@ -89,7 +89,7 @@ const { t } = useI18n()
 }
 
 .select-count {
-  color: #2563eb;
+  color: rgb(var(--c-blue-600));
   font-weight: 500;
 }
 
@@ -112,25 +112,25 @@ const { t } = useI18n()
 }
 
 .delete-btn {
-  background: #fef2f2;
-  color: #dc2626;
-  border-color: #fecaca;
+  background: rgb(var(--c-red-50));
+  color: rgb(var(--c-red-600));
+  border-color: rgb(var(--c-red-200));
 }
 
 .delete-btn:hover {
-  background: #fee2e2;
-  border-color: #fca5a5;
+  background: rgb(var(--c-red-100));
+  border-color: rgb(var(--c-red-300));
 }
 
 .repeater-btn {
-  background: #eff6ff;
-  color: #2563eb;
-  border-color: #dbeafe;
+  background: rgb(var(--c-blue-50));
+  color: rgb(var(--c-blue-600));
+  border-color: rgb(var(--c-blue-100));
 }
 
 .repeater-btn:hover {
-  background: #dbeafe;
-  border-color: #93c5fd;
+  background: rgb(var(--c-blue-100));
+  border-color: rgb(var(--c-blue-300));
 }
 
 </style>

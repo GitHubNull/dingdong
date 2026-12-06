@@ -148,7 +148,7 @@ onMounted(() => {
 }
 
 .listen-btn--running {
-  @apply border-emerald-500 bg-emerald-500 text-white
+  @apply border-emerald-500 bg-emerald-500 text-on-accent
          hover:bg-emerald-600;
   box-shadow: 0 0 10px rgba(16, 185, 129, 0.55);
 }
@@ -167,7 +167,7 @@ onMounted(() => {
 }
 
 .tooltip-title {
-  @apply font-medium text-white;
+  @apply font-medium text-on-accent;
 }
 
 .tooltip-line {

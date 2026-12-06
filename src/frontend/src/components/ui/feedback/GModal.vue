@@ -314,12 +314,12 @@ defineExpose({ handleBodyScroll })
   @apply absolute bottom-0 right-0 h-3.5 w-3.5;
   cursor: nwse-resize;
   touch-action: none;
-  background: linear-gradient(135deg, transparent 50%, #d1d5db 50%);
+  background: linear-gradient(135deg, transparent 50%, rgb(var(--c-gray-300)) 50%);
   border-bottom-right-radius: 0.5rem;
 }
 
 .g-modal__resize-handle:hover {
-  background: linear-gradient(135deg, transparent 50%, #9ca3af 50%);
+  background: linear-gradient(135deg, transparent 50%, rgb(var(--c-gray-400)) 50%);
 }
 
 .g-modal--compact .g-modal__header {

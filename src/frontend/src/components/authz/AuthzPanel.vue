@@ -65,7 +65,7 @@ onMounted(() => {
 <style scoped>
 .authz-panel {
   @apply flex h-full min-h-0 w-full flex-col;
-  background: #f8f9fa;
+  background: rgb(var(--c-page));
 }
 
 .panel-loading {

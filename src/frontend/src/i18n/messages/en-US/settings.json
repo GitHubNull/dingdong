@@ -191,7 +191,16 @@
       "startupSoundClearDingdong": "Clear Dingdong (5.3s)",
       "startupSoundNightChime": "Night Chime (6.0s)",
       "previewStartupSound": "Preview",
-      "previewStartupSoundFailed": "Preview failed: Web Audio or an audio device is unavailable"
+      "previewStartupSoundFailed": "Preview failed: Web Audio or an audio device is unavailable",
+      "theme": "Theme",
+      "themeHelp": "Light or dark (Ink Night Bell) mode; the same setting as the sun/moon toggle at the top-right of the status bar, applied on save.",
+      "themeLight": "Light (default)",
+      "themeDark": "Dark (Ink Night Bell)",
+      "toolbarAlignment": "Bottom toolbar alignment",
+      "toolbarAlignmentHelp": "Overall alignment of the module entry group in the bottom toolbar; with right alignment the utility buttons (Help etc.) move to the left; you can also drag the module group to snap left/center/right.",
+      "toolbarAlignLeft": "Left (default)",
+      "toolbarAlignCenter": "Center",
+      "toolbarAlignRight": "Right"
     }
   },
   "common": {

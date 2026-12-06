@@ -136,7 +136,7 @@ function formatSize(bytes: number): string {
 }
 
 .meta-card--dark .meta-name {
-  @apply text-white;
+  @apply text-gray-50;
 }
 
 .badge {
@@ -197,11 +197,11 @@ function formatSize(bytes: number): string {
 
 .meta-path-block {
   @apply flex min-w-0 flex-col gap-0.5 border-t pt-1.5;
-  border-color: rgb(229 231 235);
+  border-color: rgb(var(--c-gray-200));
 }
 
 .meta-card--dark .meta-path-block {
-  border-color: rgb(55 65 81);
+  border-color: rgb(var(--c-gray-700));
 }
 
 .meta-path {

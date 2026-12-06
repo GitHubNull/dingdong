@@ -123,7 +123,7 @@ const handleOverlayClick = (event: MouseEvent) => {
 }
 
 .dialog-container {
-  background: white;
+  background: rgb(var(--c-white));
   border-radius: 0.75rem;
   box-shadow: 0 20px 25px rgba(0, 0, 0, 0.15);
   max-width: 500px;
@@ -139,22 +139,22 @@ const handleOverlayClick = (event: MouseEvent) => {
   align-items: center;
   justify-content: space-between;
   padding: 1.25rem 1.5rem;
-  border-bottom: 1px solid #e5e7eb;
-  background: #f8fafc;
+  border-bottom: 1px solid rgb(var(--c-gray-200));
+  background: rgb(var(--c-slate-50));
 }
 
 .dialog-title {
   margin: 0;
   font-size: 1.125rem;
   font-weight: 600;
-  color: #1f2937;
+  color: rgb(var(--c-gray-800));
   display: flex;
   align-items: center;
   gap: 0.5rem;
 }
 
 .dialog-title-icon {
-  color: #3b82f6;
+  color: rgb(var(--c-blue-500));
 }
 
 .close-btn {
@@ -162,14 +162,14 @@ const handleOverlayClick = (event: MouseEvent) => {
   border: none;
   padding: 0.5rem;
   border-radius: 0.375rem;
-  color: #6b7280;
+  color: rgb(var(--c-gray-500));
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .close-btn:hover {
-  background: #f3f4f6;
-  color: #374151;
+  background: rgb(var(--c-gray-100));
+  color: rgb(var(--c-gray-700));
 }
 
 .dialog-body {
@@ -179,8 +179,8 @@ const handleOverlayClick = (event: MouseEvent) => {
 }
 
 .request-info {
-  background: #f8fafc;
-  border: 1px solid #e5e7eb;
+  background: rgb(var(--c-slate-50));
+  border: 1px solid rgb(var(--c-gray-200));
   border-radius: 0.5rem;
   padding: 1rem;
   margin-bottom: 1.5rem;
@@ -197,12 +197,12 @@ const handleOverlayClick = (event: MouseEvent) => {
 
 .label {
   font-weight: 500;
-  color: #6b7280;
+  color: rgb(var(--c-gray-500));
   min-width: 4rem;
 }
 
 .value {
-  color: #1f2937;
+  color: rgb(var(--c-gray-800));
   word-break: break-all;
 }
 
@@ -213,14 +213,14 @@ const handleOverlayClick = (event: MouseEvent) => {
 
 .input-label {
   font-weight: 500;
-  color: #374151;
+  color: rgb(var(--c-gray-700));
   margin-bottom: 0.5rem;
 }
 
 .note-textarea {
   width: 100%;
   padding: 0.75rem;
-  border: 1px solid #d1d5db;
+  border: 1px solid rgb(var(--c-gray-300));
   border-radius: 0.5rem;
   font-size: 0.875rem;
   line-height: 1.5;
@@ -232,13 +232,13 @@ const handleOverlayClick = (event: MouseEvent) => {
 
 .note-textarea:focus {
   outline: none;
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+  border-color: rgb(var(--c-blue-500));
+  box-shadow: 0 0 0 2px rgb(var(--c-blue-500) / 0.1);
 }
 
 .input-hint {
   font-size: 0.75rem;
-  color: #6b7280;
+  color: rgb(var(--c-gray-500));
   margin-top: 0.5rem;
 }
 
@@ -247,8 +247,8 @@ const handleOverlayClick = (event: MouseEvent) => {
   justify-content: flex-end;
   gap: 0.75rem;
   padding: 1.25rem 1.5rem;
-  border-top: 1px solid #e5e7eb;
-  background: #f8fafc;
+  border-top: 1px solid rgb(var(--c-gray-200));
+  background: rgb(var(--c-slate-50));
 }
 
 .btn {
@@ -270,24 +270,24 @@ const handleOverlayClick = (event: MouseEvent) => {
 }
 
 .btn-secondary {
-  background: white;
-  color: #6b7280;
-  border-color: #d1d5db;
+  background: rgb(var(--c-white));
+  color: rgb(var(--c-gray-500));
+  border-color: rgb(var(--c-gray-300));
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: #f9fafb;
-  border-color: #9ca3af;
+  background: rgb(var(--c-gray-50));
+  border-color: rgb(var(--c-gray-400));
 }
 
 .btn-primary {
-  background: #3b82f6;
-  color: white;
-  border-color: #3b82f6;
+  background: rgb(var(--c-blue-500));
+  color: rgb(var(--c-on-accent));
+  border-color: rgb(var(--c-blue-500));
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: #2563eb;
-  border-color: #2563eb;
+  background: rgb(var(--c-blue-600));
+  border-color: rgb(var(--c-blue-600));
 }
 </style>

@@ -14,6 +14,8 @@ fn missing_file_yields_defaults_without_creating_it() {
     assert_eq!(settings.startup_sound, StartupSoundSettings::default());
     assert!(settings.startup_sound.enabled);
     assert_eq!(settings.startup_sound.preset, "moyeBell");
+    assert_eq!(settings.theme, "light");
+    assert_eq!(settings.toolbar_alignment, "left");
     assert!(!path.exists());
 }
 
@@ -36,6 +38,8 @@ fn replace_round_trips_and_survives_restart() {
             enabled: false,
             preset: "nightChime".to_string(),
         },
+        theme: "dark".to_string(),
+        toolbar_alignment: "center".to_string(),
         ..UiSettings::default()
     };
     let saved = store.replace(settings).unwrap();
@@ -45,6 +49,8 @@ fn replace_round_trips_and_survives_restart() {
     assert!(saved.onboarding_completed);
     assert!(!saved.startup_sound.enabled);
     assert_eq!(saved.startup_sound.preset, "nightChime");
+    assert_eq!(saved.theme, "dark");
+    assert_eq!(saved.toolbar_alignment, "center");
     assert_eq!(store.snapshot(), saved);
     assert_eq!(UiSettingsStore::load(path).snapshot(), saved);
 }
@@ -85,6 +91,14 @@ fn rejects_invalid_values() {
                 preset: "bogusPreset".to_string(),
                 ..StartupSoundSettings::default()
             },
+            ..UiSettings::default()
+        },
+        UiSettings {
+            theme: "Dark".to_string(),
+            ..UiSettings::default()
+        },
+        UiSettings {
+            toolbar_alignment: "middle".to_string(),
             ..UiSettings::default()
         },
     ];
@@ -165,6 +179,8 @@ fn legacy_file_without_session_entry_defaults_to_visible() {
     assert!(!settings.repeater_auto_jump);
     assert!(!settings.onboarding_completed);
     assert_eq!(settings.startup_sound, StartupSoundSettings::default());
+    assert_eq!(settings.theme, "light");
+    assert_eq!(settings.toolbar_alignment, "left");
 }
 
 #[test]

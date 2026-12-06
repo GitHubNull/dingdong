@@ -10,6 +10,8 @@ use crate::utils::config_io::{load_yaml, write_yaml_atomic, MAX_CONFIG_BYTES};
 pub const UI_SETTINGS_VERSION: u32 = 1;
 pub const SUPPORTED_LANGUAGES: [&str; 2] = ["zh-CN", "en-US"];
 pub const SUPPORTED_STARTUP_SOUND_PRESETS: [&str; 3] = ["moyeBell", "clearDingdong", "nightChime"];
+pub const SUPPORTED_THEMES: [&str; 2] = ["light", "dark"];
+pub const SUPPORTED_TOOLBAR_ALIGNMENTS: [&str; 3] = ["left", "center", "right"];
 pub const CODE_FONT_SIZE_MIN: u32 = 10;
 pub const CODE_FONT_SIZE_MAX: u32 = 24;
 pub const CODE_FONT_LINE_HEIGHT_MIN: f64 = 1.0;
@@ -100,6 +102,11 @@ pub struct UiSettings {
     pub onboarding_completed: bool,
     /// 启动音效；容器级 `default` 保证旧文件缺字段时为默认预设。
     pub startup_sound: StartupSoundSettings,
+    /// 界面主题；白名单见 [`SUPPORTED_THEMES`]。容器级 `default` 保证旧文件缺字段时为亮色。
+    pub theme: String,
+    /// 底部工具栏模块入口组对齐；白名单见 [`SUPPORTED_TOOLBAR_ALIGNMENTS`]。
+    /// 容器级 `default` 保证旧文件缺字段时为左对齐。
+    pub toolbar_alignment: String,
 }
 
 impl Default for UiSettings {
@@ -113,6 +120,8 @@ impl Default for UiSettings {
             repeater_auto_jump: false,
             onboarding_completed: false,
             startup_sound: StartupSoundSettings::default(),
+            theme: "light".to_string(),
+            toolbar_alignment: "left".to_string(),
         }
     }
 }
@@ -127,6 +136,12 @@ impl UiSettings {
         }
         if !SUPPORTED_LANGUAGES.contains(&self.language.as_str()) {
             return Err(format!("不支持的界面语言: {}", self.language));
+        }
+        if !SUPPORTED_THEMES.contains(&self.theme.as_str()) {
+            return Err(format!("不支持的界面主题: {}", self.theme));
+        }
+        if !SUPPORTED_TOOLBAR_ALIGNMENTS.contains(&self.toolbar_alignment.as_str()) {
+            return Err(format!("不支持的底栏对齐方式: {}", self.toolbar_alignment));
         }
         self.code_font.validate()?;
         self.startup_sound.validate()

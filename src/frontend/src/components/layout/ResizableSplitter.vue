@@ -118,7 +118,7 @@ const startResize = (event: MouseEvent | TouchEvent) => {
 }
 
 .splitter-line {
-  background: #e5e7eb;
+  background: rgb(var(--c-gray-200));
   transition: all 0.2s ease;
 }
 
@@ -134,7 +134,7 @@ const startResize = (event: MouseEvent | TouchEvent) => {
 
 .resizable-splitter:hover .splitter-line,
 .is-resizing .splitter-line {
-  background: #3b82f6;
+  background: rgb(var(--c-blue-500));
 }
 
 .splitter-horizontal:hover .splitter-line,

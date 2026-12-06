@@ -5,7 +5,7 @@
         <div class="flex border border-gray-300 rounded-lg overflow-hidden bg-white">
           <button 
             class="px-3 py-2 text-sm font-medium border-r border-gray-300 transition-colors flex items-center gap-2"
-            :class="viewMode === 'iframe' ? 'bg-blue-500 text-white' : 'bg-white text-gray-700 hover:bg-gray-50'"
+            :class="viewMode === 'iframe' ? 'bg-blue-500 text-on-accent' : 'bg-white text-gray-700 hover:bg-gray-50'"
             @click="viewMode = 'iframe'"
             :title="t('request.viewer.iframePreview')"
           >
@@ -14,7 +14,7 @@
           </button>
           <button 
             class="px-3 py-2 text-sm font-medium transition-colors flex items-center gap-2"
-            :class="viewMode === 'source' ? 'bg-blue-500 text-white' : 'bg-white text-gray-700 hover:bg-gray-50'"
+            :class="viewMode === 'source' ? 'bg-blue-500 text-on-accent' : 'bg-white text-gray-700 hover:bg-gray-50'"
             @click="viewMode = 'source'"
             :title="t('request.viewer.source')"
           >

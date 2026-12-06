@@ -40,6 +40,6 @@ onUnmounted(() => {
 
 <style scoped>
 .main-view {
-  background-color: #f8f9fa;
+  background-color: rgb(var(--c-page));
 }
 </style>

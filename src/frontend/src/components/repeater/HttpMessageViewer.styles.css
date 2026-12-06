@@ -3,7 +3,7 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  background: white;
+  background: rgb(var(--c-white));
   border-radius: 0.5rem;
   overflow: hidden;
 }
@@ -19,8 +19,8 @@
 .message-tabs {
   display: flex;
   flex-shrink: 0;
-  background: #f8fafc;
-  border-bottom: 1px solid #e2e8f0;
+  background: rgb(var(--c-slate-50));
+  border-bottom: 1px solid rgb(var(--c-slate-200));
   padding: 0 1rem;
 }
 
@@ -31,7 +31,7 @@
   padding: 0.5rem 1.5rem;
   border: none;
   background: none;
-  color: #6b7280;
+  color: rgb(var(--c-gray-500));
   cursor: pointer;
   font-size: 0.875rem;
   font-weight: 500;
@@ -40,14 +40,14 @@
 }
 
 .tab-btn:hover {
-  color: #374151;
-  background: rgba(59, 130, 246, 0.1);
+  color: rgb(var(--c-gray-700));
+  background: rgb(var(--c-blue-500) / 0.1);
 }
 
 .tab-btn.active {
-  color: #3b82f6;
-  border-bottom-color: #3b82f6;
-  background: white;
+  color: rgb(var(--c-blue-500));
+  border-bottom-color: rgb(var(--c-blue-500));
+  background: rgb(var(--c-white));
 }
 
 .status-badge {
@@ -95,24 +95,24 @@
 
 .horizontal-layout .pane-divider {
   width: 8px;
-  background: #f8fafc;
+  background: rgb(var(--c-slate-50));
   cursor: col-resize;
   flex-shrink: 0;
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-left: 1px solid #e2e8f0;
-  border-right: 1px solid #e2e8f0;
+  border-left: 1px solid rgb(var(--c-slate-200));
+  border-right: 1px solid rgb(var(--c-slate-200));
   transition: all 0.15s ease;
 }
 
 .horizontal-layout .pane-divider:hover {
-  background: #e2e8f0;
+  background: rgb(var(--c-slate-200));
 }
 
 .horizontal-layout .pane-divider:active {
-  background: #cbd5e1;
+  background: rgb(var(--c-slate-300));
 }
 
 /* 垂直布局模式 */
@@ -132,24 +132,24 @@
 
 .vertical-layout .pane-divider {
   height: 8px;
-  background: #f8fafc;
+  background: rgb(var(--c-slate-50));
   cursor: row-resize;
   flex-shrink: 0;
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-top: 1px solid #e2e8f0;
-  border-bottom: 1px solid #e2e8f0;
+  border-top: 1px solid rgb(var(--c-slate-200));
+  border-bottom: 1px solid rgb(var(--c-slate-200));
   transition: all 0.15s ease;
 }
 
 .vertical-layout .pane-divider:hover {
-  background: #e2e8f0;
+  background: rgb(var(--c-slate-200));
 }
 
 .vertical-layout .pane-divider:active {
-  background: #cbd5e1;
+  background: rgb(var(--c-slate-300));
 }
 
 /* 面板样式 */
@@ -158,11 +158,11 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 1rem;
-  background: #f8fafc;
-  border-bottom: 1px solid #e2e8f0;
+  background: rgb(var(--c-slate-50));
+  border-bottom: 1px solid rgb(var(--c-slate-200));
   font-size: 0.875rem;
   font-weight: 500;
-  color: #374151;
+  color: rgb(var(--c-gray-700));
   flex-shrink: 0;
 }
 
@@ -185,34 +185,34 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #9ca3af;
+  color: rgb(var(--c-gray-400));
   font-size: 0.75rem;
   transition: color 0.15s ease;
   opacity: 0.7;
 }
 
 .pane-divider:hover .divider-handle {
-  color: #6b7280;
+  color: rgb(var(--c-gray-500));
   opacity: 1;
 }
 
 .pane-divider:active .divider-handle {
-  color: #374151;
+  color: rgb(var(--c-gray-700));
 }
 
 /* 拖拽时的视觉反馈 */
 .horizontal-divider.dragging {
-  background: #3b82f6 !important;
+  background: rgb(var(--c-blue-500)) !important;
 }
 
 .vertical-divider.dragging {
-  background: #3b82f6 !important;
+  background: rgb(var(--c-blue-500)) !important;
 }
 
 .horizontal-divider.dragging .divider-handle {
-  color: white !important;
+  color: rgb(var(--c-on-accent)) !important;
 }
 
 .vertical-divider.dragging .divider-handle {
-  color: white !important;
+  color: rgb(var(--c-on-accent)) !important;
 }

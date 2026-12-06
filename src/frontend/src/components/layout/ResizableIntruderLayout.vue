@@ -60,7 +60,7 @@ const {
 <style scoped>
 .resizable-intruder-layout {
   @apply h-full w-full flex;
-  background: #f8f9fa;
+  background: rgb(var(--c-page));
 }
 
 .left-panel {

@@ -4,7 +4,7 @@
       <div class="workspace-header">
         <span
           class="workspace-icon"
-          :style="{ backgroundColor: iconComponent ? '#3b82f6' : pluginBadgeColor(plugin.name) }"
+          :style="{ backgroundColor: iconComponent ? 'rgb(var(--c-blue-500))' : pluginBadgeColor(plugin.name) }"
         >
           <component :is="iconComponent" v-if="iconComponent" size="16" />
           <template v-else>{{ pluginInitial(plugin.name) }}</template>

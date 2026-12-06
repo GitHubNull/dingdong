@@ -15,6 +15,8 @@ import { sanitizeCodeFont } from '@/stores/codeFontModel'
 import { setSessionEntryVisible, setAuthzEntryVisible } from '@/stores/moduleVisibility'
 import { repeaterEntry } from '@/stores/repeaterEntry'
 import { startupSoundStore } from '@/stores/startupSound'
+import { applyTheme, theme } from '@/stores/theme'
+import { applyToolbarAlignment, toolbarAlignment } from '@/stores/toolbarAlignment'
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
@@ -30,7 +32,9 @@ export function useUiSettings() {
     showAuthzEntry: false,
     repeaterAutoJump: false,
     onboardingCompleted: false,
-    startupSound: { enabled: true, preset: 'moyeBell' }
+    startupSound: { enabled: true, preset: 'moyeBell' },
+    theme: 'light',
+    toolbarAlignment: 'left'
   })
   const loading = ref(true)
   const saving = ref(false)
@@ -48,13 +52,17 @@ export function useUiSettings() {
   }
 
   async function save(
-    patch: Partial<Pick<UiSettings, 'language' | 'codeFont' | 'showSessionEntry' | 'showAuthzEntry' | 'repeaterAutoJump' | 'startupSound'>>
+    patch: Partial<Pick<UiSettings, 'language' | 'codeFont' | 'showSessionEntry' | 'showAuthzEntry' | 'repeaterAutoJump' | 'startupSound' | 'theme' | 'toolbarAlignment'>>
   ): Promise<boolean> {
     if (saving.value) return false
     saving.value = true
     try {
       const next: UiSettings = {
         ...settings.value,
+        // 顶栏主题切换/底栏拖拽可能已更新运行时单例，未显式 patch 时以运行时值为准，
+        // 避免页面加载的旧快照把这两项回写
+        theme: theme.value,
+        toolbarAlignment: toolbarAlignment.value,
         ...patch,
         version: 1,
         codeFont: sanitizeCodeFont(patch.codeFont ?? settings.value.codeFont)
@@ -66,6 +74,8 @@ export function useUiSettings() {
       setAuthzEntryVisible(settings.value.showAuthzEntry)
       repeaterEntry.setAutoJumpAfterSend(settings.value.repeaterAutoJump)
       startupSoundStore.configure(settings.value.startupSound)
+      applyTheme(settings.value.theme)
+      applyToolbarAlignment(settings.value.toolbarAlignment)
       toast.success(t('settings.page.saved'))
       return true
     } catch (cause) {

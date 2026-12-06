@@ -226,7 +226,7 @@ watch(
 }
 
 .btn.primary {
-  @apply bg-blue-600 text-white border-blue-600 hover:bg-blue-700;
+  @apply bg-blue-600 text-on-accent border-blue-600 hover:bg-blue-700;
 }
 
 .editor-wrap {

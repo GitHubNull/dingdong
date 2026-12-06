@@ -21,6 +21,16 @@
         <span class="field-hint">{{ t('settings.ui.languageHelp') }}</span>
       </div>
       <div class="form-field">
+        <span class="field-label">{{ t('settings.ui.theme') }}</span>
+        <GSelect v-model="themeDraft" :options="themeOptions" />
+        <span class="field-hint">{{ t('settings.ui.themeHelp') }}</span>
+      </div>
+      <div class="form-field">
+        <span class="field-label">{{ t('settings.ui.toolbarAlignment') }}</span>
+        <GSelect v-model="alignmentDraft" :options="alignmentOptions" />
+        <span class="field-hint">{{ t('settings.ui.toolbarAlignmentHelp') }}</span>
+      </div>
+      <div class="form-field">
         <div class="switch-row">
           <span class="field-label">{{ t('settings.ui.showSessionEntry') }}</span>
           <GSwitch v-model="showSessionEntry" size="small" />
@@ -72,14 +82,18 @@ import GButton from '@/components/ui/basic/GButton.vue'
 import GSelect from '@/components/ui/basic/GSelect.vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
 import { toast } from '@/composables/useToast'
-import type { StartupSoundPreset, UiLanguage } from '@/services/api'
+import type { StartupSoundPreset, ThemeMode, ToolbarAlignment, UiLanguage } from '@/services/api'
 import { startupSoundStore } from '@/stores/startupSound'
+import { theme } from '@/stores/theme'
+import { toolbarAlignment } from '@/stores/toolbarAlignment'
 import { useUiSettings } from './ui/useUiSettings'
 
 const { t } = useI18n()
 const { settings, loading, saving, save } = useUiSettings()
 
 const language = ref<UiLanguage>('zh-CN')
+const themeDraft = ref<ThemeMode>('light')
+const alignmentDraft = ref<ToolbarAlignment>('left')
 const showSessionEntry = ref(true)
 const showAuthzEntry = ref(false)
 const startupSoundEnabled = ref(true)
@@ -90,6 +104,8 @@ watch(
   settings,
   (value) => {
     language.value = value.language
+    themeDraft.value = value.theme
+    alignmentDraft.value = value.toolbarAlignment
     showSessionEntry.value = value.showSessionEntry
     showAuthzEntry.value = value.showAuthzEntry
     startupSoundEnabled.value = value.startupSound.enabled
@@ -98,9 +114,28 @@ watch(
   { immediate: true }
 )
 
+// 顶栏主题切换/底栏拖拽与设置页是同一值的不同入口：外部改动即时同步草稿
+watch(theme, (value) => {
+  themeDraft.value = value
+})
+watch(toolbarAlignment, (value) => {
+  alignmentDraft.value = value
+})
+
 const languageOptions = computed(() => [
   { value: 'zh-CN', label: t('settings.ui.zhCN') },
   { value: 'en-US', label: t('settings.ui.enUS') }
+])
+
+const themeOptions = computed(() => [
+  { value: 'light', label: t('settings.ui.themeLight') },
+  { value: 'dark', label: t('settings.ui.themeDark') }
+])
+
+const alignmentOptions = computed(() => [
+  { value: 'left', label: t('settings.ui.toolbarAlignLeft') },
+  { value: 'center', label: t('settings.ui.toolbarAlignCenter') },
+  { value: 'right', label: t('settings.ui.toolbarAlignRight') }
 ])
 
 const startupSoundOptions = computed(() => [
@@ -112,6 +147,8 @@ const startupSoundOptions = computed(() => [
 const dirty = computed(
   () =>
     language.value !== settings.value.language ||
+    themeDraft.value !== settings.value.theme ||
+    alignmentDraft.value !== settings.value.toolbarAlignment ||
     showSessionEntry.value !== settings.value.showSessionEntry ||
     showAuthzEntry.value !== settings.value.showAuthzEntry ||
     startupSoundEnabled.value !== settings.value.startupSound.enabled ||
@@ -120,6 +157,8 @@ const dirty = computed(
 
 function resetDraft(): void {
   language.value = settings.value.language
+  themeDraft.value = settings.value.theme
+  alignmentDraft.value = settings.value.toolbarAlignment
   showSessionEntry.value = settings.value.showSessionEntry
   showAuthzEntry.value = settings.value.showAuthzEntry
   startupSoundEnabled.value = settings.value.startupSound.enabled
@@ -129,6 +168,8 @@ function resetDraft(): void {
 async function handleSave(): Promise<void> {
   await save({
     language: language.value,
+    theme: themeDraft.value,
+    toolbarAlignment: alignmentDraft.value,
     showSessionEntry: showSessionEntry.value,
     showAuthzEntry: showAuthzEntry.value,
     startupSound: {

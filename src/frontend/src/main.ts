@@ -10,9 +10,14 @@ import { setSessionEntryVisible, setAuthzEntryVisible } from './stores/moduleVis
 import { repeaterEntry } from './stores/repeaterEntry'
 import { onboardingStore } from './stores/onboarding'
 import { startupSoundStore } from './stores/startupSound'
+import { applyTheme, normalizeTheme } from './stores/theme'
+import { applyToolbarAlignment } from './stores/toolbarAlignment'
 
 // Import Tailwind CSS - 修复样式问题
 import './assets/styles/tailwind.css'
+// 主题令牌须在 Tailwind 之后加载
+import './styles/theme.css'
+import './styles/theme-dark.css'
 
 // Icon plugin removed - now using RemixIcon directly
 
@@ -43,6 +48,8 @@ async function loadUiBootstrap(): Promise<void> {
     repeaterEntry.setAutoJumpAfterSend(settings.repeaterAutoJump ?? false)
     onboardingStore.configure(settings.onboardingCompleted)
     startupSoundStore.configure(settings.startupSound)
+    applyTheme(normalizeTheme(settings.theme))
+    applyToolbarAlignment(settings.toolbarAlignment)
     setLocale(settings.language)
   } catch (error) {
     console.warn('Failed to load UI settings, using defaults:', error)

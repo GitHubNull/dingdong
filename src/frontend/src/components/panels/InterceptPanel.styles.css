@@ -129,7 +129,7 @@
 }
 
 .status-badge {
-  @apply px-2 py-0.5 rounded text-xs font-semibold text-white;
+  @apply px-2 py-0.5 rounded text-xs font-semibold text-on-accent;
 }
 
 .status-2xx {

@@ -199,7 +199,7 @@ function addPrefix(): void {
 }
 
 .scope-segment.active {
-  @apply bg-blue-600 text-white hover:bg-blue-600;
+  @apply bg-blue-600 text-on-accent hover:bg-blue-600;
 }
 
 .prefix-editor {

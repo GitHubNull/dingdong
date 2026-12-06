@@ -84,8 +84,8 @@ const setActiveTab = (tabName: string) => {
 
 .g-tabs__nav {
   display: flex;
-  border-bottom: 1px solid #e5e7eb;
-  background-color: #f9fafb;
+  border-bottom: 1px solid rgb(var(--c-gray-200));
+  background-color: rgb(var(--c-gray-50));
 }
 
 .g-tabs__nav-item {
@@ -95,7 +95,7 @@ const setActiveTab = (tabName: string) => {
   padding: 0.75rem 1rem;
   background: none;
   border: none;
-  color: #6b7280;
+  color: rgb(var(--c-gray-500));
   cursor: pointer;
   font-size: 0.875rem;
   font-weight: 500;
@@ -104,8 +104,8 @@ const setActiveTab = (tabName: string) => {
 }
 
 .g-tabs__nav-item:hover {
-  color: #374151;
-  background-color: #f3f4f6;
+  color: rgb(var(--c-gray-700));
+  background-color: rgb(var(--c-gray-100));
 }
 
 .g-tabs__nav-item--compact {
@@ -114,9 +114,9 @@ const setActiveTab = (tabName: string) => {
 }
 
 .g-tabs__nav-item--active {
-  color: #3b82f6;
-  border-bottom-color: #3b82f6;
-  background-color: white;
+  color: rgb(var(--c-blue-500));
+  border-bottom-color: rgb(var(--c-blue-500));
+  background-color: rgb(var(--c-white));
 }
 
 .g-tabs__nav-icon {

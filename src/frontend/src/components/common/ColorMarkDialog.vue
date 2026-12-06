@@ -132,7 +132,7 @@ const handleOverlayClick = (event: MouseEvent) => {
 }
 
 .dialog-container {
-  background: white;
+  background: rgb(var(--c-white));
   border-radius: 0.75rem;
   box-shadow: 0 20px 25px rgba(0, 0, 0, 0.15);
   max-width: 500px;
@@ -148,22 +148,22 @@ const handleOverlayClick = (event: MouseEvent) => {
   align-items: center;
   justify-content: space-between;
   padding: 1.25rem 1.5rem;
-  border-bottom: 1px solid #e5e7eb;
-  background: #f8fafc;
+  border-bottom: 1px solid rgb(var(--c-gray-200));
+  background: rgb(var(--c-slate-50));
 }
 
 .dialog-title {
   margin: 0;
   font-size: 1.125rem;
   font-weight: 600;
-  color: #1f2937;
+  color: rgb(var(--c-gray-800));
   display: flex;
   align-items: center;
   gap: 0.5rem;
 }
 
 .dialog-title-icon {
-  color: #3b82f6;
+  color: rgb(var(--c-blue-500));
 }
 
 .close-btn {
@@ -171,14 +171,14 @@ const handleOverlayClick = (event: MouseEvent) => {
   border: none;
   padding: 0.5rem;
   border-radius: 0.375rem;
-  color: #6b7280;
+  color: rgb(var(--c-gray-500));
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .close-btn:hover {
-  background: #f3f4f6;
-  color: #374151;
+  background: rgb(var(--c-gray-100));
+  color: rgb(var(--c-gray-700));
 }
 
 .dialog-body {
@@ -188,8 +188,8 @@ const handleOverlayClick = (event: MouseEvent) => {
 }
 
 .request-info {
-  background: #f8fafc;
-  border: 1px solid #e5e7eb;
+  background: rgb(var(--c-slate-50));
+  border: 1px solid rgb(var(--c-gray-200));
   border-radius: 0.5rem;
   padding: 1rem;
   margin-bottom: 1.5rem;
@@ -206,12 +206,12 @@ const handleOverlayClick = (event: MouseEvent) => {
 
 .label {
   font-weight: 500;
-  color: #6b7280;
+  color: rgb(var(--c-gray-500));
   min-width: 4rem;
 }
 
 .value {
-  color: #1f2937;
+  color: rgb(var(--c-gray-800));
   word-break: break-all;
 }
 
@@ -221,7 +221,7 @@ const handleOverlayClick = (event: MouseEvent) => {
 
 .input-label {
   font-weight: 500;
-  color: #374151;
+  color: rgb(var(--c-gray-700));
   margin-bottom: 1rem;
   display: block;
 }
@@ -245,31 +245,31 @@ const handleOverlayClick = (event: MouseEvent) => {
 }
 
 .color-option:hover {
-  background: #f8fafc;
+  background: rgb(var(--c-slate-50));
 }
 
 .color-option.selected {
-  border-color: #3b82f6;
-  background: #eff6ff;
+  border-color: rgb(var(--c-blue-500));
+  background: rgb(var(--c-blue-50));
 }
 
 .color-circle {
   width: 2rem;
   height: 2rem;
   border-radius: 50%;
-  border: 2px solid #e5e7eb;
+  border: 2px solid rgb(var(--c-gray-200));
   transition: transform 0.15s ease;
 }
 
 .color-option.selected .color-circle {
   transform: scale(1.1);
-  border-color: #3b82f6;
+  border-color: rgb(var(--c-blue-500));
 }
 
 .color-label {
   font-size: 0.75rem;
   font-weight: 500;
-  color: #6b7280;
+  color: rgb(var(--c-gray-500));
   text-align: center;
 }
 
@@ -283,7 +283,7 @@ const handleOverlayClick = (event: MouseEvent) => {
   gap: 0.75rem;
   padding: 0.75rem;
   border-radius: 0.5rem;
-  border: 1px solid #e5e7eb;
+  border: 1px solid rgb(var(--c-gray-200));
   font-size: 0.875rem;
 }
 
@@ -291,37 +291,37 @@ const handleOverlayClick = (event: MouseEvent) => {
   font-weight: 600;
   padding: 0.25rem 0.5rem;
   border-radius: 0.25rem;
-  background: #f3f4f6;
-  color: #374151;
+  background: rgb(var(--c-gray-100));
+  color: rgb(var(--c-gray-700));
 }
 
 .preview-url {
   flex: 1;
-  color: #1f2937;
+  color: rgb(var(--c-gray-800));
 }
 
 .preview-status {
   font-weight: 500;
-  color: #059669;
+  color: rgb(var(--c-emerald-600));
 }
 
 /* 颜色标记样式 */
-.color-red { background: linear-gradient(90deg, #fef2f2 0%, transparent 100%); border-left: 4px solid #ef4444; }
-.color-orange { background: linear-gradient(90deg, #fff7ed 0%, transparent 100%); border-left: 4px solid #f97316; }
-.color-yellow { background: linear-gradient(90deg, #fefce8 0%, transparent 100%); border-left: 4px solid #eab308; }
-.color-green { background: linear-gradient(90deg, #f0fdf4 0%, transparent 100%); border-left: 4px solid #22c55e; }
-.color-blue { background: linear-gradient(90deg, #eff6ff 0%, transparent 100%); border-left: 4px solid #3b82f6; }
-.color-purple { background: linear-gradient(90deg, #faf5ff 0%, transparent 100%); border-left: 4px solid #a855f7; }
-.color-pink { background: linear-gradient(90deg, #fdf2f8 0%, transparent 100%); border-left: 4px solid #ec4899; }
-.color-gray { background: linear-gradient(90deg, #f9fafb 0%, transparent 100%); border-left: 4px solid #6b7280; }
+.color-red { background: linear-gradient(90deg, rgb(var(--c-red-50)) 0%, transparent 100%); border-left: 4px solid rgb(var(--c-red-500)); }
+.color-orange { background: linear-gradient(90deg, rgb(var(--c-orange-50)) 0%, transparent 100%); border-left: 4px solid rgb(var(--c-orange-500)); }
+.color-yellow { background: linear-gradient(90deg, rgb(var(--c-yellow-50)) 0%, transparent 100%); border-left: 4px solid rgb(var(--c-yellow-500)); }
+.color-green { background: linear-gradient(90deg, rgb(var(--c-green-50)) 0%, transparent 100%); border-left: 4px solid rgb(var(--c-green-500)); }
+.color-blue { background: linear-gradient(90deg, rgb(var(--c-blue-50)) 0%, transparent 100%); border-left: 4px solid rgb(var(--c-blue-500)); }
+.color-purple { background: linear-gradient(90deg, rgb(var(--c-purple-50)) 0%, transparent 100%); border-left: 4px solid rgb(var(--c-purple-500)); }
+.color-pink { background: linear-gradient(90deg, rgb(var(--c-pink-50)) 0%, transparent 100%); border-left: 4px solid rgb(var(--c-pink-500)); }
+.color-gray { background: linear-gradient(90deg, rgb(var(--c-gray-50)) 0%, transparent 100%); border-left: 4px solid rgb(var(--c-gray-500)); }
 
 .dialog-footer {
   display: flex;
   justify-content: flex-end;
   gap: 0.75rem;
   padding: 1.25rem 1.5rem;
-  border-top: 1px solid #e5e7eb;
-  background: #f8fafc;
+  border-top: 1px solid rgb(var(--c-gray-200));
+  background: rgb(var(--c-slate-50));
 }
 
 .btn {
@@ -338,24 +338,24 @@ const handleOverlayClick = (event: MouseEvent) => {
 }
 
 .btn-secondary {
-  background: white;
-  color: #6b7280;
-  border-color: #d1d5db;
+  background: rgb(var(--c-white));
+  color: rgb(var(--c-gray-500));
+  border-color: rgb(var(--c-gray-300));
 }
 
 .btn-secondary:hover {
-  background: #f9fafb;
-  border-color: #9ca3af;
+  background: rgb(var(--c-gray-50));
+  border-color: rgb(var(--c-gray-400));
 }
 
 .btn-primary {
-  background: #3b82f6;
-  color: white;
-  border-color: #3b82f6;
+  background: rgb(var(--c-blue-500));
+  color: rgb(var(--c-on-accent));
+  border-color: rgb(var(--c-blue-500));
 }
 
 .btn-primary:hover {
-  background: #2563eb;
-  border-color: #2563eb;
+  background: rgb(var(--c-blue-600));
+  border-color: rgb(var(--c-blue-600));
 }
 </style>

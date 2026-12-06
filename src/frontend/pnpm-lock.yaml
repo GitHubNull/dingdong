@@ -17,12 +17,18 @@ importers:
       '@codemirror/lang-go':
         specifier: ^6.0.1
         version: 6.0.1
+      '@codemirror/language':
+        specifier: ^6.13.1
+        version: 6.13.1
       '@codemirror/state':
         specifier: ^6.7.6
         version: 6.7.6
       '@codemirror/view':
         specifier: 6.43.15
         version: 6.43.15
+      '@lezer/highlight':
+        specifier: ^1.2.5
+        version: 1.2.5
       '@noble/hashes':
         specifier: ^1.8.0
         version: 1.8.0

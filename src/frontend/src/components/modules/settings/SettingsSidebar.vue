@@ -182,7 +182,7 @@ function isCollapsed(name: string): boolean {
   @apply px-2.5 py-1 text-xs text-gray-600 hover:bg-gray-50;
 }
 .scope-segment.active {
-  @apply bg-blue-600 text-white hover:bg-blue-600;
+  @apply bg-blue-600 text-on-accent hover:bg-blue-600;
 }
 .tab-actions {
   @apply flex items-center gap-0.5;

@@ -86,8 +86,8 @@ const { t } = useI18n()
 const props = withDefaults(defineProps<SpinnerProps>(), {
   type: 'circle',
   size: 32,
-  color: '#1890ff',
-  bgColor: '#f0f0f0',
+  color: 'rgb(var(--c-blue-500))',
+  bgColor: 'rgb(var(--c-gray-100))',
   speed: 'normal'
 })
 

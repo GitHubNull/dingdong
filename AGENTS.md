@@ -74,7 +74,7 @@
 | `src/backend/src/authz/` | 权限测试（对标 repeaterManger 越权测试）：目标/规则/配置/运行/结果/Scope/去重/API 规则/测试信息模型，三层判决（空 Body 专项 → 活跃规则组 AND/OR → 相似度兜底）、内容类型路由相似度（JSON/XML 树形、Jaccard 3-gram、二进制长度比）+ 噪声归一化、空值=移除语义的会话应用、ID 载荷四种位置替换、重放配置（超时/并发/重试/间隔/实时批量入库）真实生效、自动化测试（代理响应落库后 Scope+去重门控自动建目标并运行）、API 提取引擎（4 源 × 4 方法 first-match-wins）、去重链（6 策略 + 3 保留策略 + PATH 兜底）、HTML/MD 报告导出；执行复用 replay 内核（`SessionChannel::Authz` 自动替换默认关），持久化 SQLite（schema v2 十表）+ 用户级全局 YAML（authz-rules/authz-dedup/api-extraction-rules） |
 | `src/backend/src/network/` | 网络设置（Burp Network 四页）：配置仓/校验/运行时快照、自定义连接器（SOCKS/链式代理/DNS 覆盖/超时）、TLS 工厂（版本/套件/客户端证书/证书记录）、认证引擎（Basic/Digest/NTLM）、HTTP 行为判定（流式/100/重定向类型） |
 | `src/backend/src/db/` | schema（含 `websocket_sessions`/`websocket_frames`）、单写线程、`queries/`、数据库文件复制 |
-| `src/backend/src/settings/` | 设置域：`ui.yaml`（语言/报文等宽字体/会话入口显隐/重放自动跳转/新手引导完成标记/启动音效）、`shortcuts.yaml`、5 类分层配置统一读写（`scoped.rs`）与 YAML 设置包导出/导入/预校验/逆序回滚（`bundle.rs`、`import/`） |
+| `src/backend/src/settings/` | 设置域：`ui.yaml`（语言/报文等宽字体/会话入口显隐/重放自动跳转/新手引导完成标记/启动音效/界面主题/底栏模块入口对齐）、`shortcuts.yaml`、5 类分层配置统一读写（`scoped.rs`）与 YAML 设置包导出/导入/预校验/逆序回滚（`bundle.rs`、`import/`） |
 | `src/backend/src/project/` | 工程文件格式（`.ddproj` ZIP）、manifest/校验和/锁/备份、工作目录与会话、临时工程、保存/另存为/打开/崩溃恢复、`state/repeater.yaml` |
 | `src/backend/src/cert/` | CA 加载/生成、信息、Linux/macOS/Windows 安装 |
 | `src/backend/src/dto/`、`utils/` | IPC 返回结构与内部工具 |
@@ -173,7 +173,7 @@ cd src/backend && cargo test
 | 脚本编译缓存 | `app_data_dir()/config/filter-script-cache/` |
 | 插件 | `app_data_dir()/config/plugins.yaml` 与 `config/plugins/<id>/`（含 `plugin.yaml`、`config.yaml`） |
 | 插件编译缓存 | `app_data_dir()/config/plugin-cache/` |
-| 界面设置 | `app_data_dir()/config/ui.yaml`（界面语言、报文等宽字体、会话入口显隐、重放自动跳转、新手引导完成标记与启动音效；启动 bootstrap 读取，保存即时生效） |
+| 界面设置 | `app_data_dir()/config/ui.yaml`（界面语言、报文等宽字体、会话入口显隐、重放自动跳转、新手引导完成标记、启动音效、界面主题 `theme`（light/dark）与底栏模块入口对齐 `toolbarAlignment`（left/center/right）；启动 bootstrap 读取，保存即时生效） |
 | 移动端身份 | `app_data_dir()/config/mobile.yaml`（`{version:1, nickname:{style,current,recent:[≤8]}}`：设备昵称风格与最近昵称，二维码 `&n=` 与弹窗展示共用） |
 | 快捷键 | `app_data_dir()/config/shortcuts.yaml`（内置动作与插件动作绑定） |
 | 防火墙放行标记 | `app_data_dir()/config/firewall.yaml`（`autoPromptedExe`：已自动弹过 UAC 的 exe 路径，不区分大小写；规则本身在系统防火墙，名 `Dingdong`） |
@@ -484,6 +484,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 78 | 用裸 `powershell` 名 spawn 提权/查询进程 | 部分机器 PATH 被裁剪到不含 `System32\WindowsPowerShell\v1.0`，CreateProcess 直接 ENOENT（UAC 静默不弹）；一律用 `%SystemRoot%` 绝对路径，内层 `Start-Process` 同改 |
 | 79 | 按 DisplayName 删除防火墙规则 | Windows 会为旧副本自动生成同名「Query User」规则；只按内部 Name=`Dingdong` 删除自己的规则，避免连带清除用户已授权的自动规则 |
 | 80 | 无边框窗口里调窗口 API 报权限错误 | 自绘标题栏依赖 capabilities 的 `core:window:allow-*`（minimize/toggle-maximize/close/is-maximized/start-dragging）；`data-tauri-drag-region` 必需 `allow-start-dragging`，且只挂空白/标题区、按钮区绝不挂（否则按钮点不动） |
+| 81 | 新增 UI 样式写死 hex/亮色颜色 | 主题经 CSS 变量调色板换肤（`tailwind.config.js` 全部色阶 var 支撑，亮/暗值在 `styles/theme.css`/`theme-dark.css`，`[data-theme="dark"]` 挂 documentElement）：样式一律用 Tailwind 色阶类或 `rgb(var(--c-族-阶))`，彩色徽章上文字用 `.text-on-accent`；品牌金/墨、用户标记色、截图与报告导出（恒亮色）保持常量；禁 `color-mix()`（WebKitGTK 不支持） |
 
 ## 9. 变更工作流
 
@@ -755,6 +756,15 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   套件集一致；无 PKCS#12 样本自动化测试。
 - 多语言：桌面 UI 全部界面文案经 vue-i18n（默认中文，设置 → 用户界面 → 显示与语言切换英文），词典按域
   分文件、deepMerge 组装，`locale.spec.ts` 保键位一致；原始报文/插件输出/后端错误不翻译。
+- 主题与底栏布局（2026-12 批）：界面主题亮色（默认）/暗夜（墨夜金钟）双态，经 CSS 变量调色板
+  重映射换肤（`tailwind.config.js` 全色阶 var 支撑 + `styles/theme.css`/`theme-dark.css`，
+  `data-theme="dark"` 挂 documentElement；localStorage 提示位 `dingdong.theme-hint.v1` 仅供
+  index.html 内联脚本消除首帧亮闪，权威源为 `config/ui.yaml` `theme`）；两个等价入口——顶栏右侧
+  太阳/月亮分段按钮（`components/common/ThemeToggle.vue`，点击即存）与设置 → 用户界面 →
+  显示与语言下拉（草稿+保存）；底栏模块入口组对齐 left（默认）/center/right 同页配置，
+  也可按住模块组拖动按左/中/右三分区吸附（`useToolbarDragAlign.ts`，Esc 取消，<4px 视为点击），
+  右对齐时帮助/关于/全屏/状态栏收放自动移到左侧，持久化 `toolbarAlignment`；
+  截图与 HTML/MD 报告导出恒为亮色白底不随主题。
   组件用 `useI18n()` 的 `t`，模块级代码（store/纯 utils/被 spec 直接调用的 composable）
   用 `i18n.global.t`，模块级选项常量改为 `(t) => [...]` 工厂，惰性数据用 `label`+`labelKey`
   回退 + helper。

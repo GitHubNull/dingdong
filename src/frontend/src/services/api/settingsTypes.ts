@@ -19,6 +19,9 @@ export interface StartupSoundSettings {
   preset: StartupSoundPreset
 }
 
+export type ThemeMode = 'light' | 'dark'
+export type ToolbarAlignment = 'left' | 'center' | 'right'
+
 export interface UiSettings {
   version: number
   language: UiLanguage
@@ -28,6 +31,8 @@ export interface UiSettings {
   repeaterAutoJump: boolean
   onboardingCompleted: boolean
   startupSound: StartupSoundSettings
+  theme: ThemeMode
+  toolbarAlignment: ToolbarAlignment
 }
 
 export interface ShortcutBindingData {

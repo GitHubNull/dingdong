@@ -39,7 +39,9 @@ const settings = {
   showAuthzEntry: false,
   repeaterAutoJump: false,
   onboardingCompleted: false,
-  startupSound: { enabled: true, preset: 'moyeBell' }
+  startupSound: { enabled: true, preset: 'moyeBell' },
+  theme: 'light',
+  toolbarAlignment: 'left'
 }
 
 async function mountPage() {
@@ -64,7 +66,7 @@ describe('DisplaySettings startup sound', () => {
 
   it('loads, edits, resets and saves the sound draft', async () => {
     const wrapper = await mountPage()
-    const soundSelect = wrapper.findAll('select')[1]
+    const soundSelect = wrapper.findAll('select')[3]
     expect((soundSelect.element as HTMLSelectElement).value).toBe('moyeBell')
 
     await soundSelect.setValue('nightChime')
@@ -85,7 +87,7 @@ describe('DisplaySettings startup sound', () => {
 
   it('previews the draft preset even when automatic playback is disabled', async () => {
     const wrapper = await mountPage()
-    await wrapper.findAll('select')[1].setValue('clearDingdong')
+    await wrapper.findAll('select')[3].setValue('clearDingdong')
     await wrapper.findAll('input[type="checkbox"]')[2].setValue(false)
     const previewButton = wrapper.findAll('button').find((button) => button.text() === 'settings.ui.previewStartupSound')
 
@@ -106,6 +108,26 @@ describe('DisplaySettings startup sound', () => {
     await flushPromises()
 
     expect(toastApi.error).toHaveBeenCalledWith('settings.ui.previewStartupSoundFailed')
+    wrapper.unmount()
+  })
+
+  it('saves theme and toolbar alignment drafts and applies them at runtime', async () => {
+    const wrapper = await mountPage()
+    const selects = wrapper.findAll('select')
+    expect((selects[1].element as HTMLSelectElement).value).toBe('light')
+    expect((selects[2].element as HTMLSelectElement).value).toBe('left')
+
+    await selects[1].setValue('dark')
+    await selects[2].setValue('right')
+    const saveButton = wrapper.findAll('button').find((button) => button.text() === 'settings.scope.save')
+    await saveButton!.trigger('click')
+    await flushPromises()
+
+    expect(api.saveUiSettings).toHaveBeenCalledWith(expect.objectContaining({
+      theme: 'dark',
+      toolbarAlignment: 'right'
+    }))
+    expect(document.documentElement.dataset.theme).toBe('dark')
     wrapper.unmount()
   })
 })

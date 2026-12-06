@@ -29,7 +29,7 @@
         <button
           v-if="interceptedRequests.length > 0"
           @click="handleForwardAll"
-          class="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded text-white bg-blue-600 hover:bg-blue-700"
+          class="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded text-on-accent bg-blue-600 hover:bg-blue-700"
         >
           <RiSendPlaneLine size="14" />
           {{ t('proxy.intercept.forwardAll') }}
@@ -37,7 +37,7 @@
         <button
           v-if="interceptedRequests.length > 0"
           @click="handleDropAll"
-          class="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded text-white bg-red-600 hover:bg-red-700"
+          class="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded text-on-accent bg-red-600 hover:bg-red-700"
         >
           <RiDeleteBinLine size="14" />
           {{ t('proxy.intercept.dropAll') }}

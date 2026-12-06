@@ -6,6 +6,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https: blob:; connect-src 'self' ipc: http://ipc.localhost http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:* https:; media-src 'self'; object-src 'none'; frame-src 'self' http://127.0.0.1:* http://localhost:*;">
     <title>叮咚 - HTTP 代理抓包工具</title>
+    <script>
+      // 主题提示位：IPC 读取 ui.yaml 前先按上次主题着色，消除暗夜模式首帧亮闪；
+      // 权威值由 main.ts 的 loadUiBootstrap 经 IPC 读取后纠正。
+      try {
+        if (localStorage.getItem('dingdong.theme-hint.v1') === 'dark') {
+          document.documentElement.dataset.theme = 'dark'
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="app"></div>

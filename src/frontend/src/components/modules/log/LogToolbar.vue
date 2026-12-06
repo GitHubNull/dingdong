@@ -118,11 +118,11 @@ import LogTimeRangePopover from './LogTimeRangePopover.vue'
 const DURATION_STORAGE_KEY = 'dingdong_log_recording_duration'
 
 const levels = [
-  { name: 'ERROR', color: '#dc2626' },
-  { name: 'WARN', color: '#d97706' },
-  { name: 'INFO', color: '#2563eb' },
-  { name: 'DEBUG', color: '#64748b' },
-  { name: 'TRACE', color: '#9ca3af' }
+  { name: 'ERROR', color: 'rgb(var(--c-red-600))' },
+  { name: 'WARN', color: 'rgb(var(--c-amber-600))' },
+  { name: 'INFO', color: 'rgb(var(--c-blue-600))' },
+  { name: 'DEBUG', color: 'rgb(var(--c-slate-500))' },
+  { name: 'TRACE', color: 'rgb(var(--c-gray-400))' }
 ]
 
 const durationOptions = [

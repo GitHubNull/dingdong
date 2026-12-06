@@ -101,8 +101,8 @@ const formattedNotAfter = computed(() => {
 
 .overview-card {
   background:
-    radial-gradient(circle at 100% 0%, rgba(59, 130, 246, 0.10), transparent 42%),
-    linear-gradient(145deg, #ffffff 0%, #f8fbff 58%, #eff6ff 100%);
+    radial-gradient(circle at 100% 0%, rgb(var(--c-blue-500) / 0.10), transparent 42%),
+    linear-gradient(145deg, rgb(var(--c-white)) 0%, rgb(var(--c-blue-50)) 58%, rgb(var(--c-blue-50)) 100%);
 }
 
 .card-topline {
@@ -114,7 +114,7 @@ const formattedNotAfter = computed(() => {
 }
 
 .ca-mark {
-  @apply flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-200;
+  @apply flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-on-accent shadow-md shadow-blue-200;
 }
 
 .ca-identity h3 {

@@ -11,11 +11,11 @@
 }
 
 .intercept-toggle.enabled {
-  @apply bg-green-600 text-white hover:bg-green-700;
+  @apply bg-green-600 text-on-accent hover:bg-green-700;
 }
 
 .intercept-toggle.disabled {
-  @apply bg-gray-600 text-white hover:bg-gray-700;
+  @apply bg-gray-600 text-on-accent hover:bg-gray-700;
 }
 
 .status-info {
@@ -83,5 +83,5 @@
 
 .rules-badge {
   @apply absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full
-         bg-blue-600 text-white text-[10px] leading-4 font-semibold text-center;
+         bg-blue-600 text-on-accent text-[10px] leading-4 font-semibold text-center;
 }

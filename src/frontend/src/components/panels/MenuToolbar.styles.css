@@ -1,0 +1,118 @@
+.menu-toolbar {
+  @apply h-full w-full bg-white border-t border-gray-200;
+}
+
+.menu-container {
+  @apply h-full px-3 py-1 flex items-center justify-between relative;
+}
+
+.menu-container.is-dragging {
+  @apply select-none cursor-grabbing;
+}
+
+/* 居中档：模块组绝对居中（transform 由 useToolbarDragAlign 的 primaryStyle 提供），
+   工具组靠右，主分隔线隐藏 */
+.menu-container.align-center {
+  @apply justify-start;
+}
+
+.menu-container.align-center .menu-group.primary {
+  @apply absolute left-1/2 flex-none;
+}
+
+.menu-container.align-center > .menu-divider {
+  @apply hidden;
+}
+
+.menu-container.align-center .menu-group.secondary {
+  @apply ml-auto;
+}
+
+/* 右对齐档：工具组自动移到左侧，模块组靠右 */
+.menu-container.align-right .menu-group.secondary {
+  order: -2;
+}
+
+.menu-container.align-right > .menu-divider {
+  order: -1;
+}
+
+.menu-container.align-right .menu-group.primary {
+  @apply justify-end;
+}
+
+/* 拖拽吸附指示（三分区） */
+.drag-zones {
+  @apply absolute inset-0 z-10 flex gap-1 px-3 py-1 pointer-events-none;
+}
+
+.drag-zone {
+  @apply flex-1 flex items-center justify-center rounded-md border border-dashed
+         border-transparent text-xs text-gray-400 transition-colors;
+}
+
+.drag-zone.active {
+  @apply border-blue-400 bg-blue-100/60 text-blue-600;
+}
+
+.menu-group {
+  @apply flex items-center gap-2;
+}
+
+.menu-group.primary {
+  @apply flex-1;
+  transition: transform 0.18s ease;
+  cursor: grab;
+}
+
+.menu-group.secondary {
+  @apply flex-none;
+}
+
+.menu-btn {
+  @apply flex h-8 w-8 items-center justify-center p-0 text-gray-600
+         bg-transparent border border-transparent rounded-lg
+         hover:text-gray-900 hover:bg-gray-50 transition-all duration-200;
+}
+
+.menu-btn.active {
+  @apply text-blue-600 bg-blue-50 border-blue-200;
+}
+
+.menu-btn--flash {
+  animation: menu-entry-flash 0.5s ease-in-out 3;
+}
+
+@keyframes menu-entry-flash {
+  0%, 100% {
+    background-color: transparent;
+    color: rgb(var(--c-gray-600));
+  }
+  50% {
+    background-color: rgb(var(--c-blue-100));
+    color: rgb(var(--c-blue-600));
+    border-color: rgb(var(--c-blue-200));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-btn--flash {
+    animation: none;
+  }
+}
+
+.menu-btn.tool {
+  @apply h-7 w-7;
+}
+
+.menu-icon {
+  @apply text-base;
+}
+
+.menu-badge {
+  @apply px-2 py-1 text-xs bg-orange-100 text-orange-800 rounded-full;
+}
+
+.menu-divider {
+  @apply w-px h-6 bg-gray-200 mx-3;
+}

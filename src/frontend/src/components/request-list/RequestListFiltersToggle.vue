@@ -61,8 +61,8 @@ function onClick() {
   height: 14px;
   padding: 0 3px;
   border-radius: 9999px;
-  background: #2563eb;
-  color: #fff;
+  background: rgb(var(--c-blue-600));
+  color: rgb(var(--c-on-accent));
   font-size: 9px;
   line-height: 14px;
   text-align: center;

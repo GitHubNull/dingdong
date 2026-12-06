@@ -9,9 +9,9 @@
 }
 
 .msg-tools-btn-open {
-  color: #2563eb;
-  border-color: #93c5fd;
-  background: #eff6ff;
+  color: rgb(var(--c-blue-600));
+  border-color: rgb(var(--c-blue-300));
+  background: rgb(var(--c-blue-50));
 }
 
 .msg-tools-panel {
@@ -22,8 +22,8 @@
   z-index: 2500;
   width: 224px;
   padding: 4px 0;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
+  background: rgb(var(--c-white));
+  border: 1px solid rgb(var(--c-gray-200));
   border-radius: 8px;
   box-shadow: 0 10px 15px -3px rgb(0 0 0 / 10%), 0 4px 6px -4px rgb(0 0 0 / 10%);
   max-height: min(480px, 70vh);
@@ -34,7 +34,7 @@
   padding: 2px 16px 4px;
   font-size: 11px;
   font-weight: 600;
-  color: #9ca3af;
+  color: rgb(var(--c-gray-400));
   letter-spacing: 0.02em;
   user-select: none;
 }
@@ -48,7 +48,7 @@
 
 .msg-tools-item-icon {
   flex-shrink: 0;
-  color: #4b5563;
+  color: rgb(var(--c-gray-600));
 }
 
 .msg-tools-item-label {
@@ -61,5 +61,5 @@
 
 .msg-tools-check {
   flex-shrink: 0;
-  color: #2563eb;
+  color: rgb(var(--c-blue-600));
 }

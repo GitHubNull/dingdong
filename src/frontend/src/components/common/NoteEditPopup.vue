@@ -54,7 +54,7 @@
         <button
           @click="handleConfirm"
           :disabled="!noteText.trim()"
-          class="flex-1 bg-blue-500 hover:bg-blue-600 disabled:bg-gray-300 text-white px-3 py-2 rounded text-sm font-medium transition-colors"
+          class="flex-1 bg-blue-500 hover:bg-blue-600 disabled:bg-gray-300 text-on-accent px-3 py-2 rounded text-sm font-medium transition-colors"
         >
           保存
         </button>
@@ -120,16 +120,16 @@ textarea::-webkit-scrollbar {
 }
 
 textarea::-webkit-scrollbar-track {
-  background: #f1f1f1;
+  background: rgb(var(--c-gray-100));
   border-radius: 2px;
 }
 
 textarea::-webkit-scrollbar-thumb {
-  background: #c1c1c1;
+  background: rgb(var(--c-gray-300));
   border-radius: 2px;
 }
 
 textarea::-webkit-scrollbar-thumb:hover {
-  background: #a8a8a8;
+  background: rgb(var(--c-gray-400));
 }
 </style>

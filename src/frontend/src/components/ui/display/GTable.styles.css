@@ -42,17 +42,17 @@
 }
 
 .g-table__container::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: rgb(var(--c-slate-100));
   border-radius: 4px;
 }
 
 .g-table__container::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: rgb(var(--c-slate-300));
   border-radius: 4px;
 }
 
 .g-table__container::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: rgb(var(--c-slate-400));
 }
 
 .g-table {
@@ -88,14 +88,14 @@
 
 .g-table__resize-handle:hover {
   opacity: 1;
-  border-right: 2px solid #3b82f6;
-  background: rgba(59, 130, 246, 0.15);
+  border-right: 2px solid rgb(var(--c-blue-500));
+  background: rgb(var(--c-blue-500) / 0.15);
 }
 
 .g-table__cell--header:hover .g-table__resize-handle {
   opacity: 1;
-  background: rgba(59, 130, 246, 0.1);
-  border-right: 1px solid #3b82f6;
+  background: rgb(var(--c-blue-500) / 0.1);
+  border-right: 1px solid rgb(var(--c-blue-500));
 }
 
 /* 拖拽时的样式 */
@@ -105,7 +105,7 @@
 
 .g-table__cell--header.resizing .g-table__resize-handle {
   opacity: 1;
-  border-right: 2px solid #3b82f6;
+  border-right: 2px solid rgb(var(--c-blue-500));
 }
 
 /* 列拖拽样式 */
@@ -126,7 +126,7 @@
 
 .g-table__cell--header.drag-over {
   @apply bg-green-100 border-green-400;
-  border-left: 3px solid #10b981;
+  border-left: 3px solid rgb(var(--c-emerald-500));
   position: relative;
 }
 
@@ -137,7 +137,7 @@
   top: 0;
   bottom: 0;
   width: 2px;
-  background-color: #10b981;
+  background-color: rgb(var(--c-emerald-500));
   animation: pulse 1s infinite;
 }
 

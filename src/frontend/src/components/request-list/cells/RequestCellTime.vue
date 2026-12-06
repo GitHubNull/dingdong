@@ -84,19 +84,19 @@ const fullTimeInfo = computed(() => {
 .time-content {
   font-family: 'JetBrains Mono', 'Monaco', 'Consolas', monospace;
   font-size: 0.75rem;
-  color: #6b7280;
+  color: rgb(var(--c-gray-500));
   white-space: nowrap;
 }
 
 /* 响应时间特殊样式 */
 .time-content[title*="响应时间"] {
-  color: #059669;
+  color: rgb(var(--c-emerald-600));
   font-weight: 600;
 }
 
 /* 快速响应 (<100ms) */
 .time-content[title*="ms"]:not([title*="100ms"]):not([title*="200ms"]):not([title*="300ms"]):not([title*="400ms"]):not([title*="500ms"]):not([title*="600ms"]):not([title*="700ms"]):not([title*="800ms"]):not([title*="900ms"]) {
-  color: #059669;
+  color: rgb(var(--c-emerald-600));
 }
 
 /* 中等响应 (100-500ms) */
@@ -105,7 +105,7 @@ const fullTimeInfo = computed(() => {
 .time-content[title*="300ms"],
 .time-content[title*="400ms"],
 .time-content[title*="500ms"] {
-  color: #d97706;
+  color: rgb(var(--c-amber-600));
 }
 
 /* 慢响应 (>500ms) */
@@ -114,6 +114,6 @@ const fullTimeInfo = computed(() => {
 .time-content[title*="800ms"],
 .time-content[title*="900ms"],
 .time-content[title*="s"] {
-  color: #dc2626;
+  color: rgb(var(--c-red-600));
 }
 </style>

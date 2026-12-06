@@ -1,8 +1,21 @@
 import uiPreset from 'dingdong-ui/tailwind.preset.js'
 
+// 调色板全部经 CSS 变量支撑：:root 为亮色值（与 Tailwind 默认板逐值一致），
+// [data-theme="dark"] 重映射为「墨夜金钟」暗色值（见 src/styles/theme.css / theme-dark.css）。
+// 透明度修饰符（bg-gray-200/50）依赖 <alpha-value> 语法，WebKitGTK 下禁用 color-mix。
+const STEPS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900]
+const scale = (name) =>
+  Object.fromEntries(STEPS.map((s) => [s, `rgb(var(--c-${name}-${s}) / <alpha-value>)`]))
+
+const blue = scale('blue')
+const green = scale('green')
+const amber = scale('amber')
+const red = scale('red')
+
 /** @type {import('tailwindcss').Config} */
 export default {
   presets: [uiPreset],
+  darkMode: ['selector', '[data-theme="dark"]'],
   content: [
     "./index.html",
     "./src/**/*.{vue,js,ts,jsx,tsx}",
@@ -12,54 +25,28 @@ export default {
   theme: {
     extend: {
       colors: {
-        primary: {
-          50: '#eff6ff',
-          100: '#dbeafe',
-          200: '#bfdbfe',
-          300: '#93c5fd',
-          400: '#60a5fa',
-          500: '#3b82f6',
-          600: '#2563eb',
-          700: '#1d4ed8',
-          800: '#1e40af',
-          900: '#1e3a8a',
-        },
-        success: {
-          50: '#f0fdf4',
-          100: '#dcfce7',
-          200: '#bbf7d0',
-          300: '#86efac',
-          400: '#4ade80',
-          500: '#22c55e',
-          600: '#16a34a',
-          700: '#15803d',
-          800: '#166534',
-          900: '#14532d',
-        },
-        warning: {
-          50: '#fffbeb',
-          100: '#fef3c7',
-          200: '#fde68a',
-          300: '#fcd34d',
-          400: '#fbbf24',
-          500: '#f59e0b',
-          600: '#d97706',
-          700: '#b45309',
-          800: '#92400e',
-          900: '#78350f',
-        },
-        danger: {
-          50: '#fef2f2',
-          100: '#fee2e2',
-          200: '#fecaca',
-          300: '#fca5a5',
-          400: '#f87171',
-          500: '#ef4444',
-          600: '#dc2626',
-          700: '#b91c1c',
-          800: '#991b1b',
-          900: '#7f1d1d',
-        },
+        gray: scale('gray'),
+        slate: { ...scale('slate'), 950: '#020617' },
+        blue,
+        red,
+        amber,
+        green,
+        emerald: scale('emerald'),
+        yellow: scale('yellow'),
+        orange: scale('orange'),
+        purple: scale('purple'),
+        cyan: scale('cyan'),
+        violet: scale('violet'),
+        sky: scale('sky'),
+        indigo: scale('indigo'),
+        pink: scale('pink'),
+        white: 'rgb(var(--c-white) / <alpha-value>)',
+        black: 'rgb(var(--c-black) / <alpha-value>)',
+        // 语义别名与 Tailwind 默认板同源（light 值逐值一致），暗色自动跟随
+        primary: blue,
+        success: green,
+        warning: amber,
+        danger: red,
       },
       fontFamily: {
         'mono': ['JetBrains Mono', 'Monaco', 'Consolas', 'monospace'],
@@ -74,6 +61,10 @@ export default {
           'writing-mode': 'vertical-rl',
           'text-orientation': 'mixed',
         },
+        // 彩色徽章/按钮上的前景字：亮色=白、暗色=墨（--c-on-accent），供 @apply 使用
+        '.text-on-accent': {
+          'color': 'rgb(var(--c-on-accent))',
+        },
         '.diff-line-added': {
           '@apply bg-green-50 text-green-600 block -mx-4 px-4': {},
         },
@@ -86,38 +77,38 @@ export default {
         '.drag-preview': {
           '@apply opacity-60 transform rotate-2 shadow-xl': {},
         },
-        // 请求行颜色标记工具类
+        // 请求行颜色标记工具类（渐变色随主题变量换肤）
         '.color-red': {
-          'background': 'linear-gradient(90deg, #fecaca 0%, rgba(254, 202, 202, 0.3) 50%, transparent 100%)',
-          'border-left': '6px solid #dc2626',
+          'background': 'linear-gradient(90deg, rgb(var(--c-red-200)) 0%, rgb(var(--c-red-200) / 0.3) 50%, transparent 100%)',
+          'border-left': '6px solid rgb(var(--c-red-600))',
         },
         '.color-orange': {
-          'background': 'linear-gradient(90deg, #fed7aa 0%, rgba(254, 215, 170, 0.3) 50%, transparent 100%)',
-          'border-left': '6px solid #ea580c',
+          'background': 'linear-gradient(90deg, rgb(var(--c-orange-200)) 0%, rgb(var(--c-orange-200) / 0.3) 50%, transparent 100%)',
+          'border-left': '6px solid rgb(var(--c-orange-600))',
         },
         '.color-yellow': {
-          'background': 'linear-gradient(90deg, #fef08a 0%, rgba(254, 240, 138, 0.3) 50%, transparent 100%)',
-          'border-left': '6px solid #ca8a04',
+          'background': 'linear-gradient(90deg, rgb(var(--c-yellow-200)) 0%, rgb(var(--c-yellow-200) / 0.3) 50%, transparent 100%)',
+          'border-left': '6px solid rgb(var(--c-yellow-600))',
         },
         '.color-green': {
-          'background': 'linear-gradient(90deg, #bbf7d0 0%, rgba(187, 247, 208, 0.3) 50%, transparent 100%)',
-          'border-left': '6px solid #16a34a',
+          'background': 'linear-gradient(90deg, rgb(var(--c-green-200)) 0%, rgb(var(--c-green-200) / 0.3) 50%, transparent 100%)',
+          'border-left': '6px solid rgb(var(--c-green-600))',
         },
         '.color-blue': {
-          'background': 'linear-gradient(90deg, #bfdbfe 0%, rgba(191, 219, 254, 0.3) 50%, transparent 100%)',
-          'border-left': '6px solid #2563eb',
+          'background': 'linear-gradient(90deg, rgb(var(--c-blue-200)) 0%, rgb(var(--c-blue-200) / 0.3) 50%, transparent 100%)',
+          'border-left': '6px solid rgb(var(--c-blue-600))',
         },
         '.color-purple': {
-          'background': 'linear-gradient(90deg, #e9d5ff 0%, rgba(233, 213, 255, 0.3) 50%, transparent 100%)',
-          'border-left': '6px solid #9333ea',
+          'background': 'linear-gradient(90deg, rgb(var(--c-purple-200)) 0%, rgb(var(--c-purple-200) / 0.3) 50%, transparent 100%)',
+          'border-left': '6px solid rgb(var(--c-purple-600))',
         },
         '.color-pink': {
-          'background': 'linear-gradient(90deg, #fce7f3 0%, rgba(252, 231, 243, 0.3) 50%, transparent 100%)',
-          'border-left': '6px solid #db2777',
+          'background': 'linear-gradient(90deg, rgb(var(--c-pink-100)) 0%, rgb(var(--c-pink-100) / 0.3) 50%, transparent 100%)',
+          'border-left': '6px solid rgb(var(--c-pink-600))',
         },
         '.color-gray': {
-          'background': 'linear-gradient(90deg, #e5e7eb 0%, rgba(229, 231, 235, 0.3) 50%, transparent 100%)',
-          'border-left': '6px solid #4b5563',
+          'background': 'linear-gradient(90deg, rgb(var(--c-gray-200)) 0%, rgb(var(--c-gray-200) / 0.3) 50%, transparent 100%)',
+          'border-left': '6px solid rgb(var(--c-gray-600))',
         },
         // 拖拽区域效果
         '.drag-over': {

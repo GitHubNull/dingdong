@@ -16,6 +16,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { theme } from '@/stores/theme'
 import type { HexLine } from './composables/useHexDump'
 import {
   calculateMinimapViewport,
@@ -66,6 +67,12 @@ function scheduleMetrics() {
   animationFrame = requestAnimationFrame(updateMetrics)
 }
 
+// canvas 不解析 CSS 变量，须从计算样式解析成具体 rgb() 后再绘制
+function cssColor(name: string, fallback: string): string {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+  return value ? `rgb(${value})` : fallback
+}
+
 function draw() {
   const root = rootElement.value
   const canvas = canvasElement.value
@@ -78,7 +85,10 @@ function draw() {
   const context = canvas.getContext('2d')
   if (!context) return
   context.setTransform(ratio, 0, 0, ratio, 0, 0)
-  context.fillStyle = '#f8fafc'
+  const trackColor = cssColor('--c-slate-50', '#f8fafc')
+  const dimColor = cssColor('--c-slate-200', '#e2e8f0')
+  const dotColor = cssColor('--c-slate-400', '#94a3b8')
+  context.fillStyle = trackColor
   context.fillRect(0, 0, width, height)
 
   const indices = sampledLineIndices(props.lines.length, height)
@@ -89,7 +99,7 @@ function draw() {
     for (let column = 0; column < columns; column++) {
       const character = line.ascii[Math.min(line.byteCount - 1,
         Math.floor(column * line.byteCount / columns))]
-      context.fillStyle = character === '.' ? '#e2e8f0' : '#94a3b8'
+      context.fillStyle = character === '.' ? dimColor : dotColor
       context.fillRect(3 + column * columnWidth, row, 2, 1)
     }
   })
@@ -140,6 +150,7 @@ function endSeek(event: PointerEvent) {
 
 watch(() => props.lines, () => nextTick(refresh))
 watch(() => props.scrollElement, attachScrollElement)
+watch(theme, () => nextTick(refresh))
 
 onMounted(() => {
   observer = new ResizeObserver(refresh)
@@ -161,8 +172,8 @@ onBeforeUnmount(() => {
   width: 52px;
   flex: 0 0 52px;
   overflow: hidden;
-  background: #f8fafc;
-  border-left: 1px solid #e2e8f0;
+  background: rgb(var(--c-slate-50));
+  border-left: 1px solid rgb(var(--c-slate-200));
   cursor: ns-resize;
   touch-action: none;
   user-select: none;
@@ -180,8 +191,8 @@ onBeforeUnmount(() => {
   left: 2px;
   right: 2px;
   min-height: 1px;
-  background: rgb(59 130 246 / 18%);
-  border: 1px solid #60a5fa;
+  background: rgb(var(--c-blue-500) / 18%);
+  border: 1px solid rgb(var(--c-blue-400));
   border-radius: 2px;
   box-sizing: border-box;
   pointer-events: none;

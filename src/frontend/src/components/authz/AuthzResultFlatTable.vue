@@ -236,7 +236,7 @@ function pathOf(url: string): string {
 }
 
 .data-row.active {
-  outline: 1px solid #93c5fd;
+  outline: 1px solid rgb(var(--c-blue-300));
   outline-offset: -1px;
 }
 
@@ -245,11 +245,11 @@ function pathOf(url: string): string {
 }
 
 .row-escalated {
-  background: rgba(239, 68, 68, 0.06);
+  background: rgb(var(--c-red-500) / 0.06);
 }
 
 .row-pending {
-  background: rgba(245, 158, 11, 0.05);
+  background: rgb(var(--c-amber-500) / 0.05);
 }
 
 .col-time {

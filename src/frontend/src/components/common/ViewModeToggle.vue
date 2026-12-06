@@ -149,9 +149,9 @@ const changeMode = (mode: ViewMode) => {
 
 .view-mode-toggle.compact .toggle-btn.active,
 .view-mode-toggle.compact .toggle-btn.active:hover {
-  color: #fff;
-  background: linear-gradient(135deg, #3b82f6 0%, #1e40af 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 1px 3px rgba(59, 130, 246, 0.3);
+  color: rgb(var(--c-on-accent));
+  background: linear-gradient(135deg, rgb(var(--c-blue-500)) 0%, rgb(var(--c-blue-800)) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 1px 3px rgb(var(--c-blue-500) / 0.3);
 }
 
 /* 强调变体（紧凑形态）：浅蓝面板，与默认白底灰边组形成区分 */
@@ -169,9 +169,9 @@ const changeMode = (mode: ViewMode) => {
 
 .view-mode-toggle.compact.accent .toggle-btn.active,
 .view-mode-toggle.compact.accent .toggle-btn.active:hover {
-  color: #fff;
-  background: linear-gradient(135deg, #3b82f6 0%, #1e40af 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 1px 3px rgba(59, 130, 246, 0.3);
+  color: rgb(var(--c-on-accent));
+  background: linear-gradient(135deg, rgb(var(--c-blue-500)) 0%, rgb(var(--c-blue-800)) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 1px 3px rgb(var(--c-blue-500) / 0.3);
 }
 
 /* 响应式设计 */

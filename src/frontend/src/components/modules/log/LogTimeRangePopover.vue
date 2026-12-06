@@ -101,6 +101,6 @@ function apply(): void {
   @apply border border-gray-300 text-gray-600 hover:bg-gray-50;
 }
 .action.primary {
-  @apply bg-primary-600 text-white hover:bg-primary-700;
+  @apply bg-primary-600 text-on-accent hover:bg-primary-700;
 }
 </style>

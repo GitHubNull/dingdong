@@ -158,12 +158,12 @@ const buttonClasses = computed(() => {
 
   // Variant classes
   const variantClasses = {
-    primary: 'bg-primary-500 text-white hover:bg-primary-600 focus:ring-primary-500',
-    secondary: 'bg-gray-500 text-white hover:bg-gray-600 focus:ring-gray-500',
-    success: 'bg-success-500 text-white hover:bg-success-600 focus:ring-success-500',
-    warning: 'bg-warning-500 text-white hover:bg-warning-600 focus:ring-warning-500',
-    danger: 'bg-danger-500 text-white hover:bg-danger-600 focus:ring-danger-500',
-    info: 'bg-cyan-500 text-white hover:bg-cyan-600 focus:ring-cyan-500',
+    primary: 'bg-primary-500 text-on-accent hover:bg-primary-600 focus:ring-primary-500',
+    secondary: 'bg-gray-500 text-on-accent hover:bg-gray-600 focus:ring-gray-500',
+    success: 'bg-success-500 text-on-accent hover:bg-success-600 focus:ring-success-500',
+    warning: 'bg-warning-500 text-on-accent hover:bg-warning-600 focus:ring-warning-500',
+    danger: 'bg-danger-500 text-on-accent hover:bg-danger-600 focus:ring-danger-500',
+    info: 'bg-cyan-500 text-on-accent hover:bg-cyan-600 focus:ring-cyan-500',
     toolbar: 'bg-white text-gray-600 border border-gray-300 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-300 focus:ring-blue-500 shadow-sm',
     action: 'bg-gray-100 text-gray-600 hover:bg-gray-200 focus:ring-primary-500',
     icon: 'bg-transparent text-gray-400 hover:text-gray-600 hover:bg-gray-100 focus:ring-primary-500'

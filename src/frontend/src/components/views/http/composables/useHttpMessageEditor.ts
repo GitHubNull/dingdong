@@ -2,6 +2,7 @@ import { onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
 import { Compartment, EditorState, Prec, Transaction, type Extension } from '@codemirror/state'
 import { EditorView, drawSelection, highlightActiveLineGutter, keymap, type ViewUpdate } from '@codemirror/view'
 import { deleteLine, history, historyKeymap } from '@codemirror/commands'
+import { theme } from '@/stores/theme'
 import {
   normalizeSearchOptions,
   useTextSearch,
@@ -50,6 +51,7 @@ export function useHttpMessageEditor(options: UseHttpMessageEditorOptions) {
   const wrapCompartment = new Compartment()
   const gutterCompartment = new Compartment()
   const eolCompartment = new Compartment()
+  const themeCompartment = new Compartment()
 
   let editor: EditorView | null = null
   let emitTimer: ReturnType<typeof setTimeout> | null = null
@@ -68,6 +70,28 @@ export function useHttpMessageEditor(options: UseHttpMessageEditorOptions) {
 
   function gutterExtensions(): Extension {
     return options.showLineNumbers() ? copyLineGutter(options.copyLineLabel()) : []
+  }
+
+  // 颜色全部走 CSS 变量（随 data-theme 翻转），dark 标志只切换 CodeMirror 内置默认色
+  function themeExtensions(): Extension {
+    return EditorView.theme({
+      '&': {
+        backgroundColor: 'rgb(var(--c-white))',
+        color: 'rgb(var(--c-gray-800))'
+      },
+      '.cm-content': { caretColor: 'rgb(var(--c-blue-500))' },
+      '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'rgb(var(--c-blue-500))' },
+      '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
+        backgroundColor: 'rgb(var(--c-blue-500) / 0.22)'
+      },
+      '.cm-gutters': {
+        backgroundColor: 'rgb(var(--c-slate-50))',
+        color: 'rgb(var(--c-slate-400))',
+        border: 'none'
+      },
+      '.cm-activeLineGutter': { backgroundColor: 'rgb(var(--c-slate-100))' },
+      '.cm-activeLine': { backgroundColor: 'rgb(var(--c-blue-50) / 0.35)' }
+    }, { dark: theme.value === 'dark' })
   }
 
   function deleteLineCommand(view: EditorView): boolean {
@@ -147,6 +171,7 @@ export function useHttpMessageEditor(options: UseHttpMessageEditorOptions) {
         { key: 'Ctrl-d', run: deleteLineCommand }
       ])),
       editableCompartment.of(editableExtensions()),
+      themeCompartment.of(themeExtensions()),
       wrapCompartment.of(options.softWrap() ? EditorView.lineWrapping : []),
       gutterCompartment.of(gutterExtensions()),
       eolCompartment.of(options.showEol() ? eolMarkersExtension : []),
@@ -194,6 +219,10 @@ export function useHttpMessageEditor(options: UseHttpMessageEditorOptions) {
 
   watch(() => options.editable(), () => {
     editor?.dispatch({ effects: editableCompartment.reconfigure(editableExtensions()) })
+  })
+
+  watch(theme, () => {
+    editor?.dispatch({ effects: themeCompartment.reconfigure(themeExtensions()) })
   })
 
   watch(() => options.softWrap(), value => {

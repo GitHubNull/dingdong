@@ -122,7 +122,7 @@ async function cancel(): Promise<void> {
 }
 
 .tool-btn.primary {
-  @apply border-blue-500 bg-blue-500 text-white hover:bg-blue-600;
+  @apply border-blue-500 bg-blue-500 text-on-accent hover:bg-blue-600;
 }
 
 .timeout-field {

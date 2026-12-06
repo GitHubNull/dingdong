@@ -64,10 +64,10 @@ const progressStyle = computed(() => {
   
   // Status colors
   const statusColors = {
-    normal: props.strokeColor || '#3b82f6',
-    success: '#22c55e',
-    warning: '#f59e0b',
-    danger: '#ef4444'
+    normal: props.strokeColor || 'rgb(var(--c-blue-500))',
+    success: 'rgb(var(--c-green-500))',
+    warning: 'rgb(var(--c-amber-500))',
+    danger: 'rgb(var(--c-red-500))'
   }
 
   return {

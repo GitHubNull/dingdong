@@ -219,6 +219,6 @@ const toggleEast = () => {
 
 <style scoped>
 .main-border-layout {
-  background-color: #f8f9fa;
+  background-color: rgb(var(--c-page));
 }
 </style>

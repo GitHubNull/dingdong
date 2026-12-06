@@ -128,16 +128,16 @@ function closeWindow(): void {
   align-items: center;
   justify-content: center;
   width: 40px;
-  color: #6b7280;
+  color: rgb(var(--c-gray-500));
 }
 
 .titlebar-btn:hover {
-  background-color: #f3f4f6;
-  color: #374151;
+  background-color: rgb(var(--c-gray-100));
+  color: rgb(var(--c-gray-700));
 }
 
 .titlebar-btn-close:hover {
-  background-color: #dc2626;
-  color: #ffffff;
+  background-color: rgb(var(--c-red-600));
+  color: rgb(var(--c-on-accent));
 }
 </style>

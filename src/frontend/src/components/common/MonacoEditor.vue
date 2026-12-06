@@ -54,7 +54,7 @@ const createFallbackEditor = () => {
   textarea.readOnly = props.readOnly
   textarea.style.width = '100%'
   textarea.style.height = typeof props.height === 'number' ? `${props.height}px` : props.height.toString()
-  textarea.style.border = '1px solid #d1d5db'
+  textarea.style.border = '1px solid rgb(var(--c-gray-300))'
   textarea.style.borderRadius = '4px'
   textarea.style.padding = '0.75rem'
   textarea.style.fontFamily = '"JetBrains Mono", "Monaco", monospace'
@@ -78,12 +78,12 @@ const createFallbackEditor = () => {
   })
   
   textarea.addEventListener('focus', () => {
-    textarea.style.borderColor = '#3b82f6'
-    textarea.style.boxShadow = '0 0 0 1px #3b82f6'
+    textarea.style.borderColor = 'rgb(var(--c-blue-500))'
+    textarea.style.boxShadow = '0 0 0 1px rgb(var(--c-blue-500))'
   })
   
   textarea.addEventListener('blur', () => {
-    textarea.style.borderColor = '#d1d5db'
+    textarea.style.borderColor = 'rgb(var(--c-gray-300))'
     textarea.style.boxShadow = 'none'
   })
   
@@ -145,7 +145,7 @@ defineExpose({
 .monaco-editor-container {
   width: 100%;
   height: 100%;
-  border: 1px solid #e2e8f0;
+  border: 1px solid rgb(var(--c-slate-200));
   border-radius: 4px;
   overflow: hidden;
 }

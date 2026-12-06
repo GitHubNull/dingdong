@@ -4,8 +4,8 @@ body {
       font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
       font-size: 13px;
       line-height: 1.4;
-      background: #ffffff;
-      color: #374151;
+      background: rgb(var(--c-white));
+      color: rgb(var(--c-gray-700));
     }
     .http-message {
       white-space: pre-wrap;

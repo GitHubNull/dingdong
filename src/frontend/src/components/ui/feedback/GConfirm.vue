@@ -277,12 +277,12 @@ defineExpose({
 }
 
 .g-confirm__button--primary {
-  @apply bg-blue-600 text-white border-blue-600;
+  @apply bg-blue-600 text-gray-50 border-blue-600;
   @apply hover:bg-blue-700 focus:ring-blue-500;
 }
 
 .g-confirm__button--danger {
-  @apply bg-red-600 text-white border-red-600;
+  @apply bg-red-600 text-gray-50 border-red-600;
   @apply hover:bg-red-700 focus:ring-red-500;
 }
 
@@ -314,7 +314,7 @@ defineExpose({
 /* 暗色模式支持 */
 @media (prefers-color-scheme: dark) {
   .g-confirm__dialog {
-    @apply bg-gray-800 text-white;
+    @apply bg-gray-800 text-on-accent;
   }
   
   .g-confirm__title {

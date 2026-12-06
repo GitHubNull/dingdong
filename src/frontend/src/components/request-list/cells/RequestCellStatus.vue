@@ -37,10 +37,10 @@ const statusClass = computed(() => getStatusClass(Number(statusCode.value)))
 }
 
 /* 状态码样式 */
-:global(.status-success) { background: #dcfce7; color: #166534; }
-:global(.status-redirect) { background: #fef3c7; color: #92400e; }
-:global(.status-client-error) { background: #fecaca; color: #dc2626; }
-:global(.status-server-error) { background: #fde2e8; color: #991b1b; }
-:global(.status-pending) { background: #f3f4f6; color: #6b7280; }
-:global(.status-unknown) { background: #f3f4f6; color: #6b7280; }
+:global(.status-success) { background: rgb(var(--c-green-100)); color: rgb(var(--c-green-800)); }
+:global(.status-redirect) { background: rgb(var(--c-amber-100)); color: rgb(var(--c-amber-800)); }
+:global(.status-client-error) { background: rgb(var(--c-red-200)); color: rgb(var(--c-red-600)); }
+:global(.status-server-error) { background: rgb(var(--c-red-100)); color: rgb(var(--c-red-800)); }
+:global(.status-pending) { background: rgb(var(--c-gray-100)); color: rgb(var(--c-gray-500)); }
+:global(.status-unknown) { background: rgb(var(--c-gray-100)); color: rgb(var(--c-gray-500)); }
 </style>

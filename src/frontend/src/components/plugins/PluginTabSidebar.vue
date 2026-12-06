@@ -20,7 +20,7 @@
       >
         <span
           class="entry-icon"
-          :style="{ backgroundColor: iconOf(plugin) ? '#3b82f6' : pluginBadgeColor(plugin.name) }"
+          :style="{ backgroundColor: iconOf(plugin) ? 'rgb(var(--c-blue-500))' : pluginBadgeColor(plugin.name) }"
         >
           <component :is="iconOf(plugin)" v-if="iconOf(plugin)" size="16" />
           <template v-else>{{ pluginInitial(plugin.name) }}</template>

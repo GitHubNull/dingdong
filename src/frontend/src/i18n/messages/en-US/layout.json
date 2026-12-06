@@ -25,6 +25,18 @@
       "restore": "Restore",
       "close": "Close"
     },
+    "theme": {
+      "group": "Theme",
+      "light": "Light",
+      "dark": "Dark",
+      "saveFailed": "Failed to save theme: {message}"
+    },
+    "toolbarAlign": {
+      "left": "Left",
+      "center": "Center",
+      "right": "Right",
+      "saveFailed": "Failed to save toolbar alignment: {message}"
+    },
     "status": {
       "collapse": "Collapse status bar",
       "expand": "Expand status bar",

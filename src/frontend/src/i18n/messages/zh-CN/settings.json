@@ -191,7 +191,16 @@
       "startupSoundClearDingdong": "清越叮咚（5.3 秒）",
       "startupSoundNightChime": "静夜余钟（6.0 秒）",
       "previewStartupSound": "试听",
-      "previewStartupSoundFailed": "试听失败：当前环境不支持或音频设备不可用"
+      "previewStartupSoundFailed": "试听失败：当前环境不支持或音频设备不可用",
+      "theme": "界面主题",
+      "themeHelp": "亮色或暗夜（墨夜金钟）模式；与顶栏右侧的太阳/月亮切换按钮是同一设置，保存后立即生效。",
+      "themeLight": "亮色（默认）",
+      "themeDark": "暗夜（墨夜金钟）",
+      "toolbarAlignment": "底栏模块入口对齐",
+      "toolbarAlignmentHelp": "底部工具栏模块入口组的整体对齐位置；右对齐时帮助等工具按钮自动移到左侧；也可直接拖动模块入口组吸附到左/中/右。",
+      "toolbarAlignLeft": "左对齐（默认）",
+      "toolbarAlignCenter": "居中",
+      "toolbarAlignRight": "右对齐"
     }
   },
   "common": {

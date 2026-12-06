@@ -56,12 +56,12 @@ const inner = computed(
 
 /* 线性版品牌点缀段（琥珀），源文件中以 class="dd-accent" 标记 */
 .dd-icon:not(.dd-icon--solid) :deep(.dd-accent) {
-  stroke: #f59e0b;
+  stroke: rgb(var(--c-amber-500));
 }
 
 /* 实心版点缀段为填充色块 */
 .dd-icon--solid :deep(.dd-accent) {
-  fill: #f59e0b;
+  fill: rgb(var(--c-amber-500));
   stroke: none;
 }
 </style>

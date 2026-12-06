@@ -269,7 +269,7 @@ const handleDownload = async (data: { type: string, content: string, filename: s
   height: 100%;
   display: flex;
   flex-direction: column;
-  background: white;
+  background: rgb(var(--c-white));
   border-radius: 0.5rem;
   overflow: hidden;
 }

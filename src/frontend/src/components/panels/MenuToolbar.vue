@@ -1,8 +1,24 @@
 <template>
   <div class="menu-toolbar">
-    <div class="menu-container">
-      <!-- 主要功能菜单 -->
-      <div class="menu-group primary">
+    <div
+      ref="containerRef"
+      class="menu-container"
+      :class="[`align-${toolbarAlignment}`, { 'is-dragging': dragging }]"
+    >
+      <!-- 拖拽吸附指示（左/中/右三分区） -->
+      <div v-if="dragging" class="drag-zones" aria-hidden="true">
+        <div
+          v-for="zone in zones"
+          :key="zone"
+          class="drag-zone"
+          :class="{ active: hoverZone === zone }"
+        >
+          <span class="drag-zone-label">{{ t(`layout.toolbarAlign.${zone}`) }}</span>
+        </div>
+      </div>
+
+      <!-- 主要功能菜单（可拖动换对齐档位） -->
+      <div class="menu-group primary" :style="primaryStyle" @pointerdown="onPointerDown">
         <button 
           v-for="menu in mainMenus"
           :key="menu.name"
@@ -18,8 +34,7 @@
           @click="selectMenu(menu.name)"
           @animationend="flashingMenu = null"
         >
-          <DdIcon v-if="menu.icon.startsWith('dd-')" :name="asDdName(menu.icon)" size="16" class="menu-icon" />
-          <component :is="getIconComponent(menu.icon)" v-else size="16" class="menu-icon" />
+          <DdIcon :name="asDdName(menu.icon)" size="16" class="menu-icon" />
           <span v-if="menu.badge" class="menu-badge">{{ menu.badge }}</span>
         </button>
       </div>
@@ -29,7 +44,7 @@
 
       <!-- 辅助功能菜单 -->
       <div class="menu-group secondary">
-        <button 
+        <button
           v-for="tool in toolMenus"
           :key="tool.name"
           type="button"
@@ -38,7 +53,7 @@
           :aria-label="tool.title"
           @click="selectTool(tool.name)"
         >
-          <component :is="getIconComponent(tool.icon)" size="16" class="menu-icon" />
+          <component :is="tool.icon" size="16" class="menu-icon" />
         </button>
 
         <div class="menu-divider"></div>
@@ -85,6 +100,8 @@ import type { MainModule } from '@/stores/navigation'
 import { onboardingStore } from '@/stores/onboarding'
 import { moduleFlash } from '@/stores/moduleFlash'
 import { moduleVisibility } from '@/stores/moduleVisibility'
+import { toolbarAlignment } from '@/stores/toolbarAlignment'
+import { useToolbarDragAlign } from '@/components/layout/composables/useToolbarDragAlign'
 import TutorialDialog from '@/components/help/TutorialDialog.vue'
 import AboutDialog from '@/components/help/AboutDialog.vue'
 
@@ -108,6 +125,10 @@ interface MenuItem {
 const currentMenu = navigationStore.currentMenu
 const activePluginTab = navigationStore.activePluginTab
 const { t } = useI18n()
+
+// 模块入口组拖拽对齐（三档吸附，持久化到 ui.yaml）
+const { containerRef, dragging, hoverZone, primaryStyle, zones, onPointerDown } =
+  useToolbarDragAlign()
 
 // 主要功能菜单（dd-* 为自制 DdIcon 品牌图标）；会话入口可按 ui.yaml 隐藏
 const mainMenus = computed<MenuItem[]>(() =>
@@ -185,24 +206,12 @@ const mainMenus = computed<MenuItem[]>(() =>
   ].filter((item) => moduleVisibility.visibleOf(item.name as MainModule))
 )
 
-// 辅助工具菜单
-const toolMenus = computed<MenuItem[]>(() => [
-  { name: 'help', title: t('layout.nav.help'), icon: 'RiQuestionLine' },
-  { name: 'about', title: t('layout.nav.about'), icon: 'RiInformationLine' },
-  { name: 'fullscreen', title: t('layout.nav.fullscreen'), icon: 'RiFullscreenLine' }
+// 辅助工具菜单（图标直接持有组件，免映射表）
+const toolMenus = computed(() => [
+  { name: 'help', title: t('layout.nav.help'), icon: RiQuestionLine },
+  { name: 'about', title: t('layout.nav.about'), icon: RiInformationLine },
+  { name: 'fullscreen', title: t('layout.nav.fullscreen'), icon: RiFullscreenLine }
 ])
-
-// 辅助菜单图标组件映射（dd-* 品牌图标不经过此表）
-const iconComponents = {
-  'RiQuestionLine': RiQuestionLine,
-  'RiInformationLine': RiInformationLine,
-  'RiFullscreenLine': RiFullscreenLine
-}
-
-// 获取图标组件
-const getIconComponent = (iconName: string) => {
-  return iconComponents[iconName as keyof typeof iconComponents] || RiQuestionLine
-}
 
 const asDdName = (name: string): DdIconName => name as DdIconName
 
@@ -274,72 +283,4 @@ const toggleFullscreen = () => {
 
 </script>
 
-<style scoped>
-.menu-toolbar {
-  @apply h-full w-full bg-white border-t border-gray-200;
-}
-
-.menu-container {
-  @apply h-full px-3 py-1 flex items-center justify-between;
-}
-
-.menu-group {
-  @apply flex items-center gap-2;
-}
-
-.menu-group.primary {
-  @apply flex-1;
-}
-
-.menu-group.secondary {
-  @apply flex-none;
-}
-
-.menu-btn {
-  @apply flex h-8 w-8 items-center justify-center p-0 text-gray-600
-         bg-transparent border border-transparent rounded-lg
-         hover:text-gray-900 hover:bg-gray-50 transition-all duration-200;
-}
-
-.menu-btn.active {
-  @apply text-blue-600 bg-blue-50 border-blue-200;
-}
-
-.menu-btn--flash {
-  animation: menu-entry-flash 0.5s ease-in-out 3;
-}
-
-@keyframes menu-entry-flash {
-  0%, 100% {
-    background-color: transparent;
-    color: #4b5563;
-  }
-  50% {
-    background-color: #dbeafe;
-    color: #2563eb;
-    border-color: #bfdbfe;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .menu-btn--flash {
-    animation: none;
-  }
-}
-
-.menu-btn.tool {
-  @apply h-7 w-7;
-}
-
-.menu-icon {
-  @apply text-base;
-}
-
-.menu-badge {
-  @apply px-2 py-1 text-xs bg-orange-100 text-orange-800 rounded-full;
-}
-
-.menu-divider {
-  @apply w-px h-6 bg-gray-200 mx-3;
-}
-</style>
+<style scoped src="./MenuToolbar.styles.css"></style>

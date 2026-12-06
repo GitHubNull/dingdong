@@ -37,12 +37,12 @@ const methodClass = computed(() => getMethodClass(method.value))
 }
 
 /* HTTP方法样式 */
-:global(.method-get) { background: #dcfce7; color: #166534; }
-:global(.method-post) { background: #fef3c7; color: #92400e; }
-:global(.method-put) { background: #dbeafe; color: #1e40af; }
-:global(.method-delete) { background: #fecaca; color: #dc2626; }
-:global(.method-patch) { background: #e0e7ff; color: #3730a3; }
-:global(.method-head) { background: #f3e8ff; color: #6b21a8; }
-:global(.method-options) { background: #f0f9ff; color: #0c4a6e; }
-:global(.method-unknown) { background: #f3f4f6; color: #6b7280; }
+:global(.method-get) { background: rgb(var(--c-green-100)); color: rgb(var(--c-green-800)); }
+:global(.method-post) { background: rgb(var(--c-amber-100)); color: rgb(var(--c-amber-800)); }
+:global(.method-put) { background: rgb(var(--c-blue-100)); color: rgb(var(--c-blue-800)); }
+:global(.method-delete) { background: rgb(var(--c-red-200)); color: rgb(var(--c-red-600)); }
+:global(.method-patch) { background: rgb(var(--c-indigo-100)); color: rgb(var(--c-indigo-800)); }
+:global(.method-head) { background: rgb(var(--c-purple-100)); color: rgb(var(--c-purple-800)); }
+:global(.method-options) { background: rgb(var(--c-sky-50)); color: rgb(var(--c-sky-900)); }
+:global(.method-unknown) { background: rgb(var(--c-gray-100)); color: rgb(var(--c-gray-500)); }
 </style>

@@ -129,7 +129,7 @@ const toolbarStyle = computed(() => ({
 }
 
 .g-toolbar--dark {
-  @apply bg-gray-800 text-white;
+  @apply bg-gray-800 text-on-accent;
 }
 
 .g-toolbar--transparent {
@@ -137,7 +137,7 @@ const toolbarStyle = computed(() => ({
 }
 
 .g-toolbar--primary {
-  @apply bg-blue-600 text-white;
+  @apply bg-blue-600 text-on-accent;
 }
 
 /* 边框 */

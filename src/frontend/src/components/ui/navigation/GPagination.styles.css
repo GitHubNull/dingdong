@@ -53,7 +53,7 @@
 
 /* 按钮状态 */
 .g-pagination__button--active {
-  @apply bg-blue-600 border-blue-600 text-white;
+  @apply bg-blue-600 border-blue-600 text-on-accent;
   @apply hover:bg-blue-700 hover:border-blue-700;
 }
 
@@ -135,7 +135,7 @@
   }
   
   .g-pagination__button--active {
-    @apply bg-blue-600 border-blue-600 text-white;
+    @apply bg-blue-600 border-blue-600 text-on-accent;
   }
   
   .g-pagination__button--disabled {

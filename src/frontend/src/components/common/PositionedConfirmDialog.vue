@@ -34,7 +34,7 @@
             {{ cancelText }}
           </button>
           <button 
-            class="px-3 py-1.5 bg-red-600 text-white rounded transition-colors hover:bg-red-700 text-sm min-w-[60px] focus:outline-none focus:ring-2 focus:ring-red-500"
+            class="px-3 py-1.5 bg-red-600 text-on-accent rounded transition-colors hover:bg-red-700 text-sm min-w-[60px] focus:outline-none focus:ring-2 focus:ring-red-500"
             @click="handleConfirm"
           >
             {{ confirmText }}

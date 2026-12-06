@@ -57,12 +57,12 @@
   <!-- 撤销删除提示 -->
   <div
     v-if="recentlyDeleted"
-    class="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white rounded-lg shadow-lg p-4 z-50 flex items-center space-x-3"
+    class="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-gray-800 text-gray-50 rounded-lg shadow-lg p-4 z-50 flex items-center space-x-3"
   >
     <span class="text-sm">{{ t('request.delete.deletedCount', { count: recentlyDeleted.requests.length }) }}</span>
     <button
       @click="emit('undo')"
-      class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded text-sm transition-colors"
+      class="bg-blue-500 hover:bg-blue-600 text-gray-50 px-3 py-1 rounded text-sm transition-colors"
     >
       {{ t('common.undo') }}
     </button>
@@ -70,7 +70,7 @@
       @click="emit('dismiss')"
       :title="t('request.footer.close')"
       :aria-label="t('request.footer.close')"
-      class="text-gray-300 hover:text-white ml-2"
+      class="text-gray-300 hover:text-gray-50 ml-2"
     >
       <RiCloseLine size="14" />
     </button>

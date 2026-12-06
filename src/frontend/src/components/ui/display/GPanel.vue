@@ -64,9 +64,9 @@ const toggleCollapse = () => {
 
 <style scoped>
 .g-panel {
-  border: 1px solid #e5e7eb;
+  border: 1px solid rgb(var(--c-gray-200));
   border-radius: 0.5rem;
-  background-color: white;
+  background-color: rgb(var(--c-white));
   overflow: hidden;
 }
 
@@ -75,18 +75,18 @@ const toggleCollapse = () => {
   align-items: center;
   justify-content: space-between;
   padding: 0.75rem 1rem;
-  background-color: #f9fafb;
-  border-bottom: 1px solid #e5e7eb;
+  background-color: rgb(var(--c-gray-50));
+  border-bottom: 1px solid rgb(var(--c-gray-200));
   cursor: pointer;
 }
 
 .g-panel__header:hover {
-  background-color: #f3f4f6;
+  background-color: rgb(var(--c-gray-100));
 }
 
 .g-panel__title {
   font-weight: 500;
-  color: #374151;
+  color: rgb(var(--c-gray-700));
 }
 
 .g-panel__actions {
@@ -98,7 +98,7 @@ const toggleCollapse = () => {
 .g-panel__toggle {
   background: none;
   border: none;
-  color: #6b7280;
+  color: rgb(var(--c-gray-500));
   cursor: pointer;
   padding: 0.25rem;
   border-radius: 0.25rem;
@@ -108,8 +108,8 @@ const toggleCollapse = () => {
 }
 
 .g-panel__toggle:hover {
-  color: #374151;
-  background-color: #e5e7eb;
+  color: rgb(var(--c-gray-700));
+  background-color: rgb(var(--c-gray-200));
 }
 
 .g-panel__toggle-icon--collapsed {

@@ -197,7 +197,7 @@ defineExpose({ getSelection, setSelection, focus, resetScroll })
 }
 
 .editor-input::selection {
-  background: rgba(59, 130, 246, 0.25);
+  background: rgb(var(--c-blue-500) / 0.25);
 }
 
 .marker {

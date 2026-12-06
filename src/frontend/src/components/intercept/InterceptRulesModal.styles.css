@@ -11,5 +11,5 @@
 }
 
 .footer-btn.primary {
-  @apply bg-blue-600 border-blue-600 text-white hover:bg-blue-700;
+  @apply bg-blue-600 border-blue-600 text-on-accent hover:bg-blue-700;
 }

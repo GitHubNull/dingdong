@@ -61,16 +61,16 @@ const { t } = useI18n()
 .picker-hint {
   margin-bottom: 8px;
   font-size: 12px;
-  color: #6b7280;
+  color: rgb(var(--c-gray-500));
 }
 .picker-list {
   max-height: 320px;
   overflow-y: auto;
-  border: 1px solid #e5e7eb;
+  border: 1px solid rgb(var(--c-gray-200));
   border-radius: 8px;
 }
 .picker-list > * + * {
-  border-top: 1px solid #f3f4f6;
+  border-top: 1px solid rgb(var(--c-gray-100));
 }
 .picker-row {
   display: flex;
@@ -80,16 +80,16 @@ const { t } = useI18n()
   padding: 8px 12px;
   text-align: left;
   font-size: 13px;
-  color: #374151;
+  color: rgb(var(--c-gray-700));
   transition: background-color 0.15s;
 }
 .picker-row:hover:not(:disabled) {
-  background-color: #f9fafb;
+  background-color: rgb(var(--c-gray-50));
 }
 .picker-row-active {
   cursor: default;
-  background-color: #ecfdf5;
-  color: #047857;
+  background-color: rgb(var(--c-emerald-50));
+  color: rgb(var(--c-emerald-700));
 }
 .picker-name {
   min-width: 0;
@@ -101,18 +101,18 @@ const { t } = useI18n()
 .picker-group {
   flex-shrink: 0;
   border-radius: 4px;
-  background-color: #f3f4f6;
+  background-color: rgb(var(--c-gray-100));
   padding: 1px 6px;
   font-size: 10px;
-  color: #6b7280;
+  color: rgb(var(--c-gray-500));
 }
 .picker-active-label {
   flex-shrink: 0;
   font-size: 10px;
-  color: #059669;
+  color: rgb(var(--c-emerald-600));
 }
 .picker-active {
   flex-shrink: 0;
-  color: #059669;
+  color: rgb(var(--c-emerald-600));
 }
 </style>

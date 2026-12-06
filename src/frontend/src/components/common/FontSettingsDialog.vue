@@ -169,7 +169,7 @@ const handleSave = () => {
 }
 
 .font-settings-dialog {
-  background: white;
+  background: rgb(var(--c-white));
   border-radius: 0.5rem;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
   width: 480px;
@@ -185,13 +185,13 @@ const handleSave = () => {
   justify-content: space-between;
   align-items: center;
   padding: 1rem 1.5rem;
-  border-bottom: 1px solid #e2e8f0;
-  background: #f8fafc;
+  border-bottom: 1px solid rgb(var(--c-slate-200));
+  background: rgb(var(--c-slate-50));
 }
 
 .dialog-header h3 {
   margin: 0;
-  color: #1f2937;
+  color: rgb(var(--c-gray-800));
   font-size: 1.125rem;
   font-weight: 600;
 }
@@ -199,7 +199,7 @@ const handleSave = () => {
 .close-btn {
   background: none;
   border: none;
-  color: #6b7280;
+  color: rgb(var(--c-gray-500));
   cursor: pointer;
   padding: 0.25rem;
   border-radius: 0.25rem;
@@ -207,8 +207,8 @@ const handleSave = () => {
 }
 
 .close-btn:hover {
-  color: #374151;
-  background: #f3f4f6;
+  color: rgb(var(--c-gray-700));
+  background: rgb(var(--c-gray-100));
 }
 
 .dialog-content {
@@ -228,7 +228,7 @@ const handleSave = () => {
 .setting-group label {
   display: block;
   margin-bottom: 0.5rem;
-  color: #374151;
+  color: rgb(var(--c-gray-700));
   font-weight: 500;
   font-size: 0.875rem;
 }
@@ -236,25 +236,25 @@ const handleSave = () => {
 .setting-group select {
   width: 100%;
   padding: 0.5rem 0.75rem;
-  border: 1px solid #d1d5db;
+  border: 1px solid rgb(var(--c-gray-300));
   border-radius: 0.375rem;
-  background: white;
-  color: #374151;
+  background: rgb(var(--c-white));
+  color: rgb(var(--c-gray-700));
   font-size: 0.875rem;
   transition: border-color 0.15s ease;
 }
 
 .setting-group select:focus {
   outline: none;
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  border-color: rgb(var(--c-blue-500));
+  box-shadow: 0 0 0 3px rgb(var(--c-blue-500) / 0.1);
 }
 
 .setting-group input[type="range"] {
   width: 100%;
   height: 6px;
   border-radius: 3px;
-  background: #e5e7eb;
+  background: rgb(var(--c-gray-200));
   outline: none;
   -webkit-appearance: none;
 }
@@ -265,7 +265,7 @@ const handleSave = () => {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #3b82f6;
+  background: rgb(var(--c-blue-500));
   cursor: pointer;
   border: 2px solid white;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
@@ -275,7 +275,7 @@ const handleSave = () => {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #3b82f6;
+  background: rgb(var(--c-blue-500));
   cursor: pointer;
   border: 2px solid white;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
@@ -284,15 +284,15 @@ const handleSave = () => {
 .preview-section {
   margin-top: 2rem;
   padding-top: 1.5rem;
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid rgb(var(--c-gray-200));
 }
 
 .preview-text {
-  background: #1f2937;
-  color: #f9fafb;
+  background: rgb(var(--c-gray-800));
+  color: rgb(var(--c-gray-50));
   padding: 1rem;
   border-radius: 0.375rem;
-  border: 1px solid #374151;
+  border: 1px solid rgb(var(--c-gray-700));
   white-space: pre;
   overflow-x: auto;
 }
@@ -302,8 +302,8 @@ const handleSave = () => {
   justify-content: flex-end;
   gap: 0.75rem;
   padding: 1rem 1.5rem;
-  border-top: 1px solid #e2e8f0;
-  background: #f8fafc;
+  border-top: 1px solid rgb(var(--c-slate-200));
+  background: rgb(var(--c-slate-50));
 }
 
 .btn-secondary, .btn-primary {
@@ -317,22 +317,22 @@ const handleSave = () => {
 }
 
 .btn-secondary {
-  background: white;
-  color: #374151;
-  border-color: #d1d5db;
+  background: rgb(var(--c-white));
+  color: rgb(var(--c-gray-700));
+  border-color: rgb(var(--c-gray-300));
 }
 
 .btn-secondary:hover {
-  background: #f9fafb;
-  border-color: #9ca3af;
+  background: rgb(var(--c-gray-50));
+  border-color: rgb(var(--c-gray-400));
 }
 
 .btn-primary {
-  background: #3b82f6;
-  color: white;
+  background: rgb(var(--c-blue-500));
+  color: rgb(var(--c-on-accent));
 }
 
 .btn-primary:hover {
-  background: #2563eb;
+  background: rgb(var(--c-blue-600));
 }
 </style>

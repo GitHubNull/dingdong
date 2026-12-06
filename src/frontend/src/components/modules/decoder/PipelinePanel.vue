@@ -235,7 +235,7 @@ function onSmart(): void {
 }
 
 .smart-btn {
-  @apply flex items-center gap-1 px-2 py-0.5 text-xs text-white bg-blue-600 rounded
+  @apply flex items-center gap-1 px-2 py-0.5 text-xs text-on-accent bg-blue-600 rounded
          hover:bg-blue-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed;
 }
 

@@ -10,8 +10,8 @@
   align-items: center;
   gap: 0.25rem;
   padding: 0 1rem;
-  background: white;
-  border-bottom: 1px solid #e2e8f0;
+  background: rgb(var(--c-white));
+  border-bottom: 1px solid rgb(var(--c-slate-200));
   flex-shrink: 0;
 }
 
@@ -20,7 +20,7 @@
   border: none;
   border-bottom: 2px solid transparent;
   background: none;
-  color: #6b7280;
+  color: rgb(var(--c-gray-500));
   font-size: 0.8125rem;
   font-weight: 500;
   cursor: pointer;
@@ -28,27 +28,27 @@
 }
 
 .display-tab:hover {
-  color: #374151;
+  color: rgb(var(--c-gray-700));
 }
 
 .display-tab.active {
-  color: #2563eb;
-  border-bottom-color: #2563eb;
+  color: rgb(var(--c-blue-600));
+  border-bottom-color: rgb(var(--c-blue-600));
 }
 
 .edit-notice {
   flex-shrink: 0;
   padding: 0.25rem 1rem;
   font-size: 0.75rem;
-  color: #b45309;
-  background: #fffbeb;
-  border-bottom: 1px solid #fde68a;
+  color: rgb(var(--c-amber-700));
+  background: rgb(var(--c-amber-50));
+  border-bottom: 1px solid rgb(var(--c-amber-200));
 }
 
 .edit-notice.error {
-  color: #b91c1c;
-  background: #fef2f2;
-  border-bottom-color: #fecaca;
+  color: rgb(var(--c-red-700));
+  background: rgb(var(--c-red-50));
+  border-bottom-color: rgb(var(--c-red-200));
 }
 
 .message-body {
@@ -64,23 +64,23 @@
   align-items: center;
   justify-content: center;
   text-align: center;
-  color: #6b7280;
+  color: rgb(var(--c-gray-500));
   padding: 2rem;
 }
 
 .empty-icon {
-  color: #d1d5db;
+  color: rgb(var(--c-gray-300));
   margin-bottom: 0.75rem;
 }
 
 .empty-title {
   margin: 0 0 0.25rem;
   font-size: 0.9375rem;
-  color: #4b5563;
+  color: rgb(var(--c-gray-600));
 }
 
 .empty-hint {
   margin: 0;
   font-size: 0.8125rem;
-  color: #9ca3af;
+  color: rgb(var(--c-gray-400));
 }

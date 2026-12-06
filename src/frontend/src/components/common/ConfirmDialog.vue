@@ -105,13 +105,13 @@ const iconClasses = computed(() => {
 const confirmButtonClasses = computed(() => {
   switch (props.type) {
     case 'danger':
-      return 'bg-red-600 text-white hover:bg-red-700'
+      return 'bg-red-600 text-on-accent hover:bg-red-700'
     case 'warning':
-      return 'bg-yellow-600 text-white hover:bg-yellow-700'
+      return 'bg-yellow-600 text-on-accent hover:bg-yellow-700'
     case 'success':
-      return 'bg-green-600 text-white hover:bg-green-700'
+      return 'bg-green-600 text-on-accent hover:bg-green-700'
     default:
-      return 'bg-blue-600 text-white hover:bg-blue-700'
+      return 'bg-blue-600 text-on-accent hover:bg-blue-700'
   }
 })
 </script>

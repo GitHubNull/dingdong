@@ -114,25 +114,25 @@ const openUrl = () => {
   height: 1.5rem;
   border: none;
   border-radius: 0.25rem;
-  background: #f3f4f6;
-  color: #6b7280;
+  background: rgb(var(--c-gray-100));
+  color: rgb(var(--c-gray-500));
   cursor: pointer;
   transition: all 0.15s ease;
   font-size: 0.75rem;
 }
 
 .action-btn:hover {
-  background: #e5e7eb;
-  color: #374151;
+  background: rgb(var(--c-gray-200));
+  color: rgb(var(--c-gray-700));
 }
 
 .copy-btn:hover {
-  background: #dbeafe;
-  color: #2563eb;
+  background: rgb(var(--c-blue-100));
+  color: rgb(var(--c-blue-600));
 }
 
 .open-btn:hover {
-  background: #dcfce7;
-  color: #059669;
+  background: rgb(var(--c-green-100));
+  color: rgb(var(--c-emerald-600));
 }
 </style>

@@ -290,6 +290,6 @@ const saveStateClass = computed(() => ({
 }
 
 .action-btn.primary {
-  @apply border-blue-600 bg-blue-600 text-white hover:bg-blue-700;
+  @apply border-blue-600 bg-blue-600 text-on-accent hover:bg-blue-700;
 }
 </style>

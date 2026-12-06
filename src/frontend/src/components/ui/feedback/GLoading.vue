@@ -102,7 +102,7 @@ const spinnerSize = computed(() => {
 })
 
 const spinnerColor = computed(() => {
-  return props.spinnerColor || '#1890ff'
+  return props.spinnerColor || 'rgb(var(--c-blue-500))'
 })
 
 // 隐藏加载

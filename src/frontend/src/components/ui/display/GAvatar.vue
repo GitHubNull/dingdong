@@ -57,8 +57,8 @@ const props = withDefaults(defineProps<Props>(), {
   size: 'medium',
   shape: 'circle',
   gap: 4,
-  backgroundColor: '#f3f4f6',
-  color: '#6b7280'
+  backgroundColor: 'rgb(var(--c-gray-100))',
+  color: 'rgb(var(--c-gray-500))'
 })
 
 const imageError = ref(false)

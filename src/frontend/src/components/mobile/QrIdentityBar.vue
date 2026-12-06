@@ -59,7 +59,7 @@ const initial = computed(() => displayName.value.trim().charAt(0).toUpperCase() 
 
 .qr-id__avatar {
   @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-full
-         bg-gradient-to-br from-emerald-500 to-emerald-600 text-base font-semibold text-white shadow-sm;
+         bg-gradient-to-br from-emerald-500 to-emerald-600 text-base font-semibold text-on-accent shadow-sm;
 }
 
 .qr-id__info {

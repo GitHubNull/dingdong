@@ -98,26 +98,26 @@ function isOn(digit: string, segment: string): boolean {
 }
 
 .port-glow__segment {
-  fill: #374151;
+  fill: rgb(var(--c-gray-700));
   transition: fill 0.2s ease, filter 0.2s ease;
 }
 
 .port-glow--active .port-glow__segment--on {
-  fill: #4ade80;
+  fill: rgb(var(--c-green-400));
   filter: drop-shadow(0 0 2px rgba(74, 222, 128, 0.95));
 }
 
 .port-glow--idle .port-glow__segment--on {
-  fill: #6b7280;
+  fill: rgb(var(--c-gray-500));
 }
 
 .port-glow__extra {
   @apply text-[10px] font-mono leading-none;
-  color: #6b7280;
+  color: rgb(var(--c-gray-500));
 }
 
 .port-glow--active .port-glow__extra {
-  color: #6ee7b7;
+  color: rgb(var(--c-emerald-300));
   text-shadow: 0 0 6px rgba(52, 211, 153, 0.8);
 }
 

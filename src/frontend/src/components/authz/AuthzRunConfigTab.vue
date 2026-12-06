@@ -61,7 +61,7 @@ const modeOptions = computed(() => [
 <style scoped>
 .run-config-tab {
   @apply flex h-full min-h-0 flex-col gap-2 overflow-y-auto p-3;
-  background: #f8f9fa;
+  background: rgb(var(--c-page));
 }
 
 .card {

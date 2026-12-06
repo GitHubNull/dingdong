@@ -320,6 +320,6 @@ function handleClose() {
 }
 
 .qr-modal__btn--primary {
-  @apply bg-emerald-600 border-emerald-600 text-white hover:bg-emerald-700;
+  @apply bg-emerald-600 border-emerald-600 text-on-accent hover:bg-emerald-700;
 }
 </style>
