@@ -159,7 +159,6 @@
       "sending": "运行中…",
       "cancel": "取消运行",
       "sendHint": "按「运行配置」页签的当前配置，对编辑器中的报文发起一次越权测试",
-      "saveResponse": "保存响应",
       "layout": "布局",
       "layoutHorizontal": "左右布局",
       "layoutVertical": "上下布局",

@@ -27,6 +27,23 @@
             <RiDeleteBinLine size="14" />
             <span>{{ t('repeater.origList.deleteSelected') }}</span>
           </button>
+          <button
+            class="icon-btn"
+            :title="t('repeater.origList.deleteCurrentTitle')"
+            :aria-label="t('repeater.origList.deleteCurrentTitle')"
+            @click="emit('deleteCurrent')"
+          >
+            <RiDeleteBinLine size="14" />
+          </button>
+          <button
+            class="icon-btn"
+            :title="filtersCollapsed ? t('ui.panel.expand') : t('ui.panel.collapse')"
+            :aria-label="filtersCollapsed ? t('ui.panel.expand') : t('ui.panel.collapse')"
+            @click="emit('toggleFilters')"
+          >
+            <RiArrowDownSLine v-if="filtersCollapsed" size="14" />
+            <RiArrowUpSLine v-else size="14" />
+          </button>
           <button class="config-btn" @click="showColumnConfig = true" :title="t('repeater.origList.columnConfigTitle')">
             <RiSettingsLine size="14" />
             <span>{{ t('repeater.origList.columnConfig') }}</span>
@@ -170,7 +187,7 @@ const localizedModeDescriptions = computed<Record<string, { label: string; descr
     ])
   )
 )
-import { RiInformationLine, RiDeleteBinLine, RiSettingsLine, RiDraggable } from '@remixicon/vue'
+import { RiInformationLine, RiDeleteBinLine, RiSettingsLine, RiDraggable, RiArrowDownSLine, RiArrowUpSLine } from '@remixicon/vue'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import type { RequestItem } from '../../services/api'
 import FilterComponent from '../common/FilterComponent.vue'
@@ -215,6 +232,8 @@ const emit = defineEmits<{
   select: [request: RequestItem]
   multiSelect: [requestIds: string[]]
   deleteSelected: [requestIds: (string | number)[]]
+  deleteCurrent: []
+  toggleFilters: []
 }>()
 
 const { filterConfig, filters, updateFilters } = useRepeaterListFilters('repeaterOriginal')

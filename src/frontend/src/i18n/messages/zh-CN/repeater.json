@@ -62,6 +62,7 @@
       "selected": "已选 {count} 项 · 拖拽列标题调整顺序",
       "deleteSelectedTitle": "删除选中的请求",
       "deleteSelected": "删除选中",
+      "deleteCurrentTitle": "删除当前请求",
       "columnConfigTitle": "列显示配置",
       "columnConfig": "列配置",
       "empty": "暂无请求数据",

@@ -4,22 +4,8 @@
 <template>
   <div class="comparer-module">
     <div class="comparer-header">
-      <div class="layout-toggle" role="group" :aria-label="t('comparer.layout.group')">
-        <button
-          v-for="l in layoutList"
-          :key="l.value"
-          type="button"
-          class="layout-btn"
-          :class="{ active: comparerStore.layout.value === l.value }"
-          :title="t(l.titleKey)"
-          :aria-label="t(l.titleKey)"
-          :aria-pressed="comparerStore.layout.value === l.value"
-          @click="comparerStore.setLayout(l.value)"
-        >
-          <component :is="l.icon" size="14" />
-        </button>
-      </div>
-      <div class="comparer-header-actions">
+      <div class="header-side"></div>
+      <div class="comparer-header-center">
         <div class="mode-tabs">
           <button
             v-for="m in modeList"
@@ -35,6 +21,23 @@
         <span v-if="similarity !== null" class="similarity-badge" :class="similarityClass">
           {{ t('comparer.stats.similarity') }} {{ similarity.toFixed(1) }}%
         </span>
+      </div>
+      <div class="header-side header-right">
+        <div class="layout-toggle" role="group" :aria-label="t('comparer.layout.group')">
+          <button
+            v-for="l in layoutList"
+            :key="l.value"
+            type="button"
+            class="layout-btn"
+            :class="{ active: comparerStore.layout.value === l.value }"
+            :title="t(l.titleKey)"
+            :aria-label="t(l.titleKey)"
+            :aria-pressed="comparerStore.layout.value === l.value"
+            @click="comparerStore.setLayout(l.value)"
+          >
+            <component :is="l.icon" size="14" />
+          </button>
+        </div>
       </div>
     </div>
 
@@ -128,8 +131,16 @@ const similarityClass = computed(() => {
   @apply text-blue-700 bg-blue-100;
 }
 
-.comparer-header-actions {
-  @apply flex items-center gap-3 ml-auto;
+.header-side {
+  @apply flex flex-1 items-center gap-3 min-w-0;
+}
+
+.header-right {
+  @apply justify-end;
+}
+
+.comparer-header-center {
+  @apply flex items-center gap-3;
 }
 
 .mode-tabs {

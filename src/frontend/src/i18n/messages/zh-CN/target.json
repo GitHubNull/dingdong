@@ -13,12 +13,8 @@
       "confirm": "确定"
     },
     "scope": {
-      "title": "目标域",
       "description": "目标域只影响 HTTP 历史和脚本 InScope 判断，不会阻止代理流量。",
       "advanced": "高级控制",
-      "cancel": "取消",
-      "saving": "保存中…",
-      "save": "保存",
       "dirty": "有未保存的修改",
       "saved": "配置已保存",
       "includeTitle": "包含",
@@ -34,8 +30,7 @@
       "filterAll": "所有文件",
       "noticeFileLoaded": "文件已载入草稿，请点击保存应用",
       "openFileFail": "打开文件失败：{message}",
-      "noticeSaved": "目标域配置已保存",
-      "noticeDiscarded": "已放弃未保存的修改"
+      "noticeSaved": "目标域配置已保存"
     },
     "siteMap": {
       "title": "站点地图",

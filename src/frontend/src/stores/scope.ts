@@ -129,11 +129,6 @@ async function paste(): Promise<number> {
   }
 }
 
-function cancel(): void {
-  replaceDraft(saved.value)
-  lastError.value = null
-}
-
 function upsertRule(kind: ScopeRuleKind, rule: ScopeRule): void {
   const rules = draft.value[kind].map(cloneScopeRule)
   const index = rules.findIndex((item: ScopeRule) => item.id === rule.id)
@@ -172,7 +167,6 @@ export const scopeStore = {
   save,
   loadFile,
   paste,
-  cancel,
   setDraft,
   reload,
   upsertRule,

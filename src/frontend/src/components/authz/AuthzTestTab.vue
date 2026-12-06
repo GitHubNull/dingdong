@@ -24,7 +24,7 @@
               :request-readonly="false"
               @update-request-bytes="authzTestStore.updateDraftRequestBytes($event)"
               @copy="() => {}"
-              @download="() => {}"
+              @download="handleDownload"
             />
           </div>
           <div class="status-bar">
@@ -55,8 +55,10 @@ import AuthzTestToolbar from '@/components/authz/AuthzTestToolbar.vue'
 import { authzStore } from '@/stores/authz'
 import { authzTestStore } from '@/stores/authzTest'
 import { snapshotCodeFont } from '@/stores/codeFont'
+import { useMessageTransfer } from '@/composables/useMessageTransfer'
 
 const { t } = useI18n()
+const { downloadText } = useMessageTransfer()
 
 const fontSettings = ref(snapshotCodeFont())
 const viewMode = authzTestStore.viewMode
@@ -93,6 +95,10 @@ async function send(): Promise<void> {
   } catch {
     // 错误已写入 sendError 状态栏展示
   }
+}
+
+async function handleDownload(data: { type: string; content: string; filename: string }): Promise<void> {
+  await downloadText({ content: data.content, filename: data.filename })
 }
 
 onMounted(() => {

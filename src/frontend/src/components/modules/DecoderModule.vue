@@ -1,26 +1,16 @@
 <!--
   编解码器模块：左输入 ｜ 中转换链 ｜ 右输出，底部历史记录条
+  （历史开关在转换链面板底部，无独立页头）
 -->
 <template>
   <div class="decoder-module">
-    <div class="decoder-header">
-      <div class="decoder-header-actions">
-        <button
-          type="button"
-          class="header-btn"
-          :class="{ active: showHistory }"
-          :title="showHistory ? t('decoder.module.historyHide') : t('decoder.module.historyShow')"
-          @click="showHistory = !showHistory"
-        >
-          <RiHistoryLine size="14" />
-          <span>{{ t('decoder.module.history') }}</span>
-        </button>
-      </div>
-    </div>
-
     <div class="decoder-body">
       <DecoderInputPanel class="decoder-col" />
-      <PipelinePanel class="decoder-col decoder-col-center" />
+      <PipelinePanel
+        class="decoder-col decoder-col-center"
+        :history-active="showHistory"
+        @toggle-history="showHistory = !showHistory"
+      />
       <DecoderOutputPanel class="decoder-col" />
     </div>
 
@@ -29,13 +19,9 @@
 </template>
 
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
 import { ref } from 'vue'
-import { RiHistoryLine } from '@remixicon/vue'
 import DecoderInputPanel from './decoder/DecoderInputPanel.vue'
 import PipelinePanel from './decoder/PipelinePanel.vue'
-
-const { t } = useI18n()
 import DecoderOutputPanel from './decoder/DecoderOutputPanel.vue'
 import DecoderHistory from './decoder/DecoderHistory.vue'
 
@@ -45,23 +31,6 @@ const showHistory = ref(false)
 <style scoped>
 .decoder-module {
   @apply flex h-full flex-col bg-gray-50;
-}
-
-.decoder-header {
-  @apply flex items-center justify-end px-4 py-2 border-b border-gray-200 bg-white;
-}
-
-.decoder-header-actions {
-  @apply flex items-center gap-2;
-}
-
-.header-btn {
-  @apply flex items-center gap-1 px-2 py-1 text-xs text-gray-600 border border-gray-200 rounded
-         hover:text-gray-900 hover:bg-gray-50 transition-colors;
-}
-
-.header-btn.active {
-  @apply text-blue-600 bg-blue-50 border-blue-200;
 }
 
 .decoder-body {

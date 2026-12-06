@@ -2,28 +2,9 @@
   <div class="repeater-module">
     <!-- 使用可拖拽重放器布局 -->
     <ResizableRepeaterLayout>
-      <!-- 左上：原始请求列表 -->
+      <!-- 左上：原始请求列表（无标题行，折叠/清空控件在列表工具行内） -->
       <template #original-requests>
         <div class="manager-section original-section">
-          <div class="section-header">
-            <div class="flex items-center gap-1.5 min-w-0">
-              <span class="section-title">{{ t('repeater.sendSection') }}</span>
-              <button
-                type="button"
-                class="section-toggle"
-                :title="originalFiltersCollapsed ? t('ui.panel.expand') : t('ui.panel.collapse')"
-                @click="originalFiltersCollapsed = !originalFiltersCollapsed"
-              >
-                <RiArrowDownSLine v-if="originalFiltersCollapsed" size="14" />
-                <RiArrowUpSLine v-else size="14" />
-              </button>
-            </div>
-            <div class="section-actions">
-              <button class="action-btn" @click="deleteSelectedOriginal">
-                <RiDeleteBinLine size="16" />
-              </button>
-            </div>
-          </div>
           <div class="section-content">
             <OriginalRequestList
               :requests="originalRequests"
@@ -33,6 +14,8 @@
               @select="handleSelectOriginal"
               @multi-select="handleOriginalMultiSelect"
               @delete-selected="handleDeleteOriginalRequests"
+              @delete-current="deleteSelectedOriginal"
+              @toggle-filters="originalFiltersCollapsed = !originalFiltersCollapsed"
             />
           </div>
         </div>

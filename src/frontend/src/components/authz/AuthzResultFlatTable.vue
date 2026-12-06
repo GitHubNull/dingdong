@@ -8,6 +8,16 @@
       <span class="toolbar-title">{{ t('authz.test.recordsTitle') }}</span>
       <span class="toolbar-count">{{ rows.length }}</span>
       <button
+        type="button"
+        class="collapse-toggle"
+        :title="filterCollapsed ? t('ui.panel.expand') : t('ui.panel.collapse')"
+        :aria-label="filterCollapsed ? t('ui.panel.expand') : t('ui.panel.collapse')"
+        @click="filterCollapsed = !filterCollapsed"
+      >
+        <RiArrowDownSLine v-if="filterCollapsed" size="12" />
+        <RiArrowUpSLine v-else size="12" />
+      </button>
+      <button
         v-if="filterTargetId !== null"
         class="filter-chip"
         :title="t('authz.test.showAll')"
@@ -16,7 +26,7 @@
         #{{ filterTargetId }} ×
       </button>
     </div>
-    <div class="table-filter">
+    <div v-show="!filterCollapsed" class="table-filter">
       <span class="filter-label">{{ t('authz.test.search') }}</span>
       <input
         v-model="query"
@@ -104,6 +114,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { RiArrowDownSLine, RiArrowUpSLine } from '@remixicon/vue'
 
 import GButton from '@/components/ui/basic/GButton.vue'
 import GConfirm from '@/components/ui/feedback/GConfirm.vue'
@@ -120,6 +131,8 @@ const stats = authzTestStore.resultStats
 const selectedId = authzTestStore.selectedResultId
 const filterTargetId = authzTestStore.filterTargetId
 const askClear = ref(false)
+// 搜索/清空工具条默认收缩，省出空间显示数据
+const filterCollapsed = ref(true)
 
 function select(id: number): void {
   void authzTestStore.selectResult(id)
@@ -171,6 +184,11 @@ function pathOf(url: string): string {
 
 .toolbar-count {
   @apply rounded bg-gray-100 px-1.5 py-0.5 text-[10px] text-gray-500;
+}
+
+.collapse-toggle {
+  @apply inline-flex items-center justify-center w-4 h-4 rounded text-gray-400
+    hover:text-gray-600 hover:bg-gray-100 transition-colors;
 }
 
 .filter-chip {

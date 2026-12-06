@@ -48,15 +48,6 @@
     </div>
 
     <div class="toolbar-right">
-      <button
-        class="tool-btn"
-        :disabled="!hasResponse"
-        :title="t('authz.test.saveResponse')"
-        @click="saveResponse"
-      >
-        <RiSaveLine size="14" />
-        <span>{{ t('authz.test.saveResponse') }}</span>
-      </button>
       <ViewModeToggle
         :model-value="toggleMode"
         :group-label="t('authz.test.layout')"
@@ -73,15 +64,12 @@ import {
   RiAddLine,
   RiCloseLine,
   RiEraserLine,
-  RiSaveLine,
   RiSendPlaneLine
 } from '@remixicon/vue'
 
 import ViewModeToggle from '@/components/common/ViewModeToggle.vue'
-import { apiService } from '@/services/api'
 import { authzStore } from '@/stores/authz'
 import { authzTestStore, type AuthzViewMode } from '@/stores/authzTest'
-import { buildMessageBytes } from '@/components/repeater/composables/messageBytes'
 
 const { t } = useI18n()
 
@@ -91,7 +79,6 @@ const canSend = authzTestStore.canSend
 const timeoutSecs = authzTestStore.requestTimeoutSecs
 
 const hasDraft = computed(() => authzTestStore.draftRequest.value !== null)
-const hasResponse = computed(() => authzTestStore.draftResponse.value !== null)
 
 const MODE_TO_TOGGLE = { horizontal: 'left-right', vertical: 'top-bottom', tabs: 'tabs' } as const
 const TOGGLE_TO_MODE = { 'left-right': 'horizontal', 'top-bottom': 'vertical', tabs: 'tabs' } as const
@@ -112,13 +99,6 @@ async function send(): Promise<void> {
 
 async function cancel(): Promise<void> {
   await authzStore.cancelRun()
-}
-
-async function saveResponse(): Promise<void> {
-  const response = authzTestStore.draftResponse.value
-  if (!response) return
-  const raw = buildMessageBytes(response, 'response')
-  await apiService.saveBinaryFile(raw.bytes, { defaultPath: 'authz-response.txt' })
 }
 </script>
 

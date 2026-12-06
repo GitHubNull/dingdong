@@ -159,7 +159,6 @@
       "sending": "Running…",
       "cancel": "Cancel Run",
       "sendHint": "Run an authz test on the editor message with the current Run Config tab settings",
-      "saveResponse": "Save Response",
       "layout": "Layout",
       "layoutHorizontal": "Side by Side",
       "layoutVertical": "Stacked",

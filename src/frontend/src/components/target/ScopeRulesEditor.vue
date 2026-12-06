@@ -35,6 +35,7 @@
       :advanced="modelValue.advancedControl"
       :selected-id="selectedKind === 'excludes' ? selectedId : null"
       :busy="busy"
+      fill
       @select="selectRule('excludes', $event)"
       @add="openAdd('excludes')"
       @edit="openEdit('excludes', $event)"

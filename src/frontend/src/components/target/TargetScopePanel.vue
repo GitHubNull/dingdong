@@ -1,18 +1,17 @@
 <template>
   <div class="scope-panel">
     <header class="scope-header">
-      <div>
-        <h2 class="scope-title"><DdIcon name="dd-scope" size="18" />{{ t('target.scope.title') }}</h2>
-        <p class="scope-description">{{ t('target.scope.description') }}</p>
-      </div>
-      <div class="scope-header-actions">
-        <button type="button" class="header-btn" :disabled="busy || !dirty" @click="cancelDraft">
-          <RiArrowGoBackLine size="15" />{{ t('target.scope.cancel') }}
-        </button>
-        <button type="button" class="header-btn primary" :disabled="busy || !dirty" @click="saveDraft">
-          <RiSaveLine size="15" />{{ saving ? t('target.scope.saving') : t('target.scope.save') }}
-        </button>
-      </div>
+      <button
+        type="button"
+        class="scope-desc-toggle"
+        :title="descCollapsed ? t('ui.panel.expand') : t('ui.panel.collapse')"
+        :aria-label="descCollapsed ? t('ui.panel.expand') : t('ui.panel.collapse')"
+        @click="descCollapsed = !descCollapsed"
+      >
+        <RiArrowDownSLine v-if="descCollapsed" size="14" />
+        <RiArrowUpSLine v-else size="14" />
+      </button>
+      <p v-show="!descCollapsed" class="scope-description">{{ t('target.scope.description') }}</p>
     </header>
 
     <div class="scope-status">
@@ -32,9 +31,8 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { computed, onMounted, ref } from 'vue'
-import { RiArrowGoBackLine, RiLoader4Line, RiSaveLine } from '@remixicon/vue'
-import { DdIcon } from '@/components/ui/icon'
+import { computed, onMounted, ref, watch } from 'vue'
+import { RiArrowDownSLine, RiArrowUpSLine, RiLoader4Line } from '@remixicon/vue'
 import { scopeStore } from '@/stores/scope'
 import ScopeRulesEditor from './ScopeRulesEditor.vue'
 import { validateScopeConfig } from './scopeRules'
@@ -44,10 +42,11 @@ const { t } = useI18n()
 const draft = scopeStore.draft
 const busy = scopeStore.busy
 const dirty = scopeStore.dirty
-const saving = scopeStore.saving
 const localError = ref<string | null>(null)
 const notice = ref('')
 const errorText = computed(() => localError.value || scopeStore.lastError.value)
+// 简介默认收起，只留一个伸缩图标，省出显示空间
+const descCollapsed = ref(true)
 
 onMounted(() => {
   if (!scopeStore.initialized.value) void scopeStore.load()
@@ -57,14 +56,17 @@ async function saveDraft() {
   notice.value = ''
   localError.value = validateScopeConfig(draft.value)
   if (localError.value) return
-  if (await scopeStore.save()) notice.value = t('target.scope.noticeSaved')
+  if (await scopeStore.save()) {
+    notice.value = t('target.scope.noticeSaved')
+    // 保存期间又有新改动时补一轮，避免停在脏状态
+    if (dirty.value) void saveDraft()
+  }
 }
 
-function cancelDraft() {
-  scopeStore.cancel()
-  localError.value = null
-  notice.value = t('target.scope.noticeDiscarded')
-}
+// 增删改即保存：草稿任何变化且通过校验时自动落盘
+watch(draft, () => {
+  if (dirty.value && !busy.value && !scopeStore.loading.value) void saveDraft()
+}, { deep: true })
 </script>
 
 <style scoped>
@@ -73,28 +75,16 @@ function cancelDraft() {
 }
 
 .scope-header {
-  @apply flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 bg-white px-4 py-3;
+  @apply flex items-center gap-1 border-b border-gray-200 bg-white px-2 py-1;
 }
 
-.scope-title {
-  @apply m-0 flex items-center gap-2 text-base font-semibold text-gray-900;
+.scope-desc-toggle {
+  @apply inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-gray-400
+    hover:bg-gray-100 hover:text-gray-600 transition-colors;
 }
 
 .scope-description {
-  @apply mb-0 mt-1 text-xs text-gray-500;
-}
-
-.scope-header-actions {
-  @apply flex flex-wrap items-center gap-2;
-}
-
-.header-btn {
-  @apply inline-flex h-8 items-center gap-1 rounded border border-gray-300 bg-white px-3 text-sm text-gray-700
-    hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40;
-}
-
-.header-btn.primary {
-  @apply border-blue-600 bg-blue-600 text-white hover:bg-blue-700;
+  @apply m-0 min-w-0 text-xs text-gray-500;
 }
 
 .scope-status {

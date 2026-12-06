@@ -4,21 +4,23 @@
 <template>
   <div class="pipeline-panel">
     <div class="panel-header">
-      <span class="panel-title">{{ t('decoder.pipeline.title') }}</span>
-      <span v-if="decoderStore.steps.value.length" class="panel-stats">
-        {{ t('decoder.pipeline.steps', { count: decoderStore.steps.value.length }) }}
-      </span>
-      <div class="panel-actions">
-        <button
-          type="button"
-          class="smart-btn"
-          :title="t('decoder.pipeline.detectTitle')"
-          :disabled="!canRun"
-          @click="onSmart"
-        >
-          <RiFlashlightLine size="14" />
-          <span>{{ t('decoder.pipeline.detect') }}</span>
-        </button>
+      <div class="header-side">
+        <span class="panel-title">{{ t('decoder.pipeline.title') }}</span>
+        <span v-if="decoderStore.steps.value.length" class="panel-stats">
+          {{ t('decoder.pipeline.steps', { count: decoderStore.steps.value.length }) }}
+        </span>
+      </div>
+      <button
+        type="button"
+        class="smart-btn"
+        :title="t('decoder.pipeline.detectTitle')"
+        :disabled="!canRun"
+        @click="onSmart"
+      >
+        <RiFlashlightLine size="14" />
+        <span>{{ t('decoder.pipeline.detect') }}</span>
+      </button>
+      <div class="header-side header-right">
         <button
           type="button"
           class="icon-btn"
@@ -84,6 +86,7 @@
     </div>
 
     <div class="panel-footer">
+      <div class="footer-side"></div>
       <GDropdown placement="top-start">
         <template #trigger>
           <button type="button" class="add-btn" :disabled="!canRun">
@@ -104,6 +107,18 @@
           </template>
         </div>
       </GDropdown>
+      <div class="footer-side footer-right">
+        <button
+          type="button"
+          class="history-btn"
+          :class="{ active: historyActive }"
+          :title="historyActive ? t('decoder.module.historyHide') : t('decoder.module.historyShow')"
+          @click="emit('toggleHistory')"
+        >
+          <RiHistoryLine size="14" />
+          <span>{{ t('decoder.module.history') }}</span>
+        </button>
+      </div>
     </div>
   </div>
 </template>
@@ -113,7 +128,7 @@ import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import {
   RiFlashlightLine, RiCloseLine, RiAddLine, RiArrowUpLine, RiArrowDownLine,
-  RiErrorWarningLine
+  RiErrorWarningLine, RiHistoryLine
 } from '@remixicon/vue'
 import GDropdown from '@/components/ui/feedback/GDropdown.vue'
 import GDropdownItem from '@/components/ui/feedback/GDropdownItem.vue'
@@ -125,6 +140,9 @@ import { codecSteps, getStep, stepLabel, categoryLabel, dataPreview, type CodecC
 import { useToast } from '@/composables/useToast'
 
 const { success: toastSuccess, warning: toastWarning } = useToast()
+
+withDefaults(defineProps<{ historyActive?: boolean }>(), { historyActive: false })
+const emit = defineEmits<{ toggleHistory: [] }>()
 
 const canRun = computed(() => decoderStore.parsedInput.value.ok)
 
@@ -200,16 +218,20 @@ function onSmart(): void {
   @apply flex items-center gap-2 px-3 py-2 border-b border-gray-200 bg-white;
 }
 
+.header-side {
+  @apply flex flex-1 items-center gap-2 min-w-0;
+}
+
+.header-right {
+  @apply justify-end;
+}
+
 .panel-title {
   @apply text-xs font-semibold text-gray-700;
 }
 
 .panel-stats {
   @apply text-xs text-gray-400;
-}
-
-.panel-actions {
-  @apply flex items-center gap-1 ml-auto;
 }
 
 .smart-btn {
@@ -318,13 +340,30 @@ function onSmart(): void {
 }
 
 .panel-footer {
-  @apply px-2 py-2 border-t border-gray-200 bg-white;
+  @apply flex items-center gap-2 px-2 py-2 border-t border-gray-200 bg-white;
+}
+
+.footer-side {
+  @apply flex flex-1 items-center min-w-0;
+}
+
+.footer-right {
+  @apply justify-end;
 }
 
 .add-btn {
-  @apply flex w-full items-center justify-center gap-1 px-2 py-1.5 text-xs font-medium text-blue-600
+  @apply flex items-center justify-center gap-1 px-3 py-1.5 text-xs font-medium text-blue-600
          border border-dashed border-blue-300 rounded-lg bg-blue-50/50
          hover:bg-blue-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed;
+}
+
+.history-btn {
+  @apply flex items-center gap-1 px-2 py-1 text-xs text-gray-600 border border-gray-200 rounded
+         hover:text-gray-900 hover:bg-gray-50 transition-colors;
+}
+
+.history-btn.active {
+  @apply text-blue-600 bg-blue-50 border-blue-200;
 }
 
 .step-menu {

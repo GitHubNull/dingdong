@@ -13,12 +13,8 @@
       "confirm": "OK"
     },
     "scope": {
-      "title": "Target Scope",
       "description": "Scope only affects HTTP history and script InScope checks; it does not block proxy traffic.",
       "advanced": "Advanced controls",
-      "cancel": "Cancel",
-      "saving": "Saving…",
-      "save": "Save",
       "dirty": "Unsaved changes",
       "saved": "Configuration saved",
       "includeTitle": "Include",
@@ -34,8 +30,7 @@
       "filterAll": "All Files",
       "noticeFileLoaded": "File loaded into draft; click Save to apply",
       "openFileFail": "Failed to open file: {message}",
-      "noticeSaved": "Target scope saved",
-      "noticeDiscarded": "Discarded unsaved changes"
+      "noticeSaved": "Target scope saved"
     },
     "siteMap": {
       "title": "Site map",

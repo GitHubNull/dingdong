@@ -62,6 +62,7 @@
       "selected": "{count} selected · drag column headers to reorder",
       "deleteSelectedTitle": "Delete selected requests",
       "deleteSelected": "Delete selected",
+      "deleteCurrentTitle": "Delete current request",
       "columnConfigTitle": "Column display config",
       "columnConfig": "Columns",
       "empty": "No request data",

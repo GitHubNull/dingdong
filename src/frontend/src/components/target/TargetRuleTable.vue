@@ -1,5 +1,5 @@
 <template>
-  <section class="rule-section">
+  <section class="rule-section" :class="{ 'rule-section--fill': fill }">
     <div class="rule-toolbar">
       <h3 class="rule-title">{{ title }} <span>{{ rules.length }}</span></h3>
       <div class="rule-actions">
@@ -24,7 +24,7 @@
     </div>
 
     <div class="rule-table-wrap">
-      <table class="rule-table">
+      <table class="rule-table" :class="{ 'is-empty': !rules.length }">
         <thead>
           <tr>
             <th class="w-20">{{ t('target.ruleTable.colEnabled') }}</th>
@@ -109,9 +109,11 @@ interface Props {
   selectedId: string | null
   busy: boolean
   pasteable?: boolean
+  /** 占满父容器剩余高度（空态也填满），用于最后一个分区 */
+  fill?: boolean
 }
 
-withDefaults(defineProps<Props>(), { pasteable: false })
+withDefaults(defineProps<Props>(), { pasteable: false, fill: false })
 
 const emit = defineEmits<{
   add: []
@@ -185,5 +187,18 @@ function onToggle(rule: ScopeRule, event: Event) {
 
 .rule-empty {
   @apply h-20 text-center text-gray-400;
+}
+
+/* fill 模式：分区占满父容器剩余高度，空态也垂直填满并双居中 */
+.rule-section--fill {
+  @apply flex flex-1 flex-col min-h-0;
+}
+
+.rule-section--fill .rule-table-wrap {
+  @apply flex-1 min-h-0 max-h-none;
+}
+
+.rule-section--fill .rule-table.is-empty {
+  @apply h-full;
 }
 </style>
