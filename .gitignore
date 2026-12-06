@@ -38,3 +38,4 @@ promo/*/node_modules/
 promo/*/.showreel-editor/
 promo/.venv/
 promo/*/.showreel-cache/
+promo/*/promo/
