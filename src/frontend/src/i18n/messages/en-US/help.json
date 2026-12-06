@@ -41,6 +41,46 @@
         }
       }
     },
+    "onboarding": {
+      "ariaLabel": "First-use guide",
+      "progress": "Step {current} of {total}",
+      "start": "Start",
+      "previous": "Back",
+      "next": "Next",
+      "skip": "Skip",
+      "finish": "Finish",
+      "replay": "Replay interactive guide",
+      "targetMissing": "The control for this step could not be found. You can continue safely; the guide does not change any settings.",
+      "persistFailed": "The guide was closed, but its completed state could not be saved; it may appear again on the next launch.",
+      "steps": {
+        "welcome": {
+          "title": "Welcome to Dingdong",
+          "body": "In about one minute, this guide walks through the core capture flow: start the proxy, trust the CA, inspect history, intercept and replay.\n\nIt only points the way — it does not start the proxy, install certificates, or send requests for you. You can skip it at any time."
+        },
+        "proxy": {
+          "title": "Start the proxy",
+          "body": "Click the listener button in the status bar to start the proxy. The default address is 0.0.0.0:8888.\n\nIf the status bar is collapsed, use the expand button in the bottom toolbar first; listener addresses can be changed under Settings → Tools → Proxy.",
+          "bodyRunning": "The proxy is already running, so there is nothing to start again.\n\nPoint your browser, system or mobile device HTTP proxy to this machine's IP and listener port to begin capturing."
+        },
+        "certificate": {
+          "title": "Trust the CA",
+          "body": "HTTPS capture requires installing Dingdong's root CA into the system or browser trust store, then restarting the browser.\n\nHere you can download the certificate, copy its fingerprint and follow the installation guide; this tour will not perform an authorization-requiring install for you."
+        },
+        "history": {
+          "title": "Inspect captured history",
+          "body": "Proxied traffic appears in HTTP History in real time. Select a request to inspect the full message, or right-click to send it to Repeater, Intruder, Mock and other tools.\n\nIf nothing appears yet, make sure the client points to the current listener address.",
+          "bodyEmpty": "There are no requests here yet. After configuring the browser, system or mobile proxy, visit an authorized test target and requests will appear in real time.\n\nOnce captured, select a request for details or right-click to send it to Repeater."
+        },
+        "intercept": {
+          "title": "Intercept and modify",
+          "body": "When you need to inspect or modify traffic on the fly, enable Intercept; matching requests, responses and WebSocket data frames pause in the queue.\n\nSelect an entry to edit it directly, then Forward or Drop it; entries are released automatically after 30 seconds."
+        },
+        "repeater": {
+          "title": "Replay requests",
+          "body": "After sending a request from HTTP History, edit and send it here as many times as needed to verify parameters, authorization and fixes.\n\nEvery Send to Repeater creates a new entry, and edits are saved with the project."
+        }
+      }
+    },
     "about": {
       "title": "About Dingdong",
       "appName": "Dingdong",

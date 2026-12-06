@@ -9,6 +9,7 @@ use crate::utils::config_io::{load_yaml, write_yaml_atomic, MAX_CONFIG_BYTES};
 
 pub const UI_SETTINGS_VERSION: u32 = 1;
 pub const SUPPORTED_LANGUAGES: [&str; 2] = ["zh-CN", "en-US"];
+pub const SUPPORTED_STARTUP_SOUND_PRESETS: [&str; 3] = ["moyeBell", "clearDingdong", "nightChime"];
 pub const CODE_FONT_SIZE_MIN: u32 = 10;
 pub const CODE_FONT_SIZE_MAX: u32 = 24;
 pub const CODE_FONT_LINE_HEIGHT_MIN: f64 = 1.0;
@@ -59,6 +60,32 @@ impl CodeFontSettings {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
+pub struct StartupSoundSettings {
+    pub enabled: bool,
+    /// 启动音效预设；白名单见 [`SUPPORTED_STARTUP_SOUND_PRESETS`]。
+    pub preset: String,
+}
+
+impl Default for StartupSoundSettings {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            preset: "moyeBell".to_string(),
+        }
+    }
+}
+
+impl StartupSoundSettings {
+    pub fn validate(&self) -> Result<(), String> {
+        if !SUPPORTED_STARTUP_SOUND_PRESETS.contains(&self.preset.as_str()) {
+            return Err(format!("不支持的启动音效预设: {}", self.preset));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
 pub struct UiSettings {
     pub version: u32,
     pub language: String,
@@ -69,6 +96,10 @@ pub struct UiSettings {
     pub show_authz_entry: bool,
     /// 发送到重放后自动跳转并定位条目；容器级 `default` 保证旧文件缺字段时为 false。
     pub repeater_auto_jump: bool,
+    /// 新手引导是否已完成；容器级 `default` 保证旧文件缺字段时为 false。
+    pub onboarding_completed: bool,
+    /// 启动音效；容器级 `default` 保证旧文件缺字段时为默认预设。
+    pub startup_sound: StartupSoundSettings,
 }
 
 impl Default for UiSettings {
@@ -80,6 +111,8 @@ impl Default for UiSettings {
             show_session_entry: true,
             show_authz_entry: false,
             repeater_auto_jump: false,
+            onboarding_completed: false,
+            startup_sound: StartupSoundSettings::default(),
         }
     }
 }
@@ -95,7 +128,8 @@ impl UiSettings {
         if !SUPPORTED_LANGUAGES.contains(&self.language.as_str()) {
             return Err(format!("不支持的界面语言: {}", self.language));
         }
-        self.code_font.validate()
+        self.code_font.validate()?;
+        self.startup_sound.validate()
     }
 
     pub fn normalized(mut self) -> Result<Self, String> {
@@ -162,147 +196,5 @@ impl UiSettingsStore {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn missing_file_yields_defaults_without_creating_it() {
-        let temp = tempfile::tempdir().unwrap();
-        let path = temp.path().join("ui.yaml");
-        let store = UiSettingsStore::load(path.clone());
-        let settings = store.snapshot();
-        assert_eq!(settings.language, "zh-CN");
-        assert_eq!(settings.code_font, CodeFontSettings::default());
-        assert!(settings.show_session_entry);
-        assert!(!settings.repeater_auto_jump);
-        assert!(!path.exists());
-    }
-
-    #[test]
-    fn replace_round_trips_and_survives_restart() {
-        let temp = tempfile::tempdir().unwrap();
-        let path = temp.path().join("config").join("ui.yaml");
-        let store = UiSettingsStore::load(path.clone());
-        let settings = UiSettings {
-            language: "en-US".to_string(),
-            code_font: CodeFontSettings {
-                family: "  Monaco, monospace  ".to_string(),
-                size: 15,
-                line_height: 1.6,
-            },
-            show_session_entry: false,
-            repeater_auto_jump: true,
-            ..UiSettings::default()
-        };
-        let saved = store.replace(settings).unwrap();
-        assert_eq!(saved.code_font.family, "Monaco, monospace");
-        assert!(!saved.show_session_entry);
-        assert!(saved.repeater_auto_jump);
-        assert_eq!(store.snapshot(), saved);
-        assert_eq!(UiSettingsStore::load(path).snapshot(), saved);
-    }
-
-    #[test]
-    fn rejects_invalid_values() {
-        let temp = tempfile::tempdir().unwrap();
-        let store = UiSettingsStore::load(temp.path().join("ui.yaml"));
-
-        let invalid = [
-            UiSettings {
-                language: "fr-FR".to_string(),
-                ..UiSettings::default()
-            },
-            UiSettings {
-                code_font: CodeFontSettings {
-                    family: "   ".to_string(),
-                    ..CodeFontSettings::default()
-                },
-                ..UiSettings::default()
-            },
-            UiSettings {
-                code_font: CodeFontSettings {
-                    size: 4,
-                    ..CodeFontSettings::default()
-                },
-                ..UiSettings::default()
-            },
-            UiSettings {
-                code_font: CodeFontSettings {
-                    line_height: 3.0,
-                    ..CodeFontSettings::default()
-                },
-                ..UiSettings::default()
-            },
-        ];
-        for settings in invalid {
-            assert!(store.replace(settings).is_err());
-        }
-        assert_eq!(store.snapshot(), UiSettings::default());
-    }
-
-    #[test]
-    fn corrupted_file_falls_back_to_defaults() {
-        let temp = tempfile::tempdir().unwrap();
-        let path = temp.path().join("ui.yaml");
-        std::fs::write(&path, b"language: [").unwrap();
-        assert_eq!(
-            UiSettingsStore::load(path).snapshot(),
-            UiSettings::default()
-        );
-    }
-
-    #[test]
-    fn unsupported_language_in_file_falls_back_to_defaults() {
-        let temp = tempfile::tempdir().unwrap();
-        let path = temp.path().join("ui.yaml");
-        std::fs::write(&path, b"version: 1\nlanguage: de-DE\n").unwrap();
-        assert_eq!(
-            UiSettingsStore::load(path).snapshot(),
-            UiSettings::default()
-        );
-    }
-
-    #[test]
-    fn legacy_file_without_session_entry_defaults_to_visible() {
-        let temp = tempfile::tempdir().unwrap();
-        let path = temp.path().join("ui.yaml");
-        std::fs::write(
-            &path,
-            b"version: 1\nlanguage: en-US\ncodeFont:\n  family: Monaco\n  size: 14\n  lineHeight: 1.5\n",
-        )
-        .unwrap();
-        let settings = UiSettingsStore::load(path).snapshot();
-        assert_eq!(settings.language, "en-US");
-        assert!(settings.show_session_entry);
-        assert!(!settings.show_authz_entry);
-        assert!(!settings.repeater_auto_jump);
-    }
-
-    #[test]
-    fn authz_entry_round_trips() {
-        let temp = tempfile::tempdir().unwrap();
-        let path = temp.path().join("ui.yaml");
-        let store = UiSettingsStore::load(path.clone());
-        let settings = UiSettings {
-            show_authz_entry: true,
-            ..UiSettings::default()
-        };
-        let saved = store.replace(settings).unwrap();
-        assert!(saved.show_authz_entry);
-        assert_eq!(UiSettingsStore::load(path).snapshot(), saved);
-    }
-
-    #[test]
-    fn write_failure_keeps_previous_snapshot() {
-        let temp = tempfile::tempdir().unwrap();
-        let path = temp.path().join("ui.yaml");
-        std::fs::create_dir(&path).unwrap();
-        let store = UiSettingsStore::load(path);
-        let settings = UiSettings {
-            language: "en-US".to_string(),
-            ..UiSettings::default()
-        };
-        assert!(store.replace(settings).is_err());
-        assert_eq!(store.snapshot(), UiSettings::default());
-    }
-}
+#[path = "ui_tests.rs"]
+mod tests;

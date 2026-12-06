@@ -1,5 +1,5 @@
 <template>
-  <section class="install-card">
+  <section class="install-card" data-tour="certificate-install">
     <div class="install-heading">
       <div class="install-icon">
         <RiShieldCheckLine size="22" />

@@ -42,7 +42,7 @@
       "scope": "target scope in scope out of scope include exclude subdomain host wildcard",
       "traffic": "traffic log capture filter recording source",
       "certificate": "ca root certificate fingerprint sha-256 trust nss install download pem x.509",
-      "display": "appearance language chinese english",
+      "display": "appearance language chinese english startup sound chime ringtone",
       "messageEditor": "message editor font size line height monospace preview",
       "shortcuts": "shortcut hotkey global binding record conflict reset plugin action",
       "projectBackup": "project backup auto backup interval minutes ddproj",
@@ -144,7 +144,7 @@
       "startupRestore": "Restore the state selected when the app was closed"
     },
     "displayPage": {
-      "scopeNote": "Display language is stored in user-level configuration only (config/ui.yaml)."
+      "scopeNote": "Display language and the startup chime are stored in user-level configuration only (config/ui.yaml)."
     },
     "repeaterPage": {
       "scopeNote": "Repeater preferences are stored in user-level configuration only (config/ui.yaml).",
@@ -182,7 +182,16 @@
       "showSessionEntry": "Show session entry",
       "showSessionEntryHelp": "When disabled, the Session entry is hidden from the bottom toolbar and module cards; applies on save, and an open Session page returns to Proxy.",
       "showAuthzEntry": "Show authz entry",
-      "showAuthzEntryHelp": "Hidden by default; when enabled the Auth Test entry appears in the bottom toolbar and module cards, applied on save."
+      "showAuthzEntryHelp": "Hidden by default; when enabled the Auth Test entry appears in the bottom toolbar and module cards, applied on save.",
+      "startupSound": "Startup success chime",
+      "startupSoundHelp": "Plays once after the main UI and project state are ready; normal reloads and opening or creating a project do not replay it.",
+      "startupSoundPreset": "Chime preset",
+      "startupSoundPresetHelp": "All three chimes are synthesized in real time and use no audio files; preview remains available when startup playback is disabled.",
+      "startupSoundMoyeBell": "Moye Bell (default · 5.6s)",
+      "startupSoundClearDingdong": "Clear Dingdong (5.3s)",
+      "startupSoundNightChime": "Night Chime (6.0s)",
+      "previewStartupSound": "Preview",
+      "previewStartupSoundFailed": "Preview failed: Web Audio or an audio device is unavailable"
     }
   },
   "common": {

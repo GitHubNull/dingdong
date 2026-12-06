@@ -1,0 +1,111 @@
+// @vitest-environment happy-dom
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+
+import DisplaySettings from './DisplaySettings.vue'
+
+vi.mock('vue', async () => {
+  const { createRequire } = await import('node:module')
+  return createRequire(import.meta.url)('vue') as typeof import('vue')
+})
+vi.mock('vue-i18n', () => ({
+  useI18n: () => ({ t: (key: string) => key })
+}))
+vi.mock('@/i18n', () => ({ setLocale: vi.fn() }))
+
+const api = vi.hoisted(() => ({
+  getUiSettings: vi.fn(),
+  saveUiSettings: vi.fn()
+}))
+const sound = vi.hoisted(() => ({
+  configure: vi.fn(),
+  preview: vi.fn()
+}))
+const toastApi = vi.hoisted(() => ({
+  success: vi.fn(),
+  error: vi.fn()
+}))
+
+vi.mock('@/services/api/ipcApiService', () => ({ ipcApiService: api }))
+vi.mock('@/stores/startupSound', () => ({ startupSoundStore: sound }))
+vi.mock('@/composables/useToast', () => ({ toast: toastApi }))
+
+const settings = {
+  version: 1,
+  language: 'zh-CN',
+  codeFont: { family: 'JetBrains Mono', size: 13, lineHeight: 1.4 },
+  showSessionEntry: true,
+  showAuthzEntry: false,
+  repeaterAutoJump: false,
+  onboardingCompleted: false,
+  startupSound: { enabled: true, preset: 'moyeBell' }
+}
+
+async function mountPage() {
+  const wrapper = mount(DisplaySettings, { attachTo: document.body })
+  await flushPromises()
+  return wrapper
+}
+
+describe('DisplaySettings startup sound', () => {
+  beforeEach(() => {
+    document.body.innerHTML = ''
+    vi.clearAllMocks()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    api.getUiSettings.mockResolvedValue(settings)
+    api.saveUiSettings.mockImplementation(async (value) => value)
+    sound.preview.mockResolvedValue(undefined)
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('loads, edits, resets and saves the sound draft', async () => {
+    const wrapper = await mountPage()
+    const soundSelect = wrapper.findAll('select')[1]
+    expect((soundSelect.element as HTMLSelectElement).value).toBe('moyeBell')
+
+    await soundSelect.setValue('nightChime')
+    await wrapper.findAll('input[type="checkbox"]')[2].setValue(false)
+    expect(soundSelect.attributes('disabled')).toBeDefined()
+
+    const saveButton = wrapper.findAll('button').find((button) => button.text() === 'settings.scope.save')
+    expect(saveButton?.attributes('disabled')).toBeUndefined()
+    await saveButton!.trigger('click')
+    await flushPromises()
+
+    expect(api.saveUiSettings).toHaveBeenCalledWith(expect.objectContaining({
+      startupSound: { enabled: false, preset: 'nightChime' }
+    }))
+    expect(sound.configure).toHaveBeenLastCalledWith({ enabled: false, preset: 'nightChime' })
+    wrapper.unmount()
+  })
+
+  it('previews the draft preset even when automatic playback is disabled', async () => {
+    const wrapper = await mountPage()
+    await wrapper.findAll('select')[1].setValue('clearDingdong')
+    await wrapper.findAll('input[type="checkbox"]')[2].setValue(false)
+    const previewButton = wrapper.findAll('button').find((button) => button.text() === 'settings.ui.previewStartupSound')
+
+    await previewButton!.trigger('click')
+    await flushPromises()
+
+    expect(sound.preview).toHaveBeenCalledWith('clearDingdong')
+    expect(api.saveUiSettings).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('shows a localized failure when preview cannot start', async () => {
+    sound.preview.mockRejectedValue(new Error('no audio'))
+    const wrapper = await mountPage()
+    const previewButton = wrapper.findAll('button').find((button) => button.text() === 'settings.ui.previewStartupSound')
+
+    await previewButton!.trigger('click')
+    await flushPromises()
+
+    expect(toastApi.error).toHaveBeenCalledWith('settings.ui.previewStartupSoundFailed')
+    wrapper.unmount()
+  })
+})

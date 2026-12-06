@@ -3,7 +3,26 @@
 本项目的所有显著变更记录在此文件。格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [Unreleased]
+## [1.39.0] - 2026-12-06
+
+### Added
+
+- **首次交互式新手引导**：升级后所有用户启动自动看到一次 6 步引导
+  （欢迎 → 启动代理 → 证书管理 → HTTP 历史 → 拦截 → 重放），遮罩只露出高亮目标
+  （目标仍可点击），支持上一步/下一步/跳过/完成/Escape；引导只导航不代操作
+  （不自动启动代理、安装证书、开启拦截或发请求）。完成与跳过都持久化到
+  `config/ui.yaml` `onboardingCompleted`（旧配置缺字段按 false，故升级后自动补看一次）；
+  帮助教程页脚新增「重看引导」可随时回放（不回写磁盘状态）；界面配置读取失败时不自动弹出，
+  保存失败仅本次会话关闭并提示。
+- **启动成功提示音**：主界面就绪（`projectStore.init()` 成功）后非阻塞播放一次启动音。
+  `config/ui.yaml` 新增 `startupSound{enabled,preset}`（默认开、`moyeBell`；
+  白名单 `moyeBell`/`clearDingdong`/`nightChime`，非法 preset 拒绝保存；
+  随完整 UiSettings 自动进入设置包导出/导入/预校验/回滚）。三款均为 5.3–6.0 秒的
+  舒展钟声/长尾设计，纯 Web Audio oscillator/gain 实时合成，无音频资产/依赖/CSP 变化；每个页面会话仅自动尝试一次
+  （sessionStorage `dingdong.startup-sound-attempted.v1`），刷新/切工程/HMR 不重播，
+  新进程可再播；自动播放被浏览器策略拦截（suspended/resume 失败）时静默跳过。
+  设置 → 用户界面 → 显示与语言新增开关、预设下拉与试听（试听独立于一次标记、
+  允许总开关关闭时试听、快速试听不叠音）。
 
 ## [1.38.0] - 2026-12-05
 

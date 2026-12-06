@@ -4,7 +4,7 @@
     <div class="history-content" :class="`layout-${viewMode}`">
       <!-- 左右布局模式 -->
       <template v-if="viewMode === 'left-right'">
-        <div class="request-list-container">
+        <div class="request-list-container" data-tour="http-history-list">
           <EnhancedRequestListPanel 
             :requests="filteredRequests"
             :selected-request="selectedRequest"
@@ -33,7 +33,7 @@
 
       <!-- 上下布局模式 -->
       <template v-else-if="viewMode === 'top-bottom'">
-        <div class="request-list-container top">
+        <div class="request-list-container top" data-tour="http-history-list">
           <EnhancedRequestListPanel 
             :requests="filteredRequests"
             :selected-request="selectedRequest"

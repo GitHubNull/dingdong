@@ -42,7 +42,7 @@
       "scope": "目标域 scope in scope out of scope 包含 排除 子域名 主机 通配符",
       "traffic": "流量日志 traffic 捕获过滤器 filter 录制 recording 来源 source",
       "certificate": "ca 根证书 证书 指纹 sha-256 信任 trust nss 安装 install 下载 download pem x.509",
-      "display": "界面 外观 语言 language 中文 英文",
+      "display": "界面 外观 语言 language 中文 英文 启动 铃声 提示音 声音 startup sound chime",
       "messageEditor": "报文 编辑器 字体 font 字号 行高 等宽 预览 preview",
       "shortcuts": "快捷键 热键 hotkey 全局 global 绑定 录制 record 冲突 恢复默认 插件动作",
       "projectBackup": "工程 project 备份 backup 自动备份 间隔 分钟 ddproj",
@@ -144,7 +144,7 @@
       "startupRestore": "恢复上次关闭应用时的状态"
     },
     "displayPage": {
-      "scopeNote": "界面语言仅保存到用户级配置（config/ui.yaml）。"
+      "scopeNote": "界面语言与启动铃声仅保存到用户级配置（config/ui.yaml）。"
     },
     "repeaterPage": {
       "scopeNote": "重放器偏好仅保存到用户级配置（config/ui.yaml）。",
@@ -182,7 +182,16 @@
       "showSessionEntry": "显示会话管理入口",
       "showSessionEntryHelp": "关闭后底部工具栏与模块卡片隐藏会话管理入口；保存后立即生效，正停留在会话页时回到抓包页。",
       "showAuthzEntry": "显示权限测试入口",
-      "showAuthzEntryHelp": "默认不显示；开启后底部工具栏与模块卡片显示权限测试入口，保存后立即生效。"
+      "showAuthzEntryHelp": "默认不显示；开启后底部工具栏与模块卡片显示权限测试入口，保存后立即生效。",
+      "startupSound": "启动成功提示音",
+      "startupSoundHelp": "主界面与工程状态就绪后播放一次；普通刷新、打开工程或新建工程不会重复播放。",
+      "startupSoundPreset": "提示音预设",
+      "startupSoundPresetHelp": "三款提示音均由程序实时合成，不包含音频文件；关闭启动提示音后仍可试听。",
+      "startupSoundMoyeBell": "墨夜金钟（默认 · 5.6 秒）",
+      "startupSoundClearDingdong": "清越叮咚（5.3 秒）",
+      "startupSoundNightChime": "静夜余钟（6.0 秒）",
+      "previewStartupSound": "试听",
+      "previewStartupSoundFailed": "试听失败：当前环境不支持或音频设备不可用"
     }
   },
   "common": {

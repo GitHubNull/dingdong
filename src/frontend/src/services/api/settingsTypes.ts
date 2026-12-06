@@ -12,6 +12,13 @@ export interface CodeFontSettings {
   lineHeight: number
 }
 
+export type StartupSoundPreset = 'moyeBell' | 'clearDingdong' | 'nightChime'
+
+export interface StartupSoundSettings {
+  enabled: boolean
+  preset: StartupSoundPreset
+}
+
 export interface UiSettings {
   version: number
   language: UiLanguage
@@ -19,6 +26,8 @@ export interface UiSettings {
   showSessionEntry: boolean
   showAuthzEntry: boolean
   repeaterAutoJump: boolean
+  onboardingCompleted: boolean
+  startupSound: StartupSoundSettings
 }
 
 export interface ShortcutBindingData {

@@ -6,6 +6,7 @@ use crate::mock::MockConfig;
 use crate::proxy_auto::ProxyAutoConfig;
 use crate::scope::ScopeConfig;
 use crate::session::SessionConfig;
+use crate::settings::ui::StartupSoundSettings;
 use crate::traffic::TrafficConfig;
 
 fn yaml_of(bundle: &SettingsBundle) -> Vec<u8> {
@@ -163,6 +164,15 @@ fn decode_ui_and_shortcuts_normalize_and_reject_high_versions() {
     };
     assert!(decode_ui(high).is_err());
 
+    let bad_preset = UiSettings {
+        startup_sound: StartupSoundSettings {
+            preset: "fogHorn".to_string(),
+            ..StartupSoundSettings::default()
+        },
+        ..UiSettings::default()
+    };
+    assert!(decode_ui(bad_preset).is_err());
+
     let shortcuts = ShortcutsData {
         version: 0,
         ..ShortcutsData::default()
@@ -238,4 +248,38 @@ fn proxy_bundle_maps_loaded_config() {
     assert_eq!(bundle.listeners.len(), 1);
     assert_eq!(bundle.listeners[0].host, "0.0.0.0");
     assert_eq!(bundle.listeners[0].port, 8888);
+}
+
+#[test]
+fn bundle_round_trip_carries_onboarding_and_startup_sound() {
+    let mut bundle = sample_bundle();
+    let ui = bundle.user.as_mut().unwrap().ui.as_mut().unwrap();
+    ui.onboarding_completed = true;
+    ui.startup_sound = StartupSoundSettings {
+        enabled: false,
+        preset: "clearDingdong".to_string(),
+    };
+
+    let parsed = parse_bytes(&yaml_of(&bundle)).unwrap();
+    let ui = decode_ui(parsed.user.unwrap().ui.unwrap()).unwrap();
+    assert!(ui.onboarding_completed);
+    assert!(!ui.startup_sound.enabled);
+    assert_eq!(ui.startup_sound.preset, "clearDingdong");
+}
+
+#[test]
+fn legacy_bundle_without_new_ui_fields_uses_defaults() {
+    let bytes = b"format: dingdong-settings\nversion: 1\nuser:\n  ui:\n    version: 1\n    language: en-US\n";
+    let parsed = parse_bytes(bytes).unwrap();
+    let ui = decode_ui(parsed.user.unwrap().ui.unwrap()).unwrap();
+    assert!(!ui.onboarding_completed);
+    assert_eq!(ui.startup_sound, StartupSoundSettings::default());
+}
+
+#[test]
+fn bundle_with_invalid_startup_sound_preset_fails_precheck() {
+    let bytes = b"format: dingdong-settings\nversion: 1\nuser:\n  ui:\n    version: 1\n    startupSound:\n      enabled: true\n      preset: fogHorn\n";
+    let parsed = parse_bytes(bytes).unwrap();
+    let ui = parsed.user.unwrap().ui.unwrap();
+    assert!(decode_ui(ui).is_err());
 }

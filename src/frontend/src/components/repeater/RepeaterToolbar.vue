@@ -3,7 +3,7 @@
   包含发送/取消按钮、视图切换
 -->
 <template>
-  <div class="repeater-toolbar">
+  <div class="repeater-toolbar" data-tour="repeater-toolbar">
     <!-- 左侧重放控制 -->
     <div class="toolbar-left">
       <div class="replay-controls">

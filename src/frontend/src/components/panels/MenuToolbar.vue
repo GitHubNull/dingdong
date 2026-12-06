@@ -47,6 +47,7 @@
         <button
           type="button"
           class="menu-btn tool"
+          data-tour="status-toggle"
           :title="statusVisible ? t('layout.status.collapse') : t('layout.status.expand')"
           :aria-label="statusVisible ? t('layout.status.collapse') : t('layout.status.expand')"
           :aria-pressed="statusVisible"
@@ -63,7 +64,7 @@
     </div>
 
     <!-- 帮助与关于弹窗 -->
-    <TutorialDialog v-model="showTutorial" />
+    <TutorialDialog v-model="showTutorial" @replay="replayOnboarding" />
     <AboutDialog v-model="showAbout" />
   </div>
 </template>
@@ -81,6 +82,7 @@ import {
 import { DdIcon, type DdIconName } from '@/components/ui/icon'
 import { navigationStore } from '@/stores/navigation'
 import type { MainModule } from '@/stores/navigation'
+import { onboardingStore } from '@/stores/onboarding'
 import { moduleFlash } from '@/stores/moduleFlash'
 import { moduleVisibility } from '@/stores/moduleVisibility'
 import TutorialDialog from '@/components/help/TutorialDialog.vue'
@@ -250,6 +252,11 @@ const showAbout = ref(false)
 
 const openHelp = () => {
   showTutorial.value = true
+}
+
+const replayOnboarding = () => {
+  showTutorial.value = false
+  onboardingStore.start()
 }
 
 const openAbout = () => {

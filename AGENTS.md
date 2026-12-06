@@ -39,7 +39,7 @@
 | `src/` | 全部源码根：`frontend/`（Vue 前端）、`backend/`（Rust/Tauri 后端）、`mobile/`（移动端子模块） |
 | `src/frontend/` | Vue 3 前端项目根（package.json、vite.config.ts、tsconfig、index.html、public） |
 | `src/frontend/src/` | Vue 业务实现 |
-| `src/frontend/src/components/` | 布局、请求列表、详情、拦截、重放、设置、目标域、日志、插件、流量日志、WebSocket 帧表与 `ui/` 基础控件 |
+| `src/frontend/src/components/` | 布局、请求列表、详情、拦截、重放、设置、目标域、日志、插件、流量日志、WebSocket 帧表、新手引导（`onboarding/`）与 `ui/` 基础控件 |
 | `src/frontend/src/components/layout/AppTitleBar.vue` | 32px 自绘标题栏（仅 Tauri 运行时渲染）：图标 +「叮咚 - 当前模块/插件名」+ 拖动区 + 最小化/最大化/关闭；窗口无边框（macOS Overlay 红绿灯），由 `lib.rs` setup 运行时创建（label 恒 `main`） |
 | `src/frontend/src/components/traffic/` | 流量日志工具条、只读列表、捕获过滤器表单与分发目标注册表 |
 | `src/frontend/src/components/intruder/` | 攻击工作台：紧凑目标过滤条与目标表、攻击记录（每次攻击配置 run 列表 + 模板/类型/载荷摘要快照）、行号 § 模板编辑器（任意选区）、攻击报文全屏弹窗（结果表 + 报文详情）、配置弹窗（载荷：配置目标下拉 + 条目列表/增改弹窗 + 逐条预览；资源池：预设表格 + 启用开关 + 双击编辑弹窗；设置） |
@@ -74,7 +74,7 @@
 | `src/backend/src/authz/` | 权限测试（对标 repeaterManger 越权测试）：目标/规则/配置/运行/结果/Scope/去重/API 规则/测试信息模型，三层判决（空 Body 专项 → 活跃规则组 AND/OR → 相似度兜底）、内容类型路由相似度（JSON/XML 树形、Jaccard 3-gram、二进制长度比）+ 噪声归一化、空值=移除语义的会话应用、ID 载荷四种位置替换、重放配置（超时/并发/重试/间隔/实时批量入库）真实生效、自动化测试（代理响应落库后 Scope+去重门控自动建目标并运行）、API 提取引擎（4 源 × 4 方法 first-match-wins）、去重链（6 策略 + 3 保留策略 + PATH 兜底）、HTML/MD 报告导出；执行复用 replay 内核（`SessionChannel::Authz` 自动替换默认关），持久化 SQLite（schema v2 十表）+ 用户级全局 YAML（authz-rules/authz-dedup/api-extraction-rules） |
 | `src/backend/src/network/` | 网络设置（Burp Network 四页）：配置仓/校验/运行时快照、自定义连接器（SOCKS/链式代理/DNS 覆盖/超时）、TLS 工厂（版本/套件/客户端证书/证书记录）、认证引擎（Basic/Digest/NTLM）、HTTP 行为判定（流式/100/重定向类型） |
 | `src/backend/src/db/` | schema（含 `websocket_sessions`/`websocket_frames`）、单写线程、`queries/`、数据库文件复制 |
-| `src/backend/src/settings/` | 设置域：`ui.yaml`（语言/报文等宽字体/会话入口显隐/重放自动跳转）、`shortcuts.yaml`、5 类分层配置统一读写（`scoped.rs`）与 YAML 设置包导出/导入/预校验/逆序回滚（`bundle.rs`、`import/`） |
+| `src/backend/src/settings/` | 设置域：`ui.yaml`（语言/报文等宽字体/会话入口显隐/重放自动跳转/新手引导完成标记/启动音效）、`shortcuts.yaml`、5 类分层配置统一读写（`scoped.rs`）与 YAML 设置包导出/导入/预校验/逆序回滚（`bundle.rs`、`import/`） |
 | `src/backend/src/project/` | 工程文件格式（`.ddproj` ZIP）、manifest/校验和/锁/备份、工作目录与会话、临时工程、保存/另存为/打开/崩溃恢复、`state/repeater.yaml` |
 | `src/backend/src/cert/` | CA 加载/生成、信息、Linux/macOS/Windows 安装 |
 | `src/backend/src/dto/`、`utils/` | IPC 返回结构与内部工具 |
@@ -173,7 +173,7 @@ cd src/backend && cargo test
 | 脚本编译缓存 | `app_data_dir()/config/filter-script-cache/` |
 | 插件 | `app_data_dir()/config/plugins.yaml` 与 `config/plugins/<id>/`（含 `plugin.yaml`、`config.yaml`） |
 | 插件编译缓存 | `app_data_dir()/config/plugin-cache/` |
-| 界面设置 | `app_data_dir()/config/ui.yaml`（界面语言、报文等宽字体、会话入口显隐与重放自动跳转；启动 bootstrap 读取，保存即时生效） |
+| 界面设置 | `app_data_dir()/config/ui.yaml`（界面语言、报文等宽字体、会话入口显隐、重放自动跳转、新手引导完成标记与启动音效；启动 bootstrap 读取，保存即时生效） |
 | 移动端身份 | `app_data_dir()/config/mobile.yaml`（`{version:1, nickname:{style,current,recent:[≤8]}}`：设备昵称风格与最近昵称，二维码 `&n=` 与弹窗展示共用） |
 | 快捷键 | `app_data_dir()/config/shortcuts.yaml`（内置动作与插件动作绑定） |
 | 防火墙放行标记 | `app_data_dir()/config/firewall.yaml`（`autoPromptedExe`：已自动弹过 UAC 的 exe 路径，不区分大小写；规则本身在系统防火墙，名 `Dingdong`） |
@@ -553,7 +553,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.38.0**（2026-12-05）。Rust 测试 **893** 项（另 1 项 ignored）；前端 vitest **835** 个有效用例（117 个 spec 文件）；靶站 cargo test **15** 项。
+- 版本 **1.39.0**（2026-12-06）。Rust 测试 **927** 项（另 1 项 ignored）；前端 vitest **882** 个有效用例（125 个 spec 文件）；靶站 cargo test **15** 项。
 - 已实现：项目工程文件（`.ddproj`，ZIP + YAML 配置/SQLite/Repeater 状态；新建/打开/保存/另存为、
   临时工程、目录与文件名模板、SHA-256/`.bak`/锁/崩溃恢复、项目/用户配置分层；打开/新建为
   进程内热切换 + 前端刷新，带阶段/百分比进度遮罩）、
@@ -816,10 +816,28 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   `ToolsPanel`/`ToolbarPanel`（未挂载）；状态栏内存/时间指标未接入，现有统计来自前端缓存；
   `get_system_info` 的 memory/runtime/capture 返回占位零值。
 - 帮助/关于（底部工具栏右侧）：帮助打开内置使用教程弹窗（7 章图文、中英双语、真实截图，
-  `components/help/TutorialDialog.vue` + `assets/help/`，i18n 在 `help.json`），关于打开
-  软件信息弹窗（图标/真实版本号/免责/许可/仓库，`AboutDialog.vue`）；GModal 因此新增
+  `components/help/TutorialDialog.vue` + `assets/help/`，i18n 在 `help.json`；页脚
+  「重看引导」按钮回放新手引导），关于打开软件信息弹窗（图标/真实版本号/免责/许可/仓库，
+  `AboutDialog.vue`）；GModal 因此新增
   `resizable`（右下角拖拽，`useModalResize`）与 `maximizable`（页头最大化/还原，最大化时
   禁拖禁 resize、`transform:none` 抑制拖动偏移）两个 opt-in 能力，默认关闭对既有调用零影响。
+- 新手引导与启动提示音（2026-12 批）：`UiSettings` 新增 `onboardingCompleted`（容器级
+  serde 默认 false——旧配置升级后所有用户自动看一次；完成与跳过都持久化 true；
+  帮助教程页脚重看为内存回放，不回写磁盘为 false）与
+  `startupSound{enabled,preset}`（默认开 + `moyeBell`；白名单
+  `moyeBell`/`clearDingdong`/`nightChime`，非法 preset 保存拒绝；随完整 UiSettings
+  自动进入设置包导出/导入/预校验/回滚）。引导为 6 步（欢迎/启动代理/设置→网络→证书管理/
+  HTTP 历史/拦截/重放，`components/onboarding/OnboardingTour.vue` + `useTourTarget.ts` +
+  `tourSteps.ts` + `stores/onboarding.ts`），上一步/下一步/跳过/完成/Escape，遮罩只露出
+  高亮目标且目标仍可点击；只导航不代操作（不自动启动代理/装证书/开拦截/发请求）；
+  导航深链经 `stores/navigation.ts` 新增 `activeProxyTab`/`openProxyTab`/`openSettings`/
+  `consumeSettingsRequest`；配置读取失败不自动弹，保存失败仅本次会话关闭并提示。
+  启动音在主界面挂载且 `projectStore.init()` 成功后非阻塞播放；三预设为 5.3–6.0 秒
+  舒展钟声/长尾（`services/audio/startupSound.ts` 纯 Web Audio oscillator/gain 实时合成，无音频资产/
+  依赖/CSP 变化；`stores/startupSound.ts` 每个页面会话仅自动尝试一次，sessionStorage
+  `dingdong.startup-sound-attempted.v1`，刷新/切工程/HMR 不重播、新进程可再播；
+  suspended/resume 失败静默跳过）；设置 → 显示与语言提供开关/预设下拉/试听（试听独立于
+  一次标记、允许总开关关闭时试听、快速试听不叠音）；IPC 命令/事件数量不变。
 - 未实现：批量重放/session、HAR 导入导出、工程加密、请求/响应保留策略、
   代理正文大小上限（流式存储聚合上限 32 MiB 除外）。
 - 平台：上游/客户端均可协商 HTTP/2；Windows/macOS 证书安装代码已实现但未真机验证；

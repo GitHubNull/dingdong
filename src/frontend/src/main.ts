@@ -8,6 +8,8 @@ import { ipcApiService } from './services/api/ipcApiService'
 import { applyLoadedCodeFont } from './stores/codeFont'
 import { setSessionEntryVisible, setAuthzEntryVisible } from './stores/moduleVisibility'
 import { repeaterEntry } from './stores/repeaterEntry'
+import { onboardingStore } from './stores/onboarding'
+import { startupSoundStore } from './stores/startupSound'
 
 // Import Tailwind CSS - 修复样式问题
 import './assets/styles/tailwind.css'
@@ -39,9 +41,13 @@ async function loadUiBootstrap(): Promise<void> {
     setSessionEntryVisible(settings.showSessionEntry)
     setAuthzEntryVisible(settings.showAuthzEntry)
     repeaterEntry.setAutoJumpAfterSend(settings.repeaterAutoJump ?? false)
+    onboardingStore.configure(settings.onboardingCompleted)
+    startupSoundStore.configure(settings.startupSound)
     setLocale(settings.language)
   } catch (error) {
     console.warn('Failed to load UI settings, using defaults:', error)
+    onboardingStore.markUnavailable()
+    startupSoundStore.configure({ enabled: false })
     setLocale(DEFAULT_LOCALE)
   }
 }

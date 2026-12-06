@@ -75,4 +75,12 @@ describe('TutorialDialog', () => {
       'help.tutorial.chapters.quickStart.title'
     )
   })
+
+  it('emits replay from the footer action', async () => {
+    const wrapper = mountDialog()
+    const replayButton = wrapper.findAll('.g-button').find((button) => button.text() === 'help.onboarding.replay')
+    expect(replayButton).toBeTruthy()
+    await replayButton!.trigger('click')
+    expect(wrapper.emitted('replay')).toHaveLength(1)
+  })
 })

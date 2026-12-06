@@ -34,6 +34,32 @@
         </div>
         <span class="field-hint">{{ t('settings.ui.showAuthzEntryHelp') }}</span>
       </div>
+      <div class="form-field">
+        <div class="switch-row">
+          <span class="field-label">{{ t('settings.ui.startupSound') }}</span>
+          <GSwitch v-model="startupSoundEnabled" size="small" />
+        </div>
+        <span class="field-hint">{{ t('settings.ui.startupSoundHelp') }}</span>
+      </div>
+      <div class="form-field">
+        <span class="field-label">{{ t('settings.ui.startupSoundPreset') }}</span>
+        <div class="sound-row">
+          <GSelect
+            v-model="startupSoundPreset"
+            :options="startupSoundOptions"
+            :disabled="!startupSoundEnabled"
+          />
+          <GButton
+            size="sm"
+            variant="toolbar"
+            :loading="previewing"
+            @click="previewStartupSound"
+          >
+            {{ t('settings.ui.previewStartupSound') }}
+          </GButton>
+        </div>
+        <span class="field-hint">{{ t('settings.ui.startupSoundPresetHelp') }}</span>
+      </div>
     </section>
   </div>
 </template>
@@ -45,7 +71,9 @@ import { useI18n } from 'vue-i18n'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GSelect from '@/components/ui/basic/GSelect.vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
-import type { UiLanguage } from '@/services/api'
+import { toast } from '@/composables/useToast'
+import type { StartupSoundPreset, UiLanguage } from '@/services/api'
+import { startupSoundStore } from '@/stores/startupSound'
 import { useUiSettings } from './ui/useUiSettings'
 
 const { t } = useI18n()
@@ -54,6 +82,9 @@ const { settings, loading, saving, save } = useUiSettings()
 const language = ref<UiLanguage>('zh-CN')
 const showSessionEntry = ref(true)
 const showAuthzEntry = ref(false)
+const startupSoundEnabled = ref(true)
+const startupSoundPreset = ref<StartupSoundPreset>('moyeBell')
+const previewing = ref(false)
 
 watch(
   settings,
@@ -61,6 +92,8 @@ watch(
     language.value = value.language
     showSessionEntry.value = value.showSessionEntry
     showAuthzEntry.value = value.showAuthzEntry
+    startupSoundEnabled.value = value.startupSound.enabled
+    startupSoundPreset.value = value.startupSound.preset
   },
   { immediate: true }
 )
@@ -70,25 +103,51 @@ const languageOptions = computed(() => [
   { value: 'en-US', label: t('settings.ui.enUS') }
 ])
 
+const startupSoundOptions = computed(() => [
+  { value: 'moyeBell', label: t('settings.ui.startupSoundMoyeBell') },
+  { value: 'clearDingdong', label: t('settings.ui.startupSoundClearDingdong') },
+  { value: 'nightChime', label: t('settings.ui.startupSoundNightChime') }
+])
+
 const dirty = computed(
   () =>
     language.value !== settings.value.language ||
     showSessionEntry.value !== settings.value.showSessionEntry ||
-    showAuthzEntry.value !== settings.value.showAuthzEntry
+    showAuthzEntry.value !== settings.value.showAuthzEntry ||
+    startupSoundEnabled.value !== settings.value.startupSound.enabled ||
+    startupSoundPreset.value !== settings.value.startupSound.preset
 )
 
 function resetDraft(): void {
   language.value = settings.value.language
   showSessionEntry.value = settings.value.showSessionEntry
   showAuthzEntry.value = settings.value.showAuthzEntry
+  startupSoundEnabled.value = settings.value.startupSound.enabled
+  startupSoundPreset.value = settings.value.startupSound.preset
 }
 
 async function handleSave(): Promise<void> {
   await save({
     language: language.value,
     showSessionEntry: showSessionEntry.value,
-    showAuthzEntry: showAuthzEntry.value
+    showAuthzEntry: showAuthzEntry.value,
+    startupSound: {
+      enabled: startupSoundEnabled.value,
+      preset: startupSoundPreset.value
+    }
   })
+}
+
+async function previewStartupSound(): Promise<void> {
+  previewing.value = true
+  try {
+    await startupSoundStore.preview(startupSoundPreset.value)
+  } catch (error) {
+    console.warn('Failed to preview startup sound:', error)
+    toast.error(t('settings.ui.previewStartupSoundFailed'))
+  } finally {
+    previewing.value = false
+  }
 }
 </script>
 
@@ -116,6 +175,9 @@ async function handleSave(): Promise<void> {
 }
 .switch-row {
   @apply flex items-center justify-between gap-3;
+}
+.sound-row {
+  @apply grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2;
 }
 .field-label {
   @apply text-sm font-medium text-gray-700;

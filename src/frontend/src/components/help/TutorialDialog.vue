@@ -37,12 +37,18 @@
         </p>
       </section>
     </div>
+    <template #footer>
+      <GButton variant="toolbar" size="sm" @click="emit('replay')">
+        {{ t('help.onboarding.replay') }}
+      </GButton>
+    </template>
   </GModal>
 </template>
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import GButton from '@/components/ui/basic/GButton.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
 import imgQuickstart from '@/assets/help/tutorial-quickstart.png'
 import imgCapture from '@/assets/help/tutorial-capture.png'
@@ -70,6 +76,7 @@ interface Props {
 const props = defineProps<Props>()
 const emit = defineEmits<{
   'update:modelValue': [value: boolean]
+  replay: []
 }>()
 
 const { t } = useI18n()

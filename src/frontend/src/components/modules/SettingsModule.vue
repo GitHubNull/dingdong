@@ -74,6 +74,7 @@ import BorderLayout from '@/components/layout/swing/BorderLayout.vue'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import SettingsSidebar from './settings/SettingsSidebar.vue'
 import SettingsTransfer from './settings/SettingsTransfer.vue'
+import { navigationStore } from '@/stores/navigation'
 import { refreshAfterSettingsImport } from './settings/refreshAfterImport'
 import { SETTINGS_DEFAULT_SCOPE } from './settings/settingsContext'
 import { SETTING_GROUPS, type ScopeFilter, type SettingItem } from './settingsConfig'
@@ -125,6 +126,21 @@ watch(
   (groups) => {
     const names = groups.flatMap((group) => group.items.map((item) => item.name))
     if (names.length && !names.includes(currentSetting.value)) currentSetting.value = names[0]
+  },
+  { immediate: true }
+)
+
+watch(
+  () => navigationStore.requestedSetting.value,
+  () => {
+    const request = navigationStore.consumeSettingsRequest()
+    if (!request) return
+    const group = SETTING_GROUPS.find((item) => item.items.some((setting) => setting.name === request.name))
+    if (!group) return
+    scopeFilter.value = 'all'
+    searchQuery.value = ''
+    collapsedGroups.value = collapsedGroups.value.filter((name) => name !== group.name)
+    currentSetting.value = request.name
   },
   { immediate: true }
 )

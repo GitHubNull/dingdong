@@ -14,6 +14,7 @@ import { applyLoadedCodeFont } from '@/stores/codeFont'
 import { sanitizeCodeFont } from '@/stores/codeFontModel'
 import { setSessionEntryVisible, setAuthzEntryVisible } from '@/stores/moduleVisibility'
 import { repeaterEntry } from '@/stores/repeaterEntry'
+import { startupSoundStore } from '@/stores/startupSound'
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
@@ -27,7 +28,9 @@ export function useUiSettings() {
     codeFont: sanitizeCodeFont(null),
     showSessionEntry: true,
     showAuthzEntry: false,
-    repeaterAutoJump: false
+    repeaterAutoJump: false,
+    onboardingCompleted: false,
+    startupSound: { enabled: true, preset: 'moyeBell' }
   })
   const loading = ref(true)
   const saving = ref(false)
@@ -36,6 +39,7 @@ export function useUiSettings() {
     loading.value = true
     try {
       settings.value = await ipcApiService.getUiSettings()
+      startupSoundStore.configure(settings.value.startupSound)
     } catch (cause) {
       toast.error(t('settings.page.loadFailed', { message: messageOf(cause) }))
     } finally {
@@ -44,7 +48,7 @@ export function useUiSettings() {
   }
 
   async function save(
-    patch: Partial<Pick<UiSettings, 'language' | 'codeFont' | 'showSessionEntry' | 'showAuthzEntry' | 'repeaterAutoJump'>>
+    patch: Partial<Pick<UiSettings, 'language' | 'codeFont' | 'showSessionEntry' | 'showAuthzEntry' | 'repeaterAutoJump' | 'startupSound'>>
   ): Promise<boolean> {
     if (saving.value) return false
     saving.value = true
@@ -61,6 +65,7 @@ export function useUiSettings() {
       setSessionEntryVisible(settings.value.showSessionEntry)
       setAuthzEntryVisible(settings.value.showAuthzEntry)
       repeaterEntry.setAutoJumpAfterSend(settings.value.repeaterAutoJump)
+      startupSoundStore.configure(settings.value.startupSound)
       toast.success(t('settings.page.saved'))
       return true
     } catch (cause) {

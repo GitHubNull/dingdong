@@ -82,6 +82,7 @@ import type { RequestItem } from '@/services/api'
 import { requestsStore } from '@/stores/requests'
 import { wsStore } from '@/stores/websocket'
 import { viewLayoutStore, type ViewMode } from '@/stores/viewLayout'
+import { navigationStore, type ProxyTab } from '@/stores/navigation'
 import { apiService } from '@/services/api'
 
 const { t } = useI18n()
@@ -95,8 +96,11 @@ const {
   save: handleProxyAutoSave
 } = useProxyAutoModal()
 
-// 活动标签页
-const activeTab = ref('http-history')
+// 活动标签页（提升到导航 store，供首次引导准确定位）
+const activeTab = computed<string>({
+  get: () => navigationStore.activeProxyTab.value,
+  set: (value) => navigationStore.openProxyTab(value as ProxyTab)
+})
 
 // 页签栏布局切换组（HTTP/WS 历史共用「页面布局」组，按当前页签写入各自状态）
 const pageLayout = computed<ViewMode>({
@@ -129,7 +133,7 @@ const proxyTabs = computed(() => [
 // 标签页切换处理
 const handleTabChange = (tabName: string) => {
   console.log('代理模块 - 切换标签页:', tabName)
-  activeTab.value = tabName
+  navigationStore.openProxyTab(tabName as ProxyTab)
 }
 
 // 事件处理

@@ -208,7 +208,10 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 - 设置：`get_ui_settings` / `save_ui_settings` 读写用户级 `config/ui.yaml`（`language` +
   `codeFont` + `showSessionEntry`（会话管理入口显隐，默认开）+ `showAuthzEntry`
   （权限测试入口显隐，默认关）+ `repeaterAutoJump`
-  （发送到重放后自动跳转并定位条目，默认关），整份提交，非法值整体拒绝）；
+  （发送到重放后自动跳转并定位条目，默认关）+ `onboardingCompleted`
+  （新手引导完成标记，默认 false，完成与跳过都写 true）+ `startupSound{enabled,preset}`
+  （启动提示音，默认 `enabled=true` + `preset=moyeBell`；preset 白名单
+  `moyeBell`/`clearDingdong`/`nightChime`，白名单外保存拒绝），整份提交，非法值整体拒绝）；
   `get_shortcuts` / `save_shortcuts` 读写
   `config/shortcuts.yaml`（`{version,builtin,plugin}`，仅结构校验）。`get_scoped_settings(kind)`
   对 `scope|intercept|traffic|mock|proxyAuto|session` 返回 `{user,project,effective,defaults,warnings}`

@@ -3,6 +3,7 @@
     <div class="header-left">
       <!-- 拦截开关 -->
       <button 
+        data-tour="intercept-toggle"
         :class="[
           'intercept-toggle',
           interceptEnabled ? 'enabled' : 'disabled'

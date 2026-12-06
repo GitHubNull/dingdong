@@ -10,6 +10,7 @@
         <button
           type="button"
           class="listen-btn"
+          data-tour="proxy-toggle"
           :class="running ? 'listen-btn--running' : 'listen-btn--idle'"
           :disabled="busy"
           :aria-pressed="running"

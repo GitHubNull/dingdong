@@ -18,7 +18,7 @@
 - 前端：Vue 3 + TypeScript + Vite + Tailwind CSS
 - 平台：Linux（实测打包 `.deb`）；Windows/macOS 代码已按平台实现，未产出安装包
 
-当前版本 **1.38.0**（2026-12-05）。
+当前版本 **1.39.0**（2026-12-06）。
 
 ## 功能
 
@@ -83,7 +83,12 @@
 - 多语言：界面默认中文，可在设置中切换英文
 - 移动端扫码代理配置：状态栏生成 `dingdong-proxy://` 二维码（含局域网地址与 CA 指纹），
   配套 Android 客户端（`src/mobile` 子模块）扫码即连，支持 VPN 隧道全量转发
-- 帮助与关于：内置 7 章图文使用教程（中英双语、真实截图）与软件信息弹窗
+- 帮助与关于：内置 7 章图文使用教程（中英双语、真实截图）与软件信息弹窗；
+  教程页脚可随时重看首次新手引导
+- 新手引导：首次启动（含升级后首次）自动播放 6 步交互式引导（欢迎 → 启动代理 → 证书
+  管理 → HTTP 历史 → 拦截 → 重放），只导航不代操作，完成/跳过持久化到 `config/ui.yaml`
+- 启动提示音：主界面就绪后播放一次（Web Audio 实时合成，无音频资产；`moyeBell` /
+  `clearDingdong` / `nightChime` 三预设均为 5.3–6.0 秒，设置 → 用户界面 → 显示与语言可关闭、换预设与试听）
 - 顶部状态栏控制代理启停与监听配置；左右侧栏、顶部状态栏均可完全收放
 - 设置：5 组 18 页（工具/项目/网络/用户界面/套件）全部真实；【全部/用户/项目】标签 +
   【全部展开/全部收缩】；目标域、拦截规则、代理自动化、Mock、流量日志支持页内切换
@@ -192,6 +197,10 @@ dpkg-deb -x src/backend/target/release/bundle/deb/Dingdong_*_amd64.deb /tmp/ding
 
 ## 使用
 
+> 首次启动（含升级后首次启动）会自动播放一次 6 步新手引导，可按 Escape 跳过；
+> 之后在帮助「使用教程」弹窗页脚可随时重看。主界面就绪时会播放一次启动提示音，
+> 可在「设置 → 用户界面 → 显示与语言」关闭或更换预设。
+
 1. 启动应用，默认监听 `0.0.0.0:8888`。顶部状态栏的端口灯右侧按钮**单击启停监听**，
    **长按（或右键 / Shift+Enter）**打开监听配置，可添加多条监听地址与端口（如
    `0.0.0.0:8888` + `127.0.0.1:8889`）；运行中保存会立即重启全部监听，失败自动恢复旧配置。
@@ -230,7 +239,7 @@ dpkg-deb -x src/backend/target/release/bundle/deb/Dingdong_*_amd64.deb /tmp/ding
 | 根 CA | `app_data_dir()/certs/ca.crt`、`ca.key` |
 | 监听配置 | `app_data_dir()/config/proxy.yaml`（多条监听地址/端口） |
 | 网络设置 | `app_data_dir()/config/network.yaml`（连接/HTTP/TLS/DNS） |
-| 界面设置 | `app_data_dir()/config/ui.yaml`（语言、报文等宽字体） |
+| 界面设置 | `app_data_dir()/config/ui.yaml`（语言、报文等宽字体、入口显隐、重放自动跳转、新手引导标记、启动音效） |
 | 快捷键 | `app_data_dir()/config/shortcuts.yaml` |
 | 用户级目标域 | `app_data_dir()/config/scope.yaml`（项目级覆盖在工程内） |
 | 用户级拦截配置 | `app_data_dir()/config/intercept.yaml`（项目级覆盖在工程内） |
