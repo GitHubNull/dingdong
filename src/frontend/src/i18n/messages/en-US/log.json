@@ -1,7 +1,6 @@
 {
   "log": {
     "module": {
-      "title": "Logs",
       "recording": "Recording",
       "notRecording": "Not recording",
       "count": "{count}"

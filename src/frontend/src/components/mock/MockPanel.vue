@@ -1,14 +1,6 @@
 <template>
   <div class="mock-panel">
     <header class="mock-toolbar">
-      <div class="title-area">
-        <DdIcon name="dd-mock" size="18" class="title-icon" />
-        <div class="title-text">
-          <h3 class="title">{{ t('mock.panel.title') }}</h3>
-          <p class="subtitle">{{ t('mock.panel.subtitle') }}</p>
-        </div>
-      </div>
-
       <label class="global-field">
         <GSwitch
           :model-value="config.enabled"
@@ -149,7 +141,6 @@ import GConfirm from '@/components/ui/feedback/GConfirm.vue'
 import GLoading from '@/components/ui/feedback/GLoading.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
 import GSearchInput from '@/components/ui/form/GSearchInput.vue'
-import { DdIcon } from '@/components/ui/icon'
 import MockRuleEditor from '@/components/mock/MockRuleEditor.vue'
 import MockRuleList from '@/components/mock/MockRuleList.vue'
 import ResizableSplitter from '@/components/layout/ResizableSplitter.vue'
@@ -277,26 +268,6 @@ function messageOf(cause: unknown): string {
 
 .mock-toolbar {
   @apply flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-gray-200 bg-white px-3 py-1.5;
-}
-
-.title-area {
-  @apply flex min-w-0 items-center gap-2;
-}
-
-.title-icon {
-  @apply shrink-0 text-blue-600;
-}
-
-.title-text {
-  @apply min-w-0;
-}
-
-.title {
-  @apply text-sm font-semibold leading-5 text-gray-800;
-}
-
-.subtitle {
-  @apply truncate text-[10px] leading-4 text-gray-400;
 }
 
 .global-field {

@@ -8,8 +8,6 @@
       "clearFailed": "Failed to clear project override: {message}"
     },
     "panel": {
-      "title": "Session Manager",
-      "subtitle": "Manage multiple user sessions; fields are auto-replaced when sending requests",
       "tabSessions": "Sessions",
       "tabFields": "Field Defs",
       "tabPlans": "Plans",

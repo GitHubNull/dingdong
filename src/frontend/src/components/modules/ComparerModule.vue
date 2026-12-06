@@ -4,10 +4,6 @@
 <template>
   <div class="comparer-module">
     <div class="comparer-header">
-      <span class="comparer-title">
-        <RiScalesLine size="16" />
-        {{ t('comparer.module.title') }}
-      </span>
       <div class="layout-toggle" role="group" :aria-label="t('comparer.layout.group')">
         <button
           v-for="l in layoutList"
@@ -67,7 +63,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
-import { RiLayoutColumnLine, RiLayoutRowLine, RiScalesLine } from '@remixicon/vue'
+import { RiLayoutColumnLine, RiLayoutRowLine } from '@remixicon/vue'
 import ResizableSplitter from '@/components/layout/ResizableSplitter.vue'
 import { useResizableLayout } from '@/components/layout/composables/useResizableLayout'
 import { comparerStore } from '@/stores/comparer'
@@ -114,11 +110,7 @@ const similarityClass = computed(() => {
   @apply flex items-center gap-3 px-4 py-2 border-b border-gray-200 bg-white;
 }
 
-.comparer-title {
-  @apply flex items-center gap-1.5 text-sm font-semibold text-gray-800;
-}
-
-/* 标题后布局切换组（白底灰边紧凑组，与 ViewModeToggle compact 同款） */
+/* 布局切换组（白底灰边紧凑组，与 ViewModeToggle compact 同款） */
 .layout-toggle {
   @apply flex bg-white border border-gray-300 rounded-lg overflow-hidden shadow-sm;
 }

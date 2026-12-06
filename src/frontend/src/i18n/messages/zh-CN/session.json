@@ -8,8 +8,6 @@
       "clearFailed": "清除项目覆盖失败：{message}"
     },
     "panel": {
-      "title": "会话管理",
-      "subtitle": "集中管理多用户会话，发送请求时按开关自动替换会话字段",
       "tabSessions": "会话管理",
       "tabFields": "字段管理",
       "tabPlans": "方案管理",

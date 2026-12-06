@@ -1,11 +1,8 @@
 {
   "authz": {
-    "title": "权限测试",
-    "subtitle": "多角色响应对比，检测水平/垂直越权与 ID 批量替换",
     "loading": "加载中…",
     "threshold": "相似度阈值",
     "thresholdHint": "响应相似度超过阈值判定为疑似越权（0.0~1.0）",
-    "refresh": "刷新",
     "tabs": {
       "run": "运行配置",
       "history": "运行记录",

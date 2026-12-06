@@ -1,8 +1,5 @@
 {
   "comparer": {
-    "module": {
-      "title": "Comparer"
-    },
     "layout": {
       "group": "Item layout",
       "leftRight": "Side-by-side layout",

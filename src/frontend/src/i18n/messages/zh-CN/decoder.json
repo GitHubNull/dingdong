@@ -1,7 +1,6 @@
 {
   "decoder": {
     "module": {
-      "title": "编解码器",
       "historyShow": "显示历史记录",
       "historyHide": "隐藏历史记录",
       "history": "历史"

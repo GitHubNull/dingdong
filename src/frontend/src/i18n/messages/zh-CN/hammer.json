@@ -1,8 +1,6 @@
 {
   "hammer": {
     "panel": {
-      "title": "并发测试",
-      "subtitle": "高并发触发式安全测试（竞态 / 幂等 / 限流）",
       "template": "模板",
       "templatePlaceholder": "选择内置模板",
       "validate": "校验脚本",

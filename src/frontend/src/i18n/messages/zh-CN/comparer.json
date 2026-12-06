@@ -1,8 +1,5 @@
 {
   "comparer": {
-    "module": {
-      "title": "报文比较"
-    },
     "layout": {
       "group": "条目布局",
       "leftRight": "左右布局",

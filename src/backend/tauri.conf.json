@@ -10,19 +10,6 @@
     "frontendDist": "../frontend/dist"
   },
   "app": {
-    "windows": [
-      {
-        "label": "main",
-        "title": "叮咚",
-        "width": 1400,
-        "height": 1000,
-        "minWidth": 1200,
-        "minHeight": 900,
-        "resizable": true,
-        "fullscreen": false,
-        "center": true
-      }
-    ],
     "security": {
       "csp": null
     }

@@ -1,10 +1,8 @@
 <template>
   <div class="flex flex-col h-full min-h-0 bg-gray-50">
-    <!-- 标题栏（紧凑） -->
+    <!-- 状态条（紧凑） -->
     <div class="log-header">
       <div class="flex items-center gap-1.5 min-w-0">
-        <RiFileTextLine class="w-4 h-4 text-primary-600 shrink-0" />
-        <h2 class="text-sm font-semibold text-gray-800 truncate">{{ t('log.module.title') }}</h2>
         <span
           class="status-dot"
           :class="logsStore.recording.value ? 'recording' : ''"
@@ -28,7 +26,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { onActivated, onDeactivated, onMounted, onUnmounted } from 'vue'
-import { RiFileTextLine } from '@remixicon/vue'
 import { logsStore } from '@/stores/logs'
 import LogToolbar from './log/LogToolbar.vue'
 

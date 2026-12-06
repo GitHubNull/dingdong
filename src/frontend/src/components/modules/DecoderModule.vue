@@ -4,10 +4,6 @@
 <template>
   <div class="decoder-module">
     <div class="decoder-header">
-      <span class="decoder-title">
-        <RiBracesLine size="16" />
-        {{ t('decoder.module.title') }}
-      </span>
       <div class="decoder-header-actions">
         <button
           type="button"
@@ -35,7 +31,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { ref } from 'vue'
-import { RiBracesLine, RiHistoryLine } from '@remixicon/vue'
+import { RiHistoryLine } from '@remixicon/vue'
 import DecoderInputPanel from './decoder/DecoderInputPanel.vue'
 import PipelinePanel from './decoder/PipelinePanel.vue'
 
@@ -52,11 +48,7 @@ const showHistory = ref(false)
 }
 
 .decoder-header {
-  @apply flex items-center justify-between px-4 py-2 border-b border-gray-200 bg-white;
-}
-
-.decoder-title {
-  @apply flex items-center gap-1.5 text-sm font-semibold text-gray-800;
+  @apply flex items-center justify-end px-4 py-2 border-b border-gray-200 bg-white;
 }
 
 .decoder-header-actions {

@@ -1,11 +1,8 @@
 {
   "authz": {
-    "title": "Auth Test",
-    "subtitle": "Compare responses across roles to detect horizontal/vertical privilege escalation and IDOR",
     "loading": "Loading…",
     "threshold": "Similarity threshold",
     "thresholdHint": "Responses above this similarity are judged as escalation (0.0~1.0)",
-    "refresh": "Refresh",
     "tabs": {
       "run": "Run Config",
       "history": "Run History",

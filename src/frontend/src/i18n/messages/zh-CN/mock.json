@@ -1,8 +1,6 @@
 {
   "mock": {
     "panel": {
-      "title": "Mock",
-      "subtitle": "规则命中后直接返回本地响应，或把请求转发到其他上游",
       "global": "总开关",
       "globalOn": "已启用：规则作用于经代理的 HTTP 请求",
       "globalOff": "已禁用：所有请求直连上游",

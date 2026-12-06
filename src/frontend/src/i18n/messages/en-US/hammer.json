@@ -1,8 +1,6 @@
 {
   "hammer": {
     "panel": {
-      "title": "Concurrent Test",
-      "subtitle": "High-concurrency triggered security testing (race / idempotency / rate limit)",
       "template": "Template",
       "templatePlaceholder": "Choose a built-in template",
       "validate": "Validate script",

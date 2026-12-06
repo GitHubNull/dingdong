@@ -1,20 +1,5 @@
 <template>
   <div class="authz-panel">
-    <header class="authz-toolbar">
-      <div class="title-area">
-        <DdIcon name="dd-authz" size="18" class="title-icon" />
-        <div class="title-text">
-          <h3 class="title">{{ t('authz.title') }}</h3>
-          <p class="subtitle">{{ t('authz.subtitle') }}</p>
-        </div>
-      </div>
-      <div class="toolbar-right">
-        <GButton variant="secondary" size="sm" :loading="loading" @click="refresh">
-          {{ t('authz.refresh') }}
-        </GButton>
-      </div>
-    </header>
-
     <div v-if="!loaded && loading" class="panel-loading">
       <GLoading size="small" />
       <span>{{ t('authz.loading') }}</span>
@@ -39,10 +24,8 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import GButton from '@/components/ui/basic/GButton.vue'
 import GLoading from '@/components/ui/feedback/GLoading.vue'
 import GTabs from '@/components/ui/navigation/GTabs.vue'
-import { DdIcon } from '@/components/ui/icon'
 import AuthzTestTab from '@/components/authz/AuthzTestTab.vue'
 import AuthzRunConfigTab from '@/components/authz/AuthzRunConfigTab.vue'
 import AuthzRulePanel from '@/components/authz/AuthzRulePanel.vue'
@@ -77,44 +60,12 @@ onMounted(() => {
   void authzStore.ensureLoaded()
   void authzExtStore.ensureLoaded()
 })
-
-async function refresh(): Promise<void> {
-  await Promise.all([authzStore.load(), authzExtStore.load()])
-}
 </script>
 
 <style scoped>
 .authz-panel {
   @apply flex h-full min-h-0 w-full flex-col;
   background: #f8f9fa;
-}
-
-.authz-toolbar {
-  @apply flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-gray-200 bg-white px-3 py-1.5;
-}
-
-.title-area {
-  @apply flex min-w-0 items-center gap-2;
-}
-
-.title-icon {
-  @apply shrink-0 text-blue-600;
-}
-
-.title-text {
-  @apply min-w-0;
-}
-
-.title {
-  @apply text-sm font-semibold leading-5 text-gray-800;
-}
-
-.subtitle {
-  @apply truncate text-[10px] leading-4 text-gray-400;
-}
-
-.toolbar-right {
-  @apply ml-auto flex flex-wrap items-center gap-2;
 }
 
 .panel-loading {

@@ -6,7 +6,7 @@
     east-width="auto"
     :hgap="0"
     :vgap="4"
-    height="100vh"
+    height="100%"
     class="main-border-layout"
   >
     <!-- 顶部：状态栏（可收起） -->

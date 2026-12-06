@@ -1,14 +1,6 @@
 <template>
   <div class="session-panel">
     <header class="session-toolbar">
-      <div class="title-area">
-        <DdIcon name="dd-session" size="18" class="title-icon" />
-        <div class="title-text">
-          <h3 class="title">{{ t('session.panel.title') }}</h3>
-          <p class="subtitle">{{ t('session.panel.subtitle') }}</p>
-        </div>
-      </div>
-
       <div class="toolbar-right">
         <span class="active-chip" :class="{ off: !activeSession }">
           {{ activeSession ? t('session.panel.active', { name: activeSession.name }) : t('session.panel.noActive') }}
@@ -77,7 +69,6 @@ import GButton from '@/components/ui/basic/GButton.vue'
 import GConfirm from '@/components/ui/feedback/GConfirm.vue'
 import GLoading from '@/components/ui/feedback/GLoading.vue'
 import GTabs from '@/components/ui/navigation/GTabs.vue'
-import { DdIcon } from '@/components/ui/icon'
 import ScopedScopeBar from '@/components/modules/settings/ScopedScopeBar.vue'
 import SessionListTab from '@/components/session/SessionListTab.vue'
 import FieldDefsTab from '@/components/session/FieldDefsTab.vue'
@@ -137,26 +128,6 @@ async function confirmScopeSwitch(): Promise<void> {
 
 .session-toolbar {
   @apply flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-gray-200 bg-white px-3 py-1.5;
-}
-
-.title-area {
-  @apply flex min-w-0 items-center gap-2;
-}
-
-.title-icon {
-  @apply shrink-0 text-blue-600;
-}
-
-.title-text {
-  @apply min-w-0;
-}
-
-.title {
-  @apply text-sm font-semibold leading-5 text-gray-800;
-}
-
-.subtitle {
-  @apply truncate text-[10px] leading-4 text-gray-400;
 }
 
 .toolbar-right {

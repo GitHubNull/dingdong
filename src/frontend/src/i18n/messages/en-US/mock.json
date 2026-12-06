@@ -1,8 +1,6 @@
 {
   "mock": {
     "panel": {
-      "title": "Mock",
-      "subtitle": "Return local responses or forward matched requests to another upstream",
       "global": "Enabled",
       "globalOn": "Enabled: rules apply to HTTP requests through the proxy",
       "globalOff": "Disabled: all requests go straight upstream",

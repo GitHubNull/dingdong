@@ -1,16 +1,6 @@
 <template>
   <div class="hammer-panel">
     <header class="hammer-toolbar">
-      <div class="title-area">
-        <DdIcon name="dd-hammer" size="18" class="title-icon" />
-        <h3 class="title">{{ t('hammer.panel.title') }}</h3>
-        <GTooltip :content="t('hammer.panel.subtitle')" placement="bottom">
-          <button type="button" class="info-btn" :aria-label="t('hammer.panel.subtitle')">
-            <RiInformationLine size="14" />
-          </button>
-        </GTooltip>
-      </div>
-
       <div class="field-row">
         <span class="field-label">{{ t('hammer.panel.template') }}</span>
         <GSelect
@@ -111,13 +101,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiInformationLine } from '@remixicon/vue'
 
 import GButton from '@/components/ui/basic/GButton.vue'
 import GInput from '@/components/ui/basic/GInput.vue'
 import GSelect from '@/components/ui/basic/GSelect.vue'
-import GTooltip from '@/components/ui/feedback/GTooltip.vue'
-import { DdIcon } from '@/components/ui/icon'
 import GoCodeEditor from '@/components/request-list/filters/GoCodeEditor.vue'
 import ResizableSplitter from '@/components/layout/ResizableSplitter.vue'
 import { useResizableLayout } from '@/components/layout/composables/useResizableLayout'
@@ -266,22 +253,6 @@ function messageOf(cause: unknown): string {
 
 .hammer-toolbar {
   @apply flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-gray-200 bg-white px-3 py-1.5;
-}
-
-.title-area {
-  @apply flex min-w-0 items-center gap-2;
-}
-
-.title-icon {
-  @apply shrink-0 text-blue-600;
-}
-
-.title {
-  @apply whitespace-nowrap text-sm font-semibold leading-5 text-gray-800;
-}
-
-.info-btn {
-  @apply flex shrink-0 items-center text-gray-400 transition-colors hover:text-gray-600;
 }
 
 .field-row {

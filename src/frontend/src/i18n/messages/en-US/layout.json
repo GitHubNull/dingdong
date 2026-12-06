@@ -19,6 +19,12 @@
       "session": "Session",
       "authz": "Auth Test"
     },
+    "titlebar": {
+      "minimize": "Minimize",
+      "maximize": "Maximize",
+      "restore": "Restore",
+      "close": "Close"
+    },
     "status": {
       "collapse": "Collapse status bar",
       "expand": "Expand status bar",

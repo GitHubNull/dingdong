@@ -1,7 +1,6 @@
 {
   "log": {
     "module": {
-      "title": "日志",
       "recording": "录制中",
       "notRecording": "未录制",
       "count": "{count} 条"

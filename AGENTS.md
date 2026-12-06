@@ -40,6 +40,7 @@
 | `src/frontend/` | Vue 3 前端项目根（package.json、vite.config.ts、tsconfig、index.html、public） |
 | `src/frontend/src/` | Vue 业务实现 |
 | `src/frontend/src/components/` | 布局、请求列表、详情、拦截、重放、设置、目标域、日志、插件、流量日志、WebSocket 帧表与 `ui/` 基础控件 |
+| `src/frontend/src/components/layout/AppTitleBar.vue` | 32px 自绘标题栏（仅 Tauri 运行时渲染）：图标 +「叮咚 - 当前模块/插件名」+ 拖动区 + 最小化/最大化/关闭；窗口无边框（macOS Overlay 红绿灯），由 `lib.rs` setup 运行时创建（label 恒 `main`） |
 | `src/frontend/src/components/traffic/` | 流量日志工具条、只读列表、捕获过滤器表单与分发目标注册表 |
 | `src/frontend/src/components/intruder/` | 攻击工作台：紧凑目标过滤条与目标表、攻击记录（每次攻击配置 run 列表 + 模板/类型/载荷摘要快照）、行号 § 模板编辑器（任意选区）、攻击报文全屏弹窗（结果表 + 报文详情）、配置弹窗（载荷：配置目标下拉 + 条目列表/增改弹窗 + 逐条预览；资源池：预设表格 + 启用开关 + 双击编辑弹窗；设置） |
 | `src/frontend/src/components/mock/` | Mock 模块：规则列表、规则编辑器（静态/Go 脚本/转发三种响应子编辑器）、静态响应报文三视图往返（`composables/staticResponseMessage.ts`）、脚本测试弹窗 |
@@ -482,6 +483,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 77 | 认为 `enabled=true` 就代表插件进程在运行 | 以 `status` 为准；应用启动会拉起已启用插件，`call_action` 也会自动拉起已启用但停止的插件，工作区身份栏可手动启用/重试 |
 | 78 | 用裸 `powershell` 名 spawn 提权/查询进程 | 部分机器 PATH 被裁剪到不含 `System32\WindowsPowerShell\v1.0`，CreateProcess 直接 ENOENT（UAC 静默不弹）；一律用 `%SystemRoot%` 绝对路径，内层 `Start-Process` 同改 |
 | 79 | 按 DisplayName 删除防火墙规则 | Windows 会为旧副本自动生成同名「Query User」规则；只按内部 Name=`Dingdong` 删除自己的规则，避免连带清除用户已授权的自动规则 |
+| 80 | 无边框窗口里调窗口 API 报权限错误 | 自绘标题栏依赖 capabilities 的 `core:window:allow-*`（minimize/toggle-maximize/close/is-maximized/start-dragging）；`data-tauri-drag-region` 必需 `allow-start-dragging`，且只挂空白/标题区、按钮区绝不挂（否则按钮点不动） |
 
 ## 9. 变更工作流
 

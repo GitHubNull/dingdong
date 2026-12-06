@@ -1,6 +1,9 @@
 <template>
-  <div class="main-view h-screen">
-    <BorderLayoutMain />
+  <div class="main-view flex h-screen flex-col">
+    <AppTitleBar />
+    <div class="min-h-0 flex-1">
+      <BorderLayoutMain />
+    </div>
     <ProjectOperationOverlay />
     <GToast />
   </div>
@@ -9,6 +12,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted } from 'vue'
 
+import AppTitleBar from '@/components/layout/AppTitleBar.vue'
 import BorderLayoutMain from '@/components/layout/BorderLayoutMain.vue'
 import ProjectOperationOverlay from '@/components/panels/project/ProjectOperationOverlay.vue'
 import GToast from '@/components/ui/feedback/GToast.vue'
