@@ -17,13 +17,14 @@
         </span>
         <span class="hex-ascii">{{ row.ascii }}</span>
       </div>
-      <div v-if="!rows.length" class="hex-empty">—</div>
+      <GEmpty v-if="!rows.length" size="small" />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 import { bytesToHexRows, type ByteRange } from '@/utils/compare/byteDiff'
 
 const props = defineProps<{
@@ -84,9 +85,5 @@ watch(() => props.focusOffset, offset => {
 
 .hex-ascii {
   @apply text-gray-500 select-none;
-}
-
-.hex-empty {
-  @apply text-gray-300;
 }
 </style>

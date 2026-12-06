@@ -73,7 +73,7 @@
 
     <div v-else ref="containerRef" class="mock-body">
       <div class="list-pane" :style="{ width: leftWidth + '%' }">
-        <MockRuleList />
+        <MockRuleList @add="addRule" @import="importFile" />
       </div>
 
       <ResizableSplitter

@@ -6,8 +6,7 @@
   <div class="http-headers-viewer">
     <div class="headers-content" :style="fontStyle">
       <div v-if="Object.keys(headers).length === 0" class="empty-headers">
-        <RiFileListLine size="16" />
-        <span>{{ t('repeater.viewer.noHeaders') }}</span>
+        <GEmpty size="small" :description="t('repeater.viewer.noHeaders')" />
       </div>
       <table v-else class="headers-table">
         <thead>
@@ -56,7 +55,8 @@ import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 
 const { t } = useI18n()
-import { RiFileListLine, RiFileCopyLine } from '@remixicon/vue'
+import { RiFileCopyLine } from '@remixicon/vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 
 // Props
 interface Props {

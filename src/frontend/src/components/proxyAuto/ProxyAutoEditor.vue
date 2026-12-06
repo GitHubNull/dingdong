@@ -15,6 +15,7 @@
           @update:rules="draft.httpRules = $event"
           @update:selectedId="selectedIds.http = $event"
           @update:only-in-scope="draft.httpOnlyInScope = $event"
+          @import="emit('import')"
         />
         <WsRulesTab
           v-else-if="activeTab === 'ws'"
@@ -24,6 +25,7 @@
           @update:rules="draft.wsRules = $event"
           @update:selectedId="selectedIds.ws = $event"
           @update:only-in-scope="draft.wsOnlyInScope = $event"
+          @import="emit('import')"
         />
         <MiscTab
           v-else-if="activeTab === 'misc'"
@@ -60,6 +62,10 @@ import { useProxyAutoEditor } from './useProxyAutoEditor'
 
 const props = defineProps<{
   config: ProxyAutoConfig
+}>()
+
+const emit = defineEmits<{
+  import: []
 }>()
 
 const { t } = useI18n()

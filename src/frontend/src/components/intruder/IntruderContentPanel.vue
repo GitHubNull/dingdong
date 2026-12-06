@@ -16,9 +16,12 @@
     @open-run="emit('open-run', $event)"
   />
   <div v-else class="empty">
-    <DdIcon name="dd-intruder" size="26" />
-    <p>{{ t('intruder.contentPanel.intro') }}</p>
-    <p class="hint">{{ t('intruder.contentPanel.hint') }}</p>
+    <GEmpty>
+      <template #description>
+        <p>{{ t('intruder.contentPanel.intro') }}</p>
+        <p class="hint">{{ t('intruder.contentPanel.hint') }}</p>
+      </template>
+    </GEmpty>
   </div>
 </template>
 
@@ -26,7 +29,7 @@
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
-import { DdIcon } from '@/components/ui/icon'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 
 import { intruderStore } from '@/stores/intruder'
 import { intruderTargetsStore } from '@/stores/intruderTargets'

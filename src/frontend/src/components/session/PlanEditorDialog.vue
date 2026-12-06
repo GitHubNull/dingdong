@@ -41,7 +41,7 @@
           {{ t('session.plans.addPattern') }}
         </GButton>
       </div>
-      <div class="pattern-list">
+      <div class="pattern-list" :class="{ empty: !draft.domainPatterns.length }">
         <div v-for="(_, index) in draft.domainPatterns" :key="index" class="pattern-row">
           <input
             v-model="draft.domainPatterns[index]"
@@ -63,7 +63,17 @@
             <RiDeleteBin6Line size="14" />
           </button>
         </div>
-        <p v-if="!draft.domainPatterns.length" class="section-empty">{{ t('session.plans.patternPlaceholder') }}</p>
+        <div v-if="!draft.domainPatterns.length" class="section-empty">
+          <GEmpty size="small" :description="t('session.plans.patternPlaceholder')">
+            <template #actions>
+              <GEmptyAction
+                :icon="RiAddLine"
+                :label="t('session.plans.addPattern')"
+                @click="draft.domainPatterns.push('')"
+              />
+            </template>
+          </GEmpty>
+        </div>
       </div>
 
       <div class="section-head">
@@ -85,7 +95,7 @@
               <span class="location-chip">{{ t(`session.locations.${def.position}`) }}</span>
               <span class="def-expr" :title="def.expression">{{ def.expression }}</span>
             </label>
-            <p v-if="!fieldDefs.length" class="section-empty">{{ t('session.plans.fieldsEmpty') }}</p>
+            <GEmpty v-if="!fieldDefs.length" size="small" :description="t('session.plans.fieldsEmpty')" />
           </div>
         </div>
         <div class="fields-column">
@@ -115,7 +125,7 @@
                 <RiArrowDownLine size="13" />
               </button>
             </div>
-            <p v-if="!draft.fieldIds.length" class="section-empty">{{ t('session.plans.fieldsEmpty') }}</p>
+            <GEmpty v-if="!draft.fieldIds.length" size="small" :description="t('session.plans.fieldsEmpty')" />
           </div>
         </div>
       </div>
@@ -141,6 +151,8 @@ import { RiAddLine, RiArrowDownLine, RiArrowUpLine, RiDeleteBin6Line } from '@re
 import GButton from '@/components/ui/basic/GButton.vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
 import { isValidRegex } from '@/components/session/sessionSearch'
 import type { SessionPlan } from '@/services/api/sessionTypes'
 import { sessionStore } from '@/stores/session'
@@ -267,11 +279,15 @@ function handleSave(): void {
 }
 
 .section-empty {
-  @apply px-2 py-3 text-center text-[11px] text-gray-400;
+  @apply flex items-center justify-center;
 }
 
 .pattern-list {
   @apply flex max-h-32 flex-col gap-1.5 overflow-auto rounded border border-gray-200 bg-gray-50 p-2;
+}
+
+.pattern-list.empty {
+  @apply max-h-none;
 }
 
 .pattern-row {

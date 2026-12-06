@@ -88,7 +88,6 @@
 
     <div v-else class="empty-state">
       <GEmpty
-        icon="fas fa-history"
         :title="emptyTitle"
         :description="emptyDescription"
       />

@@ -70,8 +70,7 @@
           />
         </div>
         <div v-else class="result-empty">
-          <DdIcon name="dd-mock" size="32" class="empty-icon" />
-          <p>{{ t('mock.test.noResult') }}</p>
+          <GEmpty size="small" :description="t('mock.test.noResult')" />
         </div>
 
         <div v-if="result?.stderr" class="stderr-block">
@@ -103,7 +102,7 @@ import GInput from '@/components/ui/basic/GInput.vue'
 import GSelect from '@/components/ui/basic/GSelect.vue'
 import GTextarea from '@/components/ui/basic/GTextarea.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
-import { DdIcon } from '@/components/ui/icon'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 import type { MockScriptTestResult, RequestItem } from '@/services/api'
 import { apiService } from '@/services/api'
 import { useMessageTransfer } from '@/composables/useMessageTransfer'
@@ -278,10 +277,6 @@ function messageOf(cause: unknown): string {
 
 .result-empty {
   @apply flex min-h-0 flex-1 flex-col items-center justify-center gap-2 text-xs text-gray-400;
-}
-
-.empty-icon {
-  @apply text-gray-300;
 }
 
 .stderr-block {

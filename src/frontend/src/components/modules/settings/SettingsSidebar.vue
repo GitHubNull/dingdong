@@ -90,16 +90,17 @@
       </div>
 
       <div v-if="searchQuery.trim() && !groups.length" class="menu-empty">
-        <RiSearchLine size="20" />
-        <span>{{ t('settings.searchEmpty') }}</span>
-        <button type="button" class="menu-empty-clear" @click="emit('update:query', '')">
-          {{ t('settings.searchClear') }}
-        </button>
+        <GEmpty size="small" :description="t('settings.searchEmpty')">
+          <template #actions>
+            <button type="button" class="menu-empty-clear" @click="emit('update:query', '')">
+              {{ t('settings.searchClear') }}
+            </button>
+          </template>
+        </GEmpty>
       </div>
 
       <div v-else-if="!groups.length" class="menu-empty">
-        <RiSearchLine size="20" />
-        <span>{{ t('settings.scope.emptyFilter') }}</span>
+        <GEmpty size="small" :description="t('settings.scope.emptyFilter')" />
       </div>
     </div>
   </div>
@@ -112,9 +113,10 @@ import {
   RiArrowDownDoubleLine,
   RiArrowDownSLine,
   RiArrowRightSLine,
-  RiArrowUpDoubleLine,
-  RiSearchLine
+  RiArrowUpDoubleLine
 } from '@remixicon/vue'
+
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 
 import GSearchInput from '@/components/ui/form/GSearchInput.vue'
 import { getIconComponent } from '../settingsRegistry'
@@ -195,7 +197,7 @@ function isCollapsed(name: string): boolean {
   @apply flex-1 min-h-0 p-4 overflow-y-auto;
 }
 .menu-empty {
-  @apply flex flex-col items-center gap-2 py-6 text-xs text-gray-400;
+  @apply flex flex-col items-center text-xs text-gray-400;
 }
 .menu-empty-clear {
   @apply text-xs text-blue-600 hover:text-blue-700;

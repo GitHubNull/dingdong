@@ -6,8 +6,7 @@
   <div class="http-raw-viewer">
     <div class="raw-content" :style="fontStyle">
       <div v-if="!content" class="empty-content">
-        <RiFileTextLine size="16" />
-        <span>{{ t('repeater.viewer.noContent') }}</span>
+        <GEmpty size="small" :description="t('repeater.viewer.noContent')" />
       </div>
       <pre v-else class="raw-text">{{ content }}</pre>
     </div>
@@ -46,7 +45,8 @@ import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 
 const { t } = useI18n()
-import { RiFileTextLine, RiFileCopyLine, RiDownloadLine } from '@remixicon/vue'
+import { RiFileCopyLine, RiDownloadLine } from '@remixicon/vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 
 // Props
 interface Props {

@@ -7,7 +7,9 @@
       <span v-for="(w, i) in warnings" :key="i" class="warning-chip">{{ w }}</span>
     </div>
 
-    <div v-if="!result" class="result-empty">{{ t('comparer.emptyResult') }}</div>
+    <div v-if="!result" class="result-empty">
+      <GEmpty :description="t('comparer.emptyResult')" />
+    </div>
 
     <template v-else>
       <div class="result-stats">
@@ -62,7 +64,7 @@
               <span class="font-mono">{{ t('comparer.ranges.offset') }} {{ r.start }}</span>
               <span class="font-mono">{{ t('comparer.ranges.length') }} {{ r.end - r.start }}</span>
             </button>
-            <div v-if="!rangeRows.length" class="ranges-empty">{{ t('comparer.ranges.none') }}</div>
+            <GEmpty v-if="!rangeRows.length" size="small" :description="t('comparer.ranges.none')" />
           </div>
         </div>
       </div>
@@ -73,6 +75,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 import { comparerStore } from '@/stores/comparer'
 import type { ByteRange, ByteDiffResult } from '@/utils/compare/byteDiff'
 import type { DiffRow } from '@/utils/compare/lcs'
@@ -341,9 +344,5 @@ const warnings = computed(() => {
 
 .range-side {
   @apply font-bold;
-}
-
-.ranges-empty {
-  @apply text-xs text-gray-400 pb-1;
 }
 </style>

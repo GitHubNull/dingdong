@@ -32,7 +32,11 @@
           <RiDeleteBinLine size="12" />
         </button>
       </div>
-      <div v-if="!pairs.length" class="pairs-empty">{{ t('intruder.pairsEditor.empty') }}</div>
+      <GEmpty v-if="!pairs.length" size="small" :description="t('intruder.pairsEditor.empty')">
+        <template #actions>
+          <GEmptyAction :icon="RiAddLine" :label="t('intruder.pairsEditor.add')" @click="openAdd" />
+        </template>
+      </GEmpty>
     </div>
 
     <IntruderPayloadPairDialog
@@ -51,6 +55,8 @@ const { t } = useI18n()
 import { ref } from 'vue'
 import { RiAddLine, RiArrowRightLine, RiDeleteBinLine, RiEditLine } from '@remixicon/vue'
 
+import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
 import IntruderPayloadPairDialog from './IntruderPayloadPairDialog.vue'
 import {
   appendPayloadPair,
@@ -151,10 +157,6 @@ function handleSave(pair: PayloadPair): void {
 
 .row-btn.danger {
   @apply hover:text-red-600 hover:bg-red-100;
-}
-
-.pairs-empty {
-  @apply py-2 text-center text-xs text-gray-400;
 }
 
 .mini-btn {

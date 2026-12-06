@@ -73,14 +73,8 @@
     <div v-else class="empty-area">
       <GEmpty :description="t('authz.dedup.empty')">
         <template #actions>
-          <button class="empty-action" @click="addConfig">
-            <RiAddLine size="26" />
-            <span>{{ t('authz.dedup.add') }}</span>
-          </button>
-          <button class="empty-action" @click="importFile">
-            <RiUploadLine size="26" />
-            <span>{{ t('authz.dedup.import') }}</span>
-          </button>
+          <GEmptyAction :icon="RiAddLine" :label="t('authz.dedup.add')" @click="addConfig" />
+          <GEmptyAction :icon="RiUploadLine" :label="t('authz.dedup.import')" @click="importFile" />
         </template>
       </GEmpty>
     </div>
@@ -186,6 +180,7 @@ import GSwitch from '@/components/ui/basic/GSwitch.vue'
 import GConfirm from '@/components/ui/feedback/GConfirm.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
 import GSearchInput from '@/components/ui/form/GSearchInput.vue'
 import AuthzImportModeDialog from '@/components/authz/AuthzImportModeDialog.vue'
 import { exportYamlFile, messageOf, readYamlFile } from '@/components/authz/authzYaml'
@@ -342,9 +337,6 @@ onMounted(() => {
   @apply flex flex-1 items-center justify-center;
 }
 
-.empty-action {
-  @apply mx-1 flex h-20 w-28 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white text-xs text-gray-500 hover:border-blue-400 hover:text-blue-500;
-}
 
 .dedup-table {
   @apply w-full border-collapse text-left text-[11px];

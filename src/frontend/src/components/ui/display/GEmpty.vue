@@ -14,14 +14,14 @@
         </div>
       </slot>
     </div>
-    
+
     <!-- 描述文本 -->
     <div v-if="displayDescription || $slots.description" class="g-empty__description">
       <slot name="description">
         {{ displayDescription }}
       </slot>
     </div>
-    
+
     <!-- 操作按钮 -->
     <div v-if="$slots.actions" class="g-empty__actions">
       <slot name="actions"></slot>
@@ -32,10 +32,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
-import {
-  RiLockLine,
-  RiWifiOffLine
-} from '@remixicon/vue'
 import { ddIconComponent } from '@/components/ui/icon/ddIconComponent'
 import { resolveFasIcon } from '../../../utils/fasIconMap'
 import type { Component } from 'vue'
@@ -45,38 +41,29 @@ export interface EmptyProps {
   image?: string
   icon?: string
   size?: 'small' | 'medium' | 'large'
-  type?: 'default' | 'search' | 'network' | 'permission' | 'error'
 }
 
 const { t } = useI18n()
 
 const props = withDefaults(defineProps<EmptyProps>(), {
   description: undefined,
-  size: 'medium',
-  type: 'default'
+  size: 'medium'
 })
 
 const emptyClasses = computed(() => {
   return [
     'g-empty',
-    `g-empty--${props.size}`,
-    `g-empty--${props.type}`
+    `g-empty--${props.size}`
   ]
 })
 
-const typeIconMap: Record<NonNullable<EmptyProps['type']>, Component> = {
-  default: ddIconComponent('dd-empty-box'),
-  search: ddIconComponent('dd-empty-search'),
-  network: RiWifiOffLine,
-  permission: RiLockLine,
-  error: ddIconComponent('dd-empty-error')
-}
+const defaultIcon = ddIconComponent('dd-empty-box')
 
-// 优先使用 icon 属性（支持 'fas fa-xxx' 或短名），否则按类型取语义图标
 const displayDescription = computed(() => props.description || t('ui.empty.default'))
 
+// 优先使用 icon 属性（支持 'fas fa-xxx' 或短名），否则统一为立方体空态图标
 const emptyIcon = computed<Component>(() => {
-  return resolveFasIcon(props.icon) ?? typeIconMap[props.type]
+  return resolveFasIcon(props.icon) ?? defaultIcon
 })
 
 const getSizeNumber = () => {
@@ -154,23 +141,6 @@ const getSizeNumber = () => {
   @apply text-7xl;
 }
 
-/* 类型图标颜色 */
-.g-empty--search .g-empty__icon {
-  @apply text-blue-400;
-}
-
-.g-empty--network .g-empty__icon {
-  @apply text-red-400;
-}
-
-.g-empty--permission .g-empty__icon {
-  @apply text-yellow-400;
-}
-
-.g-empty--error .g-empty__icon {
-  @apply text-red-500;
-}
-
 /* 描述文本 */
 .g-empty__description {
   @apply text-gray-500 mb-4;
@@ -201,63 +171,14 @@ const getSizeNumber = () => {
   @apply gap-3;
 }
 
-/* 预设样式 */
-.g-empty--search .g-empty__description {
-  @apply text-blue-600;
-}
-
-.g-empty--network .g-empty__description {
-  @apply text-red-600;
-}
-
-.g-empty--permission .g-empty__description {
-  @apply text-yellow-600;
-}
-
-.g-empty--error .g-empty__description {
-  @apply text-red-600;
-}
-
 /* 暗色模式 */
 @media (prefers-color-scheme: dark) {
   .g-empty__icon {
     @apply text-gray-500;
   }
-  
+
   .g-empty__description {
     @apply text-gray-400;
-  }
-  
-  .g-empty--search .g-empty__icon {
-    @apply text-blue-500;
-  }
-  
-  .g-empty--search .g-empty__description {
-    @apply text-blue-400;
-  }
-  
-  .g-empty--network .g-empty__icon {
-    @apply text-red-500;
-  }
-  
-  .g-empty--network .g-empty__description {
-    @apply text-red-400;
-  }
-  
-  .g-empty--permission .g-empty__icon {
-    @apply text-yellow-500;
-  }
-  
-  .g-empty--permission .g-empty__description {
-    @apply text-yellow-400;
-  }
-  
-  .g-empty--error .g-empty__icon {
-    @apply text-red-400;
-  }
-  
-  .g-empty--error .g-empty__description {
-    @apply text-red-400;
   }
 }
 </style>

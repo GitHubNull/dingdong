@@ -123,10 +123,13 @@
     </div>
 
     <!-- 空状态 -->
-    <div v-if="sortedRequests.length === 0" class="empty-state">
-      <RiInboxLine size="32" class="empty-icon" />
-      <p>{{ t('repeater.origList.empty') }}</p>
-      <p class="empty-hint">{{ t('repeater.origList.emptyHint') }}</p>
+    <div v-if="sortedRequests.length === 0" class="flex h-full flex-1 items-center justify-center">
+      <GEmpty>
+        <template #description>
+          <p>{{ t('repeater.origList.empty') }}</p>
+          <p class="empty-hint">{{ t('repeater.origList.emptyHint') }}</p>
+        </template>
+      </GEmpty>
     </div>
     
     <!-- 列配置模态框 -->
@@ -167,7 +170,8 @@ const localizedModeDescriptions = computed<Record<string, { label: string; descr
     ])
   )
 )
-import { RiInformationLine, RiDeleteBinLine, RiSettingsLine, RiDraggable, RiInboxLine } from '@remixicon/vue'
+import { RiInformationLine, RiDeleteBinLine, RiSettingsLine, RiDraggable } from '@remixicon/vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 import type { RequestItem } from '../../services/api'
 import FilterComponent from '../common/FilterComponent.vue'
 import {

@@ -66,7 +66,7 @@
         </div>
       </div>
 
-      <div v-else class="empty">{{ t('common.project.empty') }}</div>
+      <GEmpty v-else size="small" :description="t('common.project.empty')" />
 
       <div class="action-grid">
         <button type="button" class="action-btn primary" :disabled="busy" @click="openNewDialog">
@@ -93,6 +93,8 @@
       :limit="settings?.recentProjectsDisplayLimit ?? 9"
       :busy="busy"
       @open="openRecent"
+      @new="openNewDialog"
+      @open-picker="pickOpenPath"
     />
 
     <NewProjectDialog
@@ -135,6 +137,7 @@ import NewProjectDialog from './project/NewProjectDialog.vue'
 import ProjectConfirmDialog from './project/ProjectConfirmDialog.vue'
 import ProjectRecentList from './project/ProjectRecentList.vue'
 import ProjectSettingsDialog from './project/ProjectSettingsDialog.vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 import { useProjectPanel } from './project/useProjectPanel'
 
 const { t } = useI18n()
@@ -276,10 +279,6 @@ const saveStateClass = computed(() => ({
 
 .muted {
   @apply text-[11px] text-gray-400;
-}
-
-.empty {
-  @apply py-4 text-center text-xs text-gray-400;
 }
 
 .action-grid {

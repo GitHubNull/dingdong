@@ -57,8 +57,7 @@
       </div>
 
       <div v-else class="output-empty">
-        <RiInboxLine size="28" />
-        <p>{{ t('decoder.output.empty') }}</p>
+        <GEmpty :description="t('decoder.output.empty')" />
       </div>
     </div>
   </div>
@@ -67,9 +66,10 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
-import { RiFileCopyLine, RiDownloadLine, RiErrorWarningLine, RiInboxLine } from '@remixicon/vue'
+import { RiFileCopyLine, RiDownloadLine, RiErrorWarningLine } from '@remixicon/vue'
 import JwtView from './JwtView.vue'
 import GPanelHeader from '@/components/ui/display/GPanelHeader.vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 
 const { t } = useI18n()
 import { decoderStore } from '@/stores/decoder'

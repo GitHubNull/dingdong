@@ -175,11 +175,7 @@
 }
 
 .g-table__empty-inner {
-  @apply flex flex-col items-center justify-center px-6 py-8 text-center;
-}
-
-.g-table__empty-icon {
-  @apply mb-3 text-gray-300;
+  @apply flex flex-col items-center justify-center text-center;
 }
 
 .g-table__empty-title {

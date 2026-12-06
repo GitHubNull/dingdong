@@ -69,10 +69,7 @@
         <div v-else class="empty-area">
           <GEmpty :description="t('authz.testInfo.noScreenshots')">
             <template #actions>
-              <button class="empty-action" @click="addScreenshot">
-                <RiAddLine size="26" />
-                <span>{{ t('authz.testInfo.addScreenshot') }}</span>
-              </button>
+              <GEmptyAction :icon="RiAddLine" :label="t('authz.testInfo.addScreenshot')" @click="addScreenshot" />
             </template>
           </GEmpty>
         </div>
@@ -110,6 +107,7 @@ import GInput from '@/components/ui/basic/GInput.vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
 import GConfirm from '@/components/ui/feedback/GConfirm.vue'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
 import GTabs from '@/components/ui/navigation/GTabs.vue'
 import { messageOf } from '@/components/authz/authzYaml'
 import { useToast } from '@/composables/useToast'
@@ -252,9 +250,6 @@ onMounted(async () => {
   @apply flex min-h-0 flex-1 items-center justify-center;
 }
 
-.empty-action {
-  @apply mx-1 flex h-20 w-28 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white text-xs text-gray-500 hover:border-blue-400 hover:text-blue-500;
-}
 
 .action-row {
   @apply flex shrink-0 items-center gap-2;

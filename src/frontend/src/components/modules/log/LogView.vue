@@ -2,10 +2,7 @@
   <div ref="containerRef" class="log-view" @scroll="onScroll">
     <div v-if="notice" class="notice">{{ notice }}</div>
     <div v-if="!rendered.length" class="empty">
-      <div class="text-center">
-        <RiFileTextLine class="w-8 h-8 mx-auto text-gray-300" />
-        <p class="mt-2 text-gray-400 text-sm">{{ emptyHint }}</p>
-      </div>
+      <GEmpty :description="emptyHint" />
     </div>
     <div v-else class="log-body">
       <div v-for="row in rendered" :key="row.entry.id" class="log-row">
@@ -25,7 +22,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, nextTick, ref, watch } from 'vue'
-import { RiFileTextLine } from '@remixicon/vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 import { logsStore } from '@/stores/logs'
 import { compileSearch, tokenizeLogEntry, type LogTokenClass } from '@/utils/logHighlight'
 

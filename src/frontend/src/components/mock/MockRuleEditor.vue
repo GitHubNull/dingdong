@@ -1,9 +1,12 @@
 <template>
   <div class="mock-rule-editor">
     <div v-if="!rule" class="editor-empty">
-      <DdIcon name="dd-mock" size="40" class="empty-icon" />
-      <p class="empty-title">{{ t('mock.editor.emptyTitle') }}</p>
-      <p class="empty-hint">{{ t('mock.editor.emptyHint') }}</p>
+      <GEmpty>
+        <template #description>
+          <p class="empty-title">{{ t('mock.editor.emptyTitle') }}</p>
+          <p class="empty-hint">{{ t('mock.editor.emptyHint') }}</p>
+        </template>
+      </GEmpty>
     </div>
 
     <template v-else>
@@ -146,7 +149,7 @@ import GInput from '@/components/ui/basic/GInput.vue'
 import GNumberInput from '@/components/ui/basic/GNumberInput.vue'
 import GSelect from '@/components/ui/basic/GSelect.vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
-import { DdIcon } from '@/components/ui/icon'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 import MockScriptEditor from '@/components/mock/MockScriptEditor.vue'
 import MockStaticResponseEditor from '@/components/mock/MockStaticResponseEditor.vue'
 import type { MockMatchType, MockResponse, MockRule } from '@/services/api'
@@ -220,10 +223,6 @@ function toPort(value: number | string | undefined): number {
 
 .editor-empty {
   @apply flex h-full flex-col items-center justify-center gap-2 text-center text-gray-400;
-}
-
-.empty-icon {
-  @apply text-gray-300;
 }
 
 .empty-title {

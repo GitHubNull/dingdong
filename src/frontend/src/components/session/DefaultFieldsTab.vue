@@ -40,7 +40,7 @@
         </GButton>
       </div>
       <div class="card-table-wrap">
-        <table class="defaults-table">
+        <table v-if="customFields.length" class="defaults-table">
           <thead>
             <tr>
               <th class="col-name">{{ t('session.defaults.colName') }}</th>
@@ -81,7 +81,13 @@
             </tr>
           </tbody>
         </table>
-        <p v-if="!customFields.length" class="table-empty">{{ t('session.defaults.emptyCustom') }}</p>
+        <div v-else class="table-empty">
+          <GEmpty size="small" :description="t('session.defaults.emptyCustom')">
+            <template #actions>
+              <GEmptyAction :icon="RiAddLine" :label="t('session.defaults.addCustom')" @click="openEditor(null)" />
+            </template>
+          </GEmpty>
+        </div>
       </div>
     </section>
 
@@ -156,6 +162,8 @@ import { RiAddLine, RiDeleteBin6Line, RiEditLine } from '@remixicon/vue'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GConfirm from '@/components/ui/feedback/GConfirm.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
 import {
   SESSION_LOCATIONS,
   type SessionDefaultField,
@@ -328,7 +336,7 @@ function confirmDelete(): void {
 }
 
 .table-empty {
-  @apply px-2 py-6 text-center text-xs text-gray-400;
+  @apply flex items-center justify-center px-2 py-2;
 }
 
 .editor-body {

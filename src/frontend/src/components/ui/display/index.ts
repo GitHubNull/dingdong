@@ -25,6 +25,7 @@ export { default as GAvatar } from './GAvatar.vue'
 
 // 占位和空状态组件
 export { default as GEmpty } from './GEmpty.vue'
+export { default as GEmptyAction } from './GEmptyAction.vue'
 export { default as GSkeleton } from './GSkeleton.vue'
 
 // 工作台面板组件

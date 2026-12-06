@@ -1,6 +1,6 @@
 <template>
   <div class="table-wrap">
-    <table class="session-table">
+    <table v-if="sessions.length" class="session-table">
       <thead>
         <tr>
           <th class="col-active">{{ t('session.list.colActive') }}</th>
@@ -64,15 +64,24 @@
         </tr>
       </tbody>
     </table>
-    <p v-if="!sessions.length" class="list-empty">{{ t('session.list.empty') }}</p>
+    <div v-else class="empty-area">
+      <GEmpty :description="t('session.list.empty')">
+        <template #actions>
+          <GEmptyAction :icon="RiAddLine" :label="t('session.list.add')" @click="emit('add')" />
+          <GEmptyAction :icon="RiUploadLine" :label="t('session.list.import')" @click="emit('import')" />
+        </template>
+      </GEmpty>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { RiDeleteBin6Line, RiEditLine } from '@remixicon/vue'
+import { RiAddLine, RiDeleteBin6Line, RiEditLine, RiUploadLine } from '@remixicon/vue'
 
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
 import type { UserSession } from '@/services/api/sessionTypes'
 
 defineProps<{
@@ -86,6 +95,8 @@ const emit = defineEmits<{
   delete: [session: UserSession]
   activate: [session: UserSession]
   toggle: [session: UserSession, enabled: boolean]
+  add: []
+  import: []
 }>()
 
 const { t } = useI18n()
@@ -93,7 +104,7 @@ const { t } = useI18n()
 
 <style scoped>
 .table-wrap {
-  @apply min-h-0 flex-1 overflow-auto bg-white;
+  @apply flex min-h-0 flex-1 flex-col overflow-auto bg-white;
 }
 
 .session-table {
@@ -157,7 +168,7 @@ const { t } = useI18n()
   @apply hover:bg-red-50 hover:text-red-500;
 }
 
-.list-empty {
-  @apply px-3 py-6 text-center text-xs text-gray-400;
+.empty-area {
+  @apply flex flex-1 items-center justify-center;
 }
 </style>

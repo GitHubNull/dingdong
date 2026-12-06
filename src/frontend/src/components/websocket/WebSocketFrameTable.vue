@@ -116,8 +116,13 @@
             </td>
           </tr>
           <tr v-if="wsStore.feedRows.value.length === 0">
-            <td colspan="10" class="empty-cell">
-              {{ wsStore.feedLoading.value ? t('request.wsTable.loading') : t('request.wsTable.empty') }}
+            <td colspan="10">
+              <div class="py-8">
+                <GEmpty
+                  size="small"
+                  :description="wsStore.feedLoading.value ? t('request.wsTable.loading') : t('request.wsTable.empty')"
+                />
+              </div>
             </td>
           </tr>
         </tbody>
@@ -170,6 +175,7 @@ import { wsStore } from '@/stores/websocket'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GInput from '@/components/ui/basic/GInput.vue'
 import GSelect from '@/components/ui/basic/GSelect.vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 
 const { t } = useI18n()
 
@@ -366,10 +372,6 @@ const formatTime = (timestamp: string): string => {
 .flag.dropped { @apply bg-red-100 text-red-600; }
 .flag.intercepted { @apply bg-purple-100 text-purple-700; }
 .flag.truncated { @apply bg-gray-200 text-gray-600; }
-
-.empty-cell {
-  @apply text-center text-gray-400 py-8;
-}
 
 .table-footer {
   @apply flex items-center justify-between px-2 py-1.5 border-t border-gray-200 bg-gray-50 flex-shrink-0;

@@ -49,7 +49,11 @@
         >
       </template>
       <template #empty>
-        <GEmpty :description="t('plugins.table.empty')" />
+        <GEmpty :description="t('plugins.table.empty')">
+          <template #actions>
+            <GEmptyAction :icon="RiAddLine" :label="t('plugins.toolbar.add')" @click="emit('import')" />
+          </template>
+        </GEmpty>
       </template>
     </GTable>
   </div>
@@ -58,8 +62,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { RiAddLine } from '@remixicon/vue'
 import type { PluginInfo } from '@/services/api'
-import { GTable, GBadge, GEmpty } from '@/components/ui/display'
+import { GTable, GBadge, GEmpty, GEmptyAction } from '@/components/ui/display'
 import { GSwitch, GNumberInput } from '@/components/ui/basic'
 import type { TableColumn } from '@/components/ui/types'
 
@@ -71,6 +76,7 @@ const emit = defineEmits<{
   select: [id: string]
   toggle: [id: string, enabled: boolean]
   priority: [id: string, priority: number]
+  import: []
 }>()
 
 const columns = computed<TableColumn[]>(() => [

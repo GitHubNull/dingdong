@@ -104,7 +104,13 @@
             </tr>
           </tbody>
         </table>
-        <p v-if="!draft.fields.length" class="fields-empty">{{ t('session.editor.emptyFields') }}</p>
+        <div v-if="!draft.fields.length" class="fields-empty">
+          <GEmpty size="small" :description="t('session.editor.emptyFields')">
+            <template #actions>
+              <GEmptyAction :icon="RiAddLine" :label="t('session.editor.addField')" @click="addField" />
+            </template>
+          </GEmpty>
+        </div>
       </div>
     </div>
 
@@ -128,6 +134,8 @@ import { RiAddLine, RiDeleteBin6Line } from '@remixicon/vue'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
 import { SESSION_LOCATIONS, type SessionLocation, type UserSession } from '@/services/api/sessionTypes'
 import { sessionStore } from '@/stores/session'
 
@@ -290,7 +298,7 @@ function handleSave(): void {
 }
 
 .fields-empty {
-  @apply px-2 py-4 text-center text-[11px] text-gray-400;
+  @apply flex items-center justify-center px-2 py-2;
 }
 
 .name-error {

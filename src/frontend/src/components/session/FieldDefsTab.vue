@@ -16,7 +16,7 @@
     </div>
 
     <div class="table-wrap">
-      <table class="defs-table">
+      <table v-if="filtered.length" class="defs-table">
         <thead>
           <tr>
             <th class="col-enabled">{{ t('session.fieldDefs.colEnabled') }}</th>
@@ -61,9 +61,13 @@
           </tr>
         </tbody>
       </table>
-      <p v-if="!filtered.length" class="table-empty">
-        {{ config.fieldDefs.length ? t('session.noMatch') : t('session.fieldDefs.empty') }}
-      </p>
+      <div v-else class="empty-area">
+        <GEmpty :description="config.fieldDefs.length ? t('session.noMatch') : t('session.fieldDefs.empty')">
+          <template v-if="!config.fieldDefs.length" #actions>
+            <GEmptyAction :icon="RiAddLine" :label="t('session.fieldDefs.add')" @click="openEditor(null)" />
+          </template>
+        </GEmpty>
+      </div>
     </div>
 
     <FieldDefEditorDialog v-model="editorOpen" :def="editing" @save="applyEditorSave" />
@@ -89,6 +93,8 @@ import { RiAddLine, RiDeleteBin6Line, RiEditLine } from '@remixicon/vue'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
 import GConfirm from '@/components/ui/feedback/GConfirm.vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
 import GSearchInput from '@/components/ui/form/GSearchInput.vue'
 import FieldDefEditorDialog from '@/components/session/FieldDefEditorDialog.vue'
 import type { SessionFieldDef } from '@/services/api/sessionTypes'
@@ -155,7 +161,7 @@ function confirmDelete(): void {
 }
 
 .table-wrap {
-  @apply mt-2 min-h-0 flex-1 overflow-auto rounded border border-gray-200 bg-white;
+  @apply mt-2 flex min-h-0 flex-1 flex-col overflow-auto rounded border border-gray-200 bg-white;
 }
 
 .defs-table {
@@ -219,7 +225,7 @@ function confirmDelete(): void {
   @apply hover:bg-red-50 hover:text-red-500;
 }
 
-.table-empty {
-  @apply px-2 py-8 text-center text-xs text-gray-400;
+.empty-area {
+  @apply flex flex-1 items-center justify-center;
 }
 </style>

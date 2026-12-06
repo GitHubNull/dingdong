@@ -89,14 +89,8 @@
     <div v-else class="empty-area">
       <GEmpty :description="t('authz.api.empty')">
         <template #actions>
-          <button class="empty-action" @click="addRule">
-            <RiAddLine size="26" />
-            <span>{{ t('authz.api.add') }}</span>
-          </button>
-          <button class="empty-action" @click="importFile">
-            <RiUploadLine size="26" />
-            <span>{{ t('authz.api.import') }}</span>
-          </button>
+          <GEmptyAction :icon="RiAddLine" :label="t('authz.api.add')" @click="addRule" />
+          <GEmptyAction :icon="RiUploadLine" :label="t('authz.api.import')" @click="importFile" />
         </template>
       </GEmpty>
     </div>
@@ -176,6 +170,7 @@ import GSwitch from '@/components/ui/basic/GSwitch.vue'
 import GConfirm from '@/components/ui/feedback/GConfirm.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
 import GSearchInput from '@/components/ui/form/GSearchInput.vue'
 import AuthzApiRuleEditor from '@/components/authz/AuthzApiRuleEditor.vue'
 import AuthzApiTestPanel from '@/components/authz/AuthzApiTestPanel.vue'
@@ -324,9 +319,6 @@ onMounted(() => {
   @apply flex flex-1 items-center justify-center;
 }
 
-.empty-action {
-  @apply mx-1 flex h-20 w-28 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white text-xs text-gray-500 hover:border-blue-400 hover:text-blue-500;
-}
 
 .info-btn {
   @apply flex h-6 w-6 items-center justify-center rounded text-gray-400 hover:bg-gray-100 hover:text-blue-500;

@@ -14,7 +14,7 @@
 
     <div class="proxy-auto-modal">
       <p class="modal-desc">{{ t('proxyAuto.desc') }}</p>
-      <ProxyAutoEditor ref="editorRef" :config="config" />
+      <ProxyAutoEditor ref="editorRef" :config="config" @import="confirmLoad" />
     </div>
 
     <template #footer>

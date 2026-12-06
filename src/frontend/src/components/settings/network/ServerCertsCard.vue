@@ -19,7 +19,9 @@
         </thead>
         <tbody>
           <tr v-if="certs.length === 0">
-            <td class="empty-cell" colspan="4">{{ t('settings.network.tls.serverCerts.empty') }}</td>
+            <td class="empty-cell" colspan="4">
+              <GEmpty size="small" :description="t('settings.network.tls.serverCerts.empty')" />
+            </td>
           </tr>
           <tr
             v-for="cert in certs"
@@ -47,6 +49,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 import { toast } from '@/composables/useToast'
 import { ipcApiService } from '@/services/api/ipcApiService'
 import type { SeenCertDetail, SeenCertSummary } from '@/services/api/networkTypes'

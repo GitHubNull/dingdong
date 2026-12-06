@@ -53,7 +53,9 @@
               v-if="currentComponent"
               :key="`${currentSetting}:${refreshKey}`"
             />
-            <p v-else class="menu-empty">{{ t('settings.page.missing') }}</p>
+            <div v-else class="menu-empty">
+              <GEmpty size="small" :description="t('settings.page.missing')" />
+            </div>
           </div>
         </div>
       </template>
@@ -69,6 +71,7 @@ import { useI18n } from 'vue-i18n'
 import { RiDownloadLine, RiUploadLine } from '@remixicon/vue'
 
 import BorderLayout from '@/components/layout/swing/BorderLayout.vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 import SettingsSidebar from './settings/SettingsSidebar.vue'
 import SettingsTransfer from './settings/SettingsTransfer.vue'
 import { refreshAfterSettingsImport } from './settings/refreshAfterImport'

@@ -47,8 +47,7 @@
 
     <div class="flex-1 min-h-0">
       <div v-if="trafficStore.initialized.value && requestsData.length === 0" class="empty-hint">
-        <RiFileList3Line size="20" />
-        <span>{{ t('traffic.list.emptyHint') }}</span>
+        <GEmpty :description="t('traffic.list.emptyHint')" />
       </div>
       <div v-else ref="tableRootRef" class="h-full min-h-0">
         <RequestListTable
@@ -118,7 +117,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
-import { RiFileList3Line } from '@remixicon/vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 import type { RequestItem } from '@/services/api'
 import { trafficStore } from '@/stores/traffic'
 import { trafficFilterStore } from '@/stores/trafficFilters'

@@ -5,9 +5,8 @@
 -->
 <template>
   <div class="intercept-message-editor">
-    <div v-if="!entry" class="editor-empty">
-      <RiFileTextLine size="48" class="empty-icon" />
-      <p class="empty-title">{{ t('proxy.intercept.empty') }}</p>
+    <div v-if="!entry" class="flex h-full items-center justify-center">
+      <GEmpty :description="t('proxy.intercept.empty')" />
     </div>
 
     <!-- WS 帧：复用现有帧编辑器（已含内联编辑 + 原样/修改转发 + 丢弃） -->
@@ -100,7 +99,8 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
-import { RiFileTextLine, RiRefreshLine, RiSendPlaneLine, RiDeleteBinLine, RiQuillPenLine } from '@remixicon/vue'
+import { RiRefreshLine, RiSendPlaneLine, RiDeleteBinLine, RiQuillPenLine } from '@remixicon/vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 import HttpMessageSection from '@/components/repeater/HttpMessageSection.vue'
 import FontSettingsDialog from '@/components/common/FontSettingsDialog.vue'
 import WsFrameEditor from './WsFrameEditor.vue'

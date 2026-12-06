@@ -49,6 +49,7 @@ vi.mock('@/composables/useMessageTransfer', () => ({
 }))
 
 import InterceptMessageEditor from './InterceptMessageEditor.vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 import type { InterceptedRequest } from '../panels/composables/useInterceptQueue'
 import { textToMessageBytes } from '@/components/repeater/composables/messageBytes'
 import { i18n } from '@/i18n'
@@ -88,7 +89,7 @@ describe('InterceptMessageEditor', () => {
 
   it('空条目显示空态', () => {
     const wrapper = mountEditor(null)
-    expect(wrapper.find('.editor-empty').exists()).toBe(true)
+    expect(wrapper.findComponent(GEmpty).exists()).toBe(true)
     expect(wrapper.find('.editor-actionbar').exists()).toBe(false)
   })
 

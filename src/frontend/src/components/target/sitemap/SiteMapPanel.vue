@@ -56,7 +56,7 @@
           type="search"
           :description="t('target.siteMap.selectNode')"
         />
-        <GEmpty v-else-if="nodeRequests.length === 0" type="search" :description="t('target.siteMap.nodeEmpty')" />
+        <GEmpty v-else-if="nodeRequests.length === 0" :description="t('target.siteMap.nodeEmpty')" />
         <div v-else class="site-map-panel__table-wrap">
           <table class="site-map-panel__table">
             <thead>

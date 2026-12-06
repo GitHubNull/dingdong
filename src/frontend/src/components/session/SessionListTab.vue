@@ -63,6 +63,8 @@
       @delete="deleteTarget = $event"
       @activate="activate"
       @toggle="toggleEnabled"
+      @add="addSession"
+      @import="importFile"
     />
 
     <SessionEditorDialog v-model="editorOpen" :session="editingSession" @save="applyEditorSave" />

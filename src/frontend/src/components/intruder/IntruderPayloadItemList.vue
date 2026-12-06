@@ -50,7 +50,12 @@
     </GVirtualList>
 
     <div v-else class="item-list-empty" :style="{ height: bodyHeight + 'px' }">
-      {{ t('intruder.itemList.emptyList') }}
+      <GEmpty size="small" :description="t('intruder.itemList.emptyList')">
+        <template #actions>
+          <GEmptyAction :icon="RiClipboardLine" :label="t('intruder.payloadOps.paste')" @click="!running && emit('paste')" />
+          <GEmptyAction :icon="RiFolderOpenLine" :label="t('intruder.payloadOps.load')" @click="!running && emit('load')" />
+        </template>
+      </GEmpty>
     </div>
   </div>
 </template>
@@ -60,8 +65,10 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 import { computed, nextTick, ref, watch } from 'vue'
-import { RiDeleteBinLine, RiEditLine } from '@remixicon/vue'
+import { RiClipboardLine, RiDeleteBinLine, RiEditLine, RiFolderOpenLine } from '@remixicon/vue'
 
+import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
 import GVirtualList from '@/components/ui/display/GVirtualList.vue'
 
 const props = defineProps<{
@@ -74,6 +81,8 @@ const emit = defineEmits<{
   select: [index: number]
   edit: [index: number]
   remove: [index: number]
+  paste: []
+  load: []
 }>()
 
 interface VirtualListHandle {

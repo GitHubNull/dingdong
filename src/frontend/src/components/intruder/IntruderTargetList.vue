@@ -46,8 +46,15 @@
       </div>
 
       <div v-if="!filteredTargets.length" class="empty">
-        <p>{{ targets.length ? t('intruder.targetList.noMatch') : t('intruder.targetList.empty') }}</p>
-        <p v-if="!targets.length" class="hint">{{ t('intruder.targetList.emptyHint') }}</p>
+        <GEmpty>
+          <template #description>
+            <span v-if="targets.length">{{ t('intruder.targetList.noMatch') }}</span>
+            <template v-else>
+              <p>{{ t('intruder.targetList.empty') }}</p>
+              <p class="hint">{{ t('intruder.targetList.emptyHint') }}</p>
+            </template>
+          </template>
+        </GEmpty>
       </div>
 
       <RowContextMenu
@@ -73,6 +80,7 @@ import { emptyTargetFilter, formatTime, type IntruderTargetFilterState } from '.
 import IntruderTargetFilterBar from './IntruderTargetFilterBar.vue'
 import RowContextMenu from '@/components/common/RowContextMenu.vue'
 import { useRowContextMenu, type RowMenuItem } from '@/components/common/useRowContextMenu'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 import { comparerStore } from '@/stores/comparer'
 
 interface RunStat {

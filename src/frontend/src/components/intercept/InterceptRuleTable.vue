@@ -76,9 +76,15 @@
         </tbody>
       </table>
       <div v-if="section.rules.length === 0" class="empty-rules">
-        <RiFileList3Line size="36" class="text-gray-300 mb-2" />
-        <p class="font-medium text-gray-500">{{ t('proxy.intercept.rules.empty') }}</p>
-        <p class="text-xs text-gray-400 mt-1">{{ t('proxy.intercept.rules.emptyHint') }}</p>
+        <GEmpty :description="t('proxy.intercept.rules.empty')">
+          <template #actions>
+            <GEmptyAction
+              :icon="RiAddLine"
+              :label="t('proxy.intercept.rules.toolbar.add')"
+              @click="emit('add')"
+            />
+          </template>
+        </GEmpty>
       </div>
     </div>
     <p class="table-hint">{{ t('proxy.intercept.rules.table.hint') }}</p>
@@ -88,13 +94,14 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
 import {
   RiAddLine,
   RiArrowDownLine,
   RiArrowUpLine,
   RiDeleteBinLine,
-  RiEditLine,
-  RiFileList3Line
+  RiEditLine
 } from '@remixicon/vue'
 import type {
   BooleanOperator,

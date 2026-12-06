@@ -77,7 +77,6 @@ export interface EmptyProps {
   image?: string
   icon?: string
   size?: 'small' | 'medium' | 'large'
-  type?: 'default' | 'search' | 'network' | 'permission' | 'error'
 }
 
 export interface SkeletonProps {

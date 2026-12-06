@@ -52,7 +52,11 @@
         </div>
       </div>
 
-      <div v-if="!presets.length" class="empty">{{ t('intruder.poolTable.empty') }}</div>
+      <GEmpty v-if="!presets.length" size="small" :description="t('intruder.poolTable.empty')">
+        <template #actions>
+          <GEmptyAction :icon="RiAddLine" :label="t('intruder.poolPanel.addNew')" @click="!running && emit('add')" />
+        </template>
+      </GEmpty>
     </div>
   </div>
 </template>
@@ -61,9 +65,11 @@
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
-import { RiDeleteBinLine, RiEditLine } from '@remixicon/vue'
+import { RiAddLine, RiDeleteBinLine, RiEditLine } from '@remixicon/vue'
 
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
 import type { PoolPreset } from './intruderPoolStorage'
 import { delayModeShort } from './poolPresetFormat'
 
@@ -79,6 +85,7 @@ const emit = defineEmits<{
   toggle: [preset: PoolPreset, enabled: boolean]
   edit: [preset: PoolPreset]
   remove: [preset: PoolPreset]
+  add: []
 }>()
 
 function rowTitle(preset: PoolPreset): string {
@@ -172,9 +179,5 @@ function handleDblclick(event: MouseEvent, preset: PoolPreset): void {
 
 .row-btn.danger {
   @apply hover:text-red-600 hover:bg-red-100;
-}
-
-.empty {
-  @apply py-6 text-center text-xs text-gray-400;
 }
 </style>

@@ -87,9 +87,11 @@
         </tbody>
       </table>
       <div v-if="entries.length === 0" class="empty-rules">
-        <RiFileList3Line size="36" class="text-gray-300 mb-2" />
-        <p class="font-medium text-gray-500">{{ t('proxyAuto.tls.table.empty') }}</p>
-        <p class="text-xs text-gray-400 mt-1">{{ t('proxyAuto.tls.table.emptyHint') }}</p>
+        <GEmpty :description="t('proxyAuto.tls.table.empty')">
+          <template #actions>
+            <GEmptyAction :icon="RiAddLine" :label="t('proxyAuto.common.add')" @click="openAdd" />
+          </template>
+        </GEmpty>
       </div>
     </div>
 
@@ -106,7 +108,9 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
-import { RiAddLine, RiDeleteBinLine, RiEditLine, RiFileList3Line } from '@remixicon/vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
+import { RiAddLine, RiDeleteBinLine, RiEditLine } from '@remixicon/vue'
 import TlsEntryModal from './TlsEntryModal.vue'
 import type { ProxyAutoTlsEntry } from '@/services/api'
 import { newTlsEntry, tlsEntryFromUrl } from './proxyAutoFormats'

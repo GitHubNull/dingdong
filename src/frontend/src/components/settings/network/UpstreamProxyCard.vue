@@ -36,7 +36,17 @@
         </thead>
         <tbody>
           <tr v-if="section.upstreamProxies.length === 0">
-            <td class="empty-cell" colspan="7">{{ t('settings.network.conn.upstream.empty') }}</td>
+            <td class="empty-cell" colspan="7">
+              <GEmpty size="small" :description="t('settings.network.conn.upstream.empty')">
+                <template #actions>
+                  <GEmptyAction
+                    :icon="RiAddLine"
+                    :label="t('settings.network.common.add')"
+                    @click="addRule"
+                  />
+                </template>
+              </GEmpty>
+            </td>
           </tr>
           <tr
             v-for="(rule, index) in section.upstreamProxies"
@@ -63,7 +73,10 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { RiAddLine } from '@remixicon/vue'
 import GCheckbox from '@/components/ui/basic/GCheckbox.vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
 import { toast } from '@/composables/useToast'
 import { proxyAuthTypeLabel } from './authLabels'
 import type { ConnectionsSection, UpstreamProxyRule } from '@/services/api/networkTypes'

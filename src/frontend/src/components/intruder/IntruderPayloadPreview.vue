@@ -17,7 +17,7 @@
           </span>
         </div>
       </div>
-      <div v-if="!rows.length" class="preview-empty">{{ t('intruder.preview.empty') }}</div>
+      <GEmpty v-if="!rows.length" size="small" :description="t('intruder.preview.empty')" />
     </div>
 
     <div v-if="preview.truncated" class="preview-note">
@@ -33,6 +33,7 @@ const { t } = useI18n()
 import { computed } from 'vue'
 
 import type { PayloadSetConfig } from '@/services/api'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 
 import { applyProcessing, applyUrlEncoding, previewSet } from './payloadGenerators'
 
@@ -89,10 +90,6 @@ const rows = computed(() =>
 
 .raw {
   @apply text-[11px] text-gray-400 break-all;
-}
-
-.preview-empty {
-  @apply py-3 text-center text-xs text-gray-400;
 }
 
 .preview-note {

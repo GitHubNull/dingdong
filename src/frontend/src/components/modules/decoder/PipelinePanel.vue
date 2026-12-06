@@ -34,9 +34,12 @@
 
     <div class="step-list">
       <div v-if="decoderStore.steps.value.length === 0" class="empty-hint">
-        <RiFlowChart size="24" />
-        <p>{{ t('decoder.pipeline.emptyHint') }}</p>
-        <p class="empty-sub">{{ t('decoder.pipeline.emptySub') }}</p>
+        <GEmpty size="small">
+          <template #description>
+            <p>{{ t('decoder.pipeline.emptyHint') }}</p>
+            <p class="empty-sub">{{ t('decoder.pipeline.emptySub') }}</p>
+          </template>
+        </GEmpty>
       </div>
 
       <div
@@ -110,10 +113,11 @@ import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import {
   RiFlashlightLine, RiCloseLine, RiAddLine, RiArrowUpLine, RiArrowDownLine,
-  RiErrorWarningLine, RiFlowChart
+  RiErrorWarningLine
 } from '@remixicon/vue'
 import GDropdown from '@/components/ui/feedback/GDropdown.vue'
 import GDropdownItem from '@/components/ui/feedback/GDropdownItem.vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 
 const { t } = useI18n()
 import { decoderStore } from '@/stores/decoder'

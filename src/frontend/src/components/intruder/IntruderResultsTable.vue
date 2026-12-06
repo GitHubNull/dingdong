@@ -87,7 +87,9 @@
           </template>
         </button>
       </template>
-      <div v-if="!indices.length" class="empty">{{ emptyText || t('intruder.results.emptyDefault') }}</div>
+      <div v-if="!indices.length" class="empty">
+        <GEmpty :description="emptyText || t('intruder.results.emptyDefault')" />
+      </div>
     </GVirtualList>
   </div>
 </template>
@@ -98,6 +100,7 @@ import { useI18n } from 'vue-i18n'
 import { RiSettings3Line } from '@remixicon/vue'
 
 import type { IntruderResultRow } from '@/services/api'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 import GVirtualList from '@/components/ui/display/GVirtualList.vue'
 
 import { useIntruderColumns, type SortKey } from './useIntruderColumns'

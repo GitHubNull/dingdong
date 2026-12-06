@@ -25,7 +25,7 @@
     </div>
 
     <div v-if="!rows.length" class="results-empty">
-      {{ t('hammer.table.empty') }}
+      <GEmpty size="small" :description="t('hammer.table.empty')" />
     </div>
 
     <template v-else>
@@ -81,9 +81,7 @@
 
     <GModal v-model="showExtras" :title="t('hammer.table.issueTitle')" size="medium">
       <div class="extras-body">
-        <p v-if="!hammerStore.issues.value.length" class="extras-empty">
-          {{ t('hammer.table.issuesEmpty') }}
-        </p>
+        <GEmpty v-if="!hammerStore.issues.value.length" size="small" :description="t('hammer.table.issuesEmpty')" />
         <ul v-else class="issue-list">
           <li v-for="(issue, index) in hammerStore.issues.value" :key="index" class="issue-item">
             <span class="issue-badge" :class="markColorClass(issue.markColor)">{{ issue.issueType }}</span>
@@ -91,9 +89,7 @@
           </li>
         </ul>
         <h4 class="detail-heading">{{ t('hammer.table.logTitle') }}</h4>
-        <p v-if="!hammerStore.logs.value.length" class="extras-empty">
-          {{ t('hammer.table.logsEmpty') }}
-        </p>
+        <GEmpty v-if="!hammerStore.logs.value.length" size="small" :description="t('hammer.table.logsEmpty')" />
         <pre v-else class="detail-pre logs-pre">{{ hammerStore.logs.value.join('\n') }}</pre>
       </div>
     </GModal>
@@ -114,6 +110,7 @@ import { useI18n } from 'vue-i18n'
 import { RiDownloadLine, RiFlagLine } from '@remixicon/vue'
 
 import GButton from '@/components/ui/basic/GButton.vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
 import GSearchInput from '@/components/ui/form/GSearchInput.vue'
 import GVirtualList from '@/components/ui/display/GVirtualList.vue'
@@ -364,10 +361,6 @@ function messageOf(cause: unknown): string {
 
 .extras-body {
   @apply flex max-h-[60vh] flex-col gap-2 overflow-auto;
-}
-
-.extras-empty {
-  @apply text-xs text-gray-400;
 }
 
 .issue-list {

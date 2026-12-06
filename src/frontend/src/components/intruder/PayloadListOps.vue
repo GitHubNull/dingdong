@@ -112,6 +112,8 @@ function dedup() {
   hint.value = deduped.length === props.items.length ? t('intruder.payloadOps.noDup') : ''
   emit('update:items', deduped)
 }
+
+defineExpose({ paste, load })
 </script>
 
 <style scoped>

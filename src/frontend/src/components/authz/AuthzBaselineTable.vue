@@ -30,8 +30,16 @@
     </div>
 
     <div class="table-body">
-      <div v-if="targets.length === 0" class="empty-note">
-        {{ t('authz.test.emptyTargets') }}
+      <div v-if="targets.length === 0" class="empty-area">
+        <GEmpty :description="t('authz.test.emptyTargets')">
+          <template #actions>
+            <GEmptyAction
+              :icon="RiAddLine"
+              :label="t('authz.test.newRequest')"
+              @click="authzTestStore.newRequest()"
+            />
+          </template>
+        </GEmpty>
       </div>
       <table v-else class="data-table">
         <thead>
@@ -93,9 +101,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { RiAddLine } from '@remixicon/vue'
 
 import GButton from '@/components/ui/basic/GButton.vue'
 import GConfirm from '@/components/ui/feedback/GConfirm.vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
 import { authzTestStore } from '@/stores/authzTest'
 import { comparerStore } from '@/stores/comparer'
 import { splitUrl } from '@/components/authz/authzMessage'
@@ -179,8 +190,8 @@ async function sendToComparer(): Promise<void> {
   @apply min-h-0 flex-1 overflow-auto;
 }
 
-.empty-note {
-  @apply px-3 py-6 text-center text-[11px] leading-5 text-gray-400;
+.empty-area {
+  @apply flex h-full items-center justify-center;
 }
 
 .data-table {

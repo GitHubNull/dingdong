@@ -67,9 +67,11 @@
               </tr>
             </tbody>
           </table>
-          <p v-if="!result.candidates.length" class="candidates-empty">
-            {{ t('session.parse.emptyCandidates') }}
-          </p>
+          <GEmpty
+            v-if="!result.candidates.length"
+            size="small"
+            :description="t('session.parse.emptyCandidates')"
+          />
         </div>
 
         <div class="import-row">
@@ -108,6 +110,7 @@ import { RiClipboardLine, RiFlashlightLine } from '@remixicon/vue'
 
 import GButton from '@/components/ui/basic/GButton.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 import type { SessionParseResult, UserSession } from '@/services/api/sessionTypes'
 import { bytesToBase64 } from '@/utils/encoding'
 import { useToast } from '@/composables/useToast'
@@ -333,10 +336,6 @@ function messageOf(cause: unknown): string {
 
 .col-cand-value {
   @apply max-w-[220px] truncate text-gray-500;
-}
-
-.candidates-empty {
-  @apply px-2 py-4 text-center text-[11px] text-gray-400;
 }
 
 .import-row {

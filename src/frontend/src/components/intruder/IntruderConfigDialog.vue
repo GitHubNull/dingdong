@@ -27,7 +27,7 @@
           @update:sets="handleSets"
         />
         <div v-else-if="tab === 'payloads'" class="empty">
-          {{ t('intruder.configDialog.noTargets') }}
+          <GEmpty :description="t('intruder.configDialog.noTargets')" />
         </div>
         <IntruderResourcePoolPanel v-else-if="tab === 'pool'" :running="running" />
         <IntruderSettingsPanel v-else :running="running" />
@@ -43,6 +43,7 @@ const { t } = useI18n()
 import { computed, ref } from 'vue'
 
 import GModal from '@/components/ui/feedback/GModal.vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 import GTabs from '@/components/ui/navigation/GTabs.vue'
 import IntruderPayloadsPanel from './IntruderPayloadsPanel.vue'
 import IntruderResourcePoolPanel from './IntruderResourcePoolPanel.vue'

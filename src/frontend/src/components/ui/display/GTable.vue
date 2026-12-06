@@ -127,9 +127,12 @@
       <div v-if="!sortedData || sortedData.length === 0" class="g-table__empty">
         <slot name="empty">
           <div class="g-table__empty-inner">
-            <RiInboxLine size="40" class="g-table__empty-icon" />
-            <p class="g-table__empty-title">{{ emptyText || t('ui.table.empty') }}</p>
-            <p v-if="emptyHint" class="g-table__empty-hint">{{ emptyHint }}</p>
+            <GEmpty>
+              <template #description>
+                <p class="g-table__empty-title">{{ emptyText || t('ui.table.empty') }}</p>
+                <p v-if="emptyHint" class="g-table__empty-hint">{{ emptyHint }}</p>
+              </template>
+            </GEmpty>
           </div>
         </slot>
       </div>
@@ -157,7 +160,8 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
-import { RiArrowUpDownLine, RiSortAsc, RiSortDesc, RiInboxLine } from '@remixicon/vue'
+import { RiArrowUpDownLine, RiSortAsc, RiSortDesc } from '@remixicon/vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 import type { TableColumn } from '../types'
 export type { TableColumn } from '../types'
 import { useGTableColumns } from './composables/useGTableColumns'

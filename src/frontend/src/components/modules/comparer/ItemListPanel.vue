@@ -22,7 +22,14 @@
     </div>
 
     <div class="item-list">
-      <div v-if="!items.length" class="item-empty">{{ t('comparer.empty') }}</div>
+      <div v-if="!items.length" class="item-empty">
+        <GEmpty size="small" :description="t('comparer.empty')">
+          <template #actions>
+            <GEmptyAction :icon="RiClipboardLine" :label="t('comparer.actions.paste')" @click="paste" />
+            <GEmptyAction :icon="RiFolderOpenLine" :label="t('comparer.actions.load')" @click="loadFile" />
+          </template>
+        </GEmpty>
+      </div>
       <div
         v-for="item in items"
         :key="item.id"
@@ -56,6 +63,8 @@
 import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import { RiClipboardLine, RiFolderOpenLine, RiDeleteBinLine, RiCloseLine } from '@remixicon/vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
 import { toast } from '@/composables/useToast'
 import { ipcApiService } from '@/services/api'
 import { comparerStore, type ComparerItem, type ComparerSide } from '@/stores/comparer'

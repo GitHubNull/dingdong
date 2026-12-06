@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import type { FilterScript } from '@/services/api'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GInput from '@/components/ui/basic/GInput.vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 import { RiDeleteBinLine, RiFileCodeLine, RiPlayLine, RiRefreshLine, RiStopLine } from '@remixicon/vue'
 
 const props = withDefaults(defineProps<{
@@ -43,9 +44,9 @@ function formatUpdatedAt(value: string): string {
     <GInput v-model="query" size="sm" :placeholder="t('filter.library.searchPlaceholder')" clearable />
 
     <div class="library-list" :aria-busy="loading">
-      <p v-if="loading" class="library-empty">{{ t('filter.library.loading') }}</p>
-      <p v-else-if="scripts.length === 0" class="library-empty">{{ t('filter.library.empty') }}</p>
-      <p v-else-if="filteredScripts.length === 0" class="library-empty">{{ t('filter.library.noMatch', { query }) }}</p>
+      <GEmpty v-if="loading" class="library-empty" size="small" :description="t('filter.library.loading')" />
+      <GEmpty v-else-if="scripts.length === 0" class="library-empty" size="small" :description="t('filter.library.empty')" />
+      <GEmpty v-else-if="filteredScripts.length === 0" class="library-empty" size="small" :description="t('filter.library.noMatch', { query })" />
       <div v-for="script in filteredScripts" v-else :key="script.id" class="library-item"
         :class="{ selected: selectedId === script.id }">
         <button type="button" class="script-load" :title="t('filter.library.load', { name: script.name })" @click="emit('load', script)">
@@ -74,7 +75,7 @@ function formatUpdatedAt(value: string): string {
 .library-header > div { @apply flex items-center gap-2 text-sm text-gray-800; }
 .library-header span { @apply text-xs font-normal text-gray-400; }
 .library-list { @apply flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto; }
-.library-empty { @apply rounded-lg border border-dashed border-gray-300 p-4 text-center text-xs leading-5 text-gray-500; }
+.library-empty { @apply rounded-lg border border-dashed border-gray-300; }
 .library-item { @apply flex items-center gap-1 rounded-lg border border-gray-200 bg-white pr-1 transition-colors hover:border-blue-300; }
 .library-item.selected { @apply border-blue-400 bg-blue-50; }
 .script-load { @apply flex min-w-0 flex-1 items-center gap-2 border-0 bg-transparent p-2 text-left text-gray-500; }

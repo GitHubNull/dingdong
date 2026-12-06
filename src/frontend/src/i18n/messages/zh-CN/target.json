@@ -77,7 +77,9 @@
     },
     "ruleTable": {
       "enabledState": "{title}规则启用状态",
-      "empty": "暂无规则，点击 Add 添加"
+      "empty": "暂无规则，点击 Add 添加",
+      "add": "新增规则",
+      "load": "导入"
     },
     "scopeRules": {
       "invalidLine": "第 {n} 行不是有效的 HTTP(S) URL：{value}",

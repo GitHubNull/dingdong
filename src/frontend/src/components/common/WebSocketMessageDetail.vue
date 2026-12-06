@@ -1,8 +1,7 @@
 <template>
   <div class="websocket-message-detail">
     <div v-if="!selectedMessage" class="no-selection">
-      <RiMessageLine size="28" class="text-gray-300 mb-3" />
-      <p class="text-gray-500">{{ t('request.wsDetail.empty') }}</p>
+      <GEmpty :description="t('request.wsDetail.empty')" />
     </div>
 
     <div v-else class="message-detail-content">
@@ -84,7 +83,8 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
-import { RiMessageLine, RiArrowDownLine, RiArrowUpLine, RiDownloadLine } from '@remixicon/vue'
+import { RiArrowDownLine, RiArrowUpLine, RiDownloadLine } from '@remixicon/vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 import HttpHexView from '@/components/views/http/HttpHexView.vue'
 import HttpRawView from '@/components/views/http/HttpRawView.vue'
 import HttpMessageFindBar from '@/components/repeater/HttpMessageFindBar.vue'

@@ -34,7 +34,17 @@
         </thead>
         <tbody>
           <tr v-if="tls.clientCertificates.length === 0">
-            <td class="empty-cell" colspan="8">{{ t('settings.network.tls.clientCert.empty') }}</td>
+            <td class="empty-cell" colspan="8">
+              <GEmpty size="small" :description="t('settings.network.tls.clientCert.empty')">
+                <template #actions>
+                  <GEmptyAction
+                    :icon="RiAddLine"
+                    :label="t('settings.network.common.add')"
+                    @click="addRule"
+                  />
+                </template>
+              </GEmpty>
+            </td>
           </tr>
           <tr
             v-for="(rule, index) in tls.clientCertificates"
@@ -67,7 +77,10 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { RiAddLine } from '@remixicon/vue'
 import GCheckbox from '@/components/ui/basic/GCheckbox.vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
 import { toast } from '@/composables/useToast'
 import { clientCertTypeLabel } from './authLabels'
 import type { ClientCertRule, ClientCertStatus, TlsSection } from '@/services/api/networkTypes'

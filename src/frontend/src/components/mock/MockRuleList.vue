@@ -7,13 +7,20 @@
 
     <div class="list-body">
       <div v-if="config.rules.length === 0" class="list-empty">
-        <DdIcon name="dd-mock" size="32" class="empty-icon" />
-        <p class="empty-title">{{ t('mock.list.empty') }}</p>
-        <p class="empty-hint">{{ t('mock.list.emptyHint') }}</p>
+        <GEmpty>
+          <template #description>
+            <p>{{ t('mock.list.empty') }}</p>
+            <p class="empty-hint">{{ t('mock.list.emptyHint') }}</p>
+          </template>
+          <template #actions>
+            <GEmptyAction :icon="RiAddLine" :label="t('mock.panel.add')" @click="emit('add')" />
+            <GEmptyAction :icon="RiUploadLine" :label="t('mock.panel.import')" @click="emit('import')" />
+          </template>
+        </GEmpty>
       </div>
 
       <div v-else-if="rules.length === 0" class="list-empty compact">
-        <p class="empty-hint">{{ t('mock.list.noMatch') }}</p>
+        <GEmpty size="small" :description="t('mock.list.noMatch')" />
       </div>
 
       <div
@@ -75,11 +82,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiDeleteBinLine } from '@remixicon/vue'
+import { RiAddLine, RiDeleteBinLine, RiUploadLine } from '@remixicon/vue'
 
 import GConfirm from '@/components/ui/feedback/GConfirm.vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
-import { DdIcon } from '@/components/ui/icon'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
 import type { MockRule } from '@/services/api'
 import { mockStore } from '@/stores/mock'
 
@@ -87,6 +95,11 @@ const { t } = useI18n()
 const config = mockStore.config
 const rules = mockStore.filteredRules
 const selectedId = mockStore.selectedId
+
+const emit = defineEmits<{
+  add: []
+  import: []
+}>()
 
 const confirmOpen = ref(false)
 const pendingId = ref<string | null>(null)
@@ -135,23 +148,15 @@ function confirmDelete(): void {
 }
 
 .list-empty {
-  @apply flex flex-1 flex-col items-center justify-center gap-1 px-6 py-10 text-center text-gray-500;
+  @apply flex flex-1 items-center justify-center px-2;
 }
 
 .list-empty.compact {
-  @apply flex-none py-6;
-}
-
-.empty-icon {
-  @apply text-gray-300;
-}
-
-.empty-title {
-  @apply text-sm font-medium text-gray-600;
+  @apply flex-none;
 }
 
 .empty-hint {
-  @apply text-xs leading-5 text-gray-400;
+  @apply mt-1 text-xs leading-5 text-gray-400;
 }
 
 .rule-row {

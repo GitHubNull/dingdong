@@ -14,6 +14,7 @@
           @select="(id: string) => (selectedId = id)"
           @toggle="toggleEnabled"
           @priority="changePriority"
+          @import="addPlugin"
         />
       </div>
       <PluginMetaPanel :plugin="selectedPlugin" />

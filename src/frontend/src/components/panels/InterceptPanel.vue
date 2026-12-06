@@ -39,10 +39,13 @@
             </div>
             
             <div class="queue-list">
-              <div v-if="interceptQueue.length === 0" class="empty-queue">
-                <RiInboxLine size="48" class="text-gray-400 mb-3" />
-                <p class="text-gray-500 text-sm">{{ t('proxy.intercept.empty') }}</p>
-                <p class="text-gray-400 text-xs">{{ t('proxy.intercept.emptyHint') }}</p>
+              <div v-if="interceptQueue.length === 0" class="flex h-full items-center justify-center">
+                <GEmpty>
+                  <template #description>
+                    <p class="text-gray-500 text-sm">{{ t('proxy.intercept.empty') }}</p>
+                    <p class="text-gray-400 text-xs">{{ t('proxy.intercept.emptyHint') }}</p>
+                  </template>
+                </GEmpty>
               </div>
               
               <div 
@@ -142,12 +145,12 @@ import InterceptMessageEditor from '../intercept/InterceptMessageEditor.vue'
 import InterceptRulesModal from '../intercept/InterceptRulesModal.vue'
 import InterceptPanelHeader from './InterceptPanelHeader.vue'
 import GSplitter from '../ui/layout/GSplitter.vue'
-import { 
-  RiInboxLine,
+import {
   RiEditLine,
   RiSendPlaneLine,
   RiCloseLine
 } from '@remixicon/vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 import { useInterceptQueue } from './composables/useInterceptQueue'
 import { useInterceptLayout } from './composables/useInterceptLayout'
 

@@ -113,13 +113,15 @@
           :font-settings="fontSettings"
         />
       </template>
-      <div v-else class="message-empty">
-        <RiFileTextLine v-if="type === 'request'" size="40" class="empty-icon" />
-        <RiInboxLine v-else size="40" class="empty-icon" />
-        <p class="empty-title">{{ type === 'request' ? t('repeater.msgSection.emptyRequest') : t('repeater.msgSection.emptyResponse') }}</p>
-        <p class="empty-hint">
-          {{ type === 'request' ? t('repeater.msgSection.emptyRequestHint') : t('repeater.msgSection.emptyResponseHint') }}
-        </p>
+      <div v-else class="flex h-full items-center justify-center">
+        <GEmpty>
+          <template #description>
+            <p class="empty-title">{{ type === 'request' ? t('repeater.msgSection.emptyRequest') : t('repeater.msgSection.emptyResponse') }}</p>
+            <p class="empty-hint">
+              {{ type === 'request' ? t('repeater.msgSection.emptyRequestHint') : t('repeater.msgSection.emptyResponseHint') }}
+            </p>
+          </template>
+        </GEmpty>
       </div>
     </div>
 
@@ -142,7 +144,7 @@ import { useI18n } from 'vue-i18n'
 import { computed, inject, ref, watch } from 'vue'
 
 const { t } = useI18n()
-import { RiFileTextLine, RiInboxLine } from '@remixicon/vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 import type { RequestItem } from '../../services/api'
 import { isBinaryContentType } from '../../utils/encoding'
 import { useMessageContent } from './composables/useMessageContent'

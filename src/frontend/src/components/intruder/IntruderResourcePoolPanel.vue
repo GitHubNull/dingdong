@@ -31,6 +31,7 @@
           @toggle="handleToggle"
           @edit="openEdit"
           @remove="requestDelete"
+          @add="openCreate"
         />
         <IntruderPoolDetail :preset="selectedPreset" />
       </section>

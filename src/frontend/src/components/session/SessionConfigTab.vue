@@ -99,7 +99,7 @@
             </button>
           </li>
         </ul>
-        <p v-else class="card-hint">{{ t('session.config.customEmpty') }}</p>
+        <GEmpty v-else size="small" :description="t('session.config.customEmpty')" />
       </div>
     </section>
 
@@ -126,6 +126,7 @@ import { RiAddLine, RiDeleteBin6Line, RiUserSharedLine } from '@remixicon/vue'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GInput from '@/components/ui/basic/GInput.vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 import type { SessionScopeMode } from '@/services/api/sessionTypes'
 import { sessionStore } from '@/stores/session'
 

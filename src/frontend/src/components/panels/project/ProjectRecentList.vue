@@ -73,16 +73,30 @@
     </div>
 
     <div v-else-if="projects.length" class="recent-empty">
-      <RiSearchLine size="20" class="empty-icon" />
-      <span>{{ t('common.project.recentNoMatch') }}</span>
-      <button type="button" class="recent-clear-search" @click="query = ''">
-        {{ t('common.project.recentClearSearch') }}
-      </button>
+      <GEmpty size="small" :description="t('common.project.recentNoMatch')">
+        <template #actions>
+          <button type="button" class="recent-clear-search" @click="query = ''">
+            {{ t('common.project.recentClearSearch') }}
+          </button>
+        </template>
+      </GEmpty>
     </div>
 
     <div v-else class="recent-empty">
-      <RiHistoryLine size="20" class="empty-icon" />
-      <span>{{ t('common.project.empty') }}</span>
+      <GEmpty size="small" :description="t('common.project.empty')">
+        <template #actions>
+          <GEmptyAction
+            :icon="RiAddLine"
+            :label="t('common.project.newProject')"
+            @click="!busy && emit('new')"
+          />
+          <GEmptyAction
+            :icon="RiFolderOpenLine"
+            :label="t('common.project.openProject')"
+            @click="!busy && emit('openPicker')"
+          />
+        </template>
+      </GEmpty>
     </div>
   </div>
 </template>
@@ -91,14 +105,17 @@
 import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
+  RiAddLine,
   RiFileLine,
-  RiHistoryLine,
-  RiSearchLine
+  RiFolderOpenLine,
+  RiHistoryLine
 } from '@remixicon/vue'
 
 import GSearchInput from '@/components/ui/form/GSearchInput.vue'
 import GSelect from '@/components/ui/basic/GSelect.vue'
 import GTooltip from '@/components/ui/feedback/GTooltip.vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
 import { apiService } from '@/services/api'
 import type { ProjectFilePeek, RecentProject } from '@/services/api/projectTypes'
 
@@ -118,6 +135,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   open: [path: string]
+  new: []
+  openPicker: []
 }>()
 
 const { t } = useI18n()
@@ -244,11 +263,7 @@ function formatDate(value: string): string {
 }
 
 .recent-empty {
-  @apply flex flex-1 flex-col items-center justify-center gap-1 py-3 text-center text-[11px] text-gray-400;
-}
-
-.empty-icon {
-  @apply text-gray-300;
+  @apply flex flex-1 flex-col items-center justify-center text-center text-[11px] text-gray-400;
 }
 
 .recent-clear-search {

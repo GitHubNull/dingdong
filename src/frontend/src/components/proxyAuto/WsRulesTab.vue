@@ -26,6 +26,7 @@
       @toggle="toggleRule"
       @up="moveSelected(-1)"
       @down="moveSelected(1)"
+      @import="emit('import')"
     />
 
     <WsRuleEditorModal
@@ -56,6 +57,7 @@ const emit = defineEmits<{
   'update:rules': [value: ProxyAutoWsRule[]]
   'update:selectedId': [value: string]
   'update:onlyInScope': [value: boolean]
+  import: []
 }>()
 
 const { t } = useI18n()

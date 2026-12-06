@@ -7,11 +7,7 @@ export const DD_ICON_NAMES_STATE = [
   'dd-proxy-off',
   'dd-intercept-armed',
   'dd-record',
-  'dd-empty-box',
-  'dd-empty-search',
-  'dd-empty-filter',
-  'dd-empty-log',
-  'dd-empty-error'
+  'dd-empty-box'
 ] as const
 
 export type DdIconNameState = (typeof DD_ICON_NAMES_STATE)[number]

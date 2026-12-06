@@ -97,9 +97,15 @@
           <RiDeleteBinLine size="12" />
         </GButton>
       </div>
-      <div v-if="modelValue.conditions.length === 0" class="empty-note">
-        {{ t('authz.rule.conditionCount', { count: 0 }) }}
-      </div>
+      <GEmpty
+        v-if="modelValue.conditions.length === 0"
+        size="small"
+        :description="t('authz.rule.conditionCount', { count: 0 })"
+      >
+        <template #actions>
+          <GEmptyAction :icon="RiAddLine" :label="t('authz.rule.addCondition')" @click="addCondition" />
+        </template>
+      </GEmpty>
     </div>
   </div>
 </template>
@@ -112,7 +118,9 @@ import GButton from '@/components/ui/basic/GButton.vue'
 import GInput from '@/components/ui/basic/GInput.vue'
 import GSelect from '@/components/ui/basic/GSelect.vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
-import { RiDeleteBinLine } from '@remixicon/vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
+import { RiAddLine, RiDeleteBinLine } from '@remixicon/vue'
 import type { AuthzRule, AuthzRuleCondition, AuthzRuleMethod, AuthzRuleTarget } from '@/services/api'
 
 const props = defineProps<{ modelValue: AuthzRule }>()
@@ -239,9 +247,5 @@ function removeCondition(index: number): void {
 
 .hint-text {
   @apply text-[10px] text-gray-400;
-}
-
-.empty-note {
-  @apply py-2 text-center text-[10px] text-gray-400;
 }
 </style>

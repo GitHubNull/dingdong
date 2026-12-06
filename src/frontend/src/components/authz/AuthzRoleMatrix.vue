@@ -1,8 +1,6 @@
 <template>
   <div class="role-matrix">
-    <div v-if="sessions.length === 0" class="empty-note">
-      {{ t('authz.role.empty') }}
-    </div>
+    <GEmpty v-if="sessions.length === 0" size="small" :description="t('authz.role.empty')" />
     <table v-else class="role-table">
       <thead>
         <tr>
@@ -55,6 +53,7 @@
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 import { sessionStore } from '@/stores/session'
 import type { UserSession } from '@/services/api/sessionTypes'
 
@@ -109,10 +108,6 @@ function selectBaseline(id: string): void {
 <style scoped>
 .role-matrix {
   @apply flex flex-col gap-2;
-}
-
-.empty-note {
-  @apply text-[11px] text-gray-400;
 }
 
 .role-table {

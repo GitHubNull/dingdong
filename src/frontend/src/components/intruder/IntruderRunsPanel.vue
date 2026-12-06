@@ -106,8 +106,12 @@
       </div>
 
       <div v-if="!runs.length" class="empty">
-        <p>{{ t('intruder.runsPanel.emptyTitle') }}</p>
-        <p class="hint">{{ t('intruder.runsPanel.emptyHint') }}</p>
+        <GEmpty>
+          <template #description>
+            <p>{{ t('intruder.runsPanel.emptyTitle') }}</p>
+            <p class="hint">{{ t('intruder.runsPanel.emptyHint') }}</p>
+          </template>
+        </GEmpty>
       </div>
     </div>
 
@@ -147,6 +151,7 @@ import {
 } from '@remixicon/vue'
 
 import GConfirm from '@/components/ui/feedback/GConfirm.vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 import GPanelHeader from '@/components/ui/display/GPanelHeader.vue'
 import { intruderStore } from '@/stores/intruder'
 import { intruderTargetsStore } from '@/stores/intruderTargets'

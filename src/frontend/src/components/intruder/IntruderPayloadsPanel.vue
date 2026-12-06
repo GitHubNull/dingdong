@@ -40,6 +40,7 @@
         <div class="list-head">
           <span class="field-label">{{ t('intruder.payloadsPanel.listLabel') }}</span>
           <PayloadListOps
+            ref="payloadOpsRef"
             :items="items"
             :running="running"
             @add="openAddItem"
@@ -54,6 +55,8 @@
           @select="selectedItem = $event"
           @edit="openEditItem"
           @remove="removeItem"
+          @paste="pasteItems"
+          @load="loadItems"
         />
       </template>
 
@@ -82,6 +85,7 @@
           :rules="currentSet.processing"
           :running="running"
           @update:rules="setProcessing"
+          @add="addRule"
         />
       </div>
 
@@ -109,7 +113,9 @@
       <IntruderPayloadPreview :set="currentSet" />
     </div>
 
-    <div v-else class="empty-hint">{{ t('intruder.payloadsPanel.needPositions', { count: setCount }) }}</div>
+    <div v-else class="empty-hint">
+      <GEmpty :description="t('intruder.payloadsPanel.needPositions', { count: setCount })" />
+    </div>
 
     <IntruderPayloadItemDialog
       v-if="itemDialogOpen"
@@ -137,6 +143,7 @@ import type {
 import { DEFAULT_URL_ENCODE_CHARS, MAX_PAYLOAD_SET_SIZE, variantCount } from '@/services/api'
 import GInput from '@/components/ui/basic/GInput.vue'
 import GSelect from '@/components/ui/basic/GSelect.vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 
 import IntruderPayloadItemDialog from './IntruderPayloadItemDialog.vue'
 import IntruderPayloadItemList from './IntruderPayloadItemList.vue'
@@ -216,6 +223,7 @@ watch(
   }
 )
 const itemListRef = ref<InstanceType<typeof IntruderPayloadItemList>>()
+const payloadOpsRef = ref<InstanceType<typeof PayloadListOps>>()
 const itemDialogOpen = ref(false)
 const editingItemIndex = ref<number | null>(null)
 const editingItemValue = ref('')
@@ -234,6 +242,14 @@ function addRule(): void {
   const set = currentSet.value
   if (!set) return
   setProcessing([...set.processing, { type: 'prefix' as ProcessingRuleType, args: [''] }])
+}
+
+function pasteItems(): void {
+  payloadOpsRef.value?.paste()
+}
+
+function loadItems(): void {
+  payloadOpsRef.value?.load()
 }
 
 function toggleEncoding(event: Event): void {

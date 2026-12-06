@@ -22,7 +22,17 @@
         </thead>
         <tbody>
           <tr v-if="dns.overrides.length === 0">
-            <td class="empty-cell" colspan="3">{{ t('settings.network.dns.overrides.empty') }}</td>
+            <td class="empty-cell" colspan="3">
+              <GEmpty size="small" :description="t('settings.network.dns.overrides.empty')">
+                <template #actions>
+                  <GEmptyAction
+                    :icon="RiAddLine"
+                    :label="t('settings.network.common.add')"
+                    @click="addRule"
+                  />
+                </template>
+              </GEmpty>
+            </td>
           </tr>
           <tr
             v-for="(rule, index) in dns.overrides"
@@ -45,7 +55,10 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { RiAddLine } from '@remixicon/vue'
 import GCheckbox from '@/components/ui/basic/GCheckbox.vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
 import { toast } from '@/composables/useToast'
 import type { DnsOverrideRule, DnsSection } from '@/services/api/networkTypes'
 import { validateDnsOverride } from './networkRules'

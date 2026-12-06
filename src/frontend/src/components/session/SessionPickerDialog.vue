@@ -12,7 +12,7 @@
     @update:model-value="emit('update:modelValue', $event)"
   >
     <p class="picker-hint">{{ t('session.apply.hint') }}</p>
-    <p v-if="!sessions.length" class="picker-empty">{{ t('session.apply.noSessions') }}</p>
+    <GEmpty v-if="!sessions.length" size="small" :description="t('session.apply.noSessions')" />
     <div v-else class="picker-list" role="listbox">
       <button
         v-for="item in sessions"
@@ -41,6 +41,7 @@
 import { useI18n } from 'vue-i18n'
 import { RiCheckLine } from '@remixicon/vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 import type { SessionMenuEntry } from '@/components/request-list/sessionSendMenuModel'
 
 defineProps<{
@@ -61,12 +62,6 @@ const { t } = useI18n()
   margin-bottom: 8px;
   font-size: 12px;
   color: #6b7280;
-}
-.picker-empty {
-  padding: 24px 0;
-  text-align: center;
-  font-size: 13px;
-  color: #9ca3af;
 }
 .picker-list {
   max-height: 320px;

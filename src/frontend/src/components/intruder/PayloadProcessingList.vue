@@ -43,7 +43,11 @@
         <RiDeleteBinLine size="12" />
       </button>
     </div>
-    <div v-if="rules.length === 0" class="empty-hint">{{ t('intruder.processing.empty') }}</div>
+    <GEmpty v-if="rules.length === 0" size="small" :description="t('intruder.processing.empty')">
+      <template #actions>
+        <GEmptyAction :icon="RiAddLine" :label="t('intruder.payloadsPanel.addRule')" @click="!running && emit('add')" />
+      </template>
+    </GEmpty>
   </div>
 </template>
 
@@ -51,8 +55,10 @@
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
-import { RiArrowDownLine, RiArrowUpLine, RiDeleteBinLine } from '@remixicon/vue'
+import { RiAddLine, RiArrowDownLine, RiArrowUpLine, RiDeleteBinLine } from '@remixicon/vue'
 
+import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
 import type { ProcessingRule, ProcessingRuleType } from '@/services/api'
 
 interface Props {
@@ -64,6 +70,7 @@ const props = defineProps<Props>()
 
 const emit = defineEmits<{
   'update:rules': [value: ProcessingRule[]]
+  add: []
 }>()
 
 function replaceRules(processing: ProcessingRule[]) {
@@ -126,9 +133,5 @@ function removeRule(ruleIndex: number) {
 .mini-btn {
   @apply inline-flex items-center gap-0.5 text-xs px-1.5 py-0.5 rounded border border-gray-300
          text-gray-600 bg-white hover:bg-gray-50 disabled:opacity-50;
-}
-
-.empty-hint {
-  @apply text-xs text-gray-400;
 }
 </style>

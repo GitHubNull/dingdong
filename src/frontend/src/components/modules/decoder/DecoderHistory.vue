@@ -19,9 +19,11 @@
       </button>
     </div>
 
-    <div v-if="decoderStore.history.value.length === 0" class="history-empty">
-      {{ t('decoder.history.empty') }}
-    </div>
+    <GEmpty
+      v-if="decoderStore.history.value.length === 0"
+      size="small"
+      :description="t('decoder.history.empty')"
+    />
 
     <div v-else class="history-list">
       <button
@@ -46,6 +48,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { RiHistoryLine, RiDeleteBinLine } from '@remixicon/vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 import { decoderStore, type DecoderHistoryItem } from '@/stores/decoder'
 import { getStep, stepLabel } from '@/utils/codec'
 
@@ -84,10 +87,6 @@ function timeOf(ts: number): string {
   @apply flex items-center gap-1 px-2 py-0.5 text-xs text-gray-500 border border-gray-200 rounded
          hover:text-red-600 hover:border-red-200 transition-colors
          disabled:opacity-40 disabled:cursor-not-allowed;
-}
-
-.history-empty {
-  @apply px-3 pb-2 text-xs text-gray-300;
 }
 
 .history-list {

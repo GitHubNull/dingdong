@@ -38,8 +38,8 @@
     </div>
 
     <div class="table-body">
-      <div v-if="rows.length === 0" class="empty-note">
-        {{ t('authz.test.emptyResults') }}
+      <div v-if="rows.length === 0" class="empty-area">
+        <GEmpty :description="t('authz.test.emptyResults')" />
       </div>
       <table v-else class="data-table">
         <thead>
@@ -107,6 +107,7 @@ import { useI18n } from 'vue-i18n'
 
 import GButton from '@/components/ui/basic/GButton.vue'
 import GConfirm from '@/components/ui/feedback/GConfirm.vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
 import { authzTestStore } from '@/stores/authzTest'
 import type { AuthzResultListItem } from '@/services/api/authzTypes'
 import { splitUrl } from '@/components/authz/authzMessage'
@@ -192,8 +193,8 @@ function pathOf(url: string): string {
   @apply min-h-0 flex-1 overflow-auto;
 }
 
-.empty-note {
-  @apply px-3 py-6 text-center text-[11px] text-gray-400;
+.empty-area {
+  @apply flex h-full items-center justify-center;
 }
 
 .data-table {

@@ -63,7 +63,23 @@
             <td v-if="advanced" class="rule-cell" :title="rule.file">{{ rule.file || '—' }}</td>
           </tr>
           <tr v-if="!rules.length">
-            <td :colspan="advanced ? 7 : 3" class="rule-empty">{{ t('target.ruleTable.empty') }}</td>
+            <td :colspan="advanced ? 7 : 3" class="rule-empty">
+              <GEmpty size="small" :description="t('target.ruleTable.empty')">
+                <template #actions>
+                  <GEmptyAction
+                    :icon="RiAddLine"
+                    :label="t('target.ruleTable.add')"
+                    @click="emit('add')"
+                  />
+                  <GEmptyAction
+                    v-if="pasteable"
+                    :icon="RiFolderOpenLine"
+                    :label="t('target.ruleTable.load')"
+                    @click="emit('load')"
+                  />
+                </template>
+              </GEmpty>
+            </td>
           </tr>
         </tbody>
       </table>
@@ -80,6 +96,8 @@ import {
   RiEditLine,
   RiFolderOpenLine
 } from '@remixicon/vue'
+import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
 
 const { t } = useI18n()
 import type { ScopeRule } from '@/services/api'

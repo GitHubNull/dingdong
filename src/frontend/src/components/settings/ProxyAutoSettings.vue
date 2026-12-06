@@ -22,7 +22,7 @@
         <GSpinner type="circle" size="20" />
       </div>
       <div v-else class="editor-wrap">
-        <ProxyAutoEditor ref="editorRef" :config="config" />
+        <ProxyAutoEditor ref="editorRef" :config="config" @import="handleImport" />
       </div>
     </section>
   </div>
@@ -42,6 +42,8 @@ import {
 } from '@/services/api'
 import ScopedScopeBar from '@/components/modules/settings/ScopedScopeBar.vue'
 import { useScopedSettings } from '@/components/modules/composables/useScopedSettings'
+import { toast } from '@/composables/useToast'
+import { ipcApiService } from '@/services/api/ipcApiService'
 
 const { t } = useI18n()
 const {
@@ -80,6 +82,23 @@ async function save(): Promise<void> {
 async function handleClearProject(): Promise<void> {
   await clearProject()
   resetEditor()
+}
+
+// 空态「载入设置」瓦片：与弹窗齿轮菜单同一 YAML 导入链路，
+// 设置页语义为载入进草稿（经 config watch 重置编辑器），由「保存」落盘
+async function handleImport(): Promise<void> {
+  try {
+    const path = await ipcApiService.openFileDialog([
+      { name: 'YAML', extensions: ['yaml', 'yml'] }
+    ])
+    if (!path) return
+    const raw = await ipcApiService.proxyAutoLoadFile(path)
+    config.value = normalizeProxyAutoConfig(raw)
+    toast.success(t('proxyAuto.gear.loaded'))
+  } catch (cause) {
+    const message = cause instanceof Error ? cause.message : String(cause)
+    toast.error(t('proxyAuto.gear.loadFailed', { message }))
+  }
 }
 </script>
 
