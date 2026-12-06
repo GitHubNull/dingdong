@@ -184,7 +184,7 @@ function drawCa(ctx, t) {
   // 状态面板
   rrP(ctx, 16, 486, 298, 130, 16); ctx.fillStyle = PANEL; ctx.fill();
   ctx.strokeStyle = LINE; ctx.lineWidth = 1; rrP(ctx, 16, 486, 298, 130, 16); ctx.stroke();
-  const steps = ['下载 CA', '指纹校验', '写入证书', '信任生效'];
+  const steps = COPY.phone.ca.steps;
   steps.forEach((label, i) => {
     const y = 512 + i * 26, on = i <= 2 || t > 99.6;
     ctx.fillStyle = on ? GOLD : LINE;
@@ -213,7 +213,7 @@ function drawConnect(ctx, t) {
   ctx.fillStyle = on > 0.5 ? GOLD_LIGHT : MUTE;
   ctx.fillText(on > 0.5 ? COPY.phone.connect.status : COPY.phone.connect.idle, 94, 128);
   ctx.font = '400 10px Inter, NotoSansSC, sans-serif'; ctx.fillStyle = MUTE;
-  ctx.fillText('手机流量 → 桌面代理', 20, 152);
+  ctx.fillText(COPY.phone.connect.sub, 20, 152);
   // 信息卡
   rrP(ctx, 16, 172, 298, 168, 16); ctx.fillStyle = PANEL; ctx.fill();
   ctx.strokeStyle = LINE; ctx.lineWidth = 1; rrP(ctx, 16, 172, 298, 168, 16); ctx.stroke();

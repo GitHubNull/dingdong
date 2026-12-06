@@ -41,7 +41,7 @@ export function drawAuthzBoard(ctx, o) {
   // 页眉
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.font = '600 16px Inter, NotoSansSC, sans-serif'; ctx.fillStyle = INK;
-  ctx.fillText('权限测试 · 越权记录', 28, 30);
+  ctx.fillText(A.header, 28, 30);
   // 界面示意角标
   rrP(ctx, 1082, 16, 90, 28, 14); ctx.fillStyle = 'rgba(107,114,128,0.1)'; ctx.fill();
   ctx.fillStyle = MUTE; ctx.font = '400 11px Inter, NotoSansSC, sans-serif'; ctx.textAlign = 'center';
@@ -109,7 +109,7 @@ export function drawAuthzBoard(ctx, o) {
     ctx.fillStyle = INK; ctx.font = '600 13px Inter, NotoSansSC, sans-serif'; ctx.textAlign = 'left';
     ctx.fillText(label, 862, ry - 4);
     ctx.fillStyle = MUTE; ctx.font = '400 10.5px Inter, NotoSansSC, sans-serif';
-    ctx.fillText(i === 2 ? '0.90 阈值' : i === 1 ? 'AND / OR 条件' : '专项检查', 862, ry + 16);
+    ctx.fillText(A.layerNotes[i], 862, ry + 16);
     ctx.restore();
   });
   // ── 底：报告导出 ──

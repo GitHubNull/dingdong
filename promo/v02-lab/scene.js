@@ -6,6 +6,7 @@ import { shotAt, cardOffset, whipAt, cardCameraAt, DESIGN_W, DESIGN_H } from './
 import { background, frostTexture } from './scene-kit.js';
 import { speedLines } from './fx.js';
 import { paperGrid, counterBoard, glitchBars, GOLD } from './fx-lab.js';
+import { COPY } from './copy.js';
 import { painScene, titleScene, captureScene, interceptScene, repeaterScene } from './shots-a.js';
 import { attackScene, authzScene, hammerScene, phoneScene, linkScene, endcardScene } from './shots-b.js';
 
@@ -70,7 +71,7 @@ export function drawFrame(ctx, W, H, t, imgs, opts = {}) {
   if (cIn > 0 && t < 118.2) {
     let done = 0;
     for (const p of PASS_TIMES) if (t >= p) done++;
-    counterBoard(ctx, { done, total: 7, x: 1560, y: 126, U: 1, appear: cIn, kick: pulse(t, PASS_TIMES, 0.35) });
+    counterBoard(ctx, { done, total: 7, x: 1560, y: 126, U: 1, appear: cIn, kick: pulse(t, PASS_TIMES, 0.35), label: COPY.counter });
   }
   flash(ctx, DW, DH, t, 1);
   ctx.restore();

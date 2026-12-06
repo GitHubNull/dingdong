@@ -9,8 +9,22 @@ import {
 } from './fx-lab.js';
 import { drawAuthzBoard } from './authz-kit.js';
 import { drawPhone, drawQrPopup, PHONE_SCREENS } from './phone-kit.js';
+import { painTag } from './burp-kit.js';
 
 const ks = (t, at, freq = 2.6, damp = 0.7) => spring(t - at, { freq, damp });
+
+/** 每回合开场的「忍点」标签：出现 → 2.1s 被金笔划掉 → 4s 前淡出。 */
+const roundPain = (ctx, o, key) => {
+  const { t, shot, U, ox, oy } = o;
+  const R = COPY.rounds[key];
+  painTag(ctx, {
+    x: 1080 + ox, y: 148 + oy, text: R.pain,
+    k: ks(t, shot.t0 + 0.12, 2.8, 0.66),
+    strike: seg(t, shot.t0 + 2.1, shot.t0 + 2.55),
+    fade: glide(seg(t, shot.t0 + 3.3, shot.t0 + 4.0)),
+    U,
+  });
+};
 
 function whiteMiniCard(ctx, { cx, cy, w, h, k, U, title, rows }) {
   if (k <= 0.002) return;
@@ -38,9 +52,10 @@ function whiteMiniCard(ctx, { cx, cy, w, h, k, U, title, rows }) {
   ctx.restore();
 }
 
-// ── 第 4 回合 攻击 ──
+// ── 第 4 忍 攻击 ──
 export function attackScene(ctx, o) {
   const { t, U, frost, cam, ox, oy, imgs, audit, W, H } = o;
+  roundPain(ctx, o, 'attack');
   const L = LAYOUT.attack;
   const common = { t, cam, W, H, frost, audit, U };
   shotCard(ctx, { ...common, id: 'attack', img: imgs.intruder, crop: L.crop, cx: L.cx + ox, cy: L.cy + oy, w: L.w, rings: RINGS.attack });
@@ -48,14 +63,15 @@ export function attackScene(ctx, o) {
   COPY.rounds.attack.chips.forEach((label, i) => {
     chip(ctx, 1668 + ox, (566 + i * 92) + oy, 372, 70, label, ks(t, 60.2 + i * 0.15, 2.8, 0.66) * 0.96, U, frost, cam, W, H);
   });
-  whiteMiniCard(ctx, { cx: 428 + ox, cy: 336 + oy, w: 360, h: 202, k: ks(t, 63.5, 2.5, 0.7), U, title: '载荷流水线', rows: COPY.attackChain });
+  whiteMiniCard(ctx, { cx: 428 + ox, cy: 336 + oy, w: 360, h: 202, k: ks(t, 63.5, 2.5, 0.7), U, title: COPY.rounds.attack.chipTitle, rows: COPY.attackChain });
   conclCard(ctx, { x: 1235 + ox, y: 208 + oy, k: ks(t, 65.8, 2.6, 0.7), U, text: COPY.rounds.attack.concl });
   chapterStamp(ctx, { x: 1608 + ox, y: 946 + oy, k: ks(t, 68.4, 3.0, 0.6), U, main: COPY.pass, sub: null, rot: 0.05 });
 }
 
-// ── 第 5 回合 权限测试（示意板） ──
+// ── 第 5 忍 权限测试（示意板） ──
 export function authzScene(ctx, o) {
   const { t, U, frost, cam, ox, oy, audit, W, H } = o;
+  roundPain(ctx, o, 'authz');
   drawAuthzBoard(ctx, { cx: 960 + ox, cy: 650 + oy, w: 1200, t, U, audit, cam, W, H });
   chapterStamp(ctx, { x: 258 + ox, y: 204 + oy, k: ks(t, 70.2, 3.0, 0.6), U, main: COPY.rounds.authz.stamp, sub: COPY.rounds.authz.label, rot: -0.04 });
   COPY.rounds.authz.chips.forEach((label, i) => {
@@ -65,14 +81,14 @@ export function authzScene(ctx, o) {
   chapterStamp(ctx, { x: 1630 + ox, y: 966 + oy, k: ks(t, 81.2, 3.0, 0.6), U, main: COPY.pass, sub: null, rot: 0.05 });
 }
 
-// ── 第 6 回合 并发测试：截图 + VU 仪表/实时结果面板 ──
+// ── 第 6 忍 并发测试：截图 + VU 仪表/实时结果面板 ──
 function hammerPanel(ctx, { cx, cy, w, h, t, U, frost, cam, W, H }) {
   const box = glassPanel(ctx, cx, cy, w, h, U, frost, cam, W, H);
   const x = box.x, y = box.y;
   ctx.save();
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.font = FONT(600, 15 * U); ctx.fillStyle = COLORS.mute;
-  ctx.fillText('实时结果 · VU 并发', x + 28 * U, y + 30 * U);
+  ctx.fillText(COPY.rounds.hammer.panelTitle, x + 28 * U, y + 30 * U);
   // 仪表
   const gx = x + w * 0.30, gy = y + 150 * U, r = 78 * U;
   ctx.strokeStyle = 'rgba(17,24,39,0.1)'; ctx.lineWidth = 10 * U; ctx.lineCap = 'round';
@@ -120,6 +136,7 @@ function hammerPanel(ctx, { cx, cy, w, h, t, U, frost, cam, W, H }) {
 
 export function hammerScene(ctx, o) {
   const { t, U, frost, cam, ox, oy, imgs, audit, W, H } = o;
+  roundPain(ctx, o, 'hammer');
   const L = LAYOUT.hammer;
   const common = { t, cam, W, H, frost, audit, U };
   shotCard(ctx, { ...common, img: imgs.hammer, crop: L.crop, cx: L.cx + ox, cy: L.cy + oy, w: L.w });
@@ -132,9 +149,10 @@ export function hammerScene(ctx, o) {
   chapterStamp(ctx, { x: 1608 + ox, y: 946 + oy, k: ks(t, 94.2, 3.0, 0.6), U, main: COPY.pass, sub: null, rot: 0.05 });
 }
 
-// ── 第 7 回合 手机：桌面弹窗 + 手机三屏 ──
+// ── 第 7 忍 手机：桌面弹窗 + 手机三屏 ──
 export function phoneScene(ctx, o) {
   const { t, U, ox, oy, cam, audit, W, H } = o;
+  roundPain(ctx, o, 'phone');
   drawQrPopup(ctx, { cx: 672 + ox, cy: 645 + oy, w: 700, t, U });
   flowDots(ctx, { from: [1000 + ox, 560 + oy], to: [1398 + ox, 430 + oy], t, at: 95.9, U, dur: 1.5, dots: 5, bend: -0.3 });
   drawPhone(ctx, { cx: 1432 + ox, cy: 606 + oy, w: 356, t, U, cam, audit, W, H });
@@ -242,6 +260,28 @@ export function endcardScene(ctx, o) {
   ctx.fillText(COPY.endcard.meta, W / 2, 716 * U + (1 - kb) * 14 * U);
   ctx.letterSpacing = '0px';
   ctx.restore();
+  // 插件时代的替代品：会话 / Mock / WebSocket / 编解码 / 比较 / 插件
+  const ck2 = glide(seg(t, 113.5, 114.1));
+  if (ck2 > 0) {
+    ctx.save();
+    ctx.globalAlpha = ck2;
+    ctx.font = FONT(600, 17 * U);
+    const items = COPY.endcard.chips;
+    let total = 0;
+    const ws = items.map(c => { const w = ctx.measureText(c).width + 30 * U; total += w + 10 * U; return w; });
+    let cx0 = W / 2 - (total - 10 * U) / 2;
+    const cy0 = 790 * U;
+    items.forEach((c, i) => {
+      rr(ctx, cx0, cy0 - 15 * U, ws[i], 30 * U, 15 * U); ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(15,23,42,0.12)'; ctx.lineWidth = 1;
+      rr(ctx, cx0, cy0 - 15 * U, ws[i], 30 * U, 15 * U); ctx.stroke();
+      ctx.fillStyle = '#374151'; ctx.font = FONT(600, 17 * U);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(c, cx0 + ws[i] / 2, cy0 + 1 * U);
+      cx0 += ws[i] + 10 * U;
+    });
+    ctx.restore();
+  }
   sticker(ctx, { text: COPY.endcard.sticker, x: 1512, y: 800, k: ks(t, 114.0, 2.8, 0.6), U, size: 28, rot: 0.04 });
   bellRipple(ctx, { x: cx, y: cy, t, at: 114.8, U });
 }

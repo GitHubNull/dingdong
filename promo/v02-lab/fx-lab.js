@@ -181,9 +181,9 @@ export function conclCard(ctx, o) {
   ctx.restore();
 }
 
-/** 回合计分牌：白底药丸 + 「N / 7」+ 十位进度点。kick 用于得分脉冲。 */
+/** 进度计分牌：白底药丸 + 「label N / 7」+ 十位进度点。kick 用于得分脉冲。 */
 export function counterBoard(ctx, o) {
-  const { done, total, x, y, U = 1, appear = 1, kick = 0 } = o;
+  const { done, total, x, y, U = 1, appear = 1, kick = 0, label = '实验进度' } = o;
   if (appear <= 0.002) return;
   ctx.save();
   ctx.translate(x, y);
@@ -197,7 +197,7 @@ export function counterBoard(ctx, o) {
   ctx.strokeStyle = rgba(GOLD, 0.55); ctx.lineWidth = 1.6 * U; rrP(ctx, -w / 2, -h / 2, w, h, 29 * U); ctx.stroke();
   ctx.font = `600 ${22 * U}px Inter, NotoSansSC, sans-serif`;
   ctx.fillStyle = 'rgba(107,114,128,1)'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText('实验进度', -w / 2 + 22 * U, 2 * U);
+  ctx.fillText(label, -w / 2 + 22 * U, 2 * U);
   ctx.font = `600 ${26 * U}px Inter, NotoSansSC, sans-serif`;
   ctx.fillStyle = INK;
   ctx.fillText(`${done} / ${total}`, -w / 2 + 116 * U, 2 * U);
