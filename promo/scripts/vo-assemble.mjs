@@ -1,13 +1,19 @@
-// vo-assemble.mjs — 把逐句旁白按 VO 排槽拼成 120.000s narration.wav，并写 segments.json。
-// 用法: node vo-assemble.mjs <version-dir> <tag> [duration=120]
+// vo-assemble.mjs — 把逐句旁白按 VO 排槽拼成片长精确的 narration.wav，并写 segments.json。
+// 用法: node vo-assemble.mjs <version-dir> <tag> [duration]（缺省从版本 timeline.js 读 DUR）
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 
 const [, , project, tag, durArg] = process.argv;
-if (!project || !tag) { console.error('usage: node vo-assemble.mjs <version-dir> <tag> [duration=120]'); process.exit(2); }
-const DUR = Number(durArg || 120);
+if (!project || !tag) { console.error('usage: node vo-assemble.mjs <version-dir> <tag> [duration]'); process.exit(2); }
 const root = path.resolve(project);
+let DUR = Number(durArg || 0);
+if (!DUR) {
+  const timeline = await import(pathToFileURL(path.join(root, 'timeline.js')).href);
+  DUR = Number(timeline.DUR);
+}
+if (!(DUR > 0 && DUR <= 1200)) { console.error(`✗ 无效片长 ${DUR}`); process.exit(1); }
 const data = JSON.parse(readFileSync(path.join(root, 'audio', `vo-measured-${tag}.json`), 'utf8'));
 const segs = data.segments;
 

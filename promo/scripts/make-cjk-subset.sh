@@ -16,6 +16,12 @@ process.stdout.write(m.cjkChars());' "$V/copy.js")
 [ -n "$CHARS" ] || { echo "✗ copy.js 未提取到中文字符"; exit 1; }
 
 ENC=$(node -e 'process.stdout.write(encodeURIComponent(process.argv[1]))' "$CHARS")
+ENC_LEN=$(printf '%s' "$ENC" | wc -c)
+if [ "$ENC_LEN" -gt 7200 ]; then
+  echo "✗ 字符集编码后 URL 过长（$ENC_LEN 字节），Google Fonts text= 单请求不可靠。"
+  echo "  需精简文案，或新增分块方案（二段子集 + unicode-range）。"
+  exit 1
+fi
 UA='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'
 URL="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;600&display=swap&text=$ENC"
 

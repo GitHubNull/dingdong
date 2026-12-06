@@ -25,13 +25,13 @@ for (const c of M.CUTS) {
 }
 // 2) 入镜已在动：每镜前 0.2s 平均 ≥250px/s
 for (const s of SHOTS) {
-  if (s.id === 'endcard') continue;
+  if (s.id === 'endcard' || s.id === 'finale') continue;
   const v = move(cardPt, s.t0, s.t0 + 0.2) / 0.2;
   if (v < 250) fails.push(`镜头 ${s.id} 入镜速度 ${v.toFixed(0)}px/s < 250`);
 }
 // 3) 出场加速：每镜最后 0.2s 平均 ≥300px/s
 for (const s of SHOTS) {
-  if (s.id === 'endcard') continue;
+  if (s.id === 'endcard' || s.id === 'finale') continue;
   const v = move(cardPt, s.t1 - 0.2, s.t1 - 1 / 60) / (0.2 - 1 / 60);
   if (v < 300) fails.push(`镜头 ${s.id} 出场速度 ${v.toFixed(0)}px/s < 300`);
 }

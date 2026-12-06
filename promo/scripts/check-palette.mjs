@@ -76,7 +76,7 @@ if (mode === '--source') {
   const file = args[1];
   const buf = execFileSync('ffmpeg',
     ['-v', 'error', '-i', file, '-vf', 'fps=3,scale=480:270:flags=neighbor', '-f', 'rawvideo', '-pix_fmt', 'rgb24', 'pipe:1'],
-    { maxBuffer: 400 * 1024 * 1024 });
+    { maxBuffer: 800 * 1024 * 1024 });
   const frame = 480 * 270 * 3, nFrames = Math.floor(buf.length / frame);
   const hits = [];
   for (let f = 0; f < nFrames; f++) {
