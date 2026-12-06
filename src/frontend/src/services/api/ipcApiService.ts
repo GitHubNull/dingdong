@@ -10,11 +10,11 @@ import type {
   ScopeConfig
 } from './apiTypes'
 import type { SiteMapHost, SiteMapRequest } from './sitemapTypes'
-import { SessionIpcApiBase } from './sessionIpcBase'
+import { AuthzIpcApiBase } from './authzIpcBase'
 import { logger } from '../../utils/logger'
 import { i18n } from '@/i18n'
 
-export class IPCApiService extends SessionIpcApiBase {
+export class IPCApiService extends AuthzIpcApiBase {
   private adapter = createCommunicationAdapter()
 
   constructor() {

@@ -1,5 +1,4 @@
-//! 会话配置模型：多会话字段集合（五种替换位置）、全局字段定义、会话方案与默认字段。
-//! 激活全局唯一；禁用会话不参与替换。
+//! 会话配置模型：多会话字段集合（五种替换位置）、字段定义、方案与默认字段；激活全局唯一。
 
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -53,13 +52,14 @@ pub enum SessionScopeMode {
     Custom,
 }
 
-/// 自动替换生效的通道；对应重放器、攻击与代理。重放器/攻击默认开启，代理默认关闭。
+/// 自动替换生效的通道；重放器/攻击默认开，代理与权限测试默认关。
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct SessionModules {
     pub repeater: bool,
     pub intruder: bool,
     pub proxy: bool,
+    pub authz: bool,
 }
 
 impl Default for SessionModules {
@@ -68,6 +68,7 @@ impl Default for SessionModules {
             repeater: true,
             intruder: true,
             proxy: false,
+            authz: false,
         }
     }
 }
@@ -94,7 +95,7 @@ pub struct SessionField {
     pub path: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UserSession {
     #[serde(default)]

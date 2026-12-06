@@ -41,6 +41,14 @@
           />
           <span class="switch-label">{{ t('session.config.moduleProxy') }}</span>
         </label>
+        <label class="switch-row">
+          <GSwitch
+            :model-value="config.modules.authz"
+            size="small"
+            @update:model-value="config.modules.authz = $event"
+          />
+          <span class="switch-label">{{ t('session.config.moduleAuthz') }}</span>
+        </label>
       </div>
     </section>
 

@@ -96,6 +96,7 @@
       @send-to-intruder="handleSendToIntruder"
       @send-to-mock="handleSendToMock"
       @send-to-hammer="handleSendToHammer"
+      @send-to-authz="handleSendToAuthz"
       @copy-request="copyRequest"
       @copy-url="copyUrl"
       @copy-curl="copyCurl"
@@ -187,6 +188,7 @@ import { requestListFilterStore } from '../../stores/requestListFilters'
 import { intruderTargetsStore } from '../../stores/intruderTargets'
 import { mockStore } from '../../stores/mock'
 import { sendRequestToHammer } from '../hammer/sendToHammer'
+import { sendRequestsToAuthz } from '../authz/sendToAuthz'
 import { sendRequestsToComparer } from '../comparer/sendToComparer'
 import { useRequestPluginSend } from './composables/useRequestPluginSend'
 import { useRequestFiltering } from '../../composables/useRequestFiltering'
@@ -266,24 +268,10 @@ const {
 
 // 选择与发送到重放器
 const {
-  selectedIds,
-  currentSelectedId,
-  selectedItems,
-  isIndeterminate,
-  selectAllState,
-  handleSelectAll,
-  clearSelection,
-  syncSelection,
-  handleRowClick,
-  sendToRepeater,
-  handleSendToRepeater,
-  handleBatchSendToRepeater,
-  handleSendToIntruder,
-  handleBatchSendToIntruder,
-  handleSendToMock,
-  handleBatchSendToMock,
-  handleSendToHammer,
-  handleSendToComparer,
+  selectedIds, currentSelectedId, selectedItems, isIndeterminate, selectAllState, handleSelectAll,
+  clearSelection, syncSelection, handleRowClick, sendToRepeater, handleSendToRepeater,
+  handleBatchSendToRepeater, handleSendToIntruder, handleBatchSendToIntruder, handleSendToMock,
+  handleBatchSendToMock, handleSendToHammer, handleSendToAuthz, handleSendToComparer,
   handleBatchSendToComparer
 } = useRequestListSelectionWiring({
   requests: sortedAndFilteredRequests,
@@ -292,6 +280,7 @@ const {
   onSendToIntruder: requests => { if (requests.length) void intruderTargetsStore.addTargets(requests) },
   onSendToMock: requests => { void mockStore.prefillFromRequests(requests) },
   onSendToHammer: requests => { if (requests.length) void sendRequestToHammer(requests[0]) },
+  onSendToAuthz: requests => { void sendRequestsToAuthz(requests) },
   onSendToComparer: requests => { if (requests.length) void sendRequestsToComparer(requests) }
 })
 

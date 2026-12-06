@@ -67,6 +67,7 @@ fn test_manager(temp: &TempDir) -> ProxyManager {
             temp.path().join("config").join("mock-script-cache"),
         )),
         proxy_auto: crate::proxy_auto::ProxyAutoState::ephemeral(),
+        authz: None,
         config,
     })
 }
@@ -130,6 +131,7 @@ async fn captures_http_request_and_response_into_database() {
             temp.path().join("mock-script-cache"),
         )),
         proxy_auto: crate::proxy_auto::ProxyAutoState::ephemeral(),
+        authz: None,
         scope: Arc::new(crate::scope::ScopeStore::load(
             temp.path().join("config").join("scope.yaml"),
         )),

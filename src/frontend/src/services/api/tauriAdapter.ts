@@ -14,7 +14,8 @@ import { filterTauriApi } from './filterTauriApi'
 import { projectTauriApi } from './projectTauriApi'
 import { intruderTauriApi } from './intruderTauriApi'
 import { hammerTauriApi } from './hammerTauriApi'
-import { SessionAdapterBase } from './sessionAdapterBase'
+import { authzTauriApi } from './authzTauriApi'
+import { AuthzAdapterBase } from './authzAdapterBase'
 import { trafficTauriApi } from './trafficTauriApi'
 import { mobileTauriApi } from './mobileTauriApi'
 import { wsTauriApi } from './wsTauriApi'
@@ -26,7 +27,7 @@ import { logger } from '../../utils/logger'
 /**
  * Tauri 适配器 - 使用 Tauri invoke/event 与 Rust 后端通信
  */
-export class TauriAdapter extends SessionAdapterBase implements CommunicationAdapter {
+export class TauriAdapter extends AuthzAdapterBase implements CommunicationAdapter {
   private connected = false
   private eventListeners: Map<string, Function[]> = new Map()
 
@@ -37,6 +38,7 @@ export class TauriAdapter extends SessionAdapterBase implements CommunicationAda
     await trafficTauriApi.initialize()
     await intruderTauriApi.initialize()
     await hammerTauriApi.initialize()
+    await authzTauriApi.initialize()
     await wsTauriApi.initialize()
     await networkTauriApi.initialize()
     await replayStreamTauriApi.initialize()

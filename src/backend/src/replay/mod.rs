@@ -125,6 +125,11 @@ impl ReplayService {
         )
     }
 
+    /// 共享执行客户端（网络设置保存后重建）；供权限测试等模块复用。
+    pub(crate) fn shared_client(&self) -> Arc<Client> {
+        self.client()
+    }
+
     pub async fn replay(&self, request_data: Value) -> Result<Value, String> {
         let streaming_url = request_data
             .get("url")

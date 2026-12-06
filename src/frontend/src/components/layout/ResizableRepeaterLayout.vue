@@ -45,8 +45,10 @@
 import { ref, onMounted, watch } from 'vue'
 import ResizableSplitter from './ResizableSplitter.vue'
 
-// 存储键
-const LAYOUT_STORAGE_KEY = 'dingdong_repeater_layout'
+// 布局比例持久化键：默认重放器；其他模块（如权限测试）经 prop 隔离
+const props = withDefaults(defineProps<{ storageKey?: string }>(), {
+  storageKey: 'dingdong_repeater_layout'
+})
 
 // 默认布局比例
 const DEFAULT_LEFT_WIDTH = 45  // 左侧默认45%
@@ -102,13 +104,13 @@ const saveLayoutState = () => {
     topHeight: topHeight.value,
     timestamp: Date.now()
   }
-  localStorage.setItem(LAYOUT_STORAGE_KEY, JSON.stringify(layoutState))
+  localStorage.setItem(props.storageKey, JSON.stringify(layoutState))
 }
 
 // 从localStorage恢复布局状态
 const loadLayoutState = () => {
   try {
-    const stored = localStorage.getItem(LAYOUT_STORAGE_KEY)
+    const stored = localStorage.getItem(props.storageKey)
     if (stored) {
       const layoutState = JSON.parse(stored)
       

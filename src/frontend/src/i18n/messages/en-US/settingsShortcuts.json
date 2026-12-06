@@ -23,7 +23,8 @@
         "toggleIntercept": "Toggle interception",
         "moduleMock": "Switch to Mock",
         "moduleHammer": "Switch to Hammer",
-        "moduleSession": "Go to Session"
+        "moduleSession": "Go to Session",
+        "moduleAuthz": "Switch to Auth Test"
       },
       "recorder": {
         "recording": "Press a combo… (Esc to cancel)",

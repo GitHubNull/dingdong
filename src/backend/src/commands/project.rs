@@ -139,6 +139,7 @@ pub async fn open_project(
     if let Some(warning) = switch_project_configs(&state, &prepared.work_dir) {
         state.project.add_warning(warning);
     }
+    state.authz.on_project_switched().await;
     state.project.emit_progress("open", "resumeServices", 94);
     resume_services(&state, resume_proxy, resume_intercept).await;
     state.project.emit_progress("open", "done", 100);
@@ -209,6 +210,7 @@ pub async fn create_project(
     if let Some(warning) = switch_project_configs(&state, &work_dir) {
         state.project.add_warning(warning);
     }
+    state.authz.on_project_switched().await;
     state.project.emit_progress("create", "resumeServices", 94);
     resume_services(&state, resume_proxy, resume_intercept).await;
     state.project.emit_progress("create", "done", 100);

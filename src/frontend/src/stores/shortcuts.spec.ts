@@ -106,9 +106,12 @@ describe('shortcutsStore init', () => {
     await shortcutsStore.init()
     expect(shortcutsStore.draft.value.builtin['module.proxy']).toEqual({ combo: 'Ctrl+1', global: false })
     expect(shortcutsStore.draft.value.builtin['module.mock']).toEqual({ combo: 'Ctrl+0', global: false })
-    // 后加的并发测试/报文比较/会话管理模块默认不绑定（Ctrl+1..9/0 已占满）。
-    expect([shortcutsStore.draft.value.builtin['module.hammer'], shortcutsStore.draft.value.builtin['module.comparer'], shortcutsStore.draft.value.builtin['module.session']]).toEqual([{ combo: '', global: false }, { combo: '', global: false }, { combo: '', global: false }])
-    expect(Object.keys(shortcutsStore.draft.value.builtin)).toHaveLength(13)
+    // 后加的并发测试/报文比较/会话管理/权限测试模块默认不绑定（Ctrl+1..9/0 已占满）。
+    const unbound = ['module.hammer', 'module.comparer', 'module.session', 'module.authz']
+    expect(unbound.map((key) => shortcutsStore.draft.value.builtin[key])).toEqual(
+      unbound.map(() => ({ combo: '', global: false }))
+    )
+    expect(Object.keys(shortcutsStore.draft.value.builtin)).toHaveLength(14)
   })
 
   it('reloads stored bindings including plugin section', async () => {

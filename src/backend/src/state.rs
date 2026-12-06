@@ -3,6 +3,7 @@ use std::sync::Arc;
 
 use tauri::{AppHandle, Manager};
 
+use crate::authz::AuthzService;
 use crate::cert::CertManager;
 use crate::db::{Db, StorageLayout};
 use crate::events;
@@ -35,6 +36,7 @@ pub struct AppState {
     pub replay: Arc<ReplayService>,
     pub intruder: Arc<IntruderRunner>,
     pub hammer: Arc<HammerService>,
+    pub authz: Arc<AuthzService>,
     pub scope: Arc<ScopeStore>,
     pub session: Arc<SessionService>,
     pub filter: Arc<FilterService>,
@@ -144,6 +146,30 @@ impl AppState {
             layout.config_dir.join("session.yaml"),
             Some(project_config_dir.join("session.yaml")),
         ));
+        let replay = Arc::new(ReplayService::new(
+            db.clone(),
+            Arc::clone(&plugins),
+            Arc::clone(&traffic),
+            Arc::clone(&network),
+            Arc::clone(&scope),
+            Arc::clone(&session),
+            events::app_event_sink(app.clone()),
+        ));
+        let authz = Arc::new(AuthzService::new(
+            db.clone(),
+            Arc::clone(&replay),
+            Arc::clone(&session),
+            Arc::clone(&scope),
+            events::app_event_sink(app.clone()),
+            layout.config_dir.clone(),
+        ));
+        // 启动时装载全局 YAML（规则组/去重/API 规则）并刷新自动测试缓存
+        {
+            let authz_boot = Arc::clone(&authz);
+            tauri::async_runtime::spawn(async move {
+                authz_boot.on_project_switched().await;
+            });
+        }
         let proxy = ProxyManager::new(crate::proxy::ProxyManagerDeps {
             db: db.clone(),
             cert: Arc::clone(&cert),
@@ -156,17 +182,9 @@ impl AppState {
             session: Arc::clone(&session),
             mock: Arc::clone(&mock),
             proxy_auto: Arc::clone(&proxy_auto),
+            authz: Some(Arc::clone(&authz)),
             config: Arc::new(ProxyConfigStore::load(layout.config_dir.join("proxy.yaml"))),
         });
-        let replay = Arc::new(ReplayService::new(
-            db.clone(),
-            Arc::clone(&plugins),
-            Arc::clone(&traffic),
-            Arc::clone(&network),
-            Arc::clone(&scope),
-            Arc::clone(&session),
-            events::app_event_sink(app.clone()),
-        ));
         let intruder = Arc::new(IntruderRunner::new(
             Arc::clone(&replay),
             Arc::clone(&scope),
@@ -211,6 +229,7 @@ impl AppState {
             replay,
             intruder,
             hammer,
+            authz,
             scope,
             filter,
             scripts,

@@ -56,6 +56,7 @@ export interface SessionModules {
   repeater: boolean
   intruder: boolean
   proxy: boolean
+  authz: boolean
 }
 
 export interface SessionScope {
@@ -139,7 +140,7 @@ export function defaultSessionConfig(): SessionConfig {
   return {
     version: 1,
     autoReplace: true,
-    modules: { repeater: true, intruder: true, proxy: false },
+    modules: { repeater: true, intruder: true, proxy: false, authz: false },
     scope: { mode: 'none', customPrefixes: [] },
     sessions: [],
     fieldDefs: [],
@@ -164,7 +165,8 @@ export function normalizeSessionConfig(raw: unknown): SessionConfig {
     modules: {
       repeater: typeof modules.repeater === 'boolean' ? modules.repeater : true,
       intruder: typeof modules.intruder === 'boolean' ? modules.intruder : true,
-      proxy: typeof modules.proxy === 'boolean' ? modules.proxy : false
+      proxy: typeof modules.proxy === 'boolean' ? modules.proxy : false,
+      authz: typeof modules.authz === 'boolean' ? modules.authz : false
     },
     scope: {
       mode:

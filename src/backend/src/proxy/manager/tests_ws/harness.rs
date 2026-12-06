@@ -71,6 +71,7 @@ pub async fn start_harness(ws_intercept_wait: Duration, intercept_enabled: bool)
             temp.path().join("mock-script-cache"),
         )),
         proxy_auto: crate::proxy_auto::ProxyAutoState::ephemeral(),
+        authz: None,
         scope: Arc::new(ScopeStore::load(config_dir.join("scope.yaml"))),
         session: Arc::new(crate::session::SessionService::new(None)),
         proxy_port,

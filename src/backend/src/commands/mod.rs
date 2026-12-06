@@ -1,3 +1,5 @@
+pub mod authz;
+pub mod authz_ext;
 pub mod cert;
 pub mod filter;
 pub mod filter_script;

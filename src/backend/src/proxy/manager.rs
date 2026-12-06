@@ -39,6 +39,7 @@ struct Inner {
     mock: Arc<crate::mock::MockService>,
     config: Arc<ProxyConfigStore>,
     proxy_auto: Arc<crate::proxy_auto::ProxyAutoState>,
+    authz: Option<Arc<crate::authz::AuthzService>>,
     runtime: Mutex<Runtime>,
     lifecycle: Mutex<()>,
 }
@@ -85,6 +86,8 @@ pub struct ProxyManagerDeps {
     pub mock: Arc<crate::mock::MockService>,
     pub config: Arc<ProxyConfigStore>,
     pub proxy_auto: Arc<crate::proxy_auto::ProxyAutoState>,
+    /// 权限测试（自动化越权钩子；测试夹具可为 None）
+    pub authz: Option<Arc<crate::authz::AuthzService>>,
 }
 
 impl ProxyManager {
@@ -103,6 +106,7 @@ impl ProxyManager {
                 mock: deps.mock,
                 config: deps.config,
                 proxy_auto: deps.proxy_auto,
+                authz: deps.authz,
                 runtime: Mutex::new(Runtime::default()),
                 lifecycle: Mutex::new(()),
             }),

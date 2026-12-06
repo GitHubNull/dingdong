@@ -27,6 +27,8 @@ pub enum SessionChannel {
     Repeater,
     Intruder,
     Proxy,
+    /// 权限测试：自动替换默认关闭，手动替换独占（防止激活会话二次覆盖）。
+    Authz,
 }
 
 /// 手动替换试算的结果：替换后的完整 request_data 与命中统计。
@@ -81,6 +83,7 @@ impl SessionService {
             SessionChannel::Repeater => config.modules.repeater,
             SessionChannel::Intruder => config.modules.intruder,
             SessionChannel::Proxy => config.modules.proxy,
+            SessionChannel::Authz => config.modules.authz,
         };
         if !channel_enabled {
             return None;

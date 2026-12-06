@@ -95,6 +95,7 @@
       "moduleRepeater": "重放器",
       "moduleIntruder": "攻击",
       "moduleProxy": "代理",
+      "moduleAuthz": "权限测试",
       "scopeTitle": "作用域",
       "scopeHint": "仅对命中作用域的请求自动替换；手动替换不受此限制",
       "scopeNone": "不限",

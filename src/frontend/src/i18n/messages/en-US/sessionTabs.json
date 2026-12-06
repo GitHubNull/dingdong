@@ -95,6 +95,7 @@
       "moduleRepeater": "Repeater",
       "moduleIntruder": "Intruder",
       "moduleProxy": "Proxy",
+      "moduleAuthz": "Auth Test",
       "scopeTitle": "Scope",
       "scopeHint": "Only requests matching the scope are auto replaced; manual replace ignores this",
       "scopeNone": "Any",

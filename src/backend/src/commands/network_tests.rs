@@ -58,6 +58,7 @@ fn harness() -> Harness {
             temp.path().join("config").join("mock-script-cache"),
         )),
         proxy_auto: crate::proxy_auto::ProxyAutoState::ephemeral(),
+        authz: None,
         config: Arc::new(ProxyConfigStore::load(
             temp.path().join("config").join("proxy.yaml"),
         )),

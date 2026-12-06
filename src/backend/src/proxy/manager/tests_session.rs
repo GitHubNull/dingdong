@@ -95,6 +95,7 @@ async fn run_case(proxy_enabled: bool) -> CaseResult {
             temp.path().join("mock-script-cache"),
         )),
         proxy_auto: crate::proxy_auto::ProxyAutoState::ephemeral(),
+        authz: None,
         scope: Arc::new(crate::scope::ScopeStore::load(
             config_dir.join("scope.yaml"),
         )),

@@ -16,7 +16,8 @@
       "about": "关于",
       "fullscreen": "全屏",
       "mock": "Mock",
-      "session": "会话"
+      "session": "会话",
+      "authz": "权限测试"
     },
     "status": {
       "collapse": "收起状态栏",

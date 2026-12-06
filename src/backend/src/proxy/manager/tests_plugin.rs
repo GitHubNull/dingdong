@@ -89,6 +89,7 @@ func onRequest(req *Request, scope string, chain *ChainInfo) *RequestMod {
             temp.path().join("mock-script-cache"),
         )),
         proxy_auto: crate::proxy_auto::ProxyAutoState::ephemeral(),
+        authz: None,
         scope: Arc::new(crate::scope::ScopeStore::load(
             temp.path().join("config").join("scope.yaml"),
         )),

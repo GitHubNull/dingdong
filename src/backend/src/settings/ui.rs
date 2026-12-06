@@ -65,6 +65,8 @@ pub struct UiSettings {
     pub code_font: CodeFontSettings,
     /// 会话管理模块入口显隐；容器级 `default` 保证旧文件缺字段时为 true。
     pub show_session_entry: bool,
+    /// 权限测试模块入口显隐；容器级 `default` 保证旧文件缺字段时为 false（默认不显示）。
+    pub show_authz_entry: bool,
     /// 发送到重放后自动跳转并定位条目；容器级 `default` 保证旧文件缺字段时为 false。
     pub repeater_auto_jump: bool,
 }
@@ -76,6 +78,7 @@ impl Default for UiSettings {
             language: "zh-CN".to_string(),
             code_font: CodeFontSettings::default(),
             show_session_entry: true,
+            show_authz_entry: false,
             repeater_auto_jump: false,
         }
     }
@@ -271,7 +274,22 @@ mod tests {
         let settings = UiSettingsStore::load(path).snapshot();
         assert_eq!(settings.language, "en-US");
         assert!(settings.show_session_entry);
+        assert!(!settings.show_authz_entry);
         assert!(!settings.repeater_auto_jump);
+    }
+
+    #[test]
+    fn authz_entry_round_trips() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("ui.yaml");
+        let store = UiSettingsStore::load(path.clone());
+        let settings = UiSettings {
+            show_authz_entry: true,
+            ..UiSettings::default()
+        };
+        let saved = store.replace(settings).unwrap();
+        assert!(saved.show_authz_entry);
+        assert_eq!(UiSettingsStore::load(path).snapshot(), saved);
     }
 
     #[test]

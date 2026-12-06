@@ -10,3 +10,4 @@ export * from "./api/intruderTypes"
 export * from './api/hammerTypes'
 export * from './api/proxyAutoTypes'
 export * from './api/settingsTypes'
+export * from './api/authzTypes'

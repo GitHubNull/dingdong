@@ -105,6 +105,11 @@
       {{ t('request.contextMenu.sendToHammer') }}
     </div>
 
+    <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleSendToAuthz">
+      <DdIcon name="dd-authz" size="14" />
+      {{ t('request.contextMenu.sendToAuthz') }}
+    </div>
+
     <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleSendToComparer">
       <RiScalesLine size="14" />
       {{ t('comparer.send.sendToComparer') }}
@@ -229,6 +234,7 @@ interface Emits {
   (e: 'send-to-intruder', request: RequestItem): void
   (e: 'send-to-mock', request: RequestItem): void
   (e: 'send-to-hammer', request: RequestItem): void
+  (e: 'send-to-authz', request: RequestItem): void
   (e: 'send-to-comparer', request: RequestItem): void
   (e: 'copy-request', request: RequestItem): void
   (e: 'copy-url', request: RequestItem): void
@@ -303,6 +309,7 @@ const {
   handleSendToIntruder,
   handleSendToMock,
   handleSendToHammer,
+  handleSendToAuthz,
   handleSendToComparer,
   handleBatchSendToRepeater,
   handleBatchSendToIntruder,

@@ -1,8 +1,8 @@
 use rusqlite::Connection;
 
-pub const SCHEMA_VERSION: i32 = 1;
+pub const SCHEMA_VERSION: i32 = 2;
 
-const SCHEMA_SQL: &str = r#"
+const SCHEMA_CORE_SQL: &str = r#"
 CREATE TABLE IF NOT EXISTS projects (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
@@ -219,6 +219,7 @@ CREATE INDEX IF NOT EXISTS idx_ws_sessions_status ON websocket_sessions(status);
 CREATE INDEX IF NOT EXISTS idx_ws_sessions_request_id ON websocket_sessions(request_id);
 CREATE INDEX IF NOT EXISTS idx_ws_frames_session ON websocket_frames(session_id, id);
 CREATE INDEX IF NOT EXISTS idx_ws_frames_timestamp ON websocket_frames(timestamp);
+
 "#;
 
 pub fn initialize(conn: &Connection) -> Result<(), String> {
@@ -230,9 +231,16 @@ pub fn initialize(conn: &Connection) -> Result<(), String> {
             "工程数据库结构版本 {current} 高于当前应用支持的 {SCHEMA_VERSION}，请升级叮咚"
         ));
     }
-    conn.execute_batch(SCHEMA_SQL)
+    // 完整 DDL = 核心 + 权限测试域（schema_authz.rs，行数门禁拆分）
+    let schema_sql = format!(
+        "{SCHEMA_CORE_SQL}{}",
+        crate::db::schema_authz::AUTHZ_SCHEMA_SQL
+    );
+    conn.execute_batch(&schema_sql)
         .map_err(|error| format!("failed to initialize schema: {error}"))?;
     seed_default_project(conn)?;
+    seed_authz_config(conn)?;
+    seed_authz_default_rule(conn)?;
     conn.pragma_update(None, "user_version", SCHEMA_VERSION)
         .map_err(|error| format!("failed to update schema version: {error}"))?;
     Ok(())
@@ -244,5 +252,49 @@ fn seed_default_project(conn: &Connection) -> Result<(), String> {
         [],
     )
     .map_err(|error| format!("failed to seed default project: {error}"))?;
+    Ok(())
+}
+
+fn seed_authz_config(conn: &Connection) -> Result<(), String> {
+    conn.execute(
+        "INSERT OR IGNORE INTO authz_config (id, threshold) VALUES (1, 0.7)",
+        [],
+    )
+    .map_err(|error| format!("failed to seed authz config: {error}"))?;
+    Ok(())
+}
+
+/// 内置默认相似度规则组（SIMILARITY > 0.90，对标 repeaterManger 默认兜底规则组）：
+/// 仅首次播种一次（default_rule_seeded 标记），用户可查看/修改/禁用/删除。
+fn seed_authz_default_rule(conn: &Connection) -> Result<(), String> {
+    let seeded: bool = conn
+        .query_row(
+            "SELECT default_rule_seeded FROM authz_config WHERE id = 1",
+            [],
+            |row| row.get(0),
+        )
+        .map_err(|error| format!("failed to read authz seed flag: {error}"))?;
+    if seeded {
+        return Ok(());
+    }
+    conn.execute(
+        "INSERT INTO authz_rules (project_id, name, enabled, active, success_color, success_note, failure_color, failure_note, remark)
+         VALUES (1, '默认相似度规则组', 1, 0, '#ff0000', '相似度超过90%，疑似越权', '#90ee90', '安全', '内置兜底规则组')",
+        [],
+    )
+    .map_err(|error| format!("failed to seed authz default rule: {error}"))?;
+    let rule_id = conn.last_insert_rowid();
+    conn.execute(
+        "INSERT INTO authz_rule_conditions
+         (rule_id, target, method, expression, negate, operator, enabled, sort_order)
+         VALUES (?1, 'similarity', 'greaterThan', '0.9', 0, 'and', 1, 0)",
+        [rule_id],
+    )
+    .map_err(|error| format!("failed to seed authz default rule condition: {error}"))?;
+    conn.execute(
+        "UPDATE authz_config SET default_rule_seeded = 1 WHERE id = 1",
+        [],
+    )
+    .map_err(|error| format!("failed to mark authz default rule seeded: {error}"))?;
     Ok(())
 }

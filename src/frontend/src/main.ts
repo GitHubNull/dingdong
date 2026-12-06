@@ -6,7 +6,7 @@ import { i18n, setLocale, syncDocumentLocale } from './i18n'
 import { DEFAULT_LOCALE, normalizeLocale } from './i18n/locale'
 import { ipcApiService } from './services/api/ipcApiService'
 import { applyLoadedCodeFont } from './stores/codeFont'
-import { setSessionEntryVisible } from './stores/moduleVisibility'
+import { setSessionEntryVisible, setAuthzEntryVisible } from './stores/moduleVisibility'
 import { repeaterEntry } from './stores/repeaterEntry'
 
 // Import Tailwind CSS - 修复样式问题
@@ -37,6 +37,7 @@ async function loadUiBootstrap(): Promise<void> {
     const settings = await ipcApiService.getUiSettings()
     applyLoadedCodeFont(settings.codeFont)
     setSessionEntryVisible(settings.showSessionEntry)
+    setAuthzEntryVisible(settings.showAuthzEntry)
     repeaterEntry.setAutoJumpAfterSend(settings.repeaterAutoJump ?? false)
     setLocale(settings.language)
   } catch (error) {

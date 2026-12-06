@@ -82,6 +82,7 @@
         "pink": "Pink"
       },
       "sendToMock": "Send to Mock",
+      "sendToAuthz": "Send to Auth Test",
       "sendToHammer": "Send to Hammer",
       "sendToPlugin": "Send to Plugin",
       "noPluginTargets": "No available plugin (must be enabled and declare actions)",

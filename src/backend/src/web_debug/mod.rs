@@ -1,4 +1,5 @@
 mod commands;
+pub(crate) mod commands_authz;
 mod server;
 mod support;
 mod whitelist;

@@ -180,7 +180,9 @@
       "zhCN": "中文",
       "enUS": "English",
       "showSessionEntry": "Show session entry",
-      "showSessionEntryHelp": "When disabled, the Session entry is hidden from the bottom toolbar and module cards; applies on save, and an open Session page returns to Proxy."
+      "showSessionEntryHelp": "When disabled, the Session entry is hidden from the bottom toolbar and module cards; applies on save, and an open Session page returns to Proxy.",
+      "showAuthzEntry": "Show authz entry",
+      "showAuthzEntryHelp": "Hidden by default; when enabled the Auth Test entry appears in the bottom toolbar and module cards, applied on save."
     }
   },
   "common": {

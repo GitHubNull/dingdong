@@ -6,10 +6,13 @@ use std::time::Duration;
 use rusqlite::{Connection, OpenFlags};
 use tokio::sync::{mpsc, oneshot};
 
+mod authz_ext_impl;
+mod authz_impl;
 pub mod layout;
 pub mod log_writer;
 pub mod queries;
 pub mod schema;
+pub(crate) mod schema_authz;
 mod switch;
 mod traffic_store;
 mod writer;
@@ -380,6 +383,12 @@ fn open_read(path: &Path) -> Result<Connection, String> {
         .map_err(|error| error.to_string())?;
     Ok(connection)
 }
+#[cfg(test)]
+#[path = "authz_flat_tests.rs"]
+mod authz_flat_tests;
+#[cfg(test)]
+#[path = "authz_tests.rs"]
+mod authz_tests;
 #[cfg(test)]
 #[path = "tests.rs"]
 mod tests;

@@ -292,6 +292,7 @@
       "wsAuthFail": "Web 调试 WebSocket 鉴权失败或连接已关闭",
       "noMockOp": "适配器不支持 Mock 操作 {method}",
       "noHammerOp": "适配器不支持并发测试操作 {method}",
+      "noAuthzOp": "适配器不支持权限测试操作 {method}",
       "noSessionOp": "适配器不支持会话操作 {method}"
     }
   }

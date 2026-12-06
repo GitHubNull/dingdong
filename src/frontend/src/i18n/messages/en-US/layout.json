@@ -16,7 +16,8 @@
       "about": "About",
       "fullscreen": "Fullscreen",
       "mock": "Mock",
-      "session": "Session"
+      "session": "Session",
+      "authz": "Auth Test"
     },
     "status": {
       "collapse": "Collapse status bar",

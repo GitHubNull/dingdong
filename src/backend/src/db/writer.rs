@@ -1,182 +1,26 @@
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
 use rusqlite::{params, Connection};
-use tokio::sync::{mpsc, oneshot};
+use tokio::sync::mpsc;
 use tracing::{error, warn};
 
+mod authz_ext_writer;
+mod authz_writer;
 mod http_writer;
+mod jobs;
 mod replay_writer;
 mod switch;
 mod ws_writer;
 
 pub use http_writer::{insert_request, insert_response};
+pub use jobs::{ReplayRecordInsert, RequestInsert, ResponseInsert, WriteJob};
 pub use replay_writer::{insert_replay, update_metadata};
 pub use ws_writer::{
     close_ws_session, insert_ws_frame, insert_ws_session, update_ws_frame,
     upgrade_ws_session_close, WsFrameInsert, WsSessionInsert,
 };
-
-type Reply<T> = oneshot::Sender<Result<T, String>>;
-
-#[derive(Debug, Clone)]
-pub struct RequestInsert {
-    pub project_id: i64,
-    pub method: String,
-    pub url: String,
-    pub host: String,
-    pub path: String,
-    pub query: Option<String>,
-    pub headers: HashMap<String, String>,
-    pub body: Vec<u8>,
-    pub content_type: Option<String>,
-    pub timestamp: String,
-    pub port: i64,
-    pub listen_port: Option<i64>,
-    pub ip_address: Option<String>,
-    pub is_tls: bool,
-    pub has_params: bool,
-    pub has_body_params: bool,
-    pub is_modified: bool,
-    pub file_extension: Option<String>,
-    pub user_agent: Option<String>,
-    pub referrer: Option<String>,
-    pub start_time: Option<String>,
-    pub end_time: Option<String>,
-    pub page_title: Option<String>,
-    pub note: Option<String>,
-    pub color: Option<String>,
-    pub source: String,
-    pub logger_captured: bool,
-}
-
-#[derive(Debug)]
-pub struct ResponseInsert {
-    pub request_id: i64,
-    pub status_code: i64,
-    pub status: String,
-    pub headers: HashMap<String, String>,
-    pub body: Vec<u8>,
-    pub content_type: Option<String>,
-    pub size: i64,
-    pub duration: i64,
-    pub timestamp: String,
-    pub promote_logger: bool,
-}
-
-#[derive(Debug)]
-pub struct ReplayRecordInsert {
-    pub project_id: i64,
-    pub original_request_id: i64,
-    pub method: String,
-    pub url: String,
-    pub host: String,
-    pub path: String,
-    pub query: Option<String>,
-    pub headers: HashMap<String, String>,
-    pub body: Vec<u8>,
-    pub replay_count: i64,
-    pub concurrency: i64,
-    pub delay: i64,
-    pub timeout: i64,
-    pub executed_at: String,
-    pub duration: i64,
-    pub status_code: i64,
-    pub response_size: i64,
-    pub response_body: Vec<u8>,
-    pub success: bool,
-    pub error_message: Option<String>,
-}
-
-#[allow(dead_code)]
-pub enum WriteJob {
-    InsertRequest {
-        data: Box<RequestInsert>,
-        reply: Reply<(i64, i64)>,
-    },
-    InsertWsSession {
-        data: Box<WsSessionInsert>,
-        reply: Reply<i64>,
-    },
-    InsertWsFrame {
-        data: Box<WsFrameInsert>,
-        reply: Reply<i64>,
-    },
-    CloseWsSession {
-        id: i64,
-        close_code: Option<u16>,
-        close_reason: Option<String>,
-        error: bool,
-        reply: Reply<()>,
-    },
-    UpgradeWsSessionClose {
-        id: i64,
-        close_code: u16,
-        close_reason: Option<String>,
-        reply: Reply<()>,
-    },
-    UpdateWsFrame {
-        id: i64,
-        payload: Option<Vec<u8>>,
-        set_intercepted: bool,
-        set_modified: bool,
-        set_dropped: bool,
-        truncated: Option<bool>,
-        reply: Reply<()>,
-    },
-    DeleteWsSessions {
-        ids: Vec<i64>,
-        reply: Reply<i64>,
-    },
-    ClearWebsocket {
-        reply: Reply<()>,
-    },
-    InsertResponse {
-        data: Box<ResponseInsert>,
-        reply: Reply<i64>,
-    },
-    InsertReplay {
-        data: Box<ReplayRecordInsert>,
-        reply: Reply<i64>,
-    },
-    DeleteRequest {
-        id: i64,
-        reply: Reply<()>,
-    },
-    DeleteRequests {
-        ids: Vec<i64>,
-        reply: Reply<i64>,
-    },
-    Clear {
-        reply: Reply<()>,
-    },
-    UpdateMetadata {
-        id: i64,
-        note: Option<String>,
-        color: Option<String>,
-        reply: Reply<()>,
-    },
-    RemoveTrafficEntries {
-        ids: Vec<i64>,
-        reply: Reply<i64>,
-    },
-    ClearTraffic {
-        reply: Reply<i64>,
-    },
-    InsertLogs {
-        logs: Vec<crate::db::log_writer::LogInsert>,
-        db_limit: i64,
-    },
-    ClearLogs {
-        reply: Reply<()>,
-    },
-    Switch {
-        path: PathBuf,
-        reply: Reply<()>,
-    },
-}
 
 pub fn run(path: PathBuf, mut receiver: mpsc::Receiver<WriteJob>, mutation_epoch: Arc<AtomicU64>) {
     let mut connection = match open_writer(&path) {
@@ -365,6 +209,104 @@ pub fn run(path: PathBuf, mut receiver: mpsc::Receiver<WriteJob>, mutation_epoch
                     log_batches = 0;
                 }
                 let _ = reply.send(result);
+            }
+            WriteJob::AuthzSaveTarget { data, reply } => {
+                let result = authz_writer::save_target(&connection, &data);
+                let _ = reply.send(result);
+            }
+            WriteJob::AuthzDeleteTarget { id, reply } => {
+                let result = authz_writer::delete_target(&connection, id);
+                let _ = reply.send(result);
+            }
+            WriteJob::AuthzSaveRule { rule, reply } => {
+                let result = authz_writer::save_rule(&connection, &rule);
+                let _ = reply.send(result);
+            }
+            WriteJob::AuthzDeleteRule { id, reply } => {
+                let result = authz_writer::delete_rule(&connection, id);
+                let _ = reply.send(result);
+            }
+            WriteJob::AuthzSaveConfig { config, reply } => {
+                let result = authz_ext_writer::save_config(&connection, &config);
+                let _ = reply.send(result);
+            }
+            WriteJob::AuthzSaveScopeEntry { entry, reply } => {
+                let result = authz_ext_writer::save_scope_entry(&connection, &entry);
+                let _ = reply.send(result);
+            }
+            WriteJob::AuthzDeleteScopeEntry { id, reply } => {
+                let result = authz_ext_writer::delete_scope_entry(&connection, id);
+                let _ = reply.send(result);
+            }
+            WriteJob::AuthzSaveDedupConfig { config, reply } => {
+                let result = authz_ext_writer::save_dedup_config(&connection, &config);
+                let _ = reply.send(result);
+            }
+            WriteJob::AuthzDeleteDedupConfig { id, reply } => {
+                let result = authz_ext_writer::delete_dedup_config(&connection, id);
+                let _ = reply.send(result);
+            }
+            WriteJob::AuthzClearDedupConfigs { reply } => {
+                let result = authz_ext_writer::clear_dedup_configs(&connection);
+                let _ = reply.send(result);
+            }
+            WriteJob::AuthzSaveApiRule { rule, reply } => {
+                let result = authz_ext_writer::save_api_rule(&connection, &rule);
+                let _ = reply.send(result);
+            }
+            WriteJob::AuthzDeleteApiRule { id, reply } => {
+                let result = authz_ext_writer::delete_api_rule(&connection, id);
+                let _ = reply.send(result);
+            }
+            WriteJob::AuthzClearApiRules { reply } => {
+                let result = authz_ext_writer::clear_api_rules(&connection);
+                let _ = reply.send(result);
+            }
+            WriteJob::AuthzUpdateTargetApi { id, api, reply } => {
+                let result = authz_ext_writer::update_target_api(&connection, id, &api);
+                let _ = reply.send(result);
+            }
+            WriteJob::AuthzSaveTestInfo { info, reply } => {
+                let result = authz_ext_writer::save_test_info(&connection, &info);
+                let _ = reply.send(result);
+            }
+            WriteJob::AuthzDeleteTestInfo { reply } => {
+                let result = authz_ext_writer::delete_test_info(&connection);
+                let _ = reply.send(result);
+            }
+            WriteJob::AuthzCreateRun { run, reply } => {
+                let result = authz_writer::create_run(&connection, &run);
+                let _ = reply.send(result);
+            }
+            WriteJob::AuthzUpdateRun {
+                id,
+                status,
+                completed,
+                escalated,
+                finished_at,
+                reply,
+            } => {
+                let result = authz_writer::update_run(
+                    &connection,
+                    id,
+                    &status,
+                    completed,
+                    escalated,
+                    finished_at.as_deref(),
+                );
+                let _ = reply.send(result);
+            }
+            WriteJob::AuthzDeleteRun { id, reply } => {
+                let result = authz_writer::delete_run(&connection, id);
+                let _ = reply.send(result);
+            }
+            WriteJob::AuthzClearRuns { reply } => {
+                let result = authz_writer::clear_runs(&connection);
+                let _ = reply.send(result);
+            }
+            WriteJob::AuthzInsertResult { result, reply } => {
+                let insert_result = authz_writer::insert_result(&connection, &result);
+                let _ = reply.send(insert_result);
             }
         }
         if counts_as_mutation {

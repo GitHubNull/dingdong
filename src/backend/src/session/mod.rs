@@ -4,21 +4,23 @@ mod auto_parse;
 mod builtin;
 mod extract;
 mod import_export;
-mod json_path;
-mod model;
+pub(crate) mod json_path;
+pub(crate) mod model;
 mod parse;
-mod replace;
+pub(crate) mod replace;
 mod service;
 mod store;
 mod update;
 mod xml_match;
-mod xml_path;
-mod xml_read;
+pub(crate) mod xml_path;
+pub(crate) mod xml_read;
 
 pub use auto_parse::{MatchSource, ParseOutcome};
 pub use extract::CandidateField;
 pub use import_export::import_yaml;
-pub use model::{SessionConfig, SessionLocation, SESSION_CONFIG_VERSION};
+pub use model::{
+    SessionConfig, SessionField, SessionLocation, UserSession, SESSION_CONFIG_VERSION,
+};
 pub use service::{SessionChannel, SessionService};
 pub(crate) use store::SessionStore;
 pub use update::FieldDiff;

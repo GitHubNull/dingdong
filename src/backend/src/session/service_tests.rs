@@ -121,6 +121,7 @@ fn channel_switch_is_respected() {
         repeater: false,
         intruder: true,
         proxy: false,
+        authz: false,
     };
     let service = service_with(config);
 

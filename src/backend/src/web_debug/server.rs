@@ -24,7 +24,7 @@ use tokio::{net::TcpListener, sync::broadcast, time::timeout};
 use super::commands;
 use crate::events;
 
-pub(crate) const EVENT_NAMES: [&str; 16] = [
+pub(crate) const EVENT_NAMES: [&str; 19] = [
     events::REQUEST_CAPTURED,
     events::RESPONSE_CAPTURED,
     events::PROXY_STATUS_CHANGED,
@@ -37,6 +37,10 @@ pub(crate) const EVENT_NAMES: [&str; 16] = [
     // 入侵器事件为只读转发；progress 高频且 payload 较大，浏览器端带宽与内存自担
     events::INTRUDER_PROGRESS,
     events::INTRUDER_FINISHED,
+    // 权限测试事件为只读转发
+    events::AUTHZ_PROGRESS,
+    events::AUTHZ_FINISHED,
+    events::AUTHZ_TARGETS_CHANGED,
     // 高并发测试事件为只读转发；progress 高频且 payload 较大，浏览器端带宽与内存自担
     events::HAMMER_STATUS_CHANGED,
     events::HAMMER_PROGRESS,

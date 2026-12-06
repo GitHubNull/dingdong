@@ -80,6 +80,7 @@ import {
 } from '@remixicon/vue'
 import { DdIcon, type DdIconName } from '@/components/ui/icon'
 import { navigationStore } from '@/stores/navigation'
+import type { MainModule } from '@/stores/navigation'
 import { moduleFlash } from '@/stores/moduleFlash'
 import { moduleVisibility } from '@/stores/moduleVisibility'
 import TutorialDialog from '@/components/help/TutorialDialog.vue'
@@ -140,6 +141,11 @@ const mainMenus = computed<MenuItem[]>(() =>
       icon: 'dd-session'
     },
     {
+      name: 'authz',
+      title: t('layout.nav.authz'),
+      icon: 'dd-authz'
+    },
+    {
       name: 'hammer',
       title: t('layout.nav.hammer'),
       icon: 'dd-hammer'
@@ -174,7 +180,7 @@ const mainMenus = computed<MenuItem[]>(() =>
       title: t('layout.nav.settings'),
       icon: 'dd-settings'
     }
-  ].filter((item) => item.name !== 'session' || moduleVisibility.sessionEntryVisible.value)
+  ].filter((item) => moduleVisibility.visibleOf(item.name as MainModule))
 )
 
 // 辅助工具菜单

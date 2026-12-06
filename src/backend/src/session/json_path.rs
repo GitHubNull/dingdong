@@ -10,6 +10,56 @@ enum Part {
     Index { key: String, index: usize },
 }
 
+/// 按简化路径删除节点：删除成功返回更新后的紧凑 JSON，路径不存在返回 None。
+pub fn remove_value(json: &str, path: &str) -> Option<String> {
+    if json.trim().is_empty() || path.trim().is_empty() {
+        return None;
+    }
+    let mut root: Value = serde_json::from_str(json).ok()?;
+    let parts = parse_path(path)?;
+    if !remove_at(&mut root, &parts) {
+        return None;
+    }
+    serde_json::to_string(&root).ok()
+}
+
+fn remove_at(current: &mut Value, parts: &[Part]) -> bool {
+    let Some((last, rest)) = parts.split_last() else {
+        return false;
+    };
+    let Value::Object(map) = current else {
+        return false;
+    };
+    if rest.is_empty() {
+        return match last {
+            Part::Key(key) => map.remove(key).is_some(),
+            Part::Index { key, index } => {
+                let Some(Value::Array(array)) = map.get_mut(key) else {
+                    return false;
+                };
+                if *index >= array.len() {
+                    return false;
+                }
+                array.remove(*index);
+                true
+            }
+        };
+    }
+    let entry = match &rest[0] {
+        Part::Key(key) => map.get_mut(key),
+        Part::Index { key, index } => {
+            let Some(Value::Array(array)) = map.get_mut(key) else {
+                return false;
+            };
+            array.get_mut(*index)
+        }
+    };
+    match entry {
+        Some(child) => remove_at(child, &parts[1..]),
+        None => false,
+    }
+}
+
 /// 写入成功返回更新后的紧凑 JSON；无法解析或路径非法返回 None（调用方保持原正文）。
 pub fn set_value(json: &str, path: &str, value: &str) -> Option<String> {
     if json.trim().is_empty() || path.trim().is_empty() {

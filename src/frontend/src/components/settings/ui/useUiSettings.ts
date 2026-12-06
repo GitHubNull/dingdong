@@ -12,7 +12,7 @@ import type { UiSettings } from '@/services/api'
 import { ipcApiService } from '@/services/api/ipcApiService'
 import { applyLoadedCodeFont } from '@/stores/codeFont'
 import { sanitizeCodeFont } from '@/stores/codeFontModel'
-import { setSessionEntryVisible } from '@/stores/moduleVisibility'
+import { setSessionEntryVisible, setAuthzEntryVisible } from '@/stores/moduleVisibility'
 import { repeaterEntry } from '@/stores/repeaterEntry'
 
 function messageOf(error: unknown): string {
@@ -26,6 +26,7 @@ export function useUiSettings() {
     language: 'zh-CN',
     codeFont: sanitizeCodeFont(null),
     showSessionEntry: true,
+    showAuthzEntry: false,
     repeaterAutoJump: false
   })
   const loading = ref(true)
@@ -43,7 +44,7 @@ export function useUiSettings() {
   }
 
   async function save(
-    patch: Partial<Pick<UiSettings, 'language' | 'codeFont' | 'showSessionEntry' | 'repeaterAutoJump'>>
+    patch: Partial<Pick<UiSettings, 'language' | 'codeFont' | 'showSessionEntry' | 'showAuthzEntry' | 'repeaterAutoJump'>>
   ): Promise<boolean> {
     if (saving.value) return false
     saving.value = true
@@ -58,6 +59,7 @@ export function useUiSettings() {
       setLocale(settings.value.language)
       applyLoadedCodeFont(settings.value.codeFont)
       setSessionEntryVisible(settings.value.showSessionEntry)
+      setAuthzEntryVisible(settings.value.showAuthzEntry)
       repeaterEntry.setAutoJumpAfterSend(settings.value.repeaterAutoJump)
       toast.success(t('settings.page.saved'))
       return true

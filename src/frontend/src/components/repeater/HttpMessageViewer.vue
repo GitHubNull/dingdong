@@ -45,7 +45,7 @@
             v-model:display-mode="requestDisplayMode"
             @update-bytes="emit('update-request-bytes', $event)"
             :font-settings="fontSettings"
-            :readonly="readonly"
+            :readonly="requestReadonlyValue"
             :show-send-to-repeater="showSendToRepeater"
             :show-send-to-intruder="showSendToIntruder"
             :show-session-apply="showSessionApply"
@@ -94,7 +94,7 @@
             v-model:display-mode="requestDisplayMode"
             @update-bytes="emit('update-request-bytes', $event)"
             :font-settings="fontSettings"
-            :readonly="readonly"
+            :readonly="requestReadonlyValue"
             :show-send-to-repeater="showSendToRepeater"
             :show-send-to-intruder="showSendToIntruder"
             :show-session-apply="showSessionApply"
@@ -162,7 +162,7 @@
             v-model:display-mode="requestDisplayMode"
             @update-bytes="emit('update-request-bytes', $event)"
             :font-settings="fontSettings"
-            :readonly="readonly"
+            :readonly="requestReadonlyValue"
             :show-send-to-repeater="showSendToRepeater"
             :show-send-to-intruder="showSendToIntruder"
             :show-session-apply="showSessionApply"
@@ -241,6 +241,8 @@ interface Props {
   showSendToIntruder?: boolean
   showSessionApply?: boolean
   readonly?: boolean
+  /** 请求区单独只读控制：未传时跟随 readonly（权限测试请求可编辑/响应只读场景） */
+  requestReadonly?: boolean
 }
 
 interface Emits {
@@ -262,6 +264,8 @@ const props = withDefaults(defineProps<Props>(), {
   readonly: false
 })
 const emit = defineEmits<Emits>()
+
+const requestReadonlyValue = computed(() => props.requestReadonly ?? props.readonly)
 
 const activeTab = ref<'request' | 'response'>('request')
 

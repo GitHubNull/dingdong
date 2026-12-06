@@ -95,6 +95,11 @@
             <SessionModule />
           </template>
 
+          <!-- 权限测试卡片 -->
+          <template #authz>
+            <AuthzModule />
+          </template>
+
           <!-- 并发测试卡片 -->
           <template #hammer>
             <HammerModule />
@@ -145,6 +150,7 @@ import RepeaterModule from '@/components/modules/RepeaterModule.vue'
 import MockModule from '@/components/modules/MockModule.vue'
 import IntruderModule from '@/components/modules/IntruderModule.vue'
 import SessionModule from '@/components/modules/SessionModule.vue'
+import AuthzModule from '@/components/modules/AuthzModule.vue'
 import HammerModule from '@/components/modules/HammerModule.vue'
 import DecoderModule from '@/components/modules/DecoderModule.vue'
 import ComparerModule from '@/components/modules/ComparerModule.vue'
@@ -152,6 +158,7 @@ import LogModule from '@/components/modules/LogModule.vue'
 import SettingsModule from '@/components/modules/SettingsModule.vue'
 import PluginsModule from '@/components/modules/PluginsModule.vue'
 import { navigationStore } from '@/stores/navigation'
+import type { MainModule } from '@/stores/navigation'
 import { moduleVisibility } from '@/stores/moduleVisibility'
 import { useSendToRepeater } from './composables/useSendToRepeater'
 
@@ -179,6 +186,7 @@ const menuCards = computed(() =>
     { name: 'mock', title: t('layout.nav.mock') },
     { name: 'intruder', title: t('layout.nav.intruder') },
     { name: 'session', title: t('layout.nav.session') },
+    { name: 'authz', title: t('layout.nav.authz') },
     { name: 'hammer', title: t('layout.nav.hammer') },
     { name: 'decoder', title: t('layout.nav.decoder') },
     { name: 'comparer', title: t('layout.nav.comparer') },
@@ -186,7 +194,7 @@ const menuCards = computed(() =>
     { name: 'log', title: t('layout.nav.log'), icon: 'fas fa-file-alt' },
     { name: 'plugins', title: t('layout.nav.plugins') },
     { name: 'settings', title: t('layout.nav.settings'), icon: 'fas fa-cog' }
-  ].filter((card) => card.name !== 'session' || moduleVisibility.sessionEntryVisible.value)
+  ].filter((card) => moduleVisibility.visibleOf(card.name as MainModule))
 )
 
 // 事件处理

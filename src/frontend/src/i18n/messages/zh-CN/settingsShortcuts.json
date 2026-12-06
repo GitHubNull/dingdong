@@ -23,7 +23,8 @@
         "toggleIntercept": "拦截开关",
         "moduleMock": "切换到 Mock",
         "moduleHammer": "切换到并发测试",
-        "moduleSession": "切换到会话"
+        "moduleSession": "切换到会话",
+        "moduleAuthz": "切换到权限测试"
       },
       "recorder": {
         "recording": "按下组合键…（Esc 取消）",

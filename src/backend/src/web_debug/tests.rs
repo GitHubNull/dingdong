@@ -88,6 +88,46 @@ fn command_surface_is_explicit() {
     assert!(commands::is_supported("session_apply_to_request"));
     assert!(commands::is_supported("session_export_yaml"));
     assert!(!commands::is_supported("session_import_yaml"));
+    assert!(commands::is_supported("authz_list_targets"));
+    assert!(commands::is_supported("authz_list_rules"));
+    assert!(commands::is_supported("authz_get_config"));
+    assert!(commands::is_supported("authz_list_runs"));
+    assert!(commands::is_supported("authz_list_results"));
+    assert!(commands::is_supported("authz_get_result_detail"));
+    assert!(commands::is_supported("authz_start_run"));
+    assert!(commands::is_supported("authz_cancel_run"));
+    assert!(!commands::is_supported("authz_save_target"));
+    assert!(!commands::is_supported("authz_delete_target"));
+    assert!(!commands::is_supported("authz_save_rule"));
+    assert!(!commands::is_supported("authz_delete_rule"));
+    assert!(!commands::is_supported("authz_save_config"));
+    assert!(!commands::is_supported("authz_delete_run"));
+    assert!(commands::is_supported("authz_list_scope_entries"));
+    assert!(commands::is_supported("authz_get_auto_state"));
+    assert!(commands::is_supported("authz_list_dedup_configs"));
+    assert!(commands::is_supported("authz_list_api_rules"));
+    assert!(commands::is_supported("authz_test_api_rule"));
+    assert!(commands::is_supported("authz_get_test_info"));
+    assert!(!commands::is_supported("authz_save_scope_entry"));
+    assert!(!commands::is_supported("authz_delete_scope_entry"));
+    assert!(!commands::is_supported("authz_clear_dedup_keys"));
+    assert!(!commands::is_supported("authz_save_dedup_config"));
+    assert!(!commands::is_supported("authz_delete_dedup_config"));
+    assert!(!commands::is_supported("authz_save_api_rule"));
+    assert!(!commands::is_supported("authz_delete_api_rule"));
+    assert!(!commands::is_supported("authz_reextract_targets"));
+    assert!(!commands::is_supported("authz_export_rules_yaml"));
+    assert!(!commands::is_supported("authz_import_rules_yaml"));
+    assert!(!commands::is_supported("authz_export_dedup_yaml"));
+    assert!(!commands::is_supported("authz_import_dedup_yaml"));
+    assert!(!commands::is_supported("authz_export_api_rules_yaml"));
+    assert!(!commands::is_supported("authz_import_api_rules_yaml"));
+    assert!(!commands::is_supported("authz_export_scope_yaml"));
+    assert!(!commands::is_supported("authz_import_scope_yaml"));
+    assert!(!commands::is_supported("authz_save_test_info"));
+    assert!(!commands::is_supported("authz_clear_test_info"));
+    assert!(!commands::is_supported("authz_export_report"));
+    assert!(!commands::is_supported("authz_create_targets"));
     assert!(!commands::is_supported("save_ui_settings"));
     assert!(!commands::is_supported("save_shortcuts"));
     assert!(!commands::is_supported("save_scoped_settings"));
@@ -121,7 +161,14 @@ fn command_surface_is_explicit() {
 fn event_bridge_forwards_intruder_events() {
     assert!(server::EVENT_NAMES.contains(&crate::events::INTRUDER_PROGRESS));
     assert!(server::EVENT_NAMES.contains(&crate::events::INTRUDER_FINISHED));
-    assert_eq!(server::EVENT_NAMES.len(), 16);
+    assert_eq!(server::EVENT_NAMES.len(), 19);
+}
+
+#[test]
+fn event_bridge_forwards_authz_events() {
+    assert!(server::EVENT_NAMES.contains(&crate::events::AUTHZ_PROGRESS));
+    assert!(server::EVENT_NAMES.contains(&crate::events::AUTHZ_FINISHED));
+    assert!(server::EVENT_NAMES.contains(&crate::events::AUTHZ_TARGETS_CHANGED));
 }
 
 #[test]

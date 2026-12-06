@@ -190,6 +190,18 @@ fn persist_and_emit(
     let duration = pending.start.elapsed().as_millis() as i64;
     let timestamp = now();
     let request_id = pending.request_id;
+    // 自动化越权测试钩子：快检门控（开关/会话/Scope/去重）后异步执行，不阻塞代理链路
+    if let Some(authz) = &state.authz {
+        crate::authz::auto::on_proxied_response(
+            authz,
+            request_id,
+            &pending.request_dto.url,
+            pending.request_dto.note.as_deref(),
+            status_code,
+            &headers,
+            collected,
+        );
+    }
     let promote_logger = traffic_bridge::should_promote(
         pending.traffic_pending.as_ref(),
         status_code,

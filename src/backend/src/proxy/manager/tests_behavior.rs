@@ -66,6 +66,7 @@ fn test_manager_with_settings(
             temp.path().join("config").join("mock-script-cache"),
         )),
         proxy_auto: crate::proxy_auto::ProxyAutoState::ephemeral(),
+        authz: None,
         config,
     })
 }

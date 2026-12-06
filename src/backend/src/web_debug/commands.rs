@@ -3,6 +3,7 @@ use tauri::{AppHandle, Manager};
 
 use crate::{commands, state::AppState};
 
+use super::commands_authz as authz_ext;
 use super::support::{optional, parse, serialize};
 
 pub use super::whitelist::is_supported;
@@ -367,6 +368,9 @@ pub async fn dispatch(app: AppHandle, name: &str, args: Value) -> Result<Value, 
             .await?,
         ),
         "session_export_yaml" => serialize(commands::session::session_export_yaml(state).await?),
+        name if authz_ext::SUPPORTED.contains(&name) => {
+            authz_ext::dispatch(state, name, args).await
+        }
         _ => Err(format!("unsupported web debug command: {name}")),
     }
 }

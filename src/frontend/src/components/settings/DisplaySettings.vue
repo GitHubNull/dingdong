@@ -27,6 +27,13 @@
         </div>
         <span class="field-hint">{{ t('settings.ui.showSessionEntryHelp') }}</span>
       </div>
+      <div class="form-field">
+        <div class="switch-row">
+          <span class="field-label">{{ t('settings.ui.showAuthzEntry') }}</span>
+          <GSwitch v-model="showAuthzEntry" size="small" />
+        </div>
+        <span class="field-hint">{{ t('settings.ui.showAuthzEntryHelp') }}</span>
+      </div>
     </section>
   </div>
 </template>
@@ -46,12 +53,14 @@ const { settings, loading, saving, save } = useUiSettings()
 
 const language = ref<UiLanguage>('zh-CN')
 const showSessionEntry = ref(true)
+const showAuthzEntry = ref(false)
 
 watch(
   settings,
   (value) => {
     language.value = value.language
     showSessionEntry.value = value.showSessionEntry
+    showAuthzEntry.value = value.showAuthzEntry
   },
   { immediate: true }
 )
@@ -64,16 +73,22 @@ const languageOptions = computed(() => [
 const dirty = computed(
   () =>
     language.value !== settings.value.language ||
-    showSessionEntry.value !== settings.value.showSessionEntry
+    showSessionEntry.value !== settings.value.showSessionEntry ||
+    showAuthzEntry.value !== settings.value.showAuthzEntry
 )
 
 function resetDraft(): void {
   language.value = settings.value.language
   showSessionEntry.value = settings.value.showSessionEntry
+  showAuthzEntry.value = settings.value.showAuthzEntry
 }
 
 async function handleSave(): Promise<void> {
-  await save({ language: language.value, showSessionEntry: showSessionEntry.value })
+  await save({
+    language: language.value,
+    showSessionEntry: showSessionEntry.value,
+    showAuthzEntry: showAuthzEntry.value
+  })
 }
 </script>
 

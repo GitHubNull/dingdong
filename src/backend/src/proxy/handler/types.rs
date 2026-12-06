@@ -25,6 +25,8 @@ pub struct CaptureState {
     pub proxy_auto: Arc<ProxyAutoState>,
     pub scope: Arc<ScopeStore>,
     pub session: Arc<SessionService>,
+    /// 权限测试服务（自动化越权钩子；测试夹具可为 None）
+    pub authz: Option<Arc<crate::authz::AuthzService>>,
     pub proxy_port: u16,
     pub ws_sessions: super::super::ws_handler::WsSessionRegistry,
     pub ws_intercept_wait: Duration,

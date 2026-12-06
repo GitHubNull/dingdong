@@ -40,6 +40,7 @@ export const MODULE_TOOLBAR_ORDER = [
   'hammer',
   'comparer',
   'session',
+  'authz',
 ] as const
 
 export function makeBinding(combo = '', global = false): ShortcutBinding {
@@ -87,7 +88,7 @@ export function defaultBuiltinBindings(): ShortcutBindingMap {
   return bindings
 }
 
-const UNBOUND_MODULES: ReadonlySet<string> = new Set(['hammer', 'comparer', 'session'])
+const UNBOUND_MODULES: ReadonlySet<string> = new Set(['hammer', 'comparer', 'session', 'authz'])
 
 /** 归一化后端读回的绑定：非法条目逐条丢弃，内置缺省项回退默认值。 */
 export function normalizeShortcutsData(raw: unknown): ShortcutsPersisted {

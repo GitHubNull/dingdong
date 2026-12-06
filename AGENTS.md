@@ -45,6 +45,7 @@
 | `src/frontend/src/components/mock/` | Mock 模块：规则列表、规则编辑器（静态/Go 脚本/转发三种响应子编辑器）、静态响应报文三视图往返（`composables/staticResponseMessage.ts`）、脚本测试弹窗 |
 | `src/frontend/src/components/hammer/` | 并发测试模块：主面板（工具栏 + 报文/脚本分栏 + 结果区）、实时结果表（虚拟滚动/排序/过滤/标记/导出）、统计栏、请求报文编辑器、curl/原始报文粘贴智能解析（`smartParse.ts`）、HTML/MD 报告导出、「发送到并发测试」 |
 | `src/frontend/src/components/session/` | 会话管理模块：面板五页签（会话管理/字段管理/方案管理/默认字段/配置）与作用域条、会话编辑/报文解析导入/从报文更新三弹窗、会话选择器、自动解析候选与四态 diff 表、搜索过滤（`sessionSearch.ts`） |
+| `src/frontend/src/components/authz/` | 权限测试模块：九页签（测试：对标 repeaterManger 主页三栏——左上基准报文表（ID/API/Method/协议/域名/路径 + 搜索/删除 + 右键发送到比较/删除）、左下扁平越权记录表（跨运行倒序 + 四态色标 + 搜索/清空 + 统计栏 + 目标过滤 chip）、右侧工具条（新建/清空/超时/发送=按运行配置跑一次越权/保存响应/布局下拉）+ 可编辑请求编辑器 + 只读响应查看器 + 状态栏，工作台状态在 `stores/authzTest.ts`；运行配置页签（模式三选 + 角色矩阵 + ID 载荷编辑器，配置存 `authzTestStore.runConfig`）；判决规则组编辑器（AND/OR 条件行 + 颜色/备注/持久化）；Scope；去重配置；API 规则（含规则测试面板）；重放配置；测试信息；报告导出）、「发送到权限测试」联动（`sendToAuthz.ts`） |
 | `src/frontend/src/composables/` | 过滤、选择、长按、远程过滤、报文查看、Toast 等组合式逻辑 |
 | `src/frontend/src/stores/` | 请求列表、事件批处理、统计与筛选、Scope、日志、插件、流量日志、WebSocket 会话/帧等状态 |
 | `src/frontend/src/services/api/` | 通信层：Tauri/开发 Web adapter、`ipcApiService`、类型与映射 |
@@ -69,6 +70,7 @@
 | `src/backend/src/mock/` | HTTP Mock：规则模型/五种匹配、分层 `mock.yaml` 存储、静态/Go 脚本/转发三种响应解析、Go 脚本编译缓存与超时执行 |
 | `src/backend/src/session/` | 会话管理（对标 Burp 插件 sessionSwitcher）：会话/字段定义/方案/默认字段模型与校验、分层 `session.yaml` 存储（scoped `Session`）、五位置替换引擎（header/JSON/XML/form/urlencoded，json_path·xml_path）、报文解析五级降级与关键词预勾选（`parse.rs`/`auto_parse.rs`）、四态 diff（`update.rs`）、YAML 导入导出；挂点于 replay 执行内核（重放/攻击）与代理捕获 handler（代理通道，默认关） |
 | `src/backend/src/hammer/` | 并发测试（对标 TurboHammer）：Rust 引擎（`engine.rs` 调度 + `worker.rs` 单条/管道批量执行、`pool.rs` 连接池预连接、`http1.rs` 原始响应解析）、`config.rs` 脚本配置提取、`script_host.rs` Go 三件套编译 + JSONL 双工、`build.rs` 编译缓存、`templates.rs` 11 内置模板、`service.rs` 生命周期编排与事件聚合；全部结果仅内存 |
+| `src/backend/src/authz/` | 权限测试（对标 repeaterManger 越权测试）：目标/规则/配置/运行/结果/Scope/去重/API 规则/测试信息模型，三层判决（空 Body 专项 → 活跃规则组 AND/OR → 相似度兜底）、内容类型路由相似度（JSON/XML 树形、Jaccard 3-gram、二进制长度比）+ 噪声归一化、空值=移除语义的会话应用、ID 载荷四种位置替换、重放配置（超时/并发/重试/间隔/实时批量入库）真实生效、自动化测试（代理响应落库后 Scope+去重门控自动建目标并运行）、API 提取引擎（4 源 × 4 方法 first-match-wins）、去重链（6 策略 + 3 保留策略 + PATH 兜底）、HTML/MD 报告导出；执行复用 replay 内核（`SessionChannel::Authz` 自动替换默认关），持久化 SQLite（schema v2 十表）+ 用户级全局 YAML（authz-rules/authz-dedup/api-extraction-rules） |
 | `src/backend/src/network/` | 网络设置（Burp Network 四页）：配置仓/校验/运行时快照、自定义连接器（SOCKS/链式代理/DNS 覆盖/超时）、TLS 工厂（版本/套件/客户端证书/证书记录）、认证引擎（Basic/Digest/NTLM）、HTTP 行为判定（流式/100/重定向类型） |
 | `src/backend/src/db/` | schema（含 `websocket_sessions`/`websocket_frames`）、单写线程、`queries/`、数据库文件复制 |
 | `src/backend/src/settings/` | 设置域：`ui.yaml`（语言/报文等宽字体/会话入口显隐/重放自动跳转）、`shortcuts.yaml`、5 类分层配置统一读写（`scoped.rs`）与 YAML 设置包导出/导入/预校验/逆序回滚（`bundle.rs`、`import/`） |
@@ -222,12 +224,12 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   匹配只建模 http/https，WS 会话 URL 按安全等级归一化（ws→http、wss→https）后比对。
   Go 是受信任本地脚本而非沙箱，按源码哈希缓存并分批执行，不引入 Go 应用后端。
   编辑器使用 CodeMirror 6，脚本库最多一条 enabled、允许全停；瞬态/未保存脚本 Apply 时清空库启用选择。
-- 事件（25 个）：`request:captured`、`response:captured`、`proxy:statusChanged`
+- 事件（27 个）：`request:captured`、`response:captured`、`proxy:statusChanged`
   （`{running, port, listeners:[{host,port,running}]}`）、`intercept:statusChanged`、
   `intercept:queueUpdated`、`request:updated`、`plugin:statusChanged`、`plugin:output`、
   `plugin:finding`、`traffic:entryPromoted`、`websocket:sessionCaptured`、
   `websocket:frameCaptured`、`websocket:sessionClosed`、`intruder:progress`、
-  `intruder:finished`、`network:configChanged`、`network:credentialsRequired`、
+  `intruder:finished`、`authz:progress`、`authz:finished`、`authz:targetsChanged`、`network:configChanged`、`network:credentialsRequired`、
   `replay:streamChunk`、`replay:streamEnd`、`project:statusChanged`，以及并发测试 5 个
   `hammer:statusChanged` / `hammer:progress`（行含 id/vu/iteration/statusCode/length/
   durationMs/requestTime/responseTime/note/markColor/markNote/request/response）/
@@ -322,7 +324,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 - 测试靶标：`tools/perf-shop` 0.3.0 提供 `/api/ws/{echo,live,support,large,close,stats}`
   与「实时中心」「WS 实验室」页面；`ws-probe` 支持代理 CONNECT/ws/wss/自定义 CA。
   `make ws-e2e` 用真实靶站 + debug 叮咚 + 调试桥跑 42 项断言（不在 `make verify`）。
-- 当前 IPC 契约共 **142 个命令、25 个事件**；浏览器调试桥白名单 **100 个命令**（排除
+- 当前 IPC 契约共 **185 个命令、28 个事件**；浏览器调试桥白名单 **116 个命令**（排除
   `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
   `get_request_count`、`set_intercept_config`、日志写类命令 `save_log_settings`、
   `set_log_recording`、`clear_logs`，以及流量日志写类命令 `save_traffic_config`、
@@ -336,13 +338,17 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   `save_repeater_state`、`pick_directory`，以及设置写类命令 `save_ui_settings`、
   `save_shortcuts`、`save_scoped_settings`、`clear_scoped_project`、`export_settings`、
   `import_settings`，会话写类命令 `session_import_yaml`（只读放行 parse/diff/apply/export），
-  以及防火墙提权命令 `ensure_firewall_rule`（UAC 弹窗写操作）
-  ——工程、日志、流量日志、网络、Mock、代理自动化、会话导入、设置与防火墙写操作均不桥接，
+  以及防火墙提权命令 `ensure_firewall_rule`（UAC 弹窗写操作），以及权限测试写类/
+  导入导出/报告命令（`authz_save_*`/`authz_delete_*`/`authz_clear_*`/`authz_import_*`/
+  `authz_export_*`/`authz_reextract_targets`/`authz_create_targets`；只读放行 6+6 个 list/get/test，
+  `authz_start_run`/`authz_cancel_run` 作为测试动作放行）
+  ——工程、日志、流量日志、网络、Mock、代理自动化、会话导入、权限测试写操作、设置与防火墙写操作均不桥接，
   浏览器端只读）。
-- 调试桥只转发 **16 个事件**：`request:captured`、`response:captured`、`proxy:statusChanged`、
+- 调试桥只转发 **19 个事件**：`request:captured`、`response:captured`、`proxy:statusChanged`、
   `intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、
   `websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、
-  `intruder:progress`、`intruder:finished` 与并发测试 5 个（`hammer:statusChanged`/
+  `intruder:progress`、`intruder:finished`、权限测试 3 个（`authz:progress`/`authz:finished`/
+  `authz:targetsChanged`）与并发测试 5 个（`hammer:statusChanged`/
   `hammer:progress`/`hammer:log`/`hammer:issue`/`hammer:finished`，只读转发）；
   攻击/并发测试 progress 高频且 payload 较大，浏览器端带宽与内存自担；
   插件/日志事件不会到浏览器。
@@ -386,7 +392,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 ## 7. 数据库
 
 - 最终 schema 集中在 `src/backend/src/db/schema.rs`，不再使用独立迁移文件。
-- 数据库结构版本用 `PRAGMA user_version` 记录（当前 1）；初始化时高于支持版本直接拒绝，
+- 数据库结构版本用 `PRAGMA user_version` 记录（当前 2）；初始化时高于支持版本直接拒绝，
   0 或当前版本才写入 1，禁止降级打开。
 - 启动时 `CREATE TABLE/INDEX IF NOT EXISTS`，并 `INSERT OR IGNORE` 默认项目 `projects(id=1)`；
   不为旧库补列、不回填、不做启动期时间戳归一化。
@@ -421,7 +427,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 21 | 认为日志始终入库 | 录制关闭期间日志被丢弃，不补写 |
 | 22 | 移动 `doc/` 后忘记门禁配置 | 同步 `scripts/file-length-limits.json` 与所有文档索引 |
 | 23 | 按 RSA 假设实现证书逻辑 | 新 CA 为 ECDSA P-256；仅复用已有旧 RSA 根 CA |
-| 24 | 认为调试桥会推送全部事件 | 只转发 16 个事件；插件/日志事件不到浏览器 |
+| 24 | 认为调试桥会推送全部事件 | 只转发 19 个事件；插件/日志事件不到浏览器 |
 | 29 | 以为 WS 101 响应会经过 `handle_response` | hudsucker 分流 WS 后 101 不经过响应处理器，握手捕获时合成 101 入库 |
 | 30 | 想拦截 Ping/Pong/Close 控制帧 | 控制帧硬编码直通（保活设计）；只有文本/二进制数据帧进拦截队列 |
 | 31 | 拦截挂起期间停止读流等待裁决 | 等待裁决时须继续读流：Ping 立即转发、数据帧进 backlog，否则自动 pong 不刷出、连接断开 |
@@ -545,7 +551,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.38.0**（2026-12-05）。Rust 测试 **836** 项（另 1 项 ignored）；前端 vitest **827** 个有效用例（116 个 spec 文件）；靶站 cargo test **15** 项。
+- 版本 **1.38.0**（2026-12-05）。Rust 测试 **893** 项（另 1 项 ignored）；前端 vitest **835** 个有效用例（117 个 spec 文件）；靶站 cargo test **15** 项。
 - 已实现：项目工程文件（`.ddproj`，ZIP + YAML 配置/SQLite/Repeater 状态；新建/打开/保存/另存为、
   临时工程、目录与文件名模板、SHA-256/`.bak`/锁/崩溃恢复、项目/用户配置分层；打开/新建为
   进程内热切换 + 前端刷新，带阶段/百分比进度遮罩）、
@@ -571,6 +577,30 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   「发送到比较」联动（工具栏 + HTTP 历史/流量日志/重放历史/攻击目标/并发测试结果右键
   + 插件桥 sendToComparer，纯前端零 IPC）、会话管理（Session Switcher，对标 Burp 插件：
   会话/字段定义/方案/默认字段四类模型、五位置字段、重放/攻击/代理三通道自动替换（代理默认关）+ 手动替换、
+  权限测试（全量对标 repeaterManger 越权测试子系统，九页签：测试/运行配置/判决规则/Scope/
+  去重配置/API 规则/重放配置/测试信息/报告导出）：测试页对标 repeaterManger 主页
+  （基准报文表 + 扁平越权记录 + 可编辑报文区，发送=按运行配置跑一次越权，
+  越权记录经 `authz_list_all_results` 跨运行扁平查询，清空经 `authz_clear_runs`）、
+  三种模式（多角色横向对比/垂直越权检测/ID 参数批量替换）+ 自动化测试（代理响应落库后
+  经 总开关→启用会话→Scope（自定义通配条目 OR 叠加目标域）→运行时去重 门控自动建目标运行）、
+  角色复用会话管理会话、匿名组合按基线字段全空做移除语义、
+  三层判决（空 Body 专项/活跃规则组 AND/OR/相似度兜底 0.7）+ 默认相似度规则组
+  （SIMILARITY>0.90，首次播种为可编辑 DB 行）、规则组颜色/备注/持久化（persistent 同步
+  用户级 config/authz-rules.yaml，工程打开按条件全等去重合并回）、规则组 YAML 导入导出
+  （与 repeaterManger 同 key 互导）、
+  内容类型路由相似度与噪声归一化、判定四态色标（越权红/安全绿/待确认黄/错误灰，
+  规则自定义色整行涂底）、
+  重放配置（超时 1-120s/并发 1-10/重试 0-5/重试间隔/重放间隔/实时或批量入库，真实生效）、
+  去重配置（6 策略链式 + FIRST/LAST/MIDDLE 保留 + PATH 兜底；storage=global 驻用户级
+  config/authz-dedup.yaml）、API 提取规则（4 来源 × 4 方法 first-match-wins + 规则测试面板 +
+  重新提取；global 驻 config/api-extraction-rules.yaml）、
+  批量发送到权限测试（后端去重：批量内保留策略 + 运行时集合）、
+  测试信息配置（标题/副标题/目标/入口/时间段/人员/截图随报告 base64 内嵌）、
+  报告导出（HTML 自包含单文件/Markdown；cURL 复现命令 + 9 条 TC 用例参考；
+  PDF 与 ERMR 加密容器为已知缺口）、
+  配置与结果持久化 SQLite（schema v2 十表）、结果详情基线对比、
+  入口默认隐藏经「设置 → 用户界面 → 显示与语言」开启（`config/ui.yaml` `showAuthzEntry`））、
+
   报文解析五级降级导入、从报文更新四态 diff、YAML 导入导出、作用域三模式）、网络设置（Burp Network 四页：连接/HTTP/TLS/DNS
   ——上游代理规则与链式代理、SOCKS5、DNS 覆盖、超时、TLS 版本/套件/客户端证书/证书记录、
   Basic/Digest/NTLM 平台认证与凭据弹窗、流式响应/100-Continue/重定向类型、HTTP/1 keep-alive
@@ -812,8 +842,8 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 | `doc/ai/后端模块.md` | 后端逐模块职责、关键文件、不变量 |
 | `doc/ai/前端模块.md` | 十二模块、stores、composables、adapter 链、占位组件 |
 | `doc/ai/图标体系.md` | DdIcon 自制图标规范、清单、使用方式、新增流程 |
-| `doc/ai/IPC契约.md` | 142 命令、25 事件、调试桥 100 白名单与 16 转发事件 |
-| `doc/ai/数据与配置.md` | 9 表/索引、数据路径、config 文件（含 ui/shortcuts/设置包）、环境变量 |
+| `doc/ai/IPC契约.md` | 185 命令、28 事件、调试桥 116 白名单与 19 转发事件 |
+| `doc/ai/数据与配置.md` | 15 表/索引、数据路径、config 文件（含 ui/shortcuts/设置包）、环境变量 |
 | `doc/ai/过滤与目标域.md` | 高级过滤、Scope/DNS、Go 脚本契约与限额 |
 | `doc/ai/插件系统.md` | 插件 manifest、7 钩子、优先级链、协议、限额 |
 | `doc/ai/日志系统.md` | tracing→worker→DB/文件、录制语义、查询/导出上限 |
@@ -838,6 +868,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 | `doc/使用/工程文件.md` | 临时工程、新建/打开/保存/另存为、配置分层、跨机 |
 | `doc/使用/攻击.md` | 攻击功能与“会话状态退出即清空”说明 |
 | `doc/使用/并发测试.md` | 并发测试工作流、脚本 API、引擎行为、内置模板、仅内存与导出 |
+| `doc/使用/权限测试.md` | 权限测试工作流、三种模式、三层判决、四态色标、规则组、已知限制 |
 | `doc/使用/证书安装.md` | 下载页、Linux/NSS/Firefox、macOS/Windows、curl |
 | `doc/使用/抓包与历史.md` | 多监听、历史表、详情四视图、导出/截图、站点地图 |
 | `doc/使用/拦截.md` | 规则、队列、Forward/Drop/Modify、30s、规则限制 |

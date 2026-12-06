@@ -10,6 +10,7 @@ export const DD_ICON_NAMES_NAV = [
   'dd-mock',
   'dd-intruder',
   'dd-session',
+  'dd-authz',
   'dd-hammer',
   'dd-decoder',
   'dd-target',

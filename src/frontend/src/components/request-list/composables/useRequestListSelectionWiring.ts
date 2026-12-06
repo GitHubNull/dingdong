@@ -9,6 +9,7 @@ interface RequestListSelectionWiringOptions {
   onSendToIntruder: (requests: RequestItem[]) => void
   onSendToMock: (requests: RequestItem[]) => void
   onSendToHammer: (requests: RequestItem[]) => void
+  onSendToAuthz: (requests: RequestItem[]) => void
   onSendToComparer: (requests: RequestItem[]) => void
 }
 
@@ -74,6 +75,18 @@ export function useRequestListSelectionWiring(options: RequestListSelectionWirin
     options.onSendToHammer([request])
   }
 
+  const sendToAuthz = (requests?: RequestItem[]) => {
+    options.onSendToAuthz(requests || selection.selectedItems.value)
+  }
+
+  const handleSendToAuthz = (request: RequestItem) => {
+    sendToAuthz([request])
+  }
+
+  const handleBatchSendToAuthz = () => {
+    sendToAuthz(selection.selectedItems.value)
+  }
+
   const sendToComparer = (requests?: RequestItem[]) => {
     options.onSendToComparer(requests || selection.selectedItems.value)
   }
@@ -107,6 +120,9 @@ export function useRequestListSelectionWiring(options: RequestListSelectionWirin
     handleSendToMock,
     handleBatchSendToMock,
     handleSendToHammer,
+    sendToAuthz,
+    handleSendToAuthz,
+    handleBatchSendToAuthz,
     sendToComparer,
     handleSendToComparer,
     handleBatchSendToComparer
