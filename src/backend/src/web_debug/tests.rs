@@ -88,6 +88,10 @@ fn command_surface_is_explicit() {
     assert!(commands::is_supported("session_apply_to_request"));
     assert!(commands::is_supported("session_export_yaml"));
     assert!(!commands::is_supported("session_import_yaml"));
+    assert!(commands::is_supported("session_export_tab_yaml"));
+    assert!(!commands::is_supported("session_import_tab_yaml"));
+    assert!(commands::is_supported("scope_parse_rules_yaml"));
+    assert!(!commands::is_supported("load_scope_file"));
     assert!(commands::is_supported("authz_list_targets"));
     assert!(commands::is_supported("authz_list_rules"));
     assert!(commands::is_supported("authz_get_config"));

@@ -5,8 +5,7 @@ import type {
   FilterScript,
   ProxyListenerConfig,
   RequestFilterOperationConfig,
-  RequestItem,
-  ScopeConfig
+  RequestItem
 } from './apiTypes'
 import type { SiteMapHost, SiteMapRequest } from './sitemapTypes'
 import { tauriApi } from './tauriApi'
@@ -105,18 +104,6 @@ export class TauriAdapter extends AuthzAdapterBase implements CommunicationAdapt
 
   async cancelRequestFilter(operationId: string): Promise<void> {
     return filterTauriApi.cancelRequestFilter(operationId)
-  }
-
-  async getScope(): Promise<ScopeConfig> {
-    return filterTauriApi.getScope()
-  }
-
-  async saveScope(config: ScopeConfig): Promise<ScopeConfig> {
-    return filterTauriApi.saveScope(config)
-  }
-
-  async loadScopeFile(path: string): Promise<ScopeConfig> {
-    return filterTauriApi.loadScopeFile(path)
   }
 
   async getFilterScriptLibrary(): Promise<FilterScript[]> {

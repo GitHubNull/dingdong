@@ -3,7 +3,9 @@ import type {
   SessionApplyResult,
   SessionDiffResult,
   SessionImportOutcome,
-  SessionParseResult
+  SessionParseResult,
+  SessionTabImportOutcome,
+  SessionTabKey
 } from './sessionTypes'
 import { FirewallWebDebugBase } from './firewallWebDebugBase'
 
@@ -36,6 +38,18 @@ export abstract class SessionWebDebugBase extends FirewallWebDebugBase {
   }
 
   sessionImportYaml(_yaml: string, _scope: SettingsScope): Promise<SessionImportOutcome> {
+    return Promise.reject(new Error(IMPORT_WRITE))
+  }
+
+  async sessionExportTabYaml(tab: SessionTabKey): Promise<string> {
+    return this.wsTransport().invoke('session_export_tab_yaml', { tab })
+  }
+
+  sessionImportTabYaml(
+    _tab: SessionTabKey,
+    _yaml: string,
+    _scope: SettingsScope
+  ): Promise<SessionTabImportOutcome> {
     return Promise.reject(new Error(IMPORT_WRITE))
   }
 }

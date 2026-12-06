@@ -20,10 +20,10 @@ import type {
   AuthzTargetInput,
   AuthzTestInfo
 } from './authzTypes'
-import { SessionIpcApiBase } from './sessionIpcBase'
+import { ScopeIpcApiBase } from './scopeIpcBase'
 import { i18n } from '@/i18n'
 
-export abstract class AuthzIpcApiBase extends SessionIpcApiBase {
+export abstract class AuthzIpcApiBase extends ScopeIpcApiBase {
   authzListTargets(): Promise<AuthzTarget[]> {
     return this.ipcCall('authz.targets', () => this.authzCall<AuthzTarget[]>('authzListTargets'))
   }

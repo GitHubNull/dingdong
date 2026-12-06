@@ -27,21 +27,20 @@
         <option value="disabled">{{ t('session.list.statusDisabled') }}</option>
         <option value="active">{{ t('session.list.statusActive') }}</option>
       </select>
+      <GButton variant="primary" size="sm" @click="addSession">
+        <template #icon><RiAddLine size="14" /></template>
+        {{ t('session.list.add') }}
+      </GButton>
+      <GButton variant="action" size="sm" @click="parseOpen = true">
+        <template #icon><RiFileTextLine size="14" /></template>
+        {{ t('session.list.parse') }}
+      </GButton>
+      <GButton variant="action" size="sm" @click="updateOpen = true">
+        <template #icon><RiRefreshLine size="14" /></template>
+        {{ t('session.list.update') }}
+      </GButton>
 
       <div class="toolbar-actions">
-        <GButton variant="primary" size="sm" @click="addSession">
-          <template #icon><RiAddLine size="14" /></template>
-          {{ t('session.list.add') }}
-        </GButton>
-        <GButton variant="action" size="sm" @click="parseOpen = true">
-          <template #icon><RiFileTextLine size="14" /></template>
-          {{ t('session.list.parse') }}
-        </GButton>
-        <GButton variant="action" size="sm" @click="updateOpen = true">
-          <template #icon><RiRefreshLine size="14" /></template>
-          {{ t('session.list.update') }}
-        </GButton>
-        <span class="action-divider" aria-hidden="true" />
         <GButton variant="action" size="sm" :disabled="importing" @click="importFile">
           <template #icon><RiUploadLine size="14" /></template>
           {{ t('session.list.import') }}
@@ -277,10 +276,6 @@ function messageOf(cause: unknown): string {
 
 .toolbar-actions {
   @apply ml-auto flex flex-wrap items-center gap-1.5;
-}
-
-.action-divider {
-  @apply mx-0.5 h-5 w-px shrink-0 bg-gray-200;
 }
 
 .regex-warning {

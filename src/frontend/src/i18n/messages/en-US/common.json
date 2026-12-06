@@ -293,7 +293,8 @@
       "noMockOp": "Adapter does not support Mock operation {method}",
       "noHammerOp": "Adapter does not support concurrent test operation {method}",
       "noAuthzOp": "Adapter does not support authz operation {method}",
-      "noSessionOp": "Adapter does not support session operation {method}"
+      "noSessionOp": "Adapter does not support session operation {method}",
+      "noScopeOp": "Adapter does not support scope operation {method}"
     }
   }
 }

@@ -15,14 +15,16 @@
           <template #icon><RiAddLine size="14" /></template>
           {{ t('authz.scope.addEntry') }}
         </GButton>
-        <GButton variant="action" size="sm" :disabled="importing" @click="importFile">
-          <template #icon><RiUploadLine size="14" /></template>
-          {{ t('authz.scope.import') }}
-        </GButton>
-        <GButton variant="action" size="sm" :disabled="exporting" @click="exportFile">
-          <template #icon><RiDownloadLine size="14" /></template>
-          {{ t('authz.scope.export') }}
-        </GButton>
+        <div class="ml-auto flex items-center gap-1">
+          <GButton variant="action" size="sm" :disabled="importing" @click="importFile">
+            <template #icon><RiUploadLine size="14" /></template>
+            {{ t('authz.scope.import') }}
+          </GButton>
+          <GButton variant="action" size="sm" :disabled="exporting" @click="exportFile">
+            <template #icon><RiDownloadLine size="14" /></template>
+            {{ t('authz.scope.export') }}
+          </GButton>
+        </div>
         <button class="info-btn" :title="t('authz.test.infoTitle')" @click="helpOpen = true">
           <RiInformationLine size="14" />
         </button>
@@ -286,7 +288,7 @@ onMounted(() => {
 }
 
 .info-btn {
-  @apply ml-auto flex h-6 w-6 items-center justify-center rounded text-gray-400 hover:bg-gray-100 hover:text-blue-500;
+  @apply flex h-6 w-6 items-center justify-center rounded text-gray-400 hover:bg-gray-100 hover:text-blue-500;
 }
 
 .entry-table {

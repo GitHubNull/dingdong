@@ -12,14 +12,17 @@
         <button type="button" class="rule-btn" :disabled="busy || !selectedId" @click="emit('remove')">
           <RiDeleteBinLine size="14" />{{ t('common.remove') }}
         </button>
-        <template v-if="pasteable">
-          <button type="button" class="rule-btn" :disabled="busy" @click="emit('paste')">
-            <RiClipboardLine size="14" />{{ t('target.ruleTable.pasteUrl') }}
-          </button>
-          <button type="button" class="rule-btn" :disabled="busy" @click="emit('load')">
-            <RiFolderOpenLine size="14" />{{ t('target.ruleTable.load') }}
-          </button>
-        </template>
+        <button v-if="pasteable" type="button" class="rule-btn" :disabled="busy" @click="emit('paste')">
+          <RiClipboardLine size="14" />{{ t('target.ruleTable.pasteUrl') }}
+        </button>
+      </div>
+      <div class="rule-io">
+        <button type="button" class="rule-btn" :disabled="busy" @click="emit('export')">
+          <RiDownloadLine size="14" />{{ t('target.ruleTable.export') }}
+        </button>
+        <button type="button" class="rule-btn" :disabled="busy" @click="emit('import')">
+          <RiUploadLine size="14" />{{ t('target.ruleTable.import') }}
+        </button>
       </div>
     </div>
 
@@ -73,9 +76,9 @@
                   />
                   <GEmptyAction
                     v-if="pasteable"
-                    :icon="RiFolderOpenLine"
-                    :label="t('target.ruleTable.load')"
-                    @click="emit('load')"
+                    :icon="RiUploadLine"
+                    :label="t('target.ruleTable.import')"
+                    @click="emit('import')"
                   />
                 </template>
               </GEmpty>
@@ -93,8 +96,9 @@ import {
   RiAddLine,
   RiClipboardLine,
   RiDeleteBinLine,
+  RiDownloadLine,
   RiEditLine,
-  RiFolderOpenLine
+  RiUploadLine
 } from '@remixicon/vue'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
@@ -122,7 +126,8 @@ const emit = defineEmits<{
   select: [id: string]
   toggle: [payload: { rule: ScopeRule; enabled: boolean }]
   paste: []
-  load: []
+  export: []
+  import: []
 }>()
 
 function onToggle(rule: ScopeRule, event: Event) {
@@ -136,7 +141,7 @@ function onToggle(rule: ScopeRule, event: Event) {
 }
 
 .rule-toolbar {
-  @apply flex min-h-11 flex-wrap items-center justify-between gap-2 border-b border-gray-200 bg-gray-50 px-3 py-2;
+  @apply flex min-h-11 flex-wrap items-center gap-2 border-b border-gray-200 bg-gray-50 px-3 py-2;
 }
 
 .rule-title {
@@ -149,6 +154,10 @@ function onToggle(rule: ScopeRule, event: Event) {
 
 .rule-actions {
   @apply flex flex-wrap items-center gap-1;
+}
+
+.rule-io {
+  @apply ml-auto flex flex-wrap items-center gap-1;
 }
 
 .rule-btn {

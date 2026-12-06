@@ -19,9 +19,9 @@ import type {
   AuthzTargetInput,
   AuthzTestInfo
 } from './authzTypes'
-import { SessionAdapterBase } from './sessionAdapterBase'
+import { ScopeAdapterBase } from './scopeAdapterBase'
 
-export class AuthzAdapterBase extends SessionAdapterBase {
+export class AuthzAdapterBase extends ScopeAdapterBase {
   authzListTargets(): Promise<AuthzTarget[]> {
     return authzTauriApi.listTargets()
   }

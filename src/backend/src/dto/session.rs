@@ -114,6 +114,14 @@ pub struct SessionImportOutcomeDto {
     pub config: ScopedSettingsDto,
 }
 
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SessionTabImportOutcomeDto {
+    pub imported: usize,
+    pub skipped: usize,
+    pub imported_field_defs: usize,
+}
+
 fn source_key(source: MatchSource) -> String {
     source.key().to_string()
 }

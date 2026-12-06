@@ -2,8 +2,7 @@ import { invoke } from '@tauri-apps/api/core'
 import type {
   FilterResult,
   FilterScript,
-  RequestFilterOperationConfig,
-  ScopeConfig
+  RequestFilterOperationConfig
 } from './apiTypes'
 import { mapFilterResult } from './filterResultMapper'
 
@@ -23,18 +22,6 @@ export const filterTauriApi = {
 
   async cancelRequestFilter(operationId: string): Promise<void> {
     await invoke('cancel_request_filter', { operationId })
-  },
-
-  getScope(): Promise<ScopeConfig> {
-    return invoke('get_scope')
-  },
-
-  saveScope(config: ScopeConfig): Promise<ScopeConfig> {
-    return invoke('save_scope', { config })
-  },
-
-  loadScopeFile(path: string): Promise<ScopeConfig> {
-    return invoke('load_scope_file', { path })
   },
 
   getFilterScriptLibrary(): Promise<FilterScript[]> {

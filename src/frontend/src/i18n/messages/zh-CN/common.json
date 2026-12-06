@@ -293,7 +293,8 @@
       "noMockOp": "适配器不支持 Mock 操作 {method}",
       "noHammerOp": "适配器不支持并发测试操作 {method}",
       "noAuthzOp": "适配器不支持权限测试操作 {method}",
-      "noSessionOp": "适配器不支持会话操作 {method}"
+      "noSessionOp": "适配器不支持会话操作 {method}",
+      "noScopeOp": "适配器不支持目标域操作 {method}"
     }
   }
 }

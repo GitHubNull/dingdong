@@ -107,6 +107,7 @@ fn normalize_resets_tampered_builtin_and_keeps_custom_default_fields() {
     let mut config = SessionConfig {
         default_fields: vec![
             DefaultField {
+                id: "tampered".to_string(),
                 name: "token".to_string(),
                 location: SessionLocation::Header,
                 expression: "hacked".to_string(),
@@ -114,6 +115,7 @@ fn normalize_resets_tampered_builtin_and_keeps_custom_default_fields() {
                 sort_order: 99,
             },
             DefaultField {
+                id: " custom-1 ".to_string(),
                 name: " my_session ".to_string(),
                 location: SessionLocation::BodyJson,
                 expression: " data.sid ".to_string(),
@@ -130,7 +132,27 @@ fn normalize_resets_tampered_builtin_and_keeps_custom_default_fields() {
     let custom = config.default_fields.last().unwrap();
     assert_eq!(custom.name, "my_session");
     assert_eq!(custom.expression, "data.sid");
+    assert_eq!(custom.id, "custom-1");
     assert!(!custom.builtin);
+}
+
+#[test]
+fn normalize_fills_empty_custom_default_field_id() {
+    let mut config = SessionConfig {
+        default_fields: vec![DefaultField {
+            id: "  ".to_string(),
+            name: "sid".to_string(),
+            location: SessionLocation::Header,
+            expression: "X-Sid".to_string(),
+            builtin: false,
+            sort_order: 50,
+        }],
+        ..SessionConfig::default()
+    };
+    config.normalize();
+    let custom = config.default_fields.last().unwrap();
+    assert!(!custom.id.is_empty());
+    assert_ne!(custom.id, "  ");
 }
 
 #[test]
@@ -170,7 +192,66 @@ fn validate_rejects_invalid_plan_regex_and_dangling_field_refs() {
     assert!(config.validate().unwrap_err().contains("域名正则无效"));
     config.plans[0].domain_patterns = vec!["example\\.test".to_string()];
     config.plans[0].field_ids = vec!["missing".to_string()];
-    assert!(config.validate().unwrap_err().contains("不存在的字段定义"));
+    assert!(config.validate().unwrap_err().contains("不存在的字段"));
+}
+
+#[test]
+fn validate_allows_plan_referencing_default_fields() {
+    let mut config = SessionConfig {
+        plans: vec![SessionPlan {
+            id: "plan-1".to_string(),
+            name: "plan".to_string(),
+            description: String::new(),
+            enabled: true,
+            domain_patterns: vec!["example\\.test".to_string()],
+            field_ids: vec![
+                "builtin:header:token".to_string(),
+                "custom-default-1".to_string(),
+            ],
+        }],
+        default_fields: {
+            let mut fields = builtin_default_fields();
+            fields.push(DefaultField {
+                id: "custom-default-1".to_string(),
+                name: "sid".to_string(),
+                location: SessionLocation::Header,
+                expression: "X-Sid".to_string(),
+                builtin: false,
+                sort_order: 99,
+            });
+            fields
+        },
+        ..SessionConfig::default()
+    };
+    config.normalize();
+    config.validate().unwrap();
+}
+
+#[test]
+fn validate_rejects_duplicate_default_field_ids() {
+    let mut config = SessionConfig {
+        default_fields: vec![
+            DefaultField {
+                id: "dup".to_string(),
+                name: "a".to_string(),
+                location: SessionLocation::Header,
+                expression: "A".to_string(),
+                builtin: false,
+                sort_order: 20,
+            },
+            DefaultField {
+                id: "dup".to_string(),
+                name: "b".to_string(),
+                location: SessionLocation::Header,
+                expression: "B".to_string(),
+                builtin: false,
+                sort_order: 21,
+            },
+        ],
+        ..SessionConfig::default()
+    };
+    config.normalize();
+    assert!(config.validate().unwrap_err().contains("默认字段 ID 重复"));
 }
 
 #[test]

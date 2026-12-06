@@ -5,7 +5,9 @@ import type {
   SessionApplyResult,
   SessionDiffResult,
   SessionImportOutcome,
-  SessionParseResult
+  SessionParseResult,
+  SessionTabImportOutcome,
+  SessionTabKey
 } from './sessionTypes'
 
 class SessionTauriApiService {
@@ -30,6 +32,18 @@ class SessionTauriApiService {
 
   async importYaml(yaml: string, scope: SettingsScope): Promise<SessionImportOutcome> {
     return invoke<SessionImportOutcome>('session_import_yaml', { yaml, scope })
+  }
+
+  async exportTabYaml(tab: SessionTabKey): Promise<string> {
+    return invoke<string>('session_export_tab_yaml', { tab })
+  }
+
+  async importTabYaml(
+    tab: SessionTabKey,
+    yaml: string,
+    scope: SettingsScope
+  ): Promise<SessionTabImportOutcome> {
+    return invoke<SessionTabImportOutcome>('session_import_tab_yaml', { tab, yaml, scope })
   }
 }
 

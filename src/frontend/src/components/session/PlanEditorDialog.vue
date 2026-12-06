@@ -80,55 +80,32 @@
         <span class="section-title">{{ t('session.plans.fields') }}</span>
         <span class="section-hint">{{ t('session.plans.fieldsHint') }}</span>
       </div>
-      <div class="fields-columns">
-        <div class="fields-column">
-          <div class="column-title">{{ t('session.plans.fields') }}</div>
-          <div class="column-body">
-            <label v-for="def in fieldDefs" :key="def.id" class="def-row">
-              <input
-                type="checkbox"
-                class="def-check"
-                :checked="draft.fieldIds.includes(def.id)"
-                @change="toggleField(def.id, ($event.target as HTMLInputElement).checked)"
-              />
-              <span class="def-name">{{ def.fieldName }}</span>
-              <span class="location-chip">{{ t(`session.locations.${def.position}`) }}</span>
-              <span class="def-expr" :title="def.expression">{{ def.expression }}</span>
-            </label>
-            <GEmpty v-if="!fieldDefs.length" size="small" :description="t('session.plans.fieldsEmpty')" />
-          </div>
-        </div>
-        <div class="fields-column">
-          <div class="column-title">{{ t('session.plans.fields') }} · {{ draft.fieldIds.length }}</div>
-          <div class="column-body">
-            <div v-for="(fieldId, index) in draft.fieldIds" :key="fieldId" class="ordered-row">
-              <span class="order-index">{{ index + 1 }}</span>
-              <span class="def-name">{{ fieldNameOf(fieldId) }}</span>
-              <button
-                type="button"
-                class="order-btn"
-                :disabled="index === 0"
-                :title="t('session.plans.moveUp')"
-                :aria-label="t('session.plans.moveUp')"
-                @click="moveField(index, -1)"
-              >
-                <RiArrowUpLine size="13" />
-              </button>
-              <button
-                type="button"
-                class="order-btn"
-                :disabled="index === draft.fieldIds.length - 1"
-                :title="t('session.plans.moveDown')"
-                :aria-label="t('session.plans.moveDown')"
-                @click="moveField(index, 1)"
-              >
-                <RiArrowDownLine size="13" />
-              </button>
-            </div>
-            <GEmpty v-if="!draft.fieldIds.length" size="small" :description="t('session.plans.fieldsEmpty')" />
-          </div>
-        </div>
-      </div>
+      <GPickList
+        :model-value="pickValue"
+        data-key="id"
+        :show-source-controls="false"
+        :show-target-controls="true"
+        show-source-filter
+        show-target-filter
+        filter-by="searchText"
+        scroll-height="11rem"
+        :empty-message="pickEmptyText"
+        :empty-filter-message="t('session.plans.pickNoMatch')"
+        @update:model-value="onPickUpdate"
+      >
+        <template #sourceheader>
+          <span class="pane-title">{{ t('session.plans.pickAvailable') }} · {{ pickValue[0].length }}</span>
+        </template>
+        <template #targetheader>
+          <span class="pane-title">{{ t('session.plans.pickSelected') }} · {{ pickValue[1].length }}</span>
+        </template>
+        <template #option="{ option: field }">
+          <span v-if="field.kind === 'default'" class="kind-chip">{{ t('session.plans.badgeDefault') }}</span>
+          <span class="def-name">{{ field.name }}</span>
+          <span class="location-chip">{{ t(`session.locations.${field.location}`) }}</span>
+          <span class="def-expr" :title="field.expression">{{ field.expression }}</span>
+        </template>
+      </GPickList>
     </div>
 
     <template #footer>
@@ -146,7 +123,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiAddLine, RiArrowDownLine, RiArrowUpLine, RiDeleteBin6Line } from '@remixicon/vue'
+import { RiAddLine, RiDeleteBin6Line } from '@remixicon/vue'
+import GPickList from 'dingdong-ui/components/display/GPickList.vue'
 
 import GButton from '@/components/ui/basic/GButton.vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
@@ -170,6 +148,7 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const config = sessionStore.config
 const fieldDefs = computed(() => config.value.fieldDefs)
+const defaultFields = computed(() => config.value.defaultFields)
 
 const draft = ref<SessionPlan | null>(null)
 const nameInvalid = ref(false)
@@ -194,25 +173,59 @@ watch(
   }
 )
 
-function toggleField(fieldId: string, checked: boolean): void {
-  const current = draft.value
-  if (!current) return
-  current.fieldIds = checked
-    ? [...current.fieldIds.filter((id) => id !== fieldId), fieldId]
-    : current.fieldIds.filter((id) => id !== fieldId)
+/** 关联字段候选项：字段定义与默认字段合并为单一来源，默认字段带徽标区分 */
+interface PlanFieldItem {
+  id: string
+  name: string
+  location: string
+  expression: string
+  kind: 'def' | 'default'
+  searchText: string
 }
 
-function moveField(index: number, delta: number): void {
-  const current = draft.value
-  if (!current) return
-  const target = index + delta
-  if (target < 0 || target >= current.fieldIds.length) return
-  const ids = current.fieldIds
-  ;[ids[index], ids[target]] = [ids[target], ids[index]]
-}
+const allFieldItems = computed<PlanFieldItem[]>(() =>
+  [
+    ...fieldDefs.value.map((def) => ({
+      id: def.id,
+      name: def.fieldName,
+      location: def.position as string,
+      expression: def.expression,
+      kind: 'def' as const
+    })),
+    ...defaultFields.value.map((field) => ({
+      id: field.id,
+      name: field.name,
+      location: field.location as string,
+      expression: field.expression,
+      kind: 'default' as const
+    }))
+  ].map((item) => ({
+    ...item,
+    searchText: `${item.name} ${t(`session.locations.${item.location}`)} ${item.expression}`
+  }))
+)
 
-function fieldNameOf(fieldId: string): string {
-  return fieldDefs.value.find((def) => def.id === fieldId)?.fieldName ?? fieldId
+/** [可选字段, 已选字段（按优先级排序）]，与 GPickList 的 modelValue 同构 */
+const pickValue = computed<[PlanFieldItem[], PlanFieldItem[]]>(() => {
+  const byId = new Map(allFieldItems.value.map((item) => [item.id, item]))
+  const selected: PlanFieldItem[] = []
+  for (const id of draft.value?.fieldIds ?? []) {
+    const item = byId.get(id)
+    if (item) selected.push(item)
+  }
+  const selectedIds = new Set(selected.map((item) => item.id))
+  return [allFieldItems.value.filter((item) => !selectedIds.has(item.id)), selected]
+})
+
+const pickEmptyText = computed(() =>
+  allFieldItems.value.length === 0 ? t('session.plans.fieldsEmpty') : t('session.plans.pickEmpty')
+)
+
+function onPickUpdate(value: any[][]): void {
+  if (!draft.value) return
+  draft.value.fieldIds = (value[1] ?? [])
+    .map((item: any) => String(item?.id ?? ''))
+    .filter(Boolean)
 }
 
 function handleSave(): void {
@@ -302,30 +315,8 @@ function handleSave(): void {
   @apply inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-gray-400 hover:bg-red-50 hover:text-red-500;
 }
 
-.fields-columns {
-  @apply grid gap-2;
-  grid-template-columns: 1fr 1fr;
-}
-
-.fields-column {
-  @apply flex min-h-0 flex-col overflow-hidden rounded border border-gray-200;
-}
-
-.column-title {
-  @apply border-b border-gray-200 bg-gray-50 px-2 py-1 text-[11px] font-medium text-gray-500;
-}
-
-.column-body {
-  @apply min-h-0 flex-1 overflow-auto bg-white p-1;
-  max-height: 180px;
-}
-
-.def-row {
-  @apply flex cursor-pointer items-center gap-1.5 rounded px-1.5 py-1 hover:bg-gray-50;
-}
-
-.def-check {
-  @apply h-3.5 w-3.5 shrink-0 accent-blue-600;
+.pane-title {
+  @apply text-xs font-medium text-gray-600;
 }
 
 .def-name {
@@ -340,16 +331,8 @@ function handleSave(): void {
   @apply shrink-0 rounded bg-gray-100 px-1 py-0.5 text-[9px] text-gray-500;
 }
 
-.ordered-row {
-  @apply flex items-center gap-1.5 rounded px-1.5 py-1 hover:bg-gray-50;
-}
-
-.order-index {
-  @apply w-4 shrink-0 text-center font-mono text-[10px] text-gray-400;
-}
-
-.order-btn {
-  @apply inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-gray-400 hover:bg-gray-100 hover:text-gray-600 disabled:pointer-events-none disabled:opacity-30;
+.kind-chip {
+  @apply shrink-0 rounded bg-amber-50 px-1 py-0.5 text-[9px] text-amber-600;
 }
 
 .form-error {

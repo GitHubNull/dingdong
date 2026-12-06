@@ -19,6 +19,7 @@ use super::model::{SessionConfig, SessionScope, SessionScopeMode};
 use super::parse::parse_raw_http;
 use super::replace;
 use super::store::SessionStore;
+use super::tab_import_export::{self, SessionTab};
 use super::update::FieldDiff;
 
 /// 自动替换的发送通道。
@@ -181,6 +182,11 @@ impl SessionService {
     /// 导出当前生效配置中的全部会话为参考格式 YAML。
     pub fn export_yaml(&self) -> Result<String, String> {
         import_export::export_yaml(&self.config())
+    }
+
+    /// 导出指定子页签（字段定义/会话方案/自定义默认字段）为独立格式 YAML。
+    pub fn export_tab_yaml(&self, tab: SessionTab) -> Result<String, String> {
+        tab_import_export::export_tab(&self.config(), tab)
     }
 }
 

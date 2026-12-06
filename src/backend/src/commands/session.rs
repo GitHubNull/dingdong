@@ -8,8 +8,9 @@ use tauri::State;
 
 use crate::dto::{
     SessionApplyResultDto, SessionDiffDto, SessionImportOutcomeDto, SessionParseResultDto,
+    SessionTabImportOutcomeDto,
 };
-use crate::session::SessionConfig;
+use crate::session::{parse_tab, SessionConfig};
 use crate::settings::{load_levels, reload_kind, save_level, ScopedKind, SettingsScope};
 use crate::state::AppState;
 
@@ -132,5 +133,56 @@ pub async fn session_import_yaml(
         imported,
         skipped,
         config: crate::commands::settings::scoped_dto(&state, ScopedKind::Session),
+    })
+}
+
+#[tauri::command]
+pub async fn session_export_tab_yaml(
+    state: State<'_, AppState>,
+    tab: String,
+) -> Result<String, String> {
+    state.session.export_tab_yaml(parse_tab(&tab)?)
+}
+
+#[tauri::command]
+pub async fn session_import_tab_yaml(
+    state: State<'_, AppState>,
+    tab: String,
+    yaml: String,
+    scope: SettingsScope,
+) -> Result<SessionTabImportOutcomeDto, String> {
+    let tab = parse_tab(&tab)?;
+    if yaml.len() > MAX_IMPORT_BYTES {
+        return Err(format!(
+            "导入文件超过 {} MiB 上限",
+            MAX_IMPORT_BYTES / (1024 * 1024)
+        ));
+    }
+    let paths = crate::commands::settings::scoped_paths(&state, ScopedKind::Session);
+    let levels = load_levels(ScopedKind::Session, &paths);
+    let base = match scope {
+        SettingsScope::User => levels.user,
+        SettingsScope::Project => levels.project.or(levels.user),
+    };
+    let base = match base {
+        Some(value) => serde_json::from_value::<SessionConfig>(value)
+            .map_err(|error| format!("读取现有会话配置失败: {error}"))?,
+        None => SessionConfig::default(),
+    };
+    let outcome = crate::session::import_tab(&yaml, tab, &base)?;
+    let mut config = outcome.config;
+    config.normalize();
+    config.validate()?;
+    let value =
+        serde_json::to_value(&config).map_err(|error| format!("序列化会话配置失败: {error}"))?;
+    let dirty = state.project.dirty_tracker();
+    save_level(ScopedKind::Session, scope, &paths, value, Some(&dirty))?;
+    if let Some(warning) = reload_kind(&state, ScopedKind::Session) {
+        tracing::warn!(%warning, "会话配置已导入但运行期快照刷新失败");
+    }
+    Ok(SessionTabImportOutcomeDto {
+        imported: outcome.imported,
+        skipped: outcome.skipped,
+        imported_field_defs: outcome.imported_field_defs,
     })
 }

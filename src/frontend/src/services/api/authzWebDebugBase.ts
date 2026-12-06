@@ -15,14 +15,14 @@ import type {
   AuthzTargetInput,
   AuthzTestInfo
 } from './authzTypes'
-import { SessionWebDebugBase } from './sessionWebDebugBase'
+import { ScopeWebDebugBase } from './scopeWebDebugBase'
 
 /**
  * 调试桥放行权限测试只读命令与运行启动/取消（与 intruder_run/start_hammer 同类的
  * 测试动作）；配置写类命令（save/delete）不在白名单。
  * authz:* 事件经服务端转发，由 WebDebugAdapter 的 EVENT_MAP 映射。
  */
-export abstract class AuthzWebDebugBase extends SessionWebDebugBase {
+export abstract class AuthzWebDebugBase extends ScopeWebDebugBase {
   authzListTargets(): Promise<AuthzTarget[]> {
     return this.wsTransport().invoke('authz_list_targets')
   }

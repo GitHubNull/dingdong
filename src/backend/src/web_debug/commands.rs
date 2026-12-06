@@ -202,7 +202,11 @@ pub async fn dispatch(app: AppHandle, name: &str, args: Value) -> Result<Value, 
         "hammer_status" => serialize(commands::hammer::hammer_status(state).await?),
         "get_scope" => serialize(commands::scope::get_scope(state)?),
         "save_scope" => serialize(commands::scope::save_scope(state, parse(&args, "config")?)?),
-        "load_scope_file" => serialize(commands::scope::load_scope_file(parse(&args, "path")?)?),
+        "scope_parse_rules_yaml" => serialize(commands::scope::scope_parse_rules_yaml(
+            state,
+            parse(&args, "yaml")?,
+            parse(&args, "kind")?,
+        )?),
         "get_filter_script_library" => {
             serialize(commands::filter_script::get_filter_script_library(state)?)
         }
@@ -368,6 +372,9 @@ pub async fn dispatch(app: AppHandle, name: &str, args: Value) -> Result<Value, 
             .await?,
         ),
         "session_export_yaml" => serialize(commands::session::session_export_yaml(state).await?),
+        "session_export_tab_yaml" => serialize(
+            commands::session::session_export_tab_yaml(state, parse(&args, "tab")?).await?,
+        ),
         name if authz_ext::SUPPORTED.contains(&name) => {
             authz_ext::dispatch(state, name, args).await
         }

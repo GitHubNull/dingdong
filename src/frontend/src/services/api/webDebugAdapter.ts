@@ -5,8 +5,7 @@ import type {
   FilterScript,
   ProxyListenerConfig,
   RequestFilterOperationConfig,
-  RequestItem,
-  ScopeConfig
+  RequestItem
 } from './apiTypes'
 import { mapFilterResult } from './filterResultMapper'
 import { convertToRequestItem } from './requestItemMapper'
@@ -119,18 +118,6 @@ export class WebDebugAdapter extends AuthzWebDebugBase implements CommunicationA
 
   cancelRequestFilter(operationId: string): Promise<void> {
     return this.transport.invoke('cancel_request_filter', { operation_id: operationId })
-  }
-
-  getScope(): Promise<ScopeConfig> {
-    return this.transport.invoke('get_scope')
-  }
-
-  saveScope(config: ScopeConfig): Promise<ScopeConfig> {
-    return this.transport.invoke('save_scope', { config })
-  }
-
-  loadScopeFile(path: string): Promise<ScopeConfig> {
-    return this.transport.invoke('load_scope_file', { path })
   }
 
   getFilterScriptLibrary(): Promise<FilterScript[]> {

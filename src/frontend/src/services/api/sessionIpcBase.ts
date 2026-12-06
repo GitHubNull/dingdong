@@ -3,7 +3,9 @@ import type {
   SessionApplyResult,
   SessionDiffResult,
   SessionImportOutcome,
-  SessionParseResult
+  SessionParseResult,
+  SessionTabImportOutcome,
+  SessionTabKey
 } from './sessionTypes'
 import { FirewallIpcApiBase } from './firewallIpcBase'
 import { i18n } from '@/i18n'
@@ -30,6 +32,18 @@ export abstract class SessionIpcApiBase extends FirewallIpcApiBase {
 
   sessionImportYaml(yaml: string, scope: SettingsScope): Promise<SessionImportOutcome> {
     return this.sessionCall('session.importYaml', 'sessionImportYaml', yaml, scope)
+  }
+
+  sessionExportTabYaml(tab: SessionTabKey): Promise<string> {
+    return this.sessionCall('session.exportTabYaml', 'sessionExportTabYaml', tab)
+  }
+
+  sessionImportTabYaml(
+    tab: SessionTabKey,
+    yaml: string,
+    scope: SettingsScope
+  ): Promise<SessionTabImportOutcome> {
+    return this.sessionCall('session.importTabYaml', 'sessionImportTabYaml', tab, yaml, scope)
   }
 
   private sessionCall<T>(operation: string, method: string, ...args: unknown[]): Promise<T> {

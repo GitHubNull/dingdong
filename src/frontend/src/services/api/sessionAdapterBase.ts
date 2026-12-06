@@ -4,7 +4,9 @@ import type {
   SessionApplyResult,
   SessionDiffResult,
   SessionImportOutcome,
-  SessionParseResult
+  SessionParseResult,
+  SessionTabImportOutcome,
+  SessionTabKey
 } from './sessionTypes'
 import { FirewallAdapterBase } from './firewallAdapterBase'
 
@@ -30,5 +32,17 @@ export class SessionAdapterBase extends FirewallAdapterBase {
 
   sessionImportYaml(yaml: string, scope: SettingsScope): Promise<SessionImportOutcome> {
     return sessionTauriApi.importYaml(yaml, scope)
+  }
+
+  sessionExportTabYaml(tab: SessionTabKey): Promise<string> {
+    return sessionTauriApi.exportTabYaml(tab)
+  }
+
+  sessionImportTabYaml(
+    tab: SessionTabKey,
+    yaml: string,
+    scope: SettingsScope
+  ): Promise<SessionTabImportOutcome> {
+    return sessionTauriApi.importTabYaml(tab, yaml, scope)
   }
 }

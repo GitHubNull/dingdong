@@ -5,7 +5,8 @@ import type {
   ProxyListenerConfig,
   RequestFilterOperationConfig,
   RequestItem,
-  ScopeConfig
+  ScopeConfig,
+  ScopeRule
 } from './apiTypes'
 import type { SiteMapHost, SiteMapRequest } from './sitemapTypes'
 import type { InterceptConfig } from './interceptTypes'
@@ -79,7 +80,7 @@ export interface CommunicationAdapter {
 
   getScope(): Promise<ScopeConfig>
   saveScope(config: ScopeConfig): Promise<ScopeConfig>
-  loadScopeFile(path: string): Promise<ScopeConfig>
+  scopeParseRulesYaml(yaml: string, kind: string): Promise<ScopeRule[]>
   getFilterScriptLibrary(): Promise<FilterScript[]>
   upsertFilterScript(script: FilterScript): Promise<FilterScript>
   setFilterScriptEnabled(id: string, enabled: boolean): Promise<FilterScript[]>

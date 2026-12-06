@@ -60,6 +60,15 @@
       "exportFailed": "导出失败：{message}",
       "importFailed": "导入失败：{message}"
     },
+    "io": {
+      "import": "导入",
+      "export": "导出",
+      "imported": "已导入 {count} 项",
+      "importSkipped": "跳过 {count} 项重复内容",
+      "importFailed": "导入失败：{message}",
+      "exported": "已导出当前页签内容",
+      "exportFailed": "导出失败：{message}"
+    },
     "editor": {
       "addTitle": "新建会话",
       "editTitle": "编辑会话：{name}",

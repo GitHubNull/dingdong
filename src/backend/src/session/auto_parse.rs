@@ -5,7 +5,7 @@
 use regex::RegexBuilder;
 
 use super::extract::{self, CandidateField};
-use super::model::{SessionConfig, SessionFieldDef, SessionLocation, SessionPlan};
+use super::model::{DefaultField, SessionConfig, SessionFieldDef, SessionLocation, SessionPlan};
 use super::parse::ParsedRequest;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -128,10 +128,13 @@ fn extract_by_plan(
 ) -> Vec<CandidateField> {
     let mut candidates = Vec::new();
     for id in &plan.field_ids {
-        let Some(def) = config.field_defs.iter().find(|def| &def.id == id) else {
+        if let Some(def) = config.field_defs.iter().find(|def| &def.id == id) {
+            push_candidate(parsed, def, &mut candidates);
             continue;
-        };
-        push_candidate(parsed, def, &mut candidates);
+        }
+        if let Some(field) = config.default_fields.iter().find(|field| &field.id == id) {
+            push_default_candidate(parsed, field, &mut candidates);
+        }
     }
     candidates
 }
@@ -150,17 +153,7 @@ fn extract_by_defs<'a>(
 fn extract_by_defaults(parsed: &ParsedRequest, config: &SessionConfig) -> Vec<CandidateField> {
     let mut candidates = Vec::new();
     for field in &config.default_fields {
-        if let Some(value) = extract_value_by_expression(parsed, field.location, &field.expression)
-        {
-            if !value.is_empty() {
-                candidates.push(CandidateField::new(
-                    &field.name,
-                    &value,
-                    field.location,
-                    &field.expression,
-                ));
-            }
-        }
+        push_default_candidate(parsed, field, &mut candidates);
     }
     candidates
 }
@@ -173,6 +166,23 @@ fn push_candidate(parsed: &ParsedRequest, def: &SessionFieldDef, out: &mut Vec<C
                 &value,
                 def.position,
                 &def.expression,
+            ));
+        }
+    }
+}
+
+fn push_default_candidate(
+    parsed: &ParsedRequest,
+    field: &DefaultField,
+    out: &mut Vec<CandidateField>,
+) {
+    if let Some(value) = extract_value_by_expression(parsed, field.location, &field.expression) {
+        if !value.is_empty() {
+            out.push(CandidateField::new(
+                &field.name,
+                &value,
+                field.location,
+                &field.expression,
             ));
         }
     }

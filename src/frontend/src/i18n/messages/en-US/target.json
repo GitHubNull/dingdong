@@ -20,17 +20,17 @@
       "includeTitle": "Include",
       "excludeTitle": "Exclude",
       "loading": "Loading configuration…",
-      "loadingFile": "Reading file…",
       "loadingPaste": "Reading clipboard…",
       "noticeRuleUpdated": "Rules updated, not saved yet",
       "noticeRuleRemoved": "Rule removed, not saved yet",
       "noticeRuleToggled": "Rule state updated, not saved yet",
       "noticeAdded": "Added {count} include rules, not saved yet",
-      "filterJson": "YAML / JSON files",
+      "filterYaml": "Target scope YAML files",
       "filterAll": "All Files",
-      "noticeFileLoaded": "File loaded into draft; click Save to apply",
-      "openFileFail": "Failed to open file: {message}",
-      "noticeSaved": "Target scope saved"
+      "noticeSaved": "Target scope saved",
+      "noticeExported": "Exported {count} rules",
+      "noticeReplaced": "Replaced this section ({count} rules)",
+      "noticeImported": "Imported {added}, skipped {skipped}"
     },
     "siteMap": {
       "title": "Site map",
@@ -66,15 +66,27 @@
     "scopeErr": {
       "loadFail": "Failed to load target scope config: {msg}",
       "saveFail": "Failed to save target scope config: {msg}",
-      "loadFileFail": "Failed to load target scope file: {msg}",
+      "exportEmpty": "No rules to export in this section",
+      "exportFail": "Export failed: {msg}",
+      "importFail": "Import failed: {msg}",
       "clipboardEmpty": "No URL in the clipboard to add",
       "clipboardReadFail": "Failed to read clipboard: {msg}"
+    },
+    "scopeImport": {
+      "title": "Import target scope rules",
+      "summary": "{count} rules will be imported. Choose how to apply:",
+      "mergeHint": "Merge: skip prefixes that already exist",
+      "replaceHint": "Replace: clear this section, then write imported rules",
+      "cancel": "Cancel",
+      "replace": "Replace section",
+      "merge": "Merge"
     },
     "ruleTable": {
       "enabledState": "{title} rule enabled state",
       "empty": "No rules yet, click Add",
       "add": "Add",
-      "load": "Load",
+      "export": "Export",
+      "import": "Import",
       "pasteUrl": "Paste URL",
       "colEnabled": "Enabled",
       "colPrefix": "Prefix",

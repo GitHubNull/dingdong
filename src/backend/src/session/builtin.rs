@@ -30,6 +30,8 @@ pub fn builtin_default_fields() -> Vec<DefaultField> {
         .iter()
         .enumerate()
         .map(|(index, (name, location, expression))| DefaultField {
+            // 稳定 id 供方案引用（方案可把内置默认字段纳入其字段集合）
+            id: format!("builtin:{}:{}", location.key(), expression),
             name: (*name).to_string(),
             location: *location,
             expression: (*expression).to_string(),
@@ -50,11 +52,23 @@ mod tests {
         assert!(fields.iter().all(|field| field.builtin));
         assert_eq!(fields[0].name, "token");
         assert_eq!(fields[0].location, SessionLocation::Header);
+        assert_eq!(fields[0].id, "builtin:header:token");
         assert_eq!(fields[7].name, "X-Auth-Token");
         assert_eq!(fields[8].name, "Authorization");
         assert_eq!(fields[8].location, SessionLocation::BodyJson);
+        assert_eq!(fields[8].id, "builtin:bodyJson:Authorization");
         assert_eq!(fields[15].name, "jsessionid");
         assert_eq!(fields[15].location, SessionLocation::BodyUrlencoded);
         assert_eq!(fields[17].sort_order, 18);
+    }
+
+    #[test]
+    fn builtin_field_ids_are_unique_and_stable() {
+        let fields = builtin_default_fields();
+        let ids: std::collections::HashSet<&str> =
+            fields.iter().map(|field| field.id.as_str()).collect();
+        assert_eq!(ids.len(), BUILTIN_COUNT);
+        // 重置前后 id 稳定（重复生成一致）
+        assert_eq!(fields, builtin_default_fields());
     }
 }

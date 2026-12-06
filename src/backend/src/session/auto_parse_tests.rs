@@ -46,6 +46,48 @@ const PLAN_REQUEST: &str =
     "GET /api HTTP/1.1\r\nHost: api.test:8080\r\nX-Token: abc\r\nX-Trace: t\r\n\r\n";
 
 #[test]
+fn plan_can_reference_builtin_default_fields() {
+    let request = "GET /api HTTP/1.1\r\nHost: api.test\r\nAuthorization: Bearer abc\r\n\r\n";
+    let config = config_with(
+        vec![],
+        vec![plan(
+            "API",
+            true,
+            &["api\\.test"],
+            &["builtin:header:Authorization"],
+        )],
+    );
+    let outcome = smart_parse(&parse(request), &config);
+    assert_eq!(outcome.match_source, Some(MatchSource::EnabledPlan));
+    assert_eq!(outcome.candidates.len(), 1);
+    assert_eq!(outcome.candidates[0].value, "Bearer abc");
+    assert!(outcome.candidates[0].auto_selected);
+}
+
+#[test]
+fn plan_can_reference_custom_default_fields() {
+    let mut config = config_with(
+        vec![],
+        vec![plan("API", true, &["api\\.test"], &["custom-token"])],
+    );
+    config
+        .default_fields
+        .push(crate::session::model::DefaultField {
+            id: "custom-token".to_string(),
+            name: "X-Token".to_string(),
+            location: SessionLocation::Header,
+            expression: "X-Token".to_string(),
+            builtin: false,
+            sort_order: 99,
+        });
+    let outcome = smart_parse(&parse(PLAN_REQUEST), &config);
+    assert_eq!(outcome.match_source, Some(MatchSource::EnabledPlan));
+    assert_eq!(outcome.candidates.len(), 1);
+    assert_eq!(outcome.candidates[0].value, "abc");
+    assert!(outcome.candidates[0].auto_selected);
+}
+
+#[test]
 fn enabled_plan_wins_and_marks_all_candidates() {
     let config = config_with(
         vec![def(

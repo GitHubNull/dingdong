@@ -13,6 +13,26 @@
         <template #icon><RiAddLine size="14" /></template>
         {{ t('session.plans.add') }}
       </GButton>
+      <div class="toolbar-io">
+        <GButton
+          variant="secondary"
+          size="sm"
+          :disabled="importing || exporting"
+          @click="exportTab('plans')"
+        >
+          <template #icon><RiDownloadLine size="14" /></template>
+          {{ t('session.io.export') }}
+        </GButton>
+        <GButton
+          variant="secondary"
+          size="sm"
+          :disabled="importing || exporting"
+          @click="importTab('plans')"
+        >
+          <template #icon><RiUploadLine size="14" /></template>
+          {{ t('session.io.import') }}
+        </GButton>
+      </div>
     </div>
 
     <div class="table-wrap">
@@ -71,6 +91,7 @@
         <GEmpty :description="config.plans.length ? t('session.noMatch') : t('session.plans.empty')">
           <template v-if="!config.plans.length" #actions>
             <GEmptyAction :icon="RiAddLine" :label="t('session.plans.add')" @click="openEditor(null)" />
+            <GEmptyAction :icon="RiUploadLine" :label="t('session.io.import')" @click="importTab('plans')" />
           </template>
         </GEmpty>
       </div>
@@ -94,7 +115,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiAddLine, RiDeleteBin6Line, RiEditLine } from '@remixicon/vue'
+import { RiAddLine, RiDeleteBin6Line, RiDownloadLine, RiEditLine, RiUploadLine } from '@remixicon/vue'
 
 import GButton from '@/components/ui/basic/GButton.vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
@@ -103,11 +124,13 @@ import GEmpty from '@/components/ui/display/GEmpty.vue'
 import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
 import GSearchInput from '@/components/ui/form/GSearchInput.vue'
 import PlanEditorDialog from '@/components/session/PlanEditorDialog.vue'
+import { useSessionTabIo } from '@/components/session/useSessionTabIo'
 import type { SessionPlan } from '@/services/api/sessionTypes'
 import { sessionStore } from '@/stores/session'
 
 const { t } = useI18n()
 const config = sessionStore.config
+const { importing, exporting, exportTab, importTab } = useSessionTabIo()
 
 const query = ref('')
 const editorOpen = ref(false)
@@ -155,11 +178,15 @@ function confirmDelete(): void {
 }
 
 .tab-toolbar {
-  @apply mt-2 flex shrink-0 flex-wrap items-center justify-between gap-2;
+  @apply mt-2 flex shrink-0 flex-wrap items-center gap-2;
 }
 
 .search-field {
   @apply w-72 max-w-full;
+}
+
+.toolbar-io {
+  @apply ml-auto flex items-center gap-1;
 }
 
 .table-wrap {

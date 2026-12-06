@@ -40,6 +40,7 @@ pub use replay::ReplayRecordDto;
 pub use request::{RequestDto, RequestWithResponse, ResponseDto};
 pub use session::{
     SessionApplyResultDto, SessionDiffDto, SessionImportOutcomeDto, SessionParseResultDto,
+    SessionTabImportOutcomeDto,
 };
 pub use settings::{ScopedSettingsDto, SettingsExportResultDto, SettingsImportResultDto};
 pub use sitemap::{SiteMapHostDto, SiteMapPathDto, SiteMapRequestDto};

@@ -16,7 +16,9 @@ import {
   type SessionConfig,
   type SessionDiffResult,
   type SessionImportOutcome,
-  type SessionParseResult
+  type SessionParseResult,
+  type SessionTabImportOutcome,
+  type SessionTabKey
 } from '@/services/api/sessionTypes'
 import { notifyScopedSettingsChanged } from '@/utils/settingsEvents'
 
@@ -150,6 +152,20 @@ async function importYaml(yaml: string, target: SettingsScope): Promise<SessionI
   return outcome
 }
 
+function exportTabYaml(tab: SessionTabKey): Promise<string> {
+  return apiService.sessionExportTabYaml(tab)
+}
+
+async function importTabYaml(
+  tab: SessionTabKey,
+  yaml: string,
+  target: SettingsScope
+): Promise<SessionTabImportOutcome> {
+  const outcome = await apiService.sessionImportTabYaml(tab, yaml, target)
+  await load()
+  return outcome
+}
+
 export const sessionStore = {
   scope,
   dto,
@@ -173,5 +189,7 @@ export const sessionStore = {
   diffMessage,
   applyToRequest,
   exportYaml,
-  importYaml
+  importYaml,
+  exportTabYaml,
+  importTabYaml
 }

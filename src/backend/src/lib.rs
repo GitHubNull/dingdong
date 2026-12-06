@@ -135,7 +135,7 @@ pub fn run() {
             commands::filter::cancel_request_filter,
             commands::scope::get_scope,
             commands::scope::save_scope,
-            commands::scope::load_scope_file,
+            commands::scope::scope_parse_rules_yaml,
             commands::filter_script::get_filter_script_library,
             commands::filter_script::upsert_filter_script,
             commands::filter_script::set_filter_script_enabled,
@@ -294,6 +294,8 @@ pub fn run() {
             commands::session::session_apply_to_request,
             commands::session::session_export_yaml,
             commands::session::session_import_yaml,
+            commands::session::session_export_tab_yaml,
+            commands::session::session_import_tab_yaml,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Dingdong");

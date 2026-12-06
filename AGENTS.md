@@ -325,7 +325,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 - 测试靶标：`tools/perf-shop` 0.3.0 提供 `/api/ws/{echo,live,support,large,close,stats}`
   与「实时中心」「WS 实验室」页面；`ws-probe` 支持代理 CONNECT/ws/wss/自定义 CA。
   `make ws-e2e` 用真实靶站 + debug 叮咚 + 调试桥跑 42 项断言（不在 `make verify`）。
-- 当前 IPC 契约共 **185 个命令、28 个事件**；浏览器调试桥白名单 **116 个命令**（排除
+- 当前 IPC 契约共 **187 个命令、28 个事件**；浏览器调试桥白名单 **117 个命令**（排除
   `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
   `get_request_count`、`set_intercept_config`、日志写类命令 `save_log_settings`、
   `set_log_recording`、`clear_logs`，以及流量日志写类命令 `save_traffic_config`、
@@ -338,7 +338,8 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   `save_project_settings`、`clear_recent_projects`、`pin_project_configs`、
   `save_repeater_state`、`pick_directory`，以及设置写类命令 `save_ui_settings`、
   `save_shortcuts`、`save_scoped_settings`、`clear_scoped_project`、`export_settings`、
-  `import_settings`，会话写类命令 `session_import_yaml`（只读放行 parse/diff/apply/export），
+  `import_settings`，会话写类命令 `session_import_yaml`、`session_import_tab_yaml`
+  （只读放行 parse/diff/apply/export/tab 导出），
   以及防火墙提权命令 `ensure_firewall_rule`（UAC 弹窗写操作），以及权限测试写类/
   导入导出/报告命令（`authz_save_*`/`authz_delete_*`/`authz_clear_*`/`authz_import_*`/
   `authz_export_*`/`authz_reextract_targets`/`authz_create_targets`；只读放行 6+6 个 list/get/test，
@@ -554,7 +555,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.39.0**（2026-12-06）。Rust 测试 **927** 项（另 1 项 ignored）；前端 vitest **882** 个有效用例（125 个 spec 文件）；靶站 cargo test **15** 项。
+- 版本 **1.39.0**（2026-12-06）。Rust 测试 **949** 项（另 1 项 ignored）；前端 vitest **903** 个有效用例（129 个 spec 文件）；靶站 cargo test **15** 项。
 - 已实现：项目工程文件（`.ddproj`，ZIP + YAML 配置/SQLite/Repeater 状态；新建/打开/保存/另存为、
   临时工程、目录与文件名模板、SHA-256/`.bak`/锁/崩溃恢复、项目/用户配置分层；打开/新建为
   进程内热切换 + 前端刷新，带阶段/百分比进度遮罩）、
@@ -617,11 +618,14 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   App 为子模块 `src/mobile`，Flutter、Android 优先，阶段 3 VPN 抓包
   转发已真机验收；设备昵称四种风格持久可换、二维码 PNG 导出带昵称与主机名）、开发浏览器调试桥。
 - 会话管理（Session Switcher，2026-12 批）：全量对标 Burp 插件 sessionSwitcher——会话 CRUD/
-  分组/启用/全局唯一激活、字段定义/方案/18 条内置默认字段、五位置字段（header/JSON/XML/
+  分组/启用/全局唯一激活、字段定义/方案/18 条内置默认字段（内置条目稳定 id
+  `builtin:<位置>:<表达式>`、自定义 uuid，方案可关联字段定义与默认字段）、五位置字段（header/JSON/XML/
   form/urlencoded）、自动替换（重放 + 攻击 + 代理三通道，各自开关；重放/攻击默认开、
   代理默认关）+ 表单单次替换、
   报文解析五级降级导入（关键词预勾选）、从报文更新四态 diff、YAML 导入导出（含明文
-  token/cookie，**不进入设置包**）、作用域三模式（none/Scope/自定义前缀）。配置经 scoped
+  token/cookie，**不进入设置包**）、三页签（字段定义/方案/默认字段）子页签级 YAML 导入导出
+  （合并去重、脏数据先自动保存、方案文件内嵌被引用字段并按内容键重映射 id）、
+  作用域三模式（none/Scope/自定义前缀）。配置经 scoped
   双作用域（用户级 `config/session.yaml`，项目级工程内覆盖）。入口在【攻击】右侧，
   默认开启，可通过设置 → 用户界面 → 显示与语言 →「显示会话管理入口」隐藏
   （`config/ui.yaml` `showSessionEntry`），隐藏时快捷键进入自动降级到抓包页。
@@ -872,7 +876,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 | `doc/ai/后端模块.md` | 后端逐模块职责、关键文件、不变量 |
 | `doc/ai/前端模块.md` | 十二模块、stores、composables、adapter 链、占位组件 |
 | `doc/ai/图标体系.md` | DdIcon 自制图标规范、清单、使用方式、新增流程 |
-| `doc/ai/IPC契约.md` | 185 命令、28 事件、调试桥 116 白名单与 19 转发事件 |
+| `doc/ai/IPC契约.md` | 187 命令、28 事件、调试桥 117 白名单与 19 转发事件 |
 | `doc/ai/数据与配置.md` | 15 表/索引、数据路径、config 文件（含 ui/shortcuts/设置包）、环境变量 |
 | `doc/ai/过滤与目标域.md` | 高级过滤、Scope/DNS、Go 脚本契约与限额 |
 | `doc/ai/插件系统.md` | 插件 manifest、7 钩子、优先级链、协议、限额 |

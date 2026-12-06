@@ -45,6 +45,8 @@ export interface SessionPlan {
 }
 
 export interface SessionDefaultField {
+  /** 内置条目为稳定 id（builtin:<位置>:<表达式>），自定义条目为 uuid；方案可引用。 */
+  id: string
   name: string
   location: SessionLocation
   expression: string
@@ -126,6 +128,14 @@ export interface SessionImportOutcome {
   imported: number
   skipped: number
   config: ScopedSettingsDto
+}
+
+export type SessionTabKey = 'fieldDefs' | 'plans' | 'defaultFields'
+
+export interface SessionTabImportOutcome {
+  imported: number
+  skipped: number
+  importedFieldDefs: number
 }
 
 export const SESSION_LOCATIONS: SessionLocation[] = [

@@ -6,8 +6,7 @@ import type {
   FilterScript,
   ProxyListenerConfig,
   RequestFilterOperationConfig,
-  RequestItem,
-  ScopeConfig
+  RequestItem
 } from './apiTypes'
 import type { SiteMapHost, SiteMapRequest } from './sitemapTypes'
 import { AuthzIpcApiBase } from './authzIpcBase'
@@ -145,18 +144,6 @@ export class IPCApiService extends AuthzIpcApiBase {
 
   async cancelRequestFilter(operationId: string): Promise<void> {
     return this.call('requests.filter.cancel', () => this.adapter.cancelRequestFilter(operationId))
-  }
-
-  async getScope(): Promise<ScopeConfig> {
-    return this.call('scope.get', () => this.adapter.getScope())
-  }
-
-  async saveScope(config: ScopeConfig): Promise<ScopeConfig> {
-    return this.call('scope.save', () => this.adapter.saveScope(config))
-  }
-
-  async loadScopeFile(path: string): Promise<ScopeConfig> {
-    return this.call('scope.load', () => this.adapter.loadScopeFile(path))
   }
 
   async getFilterScriptLibrary(): Promise<FilterScript[]> {

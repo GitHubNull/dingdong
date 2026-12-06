@@ -143,7 +143,7 @@ pub fn import_yaml(yaml: &str) -> Result<(Vec<UserSession>, usize), String> {
     Ok((imported, skipped))
 }
 
-fn export_location(location: SessionLocation) -> &'static str {
+pub(super) fn export_location(location: SessionLocation) -> &'static str {
     match location {
         SessionLocation::Header => "HEADER",
         SessionLocation::BodyJson => "BODY_JSON",
@@ -153,7 +153,7 @@ fn export_location(location: SessionLocation) -> &'static str {
     }
 }
 
-fn parse_location(value: Option<&str>) -> SessionLocation {
+pub(super) fn parse_location(value: Option<&str>) -> SessionLocation {
     match value.map(str::trim) {
         Some("BODY_JSON") => SessionLocation::BodyJson,
         Some("BODY_XML") => SessionLocation::BodyXml,
@@ -163,7 +163,7 @@ fn parse_location(value: Option<&str>) -> SessionLocation {
     }
 }
 
-fn text(value: Option<&Value>) -> String {
+pub(super) fn text(value: Option<&Value>) -> String {
     match value {
         Some(Value::String(text)) => text.clone(),
         Some(Value::Number(number)) => number.to_string(),

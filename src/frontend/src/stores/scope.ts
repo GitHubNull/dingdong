@@ -17,7 +17,6 @@ const revision = ref(0)
 const initialized = ref(false)
 const loading = ref(false)
 const saving = ref(false)
-const loadingFile = ref(false)
 const pasting = ref(false)
 const lastError = ref<string | null>(null)
 
@@ -85,21 +84,6 @@ async function save(): Promise<boolean> {
   }
 }
 
-async function loadFile(path: string): Promise<boolean> {
-  if (!path || loadingFile.value) return false
-  loadingFile.value = true
-  lastError.value = null
-  try {
-    replaceDraft(await apiService.loadScopeFile(path))
-    return true
-  } catch (error) {
-    lastError.value = i18n.global.t('target.scopeErr.loadFileFail', { msg: messageOf(error) })
-    return false
-  } finally {
-    loadingFile.value = false
-  }
-}
-
 async function paste(): Promise<number> {
   if (pasting.value) return 0
   pasting.value = true
@@ -158,14 +142,12 @@ export const scopeStore = {
   initialized,
   loading,
   saving,
-  loadingFile,
   pasting,
   lastError,
-  busy: computed(() => loading.value || saving.value || loadingFile.value || pasting.value),
+  busy: computed(() => loading.value || saving.value || pasting.value),
   dirty: computed(() => JSON.stringify(saved.value) !== JSON.stringify(draft.value)),
   load,
   save,
-  loadFile,
   paste,
   setDraft,
   reload,

@@ -27,7 +27,8 @@
       @remove="removeSelected('includes')"
       @toggle="toggleRule('includes', $event.rule, $event.enabled)"
       @paste="pasteUrls"
-      @load="loadFromFile"
+      @export="exportSection('includes')"
+      @import="requestImport('includes')"
     />
     <TargetRuleTable
       :title="t('target.scope.excludeTitle')"
@@ -41,6 +42,8 @@
       @edit="openEdit('excludes', $event)"
       @remove="removeSelected('excludes')"
       @toggle="toggleRule('excludes', $event.rule, $event.enabled)"
+      @export="exportSection('excludes')"
+      @import="requestImport('excludes')"
     />
 
     <TargetRuleModal
@@ -49,6 +52,12 @@
       :advanced="modelValue.advancedControl"
       :kind="editingKind"
       @save="saveRule"
+    />
+
+    <ScopeImportModeDialog
+      v-model="dialogOpen"
+      :count="pendingRules.length"
+      @select="applyImport"
     />
   </div>
 </template>
@@ -65,8 +74,10 @@ import {
   parsePastedUrls,
   type ScopeRuleKind
 } from './scopeRules'
+import ScopeImportModeDialog from './ScopeImportModeDialog.vue'
 import TargetRuleModal from './TargetRuleModal.vue'
 import TargetRuleTable from './TargetRuleTable.vue'
+import { useScopeSectionIo } from './useScopeSectionIo'
 
 const { t } = useI18n()
 
@@ -87,6 +98,22 @@ const editingRule = ref<ScopeRule | null>(null)
 const modalOpen = ref(false)
 const localNotice = ref('')
 const localError = ref('')
+
+const {
+  dialogOpen,
+  pendingRules,
+  exportSection,
+  requestImport,
+  applyImport
+} = useScopeSectionIo({
+  config: () => props.modelValue,
+  commit,
+  notice: setNotice,
+  fail: (message) => {
+    localNotice.value = ''
+    localError.value = message
+  }
+})
 
 function commit(next: ScopeConfig): void {
   emit('update:modelValue', cloneScopeConfig(next))
@@ -178,25 +205,6 @@ async function pasteUrls(): Promise<void> {
   } catch (cause) {
     localError.value = t('target.scopeErr.clipboardReadFail', {
       msg: cause instanceof Error ? cause.message : String(cause)
-    })
-  }
-}
-
-async function loadFromFile(): Promise<void> {
-  localNotice.value = ''
-  localError.value = ''
-  try {
-    const path = await apiService.openFileDialog([
-      { name: t('target.scope.filterJson'), extensions: ['yaml', 'yml', 'json'] },
-      { name: t('target.scope.filterAll'), extensions: ['*'] }
-    ])
-    if (!path) return
-    const loaded = await apiService.loadScopeFile(path)
-    commit(loaded)
-    setNotice(t('target.scope.noticeFileLoaded'))
-  } catch (cause) {
-    localError.value = t('target.scope.openFileFail', {
-      message: cause instanceof Error ? cause.message : String(cause)
     })
   }
 }

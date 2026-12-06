@@ -60,6 +60,15 @@
       "exportFailed": "Export failed: {message}",
       "importFailed": "Import failed: {message}"
     },
+    "io": {
+      "import": "Import",
+      "export": "Export",
+      "imported": "Imported {count} item(s)",
+      "importSkipped": "Skipped {count} duplicate item(s)",
+      "importFailed": "Import failed: {message}",
+      "exported": "Current tab exported",
+      "exportFailed": "Export failed: {message}"
+    },
     "editor": {
       "addTitle": "New Session",
       "editTitle": "Edit Session: {name}",
