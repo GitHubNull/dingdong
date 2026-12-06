@@ -3,7 +3,7 @@
     <div class="intr-rule-row">
       <h4 class="intr-section-heading flex-1">{{ t('intruder.setGrepExtract.title') }}</h4>
       <button type="button" class="intr-mini-btn" :disabled="running" @click="addRule">
-        <RiAddLine size="12" />Add
+        <RiAddLine size="12" />{{ t('common.add') }}
       </button>
       <button
         type="button"
@@ -11,7 +11,7 @@
         :disabled="running || grep.extract.length === 0"
         @click="update({ extract: [] })"
       >
-        Clear
+        {{ t('common.clear') }}
       </button>
     </div>
     <p class="intr-section-desc">{{ t('intruder.setGrepExtract.desc') }}</p>
@@ -53,7 +53,7 @@
       </button>
     </div>
     <label class="intr-field-label">
-      Maximum capture length:
+      {{ t('intruder.setGrepExtract.maxCaptureLength') }}
       <input
         class="intr-field-input w-16"
         type="number"

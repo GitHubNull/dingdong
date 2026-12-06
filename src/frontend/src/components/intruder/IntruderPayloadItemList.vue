@@ -2,7 +2,7 @@
   <div class="item-list">
     <div class="item-list-head">
       <span class="head-idx">#</span>
-      <span class="head-value">Payload</span>
+      <span class="head-value">{{ t('intruder.cols.payload') }}</span>
       <span class="head-hint">{{ t('intruder.itemList.headHint', { count: items.length.toLocaleString() }) }}</span>
     </div>
 

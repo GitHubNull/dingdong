@@ -99,7 +99,7 @@
       "scopeTitle": "作用域",
       "scopeHint": "仅对命中作用域的请求自动替换；手动替换不受此限制",
       "scopeNone": "不限",
-      "scopeTarget": "目标域（Scope）",
+      "scopeTarget": "目标域",
       "scopeCustom": "自定义 URL 前缀",
       "prefixPlaceholder": "如 http://shop.example.com",
       "addPrefix": "添加前缀",

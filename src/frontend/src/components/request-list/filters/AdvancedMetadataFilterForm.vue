@@ -192,7 +192,7 @@ function toggleValue(key: 'mimeTypes' | 'colors', value: string, checked: boolea
     </section>
 
     <section class="scope-card">
-      <div class="scope-heading"><RiFocus3Line size="18" /><strong>Target Scope</strong></div>
+      <div class="scope-heading"><RiFocus3Line size="18" /><strong>{{ t('filter.meta.scopeTitle') }}</strong></div>
       <GCheckbox :model-value="modelValue.inScopeOnly" :label="t('filter.meta.inScopeOnly')"
         @update:model-value="update({ inScopeOnly: $event })" />
       <p>{{ scopeSummary }}{{ t('filter.meta.scopeHint') }}</p>

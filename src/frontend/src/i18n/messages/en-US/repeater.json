@@ -1,14 +1,6 @@
 {
   "repeater": {
     "sendSection": "Replay request",
-    "viewer": {
-      "noContent": "No content",
-      "copy": "Copy",
-      "download": "Download",
-      "noHeaders": "No headers",
-      "copyAll": "Copy all",
-      "headerCount": "{count} headers"
-    },
     "findBar": {
       "settings": "Search settings",
       "placeholder": "Search content…",

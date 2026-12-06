@@ -1,6 +1,6 @@
 <template>
   <section class="intr-setting-section">
-    <h4 class="intr-section-heading">Grep - Payloads</h4>
+    <h4 class="intr-section-heading">{{ t('intruder.setGrepPayloads.title') }}</h4>
     <p class="intr-section-desc">{{ t('intruder.setGrepPayloads.desc') }}</p>
     <label class="intr-field-label">
       <input
@@ -9,7 +9,7 @@
         :disabled="running"
         @change="toggle('enabled', $event)"
       />
-      Flag result items with payloads reflected
+      {{ t('intruder.setGrepPayloads.flagReflected') }}
     </label>
     <template v-if="grepPayloads.enabled">
       <label class="intr-field-label">
@@ -19,7 +19,7 @@
           :disabled="running"
           @change="toggle('caseSensitive', $event)"
         />
-        Case sensitive match
+        {{ t('intruder.setGrepPayloads.caseSensitive') }}
       </label>
       <label class="intr-field-label">
         <input
@@ -28,7 +28,7 @@
           :disabled="running"
           @change="toggle('excludeHttpHeaders', $event)"
         />
-        Exclude HTTP headers
+        {{ t('intruder.setGrepPayloads.excludeHeaders') }}
       </label>
       <label class="intr-field-label">
         <input

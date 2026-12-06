@@ -119,6 +119,7 @@
       "overLimit": "(over limit {max})",
       "typeLabel": "Payload type",
       "listLabel": "Payload list",
+      "encodingLabel": "Payload encoding: URL-encode these characters",
       "processingLabel": "Payload processing (applied in order)",
       "addRule": "Add rule",
       "charsetPlaceholder": "Charset",

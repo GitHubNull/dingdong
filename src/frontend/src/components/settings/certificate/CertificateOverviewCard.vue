@@ -7,10 +7,10 @@
         </div>
         <div>
           <h3>Dingdong Local CA</h3>
-          <p>LOCAL ROOT CERTIFICATE AUTHORITY</p>
+          <p>{{ t('settings.certOverview.caSubtitle') }}</p>
         </div>
       </div>
-      <span class="root-label">ROOT CA</span>
+      <span class="root-label">{{ t('settings.certOverview.rootLabel') }}</span>
     </div>
 
     <div class="document-heading">

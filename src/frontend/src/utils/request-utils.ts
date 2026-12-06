@@ -133,14 +133,14 @@ export function getSimplifiedContentType(contentType: string): string {
     'application/json': 'JSON',
     'application/xml': 'XML',
     'text/html': 'HTML',
-    'text/plain': 'Text',
-    'application/x-www-form-urlencoded': 'Form',
-    'multipart/form-data': 'Form Data',
+    'text/plain': '文本',
+    'application/x-www-form-urlencoded': '表单',
+    'multipart/form-data': '表单数据',
     'application/javascript': 'JS',
     'text/css': 'CSS',
-    'image/': 'Image',
-    'video/': 'Video',
-    'audio/': 'Audio'
+    'image/': '图片',
+    'video/': '视频',
+    'audio/': '音频'
   }
   
   for (const [type, label] of Object.entries(typeMap)) {

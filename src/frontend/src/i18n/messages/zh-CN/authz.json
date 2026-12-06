@@ -136,7 +136,7 @@
       "recordsTitle": "越权记录",
       "colId": "ID",
       "colApi": "API",
-      "colMethod": "Method",
+      "colMethod": "方法",
       "colProtocol": "协议",
       "colDomain": "域名",
       "colPath": "路径",

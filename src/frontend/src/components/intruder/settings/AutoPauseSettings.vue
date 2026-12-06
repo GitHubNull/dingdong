@@ -9,7 +9,7 @@
         :disabled="running"
         @change="update({ enabled: ($event.target as HTMLInputElement).checked })"
       />
-      Enable auto-pause
+      {{ t('intruder.setAutoPause.enable') }}
     </label>
     <template v-if="autoPause.enabled">
       <div class="intr-rule-row">

@@ -9,14 +9,14 @@ import type { useIntruderState } from './useIntruderState'
 import type { useIntruderSettings } from './useIntruderSettings'
 import { estimateSetSize } from '@/components/intruder/payloadGenerators'
 
-const PAYLOAD_KIND_LABELS: Record<PayloadKind, string> = {
-  simpleList: 'Simple list',
-  numbers: 'Numbers',
-  dates: 'Dates',
-  bruteForcer: 'Brute forcer',
-  nullPayloads: 'Null payloads',
-  caseModification: 'Case modification',
-  characterSubstitution: 'Character substitution'
+const PAYLOAD_KIND_KEYS: Record<PayloadKind, string> = {
+  simpleList: 'intruder.kind.simpleList',
+  numbers: 'intruder.kind.numbers',
+  dates: 'intruder.kind.dates',
+  bruteForcer: 'intruder.kind.bruteForcer',
+  nullPayloads: 'intruder.kind.nullPayloads',
+  caseModification: 'intruder.kind.caseModification',
+  characterSubstitution: 'intruder.kind.characterSubstitution'
 }
 
 function newAttackId(): string {
@@ -86,7 +86,7 @@ export function useIntruderAttack(
     const snapshot = JSON.parse(JSON.stringify(state.baseRequest.value)) as IntruderBaseRequest
     const payloadSummaries = state.payloadSets.value.map(
       (set) =>
-        `${PAYLOAD_KIND_LABELS[set.kind] ?? set.kind} × ${estimateSetSize(set).toLocaleString()}`
+        `${t(PAYLOAD_KIND_KEYS[set.kind])} × ${estimateSetSize(set).toLocaleString()}`
     )
     // 先注册 run 再发 IPC，保证 progress 事件不会早于 run 存在
     intruderStore.begin({

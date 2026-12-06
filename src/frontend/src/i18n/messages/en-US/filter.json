@@ -108,6 +108,7 @@
       "listenerPortsPlaceholder": "8888, 9000-9003, unknown",
       "colors": "Color marks",
       "inScopeOnly": "Only requests within Target Scope",
+      "scopeTitle": "Target Scope",
       "scopeSummary": "Currently saved: {includes} include rules, {excludes} exclude rules",
       "scopeHint": "; include/exclude rules are managed in the Target module and not duplicated here.",
       "manageScope": "Manage Target Scope"

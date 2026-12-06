@@ -9,7 +9,7 @@
         :disabled="running"
         @change="toggleEnabled"
       />
-      Flag responses matching these expressions:
+      {{ t('intruder.setGrepMatch.flagMatching') }}
     </label>
     <ExpressionListEditor
       v-if="grep.match.length > 0"

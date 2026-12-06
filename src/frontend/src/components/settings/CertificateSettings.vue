@@ -3,7 +3,7 @@
     <header class="certificate-header">
       <div>
         <div class="title-line">
-          <span class="section-index">SECURITY / CERTIFICATES</span>
+          <span class="section-index">{{ t('settings.certPage.sectionIndex') }}</span>
           <h2>{{ t('settings.certPage.title') }}</h2>
           <GBadge :variant="certReady ? 'success' : 'warning'" size="sm">
             <span class="status-dot"></span>

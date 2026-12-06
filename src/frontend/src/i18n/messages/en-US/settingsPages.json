@@ -19,6 +19,7 @@
     },
     "certPage": {
       "title": "Certificate",
+      "sectionIndex": "SECURITY / CERTIFICATES",
       "ready": "Root CA ready",
       "notReady": "Root CA not ready",
       "desc": "Local root CA and browser trust configuration · for authorized test targets only",
@@ -77,6 +78,8 @@
     },
     "certOverview": {
       "docTitle": "Root CA documentation",
+      "caSubtitle": "LOCAL ROOT CERTIFICATE AUTHORITY",
+      "rootLabel": "ROOT CA",
       "docDesc": "Used to issue local HTTPS leaf certificates for authorized test targets; the private key stays on this machine.",
       "loading": "Reading certificate info…",
       "readFailed": "Failed to read certificate info",
@@ -92,6 +95,7 @@
     },
     "certGuide": {
       "title": "Platform trust guide",
+      "eyebrow": "TRUST GUIDE",
       "tabsAria": "Certificate platform guide",
       "copyCmd": "Copy {title} command",
       "platforms": {

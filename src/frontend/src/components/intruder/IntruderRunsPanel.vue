@@ -23,7 +23,7 @@
         <div class="cell idx">#</div>
         <div class="cell status">{{ t('intruder.runsPanel.colStatus') }}</div>
         <div class="cell type">{{ t('intruder.runsPanel.colType') }}</div>
-        <div class="cell payload">Payload</div>
+        <div class="cell payload">{{ t('intruder.cols.payload') }}</div>
         <div class="cell rows">{{ t('intruder.runsPanel.colRows') }}</div>
         <div class="cell progress">{{ t('intruder.runsPanel.colProgress') }}</div>
         <div class="cell actions">{{ t('intruder.runsPanel.colActions') }}</div>

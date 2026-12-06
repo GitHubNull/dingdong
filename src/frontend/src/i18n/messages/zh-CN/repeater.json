@@ -1,14 +1,6 @@
 {
   "repeater": {
     "sendSection": "重放发送请求",
-    "viewer": {
-      "noContent": "无内容",
-      "copy": "复制",
-      "download": "下载",
-      "noHeaders": "无头部信息",
-      "copyAll": "复制全部",
-      "headerCount": "{count} 个头部"
-    },
     "findBar": {
       "settings": "搜索设置",
       "placeholder": "搜索内容…",

@@ -107,10 +107,11 @@
       "listenerPorts": "监听端口",
       "listenerPortsPlaceholder": "8888, 9000-9003, unknown",
       "colors": "颜色标记",
-      "inScopeOnly": "仅显示 Target Scope 内的请求",
+      "inScopeOnly": "仅显示目标域内的请求",
+      "scopeTitle": "目标域",
       "scopeSummary": "当前已保存：{includes} 条包含规则、{excludes} 条排除规则",
       "scopeHint": "；范围包含与排除规则由「目标」模块统一维护，此处不重复编辑。",
-      "manageScope": "管理 Target Scope"
+      "manageScope": "管理目标域"
     },
     "chips": {
       "ariaActive": "已激活过滤条件",
@@ -139,7 +140,7 @@
       "noteSearch": "备注包含：{value}",
       "colors": "颜色：{value}",
       "listenerPorts": "监听端口：{value}",
-      "inScope": "仅 Target Scope 内",
+      "inScope": "仅目标域内",
       "source": "来源：{value}",
       "pluginSuffix": "（{name}）",
       "advancedSearch": "高级搜索：{term}{options} · {fields}",
@@ -224,7 +225,7 @@
       "host": "目标主机名",
       "targetPort": "目标端口",
       "path": "请求路径，不含 query",
-      "query": "URL query 字符串",
+      "query": "URL 查询字符串",
       "requestHeaders": "请求头",
       "responseHeaders": "响应头；无响应时为空 map",
       "requestBody": "请求正文原始字节",
@@ -240,7 +241,7 @@
       "listenerPort": "监听端口；未知时为 nil",
       "timestamp": "RFC3339 请求时间",
       "durationMs": "请求耗时（毫秒）",
-      "inScope": "是否位于当前 Target Scope 内",
+      "inScope": "是否位于当前目标域内",
       "matchesDetail": "HistoryItem 过滤入口",
       "matchesInfo": "返回 true 保留请求，返回 false 排除请求。"
     },

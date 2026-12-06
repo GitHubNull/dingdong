@@ -32,7 +32,7 @@ describe('ActiveFilterChips summaries', () => {
     ])
     expect(chips.find(chip => chip.key === 'advancedSearch')?.label).toContain('排除')
     expect(chips.find(chip => chip.key === 'advancedSearch')?.label).toContain('响应正文')
-    expect(chips.find(chip => chip.key === 'inScopeOnly')?.label).toContain('Target Scope')
+    expect(chips.find(chip => chip.key === 'inScopeOnly')?.label).toContain('目标域')
   })
 
   it('shows only quick conditions and Go in script mode', () => {

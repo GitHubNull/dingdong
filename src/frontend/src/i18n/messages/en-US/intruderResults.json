@@ -14,6 +14,7 @@
     },
     "cols": {
       "status": "Status",
+      "payload": "Payload",
       "length": "Length",
       "duration": "Duration",
       "hits": "Reflections",

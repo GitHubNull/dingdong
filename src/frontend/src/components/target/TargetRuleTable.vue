@@ -4,20 +4,20 @@
       <h3 class="rule-title">{{ title }} <span>{{ rules.length }}</span></h3>
       <div class="rule-actions">
         <button type="button" class="rule-btn" :disabled="busy" @click="emit('add')">
-          <RiAddLine size="14" />Add
+          <RiAddLine size="14" />{{ t('common.add') }}
         </button>
         <button type="button" class="rule-btn" :disabled="busy || !selectedId" @click="emit('edit')">
-          <RiEditLine size="14" />Edit
+          <RiEditLine size="14" />{{ t('common.edit') }}
         </button>
         <button type="button" class="rule-btn" :disabled="busy || !selectedId" @click="emit('remove')">
-          <RiDeleteBinLine size="14" />Remove
+          <RiDeleteBinLine size="14" />{{ t('common.remove') }}
         </button>
         <template v-if="pasteable">
           <button type="button" class="rule-btn" :disabled="busy" @click="emit('paste')">
-            <RiClipboardLine size="14" />Paste URL
+            <RiClipboardLine size="14" />{{ t('target.ruleTable.pasteUrl') }}
           </button>
           <button type="button" class="rule-btn" :disabled="busy" @click="emit('load')">
-            <RiFolderOpenLine size="14" />Load
+            <RiFolderOpenLine size="14" />{{ t('target.ruleTable.load') }}
           </button>
         </template>
       </div>
@@ -27,13 +27,13 @@
       <table class="rule-table">
         <thead>
           <tr>
-            <th class="w-20">Enabled</th>
-            <th>Prefix</th>
-            <th class="w-36">Include subdomains</th>
-            <th v-if="advanced">Protocol</th>
-            <th v-if="advanced">Host or IP range</th>
-            <th v-if="advanced">Port</th>
-            <th v-if="advanced">File</th>
+            <th class="w-20">{{ t('target.ruleTable.colEnabled') }}</th>
+            <th>{{ t('target.ruleTable.colPrefix') }}</th>
+            <th class="w-36">{{ t('target.ruleTable.colIncludeSubdomains') }}</th>
+            <th v-if="advanced">{{ t('target.ruleTable.colProtocol') }}</th>
+            <th v-if="advanced">{{ t('target.ruleTable.colHost') }}</th>
+            <th v-if="advanced">{{ t('target.ruleTable.colPort') }}</th>
+            <th v-if="advanced">{{ t('target.ruleTable.colFile') }}</th>
           </tr>
         </thead>
         <tbody>

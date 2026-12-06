@@ -9,7 +9,7 @@
         :disabled="running"
         @change="toggle('override', $event)"
       />
-      Override HTTP settings for attack
+      {{ t('intruder.setHttp.override') }}
     </label>
     <template v-if="http.override">
       <label class="intr-field-label">

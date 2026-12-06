@@ -16,6 +16,8 @@
     "input": {
       "title": "Input",
       "modeAria": "Input mode",
+      "text": "Text",
+      "hex": "Hex",
       "importFile": "Import from file",
       "copy": "Copy input",
       "clear": "Clear",
@@ -29,6 +31,7 @@
       "title": "Output",
       "viewAria": "Output view",
       "text": "Text",
+      "hex": "Hex",
       "copy": "Copy output",
       "export": "Export to file",
       "bytes": "{bytes} bytes",
@@ -41,6 +44,9 @@
     },
     "jwt": {
       "emptySig": "(empty, alg=none)",
+      "header": "Header",
+      "payload": "Payload",
+      "signature": "Signature",
       "expired": "Expired",
       "valid": "Valid"
     },

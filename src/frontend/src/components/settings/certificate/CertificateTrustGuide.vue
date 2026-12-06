@@ -2,7 +2,7 @@
   <section class="trust-guide">
     <div class="guide-heading">
       <div>
-        <span class="guide-eyebrow">TRUST GUIDE</span>
+        <span class="guide-eyebrow">{{ t('settings.certGuide.eyebrow') }}</span>
         <h3>{{ t('settings.certGuide.title') }}</h3>
         <p>{{ t(currentGuide.summaryKey) }}</p>
       </div>

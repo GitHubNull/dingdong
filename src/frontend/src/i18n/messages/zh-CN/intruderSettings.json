@@ -1,31 +1,37 @@
 {
   "intruder": {
     "setAttackResults": {
-      "title": "Attack results（攻击结果）",
+      "title": "攻击结果",
       "desc": "控制结果表中收集的信息（关闭可显著降低内存占用）。",
-      "storeReq": "Store requests（结果行携带原始请求报文）",
-      "storeResp": "Store responses（结果行携带响应正文）",
-      "baseline": "Make unmodified baseline request（先发送未修改的原始请求作对照）",
-      "storeRequests": "Store requests（结果行携带原始请求报文）",
-      "storeResponses": "Store responses（结果行携带响应正文）"
+      "storeReq": "记录请求（结果行携带原始请求报文）",
+      "storeResp": "记录响应（结果行携带响应正文）",
+      "baseline": "发送未修改的基准请求（先发送原始请求作对照）",
+      "storeRequests": "记录请求（结果行携带原始请求报文）",
+      "storeResponses": "记录响应（结果行携带响应正文）"
     },
     "setAutoPause": {
-      "title": "Auto-pause attack（自动暂停）",
+      "title": "自动暂停",
       "desc": "响应命中指定表达式时自动暂停攻击，可手动恢复。",
+      "enable": "启用自动暂停",
       "onMatch": "表达式出现在响应中时暂停",
       "onAbsent": "表达式缺失时暂停",
-      "options": "Options:",
+      "options": "选项：",
       "modeAppears": "表达式出现在响应中时暂停",
       "modeMissing": "表达式缺失时暂停"
     },
     "setErrorHandling": {
-      "title": "Error handling（错误处理）",
+      "title": "错误处理",
       "desc": "网络错误时自动重试；HTTP 错误状态不会重试。",
       "retries": "失败重试次数",
       "pause": "重试前暂停 (ms)",
       "retryPauseMs": "重试前暂停 (ms)"
     },
     "setExprList": {
+      "paste": "粘贴",
+      "matchType": "匹配类型：",
+      "simpleString": "简单字符串",
+      "regex": "正则",
+      "caseSensitive": "区分大小写",
       "placeholder": "匹配文本",
       "empty": "没有可追加的行",
       "fileFilter": "文本文件",
@@ -33,51 +39,58 @@
       "fileFilterName": "文本文件"
     },
     "setGrepExtract": {
-      "title": "Grep - Extract（正则提取）",
+      "title": "正则提取",
       "desc": "从响应提取信息到结果表动态列。",
       "namePlaceholder": "列名",
       "regexPlaceholder": "正则，如 token=([a-z0-9]+)",
       "groupTitle": "捕获组下标（0 为整个匹配）",
+      "maxCaptureLength": "最大捕获长度：",
       "newName": "列{n}",
       "colNamePlaceholder": "列名",
       "defaultColName": "列{n}"
     },
     "setGrepMatch": {
-      "title": "Grep - Match（响应标志匹配）",
+      "title": "响应标志匹配",
       "desc": "结果表为每个表达式生成一列，标记响应中是否命中。",
-      "exclude": "Exclude HTTP headers（只匹配响应正文）",
-      "excludeHeaders": "Exclude HTTP headers（只匹配响应正文）"
+      "flagMatching": "标记匹配下列表达式的响应：",
+      "exclude": "排除 HTTP 响应头（只匹配响应正文）",
+      "excludeHeaders": "排除 HTTP 响应头（只匹配响应正文）"
     },
     "setGrepPayloads": {
-      "desc": "标记响应中出现或未出现所提交 payload 的结果行。",
-      "preEncoded": "Match against pre-URL-encoded payloads（按 Payload encoding 字符集编码后再匹配）",
-      "matchPreEncoded": "Match against pre-URL-encoded payloads（按 Payload encoding 字符集编码后再匹配）"
+      "title": "载荷提取",
+      "desc": "标记响应中出现或未出现所提交载荷的结果行。",
+      "flagReflected": "标记载荷被反射的结果项",
+      "caseSensitive": "区分大小写匹配",
+      "excludeHeaders": "排除 HTTP 响应头",
+      "preEncoded": "匹配 URL 编码前的载荷（按载荷编码字符集编码后再匹配）",
+      "matchPreEncoded": "匹配 URL 编码前的载荷（按载荷编码字符集编码后再匹配）"
     },
     "setHttp": {
-      "title": "HTTP（连接设置）",
+      "title": "HTTP 连接设置",
       "desc": "攻击请求的连接层行为（未开启 override 时使用重放器默认连接）。",
-      "reuse": "Reuse HTTP/1.1 connections（关闭则每请求新建连接，对齐 Burp「HTTP/1 connection reuse」）",
-      "prefer": "Prefer HTTP/2（近似实现：使用默认 ALPN 协商，不强制禁用 HTTP/1.1）",
-      "reuseHttp1": "Reuse HTTP/1.1 connections（关闭则每请求新建连接，对齐 Burp「HTTP/1 connection reuse」）",
-      "preferHttp2": "Prefer HTTP/2（近似实现：使用默认 ALPN 协商，不强制禁用 HTTP/1.1）"
+      "override": "覆盖该攻击的 HTTP 设置",
+      "reuse": "复用 HTTP/1.1 连接（关闭则每请求新建连接，对齐 Burp「HTTP/1 connection reuse」）",
+      "prefer": "优先使用 HTTP/2（近似实现：使用默认 ALPN 协商，不强制禁用 HTTP/1.1）",
+      "reuseHttp1": "复用 HTTP/1.1 连接（关闭则每请求新建连接，对齐 Burp「HTTP/1 connection reuse」）",
+      "preferHttp2": "优先使用 HTTP/2（近似实现：使用默认 ALPN 协商，不强制禁用 HTTP/1.1）"
     },
     "setRedirections": {
-      "title": "Redirections（重定向处理）",
+      "title": "重定向处理",
       "desc": "控制攻击请求跟随 3xx 重定向的策略。",
-      "cookies": "Process cookies in redirections（占位：v1.13 依赖请求头显式 Cookie，不自动处理重定向 Cookie）",
-      "never": "Never（不重定向，保留 3xx 状态码）",
-      "onSite": "On-site only（仅同站点重定向）",
-      "inScope": "In-scope only（仅目标域内重定向）",
-      "always": "Always（总是跟随重定向）",
-      "processCookies": "Process cookies in redirections（占位：v1.13 依赖请求头显式 Cookie，不自动处理重定向 Set-Cookie）"
+      "cookies": "重定向时处理 Cookie（占位：v1.13 依赖请求头显式 Cookie，不自动处理重定向 Cookie）",
+      "never": "从不（不重定向，保留 3xx 状态码）",
+      "onSite": "仅同站点",
+      "inScope": "仅目标域内",
+      "always": "总是（跟随重定向）",
+      "processCookies": "重定向时处理 Cookie（占位：v1.13 依赖请求头显式 Cookie，不自动处理重定向 Set-Cookie）"
     },
     "setReqHeaders": {
-      "title": "Request headers（请求头）",
+      "title": "请求头",
       "desc": "控制攻击期间是否自动维护请求头。",
-      "contentLength": "Update Content-Length header（自动重算正文长度）",
-      "connection": "Set Connection header（每个请求发送 Connection: close）",
-      "updateContentLength": "Update Content-Length header（自动重算正文长度）",
-      "setConnection": "Set Connection header（每个请求发送 Connection: close）"
+      "contentLength": "更新 Content-Length 头（自动重算正文长度）",
+      "connection": "设置 Connection 头（每个请求发送 Connection: close）",
+      "updateContentLength": "更新 Content-Length 头（自动重算正文长度）",
+      "setConnection": "设置 Connection 头（每个请求发送 Connection: close）"
     },
     "setHelpers": {
       "allPositions": "全部 {count} 个 §位置（{labels}）",

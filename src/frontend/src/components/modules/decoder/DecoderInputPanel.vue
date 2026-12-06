@@ -11,13 +11,13 @@
             class="mode-btn"
             :class="{ active: decoderStore.inputMode.value === 'text' }"
             @click="decoderStore.inputMode.value = 'text'"
-          >Text</button>
+          >{{ t('decoder.input.text') }}</button>
           <button
             type="button"
             class="mode-btn"
             :class="{ active: decoderStore.inputMode.value === 'hex' }"
             @click="decoderStore.inputMode.value = 'hex'"
-          >Hex</button>
+          >{{ t('decoder.input.hex') }}</button>
         </div>
         <button type="button" class="icon-btn" :title="t('decoder.input.importFile')" :aria-label="t('decoder.input.importFile')" @click="fileInput?.click()">
           <RiUploadLine size="14" />

@@ -38,7 +38,7 @@
         "platformAuth": {
           "title": "平台认证",
           "hint": "对目标 Web 服务器的平台认证自动应答凭据；请求遇到 401/407 质询时按首条命中的规则重试。",
-          "enable": "启用平台认证（Do platform authentication）",
+          "enable": "启用平台认证",
           "host": "目标主机",
           "type": "类型",
           "username": "用户名",
@@ -65,11 +65,11 @@
         "timeout": {
           "title": "超时",
           "hint": "用于各种网络任务的超时时间，单位为秒；设为 0 表示该项永不超时。",
-          "connect": "连接（Connect）",
-          "normal": "常规请求（Normal）",
-          "openEnded": "开放式响应（Open-ended）",
-          "dnsResolution": "域名解析（DNS resolution）",
-          "failedDns": "失败的域名解析缓存（Failed DNS）",
+          "connect": "连接",
+          "normal": "常规请求",
+          "openEnded": "开放式响应",
+          "dnsResolution": "域名解析",
+          "failedDns": "域名解析失败缓存",
           "help": "「失败的域名解析缓存」表示解析失败的负缓存保留时长；流式（开放式）响应用独立的空闲超时。"
         },
         "upstream": {
@@ -106,13 +106,13 @@
         "socks": {
           "title": "SOCKS 代理",
           "hint": "在 TCP 层对所有出站通信启用 SOCKS 代理；若同时配置了上游 HTTP 代理规则，到上游代理的连接也将经由 SOCKS 发送。仅支持 SOCKS5。",
-          "enable": "使用 SOCKS 代理（Use SOCKS proxy）",
+          "enable": "使用 SOCKS 代理",
           "host": "SOCKS 代理主机",
           "hostPlaceholder": "如 127.0.0.1",
           "port": "SOCKS 代理端口",
           "username": "用户名",
           "password": "密码",
-          "dnsOverSocks": "通过 SOCKS 代理进行 DNS 解析（Do DNS lookups over SOCKS proxy）",
+          "dnsOverSocks": "通过 SOCKS 代理进行 DNS 解析",
           "bypass": "绕过 SOCKS 代理的主机（每行一条，支持 * 与 ? 通配）",
           "bypassPlaceholder": "如\nlocalhost\n*.internal.corp"
         }

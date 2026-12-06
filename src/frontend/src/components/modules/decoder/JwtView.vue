@@ -12,7 +12,7 @@
       <div class="jwt-grid">
         <section class="jwt-section">
           <h4 class="jwt-section-title">
-            Header
+            {{ t('decoder.jwt.header') }}
             <span v-if="alg" class="alg-chip">{{ alg }}</span>
           </h4>
           <pre class="jwt-pre">{{ info.headerJson }}</pre>
@@ -20,7 +20,7 @@
 
         <section class="jwt-section">
           <h4 class="jwt-section-title">
-            Payload
+            {{ t('decoder.jwt.payload') }}
             <span v-if="expBadge" class="exp-chip" :class="info.expired ? 'expired' : 'valid'">
               {{ expBadge }}
             </span>
@@ -31,7 +31,7 @@
       </div>
 
       <section class="jwt-section">
-        <h4 class="jwt-section-title">Signature</h4>
+        <h4 class="jwt-section-title">{{ t('decoder.jwt.signature') }}</h4>
         <p class="jwt-signature">{{ info.signature || t('decoder.jwt.emptySig') }}</p>
       </section>
     </template>

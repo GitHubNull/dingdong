@@ -118,7 +118,7 @@
       "failed": "替换失败：{message}"
     },
     "locations": {
-      "header": "Header",
+      "header": "请求头",
       "bodyJson": "JSON 正文",
       "bodyXml": "XML 正文",
       "bodyForm": "表单正文 (multipart)",

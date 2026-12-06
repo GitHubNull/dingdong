@@ -26,6 +26,7 @@ export interface ColumnDef {
 }
 
 const LOCAL_COLUMN_KEYS: Record<string, string> = {
+  payloads: 'intruder.cols.payload',
   status: 'intruder.cols.status',
   length: 'intruder.cols.length',
   duration: 'intruder.cols.duration',
@@ -35,7 +36,7 @@ const LOCAL_COLUMN_KEYS: Record<string, string> = {
 
 const BASE_COLUMNS: ColumnDef[] = [
   { key: 'index', label: '#', width: '56px', sortable: 'index', kind: 'index' },
-  { key: 'payloads', label: 'Payload', width: 'minmax(120px, 1fr)', kind: 'payloads' },
+  { key: 'payloads', label: '载荷', width: 'minmax(120px, 1fr)', kind: 'payloads' },
   { key: 'status', label: '状态', width: '72px', sortable: 'statusCode', kind: 'status' },
   { key: 'length', label: '长度', width: '72px', sortable: 'length', kind: 'length' },
   { key: 'duration', label: '耗时', width: '72px', sortable: 'durationMs', kind: 'duration' },

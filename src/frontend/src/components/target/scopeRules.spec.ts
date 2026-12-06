@@ -92,7 +92,7 @@ describe('validateScopeConfig', () => {
   it('validates enabled simple prefixes and skips disabled rules', () => {
     const config = createEmptyScopeConfig()
     config.includes.push(createScopeRule('', 'invalid'))
-    expect(validateScopeConfig(config)).toContain('Prefix 不能为空')
+    expect(validateScopeConfig(config)).toContain('前缀不能为空')
 
     config.includes[0].enabled = false
     expect(validateScopeConfig(config)).toBeNull()

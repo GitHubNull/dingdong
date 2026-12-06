@@ -16,6 +16,8 @@
     "input": {
       "title": "输入",
       "modeAria": "输入模式",
+      "text": "文本",
+      "hex": "十六进制",
       "importFile": "从文件导入",
       "copy": "复制输入",
       "clear": "清空",
@@ -29,6 +31,7 @@
       "title": "输出",
       "viewAria": "输出视图",
       "text": "文本",
+      "hex": "十六进制",
       "copy": "复制输出",
       "export": "导出为文件",
       "bytes": "{bytes} 字节",
@@ -41,6 +44,9 @@
     },
     "jwt": {
       "emptySig": "（空，alg=none）",
+      "header": "头部",
+      "payload": "载荷",
+      "signature": "签名",
       "expired": "已过期",
       "valid": "有效"
     },
@@ -83,7 +89,7 @@
       "jwtNotUtf8": "JWT {name} 段不是有效的 UTF-8 文本",
       "jwtNotJson": "JWT {name} 段不是有效的 JSON 对象",
       "jwtThreeParts": "JWT 必须包含三段：header.payload.signature",
-      "jwtSigBadChars": "JWT Signature 段包含非法字符"
+      "jwtSigBadChars": "JWT 签名段包含非法字符"
     },
     "categories": {
       "encode": "编码",

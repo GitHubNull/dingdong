@@ -7,12 +7,12 @@
   >
     <form id="scope-rule-form" class="rule-form" @submit.prevent="handleSubmit">
       <div class="rule-checks">
-        <label><input v-model="form.enabled" type="checkbox" /> Enabled</label>
-        <label><input v-model="form.includeSubdomains" type="checkbox" /> Include subdomains</label>
+        <label><input v-model="form.enabled" type="checkbox" /> {{ t('target.ruleTable.colEnabled') }}</label>
+        <label><input v-model="form.includeSubdomains" type="checkbox" /> {{ t('target.ruleTable.colIncludeSubdomains') }}</label>
       </div>
 
       <label class="rule-field">
-        <span>Prefix</span>
+        <span>{{ t('target.ruleTable.colPrefix') }}</span>
         <input
           v-model="form.prefix"
           class="rule-input font-mono"
@@ -26,11 +26,11 @@
       <template v-if="advanced">
         <div class="advanced-grid">
           <label class="rule-field">
-            <span>Protocol</span>
+            <span>{{ t('target.ruleTable.colProtocol') }}</span>
             <input v-model="form.protocol" class="rule-input font-mono" placeholder="https?" />
           </label>
           <label class="rule-field">
-            <span>Host or IP range</span>
+            <span>{{ t('target.ruleTable.colHost') }}</span>
             <input
               v-model="form.hostOrIpRange"
               class="rule-input font-mono"
@@ -38,11 +38,11 @@
             />
           </label>
           <label class="rule-field">
-            <span>Port</span>
+            <span>{{ t('target.ruleTable.colPort') }}</span>
             <input v-model="form.port" class="rule-input font-mono" placeholder="80|443" />
           </label>
           <label class="rule-field">
-            <span>File</span>
+            <span>{{ t('target.ruleTable.colFile') }}</span>
             <input v-model="form.file" class="rule-input font-mono" placeholder="/api/.*" />
           </label>
         </div>

@@ -17,7 +17,7 @@
             class="mode-btn"
             :class="{ active: viewMode === 'hex' }"
             @click="viewMode = 'hex'"
-          >Hex</button>
+          >{{ t('decoder.output.hex') }}</button>
         </div>
         <button type="button" class="icon-btn" :title="t('decoder.output.copy')" :aria-label="t('decoder.output.copy')" @click="copyOutput">
           <RiFileCopyLine size="14" />

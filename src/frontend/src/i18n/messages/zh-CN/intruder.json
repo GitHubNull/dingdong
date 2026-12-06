@@ -18,9 +18,9 @@
     },
     "configDialog": {
       "estimate": "预计请求 {count} 次",
-      "tabPayloads": "载荷 Payloads",
-      "tabPool": "资源池 Resource pool",
-      "tabSettings": "设置 Settings",
+      "tabPayloads": "载荷",
+      "tabPool": "资源池",
+      "tabSettings": "设置",
       "titleDefault": "攻击配置",
       "titleWith": "攻击配置 — {name}",
       "noTargets": "请先从 HTTP 历史 / 流量日志 / 报文详情发送攻击目标"
@@ -30,32 +30,32 @@
       "hint": "选中目标后在此编辑 § 模板；选中攻击记录查看该次配置"
     },
     "itemDialog": {
-      "titleEdit": "编辑 Payload",
-      "titleAdd": "添加 Payload",
-      "valueLabel": "Payload 值",
-      "placeholder": "输入一个 payload 值",
+      "titleEdit": "编辑载荷",
+      "titleAdd": "添加载荷",
+      "valueLabel": "载荷值",
+      "placeholder": "输入一个载荷值",
       "hint1": "一个条目一个值；首尾空白会被去除。批量添加请使用「粘贴」或「导入」。",
       "hint2": "Ctrl/Cmd + Enter 保存，Esc 取消。",
       "cancel": "取消",
       "save": "保存",
-      "emptyError": "Payload 不能为空"
+      "emptyError": "载荷不能为空"
     },
     "itemList": {
       "headHint": "双击编辑 · 共 {count} 条",
       "emptyValue": "（空）",
       "edit": "编辑",
       "del": "删除",
-      "emptyList": "暂无 payload，点击「添加」或「粘贴」"
+      "emptyList": "暂无载荷，点击「添加」或「粘贴」"
     },
     "kindForm": {
-      "simpleHint": "在下方列表中添加 payload；空行会被忽略。",
+      "simpleHint": "在下方列表中添加载荷；空行会被忽略。",
       "caseHint": "对下方列表中的每个值做大小写变换，条数不变。",
       "charReplaceHint": "基础值在下方列表编辑，替换对在其下方配置；每个值输出一条结果。",
       "from": "从",
       "to": "到",
       "step": "步进",
       "format": "格式",
-      "numbersHint": "生成 from..to（含端点）；步进不能为 0，方向须与起止一致。",
+      "numbersHint": "生成 从..到（含端点）；步进不能为 0，方向须与起止一致。",
       "decimal": "十进制",
       "hex": "十六进制",
       "minutes": "分钟",
@@ -81,7 +81,7 @@
       "maxLength": "最长长度",
       "bruteHint": "按字符集穷举指定长度范围；总条数受单集上限 {max} 条约束。",
       "nullCount": "次数",
-      "nullHint": "重复发送空 payload 指定次数（用于检测空值处理）。",
+      "nullHint": "重复发送空载荷指定次数（用于检测空值处理）。",
       "caseModeLabel": "变换方式"
     },
     "pairDialog": {
@@ -91,13 +91,13 @@
       "fromPlaceholder": "例如 a",
       "toLabel": "替换为",
       "toPlaceholder": "留空表示删除",
-      "hint": "按顺序应用到每个 payload；区分大小写。替换为留空即删除原文本。",
+      "hint": "按顺序应用到每个载荷；区分大小写。替换为留空即删除原文本。",
       "cancel": "取消",
       "save": "保存",
       "emptyError": "原文本不能为空"
     },
     "pairsEditor": {
-      "label": "字符替换对（按顺序应用到每个 payload）",
+      "label": "字符替换对（按顺序应用到每个载荷）",
       "add": "添加",
       "delPair": "（删除）",
       "edit": "编辑",
@@ -109,7 +109,7 @@
       "showing": "共 {total} 条 · 显示前 {shown} 条",
       "emptyValue": "（空）",
       "rawPrefix": "原始：",
-      "empty": "（无 payload）",
+      "empty": "（无载荷）",
       "limited": "仅显示前 {shown} 条，实际共 {total} 条"
     },
     "payloadsPanel": {
@@ -117,9 +117,10 @@
       "totalEstimate": "变体 {count} 次",
       "setSize": "{count} 条",
       "overLimit": "（超过上限 {max}）",
-      "typeLabel": "Payload 类型",
-      "listLabel": "Payload 列表",
-      "processingLabel": "Payload processing（顺序执行）",
+      "typeLabel": "载荷类型",
+      "listLabel": "载荷列表",
+      "encodingLabel": "载荷编码：对这些字符做 URL 编码",
+      "processingLabel": "载荷处理（顺序执行）",
       "addRule": "添加规则",
       "charsetPlaceholder": "字符集",
       "needPositions": "当前攻击类型需要 {count} 个位置标记"
@@ -134,7 +135,7 @@
       "errors": "错误 {count}",
       "on": "开",
       "off": "关",
-      "storeLine1": "Store req {v} · resp",
+      "storeLine1": "请求 {v} · 响应",
       "storeLine2": "{v} · 基线 {b}",
       "trimmed": "已裁剪 {count} 条"
     },
@@ -215,7 +216,7 @@
       "delBlocked": "攻击进行中，无法删除目标"
     },
     "payloadOps": {
-      "addTitle": "添加一条 payload（弹窗输入）",
+      "addTitle": "添加一条载荷（弹窗输入）",
       "add": "添加",
       "pasteTitle": "从剪贴板追加多行",
       "paste": "粘贴",
@@ -223,7 +224,7 @@
       "load": "导入",
       "dedupTitle": "移除重复项（保留首次出现顺序）",
       "dedup": "去重",
-      "clearTitle": "清空全部 payload",
+      "clearTitle": "清空全部载荷",
       "clear": "清空",
       "clipboardEmpty": "剪贴板没有可追加的行",
       "fileFilter": "文本文件",
@@ -252,8 +253,8 @@
       "noTarget": "请先选择攻击目标",
       "noPositions": "请先用 § 标记至少一个位置",
       "noUrl": "请求模板缺少 URL",
-      "emptySet": "存在空的 payload 集",
-      "setOverLimit": "payload 集超过上限 {max} 条",
+      "emptySet": "存在空的载荷集",
+      "setOverLimit": "载荷集超过上限 {max} 条",
       "totalOverLimit": "预计请求数 {total} 超过上限 {max}",
       "ruleFallback": "规则 {n}",
       "extractFallback": "提取"
@@ -271,7 +272,7 @@
       "runCompleted": "已完成",
       "runStopped": "已停止",
       "runError": "出错",
-      "noPayload": "无 payload"
+      "noPayload": "无载荷"
     },
     "parse": {
       "missingMethod": "请求行缺少方法",
@@ -287,13 +288,13 @@
       "duplicateHeader": "重复请求头: {name}"
     },
     "kind": {
-      "simpleList": "Simple list（简单列表）",
-      "numbers": "Numbers（数字范围）",
-      "dates": "Dates（日期范围）",
-      "bruteForcer": "Brute forcer（暴力枚举）",
-      "nullPayloads": "Null payloads（空值）",
-      "caseModification": "Case modification（大小写变换）",
-      "characterSubstitution": "Character substitution（字符替换）"
+      "simpleList": "简单列表",
+      "numbers": "数字范围",
+      "dates": "日期范围",
+      "bruteForcer": "暴力枚举",
+      "nullPayloads": "空载荷",
+      "caseModification": "大小写变换",
+      "characterSubstitution": "字符替换"
     }
   }
 }

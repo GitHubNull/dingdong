@@ -19,6 +19,7 @@
     },
     "certPage": {
       "title": "证书",
+      "sectionIndex": "安全 / 证书",
       "ready": "根 CA 已就绪",
       "notReady": "根 CA 未就绪",
       "desc": "本机根 CA 与浏览器信任配置 · 仅对已授权的测试目标使用",
@@ -77,6 +78,8 @@
     },
     "certOverview": {
       "docTitle": "根 CA 文档",
+      "caSubtitle": "本地根证书颁发机构",
+      "rootLabel": "根 CA",
       "docDesc": "用于为授权测试目标签发本地 HTTPS 叶证书，私钥仅保存在本机。",
       "loading": "正在读取本机证书信息…",
       "readFailed": "证书信息读取失败",
@@ -84,14 +87,15 @@
       "notReady": "根 CA 尚未就绪",
       "notReadyDesc": "启动应用后会自动加载或创建本机根证书。",
       "recheck": "重新检查",
-      "subject": "主题 / SUBJECT",
-      "validUntil": "有效期至 / VALID UNTIL",
-      "certPath": "CA 文件 / CERTIFICATE PATH",
+      "subject": "主题",
+      "validUntil": "有效期至",
+      "certPath": "CA 文件路径",
       "sha256": "SHA-256 指纹",
       "privateKey": "私钥仅保存在本机"
     },
     "certGuide": {
       "title": "平台信任指南",
+      "eyebrow": "信任指南",
       "tabsAria": "证书平台指南",
       "copyCmd": "复制{title}命令",
       "platforms": {

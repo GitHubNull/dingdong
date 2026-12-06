@@ -22,7 +22,7 @@
       "delay": "延迟 (ms)",
       "delayMode": "延迟模式",
       "ramp": "每次递增 (ms)",
-      "throttle": "Automatic throttling（命中下列状态码时自动加倍延迟）",
+      "throttle": "自动节流（命中下列状态码时自动加倍延迟）",
       "throttleHint": "只影响后续请求；不会自动恢复。",
       "statusEmpty": "尚未配置状态码",
       "statusPlaceholder": "如 429",
@@ -66,9 +66,9 @@
       "fallbackName": "池"
     },
     "poolFormat": {
-      "delayFixed": "Fixed delay（固定延迟）",
-      "delayRandom": "Random delay（0 至延迟值随机）",
-      "delayIncrement": "Increment delay（逐请求递增）",
+      "delayFixed": "固定延迟",
+      "delayRandom": "随机延迟（0 至延迟值随机）",
+      "delayIncrement": "递增延迟（逐请求递增）",
       "fixedShort": "固定",
       "randomShort": "随机",
       "incrementShort": "递增",

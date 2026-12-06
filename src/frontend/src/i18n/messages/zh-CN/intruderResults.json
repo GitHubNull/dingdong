@@ -9,11 +9,12 @@
     "resultMsg": {
       "parseFailed": "原始请求解析失败，按目标模板近似展示",
       "notCarried": "本次结果未携带请求报文，按目标模板近似展示",
-      "storeRequestsOff": "未记录请求报文（Settings → Attack results → Store requests 关闭），按目标模板近似展示",
-      "storeResponsesOff": "响应正文未记录（Settings → Attack results → Store responses 关闭）"
+      "storeRequestsOff": "未记录请求报文（设置 → 攻击结果 → 记录请求 已关闭），按目标模板近似展示",
+      "storeResponsesOff": "响应正文未记录（设置 → 攻击结果 → 记录响应 已关闭）"
     },
     "cols": {
       "status": "状态",
+      "payload": "载荷",
       "length": "长度",
       "duration": "耗时",
       "hits": "反射",

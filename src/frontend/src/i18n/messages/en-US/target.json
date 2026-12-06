@@ -79,7 +79,15 @@
       "enabledState": "{title} rule enabled state",
       "empty": "No rules yet, click Add",
       "add": "Add",
-      "load": "Load"
+      "load": "Load",
+      "pasteUrl": "Paste URL",
+      "colEnabled": "Enabled",
+      "colPrefix": "Prefix",
+      "colIncludeSubdomains": "Include subdomains",
+      "colProtocol": "Protocol",
+      "colHost": "Host or IP range",
+      "colPort": "Port",
+      "colFile": "File"
     },
     "scopeRules": {
       "invalidLine": "Line {n} is not a valid HTTP(S) URL: {value}",

@@ -12,6 +12,7 @@
     "setAutoPause": {
       "title": "Auto-pause attack",
       "desc": "Automatically pause the attack when a response matches the given expressions; can be resumed manually.",
+      "enable": "Enable auto-pause",
       "onMatch": "Pause when the expression appears in the response",
       "onAbsent": "Pause when the expression is absent",
       "options": "Options:",
@@ -30,7 +31,12 @@
       "empty": "No lines to append",
       "fileFilter": "Text files",
       "noLines": "No lines to append",
-      "fileFilterName": "Text files"
+      "fileFilterName": "Text files",
+      "paste": "Paste",
+      "matchType": "Match type:",
+      "simpleString": "Simple string",
+      "regex": "Regex",
+      "caseSensitive": "Case sensitive"
     },
     "setGrepExtract": {
       "title": "Grep - Extract",
@@ -38,6 +44,7 @@
       "namePlaceholder": "Column name",
       "regexPlaceholder": "Regex, e.g. token=([a-z0-9]+)",
       "groupTitle": "Capture group index (0 = entire match)",
+      "maxCaptureLength": "Maximum capture length:",
       "newName": "Col {n}",
       "colNamePlaceholder": "Column name",
       "defaultColName": "Column {n}"
@@ -45,17 +52,23 @@
     "setGrepMatch": {
       "title": "Grep - Match",
       "desc": "The result table generates one column per expression, flagging whether the response matches.",
+      "flagMatching": "Flag responses matching these expressions:",
       "exclude": "Exclude HTTP headers (match body only)",
       "excludeHeaders": "Exclude HTTP headers (match response body only)"
     },
     "setGrepPayloads": {
       "desc": "Flag result rows where the submitted payload appears or fails to appear in the response.",
+      "title": "Grep - Payloads",
+      "flagReflected": "Flag result items with payloads reflected",
+      "caseSensitive": "Case sensitive match",
+      "excludeHeaders": "Exclude HTTP headers",
       "preEncoded": "Match against pre-URL-encoded payloads (encoded using the Payload encoding charset before matching)",
       "matchPreEncoded": "Match against pre-URL-encoded payloads (encode with the Payload encoding charset before matching)"
     },
     "setHttp": {
       "title": "HTTP (connection settings)",
       "desc": "Connection-layer behavior of attack requests (uses the repeater default connection when override is off).",
+      "override": "Override HTTP settings for attack",
       "reuse": "Reuse HTTP/1.1 connections (a new connection per request when off; Burp \"HTTP/1 connection reuse\")",
       "prefer": "Prefer HTTP/2 (approximate: default ALPN negotiation, HTTP/1.1 not forcibly disabled)",
       "reuseHttp1": "Reuse HTTP/1.1 connections (when off, a new connection per request, mirroring Burp's \"HTTP/1 connection reuse\")",

@@ -97,7 +97,7 @@
             :disabled="running"
             @change="toggleEncoding"
           />
-          Payload encoding：URL-encode these characters
+          {{ t('intruder.payloadsPanel.encodingLabel') }}
         </label>
         <GInput
           v-if="encodingEnabled"

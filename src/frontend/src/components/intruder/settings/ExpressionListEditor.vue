@@ -14,20 +14,20 @@
     </div>
     <div class="expr-ops">
       <button type="button" class="intr-mini-btn" :disabled="running" @click="paste">
-        <RiClipboardLine size="12" />Paste
+        <RiClipboardLine size="12" />{{ t('intruder.setExprList.paste') }}
       </button>
       <button type="button" class="intr-mini-btn" :disabled="running" @click="load">
-        <RiFolderOpenLine size="12" />Load…
+        <RiFolderOpenLine size="12" />{{ t('common.import') }}…
       </button>
       <button type="button" class="intr-mini-btn" :disabled="running" @click="emit('update:items', [])">
-        Clear
+        {{ t('common.clear') }}
       </button>
       <button type="button" class="intr-mini-btn" :disabled="running" @click="addItem">
-        <RiAddLine size="12" />Add
+        <RiAddLine size="12" />{{ t('common.add') }}
       </button>
     </div>
     <div class="intr-rule-row">
-      <span class="intr-section-desc">Match type:</span>
+      <span class="intr-section-desc">{{ t('intruder.setExprList.matchType') }}</span>
       <label class="intr-field-label">
         <input
           type="radio"
@@ -35,7 +35,7 @@
           :disabled="running"
           @change="$emit('update:matchType', 'simpleString')"
         />
-        Simple string
+        {{ t('intruder.setExprList.simpleString') }}
       </label>
       <label class="intr-field-label">
         <input
@@ -44,7 +44,7 @@
           :disabled="running"
           @change="$emit('update:matchType', 'regex')"
         />
-        Regex
+        {{ t('intruder.setExprList.regex') }}
       </label>
       <label class="intr-field-label">
         <input
@@ -53,7 +53,7 @@
           :disabled="running"
           @change="$emit('update:caseSensitive', ($event.target as HTMLInputElement).checked)"
         />
-        Case sensitive
+        {{ t('intruder.setExprList.caseSensitive') }}
       </label>
     </div>
     <div v-if="error" class="intr-hint">{{ error }}</div>

@@ -58,8 +58,8 @@
         "empty": "暂无规则",
         "emptyHint": "该侧开启拦截且规则为空时，将拦截全部报文",
         "operations": {
-          "and": "And（且）",
-          "or": "Or（或）"
+          "and": "且",
+          "or": "或"
         },
         "matchTypes": {
           "domainName": "域名",
