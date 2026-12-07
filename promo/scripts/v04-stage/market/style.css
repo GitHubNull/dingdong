@@ -1,0 +1,133 @@
+:root {
+  --ink: #0d211b;
+  --green: #0f3a2e;
+  --green-2: #145243;
+  --cream: #f6f1e4;
+  --gold: #c9a45c;
+  --gold-2: #e8c97a;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background:
+    radial-gradient(1200px 700px at 78% -10%, rgba(201,164,92,0.16), transparent 60%),
+    radial-gradient(900px 600px at 8% 20%, rgba(20,82,67,0.55), transparent 60%),
+    linear-gradient(160deg, #0b1c17 0%, #0f3a2e 52%, #0a1713 100%);
+  color: var(--cream);
+  min-height: 100vh;
+}
+.nav {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 22px 48px; border-bottom: 1px solid rgba(246,241,228,0.10);
+}
+.brand { display: flex; align-items: center; gap: 12px; font-weight: 700; letter-spacing: 0.08em; font-size: 19px; }
+.brand em { font-style: normal; font-weight: 400; font-size: 11px; letter-spacing: 0.3em; color: rgba(246,241,228,0.55); }
+.mark {
+  width: 26px; height: 26px; border-radius: 7px;
+  background: linear-gradient(140deg, var(--gold), #8a6d3b);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.25);
+  position: relative;
+}
+.mark::after {
+  content: ""; position: absolute; inset: 6px 7px;
+  background: var(--green); clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.nav-right { font-size: 13px; color: rgba(246,241,228,0.62); letter-spacing: 0.12em; }
+.page { max-width: 1180px; margin: 0 auto; padding: 64px 48px 40px; }
+.hero { max-width: 640px; }
+.kicker { margin: 0 0 18px; color: var(--gold-2); letter-spacing: 0.28em; font-size: 13px; }
+h1 { margin: 0; font-size: 56px; line-height: 1.18; font-weight: 700; letter-spacing: 0.02em; }
+h1 span { color: var(--gold-2); }
+.sub { margin: 22px 0 26px; color: rgba(246,241,228,0.66); font-size: 16px; }
+.countdown {
+  display: inline-flex; align-items: baseline; gap: 14px;
+  padding: 14px 22px; border: 1px solid rgba(201,164,92,0.45); border-radius: 14px;
+  background: rgba(13,33,27,0.55);
+}
+.countdown span { font-size: 13px; color: rgba(246,241,228,0.6); letter-spacing: 0.16em; }
+.countdown b { font-size: 30px; letter-spacing: 0.12em; color: var(--gold-2); }
+.desktop-gate {
+  margin-top: 56px; display: flex; align-items: center; gap: 44px;
+  padding: 34px 38px; border-radius: 24px;
+  border: 1px solid rgba(246,241,228,0.12);
+  background: linear-gradient(135deg, rgba(246,241,228,0.06), rgba(246,241,228,0.02));
+}
+.phone-mock {
+  width: 176px; height: 330px; border-radius: 28px; padding: 8px;
+  background: #0a1210; border: 2px solid rgba(201,164,92,0.6);
+  box-shadow: 0 24px 50px rgba(0,0,0,0.45); flex: none;
+}
+.phone-screen {
+  width: 100%; height: 100%; border-radius: 20px; background: #0f3a2e;
+  display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px;
+  position: relative; overflow: hidden;
+}
+.phone-screen::before {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(160px 120px at 70% 10%, rgba(201,164,92,0.25), transparent 70%);
+}
+.mini-coupon { text-align: center; z-index: 1; }
+.mini-coupon small { display: block; font-size: 11px; color: rgba(246,241,228,0.6); letter-spacing: 0.2em; }
+.mini-coupon b { display: block; font-size: 44px; color: var(--gold-2); line-height: 1.1; }
+.mini-coupon span { font-size: 11px; color: rgba(246,241,228,0.7); }
+.mini-btn {
+  z-index: 1; padding: 9px 26px; border-radius: 999px; background: var(--gold);
+  color: #14251f; font-size: 12px; font-weight: 700;
+}
+.phone-top { height: 14px; }
+.phone-home { height: 18px; display: flex; align-items: center; justify-content: center; }
+.phone-home::after { content: ""; width: 54px; height: 4px; border-radius: 2px; background: rgba(246,241,228,0.35); }
+.gate-copy h2 { margin: 0 0 10px; font-size: 34px; }
+.gate-copy p { margin: 6px 0; color: rgba(246,241,228,0.62); font-size: 15px; }
+.gate-copy .url {
+  display: inline-block; margin-top: 16px; padding: 8px 14px; border-radius: 8px;
+  background: rgba(0,0,0,0.25); border: 1px solid rgba(246,241,228,0.12);
+  font-family: ui-monospace, "JetBrains Mono", monospace; font-size: 13px; color: var(--gold-2);
+}
+.mobile-claim { display: none; }
+.foot {
+  max-width: 1180px; margin: 46px auto 0; padding: 22px 48px 34px;
+  border-top: 1px solid rgba(246,241,228,0.08);
+  font-size: 12px; color: rgba(246,241,228,0.38); letter-spacing: 0.08em;
+}
+
+/* 移动端：直接进入领券 */
+@media (max-width: 760px) {
+  .nav { padding: 16px 20px; }
+  .nav-right { display: none; }
+  .page { padding: 34px 20px 20px; }
+  .hero h1 { font-size: 34px; }
+  .sub { font-size: 13px; }
+  .countdown { padding: 10px 16px; }
+  .countdown b { font-size: 24px; }
+  .desktop-gate { display: none; }
+  .mobile-claim { display: block; margin-top: 30px; }
+  .coupon-card {
+    position: relative; padding: 22px 20px 20px; border-radius: 22px;
+    background: linear-gradient(160deg, #f6f1e4, #eee7d4); color: #17251f;
+    box-shadow: 0 26px 60px rgba(0,0,0,0.5); overflow: hidden;
+  }
+  .coupon-card::before, .coupon-card::after {
+    content: ""; position: absolute; top: 96px; width: 26px; height: 26px; border-radius: 50%;
+    background: #0d211b;
+  }
+  .coupon-card::before { left: -13px; }
+  .coupon-card::after { right: -13px; }
+  .coupon-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #5c6b61; letter-spacing: 0.08em; }
+  .coupon-head em { font-style: normal; color: #8a6d3b; border: 1px solid rgba(138,109,59,0.45); border-radius: 999px; padding: 2px 8px; font-size: 10px; }
+  .coupon-value { margin: 10px 0 2px; font-size: 72px; font-weight: 800; color: #0f3a2e; line-height: 1; }
+  .coupon-value small { font-size: 28px; vertical-align: 18px; margin-right: 2px; }
+  .coupon-value span { font-size: 14px; font-weight: 500; color: #5c6b61; margin-left: 8px; vertical-align: 6px; }
+  .coupon-code { font-size: 12px; color: #5c6b61; letter-spacing: 0.08em; }
+  .coupon-code b { color: #8a6d3b; font-family: ui-monospace, monospace; }
+  .claim-btn {
+    width: 100%; margin-top: 18px; border: 0; border-radius: 999px; padding: 15px;
+    background: #0f3a2e; color: #f6f1e4; font-size: 17px; font-weight: 700; letter-spacing: 0.1em;
+  }
+  .claim-btn:active { transform: translateY(1px); }
+  .claim-btn[disabled] { opacity: 0.6; }
+  .claim-msg { margin: 12px 0 0; font-size: 12px; color: #5c6b61; text-align: center; }
+  .rules { margin: 22px 4px 0; padding-left: 16px; color: rgba(246,241,228,0.55); font-size: 12px; line-height: 2; }
+  .foot { padding: 18px 20px 28px; }
+}

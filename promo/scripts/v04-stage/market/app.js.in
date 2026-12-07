@@ -1,0 +1,35 @@
+// 云杉商城 · 大促预热页脚本
+// 市场部 · 测试环境接入
+// TODO 上线前移除测试账号
+const COUPON_CODE = '__CODE__';
+const COUPON_API = '/api/coupon/apply';
+const TEST_TOKEN = 'Bearer __TOKEN__';
+
+const btn = document.getElementById('claim');
+const msg = document.getElementById('claimMsg');
+
+if (btn) {
+  btn.addEventListener('click', async () => {
+    btn.disabled = true;
+    btn.textContent = '领取中…';
+    if (msg) msg.textContent = '正在领取，请稍候';
+    try {
+      const res = await fetch(COUPON_API + '?code=' + encodeURIComponent(COUPON_CODE), {
+        method: 'POST',
+        headers: { Authorization: TEST_TOKEN, 'Content-Type': 'application/json' },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.code === 200) {
+        btn.textContent = '已领取';
+        if (msg) msg.textContent = '领取成功，已存入账户';
+      } else {
+        btn.textContent = '已领完';
+        if (msg) msg.textContent = '券已被领完';
+      }
+    } catch (e) {
+      btn.disabled = false;
+      btn.textContent = '立即领取';
+      if (msg) msg.textContent = '网络繁忙，请稍后再试';
+    }
+  });
+}

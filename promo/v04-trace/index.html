@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>叮咚 · 推广片 v04《留痕》</title>
+<style>
+  @font-face { font-family: "Inter"; src: url(fonts/InterVariable.woff2) format("woff2"); font-weight: 100 900; font-style: normal; font-display: block; }
+  @font-face { font-family: "JetBrainsMono"; src: url(fonts/JetBrainsMono-subset.woff2) format("woff2"); font-weight: 400; font-style: normal; font-display: block; }
+  @font-face { font-family: "NotoSansSC"; src: url(fonts/NotoSansSC-w400.woff2) format("woff2"); font-weight: 400; font-style: normal; font-display: block; }
+  @font-face { font-family: "NotoSansSC"; src: url(fonts/NotoSansSC-w600.woff2) format("woff2"); font-weight: 600; font-style: normal; font-display: block; }
+  html, body { margin: 0; background: #05070A; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script type="module" src="./preview.js"></script>
+<script type="module">
+import { DUR } from './timeline.js';
+import { stageSize, setupCanvas, loadFonts, loadImage } from './motion.js';
+import { drawFrame } from './scene.js';
+import { drawCover } from './cover.js';
+
+const { W, H } = stageSize();
+const ctx = setupCanvas(document.getElementById('c'), W, H);
+const AUDIT = new URLSearchParams(location.search).has('audit');
+const COVER = new URLSearchParams(location.search).has('cover');
+const files = {
+  history: 'assets/real-history.png',
+  couponHistory: 'assets/real4-history.png',
+  logs: 'assets/real4-logs.png',
+  intercept: 'assets/real4-intercept.png',
+  repeater: 'assets/real4-repeater.png',
+  hammer: 'assets/real4-hammer.png',
+  hammerSafe: 'assets/real4-hammer-safe.png',
+  preheat: 'assets/real4-preheat.jpg',
+  source: 'assets/real4-preheat-source.jpg',
+  phoneCoupon: 'assets/real4-phone-coupon.jpg',
+  phoneClaimed: 'assets/real4-phone-claimed.jpg',
+  ws: 'assets/real-websocket.png',
+  logo: 'assets/logo-ink.png',
+};
+const imgs = {};
+await Promise.all(Object.entries(files).map(async ([k, src]) => { imgs[k] = await loadImage(src); }));
+await loadFonts([
+  '600 92px NotoSansSC', '600 40px NotoSansSC', '600 34px NotoSansSC', '700 34px NotoSansSC',
+  '600 30px NotoSansSC', '400 30px NotoSansSC', '600 28px NotoSansSC', '400 28px NotoSansSC',
+  '600 26px NotoSansSC', '400 26px NotoSansSC', '600 24px NotoSansSC', '400 24px NotoSansSC',
+  '600 27px NotoSansSC', '400 27px NotoSansSC', '600 20px NotoSansSC', '400 20px NotoSansSC',
+  '600 22px NotoSansSC', '400 22px NotoSansSC', '600 30px NotoSansSC', '400 30px NotoSansSC',
+  '600 96px NotoSansSC', '400 32px NotoSansSC', '600 32px NotoSansSC',
+  '400 14px Inter', '600 14px Inter', '400 15px Inter', '600 15px Inter', '400 16px Inter', '600 16px Inter',
+  '400 17px Inter', '600 17px Inter', '400 18px Inter', '600 18px Inter', '400 13px Inter', '600 13px Inter',
+  '400 12px Inter', '600 12px Inter', '400 11px Inter', '600 11px Inter', '400 10px NotoSansSC', '600 10px NotoSansSC',
+  '400 14px NotoSansSC', '600 14px NotoSansSC', '400 15px NotoSansSC', '600 15px NotoSansSC',
+  '400 17px NotoSansSC', '400 18px NotoSansSC', '400 13px NotoSansSC', '600 13px NotoSansSC',
+  '400 12px NotoSansSC', '400 11px NotoSansSC', '600 11px NotoSansSC',
+  '600 21px NotoSansSC', '400 21px NotoSansSC', '600 16px NotoSansSC', '400 16px NotoSansSC',
+  '600 19px NotoSansSC', '600 14px JetBrainsMono', '400 17px JetBrainsMono', '400 15px JetBrainsMono',
+  '400 14px JetBrainsMono', '400 16px JetBrainsMono', '400 17px JetBrainsMono', '600 34px Inter',
+  '700 34px Inter', '600 30px Inter', '600 26px Inter', '600 92px Inter', '400 22px Inter', '600 22px Inter',
+  '600 40px Inter', '400 20px Inter', '600 20px Inter', '400 24px NotoSansSC', '600 24px NotoSansSC',
+]);
+window.DUR = DUR;
+window.render = t => (COVER
+  ? drawCover(ctx, W, H, t, imgs)
+  : drawFrame(ctx, W, H, t, imgs, { audit: AUDIT, debug: new URLSearchParams(location.search).has('debug') }));
+window.render(0);
+window.READY = true;
+</script>
+</body>
+</html>

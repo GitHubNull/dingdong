@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "duration": 570,
+  "size": "1920x1080",
+  "fps": 30,
+  "audio": "audio/final.wav",
+  "project": ".",
+  "render": { "workers": 4, "subframes": 4, "dpr": 1.5, "grain": 2, "crf": 16 },
+  "chapters": [
+    { "id": "a0-cold", "project": ".", "start": 0, "duration": 25 },
+    { "id": "a1-baseline", "project": ".", "start": 25, "duration": 52.5 },
+    { "id": "a2-anomaly", "project": ".", "start": 77.5, "duration": 45 },
+    { "id": "a3-redherring", "project": ".", "start": 122.5, "duration": 45 },
+    { "id": "a4-reversal", "project": ".", "start": 167.5, "duration": 65 },
+    { "id": "a5-confession", "project": ".", "start": 232.5, "duration": 65 },
+    { "id": "a6-phone", "project": ".", "start": 297.5, "duration": 45 },
+    { "id": "a7-proof", "project": ".", "start": 342.5, "duration": 55 },
+    { "id": "a8-report", "project": ".", "start": 397.5, "duration": 50 },
+    { "id": "a9-reconcile", "project": ".", "start": 447.5, "duration": 57.5 },
+    { "id": "a10-close", "project": ".", "start": 505, "duration": 65 }
+  ]
+}
