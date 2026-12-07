@@ -8,16 +8,16 @@ const smooth = x => x * x * (3 - 2 * x);
 // 光标路径（源截图坐标 1440×900）。入场即动；点击时刻与 timeline CUES 对齐。
 export const INTERACTIONS = {
   intercept: {
-    show: [75.4, 79.2],
-    path: [[75.4, 1240, 780], [75.9, 960, 470], [76.2, 812, 320], [76.6, 832, 352],
-           [77.9, 846, 354], [78.2, 1030, 600], [78.55, 1366, 812], [79.1, 1312, 840]],
-    clicks: [{ t: 76.2, at: [812, 320], amp: 0.05 }, { t: 78.6, at: [1372, 812], amp: 0.055 }],
+    show: [126.4, 131.6],
+    path: [[126.4, 1240, 780], [126.9, 960, 470], [127.2, 812, 320], [127.9, 832, 352],
+           [129.6, 900, 700], [130.6, 1366, 812], [131.2, 1312, 840]],
+    clicks: [{ t: 127.3, at: [812, 320], amp: 0.05 }, { t: 131.0, at: [1372, 812], amp: 0.055 }],
   },
   attack: {
-    show: [139.6, 143.2],
-    path: [[139.6, 1200, 700], [140.1, 1255, 300], [140.4, 1228, 84], [140.9, 1000, 212],
-           [141.2, 878, 268], [142.9, 934, 300]],
-    clicks: [{ t: 140.4, at: [1228, 84], amp: 0.05 }],
+    show: [212.8, 216.8],
+    path: [[212.8, 1200, 700], [213.2, 1255, 300], [213.5, 1228, 84], [214.2, 1000, 212],
+           [214.8, 878, 268]],
+    clicks: [{ t: 213.2, at: [1362, 82], amp: 0.05 }],
   },
 };
 
@@ -98,8 +98,8 @@ export function drawPointer(ctx, id, t, map, U) {
 // ── 报文编辑：白底输入带 + 逐字录入 + 光标闪烁 ──
 export const BANDS = {
   intercept: {
-    rect: [736, 292, 664, 48], mono: true, size: 27, appear: 75.8,
-    accent: true, typeStart: 76.2, typeEnd: 77.8,
+    rect: [736, 292, 664, 48], mono: true, size: 19, appear: 127.7,
+    accent: true, typeStart: 128.2, typeEnd: 129.4,
     text: () => COPY.edit.request,
   },
 };
@@ -152,7 +152,7 @@ export function drawBand(ctx, id, t, map, scale, U) {
 /** 攻击页：点击 Add § 后在 URL 与参数处弹出 § 标记（两处错峰落定）。 */
 export function drawMarkers(ctx, id, t, map, U) {
   if (id !== 'attack') return;
-  [[1104, 126, 141.15], [988, 264, 141.55]].forEach(([sx, sy, at]) => {
+  [[1230, 118, 214.0], [1002, 145, 214.4]].forEach(([sx, sy, at]) => {
     const k0 = seg(t, at, at + 0.5);
     if (k0 <= 0) return;
     const k = 1 - Math.exp(-6 * k0) * Math.cos(10 * k0);

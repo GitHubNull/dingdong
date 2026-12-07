@@ -8,7 +8,7 @@
 |---|---|---|---|---|
 | v01-keynote | 45s · 1920×1080 · 30fps · −14.1 LUFS · 无旁白 | 10 镜 / 96 BPM × 18 小节 / 白色玻璃舞台 + 交互演示（光标点击 / 点击局部放大 / 报文编辑打字 / § 标记） | **已交付（2026-12-06，含交互动效；技术验收全 PASS，禁色审计通过）** | `v01-keynote/out/final.mp4`（约 29.8MB，gitignore） |
 | v02-lab | 120s · 1920×1080 · 30fps · 中文 TTS 旁白（edge-tts 云希 +30%）+ 合成配乐 + 音效 | 11 镜 / 96 BPM × 48 小节 / 实验记录层：**对标 Burp 的「第 N 忍 → 自己做一个」七忍**（历史/拦截/重放/攻击/越权/并发/手机联动） | **已交付（2026-12-07，Burp 对照版；确定性/禁色/运动/成片抽查全 PASS）** | `v02-lab/out/final.mp4`（约 63.3MB，gitignore） |
-| v03-days | 360s · 1920×1080 · 30fps · 中文 TTS 旁白（云希 +30%）+ 合成配乐 + 音效 | 10 幕 / 96 BPM × 144 小节 / **纯屏幕叙事短剧**（聊天/浏览器/终端/Burp 抽象灰窗）：「交付倒计时 24 小时」八模块诞生 + 3×3 工作台 | **已交付（2026-12-07；inspect 全 PASS，audit 五段全 PASS；分章构建 + 384k 换轨）** | `v03-days/out/final.mp4`（约 103.4MB，gitignore） |
+| v03-days | 480s · 1920×1080 · 30fps · 中文 TTS 旁白（云希 +30%）+ 合成配乐 + 音效 | 10 幕 / 96 BPM × 192 小节 / **纯屏幕叙事软广**（聊天/桌面便签/Burp 抽象灰窗）：「交付倒计时 24 小时」痛点驱动 + 便签/页签生长 + 中段「自己攒的」揭示 + 手机联动 | **已交付（2026-12-07；inspect 九项技术检查全 PASS、audit 五段全 PASS；分章构建 + 384k 换轨）** | `v03-days/out/final.mp4`（约 136.8MB，gitignore） |
 
 状态取值：草稿 → 风格帧确认 → 预览确认 → 已交付。
 
@@ -40,7 +40,7 @@ promo/
 │   ├── index.html  scene.js  shots-a.js  shots-b.js  fx-lab.js  phone-kit.js  authz-kit.js
 │   ├── timeline.js  copy.js  score.mjs  score-sfx.mjs  build.sh  brief.md  review_log.md
 │   └── fonts/ assets/ out/ qa/ audio/     # 同上（生成物 gitignore）
-└── v03-days/            # 第三版《交付倒计时》：6 分钟纯屏幕叙事（聊天/桌面/Burp 灰窗）
+└── v03-days/            # 第三版《交付倒计时》：8 分钟纯屏幕叙事软广（聊天/桌面/便签/Burp 灰窗）
     ├── index.html  scene.js  screenworld.js  chat-kit.js  module-card.js  cursor.js  product-kit.js
     ├── acts/  timeline.js  copy.js  score.mjs  score-sfx.mjs  chapters.json  build.sh  brief.md  review_log.md
     └── fonts/ assets/ out/ qa/ audio/     # 同上（生成物 gitignore）

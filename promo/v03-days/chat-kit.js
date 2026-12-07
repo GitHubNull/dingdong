@@ -1,4 +1,4 @@
-// chat-kit.js — 虚构项目群「启源电商 · 交付群」：标题栏 / 置顶倒计时 / 左右气泡 / 文件卡 /
+// chat-kit.js — 虚构项目群「云杉商城 · 交付群」：标题栏 / 置顶倒计时 / 左右气泡 / 文件卡 /
 // 正在输入 / 输入框逐字 / 新消息滚动跟随。宽度可变（重排推近，不做位图缩放）。
 import { seg, lerp, clamp, ease, glide, spring, pulse, hash, rgba, TAU } from './motion.js';
 import { COPY, CHAT } from './copy.js';

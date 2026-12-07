@@ -1,8 +1,99 @@
 // screenworld.js — v03 屏幕世界：深色桌面、任务栏（时钟 + 距交付倒计时 + 模块金点）、
-// 通用窗口 chrome、通知 toast、时间章。灰阶锁冷色（h≈205–225），金色只用于模块仪式。
+// 通用窗口 chrome、通知 toast、时间章、桌面便签。灰阶锁冷色（h≈205–225），金色只用于模块仪式。
 import { seg, lerp, clamp, ease, glide, spring, pulse, hash, rgba, TAU } from './motion.js';
 import { COPY } from './copy.js';
+import { STICKY } from './timeline.js';
 import { GOLD } from './fx-lab.js';
+
+export const STICKY_BOX = { x: 36, y: 752, w: 600 };
+
+/** 桌面便签「不想再忍的事」：每幕解决后落一行、打金勾；w 可放大做终场特写。 */
+export function drawSticky(ctx, o) {
+  const { x, y, w, t, U = 1, alpha = 1 } = o;
+  if (alpha <= 0.002) return;
+  const s = w / 600, h = 248 * s;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(x + w / 2, y + h / 2);
+  ctx.rotate(-0.008);
+  ctx.translate(-(x + w / 2), -(y + h / 2));
+  // 纸面
+  ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 34 * U * s; ctx.shadowOffsetY = 14 * U * s;
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, 6 * s); ctx.fillStyle = '#F2EDE1'; ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect(x + 0.5, y + 0.5, w - 1, h - 1, 5.5 * s); ctx.stroke();
+  ctx.strokeStyle = 'rgba(17,24,39,0.10)';
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, 6 * s); ctx.stroke();
+  // 顶部胶带
+  ctx.save();
+  ctx.translate(x + w / 2, y + 2 * s); ctx.rotate(0.012);
+  ctx.fillStyle = 'rgba(201,164,92,0.30)'; ctx.fillRect(-46 * s, -9 * s, 92 * s, 18 * s);
+  ctx.restore();
+  // 标题 + 进度
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.font = `600 ${21 * s}px Inter, NotoSansSC, sans-serif`; ctx.fillStyle = '#2F2B25';
+  ctx.fillText(COPY.sticky.title, x + 24 * s, y + 34 * s);
+  const done = STICKY.filter(it => t >= it.at + 0.45).length;
+  ctx.textAlign = 'right';
+  ctx.font = `600 ${13 * s}px Inter, sans-serif`; ctx.fillStyle = 'rgba(138,109,59,0.95)';
+  ctx.fillText(`${done} / ${STICKY.length}`, x + w - 24 * s, y + 34 * s);
+  ctx.strokeStyle = 'rgba(47,43,37,0.14)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(x + 24 * s, y + 50 * s); ctx.lineTo(x + w - 24 * s, y + 50 * s); ctx.stroke();
+  // 八行
+  STICKY.forEach((it, i) => {
+    const ly = y + 72 * s + i * 21.5 * s;
+    const k = spring(t - it.at, { freq: 3.0, damp: 0.72 });
+    const cx0 = x + 36 * s;
+    // 勾选框
+    ctx.strokeStyle = k > 0.01 ? rgba(GOLD, 0.9) : 'rgba(47,43,37,0.25)';
+    ctx.lineWidth = 1.6 * s;
+    ctx.beginPath(); ctx.roundRect(cx0 - 7 * s, ly - 7 * s, 14 * s, 14 * s, 3.5 * s); ctx.stroke();
+    if (t >= it.at + 0.45) {
+      const ck = seg(t, it.at + 0.45, it.at + 0.75);
+      ctx.strokeStyle = GOLD; ctx.lineWidth = 2.6 * s; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx0 - 4.5 * s, ly);
+      ctx.lineTo(cx0 - 1 * s, ly + 3.8 * s);
+      const ex = cx0 + 5.5 * s, ey = ly - 4.2 * s, kk = ease.outCubic(clamp(ck));
+      ctx.lineTo(lerp(cx0 - 1 * s, ex, kk), lerp(ly + 3.8 * s, ey, kk));
+      ctx.stroke();
+    }
+    if (k <= 0.002) return;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, k * 1.6);
+    ctx.font = `400 ${16 * s}px Inter, NotoSansSC, sans-serif`; ctx.fillStyle = '#2F2B25';
+    ctx.textAlign = 'left';
+    ctx.fillText(it.text, cx0 + 14 * s, ly + (1 - k) * 4 * s);
+    // 落笔金线
+    const wk = seg(t, it.at, it.at + 0.42);
+    if (wk > 0 && wk < 1) {
+      const tw = ctx.measureText(it.text).width;
+      ctx.strokeStyle = rgba(GOLD, 0.7 * (1 - wk));
+      ctx.lineWidth = 2 * s;
+      ctx.beginPath(); ctx.moveTo(cx0 + 14 * s, ly + 9 * s); ctx.lineTo(cx0 + 14 * s + tw * wk, ly + 9 * s); ctx.stroke();
+    }
+    ctx.restore();
+  });
+  // 全部解决后的金章
+  const allAt = STICKY.length ? STICKY[STICKY.length - 1].at + 1.1 : Infinity;
+  const sk = spring(t - allAt, { freq: 2.4, damp: 0.62 });
+  if (sk > 0.002) {
+    ctx.save();
+    ctx.translate(x + w - 92 * s, y + h - 34 * s);
+    ctx.rotate(-0.16);
+    ctx.scale(1.4 - 0.4 * sk, 1.4 - 0.4 * sk);
+    ctx.globalAlpha = Math.min(1, sk) * 0.9;
+    ctx.strokeStyle = rgba(GOLD, 0.92); ctx.lineWidth = 2.2 * s;
+    ctx.beginPath(); ctx.roundRect(-62 * s, -16 * s, 124 * s, 32 * s, 6 * s); ctx.stroke();
+    ctx.fillStyle = rgba(GOLD, 0.92); ctx.font = `600 ${17 * s}px Inter, NotoSansSC, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(COPY.sticky.done, 0, 1 * s);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
 
 export const DARK = {
   bg0: '#05070A', bg1: '#0B0F14', win: '#111720', bar: '#161E28', line: '#1E2733', edge: '#2A3442',

@@ -1,37 +1,36 @@
-// timeline.js — v03《交付倒计时》唯一时间源：画面 / 配乐 / 旁白排槽共用。
-// 96 BPM × 144 小节（4/4）= 360.000s；十幕边界全部落在小节线。
+// timeline.js — v03《交付倒计时》软广版唯一时间源：画面 / 配乐 / 旁白排槽共用。
+// 96 BPM × 192 小节（4/4）= 480.000s（8:00）；十幕边界全部落在小节线。
 export const BPM = 96;
-export const BEAT = 60 / BPM; // 0.625s
-export const BAR = BEAT * 4;  // 2.5s
+export const BEAT = 60 / BPM;
+export const BAR = BEAT * 4;
 export const b = n => n * BEAT;
 
-export const DUR = b(576); // 360.000s
+export const DUR = b(768); // 480.000s
 
 export const SHOTS = [
-  { id: 'open',      t0: b(0),   t1: b(40)  }, //   0.0– 25.0  10:02 接单
-  { id: 'capture',   t0: b(40),  t1: b(96)  }, //  25.0– 60.0  10:47 第 1 忍 抓包与历史
-  { id: 'intercept', t0: b(96),  t1: b(152) }, //  60.0– 95.0  15:20 第 2 忍 拦截
-  { id: 'repeater',  t0: b(152), t1: b(208) }, //  95.0–130.0  19:10 第 3 忍 重放/对比
-  { id: 'attack',    t0: b(208), t1: b(272) }, // 130.0–170.0  20:30 第 4 忍 批量攻击
-  { id: 'authz',     t0: b(272), t1: b(336) }, // 170.0–210.0  22:10 第 5 忍 越权
-  { id: 'hammer',    t0: b(336), t1: b(400) }, // 210.0–250.0  23:40 第 6 忍 并发
-  { id: 'plugin',    t0: b(400), t1: b(456) }, // 250.0–285.0  01:35 第 7 忍 插件三连
-  { id: 'phone',     t0: b(456), t1: b(528) }, // 285.0–330.0  04:20 第 8 忍 手机联动
-  { id: 'finale',    t0: b(528), t1: b(576) }, // 330.0–360.0  09:30 交付
+  { id: 'open',      t0: b(0),   t1: b(64)  }, //   0.0– 40.0  10:02 接单
+  { id: 'capture',   t0: b(64),  t1: b(144) }, //  40.0– 90.0  10:47 历史
+  { id: 'intercept', t0: b(144), t1: b(224) }, //  90.0–140.0  15:20 等待
+  { id: 'repeater',  t0: b(224), t1: b(312) }, // 140.0–195.0  21:10 记忆
+  { id: 'attack',    t0: b(312), t1: b(400) }, // 195.0–250.0  22:40 数豆子
+  { id: 'authz',     t0: b(400), t1: b(488) }, // 250.0–305.0  02:05 判案
+  { id: 'hammer',    t0: b(488), t1: b(568) }, // 305.0–355.0  03:10 心跳
+  { id: 'plugin',    t0: b(568), t1: b(640) }, // 355.0–400.0  03:40 插件
+  { id: 'phone',     t0: b(640), t1: b(728) }, // 400.0–455.0  04:50 手机
+  { id: 'finale',    t0: b(728), t1: b(768) }, // 455.0–480.0  08:50 交付
 ];
 
-// 任务栏时钟与倒计时（24 小时窗口，10:02 → 次日 10:02）
 export const CLOCKS = {
   open:      { clock: '10:02', left: '23:58', tone: 'day' },
   capture:   { clock: '10:47', left: '23:13', tone: 'day' },
   intercept: { clock: '18:40', left: '15:20', tone: 'dusk' },
-  repeater:  { clock: '19:10', left: '14:52', tone: 'dusk' },
-  attack:    { clock: '20:30', left: '13:32', tone: 'dusk' },
-  authz:     { clock: '22:10', left: '11:52', tone: 'night' },
-  hammer:    { clock: '23:40', left: '10:22', tone: 'night' },
-  plugin:    { clock: '01:35', left: '08:27', tone: 'night' },
-  phone:     { clock: '04:20', left: '05:42', tone: 'dawn' },
-  finale:    { clock: '09:30', left: '00:32', tone: 'morning' },
+  repeater:  { clock: '21:10', left: '12:52', tone: 'night' },
+  attack:    { clock: '22:40', left: '11:22', tone: 'night' },
+  authz:     { clock: '02:05', left: '07:57', tone: 'night' },
+  hammer:    { clock: '03:10', left: '06:52', tone: 'night' },
+  plugin:    { clock: '03:40', left: '06:22', tone: 'night' },
+  phone:     { clock: '04:50', left: '05:12', tone: 'dawn' },
+  finale:    { clock: '08:50', left: '01:12', tone: 'morning' },
 };
 
 export const MODULES = [
@@ -45,125 +44,151 @@ export const MODULES = [
   { id: 'phone', n: 8, name: '移动端联动', icon: 'phone' },
 ];
 
-// 模块诞生时刻（金卡 + 升调铃 + 任务栏金点）
-export const MODULE_AT = { capture: 49.6, intercept: 84.6, repeater: 119.6, attack: 159.6, authz: 199.8, hammer: 233.6, plugin: 273.6, phone: 316.6 };
-export const MODULE_NOTES = [
-  ['C5', 'A4'], ['D5', 'B4'], ['E5', 'C5'], ['F5', 'D5'], ['G5', 'E5'], ['A5', 'F5'], ['B5', 'G5'], ['C6', 'A5'],
+// 桌面便签「不想再忍的事」：每幕解决后写下一行并打勾（页签同步生长）。
+export const STICKY = [
+  { id: 's1', at: 82.0,  text: '历史，得留住' },
+  { id: 's2', at: 136.0, text: '请求，不能等人' },
+  { id: 's3', at: 186.0, text: '每次发送，都留痕' },
+  { id: 's4', at: 244.0, text: '批量，别手点' },
+  { id: 's5', at: 298.0, text: '判决，别靠肉眼' },
+  { id: 's6', at: 348.0, text: '压测，别一条条发' },
+  { id: 's7', at: 388.0, text: '工具，别装一堆' },
+  { id: 's8', at: 448.0, text: '手机，也得能测' },
 ];
 
-// 聊天事件（气泡/文件卡）与 toast；chat-kit 与 score-sfx 共用。
+// 聊天事件（气泡 / 文件卡 / toast）
 export const CHAT_EVENTS = [
-  { t: 1.0,   sfx: 'msgIn',  id: 'm01' },
-  { t: 3.8,   sfx: 'msgIn',  id: 'm02' },
-  { t: 8.2,   sfx: 'msgOut', id: 'm03' },
-  { t: 18.6,  sfx: 'notify', id: 'toast1' },
-  { t: 28.0,  sfx: 'msgIn',  id: 'm04' },
-  { t: 30.6,  sfx: 'msgOut', id: 'm05' },
-  { t: 61.6,  sfx: 'msgIn',  id: 'm06' },
-  { t: 70.4,  sfx: 'notify', id: 'toast2' },
-  { t: 96.6,  sfx: 'msgIn',  id: 'm07' },
-  { t: 108.0, sfx: 'msgIn',  id: 'm08' },
-  { t: 131.2, sfx: 'msgIn',  id: 'm09' },
-  { t: 152.6, sfx: 'msgOut', id: 'm10' },
-  { t: 154.8, sfx: 'notify', id: 'toast3' },
-  { t: 170.8, sfx: 'msgIn',  id: 'm11' },
-  { t: 190.0, sfx: 'msgOut', id: 'm12' },
-  { t: 211.0, sfx: 'msgIn',  id: 'm13' },
-  { t: 231.4, sfx: 'msgOut', id: 'm14' },
-  { t: 251.0, sfx: 'msgIn',  id: 'm15' },
-  { t: 271.0, sfx: 'msgOut', id: 'm16' },
-  { t: 286.0, sfx: 'msgIn',  id: 'm17' },
-  { t: 312.8, sfx: 'msgIn',  id: 'm18' },
-  { t: 331.0, sfx: 'msgIn',  id: 'm19' },
+  { t: 2.0,   sfx: 'msgIn',  id: 'm01' },
+  { t: 6.0,   sfx: 'msgIn',  id: 'm02' },
+  { t: 12.0,  sfx: 'msgIn',  id: 'm03' },
+  { t: 18.0,  sfx: 'msgOut', id: 'm04' },
+  { t: 22.0,  sfx: 'notify', id: 'toast1' },
+  { t: 52.0,  sfx: 'msgIn',  id: 'm05' },
+  { t: 66.0,  sfx: 'msgIn',  id: 'm06' },
+  { t: 68.0,  sfx: 'msgOut', id: 'm07' },
+  { t: 86.0,  sfx: 'msgOut', id: 'm08' },
+  { t: 88.0,  sfx: 'msgIn',  id: 'm09' },
+  { t: 94.0,  sfx: 'msgIn',  id: 'm10' },
+  { t: 118.0, sfx: 'msgIn',  id: 'm11' },
+  { t: 121.0, sfx: 'msgIn',  id: 'm12' },
+  { t: 134.0, sfx: 'msgOut', id: 'm13' },
+  { t: 146.0, sfx: 'msgIn',  id: 'm14' },
+  { t: 158.0, sfx: 'msgIn',  id: 'm15' },
+  { t: 172.0, sfx: 'msgOut', id: 'm16' },
+  { t: 175.0, sfx: 'msgIn',  id: 'm17' },
+  { t: 188.0, sfx: 'msgIn',  id: 'm18' },
+  { t: 220.0, sfx: 'msgIn',  id: 'm19' },
+  { t: 223.0, sfx: 'msgOut', id: 'm20' },
+  { t: 226.0, sfx: 'msgIn',  id: 'm21' },
+  { t: 229.0, sfx: 'msgOut', id: 'm22' },
+  { t: 240.0, sfx: 'msgIn',  id: 'm23' },
+  { t: 282.0, sfx: 'msgOut', id: 'm24' },
+  { t: 285.0, sfx: 'msgIn',  id: 'm25' },
+  { t: 292.0, sfx: 'msgIn',  id: 'm26' },
+  { t: 336.0, sfx: 'msgOut', id: 'm27' },
+  { t: 338.0, sfx: 'msgIn',  id: 'm28' },
+  { t: 342.0, sfx: 'msgIn',  id: 'm29' },
+  { t: 358.0, sfx: 'msgOut', id: 'm30' },
+  { t: 372.0, sfx: 'msgIn',  id: 'm31' },
+  { t: 376.0, sfx: 'msgOut', id: 'm32' },
+  { t: 380.0, sfx: 'msgIn',  id: 'm33' },
+  { t: 383.0, sfx: 'msgOut', id: 'm34' },
+  { t: 388.0, sfx: 'msgIn',  id: 'm35' },
+  { t: 434.0, sfx: 'msgIn',  id: 'm36' },
+  { t: 437.0, sfx: 'msgOut', id: 'm37' },
+  { t: 440.0, sfx: 'msgIn',  id: 'm38' },
+  { t: 443.0, sfx: 'msgOut', id: 'm39' },
+  { t: 462.0, sfx: 'msgIn',  id: 'm40' },
 ];
 
-// 画面音效 cue（打字、点击、划掉、扫码、飞线、盖章、铃音等）。
+// 画面音效 cue（切点 / 打字 / 便签落笔 / 页签生长 / 扫码 / 飞线等）
 export const CUES = [
-  // a0 接单
+  // open
   { t: 0.6,  sfx: 'whoosh' },
-  { t: 12.0, sfx: 'winOpen' },
-  { t: 20.0, sfx: 'tick' },
-  // a1 抓包
-  { t: 25.0, sfx: 'whoosh' },
-  { t: 31.0, sfx: 'glitch' },
-  { t: 31.6, sfx: 'impact' },
-  { t: 33.0, sfx: 'winOpen' },
-  { t: 34.2, sfx: 'shimmer' },
-  { t: 41.0, sfx: 'tick' },
-  { t: 46.0, sfx: 'pop' },
-  { t: 49.6, sfx: 'stamp' },
-  // a2 拦截
-  { t: 60.0, sfx: 'whoosh' },
-  { t: 64.0, sfx: 'winOpen' },
-  { t: 68.0, sfx: 'tick' },
-  { t: 71.0, sfx: 'tick' },
-  { t: 72.0, sfx: 'pop' },
-  { t: 74.2, sfx: 'strike' },
-  { t: 75.0, sfx: 'winOpen' },
-  { t: 76.2, sfx: 'type' }, { t: 76.6, sfx: 'type' }, { t: 77.0, sfx: 'type' }, { t: 77.4, sfx: 'type' },
-  { t: 78.6, sfx: 'click' },
-  { t: 80.2, sfx: 'pop' },
-  { t: 84.6, sfx: 'stamp' },
-  // a3 重放
-  { t: 95.0, sfx: 'whoosh' },
-  { t: 96.0, sfx: 'tick' }, { t: 96.2, sfx: 'tick' }, { t: 96.4, sfx: 'tick' },
-  { t: 99.0, sfx: 'glitch' },
-  { t: 104.0, sfx: 'winOpen' },
-  { t: 106.2, sfx: 'pop' },
-  { t: 112.0, sfx: 'shimmer' },
-  { t: 119.6, sfx: 'stamp' },
-  // a4 攻击
-  { t: 130.0, sfx: 'whoosh' },
-  { t: 133.2, sfx: 'winOpen' },
-  { t: 140.0, sfx: 'winOpen' },
-  { t: 141.0, sfx: 'blip' }, { t: 141.4, sfx: 'blip' },
-  { t: 144.0, sfx: 'pop' },
-  { t: 147.0, sfx: 'pop' },
-  { t: 150.2, sfx: 'pop' },
-  { t: 155.6, sfx: 'shimmer' },
-  { t: 159.6, sfx: 'stamp' },
-  // a5 越权
-  { t: 170.0, sfx: 'whoosh' },
-  { t: 172.0, sfx: 'winOpen' },
-  { t: 176.0, sfx: 'tick' }, { t: 176.4, sfx: 'tick' }, { t: 176.8, sfx: 'tick' },
-  { t: 181.0, sfx: 'whoosh' },
-  { t: 184.0, sfx: 'pop' }, { t: 184.6, sfx: 'pop' }, { t: 185.2, sfx: 'pop' },
-  { t: 193.0, sfx: 'shimmer' },
-  { t: 199.8, sfx: 'stamp' },
-  // a6 并发
-  { t: 210.0, sfx: 'whoosh' },
-  { t: 213.0, sfx: 'tick' },
-  { t: 217.0, sfx: 'type' }, { t: 217.4, sfx: 'type' }, { t: 217.8, sfx: 'type' }, { t: 218.2, sfx: 'type' },
-  { t: 219.0, sfx: 'click' },
-  { t: 222.0, sfx: 'winOpen' },
-  { t: 226.0, sfx: 'riser' },
-  { t: 233.6, sfx: 'stamp' },
-  // a7 插件三连
+  { t: 17.0, sfx: 'winOpen' },
+  { t: 26.0, sfx: 'tick' },
+  // capture
+  { t: 40.0, sfx: 'whoosh' },
+  { t: 47.4, sfx: 'click' },
+  { t: 56.0, sfx: 'click' },
+  { t: 57.0, sfx: 'impact' },
+  { t: 66.4, sfx: 'winOpen' },
+  { t: 72.0, sfx: 'winOpen' },
+  { t: 76.0, sfx: 'shimmer' },
+  { t: 82.0, sfx: 'sticky' },
+  { t: 84.0, sfx: 'tab' },
+  // intercept
+  { t: 90.0, sfx: 'whoosh' },
+  { t: 96.0, sfx: 'winOpen' },
+  { t: 108.0, sfx: 'tick' },
+  { t: 124.0, sfx: 'click' },
+  { t: 126.0, sfx: 'winOpen' },
+  { t: 128.2, sfx: 'type' }, { t: 128.6, sfx: 'type' }, { t: 129.0, sfx: 'type' }, { t: 129.4, sfx: 'type' },
+  { t: 131.0, sfx: 'click' },
+  { t: 136.0, sfx: 'sticky' },
+  { t: 137.0, sfx: 'tab' },
+  // repeater
+  { t: 140.0, sfx: 'whoosh' },
+  { t: 141.0, sfx: 'tick' }, { t: 141.2, sfx: 'tick' }, { t: 141.4, sfx: 'tick' },
+  { t: 152.0, sfx: 'glitch' },
+  { t: 162.0, sfx: 'winOpen' },
+  { t: 168.0, sfx: 'click' },
+  { t: 182.0, sfx: 'shimmer' },
+  { t: 186.0, sfx: 'sticky' },
+  { t: 187.0, sfx: 'tab' },
+  // attack
+  { t: 195.0, sfx: 'whoosh' },
+  { t: 204.0, sfx: 'winOpen' },
+  { t: 210.0, sfx: 'winOpen' },
+  { t: 213.2, sfx: 'click' },
+  { t: 214.0, sfx: 'blip' }, { t: 214.4, sfx: 'blip' },
+  { t: 218.0, sfx: 'click' },
+  { t: 236.0, sfx: 'shimmer' },
+  { t: 244.0, sfx: 'sticky' },
+  { t: 245.0, sfx: 'tab' },
+  // authz
   { t: 250.0, sfx: 'whoosh' },
-  { t: 252.0, sfx: 'pop' },
-  { t: 254.0, sfx: 'strike' }, { t: 255.2, sfx: 'strike' }, { t: 256.4, sfx: 'strike' },
-  { t: 259.0, sfx: 'swipe' }, { t: 263.0, sfx: 'swipe' }, { t: 267.0, sfx: 'swipe' },
-  { t: 273.6, sfx: 'stamp' },
-  // a8 手机
-  { t: 285.0, sfx: 'whoosh' },
-  { t: 288.0, sfx: 'winOpen' },
-  { t: 293.0, sfx: 'tick' }, { t: 293.6, sfx: 'tick' }, { t: 294.2, sfx: 'tick' },
-  { t: 300.0, sfx: 'winOpen' },
-  { t: 303.0, sfx: 'swipe' },
-  { t: 305.0, sfx: 'tick' },
-  { t: 307.0, sfx: 'click' },
-  { t: 308.6, sfx: 'blip' }, { t: 309.0, sfx: 'blip' }, { t: 309.4, sfx: 'blip' },
-  { t: 316.6, sfx: 'stamp' },
+  { t: 254.0, sfx: 'winOpen' },
+  { t: 262.0, sfx: 'tick' }, { t: 262.4, sfx: 'tick' }, { t: 262.8, sfx: 'tick' },
+  { t: 272.0, sfx: 'winOpen' },
+  { t: 278.0, sfx: 'pop' }, { t: 278.6, sfx: 'pop' }, { t: 279.2, sfx: 'pop' },
+  { t: 288.0, sfx: 'shimmer' },
+  { t: 298.0, sfx: 'sticky' },
+  { t: 299.0, sfx: 'tab' },
+  // hammer
+  { t: 305.0, sfx: 'whoosh' },
+  { t: 312.0, sfx: 'winOpen' },
+  { t: 318.0, sfx: 'winOpen' },
+  { t: 326.0, sfx: 'riser' },
+  { t: 348.0, sfx: 'sticky' },
+  { t: 349.0, sfx: 'tab' },
+  // plugin
+  { t: 355.0, sfx: 'whoosh' },
+  { t: 358.0, sfx: 'pop' },
+  { t: 360.2, sfx: 'strike' }, { t: 360.8, sfx: 'strike' }, { t: 361.4, sfx: 'strike' },
+  { t: 362.0, sfx: 'swipe' }, { t: 367.0, sfx: 'swipe' }, { t: 372.0, sfx: 'swipe' },
+  { t: 388.0, sfx: 'sticky' },
+  { t: 389.0, sfx: 'tab' },
+  // phone
+  { t: 400.0, sfx: 'whoosh' },
+  { t: 403.0, sfx: 'winOpen' },
+  { t: 408.0, sfx: 'tick' }, { t: 408.6, sfx: 'tick' }, { t: 409.2, sfx: 'tick' },
+  { t: 412.0, sfx: 'winOpen' },
+  { t: 414.0, sfx: 'swipe' },
+  { t: 418.0, sfx: 'tick' },
+  { t: 420.0, sfx: 'click' },
+  { t: 424.0, sfx: 'blip' }, { t: 424.4, sfx: 'blip' }, { t: 424.8, sfx: 'blip' },
+  { t: 448.0, sfx: 'sticky' },
+  { t: 449.0, sfx: 'tab' },
   // finale
-  { t: 330.0, sfx: 'whoosh' },
-  { t: 330.6, sfx: 'pop' },
-  { t: 337.0, sfx: 'whoosh' },
-  { t: 344.0, sfx: 'impact' },
-  { t: 345.0, sfx: 'bell' },
-  { t: 352.0, sfx: 'shimmer' },
-  { t: 357.0, sfx: 'bell' },
+  { t: 455.0, sfx: 'whoosh' },
+  { t: 458.0, sfx: 'pop' },
+  { t: 466.0, sfx: 'whoosh' },
+  { t: 470.5, sfx: 'tick' },
+  { t: 473.4, sfx: 'impact' },
+  { t: 474.0, sfx: 'bell' },
+  { t: 477.0, sfx: 'shimmer' },
 ];
 
-// 本片不做 drop 弧：音乐随幕加层，避免 6 分钟被"呼吸点"分析误伤。
 export const HOLDS = [];
 export const DROPS = [];

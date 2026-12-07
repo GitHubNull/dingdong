@@ -28,6 +28,8 @@ export default function score(S) {
       case 'riser': bus.add(S.riser(0.9), c.t - 0.2, { gain: 0.36 }); break;
       case 'blip': bus.add(S.pop('G6'), c.t, { gain: 0.3, pan: 0.25 }); break;
       case 'stamp': bus.add(S.impact({ size: 0.22 }), c.t, { gain: 0.5 }); bus.add(S.click({ tone: 0.7 }), c.t + 0.01, { gain: 0.22 }); break;
+      case 'sticky': bus.add(S.pop('D6'), c.t, { gain: 0.2, pan: -0.15 }); bus.add(S.tick(), c.t + 0.05, { gain: 0.18 }); break;
+      case 'tab': bus.add(S.tick(), c.t, { gain: 0.2, pan: 0.3 }); bus.add(S.pop('B6'), c.t + 0.02, { gain: 0.1 }); break;
       case 'whoosh': bus.add(S.whoosh(0.5), c.t - 0.3, { gain: 0.3 }); break;
       case 'bell': bus.add(S.bell('C6', 1.8), c.t, { gain: 0.26 }); break;
       default: break;

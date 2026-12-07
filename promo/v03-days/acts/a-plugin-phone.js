@@ -1,10 +1,9 @@
-// acts/a-plugin-phone.js — A6 并发 / A7 插件三连快剪 / A8 手机联动。
-import { seg, lerp, spring, glide, pulse, rgba, TAU } from '../motion.js';
+// acts/a-plugin-phone.js — A6 并发 / A7 插件三连快剪 / A8 手机联动（软广版）。
+import { seg, spring, glide, pulse, rgba, TAU } from '../motion.js';
 import { COPY } from '../copy.js';
 import { DARK, winFrame } from '../screenworld.js';
 import { productFrame, drawTerminal, drawHammerPanel, drawHistoryList } from '../product-kit.js';
-import { painTag } from '../burp-kit.js';
-import { sticker, conclCard, flowDots, GOLD } from '../fx-lab.js';
+import { sticker, flowDots, GOLD } from '../fx-lab.js';
 import { drawPhone, drawQrPopup } from '../phone-kit.js';
 import { rightStage } from './stage.js';
 
@@ -13,29 +12,34 @@ const CX = 1250;
 export function hammerAct(ctx, o) {
   const { t, U, imgs, frost, cam, audit, W, H } = o;
   rightStage(ctx, o, () => {
-    if (t < 221.8) {
-      const k = spring(t - 213.0, { freq: 2.6, damp: 0.76 });
+    if (t < 317.6) {
+      const k = spring(t - 312.0, { freq: 2.6, damp: 0.76 });
       const box = winFrame(ctx, { x: CX - 520, y: 190, w: 1040, h: 440, title: '终端 · 压测', U, k, accent: DARK.green });
       if (box) {
         drawTerminal(ctx, {
           x: box.x, y: box.y, w: box.w, h: box.h, t, U,
           lines: [
-            { at: 213.4, text: COPY.acts.hammer.terminal[0], dim: true },
-            { at: 214.6, text: 'sent 200 req · 0.6 req/s', dim: true },
-            { at: 217.0, text: COPY.acts.hammer.terminal[1], prompt: true, typed: 1.6, cursor: true },
-            { at: 219.3, text: 'VUs 200 · pipeline 16 · 10000 req', ok: true },
+            { at: 312.4, text: COPY.acts.hammer.terminal[0], dim: true },
+            { at: 313.6, text: 'sent 200 req · 0.6 req/s', dim: true },
+            { at: 315.2, text: COPY.acts.hammer.terminal[1], prompt: true, typed: 1.4, cursor: true },
+            { at: 317.2, text: 'VUs 200 · pipeline 16 · 10000 req', ok: true },
           ],
         });
       }
       return;
     }
+    const pk = spring(t - 318.0, { freq: 2.5, damp: 0.8 });
+    if (pk <= 0.002) return;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, pk * 1.5);
+    ctx.translate(0, (1 - pk) * 26);
     productFrame(ctx, {
       cx: 1060, cy: 580, w: 760, title: '叮咚 · 并发', tabs: ['历史', '拦截', '重放', '攻击', '并发'], active: 4,
-      img: imgs.hammer, crop: [0, 0, 1440, 900], t, frost, cam, audit, W, H, U, id: undefined,
+      img: imgs.hammer, crop: [0, 0, 1440, 900], t, frost, cam, audit, W, H, U,
     });
-    drawHammerPanel(ctx, { x: 1492, y: 280, w: 392, h: 540, t, U, appear: spring(t - 222.0, { freq: 2.4, damp: 0.75 }) });
+    drawHammerPanel(ctx, { x: 1492, y: 280, w: 392, h: 540, t, t0: 320.0, U, appear: spring(t - 320.0, { freq: 2.4, damp: 0.75 }) });
     COPY.acts.hammer.chips.forEach((label, i) => {
-      const k = spring(t - (224.4 + i * 0.15), { freq: 2.8, damp: 0.66 });
+      const k = spring(t - (322.2 + i * 0.15), { freq: 2.8, damp: 0.66 });
       if (k <= 0.002) return;
       ctx.save(); ctx.globalAlpha = Math.min(1, k * 1.5);
       ctx.font = `600 ${14 * U}px Inter, NotoSansSC, sans-serif`;
@@ -47,21 +51,33 @@ export function hammerAct(ctx, o) {
       ctx.fillText(label, bx + bw / 2, 943);
       ctx.restore();
     });
-    conclCard(ctx, { x: 1300, y: 852, k: spring(t - 233.4, { freq: 2.6, damp: 0.7 }), U, text: COPY.acts.hammer.concl });
-  });
-  painTag(ctx, {
-    x: 1250, y: 118, text: `Burp：${COPY.acts.hammer.pain}`,
-    k: spring(t - 211.6, { freq: 2.8, damp: 0.66 }),
-    strike: seg(t, 214.0, 214.4), fade: glide(seg(t, 215.2, 215.8)), U,
+    // 一万请求零超时
+    const dk = spring(t - 336.0, { freq: 2.8, damp: 0.66 });
+    if (dk > 0.002) {
+      ctx.save(); ctx.globalAlpha = Math.min(1, dk * 1.5);
+      ctx.font = `600 ${15 * U}px Inter, NotoSansSC, sans-serif`;
+      const label = '10,000 req · 0 timeout';
+      const bw = ctx.measureText(label).width + 52 * U;
+      ctx.fillStyle = 'rgba(17,23,32,0.94)';
+      ctx.beginPath(); ctx.roundRect(1492, 218, bw, 42 * U, 21 * U); ctx.fill();
+      ctx.strokeStyle = 'rgba(63,191,143,0.5)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.roundRect(1492, 218, bw, 42 * U, 21 * U); ctx.stroke();
+      ctx.fillStyle = DARK.green;
+      ctx.beginPath(); ctx.arc(1512, 239, 4 * U, 0, TAU); ctx.fill();
+      ctx.fillStyle = DARK.txt; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(label, 1524, 240);
+      ctx.restore();
+    }
+    ctx.restore();
   });
 }
 
 function pluginCards(ctx, o) {
   const { t, U } = o;
-  const strikes = [254.0, 255.2, 256.4];
+  const strikes = [360.2, 360.8, 361.4];
   COPY.acts.plugin.cards.forEach((name, i) => {
     const cx = 820 + i * 420, cy = 420;
-    const k = spring(t - (252.0 + i * 0.1), { freq: 2.6, damp: 0.7 });
+    const k = spring(t - (356.2 + i * 0.12), { freq: 2.6, damp: 0.7 });
     if (k <= 0.002) return;
     ctx.save();
     ctx.translate(cx, cy + (1 - k) * 30); ctx.globalAlpha = Math.min(1, k * 1.5);
@@ -86,7 +102,7 @@ function pluginCards(ctx, o) {
       ctx.strokeStyle = rgba(GOLD, 0.9); ctx.lineWidth = 4; ctx.lineCap = 'round';
       ctx.beginPath();
       for (let j = 0; j <= 12; j++) {
-        const px = lerp(x0, x1, j / 12), py = 4 + Math.sin(j * 1.2) * 3;
+        const px = x0 + (x1 - x0) * (j / 12), py = 4 + Math.sin(j * 1.2) * 3;
         j ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
       }
       ctx.stroke();
@@ -95,15 +111,15 @@ function pluginCards(ctx, o) {
   });
 }
 
-function wipeFrame(ctx, o, img, title, start, end) {
+function wipeFrame(ctx, o, img, title, start, end, tabs) {
   const { t, U, frost, cam, audit, W, H } = o;
   if (t < start - 0.25 || t > end + 0.05) return;
   const k = glide(seg(t, start, start + 0.42));
   ctx.save();
   ctx.translate((1 - k) * 130, 0);
   productFrame(ctx, {
-    cx: CX, cy: 565, w: 1050, title, tabs: ['历史', '拦截', '重放', '攻击', '并发', title.replace('叮咚 · ', '')], active: 5,
-    img, crop: [0, 0, 1440, 900], t, frost, cam, audit, W, H, U, id: undefined,
+    cx: CX, cy: 565, w: 1050, title, tabs, active: tabs.length - 1,
+    img, crop: [0, 0, 1440, 900], t, frost, cam, audit, W, H, U,
   });
   ctx.restore();
 }
@@ -111,24 +127,34 @@ function wipeFrame(ctx, o, img, title, start, end) {
 export function pluginAct(ctx, o) {
   const { t, U, imgs } = o;
   rightStage(ctx, o, () => {
-    if (t < 258.8) { pluginCards(ctx, o); return; }
-    wipeFrame(ctx, o, imgs.websocket, '叮咚 · WebSocket', 259.0, 263.0);
-    wipeFrame(ctx, o, imgs.mock, '叮咚 · Mock', 263.0, 267.0);
-    wipeFrame(ctx, o, imgs.session, '叮咚 · 会话', 267.0, 271.2);
-  });
-  painTag(ctx, {
-    x: 1250, y: 118, text: `Burp：${COPY.acts.plugin.pain}`,
-    k: spring(t - 251.4, { freq: 2.8, damp: 0.66 }),
-    strike: seg(t, 253.2, 253.6), fade: glide(seg(t, 254.4, 255.0)), U,
+    if (t < 361.8) { pluginCards(ctx, o); return; }
+    wipeFrame(ctx, o, imgs.websocket, '叮咚 · WebSocket', 362.0, 367.0, ['历史', 'WebSocket']);
+    wipeFrame(ctx, o, imgs.mock, '叮咚 · Mock', 367.0, 372.0, ['历史', 'Mock']);
+    wipeFrame(ctx, o, imgs.session, '叮咚 · 会话', 372.0, 400, ['历史', '会话']);
+    if (t >= 380.0) {
+      COPY.acts.plugin.chips.forEach((label, i) => {
+        const k = spring(t - (380.0 + i * 0.15), { freq: 2.8, damp: 0.66 });
+        if (k <= 0.002) return;
+        ctx.save(); ctx.globalAlpha = Math.min(1, k * 1.5);
+        ctx.font = `600 ${14 * U}px Inter, NotoSansSC, sans-serif`;
+        const bw = ctx.measureText(label).width + 30 * U;
+        const bx = 860 + i * 210 - 100;
+        ctx.fillStyle = 'rgba(59,130,246,0.14)';
+        ctx.beginPath(); ctx.roundRect(bx, 924, bw, 38, 19); ctx.fill();
+        ctx.fillStyle = DARK.blue2; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(label, bx + bw / 2, 943);
+        ctx.restore();
+      });
+    }
   });
 }
 
 function androidCards(ctx, o) {
   const { t, U } = o;
-  const xs = [293.0, 293.6, 294.2];
+  const xs = [408.0, 408.6, 409.2];
   COPY.acts.phone.android.forEach((name, i) => {
     const cx = 820 + i * 420, cy = 640;
-    const k = spring(t - (288.0 + i * 0.12), { freq: 2.6, damp: 0.72 });
+    const k = spring(t - (403.6 + i * 0.12), { freq: 2.6, damp: 0.72 });
     if (k <= 0.002) return;
     ctx.save();
     ctx.translate(cx, cy + (1 - k) * 30); ctx.globalAlpha = Math.min(1, k * 1.5);
@@ -143,7 +169,7 @@ function androidCards(ctx, o) {
     const xk = seg(t, xs[i], xs[i] + 0.35);
     if (xk > 0) {
       ctx.strokeStyle = rgba('#DC2626', 0.9); ctx.lineWidth = 5; ctx.lineCap = 'round';
-      const d = 46 * clamp(xk);
+      const d = 46 * Math.min(1, xk);
       ctx.beginPath(); ctx.moveTo(-d, -d * 0.7); ctx.lineTo(d, d * 0.7); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(d, -d * 0.7); ctx.lineTo(-d, d * 0.7); ctx.stroke();
     }
@@ -151,12 +177,10 @@ function androidCards(ctx, o) {
   });
 }
 
-function clamp(x) { return Math.max(0, Math.min(1, x)); }
-
 function browserH5(ctx, o) {
   const { t, U } = o;
-  const k = spring(t - 288.0, { freq: 2.6, damp: 0.76 });
-  const box = winFrame(ctx, { x: CX - 520, y: 170, w: 1040, h: 340, title: 'm.qiyuan.shop/app', U, k, accent: DARK.green });
+  const k = spring(t - 403.0, { freq: 2.6, damp: 0.76 });
+  const box = winFrame(ctx, { x: CX - 520, y: 170, w: 1040, h: 340, title: 'shop.yunshan.test', U, k, accent: DARK.green });
   if (!box) return;
   ctx.save();
   ctx.globalAlpha = Math.min(1, k * 1.4);
@@ -164,7 +188,7 @@ function browserH5(ctx, o) {
   ctx.beginPath(); ctx.roundRect(box.x + 20, box.y + 20, box.w - 40, box.h - 40, 12); ctx.fill();
   ctx.fillStyle = '#111827'; ctx.font = `600 ${22 * U}px Inter, NotoSansSC, sans-serif`;
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText('H5 · 领券中心', box.x + 46, box.y + 66);
+  ctx.fillText('商城 · 商品列表', box.x + 46, box.y + 66);
   for (let i = 0; i < 3; i++) {
     ctx.fillStyle = 'rgba(17,24,39,0.08)';
     ctx.beginPath(); ctx.roundRect(box.x + 46 + i * 300, box.y + 110, 260, 140, 10); ctx.fill();
@@ -174,7 +198,7 @@ function browserH5(ctx, o) {
 
 function mobileHistory(ctx, o) {
   const { t, U } = o;
-  const k = glide(seg(t, 309.4, 309.8));
+  const k = glide(seg(t, 423.8, 424.2));
   if (k <= 0) return;
   ctx.save();
   ctx.globalAlpha = k;
@@ -182,9 +206,9 @@ function mobileHistory(ctx, o) {
     x: 700, y: 772, w: 540, h: 196, t, U, title: COPY.acts.phone.historyTitle,
     rows: [],
     newRows: [
-      { method: 'GET', path: '/api/h5/coupon', at: 309.4 },
-      { method: 'POST', path: '/api/h5/claim', at: 310.0 },
-      { method: 'GET', path: '/api/h5/list', at: 310.6 },
+      { method: 'GET', path: '/api/products', at: 424.0 },
+      { method: 'POST', path: '/api/orders', at: 424.4 },
+      { method: 'GET', path: '/api/orders/GD…', at: 424.8 },
     ],
   });
   ctx.restore();
@@ -193,16 +217,29 @@ function mobileHistory(ctx, o) {
 export function phoneAct(ctx, o) {
   const { t, U, cam, audit, W, H } = o;
   rightStage(ctx, o, () => {
-    if (t < 299.8) { browserH5(ctx, o); androidCards(ctx, o); return; }
-    drawQrPopup(ctx, { cx: 980, cy: 545, w: 600, t: Math.min(t, 300), U });
-    drawPhone(ctx, { cx: 1620, cy: 540, w: 300, t: t - 205, U, cam, audit, W, H });
-    flowDots(ctx, { from: [1180, 500], to: [1468, 420], t, at: 300.9, U, dur: 1.3, dots: 4, bend: -0.3 });
+    if (t < 412.0) { browserH5(ctx, o); androidCards(ctx, o); return; }
+    const popK = spring(t - 412.0, { freq: 2.6, damp: 0.78 });
+    if (popK > 0.002) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, popK * 1.5);
+      drawQrPopup(ctx, { cx: 980, cy: 545, w: 600, t: Math.min(t, 414), U });
+      ctx.restore();
+    }
+    if (t >= 414.0) {
+      const k = glide(seg(t, 414.0, 414.4));
+      ctx.save();
+      ctx.globalAlpha = k;
+      drawPhone(ctx, { cx: 1620, cy: 540, w: 300, t: t - 319, U, cam, audit, W, H });
+      ctx.restore();
+    }
+    flowDots(ctx, { from: [1280, 520], to: [1470, 430], t, at: 420.5, U, dur: 1.3, dots: 4, bend: -0.3 });
     mobileHistory(ctx, o);
-    conclCard(ctx, { x: 1300, y: 700, k: spring(t - 314.0, { freq: 2.6, damp: 0.7 }), U, text: COPY.acts.phone.concl });
-  });
-  painTag(ctx, {
-    x: 1250, y: 118, text: `Burp：${COPY.acts.phone.pain}`,
-    k: spring(t - 286.4, { freq: 2.8, damp: 0.66 }),
-    strike: seg(t, 294.6, 295.0), fade: glide(seg(t, 295.8, 296.4)), U,
+    const sk = pulse(t, 448.0, 0.5, 0.004);
+    if (sk > 0.03) {
+      ctx.save();
+      ctx.strokeStyle = rgba(GOLD, 0.3 * Math.min(1, sk)); ctx.lineWidth = 2.4 * U;
+      ctx.beginPath(); ctx.roundRect(1470 - 4, 213 - 4, 306 + 8, 654 + 8, 40 * U); ctx.stroke();
+      ctx.restore();
+    }
   });
 }

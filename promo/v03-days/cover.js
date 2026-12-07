@@ -15,7 +15,7 @@ export function drawCover(ctx, W, H, t, imgs) {
   ctx.scale(K, K);
   drawTaskbar(ctx, 1920, 1080, 0, { clock: '10:02', left: '23:58', done: 8 });
   // 右侧群聊
-  drawChat(ctx, { x: 1150, y: 96, w: 640, h: 860, t: 12, U: 1, open: 1 });
+  drawChat(ctx, { x: 1150, y: 96, w: 640, h: 860, t: 13.2, U: 1, open: 1 });
   // 左侧品牌区
   const iconIn = spring(t - 0.1, { freq: 2.2, damp: 0.85 });
   ctx.save();
@@ -43,6 +43,10 @@ export function drawCover(ctx, W, H, t, imgs) {
   ctx.font = '400 19px Inter, NotoSansSC, sans-serif';
   ctx.fillText(COPY.cover.meta, 140, 884);
   ctx.letterSpacing = '0px';
+  ctx.font = '400 13px Inter, NotoSansSC, sans-serif';
+  ctx.fillStyle = 'rgba(163,173,187,0.75)';
+  ctx.textAlign = 'right';
+  ctx.fillText(COPY.disclaimer, 1880, 1000);
   ctx.restore();
   // 八模块图标一行
   MODULES.forEach((mod, i) => {

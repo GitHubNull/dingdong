@@ -127,7 +127,7 @@ function methodPill(ctx, x, y, method, U) {
 
 /** Hammer 实时面板（深色）：VU 仪表 + RPS + 折线 + 结果行。 */
 export function drawHammerPanel(ctx, o) {
-  const { x, y, w, h, t, U = 1, appear = 1 } = o;
+  const { x, y, w, h, t, t0 = 222, U = 1, appear = 1 } = o;
   if (appear <= 0.002) return;
   ctx.save();
   ctx.globalAlpha = Math.min(1, appear * 1.5);
@@ -150,19 +150,19 @@ export function drawHammerPanel(ctx, o) {
   ctx.fillStyle = DARK.txt;
   ctx.beginPath(); ctx.arc(gx, gy, 6 * U, 0, TAU); ctx.fill();
   ctx.textAlign = 'center'; ctx.font = `600 ${34 * U}px Inter, sans-serif`;
-  ctx.fillText(`${Math.round(900 + (t - 222) * 60)} RPS`, gx, gy + 54 * U);
+  ctx.fillText(`${Math.round(900 + Math.max(0, t - t0) * 60)} RPS`, gx, gy + 54 * U);
   // 折线
   const lx = x + w * 0.52, ly0 = y + 60 * U, lw = w * 0.42, lh = h * 0.42;
   ctx.strokeStyle = 'rgba(96,165,250,0.9)'; ctx.lineWidth = 2.4 * U; ctx.lineJoin = 'round';
   ctx.beginPath();
   for (let i = 0; i <= 24; i++) {
     const px = lx + (i / 24) * lw;
-    const py = ly0 + lh - (0.3 + 0.55 * clamp((t - 222) / 10) * (0.6 + 0.4 * hash(i, 7))) * lh;
+    const py = ly0 + lh - (0.3 + 0.55 * clamp(Math.max(0, t - t0) / 10) * (0.6 + 0.4 * hash(i, 7))) * lh;
     i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
   }
   ctx.stroke();
   // 结果行
-  const rows = ['GET /api/seckill/stock', 'POST /api/seckill/buy', 'GET /api/seckill/result'];
+  const rows = ['GET /api/products', 'GET /api/bench?bytes=1024', 'POST /api/orders'];
   rows.forEach((label, i) => {
     const ry = y + h - 132 * U + i * 38 * U;
     ctx.textAlign = 'left'; ctx.font = `400 ${13 * U}px Inter, NotoSansSC, sans-serif`; ctx.fillStyle = DARK.sub;
@@ -214,7 +214,7 @@ export function burpIntercept(ctx, o) {
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.fillText(COPY.burp.interceptTitle, x + 16 * U, y + 20 * U);
   // 挂起的请求行
-  const rows = ['POST /api/cart/checkout', 'GET /api/user/me?debug=1', 'GET /api/coupon/list'];
+  const rows = ['POST /api/orders', 'GET /api/products/phones-aurora-x1', 'GET /api/orders/GD20261206-…'];
   rows.forEach((r, i) => {
     const ry = y + 64 * U + i * 40 * U;
     ctx.fillStyle = 'rgba(55,65,81,0.1)';
@@ -237,7 +237,7 @@ export function burpIntercept(ctx, o) {
 
 /** Burp 抽象道具：Intruder 限速（一格一格 + 升级提示）。 */
 export function burpIntruder(ctx, o) {
-  const { x, y, w, h, t, k, U = 1 } = o;
+  const { x, y, w, h, t, t0 = 0, k, U = 1 } = o;
   if (k <= 0.002) return;
   ctx.save();
   ctx.globalAlpha = Math.min(1, k * 1.5);
@@ -253,7 +253,7 @@ export function burpIntruder(ctx, o) {
   ctx.fillStyle = '#B91C1C'; ctx.font = `600 ${12 * U}px Inter, NotoSansSC, sans-serif`; ctx.textAlign = 'center';
   ctx.fillText(COPY.burp.throttle, x + w - 58 * U, y + 20 * U);
   // 一格一格的进度
-  const done = Math.floor(clamp((t - 133.2) / 6) * 10);
+  const done = Math.floor(clamp((t - t0) / 4.5) * 10);
   for (let i = 0; i < 12; i++) {
     const gx = x + 22 * U + (i % 6) * ((w - 60 * U) / 6), gy = y + 70 * U + Math.floor(i / 6) * 46 * U;
     rrP(ctx, gx, gy, (w - 80 * U) / 6, 30 * U, 6 * U);

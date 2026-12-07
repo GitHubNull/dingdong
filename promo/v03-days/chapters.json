@@ -1,21 +1,21 @@
 {
   "version": 1,
-  "duration": 360,
+  "duration": 480,
   "size": "1920x1080",
   "fps": 30,
   "audio": "audio/final.wav",
   "project": ".",
   "render": { "workers": 4, "subframes": 4, "dpr": 1.5, "grain": 2, "crf": 16 },
   "chapters": [
-    { "id": "a0-open", "project": ".", "start": 0, "duration": 25 },
-    { "id": "a1-capture", "project": ".", "start": 25, "duration": 35 },
-    { "id": "a2-intercept", "project": ".", "start": 60, "duration": 35 },
-    { "id": "a3-repeater", "project": ".", "start": 95, "duration": 35 },
-    { "id": "a4-attack", "project": ".", "start": 130, "duration": 40 },
-    { "id": "a5-authz", "project": ".", "start": 170, "duration": 40 },
-    { "id": "a6-hammer", "project": ".", "start": 210, "duration": 40 },
-    { "id": "a7-plugin", "project": ".", "start": 250, "duration": 35 },
-    { "id": "a8-phone", "project": ".", "start": 285, "duration": 45 },
-    { "id": "a9-finale", "project": ".", "start": 330, "duration": 30 }
+    { "id": "a0-open", "project": ".", "start": 0, "duration": 40 },
+    { "id": "a1-capture", "project": ".", "start": 40, "duration": 50 },
+    { "id": "a2-intercept", "project": ".", "start": 90, "duration": 50 },
+    { "id": "a3-repeater", "project": ".", "start": 140, "duration": 55 },
+    { "id": "a4-attack", "project": ".", "start": 195, "duration": 55 },
+    { "id": "a5-authz", "project": ".", "start": 250, "duration": 55 },
+    { "id": "a6-hammer", "project": ".", "start": 305, "duration": 50 },
+    { "id": "a7-plugin", "project": ".", "start": 355, "duration": 45 },
+    { "id": "a8-phone", "project": ".", "start": 400, "duration": 55 },
+    { "id": "a9-finale", "project": ".", "start": 455, "duration": 25 }
   ]
 }
