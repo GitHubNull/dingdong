@@ -89,7 +89,7 @@
       "disclaimerTitle": "Disclaimer",
       "disclaimer": "This software is intended only for authorized security testing. You must ensure that you have legitimate authorization for the targets you test and comply with applicable laws and regulations. Any unauthorized testing and all consequences arising from it are solely your responsibility.",
       "licenseTitle": "License",
-      "license": "This project is released under the GNU AGPL-3.0 license (see the LICENSE file), with a legal disclaimer in DISCLAIMER.md. Use it exclusively on targets you are authorized to test.",
+      "license": "This project is released under the GNU AGPL-3.0 license (see the LICENSE file). The legal disclaimer is provided in DISCLAIMER.en.md (Chinese version: DISCLAIMER.md). Use it exclusively on targets you are authorized to test.",
       "repoLabel": "Repository",
       "repoOpen": "Open repository in browser"
     }

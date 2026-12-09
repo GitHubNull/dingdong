@@ -870,7 +870,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 | `README.md` | 面向使用者：功能、安装、证书、数据路径、已知限制 |
 | `CHANGELOG.md` | 版本历史 |
 | `LICENSE` | GNU AGPL-3.0 开源协议全文 |
-| `DISCLAIMER.md` | 法律免责声明（中英双语：授权范围、无担保、责任限制、第三方组件与子模块） |
+| `DISCLAIMER.md` / `DISCLAIMER.en.md` | 法律免责声明（中文 / 英文各自独立文档：授权范围、无担保、责任限制、第三方组件与子模块） |
 | `doc/README.md` | 文档中心：AI/开发者/使用者三层导航与维护约定 |
 | `doc/ai/README.md` | AI 参考入口、阅读顺序、事实登记表 |
 | `doc/ai/项目概览.md` | 定位、版本、技术栈、仓库地图、模块清单 |

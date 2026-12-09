@@ -394,5 +394,5 @@ make bench-shop-quick ARGS="--display :2"  # 电商靶站冒烟
   若以网络服务方式向用户提供修改后的版本，必须向这些用户提供对应的源代码。
 - **本软件仅供合法的安全测试、教学与研究使用，请仅测试已获得明确授权的目标。**
   任何未经授权的测试行为及由此产生的一切后果由使用者自行承担。
-- 使用前请阅读[法律免责声明（DISCLAIMER.md）](DISCLAIMER.md)（中英双语）。
+- 使用前请阅读法律免责声明：[中文版](DISCLAIMER.md) ｜ [English](DISCLAIMER.en.md)（两份独立文档）。
 - 子模块（`src/mobile` 移动端、`tools/perf-shop` 靶站）为独立仓库，适用各自仓库中的许可证。
