@@ -3,6 +3,7 @@ name = "dingdong"
 version = "1.39.0"
 description = "Dingdong HTTP(S) proxy capture and replay security testing tool"
 authors = ["Dingdong Team"]
+license = "AGPL-3.0-only"
 edition = "2021"
 rust-version = "1.77"
 
