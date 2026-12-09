@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 
 import AboutDialog from './AboutDialog.vue'
+import LegalDocDialog from './LegalDocDialog.vue'
 
 // 兼容旧版 Vitest 在 Node 24 + happy-dom 下对 Vue CJS 命名导出的加载。
 vi.mock('vue', async () => {
@@ -14,7 +15,8 @@ vi.mock('vue', async () => {
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
     t: (key: string, params?: Record<string, string>) =>
-      params ? `${key}:${JSON.stringify(params)}` : key
+      params ? `${key}:${JSON.stringify(params)}` : key,
+    locale: { value: 'zh-CN' }
   })
 }))
 
@@ -94,6 +96,26 @@ describe('AboutDialog', () => {
     await wrapper.get('.about-dialog__repo-link').trigger('click')
     await flushPromises()
     expect(mocks.toastError).toHaveBeenCalledTimes(1)
+  })
+
+  it('opens the legal document dialog from the license and disclaimer sections', async () => {
+    mocks.getAppVersion.mockResolvedValue('1.40.0')
+    const wrapper = mountDialog()
+    await wrapper.setProps({ modelValue: true })
+    await flushPromises()
+
+    await wrapper.get('.about-dialog__doc-link--license').trigger('click')
+    const dialog = wrapper.getComponent(LegalDocDialog)
+    expect(dialog.props('modelValue')).toBe(true)
+    expect(dialog.props('doc')).toBe('license')
+
+    dialog.vm.$emit('update:modelValue', false)
+    await flushPromises()
+    expect(dialog.props('modelValue')).toBe(false)
+
+    await wrapper.get('.about-dialog__doc-link--disclaimer').trigger('click')
+    expect(dialog.props('modelValue')).toBe(true)
+    expect(dialog.props('doc')).toBe('disclaimer')
   })
 
   it('renders the app icon', async () => {

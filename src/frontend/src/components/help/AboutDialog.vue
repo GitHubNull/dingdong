@@ -4,6 +4,7 @@
     width="420px"
     draggable
     :title="t('help.about.title')"
+    :close-on-escape="!nestedOpen"
     @update:model-value="emit('update:modelValue', $event)"
   >
     <div class="about-dialog">
@@ -16,11 +17,27 @@
       <div class="about-dialog__section about-dialog__section--warning">
         <h4 class="about-dialog__section-title">{{ t('help.about.disclaimerTitle') }}</h4>
         <p class="about-dialog__section-body">{{ t('help.about.disclaimer') }}</p>
+        <button
+          type="button"
+          class="about-dialog__doc-link about-dialog__doc-link--disclaimer"
+          @click="openDoc('disclaimer')"
+        >
+          <span>{{ t('help.about.viewDisclaimer') }}</span>
+          <RiArrowRightSLine size="14" />
+        </button>
       </div>
 
       <div class="about-dialog__section">
         <h4 class="about-dialog__section-title">{{ t('help.about.licenseTitle') }}</h4>
         <p class="about-dialog__section-body">{{ t('help.about.license') }}</p>
+        <button
+          type="button"
+          class="about-dialog__doc-link about-dialog__doc-link--license"
+          @click="openDoc('license')"
+        >
+          <span>{{ t('help.about.viewLicense') }}</span>
+          <RiArrowRightSLine size="14" />
+        </button>
       </div>
 
       <div class="about-dialog__repo">
@@ -37,13 +54,16 @@
       </div>
     </div>
   </GModal>
+  <LegalDocDialog v-model="docOpen" :doc="docKind" />
 </template>
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiExternalLinkLine } from '@remixicon/vue'
+import { RiArrowRightSLine, RiExternalLinkLine } from '@remixicon/vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
+import LegalDocDialog from './LegalDocDialog.vue'
+import { useNestedModalGuard } from '@/components/intruder/useNestedModalGuard'
 import { ipcApiService } from '@/services/api'
 import { useToast } from '@/composables/useToast'
 import appIcon from '@/assets/images/app-icon.png'
@@ -62,6 +82,15 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const toast = useToast()
 const version = ref<string | null>(null)
+const { nestedOpen } = useNestedModalGuard()
+
+const docOpen = ref(false)
+const docKind = ref<'license' | 'disclaimer'>('license')
+
+function openDoc(kind: 'license' | 'disclaimer'): void {
+  docKind.value = kind
+  docOpen.value = true
+}
 
 // 打开时取一次真实版本号；浏览器调试桥不含 get_app_version，静默兜底
 watch(
@@ -117,6 +146,10 @@ async function openRepo(): Promise<void> {
 
 .about-dialog__section-body {
   @apply mt-1 text-sm leading-6 text-gray-600;
+}
+
+.about-dialog__doc-link {
+  @apply mt-2 inline-flex items-center gap-0.5 text-xs font-medium text-blue-600 hover:text-blue-700 hover:underline;
 }
 
 .about-dialog__repo {

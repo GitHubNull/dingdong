@@ -555,7 +555,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.39.0**（2026-12-06）。Rust 测试 **949** 项（另 1 项 ignored）；前端 vitest **903** 个有效用例（129 个 spec 文件）；靶站 cargo test **15** 项。
+- 版本 **1.40.0**（2026-12-09）。Rust 测试 **949** 项（另 1 项 ignored）；前端 vitest **918** 个有效用例（131 个 spec 文件）；靶站 cargo test **15** 项。
 - 已实现：项目工程文件（`.ddproj`，ZIP + YAML 配置/SQLite/Repeater 状态；新建/打开/保存/另存为、
   临时工程、目录与文件名模板、SHA-256/`.bak`/锁/崩溃恢复、项目/用户配置分层；打开/新建为
   进程内热切换 + 前端刷新，带阶段/百分比进度遮罩）、
@@ -831,8 +831,9 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   `get_system_info` 的 memory/runtime/capture 返回占位零值。
 - 帮助/关于（底部工具栏右侧）：帮助打开内置使用教程弹窗（7 章图文、中英双语、真实截图，
   `components/help/TutorialDialog.vue` + `assets/help/`，i18n 在 `help.json`；页脚
-  「重看引导」按钮回放新手引导），关于打开软件信息弹窗（图标/真实版本号/免责/许可/仓库，
-  `AboutDialog.vue`）；GModal 因此新增
+  「重看引导」按钮回放新手引导），关于打开软件信息弹窗（图标/真实版本号/免责/许可全文/
+  仓库，`AboutDialog.vue` + `LegalDocDialog.vue`：全文经 `?raw` 直读仓库根 LICENSE /
+  DISCLAIMER*.md，免责声明按界面语言选中/英文并以 Markdown-lite 渲染）；GModal 因此新增
   `resizable`（右下角拖拽，`useModalResize`）与 `maximizable`（页头最大化/还原，最大化时
   禁拖禁 resize、`transform:none` 抑制拖动偏移）两个 opt-in 能力，默认关闭对既有调用零影响。
 - 新手引导与启动提示音（2026-12 批）：`UiSettings` 新增 `onboardingCompleted`（容器级

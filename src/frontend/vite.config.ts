@@ -17,7 +17,9 @@ export default defineConfig({
   server: {
     host: 'localhost',
     port: 1420,
-    strictPort: true
+    strictPort: true,
+    // legalDocs.ts 以 ?raw 读取仓库根 LICENSE / DISCLAIMER*；仅放开 dev 服务，生产构建直接内联
+    fs: { allow: ['..'] }
   },
   build: {
     outDir: 'dist',
