@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>叮咚 · 核心功能动作预演</title>
+<style>
+@font-face{font-family:Inter;src:url('./fonts/InterVariable.woff2');font-weight:100 900}
+:root{color-scheme:light;font-family:Inter,system-ui,sans-serif;color:#111827;background:#F4F7FB}
+*{box-sizing:border-box}body{margin:0}main{max-width:1160px;margin:0 auto;padding:48px 36px 64px}
+header{display:flex;align-items:center;gap:14px}header img{width:48px;height:48px;border-radius:12px}
+header span{color:#6B7280;font-size:13px;margin-left:auto}h1{font-size:clamp(30px,4vw,48px);letter-spacing:-.04em;margin:44px 0 16px}
+p{color:#374151;line-height:1.8}strong{color:#2563EB}section{border-top:1px solid #DCE3ED;padding:26px 0;display:grid;grid-template-columns:66px 1fr auto;gap:24px;align-items:center}
+section .number{font-size:30px;color:#6B7280;font-weight:500}h2{font-size:23px;letter-spacing:-.03em;margin:0 0 8px}section p{margin:0;font-size:14px}
+nav{display:flex;gap:10px}a{display:inline-block;color:#2563EB;text-decoration:none;border:1px solid #2563EB;border-radius:8px;padding:12px 18px;font-size:14px;font-weight:600;background:#FFFFFF}a:hover{background:#DBEAFE}a:focus-visible,summary:focus-visible{outline:3px solid #111827;outline-offset:4px}
+nav a:first-child{background:#2563EB;color:#FFFFFF}.intro{max-width:840px;margin-bottom:36px}aside{display:flex;gap:30px;flex-wrap:wrap;background:#FFFFFF;border:1px solid #DCE3ED;border-radius:12px;padding:24px;margin-top:24px}
+aside div{flex:1;min-width:240px}aside h2{font-size:17px}aside p{font-size:13px}audio{max-width:100%;height:40px}details{margin-top:24px}summary{cursor:pointer;font-size:14px;color:#374151;padding:12px 0}details nav{margin-top:12px}ol.sentences{padding-left:22px}ol.sentences li{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0;font-size:13px;color:#374151}ol.sentences span{color:#6B7280;min-width:86px}ol.sentences audio{height:34px}footer{font-size:12px;color:#6B7280;margin-top:36px;line-height:1.8}
+@media(max-width:760px){main{padding:24px 20px}section{grid-template-columns:40px 1fr;gap:14px}nav{grid-column:2}header span{max-width:150px;text-align:right}h1{margin-top:30px}}
+</style>
+</head>
+<body>
+<main>
+<header><img src="./assets/logo-ink.png" alt="叮咚标志"><b>叮咚 / 看清请求</b><span>r5 动作与配音均已确认<br>90 秒完整成片制作中</span></header>
+<h1>先听声音，再定整片。</h1>
+<p class="intro">台词与配音均已审定：<strong>加呼吸停顿版 · 86.254 秒</strong>（一次性整条生成，无克隆、无拉伸，只在 21 个句子间隙各插入 0.5 秒静音）。自然语速版保留作对照。90 秒整片（五幕 v1，声音已定稿）带声预览：<a href="./film.html" style="color:#2563EB;font-weight:600">横版 1920×1080</a> · <a href="./film.html?portrait=1" style="color:#2563EB;font-weight:600">竖版 1080×1920</a>——两版内容与音轨一致，竖版入口会在任意窗口中按等比居中显示。</p>
+<aside aria-label="LibTV 整条配音试听"><div><h2>未选用 · 自然语速 · 75.754 秒</h2><p>一次性整条生成（speech_rate −25，细断句），无克隆、无拉伸；音色与节奏天然一致。</p><audio aria-label="整条配音 E 自然版" controls preload="metadata" src="./audio/完整配音E-成熟克制男声-审定原稿13句-自然庄重.wav"></audio></div><div><h2>已选定 · 加呼吸停顿 · 86.254 秒</h2><p>与上一条完全相同的人声，只在 21 个句子间隙各插入 0.5 秒静音；语音零改动、无拉伸，用于对比"更有分量的留白"。</p><audio aria-label="整条配音 E 加停顿版" controls preload="metadata" src="./audio/完整配音E-自然庄重-加停顿.wav"></audio></div></aside>
+
+<p>已确认的四组无声动作仍可播放、拖动和逐帧查看，每组 8 秒。完整 90 秒画面与混音尚未完成，视频导出保持禁用。</p>
+<section data-sequence="session"><span class="number">01</span><div><h2>会话管理 · 换身份，不重填凭证</h2><p>激活普通／管理会话 → 发送时替换同一报文字段 → 送入权限测试。</p></div><nav aria-label="会话管理预演"></nav></section>
+<section data-sequence="authz"><span class="number">02</span><div><h2>越权测试 · 让身份边界显现</h2><p>管理基线先返回 → 普通与匿名分别测试 → 对齐正文、显示相似度与待复核判决。</p></div><nav aria-label="越权测试预演"></nav></section>
+<section data-sequence="concurrency"><span class="number">03</span><div><h2>并发测试 · 单次尝试看不到的变化</h2><p>模板与请求 → 六路双向 01 流 → 响应逐条入表 → 标记并展开业务报文。</p></div><nav aria-label="并发测试预演"></nav></section>
+<section data-sequence="connection"><span class="number">04</span><div><h2>扫码连接 · 从桌面生成，到手机连通</h2><p>桌面弹码 → 手机扫码 → 已装证书复核复用 → 用户授权 VPN → 示例 App 流量抵达。</p></div><nav aria-label="扫码连接预演"></nav></section>
+<aside><div><h2>90 秒内容预算已重排</h2><p>抓包与扫码 14 秒 · 会话管理 18 秒 · 越权测试 22 秒 · 并发测试 22 秒 · 工程与收尾 14 秒。内部时点待新配音校对与句级对齐后调整，审定 13 句原文不变。旧 17 句稿、Edge 短样与旧 LibTV 音频仅本地归档，不再用作当前配音。</p></div></aside>
+<details><summary>保留的基础抓包预演（先电脑浏览器，后 Android App）</summary><nav data-sequence="capture" aria-label="基础抓包预演"></nav></details>
+<footer>纯代码功能演绎与示例数据，不是实测成绩。示意码无连接载荷；Android VPN 首次授权不能省略，HTTPS 仍需目标应用信任证书。预览为实时单帧绘制，未模拟最终导出的子帧混合与超采样。</footer>
+</main>
+<script type="module">
+const query = new URLSearchParams(location.search);
+function editorLink(format, sequence) {
+  const value = query.get(format);
+  const port = value && /^\d{1,5}$/.test(value) && +value > 0 && +value <= 65535 ? value : location.port;
+  const url = new URL('/editor', location.href); url.port = port;
+  url.searchParams.set('sequence', sequence);
+  return url.href;
+}
+for (const element of document.querySelectorAll('[data-sequence]')) {
+  const nav = element.matches('nav') ? element : element.querySelector('nav');
+  for (const [format, label] of [['landscape', '横屏预演'], ['portrait', '竖屏预演']]) {
+    const a = document.createElement('a'); a.href = editorLink(format, element.dataset.sequence); a.textContent = label;
+    nav.append(a);
+  }
+}
+</script>
+</body>
+</html>

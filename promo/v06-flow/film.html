@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>叮咚 · 看清请求 · 90 秒带声预览</title>
+<style>
+@font-face { font-family: Inter; src: url('./fonts/InterVariable.woff2'); font-weight: 100 900; font-display: block; }
+@font-face { font-family: NotoSansSC; src: url('./fonts/NotoSansSC-w400.woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: NotoSansSC; src: url('./fonts/NotoSansSC-w600.woff2'); font-weight: 600 900; font-display: block; }
+@font-face { font-family: JetBrainsMono; src: url('./fonts/JetBrainsMono-subset.woff2'); font-weight: 100 900; font-display: block; }
+html, body { margin: 0; height: 100%; background: #0A0C10; overflow: hidden; }
+body { display: flex; align-items: center; justify-content: center; }
+canvas { display: block; }
+#bar { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; gap: 12px; align-items: center;
+  background: rgba(17,24,39,.82); color: #F2EFE8; border-radius: 999px; padding: 9px 16px; font: 500 13px Inter, sans-serif;
+  backdrop-filter: none; user-select: none; }
+#play { width: 34px; height: 34px; border-radius: 50%; border: 0; cursor: pointer; background: #2563EB; color: #fff; font-size: 14px; line-height: 1; }
+#play:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+#time { font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+#hint { position: fixed; top: 14px; right: 16px; color: rgba(242,239,232,.55); font: 400 12px Inter, sans-serif; user-select: none; }
+</style>
+</head>
+<body>
+<canvas id="stage" aria-label="叮咚《看清请求》90 秒带声预览"></canvas>
+<div id="bar"><button id="play" aria-label="播放">▶</button><span id="time">0:00 / 1:30</span></div>
+<div id="hint">功能演绎 · 示例数据 · 仅用于授权测试</div>
+<script type="module">
+import { drawFilm, FILM_DUR } from './film.js';
+const q = new URLSearchParams(location.search);
+const lockedPortrait = q.has('portrait');
+const canvas = document.querySelector('canvas');
+const ctx = canvas.getContext('2d');
+let DW = 1920, DH = 1080;
+function fit() {
+  const W = Math.max(320, innerWidth), H = Math.max(240, innerHeight);
+  if (lockedPortrait) {
+    DW = 1080; DH = 1920;
+    const scale = Math.min(W / DW, H / DH);
+    canvas.width = Math.round(DW * scale * devicePixelRatio);
+    canvas.height = Math.round(DH * scale * devicePixelRatio);
+    canvas.style.width = `${DW * scale}px`; canvas.style.height = `${DH * scale}px`;
+  } else {
+    DW = H > W ? 1080 : 1920; DH = H > W ? 1920 : 1080;
+    canvas.width = Math.round(W * devicePixelRatio); canvas.height = Math.round(H * devicePixelRatio);
+    canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
+  }
+  ctx.setTransform(canvas.width / DW, 0, 0, canvas.height / DH, 0, 0);
+}
+fit();
+addEventListener('resize', () => { fit(); draw(clock); });
+const logo = new Image(); logo.src = './assets/logo-ink.png';
+await Promise.all([logo.decode(), ...[400, 600].map(w => document.fonts.load(`${w} 32px NotoSansSC`)), document.fonts.load('600 32px Inter'), document.fonts.load('400 32px JetBrainsMono')]);
+const audio = new Audio('./audio/mix-preview.wav');
+audio.preload = 'auto';
+const playBtn = document.querySelector('#play'), timeEl = document.querySelector('#time');
+const fmt = s => { const v = Math.max(0, Math.min(FILM_DUR, s)); return `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`; };
+let clock = 0, tailStart = null, ended = false, raf = 0;
+const draw = t => { ctx.setTransform(canvas.width / DW, 0, 0, canvas.height / DH, 0, 0); drawFilm(ctx, DW, DH, t, { logo }); };
+const tick = () => {
+  if (!audio.paused) clock = audio.currentTime;
+  else if (tailStart !== null) clock = Math.min(FILM_DUR, 86.254 + (performance.now() - tailStart) / 1000);
+  if (clock >= FILM_DUR) { clock = FILM_DUR; ended = true; }
+  draw(clock);
+  timeEl.textContent = `${fmt(clock)} / ${fmt(FILM_DUR)}`;
+  raf = requestAnimationFrame(tick);
+};
+audio.addEventListener('ended', () => { tailStart = audio.duration >= FILM_DUR ? 0 : performance.now(); });
+const setBtn = () => { playBtn.textContent = ended ? '↺' : audio.paused ? '▶' : '❚❚'; };
+const toggle = async () => {
+  if (ended) { ended = false; tailStart = null; audio.currentTime = 0; clock = 0; }
+  if (audio.paused) { try { await audio.play(); } catch { return; } }
+  else { audio.pause(); if (tailStart !== null) tailStart = null; }
+  setBtn();
+};
+playBtn.addEventListener('click', toggle);
+canvas.addEventListener('click', toggle);
+addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); toggle(); } });
+const at = q.get('at');
+if (at !== null && /^\d{1,3}(\.\d+)?$/.test(at)) {
+  clock = Math.min(FILM_DUR, Number(at));
+  draw(clock); timeEl.textContent = `${fmt(clock)} / ${fmt(FILM_DUR)}`;
+  setBtn();
+} else {
+  tick();
+  setBtn();
+  window.FILM_QA = { get clock() { return clock; }, audio, toggle, setTime: t => { audio.currentTime = Math.min(86.254, t); clock = t; }, FILM_DUR };
+}
+</script>
+</body>
+</html>

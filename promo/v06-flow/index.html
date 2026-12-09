@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>叮咚 · 看清请求 · 风格与动作预演</title>
+<style>
+@font-face { font-family: Inter; src: url('./fonts/InterVariable.woff2'); font-weight: 100 900; font-display: block; }
+@font-face { font-family: NotoSansSC; src: url('./fonts/NotoSansSC-w400.woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: NotoSansSC; src: url('./fonts/NotoSansSC-w600.woff2'); font-weight: 600 900; font-display: block; }
+@font-face { font-family: JetBrainsMono; src: url('./fonts/JetBrainsMono-subset.woff2'); font-weight: 100 900; font-display: block; }
+html, body { margin: 0; background: #F4F7FB; overflow: hidden; }
+canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="stage" aria-label="叮咚扫码连接、会话管理、权限与并发测试的功能演绎"></canvas>
+<script type="module">
+import { drawFrame } from './scene.js';
+import { drawValueFrame } from './ui/valueFrames.js';
+import { DUR } from './timeline.js';
+const q = new URLSearchParams(location.search);
+const inherited = new URL(document.referrer || location.href).searchParams;
+const sequence = q.get('sequence') || inherited.get('sequence') || (q.has('dir') ? 'capture' : 'session');
+const sequences = {
+  connection: ['./ui/connectionSequence.js', 'drawConnectionSequence'],
+  session: ['./ui/sessionSequence.js', 'drawSessionSequence'],
+  authz: ['./ui/authzSequence.js', 'drawAuthzSequence'],
+  concurrency: ['./ui/concurrencySequence.js', 'drawConcurrencySequence'],
+  film: ['./film.js', 'drawFilm'],
+};
+const entry = sequences[sequence];
+const module = entry ? await import(entry[0]) : null;
+const drawSequence = module ? module[entry[1]] : null;
+const DURATION = module?.FILM_DUR ?? DUR;
+window.SEQUENCE = entry ? sequence : 'capture';
+const W = Number(q.get('w')) || innerWidth;
+const H = Number(q.get('h')) || innerHeight;
+const portrait = H > W, DW = portrait ? 1080 : 1920, DH = portrait ? 1920 : 1080;
+const canvas = document.querySelector('canvas');
+canvas.width = Math.round(W * devicePixelRatio); canvas.height = Math.round(H * devicePixelRatio);
+canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
+const ctx = canvas.getContext('2d');
+ctx.scale(canvas.width / DW, canvas.height / DH);
+const logo = new Image(); logo.src = './assets/logo-ink.png';
+await Promise.all([logo.decode(), ...[400, 600].map(w => document.fonts.load(`${w} 32px NotoSansSC`)), document.fonts.load('600 32px Inter'), document.fonts.load('400 32px JetBrainsMono')]);
+window.DUR = DURATION;
+window.RENDER_CONTEXT = true;
+window.render = (t, frame = {}) => {
+  if (q.has('study')) drawValueFrame(ctx, DW, DH, q.get('study'), { logo });
+  else if (drawSequence) drawSequence(ctx, DW, DH, t, { logo }, { audit: q.has('audit'), frameTime: frame.frameTime ?? t });
+  else drawFrame(ctx, DW, DH, t, { logo }, { direction: q.get('dir') || 'a', audit: q.has('audit'), frameTime: frame.frameTime ?? t });
+};
+window.render(q.has('at') ? Number(q.get('at')) : 5.2);
+window.READY = true;
+</script>
+</body>
+</html>

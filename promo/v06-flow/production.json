@@ -1,0 +1,430 @@
+{
+  "title": "叮咚 · 看清请求",
+  "stage": "tuwen-article-reviewing",
+  "target": {
+    "durationSeconds": 90,
+    "fps": 30,
+    "framesPerVersion": 2700,
+    "sizes": [
+      [
+        1920,
+        1080
+      ],
+      [
+        1080,
+        1920
+      ]
+    ]
+  },
+  "current": {
+    "durationSeconds": 8,
+    "fullFilmImplemented": true,
+    "musicImplemented": true,
+    "musicDraft": true,
+    "musicLoudnessRevision": "用户反馈 BGM 太小声 → 总线 1.05→2.0、闪避放宽 0.65；再反馈平淡无起承转合 → 重写为五段式结构：冷开场(−25dB)/呼吸断奏(−31dB)/爬升(−20dB)/并发幕高潮(−19dB, 1.9×拨弦+1.5×低音+高八度)/收尾回落(−23.5dB)，22.6s 与 57.2s 两处 riser、24.59/59.74 冲击音、59.74 冲突点和弦、73.19 硬切、82.35 落版钟声",
+    "sfxImplemented": true,
+    "soundApproved": true,
+    "mixRevision": "用户反馈中段 BGM 偏大、操作缺音效 → 中段（24.6–56.7s）音乐 −12%、人声闪避 0.65→0.52；新增逐事件动作音效轨 audio/sfx-actions.wav（发送 swoosh、响应 pop、扫码 beep、授权 chime、判决 stamp、落表 tick 等 40+ 事件，按幕内映射对齐画面）；再反馈音效不明显 → 音效总线 ×2.3 且各类振幅上调；用户审定：就这个版本吧",
+    "mixPreview": "audio/mix-preview.wav",
+    "mixSha256": "a5a0ebb62472f0ca34e75d83d15d3625010c40a2088f690a13d5020f9c67b943",
+    "sfxSha256": "92d4a5f1691c06066af6cc94c37bf66db313004ea4619fef84db1cd568955d1d",
+    "bgmSha256": "8eea61f4e694413594f6f2e603739c339248854e4fc256e2aee80ab9074e40b3",
+    "sessionActRevision": "会话幕 v1：0.3s 入场后按接近自然速度播放（seq 0–8 映射 8.2s），尾部停留约 1.4s 展示“送入权限测试”交接；音效重对位（激活 16.3/18.8s、字段替换 17.1/19.6s、送入 swoosh 21.2s、交接 whoosh 22.1s），BGM 不变",
+    "portraitRevision": "竖版清理（用户反馈部分镜头拥挤）：影片模式竖排抓包镜头隐藏独立“目标服务”卡片及其回路、HTTPS 说明上移至副标题下方，底部不再与页脚挤行；已核验清单/抓包/会话/越权矩阵/并发/收尾竖屏静帧",
+    "connectActRevision": "连接幕 v1.1（按反馈修正对拍）：0–3.4s 浏览器抓包→缩旋隐退（study 0–4.6 压缩 1.35×）；3.4–7.6s 环境门槛卡片，三行在 3.7–4.6s 入场、划除精确对准台词三个词（4.4/5.4/6.4s，0.45s 划除动画）；7.6–14.72s 扫码连接近自然速度（0.89×）；音效同步（划除 tick 4.4/5.4/6.4、抓包事件 0.3–2.1s、连接事件 8.1–14.5s），BGM 不变",
+    "concurrencyActRevision": "并发幕 v1 打磨：59.74–65.94s 六路发出与逐条返回按近自然速度播放（不再整段拉伸）；66.6–67.2s 标记落位；67.94s 起并发测试报告卡（请求/响应入档、标记导出、无需截图、一键导出按钮）；音效对位（launch 61.94、发出 62.22、6 连 pop 64.38–65.94、标记 67.04/67.13、报告 67.94–70.34），BGM 不变",
+    "authzActRevision": "越权幕 v1 打磨：0–10.2s 新增批量手测场景（7 个示例接口 × 四类权限 chips，手动进度 12/40 演示“测不完”）；10.2s 起矩阵流按 VO 分段重定时（基线 15.6s 回、变体 16.6–25s、判决 24.1/25.0s）；25.0s 对比/规则收束；27.5s 起权限测试报告卡（基线对比/报文入档/cURL 复现/导出按钮）；音效对位更新（7×批量 tick、判决 stamp 48.73/49.59、报告卡 52.1–56.4s），BGM 轨道不变",
+    "mixSeconds": 90,
+    "mixLufs": -13.93,
+    "mixTruePeakDb": -0.98,
+    "voiceSampleSeconds": 86.254,
+    "sampleAlignedToMotion": false,
+    "mp4Exported": true
+  },
+  "approvals": {
+    "requirements": true,
+    "plan": true,
+    "narrationText": true,
+    "visualDirection": true,
+    "voiceListening": true,
+    "soundMix": true,
+    "draftAccepted": true,
+    "finalLandscapePreview": true,
+    "finalPortraitPreview": true,
+    "mp4Export": true
+  },
+  "approvalEvidence": {
+    "visualDirection": "用户在 r5 四组横竖动作预演交付后明确回复：确认。",
+    "voiceRevision": "用户否定 Edge 配音，要求使用 libtv-cli 调用 LibTV 音频生成；这不构成新音色或最终导出批准。",
+    "voiceDirection": "用户试听后明确回复：声音没问题；音色方向获肯定。",
+    "scriptRevision": "用户指出旧台词面向公众、不像面向专业人士与行业人士；旧稿（含已生成音频所读文本）停用。",
+    "scriptApproved": "用户 2026-12-08 回复：就这个版本吧。审定 13 句痛点导向台词。",
+    "voicePace": "F 逐句音色漂移、G 参考音色克隆出现沙哑与奇怪噪声（用户判不如 A 版干净），均被否；克隆路线放弃，回到一次性整条生成。",
+    "voiceApproved": "用户 2026-12-08 回复：就用这个加呼吸停顿版本的吧。选定 E 加停顿版（86.254 秒，语音零改动、仅 21 个句子间隙各插入 0.5 秒静音）为配音定稿。",
+    "soundApproved": "用户在音效提升版（BGM 五段式 + 动作音效总线 ×2.3）试听后回复：就这个版本吧。当前 mix-preview.wav 定为声音基线；后续画面节奏打磨如需移动动作事件，只做音效对位微调，保持整体听感。",
+    "draftAccepted": "用户 2026-12-09 回复：初稿算是完成了。记录为五幕 v1 双版预览初稿通过；MP4 导出仍需单独明确授权（finalLandscapePreview/finalPortraitPreview/mp4Export 保持 false）。",
+    "exportApproved": "用户 2026-12-09 回复：导出一版发B站，但是信息先不写开源地址，包括横竖版本，各自发一个视频。授权导出双版 MP4 并以两个独立视频发布到 B 站；简介/标题不包含开源仓库地址。"
+  },
+  "narration": {
+    "source": "copy.js#VO",
+    "provenance": "agent-drafted-user-approved",
+    "engine": "LibTV",
+    "model": "Seed Audio 1.5",
+    "voice": "文字描述生成的成熟克制男声，无固定 voiceId；A 稿音色经用户肯定（声音没问题），B 稿为同描述独立生成，不保证与 A 完全一致",
+    "rate": "speech_rate=-25（一次性整条生成，无克隆）",
+    "hashRecord": "audio/libtv-voice-review.json",
+    "approvedTrack": "audio/完整配音E-自然庄重-加停顿.wav",
+    "approvedSeconds": 86.254,
+    "naturalTake": "audio/完整配音E-成熟克制男声-审定原稿13句-自然庄重.wav",
+    "transcriptionVerified": false,
+    "alignedToMotion": false,
+    "previousLibTV": [
+      {
+        "candidate": "audio/完整配音A-成熟克制男声-审定原稿17句.wav",
+        "status": "retired-script-rejected",
+        "retainedUnmodified": true,
+        "note": "音质被用户认为最好，作为音质基准"
+      },
+      {
+        "candidate": "audio/完整配音B-成熟克制男声-审定原稿13句.wav",
+        "status": "retired-too-rushed",
+        "retainedUnmodified": true
+      },
+      {
+        "candidate": "audio/完整配音C-成熟克制男声-审定原稿13句-放缓.wav",
+        "status": "retired-too-rushed",
+        "retainedUnmodified": true
+      },
+      {
+        "candidate": "audio/完整配音D-成熟克制男声-审定原稿13句-庄重.wav",
+        "status": "retired-unnatural-stretch",
+        "retainedUnmodified": true
+      },
+      {
+        "candidate": "audio/完整配音F-逐句拼装.wav",
+        "status": "retired-inconsistent-timbre",
+        "retainedUnmodified": true
+      },
+      {
+        "candidate": "audio/完整配音F-逐句拼装-紧凑.wav",
+        "status": "retired-inconsistent-timbre",
+        "retainedUnmodified": true
+      },
+      {
+        "candidate": "audio/完整配音G-逐句拼装.wav",
+        "status": "retired-clone-artifacts",
+        "retainedUnmodified": true
+      },
+      {
+        "candidate": "audio/完整配音G-逐句拼装-紧凑.wav",
+        "status": "retired-clone-artifacts",
+        "retainedUnmodified": true
+      }
+    ],
+    "previous": {
+      "engine": "Edge TTS",
+      "voice": "zh-CN-YunxiNeural",
+      "status": "rejected-by-user",
+      "hashRecord": "audio/vo-source-sample.json",
+      "retainedUnmodified": true
+    },
+    "policy": "不自动加速、不改审定文案、不裁切字音；新音频为待试听候选，不把生成提示词当成实际朗读校对结果。"
+  },
+  "picture": {
+    "medium": "Canvas 2D deterministic code",
+    "screenshots": false,
+    "screenRecordings": false,
+    "videoModels": false,
+    "label": "功能演绎 · 示例数据 · 仅用于授权测试",
+    "mobilePlatform": "Android",
+    "brandRules": "../shared/brand.md",
+    "auditException": "仅代码绘制的移动App屏幕及真实Logo属于产品品牌层；其余画面均审计。"
+  },
+  "directions": [
+    {
+      "id": "a",
+      "name": "白场流线",
+      "recommended": true,
+      "visual": "白灰舞台、真实墨夜金钟App信息结构、精确界面动作。",
+      "referenceGrammar": "现代产品动效的对象匹配与交互反馈，不搬品牌界面、镜头或素材。",
+      "signature": "008浏览器请求沿蓝色01通道捕获、拦截、放行，响应沿墨色10通道返回；浏览器缩旋隐退，Android连接助手接位并切到示例App发出009，工作台保留两条记录与对应响应。会话切换、越权矩阵、六路并发和扫码授权另有独立动作预演，待整片接续。",
+      "soundIntent": "轻电子切分、短拨弦；到达与展开各给一次动作回应，不每帧打点。"
+    },
+    {
+      "id": "b",
+      "name": "连续线描",
+      "visual": "同一条蓝线形成设备轮廓与两端路径，以负形留白表现关系。",
+      "referenceGrammar": "连续轮廓绘画与路径叙事，不搬具体线稿或标志。",
+      "signature": "浏览器与手机各有入口，两条流线在桌面工作台汇入。",
+      "soundIntent": "稀疏拨弦与轻颗粒敲击，让空间更安静。"
+    },
+    {
+      "id": "c",
+      "name": "折叠协议空间",
+      "visual": "自定义仿射纸面结构，请求路径、头部与正文共享折线边界。",
+      "referenceGrammar": "工程剖面和折纸展开，只借空间组织，不使用第三方视觉资产。",
+      "signature": "报文从单片展开成三层，流线穿行并连接两端设备。",
+      "soundIntent": "柔和低音脉冲、短气流与纸面式合成摩擦，折叠处留出动态。"
+    }
+  ],
+  "storyCandidates": [
+    {
+      "structure": "一条请求的旅程",
+      "selected": true,
+      "reason": "以电脑浏览器请求串起捕获、拦截、重放和验证，手机作为另一独立来源加入，不假装两端共用同一请求。"
+    },
+    {
+      "structure": "疑问与证据的前后对照",
+      "selected": false,
+      "reason": "容易变成多组静态对比卡。"
+    },
+    {
+      "structure": "从报文内部拉远",
+      "selected": false,
+      "reason": "适合记忆点，但单独承担90秒会削弱移动端操作。"
+    }
+  ],
+  "factBoundaries": [
+    "示意数据不是实际测试成绩",
+    "首次VPN授权由用户确认",
+    "手机与桌面处于可互通网络",
+    "HTTPS需要目标应用信任CA，不保证绕过证书固定",
+    "重放是有关联的新尝试",
+    "响应到达后才展示结果",
+    "不宣传iOS VPN已支持"
+  ],
+  "assets": [
+    {
+      "file": "assets/logo-ink.png",
+      "source": "../../design/app-icon/setD/final/master-ink.png",
+      "license": "项目自有品牌资产"
+    },
+    {
+      "file": "fonts/InterVariable.woff2",
+      "source": "../shared/fonts/InterVariable.woff2",
+      "license": "SIL OFL 1.1",
+      "copyright": "Copyright (c) 2016 The Inter Project Authors",
+      "notice": "../shared/fonts/NOTICE.md"
+    },
+    {
+      "file": "fonts/JetBrainsMono-subset.woff2",
+      "source": "../v04-trace/fonts/JetBrainsMono-subset.woff2",
+      "license": "SIL OFL 1.1",
+      "copyright": "JetBrains"
+    },
+    {
+      "files": [
+        "fonts/NotoSansSC-w400.woff2",
+        "fonts/NotoSansSC-w600.woff2"
+      ],
+      "source": "Google Fonts text=子集接口，经../scripts/make-cjk-subset.sh",
+      "license": "SIL OFL 1.1",
+      "copyright": "The Noto Project Authors",
+      "notice": "../shared/fonts/NOTICE.md",
+      "glyphList": "fonts/subset-chars.txt"
+    }
+  ],
+  "revision": {
+    "id": "r5-core-feature-motion",
+    "reason": "用户指出缺少生成二维码再扫码连通的完整动作，并要求会话管理、越权测试、并发测试成为主要卖点，不能把大篇幅继续分给基础抓包。",
+    "picturePriority": "放大身份、发送字段、响应判决和并发结果；用选择、替换、发送、返回、比较、标记的真实因果推进，不以功能静帧代替动作。",
+    "narrationUnchanged": true,
+    "motionStudies": [
+      {
+        "sequence": "session",
+        "durationSeconds": 8,
+        "action": "普通/管理会话激活，发送预览字段替换，同一报文送入权限测试"
+      },
+      {
+        "sequence": "authz",
+        "durationSeconds": 8,
+        "action": "管理基线返回后测试普通和匿名身份，响应正文比较后展示相似度与判决"
+      },
+      {
+        "sequence": "concurrency",
+        "durationSeconds": 8,
+        "action": "Go模板与请求展开为六路双向01，响应逐条入表，标记两条并展开报文"
+      },
+      {
+        "sequence": "connection",
+        "durationSeconds": 8,
+        "action": "桌面弹码生成、手机扫描、已装CA现场复核、显式VPN系统授权、连通后示例App请求进入桌面"
+      }
+    ],
+    "retainedStudy": {
+      "sequence": "capture",
+      "durationSeconds": 8,
+      "action": "先电脑浏览器，缩旋隐退后Android App接位；两条独立请求与响应的双向01闭环"
+    },
+    "mobileAppBoundary": "连接预演选择CA已安装且现场复核通过的分支，首次VPN系统授权仍显式展示；示意码无编码载荷、不能连接。叮咚连接页与发出业务请求的示例App为独立界面。",
+    "sessionBoundary": "字段变化为重放发送预览，不把激活会话伪装成直接改写原始编辑器；重放和攻击通道默认开启、代理默认关闭。",
+    "concurrencyBoundary": "6路为演绎参数；同批释放不等于硬实时同步到达。两条200、四条409是示例返回，不是性能成绩或确定漏洞，仍需复核业务是否重复生效。",
+    "companionFrames": {
+      "project": "工程携带仍只有静帧，未制作动作；.ddproj保存HTTP历史、已保存项目级覆盖和重放状态，不含并发/攻击内存结果。"
+    },
+    "competitiveClaim": "突出原生集成的连接、身份与验证工作流，不把共同能力称为独有，不宣称Burp不能做或未经实测的性能领先。"
+  },
+  "featureEvidence": [
+    {
+      "claim": "从桌面状态栏打开扫码连接并取得代理二维码",
+      "source": "src/frontend/src/components/status/MobileQrButton.vue; src/frontend/src/components/mobile/QrCodeModal.vue",
+      "limit": "不虚构独立生成按钮；动画中的码故意不编码连接载荷，地址属于文档示例网段"
+    },
+    {
+      "claim": "按CA指纹缓存并现场复核，已装则跳过安装",
+      "source": "src/mobile/lib/core/ca/ca_flow.dart:55-117; src/mobile/lib/ui/connect_flow.dart:28-75",
+      "limit": "仅检测到安装才跳过；指纹不一致拒用；不绕过目标App证书固定"
+    },
+    {
+      "claim": "Android伴随App内置VPN连接",
+      "source": "src/mobile/lib/platform/vpn_backend.dart:42-47; src/mobile/lib/core/tunnel/tunnel_controller.dart:32-71",
+      "limit": "Android限定；首次授权需用户确认；同一可互通网络"
+    },
+    {
+      "claim": "激活会话在发送链应用字段，角色复用于权限测试矩阵",
+      "source": "src/backend/src/session/service.rs:70-99; src/frontend/src/components/authz/AuthzRoleMatrix.vue:14-48,71-105; src/backend/src/authz/engine_support.rs:61-132; src/backend/src/authz/judgment.rs:61-104,168-230",
+      "limit": "激活不改原报文；只列启用会话；先基线再组合；匿名不当基线；疑似判决需人工复核；200本身不是越权证据"
+    },
+    {
+      "claim": "Go模板驱动并发并逐条处理响应、标记线索",
+      "source": "src/backend/src/hammer/templates/idempotency_test.go",
+      "limit": "画面只展示有说明的局部脚本；6路不是模板默认50路；同批释放非严格同步，结果为演绎"
+    },
+    {
+      "claim": "单文件工程保存项目级覆盖与重放状态",
+      "source": "src/backend/src/project/archive_files.rs:56-107; src/backend/src/project/state_file.rs:11-59; src/backend/src/state.rs:145-148",
+      "limit": "只有已保存的项目配置随工程；会话凭证明文；攻击/并发结果仅内存不包含"
+    }
+  ],
+  "storyBudget": [
+    {
+      "range": [
+        0,
+        14.72
+      ],
+      "focus": "先电脑浏览器抓包，再自然缩退交接至Android扫码连接；保留生成码、证书复核和用户授权的因果。"
+    },
+    {
+      "range": [
+        14.72,
+        24.59
+      ],
+      "focus": "会话管理：激活身份，重放新尝试时展开并应用会话字段，原请求关联保留。"
+    },
+    {
+      "range": [
+        24.59,
+        59.74
+      ],
+      "focus": "越权测试：先管理基线，再普通与匿名组合，响应并肩比较后判决；报告对比与导出占据后半段。"
+    },
+    {
+      "range": [
+        59.74,
+        73.19
+      ],
+      "focus": "并发测试：同一业务请求多路发出，双向01逐条返回，结果标记、报告一键生成。"
+    },
+    {
+      "range": [
+        73.19,
+        90
+      ],
+      "focus": "工程保存与两端同一空间收束；最后真实Logo与品牌落版（配音于 86.254s 收束，留音乐尾奏）。"
+    }
+  ],
+  "storyBudgetNote": "五幕边界为定稿音轨的幕级锚点（audio/narration-anchors.json，吸附误差 ≤0.75s，非转写时间戳）；配音内容使越权幕最长（≈35s），取代旧的 14/18/22/22/14 预算。这不是已实现的 90 秒时间轴，不能据此硬塞、删改或加速审定台词。",
+  "reviewScope": "r5四组各8秒横竖无声动作方向已确认；台词（13 句）与配音（E 加停顿版 86.254 秒）均已审定。五幕 v1 已完成并获用户“初稿完成”确认（2026-12-09）；用户随后授权导出双版 MP4 并各发一个 B 站视频（简介不写开源地址）。导出于 2026-12-09 进行：Playwright 逐帧确定性渲染（1920×1080 / 1080×1920，30fps，2700 帧/版），H.264 CRF18 + AAC；发布记录见 exports 字段。未做逐字朗读转录校对，视觉与语音为锚点级对齐。",
+  "exports": [
+    {
+      "id": "landscape",
+      "file": "out/dingdong-qingqing-90s-landscape.mp4",
+      "width": 1920,
+      "height": 1080,
+      "fps": 30,
+      "frames": 2700,
+      "durationSeconds": 90,
+      "sizeBytes": 7692412,
+      "lufs": -15.45,
+      "truePeakDb": -2.39,
+      "blackSegments": 0,
+      "sha256": "0018e35ccb22029ac667f717782b704b8b95c5f0089d34bcbfd789c69e7faadb"
+    },
+    {
+      "id": "portrait",
+      "file": "out/dingdong-qingqing-90s-portrait.mp4",
+      "width": 1080,
+      "height": 1920,
+      "fps": 30,
+      "frames": 2700,
+      "durationSeconds": 90,
+      "sizeBytes": 8115111,
+      "lufs": -15.45,
+      "truePeakDb": -2.39,
+      "blackSegments": 0,
+      "sha256": "b70f20f3dc0c2ebbbc09ab73c3ceaca0a4fc84facb2f372d64601d9ade70428f"
+    }
+  ],
+  "publish": {
+    "platform": "bilibili",
+    "status": "submitted-reviewing",
+    "policy": "标题与简介不写开源仓库地址",
+    "aiDeclaration": "保持平台默认“含AI生成内容”声明",
+    "videos": [
+      {
+        "id": "landscape",
+        "bvid": "BV16dChz7EAG",
+        "aid": 117751913907109,
+        "url": "https://www.bilibili.com/video/BV16dChz7EAG",
+        "title": "叮咚 · 看清请求｜90 秒功能演绎（横版）",
+        "zone": "科技数码(1012)",
+        "aiDeclare": true,
+        "state": "reviewing"
+      },
+      {
+        "id": "portrait",
+        "state": "reviewing",
+        "bvid": "BV1qFCazyE3J",
+        "aid": 117751930686178,
+        "url": "https://www.bilibili.com/video/BV1qFCazyE3J",
+        "title": "叮咚 · 看清请求｜90 秒功能演绎（竖版）",
+        "zone": "科技数码(1012)",
+        "aiDeclare": true
+      }
+    ],
+    "tuwen": {
+      "bilibili": {
+        "type": "article",
+        "cvid": 54291177,
+        "url": "https://www.bilibili.com/read/cv54291177",
+        "preview": "https://www.bilibili.com/read/preview/54291177",
+        "state": "审核中（更新后重新审核）",
+        "title": "叮咚：抓包只是入口，验证才是结论",
+        "category": 26,
+        "chars": 894,
+        "images": 7,
+        "cover": "https://article.biliimg.com/bfs/new_dyn/f5e153c7d145b9e990897159ef2bc2b6100953914.png",
+        "note": "7 张真实截图：历史+JSON详情、表格独览、拦截队列、重放（调试桥真实前端）、会话管理（用户级 session.yaml 播种示例身份）、权限测试运行配置（角色矩阵复用会话）、并发测试（600 并发 100%，命中幂等问题标记）；正文含 AI 辅助声明；不含开源地址",
+        "addedFigure": "重放：对捕获请求发起新尝试，响应回填并记入重放历史（本地演示目标实拍）",
+        "addedFigures": [
+          "会话管理：两个已启用会话，激活身份在发送链路自动替换字段",
+          "权限测试·运行配置：三种模式与角色矩阵",
+          "并发测试：600 次并发全部 200，按类型去重提示幂等可能失效（本地示例目标未做幂等）"
+        ]
+      },
+      "douyin": {
+        "status": "handoff-manual",
+        "package": "out/tuwen/douyin/（real-1..7.png + caption.txt，LAN http://192.168.31.94:8901/）",
+        "lanShare": "http://192.168.31.94:8901/",
+        "reason": "抖音官方 CLI 只读、自动化上传被平台风控拦截，需手机手动发布真实截图图文",
+        "note": "会话/越权写入命令不在调试桥白名单、并发模板在桥下状态码解析异常，故未收录这三页截图"
+      },
+      "retiredDynamic": {
+        "id": "1279616709090607108",
+        "status": "deleted",
+        "reason": "用户否定（非真实软件截图）；已撤回删除"
+      },
+      "debugNotes": "hammer 引擎需 keep-alive 目标（目标返回 Connection: close 时仅首波成功、成功率 1%）；会话数据以 config/session.yaml 播种（SessionLocation 枚举小写 header）；权限入口以 ui.yaml showAuthzEntry 开启"
+    }
+  }
+}
