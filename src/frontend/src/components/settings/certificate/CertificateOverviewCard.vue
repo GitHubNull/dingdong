@@ -10,7 +10,10 @@
           <p>{{ t('settings.certOverview.caSubtitle') }}</p>
         </div>
       </div>
-      <span class="root-label">{{ t('settings.certOverview.rootLabel') }}</span>
+      <div class="flex items-center gap-2">
+        <span class="builtin-label">{{ t('settings.certOverview.builtinBadge') }}</span>
+        <span class="root-label">{{ t('settings.certOverview.rootLabel') }}</span>
+      </div>
     </div>
 
     <div class="document-heading">
@@ -58,7 +61,7 @@
 
     <div class="document-footer">
       <span><RiLockLine size="13" /> {{ t('settings.certOverview.privateKey') }}</span>
-      <span>PEM · X.509</span>
+      <span>BUILT-IN · PEM · X.509</span>
     </div>
     <RiShieldCheckLine class="document-watermark" size="150" />
   </section>
@@ -127,6 +130,10 @@ const formattedNotAfter = computed(() => {
 
 .root-label {
   @apply rounded-full border border-blue-200 bg-white/70 px-2.5 py-1 text-[10px] font-semibold tracking-[0.16em] text-blue-500;
+}
+
+.builtin-label {
+  @apply rounded-full border border-emerald-200 bg-emerald-50/80 px-2.5 py-1 text-[10px] font-semibold tracking-[0.16em] text-emerald-600;
 }
 
 .document-heading {

@@ -26,7 +26,7 @@
 | 多语言 | vue-i18n 11（`legacy: false`）；仅 `zh-CN`（默认）/`en-US`，词典按域分文件（`src/frontend/src/i18n/messages/`），deepMerge 组装 |
 | 图标 | 通用控件用 `@remixicon/vue` 按需导入；品牌/领域图标用自制 DdIcon 体系（`src/frontend/src/assets/icons/dd-*.svg`，规范见 [`doc/ai/图标体系.md`](doc/ai/图标体系.md)） |
 | 存储 | SQLite，`rusqlite` bundled + WAL，单写线程 |
-| TLS | `rustls` + `rcgen`（复用已有根 CA；新生成 CA 为 ECDSA P-256，按域名签发 ECDSA 叶证书） |
+| TLS | `rustls` + `rcgen`（内置固定根 CA：证书与私钥编译期嵌入 `src/backend/assets/ca/`，启动物化到 `certs/`；ECDSA P-256，按域名签发 ECDSA 叶证书） |
 | 重放 | `reqwest`（rustls，不自动解压，30s 超时） |
 | 插件/脚本 | Go 子进程（Go 1.20+，仅标准库；`GOPROXY=off` / `GOTOOLCHAIN=local`） |
 
@@ -163,7 +163,7 @@ cd src/backend && cargo test
 | 当前工程工作目录 | `app_data_dir()/projects/work/<uuid>/`（运行期权威副本，含 `session.yaml`；保存/退出后清理，崩溃时启动恢复） |
 | 工程用户设置 | `app_data_dir()/config/projects.yaml`（临时目录、文件名模板、自动保存间隔、自动备份开关与间隔、最近工程与展示数量） |
 | SQLite | 当前工程工作目录 `data/dingdong.db` |
-| 根 CA | `app_data_dir()/certs/ca.crt`、`ca.key` |
+| 根 CA | `app_data_dir()/certs/ca.crt`、`ca.key`（内置固定 CA 落盘副本；被替换的旧 CA 备份为 `ca.crt.bak`/`ca.key.bak`） |
 | 监听配置 | `app_data_dir()/config/proxy.yaml`（多条 `{host,port}`，桌面端与浏览器调试桥共享） |
 | 网络设置 | `app_data_dir()/config/network.yaml`（Burp Network 四页全部配置，含上游代理/SOCKS/TLS/客户端证书/DNS 覆盖，原子写回） |
 | 用户级目标域 | `app_data_dir()/config/scope.yaml`（影响历史过滤、脚本与插件 passive 的 `InScope`，以及拦截规则 URL `Is in target scope` 与 WS「仅拦截 Scope 内消息」；项目级覆盖在工程 `config/scope.yaml`） |
@@ -429,7 +429,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 20 | 用 `logs/` 找运行日志 | 只有启用文件 sink 且录制开启才写 `logs/`；否则看 stderr 或日志页 |
 | 21 | 认为日志始终入库 | 录制关闭期间日志被丢弃，不补写 |
 | 22 | 移动 `doc/` 后忘记门禁配置 | 同步 `scripts/file-length-limits.json` 与所有文档索引 |
-| 23 | 按 RSA 假设实现证书逻辑 | 新 CA 为 ECDSA P-256；仅复用已有旧 RSA 根 CA |
+| 23 | 以为根 CA 每次安装/升级都会重新生成，或按 RSA 假设实现证书逻辑 | 1.42 起根 CA 内置固定（ECDSA P-256，私钥随包分发），启动只物化/迁移（旧 CA 备份为 `.bak` 后覆盖）；不要恢复本地生成逻辑 |
 | 24 | 认为调试桥会推送全部事件 | 只转发 19 个事件；插件/日志事件不到浏览器 |
 | 29 | 以为 WS 101 响应会经过 `handle_response` | hudsucker 分流 WS 后 101 不经过响应处理器，握手捕获时合成 101 入库 |
 | 30 | 想拦截 Ping/Pong/Close 控制帧 | 控制帧硬编码直通（保活设计）；只有文本/二进制数据帧进拦截队列 |
@@ -556,7 +556,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.41.0**（2026-12-09）。Rust 测试 **954** 项（另 1 项 ignored）；前端 vitest **918** 个有效用例（131 个 spec 文件）；靶站 cargo test **15** 项。
+- 版本 **1.42.0**（2026-12-09）。Rust 测试 **961** 项（另 1 项 ignored）；前端 vitest **918** 个有效用例（131 个 spec 文件）；靶站 cargo test **15** 项。
 - 已实现：项目工程文件（`.ddproj`，ZIP + YAML 配置/SQLite/Repeater 状态；新建/打开/保存/另存为、
   临时工程、目录与文件名模板、SHA-256/`.bak`/锁/崩溃恢复、项目/用户配置分层；打开/新建为
   进程内热切换 + 前端刷新，带阶段/百分比进度遮罩）、
@@ -864,6 +864,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   `dingdong.startup-sound-attempted.v1`，刷新/切工程/HMR 不重播、新进程可再播；
   suspended/resume 失败静默跳过）；设置 → 显示与语言提供开关/预设下拉/试听（试听独立于
   一次标记、允许总开关关闭时试听、快速试听不叠音）；IPC 命令/事件数量不变。
+- 内置固定根 CA（1.42.0，2026-12-09）：证书与私钥编译期嵌入（`src/backend/assets/ca/`，ECDSA P-256，20 年有效期），启动时物化到 `certs/ca.crt`/`ca.key`（unix 0600）；检测到非内置/不成对/损坏的旧 CA 先备份为 `.bak` 再覆盖，一致则复用不重写；跨安装/版本/机器指纹不变，从 1.41 及更早升级需在设备上重装一次；私钥随包分发，仅授权测试设备信任。
 - 未实现：批量重放/session、HAR 导入导出、工程加密、请求/响应保留策略、
   代理正文大小上限（流式存储聚合上限 32 MiB 除外）。
 - 平台：上游/客户端均可协商 HTTP/2；Windows/macOS 证书安装代码已实现但未真机验证；

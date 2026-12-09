@@ -22,13 +22,13 @@
       "sectionIndex": "安全 / 证书",
       "ready": "根 CA 已就绪",
       "notReady": "根 CA 未就绪",
-      "desc": "本机根 CA 与浏览器信任配置 · 仅对已授权的测试目标使用",
+      "desc": "内置固定根 CA 与浏览器信任配置 · 仅对已授权的测试设备使用",
       "sha256Label": "SHA-256 指纹",
       "guideCommand": "指南命令",
       "copySha256": "复制 SHA-256",
-      "securityNote": "仅将根 CA 用于已获授权的测试环境；测试结束后可按平台指南移除不再需要的信任配置。",
+      "securityNote": "根 CA 私钥随程序分发，所有安装共用同一张证书；请仅安装到专用的授权测试设备或浏览器，测试结束后按平台指南移除信任配置。",
       "installConfirmTitle": "安装 CA 根证书",
-      "installConfirmMessage": "将把叮咚 CA 根证书安装到系统信任存储（Chrome/Edge 需导入 NSS 库），是否继续？",
+      "installConfirmMessage": "将把内置叮咚根 CA 安装到系统信任存储（Chrome/Edge 需导入 NSS 库），是否继续？",
       "installConfirm": "继续安装"
     },
     "logging": {
@@ -62,7 +62,7 @@
       "badgeReady": "CA 已就绪",
       "badgeWait": "等待 CA",
       "readyTitle": "根 CA 已就绪",
-      "readyDesc": "本机存在可用的 Dingdong 根证书",
+      "readyDesc": "内置固定根 CA 已就绪，安装一次长期有效",
       "loadingDesc": "正在等待本机根证书信息",
       "trustStoreTitle": "配置信任存储",
       "trustStoreDesc": "一键安装需要系统授权，也可按下方指南手动导入",
@@ -73,6 +73,7 @@
       "downloadCa": "浏览器下载 CA",
       "noteDownload": "下载页需先启动代理并配置浏览器代理；也可访问本机监听地址。",
       "noteLinux": "Linux 使用 NSS 用户库；Firefox 需在浏览器中单独导入。",
+      "migrationNote": "从 1.41 及更早版本升级会替换旧根 CA（旧文件备份为 certs/ca.crt.bak、certs/ca.key.bak），需在每台设备上重新安装一次证书。",
       "resultOk": "本次安装完成",
       "resultPartial": "本次安装未完全成功"
     },
@@ -80,7 +81,8 @@
       "docTitle": "根 CA 文档",
       "caSubtitle": "本地根证书颁发机构",
       "rootLabel": "根 CA",
-      "docDesc": "用于为授权测试目标签发本地 HTTPS 叶证书，私钥仅保存在本机。",
+      "builtinBadge": "内置固定 CA",
+      "docDesc": "内置固定根 CA，为授权测试目标签发本地 HTTPS 叶证书；证书与私钥随程序分发，安装一次长期有效。",
       "loading": "正在读取本机证书信息…",
       "readFailed": "证书信息读取失败",
       "reload": "重新加载",
@@ -91,7 +93,7 @@
       "validUntil": "有效期至",
       "certPath": "CA 文件路径",
       "sha256": "SHA-256 指纹",
-      "privateKey": "私钥仅保存在本机"
+      "privateKey": "私钥随程序分发 · 仅授权测试设备信任"
     },
     "certGuide": {
       "title": "平台信任指南",

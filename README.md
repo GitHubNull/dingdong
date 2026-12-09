@@ -18,15 +18,15 @@
 - 前端：Vue 3 + TypeScript + Vite + Tailwind CSS
 - 平台：Linux（实测打包 `.deb`）；Windows/macOS 代码已按平台实现，未产出安装包
 
-当前版本 **1.41.0**（2026-12-09）。
+当前版本 **1.42.0**（2026-12-09）。
 
 ## 功能
 
 - 项目工程文件：启动自动创建临时 `.ddproj`（默认 `~/.dingdong/projects/`，文件名用本地时间）；
   新建/打开/保存/另存为、跨机打开继续查看/编辑；工程内含抓包 SQLite、项目级 YAML 配置与
   Repeater 会话，SHA-256 校验、`.bak` 备份、锁定与崩溃恢复
-- HTTP/HTTPS MITM 抓包，支持同时监听多条 `host:port`；复用已有根 CA，新建 CA 为
-  ECDSA P-256，按域名动态签发 ECDSA 站点证书
+- HTTP/HTTPS MITM 抓包，支持同时监听多条 `host:port`；内置固定根 CA（ECDSA P-256，
+  设备安装一次长期有效），按域名动态签发 ECDSA 站点证书
 - 实时请求/响应列表与详情：原始 / 美化 / 十六进制 / 渲染视图、查找栏、
   等宽字体（设置 → 用户界面 → 报文编辑器）、行号、复制与下载；双击表格行可打开独立的「HTTP 报文详情」弹窗
 - 分页、URL/方法/主机/状态快速过滤、列配置、备注与颜色标记、别名/序号列/多选
@@ -77,8 +77,8 @@
   Misc 杂项（HTTP/1.0 改写、剥 Proxy-*/WS 扩展头、请求/响应解压、抑制错误页、不入历史）
 - 网络设置（Burp Network 四页）：上游代理规则与链式代理、SOCKS5、DNS 覆盖、超时、
   TLS 版本/套件/客户端证书、Basic/Digest/NTLM 平台认证（凭据弹窗应答）
-- 证书管理：查看 CA 信息、浏览器下载页（`http://dingdong/`）、一键安装到系统/NSS
-  信任存储
+- 证书管理：查看内置固定 CA 信息、浏览器下载页（`http://dingdong/`）、一键安装到
+  系统/NSS 信任存储（私钥随程序分发，仅用于授权测试设备）
 - 快捷键系统：应用内快捷键 + 逐条系统全局热键，设置页录制绑定、冲突检测与恢复默认
 - 多语言：界面默认中文，可在设置中切换英文
 - 内置字体：Sarasa Mono SC（等距更纱黑体 SC，SIL OFL 1.1）随包分发，界面与报文默认
@@ -156,7 +156,7 @@
 | 状态 | 业务 store 为轻量 `reactive` / `ref` 模块；Pinia 2.3.1 仅遗留代码使用 |
 | 图标 | `@remixicon/vue`（业务组件按需直接导入） |
 | 存储 | SQLite（`rusqlite` bundled，WAL，单写线程） |
-| TLS | `rustls` + `rcgen`（复用已有根 CA；新建根 CA 为 ECDSA P-256，叶证书 ECDSA） |
+| TLS | `rustls` + `rcgen`（内置固定根 CA，ECDSA P-256，叶证书 ECDSA） |
 | 重放 | `reqwest`（rustls，不自动解压，30s 超时） |
 
 ## 构建与运行
@@ -240,7 +240,7 @@ dpkg-deb -x src/backend/target/release/bundle/deb/Dingdong_*_amd64.deb /tmp/ding
 | 当前工程工作目录 | `app_data_dir()/projects/work/<uuid>/`（运行期；退出清理，崩溃恢复） |
 | 工程用户设置 | `app_data_dir()/config/projects.yaml` |
 | 数据库 | 当前工程 `data/dingdong.db` |
-| 根 CA | `app_data_dir()/certs/ca.crt`、`ca.key` |
+| 根 CA | `app_data_dir()/certs/ca.crt`、`ca.key`（内置固定 CA 落盘副本；旧 CA 备份为 `.bak`） |
 | 监听配置 | `app_data_dir()/config/proxy.yaml`（多条监听地址/端口） |
 | 网络设置 | `app_data_dir()/config/network.yaml`（连接/HTTP/TLS/DNS） |
 | 界面设置 | `app_data_dir()/config/ui.yaml`（语言、报文等宽字体、入口显隐、重放自动跳转、新手引导标记、启动音效） |
@@ -398,5 +398,7 @@ make bench-shop-quick ARGS="--display :2"  # 电商靶站冒烟
   若以网络服务方式向用户提供修改后的版本，必须向这些用户提供对应的源代码。
 - **本软件仅供合法的安全测试、教学与研究使用，请仅测试已获得明确授权的目标。**
   任何未经授权的测试行为及由此产生的一切后果由使用者自行承担。
+- 根 CA 为内置固定证书，私钥随程序分发、所有安装共用；请仅在专用的授权测试设备/浏览器
+  上信任，测试结束后移除信任配置。
 - 使用前请阅读法律免责声明：[中文版](DISCLAIMER.md) ｜ [English](DISCLAIMER.en.md)（两份独立文档）。
 - 子模块（`src/mobile` 移动端、`tools/perf-shop` 靶站）为独立仓库，适用各自仓库中的许可证。

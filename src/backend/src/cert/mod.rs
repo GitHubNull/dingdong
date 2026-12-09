@@ -1,20 +1,22 @@
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use rcgen::{
-    BasicConstraints, CertificateParams, DistinguishedName, DnType, IsCa, KeyPair, KeyUsagePurpose,
-};
 use sha2::{Digest, Sha256};
-use tracing::info;
+use tracing::{info, warn};
 
 use crate::dto::{CertInfo, InstallResult};
 
+mod builtin;
 #[cfg(target_os = "linux")]
 mod install_linux;
 #[cfg(target_os = "macos")]
 mod install_macos;
 #[cfg(target_os = "windows")]
 mod install_windows;
+#[cfg(test)]
+mod tests;
+
 mod subject_hash;
 
 pub use subject_hash::subject_hash_old_pem;
@@ -35,24 +37,14 @@ impl CertManager {
             .map_err(|error| format!("failed to create cert directory: {error}"))?;
         let cert_path = cert_dir.join("ca.crt");
         let key_path = cert_dir.join("ca.key");
-
-        match (cert_path.exists(), key_path.exists()) {
-            (true, true) => {}
-            (false, false) => generate_ca(&cert_path, &key_path)?,
-            _ => {
-                return Err(format!(
-                    "CA files are incomplete in {}; restore ca.crt and ca.key together",
-                    cert_dir.display()
-                ));
-            }
-        }
+        materialize_builtin(&cert_path, &key_path)?;
 
         let ca_pem = fs::read_to_string(&cert_path)
             .map_err(|error| format!("failed to read CA certificate: {error}"))?;
         let key_pem = fs::read_to_string(&key_path)
             .map_err(|error| format!("failed to read CA key: {error}"))?;
         let info = read_info(&cert_path)?;
-        info!("loaded root CA {}", info.subject);
+        info!("loaded builtin root CA {} ({})", info.subject, info.sha256);
 
         Ok(Self {
             cert_path,
@@ -107,39 +99,73 @@ impl CertManager {
     }
 }
 
-fn generate_ca(cert_path: &Path, key_path: &Path) -> Result<(), String> {
-    let mut params = CertificateParams::default();
-    let mut name = DistinguishedName::new();
-    name.push(DnType::CommonName, "Dingdong Proxy Root CA");
-    name.push(DnType::OrganizationName, "Dingdong Proxy");
-    name.push(DnType::CountryName, "US");
-    params.distinguished_name = name;
-    params.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
-    params.key_usages = vec![
-        KeyUsagePurpose::KeyCertSign,
-        KeyUsagePurpose::CrlSign,
-        KeyUsagePurpose::DigitalSignature,
-    ];
+fn materialize_builtin(cert_path: &Path, key_path: &Path) -> Result<(), String> {
+    let cert_ok = fs::read(cert_path)
+        .ok()
+        .is_some_and(|raw| builtin::is_builtin_cert(&raw));
+    let key_ok = fs::read_to_string(key_path)
+        .ok()
+        .is_some_and(|pem| builtin::key_matches_builtin(&pem));
+    if cert_ok && key_ok {
+        return Ok(());
+    }
 
-    let key_pair =
-        KeyPair::generate().map_err(|error| format!("failed to generate CA key: {error}"))?;
-    let certificate = params
-        .self_signed(&key_pair)
-        .map_err(|error| format!("failed to generate CA certificate: {error}"))?;
+    let mut replaced = false;
+    if !cert_ok {
+        replaced |= backup_existing(cert_path, &cert_path.with_extension("crt.bak"))?;
+        write_private(cert_path, builtin::CA_CERT_PEM)?;
+    }
+    if !key_ok {
+        replaced |= backup_existing(key_path, &key_path.with_extension("key.bak"))?;
+        write_private(key_path, builtin::CA_KEY_PEM)?;
+    }
+    if replaced {
+        warn!(
+            "replaced existing root CA with built-in CA {}; previous files kept as ca.crt.bak/ca.key.bak",
+            builtin::CERT_SHA256
+        );
+    } else {
+        info!("materialized built-in root CA {}", builtin::CERT_SHA256);
+    }
+    Ok(())
+}
 
-    fs::write(cert_path, certificate.pem())
-        .map_err(|error| format!("failed to write CA certificate: {error}"))?;
-    fs::write(key_path, key_pair.serialize_pem())
-        .map_err(|error| format!("failed to write CA key: {error}"))?;
+fn backup_existing(source: &Path, backup: &Path) -> Result<bool, String> {
+    if !source.exists() {
+        return Ok(false);
+    }
+    if backup.exists() {
+        warn!("overwriting previous CA backup {}", backup.display());
+    }
+    fs::copy(source, backup).map_err(|error| {
+        format!(
+            "failed to back up {} to {}: {error}",
+            source.display(),
+            backup.display()
+        )
+    })?;
+    Ok(true)
+}
 
+fn write_private(path: &Path, contents: &str) -> Result<(), String> {
+    let mut options = fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    let mut file = options
+        .open(path)
+        .map_err(|error| format!("failed to write {}: {error}", path.display()))?;
+    file.write_all(contents.as_bytes())
+        .map_err(|error| format!("failed to write {}: {error}", path.display()))?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(key_path, fs::Permissions::from_mode(0o600))
-            .map_err(|error| format!("failed to protect CA key: {error}"))?;
+        fs::set_permissions(path, fs::Permissions::from_mode(0o600))
+            .map_err(|error| format!("failed to protect {}: {error}", path.display()))?;
     }
-
-    info!("generated root CA at {}", cert_path.display());
     Ok(())
 }
 
@@ -158,40 +184,20 @@ fn read_info(cert_path: &Path) -> Result<CertInfo, String> {
         u8::from(not_after.month()),
         not_after.day()
     );
-    let digest = Sha256::digest(&pem.contents);
-    let sha256 = digest
-        .iter()
-        .map(|byte| format!("{byte:02X}"))
-        .collect::<Vec<_>>()
-        .join(":");
 
     Ok(CertInfo {
         exists: true,
         path: cert_path.display().to_string(),
         subject: certificate.subject().to_string(),
-        sha256,
+        sha256: sha256_colon(&pem.contents),
         not_after: date,
     })
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn creates_and_reloads_a_ca() {
-        let temp = tempfile::tempdir().unwrap();
-        let manager = CertManager::load_or_create(temp.path()).unwrap();
-        assert!(manager.cert_path().exists());
-        assert!(manager.key_path().exists());
-        assert!(manager.info().exists);
-        assert!(manager.info().subject.contains("Dingdong"));
-        assert_eq!(manager.info().sha256.len(), 95);
-        assert!(manager.ca_pem().contains("BEGIN CERTIFICATE"));
-        assert!(manager.key_pem().contains("BEGIN PRIVATE KEY"));
-        assert!(manager.key_path().exists());
-
-        let reloaded = CertManager::load_or_create(temp.path()).unwrap();
-        assert_eq!(manager.info().sha256, reloaded.info().sha256);
-    }
+fn sha256_colon(der: &[u8]) -> String {
+    Sha256::digest(der)
+        .iter()
+        .map(|byte| format!("{byte:02X}"))
+        .collect::<Vec<_>>()
+        .join(":")
 }

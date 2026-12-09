@@ -22,13 +22,13 @@
       "sectionIndex": "SECURITY / CERTIFICATES",
       "ready": "Root CA ready",
       "notReady": "Root CA not ready",
-      "desc": "Local root CA and browser trust configuration · for authorized test targets only",
+      "desc": "Built-in fixed root CA and browser trust configuration · for authorized test devices only",
       "sha256Label": "SHA-256 fingerprint",
       "guideCommand": "Guide command",
       "copySha256": "Copy SHA-256",
-      "securityNote": "Use the root CA only for authorized test environments; remove unneeded trust settings per platform guides after testing.",
+      "securityNote": "The root CA private key ships with the app and is shared by every installation; install it only on dedicated authorized test devices or browsers, and remove the trust setting per the guide after testing.",
       "installConfirmTitle": "Install CA root certificate",
-      "installConfirmMessage": "The Dingdong CA root certificate will be installed into the system trust store (Chrome/Edge need the NSS database). Continue?",
+      "installConfirmMessage": "The built-in Dingdong root CA will be installed into the system trust store (Chrome/Edge need the NSS database). Continue?",
       "installConfirm": "Continue"
     },
     "logging": {
@@ -62,7 +62,7 @@
       "badgeReady": "CA ready",
       "badgeWait": "Waiting for CA",
       "readyTitle": "Root CA ready",
-      "readyDesc": "A usable Dingdong root certificate exists on this machine",
+      "readyDesc": "The built-in fixed root CA is ready; install once and it stays valid",
       "loadingDesc": "Waiting for local root certificate info",
       "trustStoreTitle": "Configure trust store",
       "trustStoreDesc": "One-click install needs system authorization; import manually per the guide below as an alternative",
@@ -73,6 +73,7 @@
       "downloadCa": "Download CA in browser",
       "noteDownload": "The download page requires the proxy running with the browser configured; you can also visit the local listener address.",
       "noteLinux": "Linux uses the NSS user database; Firefox requires a separate import in the browser.",
+      "migrationNote": "Upgrading from 1.41 or earlier replaces the old root CA (previous files are kept as certs/ca.crt.bak and certs/ca.key.bak); reinstall the certificate once on each device.",
       "resultOk": "Installation completed",
       "resultPartial": "Installation incomplete"
     },
@@ -80,7 +81,8 @@
       "docTitle": "Root CA documentation",
       "caSubtitle": "LOCAL ROOT CERTIFICATE AUTHORITY",
       "rootLabel": "ROOT CA",
-      "docDesc": "Used to issue local HTTPS leaf certificates for authorized test targets; the private key stays on this machine.",
+      "builtinBadge": "BUILT-IN CA",
+      "docDesc": "Built-in fixed root CA issuing local HTTPS leaf certificates for authorized test targets; the certificate and private key ship with the app, so one install stays valid across versions.",
       "loading": "Reading certificate info…",
       "readFailed": "Failed to read certificate info",
       "reload": "Reload",
@@ -91,7 +93,7 @@
       "validUntil": "VALID UNTIL",
       "certPath": "CERTIFICATE PATH",
       "sha256": "SHA-256 fingerprint",
-      "privateKey": "Private key stays on this machine"
+      "privateKey": "Private key ships with the app · trust only on authorized test devices"
     },
     "certGuide": {
       "title": "Platform trust guide",

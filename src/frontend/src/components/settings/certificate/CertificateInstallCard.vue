@@ -60,6 +60,7 @@
     <div class="install-notes">
       <p><RiInformationLine size="14" /> {{ t('settings.certInstall.noteDownload') }}</p>
       <p><RiErrorWarningLine size="14" /> {{ t('settings.certInstall.noteLinux') }}</p>
+      <p><RiInformationLine size="14" /> {{ t('settings.certInstall.migrationNote') }}</p>
     </div>
 
     <div v-if="installResult" class="install-result" :class="installResult.success ? 'success' : 'failed'">
