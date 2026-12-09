@@ -80,6 +80,7 @@
 import { useI18n } from 'vue-i18n'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import HexMinimap from './HexMinimap.vue'
+import { DEFAULT_CODE_FONT_FAMILY } from '@/stores/codeFontModel'
 import { buildHexModelFromBytes, type HexLine } from './composables/useHexDump'
 import {
   byteIndexFromColumn, hexCharacterForByte, normalizeByteRange, selectionForLine, type HexRegion
@@ -89,11 +90,7 @@ import { ASCII_HEADER, indexAtPosition, measureHexColumns, metricSpan, type Cell
 import { useHexByteEditor } from './composables/useHexByteEditor'
 import { normalizeSearchOptions, useTextSearch, type TextSearchOptions } from './composables/useTextSearch'
 
-interface FontSettings {
-  family: string
-  size: number
-  lineHeight: number
-}
+interface FontSettings { family: string; size: number; lineHeight: number }
 
 interface Props {
   content: string
@@ -121,7 +118,7 @@ const emit = defineEmits<{
 
 const viewStyle = computed(() => ({
   fontSize: `${props.fontSettings?.size ?? 13}px`,
-  fontFamily: props.fontSettings?.family ?? 'JetBrains Mono, Monaco, Consolas, monospace',
+  fontFamily: props.fontSettings?.family ?? DEFAULT_CODE_FONT_FAMILY,
   '--hex-line-height': String(props.fontSettings?.lineHeight ?? 1.4)
 }))
 const gridStyle = computed(() => ({

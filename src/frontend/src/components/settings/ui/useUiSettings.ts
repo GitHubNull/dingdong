@@ -25,7 +25,7 @@ function messageOf(error: unknown): string {
 export function useUiSettings() {
   const { t } = useI18n()
   const settings = ref<UiSettings>({
-    version: 1,
+    version: 2,
     language: 'zh-CN',
     codeFont: sanitizeCodeFont(null),
     showSessionEntry: true,
@@ -64,7 +64,7 @@ export function useUiSettings() {
         theme: theme.value,
         toolbarAlignment: toolbarAlignment.value,
         ...patch,
-        version: 1,
+        version: 2,
         codeFont: sanitizeCodeFont(patch.codeFont ?? settings.value.codeFont)
       }
       settings.value = await ipcApiService.saveUiSettings(next)

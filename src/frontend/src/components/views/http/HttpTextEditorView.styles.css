@@ -24,7 +24,7 @@
 
 .http-text-editor .cm-scroller {
   overflow: auto;
-  font-family: var(--http-editor-font-family, 'JetBrains Mono', 'Monaco', 'Consolas', monospace);
+  font-family: var(--http-editor-font-family, var(--font-mono));
   font-size: var(--http-editor-font-size, 13px);
   line-height: var(--http-editor-line-height, 1.4);
 }

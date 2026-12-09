@@ -13,6 +13,8 @@ import { startupSoundStore } from './stores/startupSound'
 import { applyTheme, normalizeTheme } from './stores/theme'
 import { applyToolbarAlignment } from './stores/toolbarAlignment'
 
+// 内置字体（Sarasa Mono SC）与 --font-mono/--font-sans 变量，须在 Tailwind 前加载
+import './styles/fonts.css'
 // Import Tailwind CSS - 修复样式问题
 import './assets/styles/tailwind.css'
 // 主题令牌须在 Tailwind 之后加载

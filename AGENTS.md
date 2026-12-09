@@ -21,6 +21,7 @@
 | 后端 | Rust 1.97.1 已验证，依赖实际要求 ≥1.86；MITM 代理 `hudsucker 0.25`（启用 `http2`） |
 | 前端 | Vue 3（下界 3.3.4，锁定 3.5.44）、TypeScript ~5.1.6、Vite 4.5.14 |
 | UI | Tailwind CSS 3.4.17（原子化，不依赖组件库） |
+| 字体 | 内置 Sarasa Mono SC 1.0.44（SIL OFL 1.1，400/600/700 三档，`src/frontend/src/assets/fonts/sarasa/` + `src/mobile/assets/fonts/sarasa/`；界面与报文默认，经 `styles/fonts.css` 的 `--font-sans`/`--font-mono` 变量与 Flutter `appFontFamily` 统一接入；全局禁连字；许可 `public/licenses/SarasaGothic-OFL.txt` 随包分发） |
 | 状态 | 业务 store 为普通 `reactive` / `ref` 模块；Pinia 2.3.1 仅遗留代码使用 |
 | 多语言 | vue-i18n 11（`legacy: false`）；仅 `zh-CN`（默认）/`en-US`，词典按域分文件（`src/frontend/src/i18n/messages/`），deepMerge 组装 |
 | 图标 | 通用控件用 `@remixicon/vue` 按需导入；品牌/领域图标用自制 DdIcon 体系（`src/frontend/src/assets/icons/dd-*.svg`，规范见 [`doc/ai/图标体系.md`](doc/ai/图标体系.md)） |
@@ -555,7 +556,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.40.0**（2026-12-09）。Rust 测试 **949** 项（另 1 项 ignored）；前端 vitest **918** 个有效用例（131 个 spec 文件）；靶站 cargo test **15** 项。
+- 版本 **1.41.0**（2026-12-09）。Rust 测试 **954** 项（另 1 项 ignored）；前端 vitest **918** 个有效用例（131 个 spec 文件）；靶站 cargo test **15** 项。
 - 已实现：项目工程文件（`.ddproj`，ZIP + YAML 配置/SQLite/Repeater 状态；新建/打开/保存/另存为、
   临时工程、目录与文件名模板、SHA-256/`.bak`/锁/崩溃恢复、项目/用户配置分层；打开/新建为
   进程内热切换 + 前端刷新，带阶段/百分比进度遮罩）、
@@ -772,6 +773,16 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   组件用 `useI18n()` 的 `t`，模块级代码（store/纯 utils/被 spec 直接调用的 composable）
   用 `i18n.global.t`，模块级选项常量改为 `(t) => [...]` 工厂，惰性数据用 `label`+`labelKey`
   回退 + helper。
+- 内置字体（2026-12 批）：Sarasa Mono SC 1.0.44（SIL OFL 1.1，400/600/700）为界面与报文
+  全局默认，桌面经 `styles/fonts.css`（@font-face 族名 `Sarasa Mono SC Web` +
+  `--font-sans`/`--font-mono` 变量，tailwind `fontFamily` 指向变量，全局禁连字防
+  `!=`/`->` 变形），移动端经 pubspec `SarasaMonoSC` + `app_theme.dart` `appFontFamily`
+  （9 处显式 TextStyle 逐一补齐，7 处 `monospace` 字面量收编）；报文字体默认栈
+  `Sarasa Mono SC Web, Sarasa Mono SC, JetBrains Mono, Monaco, Consolas, monospace`，
+  `ui.yaml` `version=2`——v1 旧默认栈仅在 load 与设置包导入时迁移（`migrate_legacy`），
+  `replace` 不迁移（v2 下显式选回 JetBrains Mono 保留）；OFL 全文随包分发
+  （桌面 `public/licenses/`、移动 assets）并在中英免责声明第三方段归属；
+  截图导出（skipFonts）与渲染/插件 iframe 不用内置字体；包体 deb +约 29MB、APK 106→150MB（+44MB 实测）。
 - 拦截：HTTP 请求、缓冲响应与 WS 数据帧共用内存队列/编辑/30s 自动放行；请求/响应两张
   Burp 式规则表（And/Or、正则、排序、启停）真实生效并经 `set_intercept_config` 持久化为
   项目级 `config/intercept.yaml` v2（缺失时继承用户级）；WS 有 c2s/s2c/仅 Scope 开关，

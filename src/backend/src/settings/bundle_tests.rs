@@ -6,7 +6,10 @@ use crate::mock::MockConfig;
 use crate::proxy_auto::ProxyAutoConfig;
 use crate::scope::ScopeConfig;
 use crate::session::SessionConfig;
-use crate::settings::ui::StartupSoundSettings;
+use crate::settings::ui::{
+    CodeFontSettings, StartupSoundSettings, DEFAULT_CODE_FONT_FAMILY,
+    LEGACY_DEFAULT_CODE_FONT_FAMILY,
+};
 use crate::traffic::TrafficConfig;
 
 fn yaml_of(bundle: &SettingsBundle) -> Vec<u8> {
@@ -185,6 +188,42 @@ fn decode_ui_and_shortcuts_normalize_and_reject_high_versions() {
         ..ShortcutsData::default()
     };
     assert!(decode_shortcuts(high).is_err());
+}
+
+#[test]
+fn decode_ui_migrates_only_v1_legacy_default_font_family() {
+    let legacy_v1 = UiSettings {
+        version: 1,
+        code_font: CodeFontSettings {
+            family: LEGACY_DEFAULT_CODE_FONT_FAMILY.to_string(),
+            ..CodeFontSettings::default()
+        },
+        ..UiSettings::default()
+    };
+    let migrated = decode_ui(legacy_v1).unwrap();
+    assert_eq!(migrated.code_font.family, DEFAULT_CODE_FONT_FAMILY);
+    assert_eq!(migrated.version, UiSettings::default().version);
+
+    let explicit_v2 = UiSettings {
+        version: 2,
+        code_font: CodeFontSettings {
+            family: LEGACY_DEFAULT_CODE_FONT_FAMILY.to_string(),
+            ..CodeFontSettings::default()
+        },
+        ..UiSettings::default()
+    };
+    let kept = decode_ui(explicit_v2).unwrap();
+    assert_eq!(kept.code_font.family, LEGACY_DEFAULT_CODE_FONT_FAMILY);
+
+    let custom_v1 = UiSettings {
+        version: 1,
+        code_font: CodeFontSettings {
+            family: "monospace".to_string(),
+            ..CodeFontSettings::default()
+        },
+        ..UiSettings::default()
+    };
+    assert_eq!(decode_ui(custom_v1).unwrap().code_font.family, "monospace");
 }
 
 #[test]

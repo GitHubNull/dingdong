@@ -98,7 +98,7 @@ const isRequired = (key: string) => props.requiredColumns.includes(key)
 .column-key {
   font-size: 0.75rem;
   color: rgb(var(--c-gray-500));
-  font-family: 'Courier New', monospace;
+  font-family: var(--font-mono);
 }
 
 .column-description {

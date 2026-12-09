@@ -62,6 +62,14 @@ not alter their licensing terms. Submodules such as `src/mobile` (mobile
 client) and `tools/perf-shop` (testing target) are independent repositories
 governed by the licenses in those repositories.
 
+The Software bundles the Sarasa Gothic font (Sarasa Mono SC, version 1.0.44),
+licensed under the SIL Open Font License 1.1, copyright Renzhi Li and the
+upstream Inter, Adobe and Google authors. The font ships as unmodified original
+files; the full license text is distributed inside the installation package at
+`licenses/SarasaGothic-OFL.txt` (desktop) or in the app assets at
+`assets/fonts/OFL-SarasaGothic.txt` (mobile). Upstream project:
+<https://github.com/be5invis/Sarasa-Gothic>.
+
 ## 7. Export Control and Sanctions
 
 You must ensure that your use of the Software does not violate any applicable

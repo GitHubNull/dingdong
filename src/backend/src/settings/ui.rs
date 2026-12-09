@@ -7,7 +7,11 @@ use serde::{Deserialize, Serialize};
 
 use crate::utils::config_io::{load_yaml, write_yaml_atomic, MAX_CONFIG_BYTES};
 
-pub const UI_SETTINGS_VERSION: u32 = 1;
+pub const UI_SETTINGS_VERSION: u32 = 2;
+/// 1.x 的默认报文字体栈；v1 配置/设置包加载时迁移为新内置默认。
+pub const LEGACY_DEFAULT_CODE_FONT_FAMILY: &str = "JetBrains Mono, Monaco, Consolas, monospace";
+pub const DEFAULT_CODE_FONT_FAMILY: &str =
+    "Sarasa Mono SC Web, Sarasa Mono SC, JetBrains Mono, Monaco, Consolas, monospace";
 pub const SUPPORTED_LANGUAGES: [&str; 2] = ["zh-CN", "en-US"];
 pub const SUPPORTED_STARTUP_SOUND_PRESETS: [&str; 3] = ["moyeBell", "clearDingdong", "nightChime"];
 pub const SUPPORTED_THEMES: [&str; 2] = ["light", "dark"];
@@ -29,7 +33,7 @@ pub struct CodeFontSettings {
 impl Default for CodeFontSettings {
     fn default() -> Self {
         Self {
-            family: "JetBrains Mono, Monaco, Consolas, monospace".to_string(),
+            family: DEFAULT_CODE_FONT_FAMILY.to_string(),
             size: 13,
             line_height: 1.4,
         }
@@ -159,6 +163,16 @@ impl UiSettings {
         self.validate()?;
         Ok(self)
     }
+
+    /// v1 → v2 迁移：仅当配置仍是旧默认字体栈时替换为新内置默认。
+    /// 只在加载（ui.yaml）与设置包导入时调用；`replace` 不迁移，
+    /// 保证 v2 下用户显式选回 JetBrains Mono 不被改回。
+    pub fn migrate_legacy(mut self) -> Self {
+        if self.version < 2 && self.code_font.family.trim() == LEGACY_DEFAULT_CODE_FONT_FAMILY {
+            self.code_font.family = DEFAULT_CODE_FONT_FAMILY.to_string();
+        }
+        self
+    }
 }
 
 pub struct UiSettingsStore {
@@ -172,7 +186,7 @@ impl UiSettingsStore {
         let loaded = load_yaml::<UiSettings>(&path, MAX_CONFIG_BYTES);
         let mut warning = loaded.warning;
         let settings = match loaded.value {
-            Some(settings) => match settings.normalized() {
+            Some(settings) => match settings.migrate_legacy().normalized() {
                 Ok(settings) => settings,
                 Err(error) => {
                     warning = Some(format!("{error}; 已回退默认界面设置"));

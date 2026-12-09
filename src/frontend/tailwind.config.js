@@ -49,8 +49,9 @@ export default {
         danger: red,
       },
       fontFamily: {
-        'mono': ['JetBrains Mono', 'Monaco', 'Consolas', 'monospace'],
-        'sans': ['system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+        // 字体栈定义在 src/styles/fonts.css 的 :root 变量（内置 Sarasa Mono SC）
+        'mono': ['var(--font-mono)'],
+        'sans': ['var(--font-sans)'],
       },
     },
   },

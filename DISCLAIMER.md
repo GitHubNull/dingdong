@@ -48,6 +48,12 @@
 协议不改变这些组件的授权条件。仓库内 `src/mobile`（移动端）、`tools/perf-shop`
 （测试靶站）等子模块为独立仓库，适用各自仓库中的许可证。
 
+本软件内置 Sarasa Gothic（等距更纱黑体，版本 1.0.44）字体，采用 SIL Open Font
+License 1.1 授权，版权归 Renzhi Li 及 Inter、Adobe、Google 等上游作者所有；字体以
+未修改的原始文件随安装包分发，许可全文见安装包内 `licenses/SarasaGothic-OFL.txt`
+（桌面端）或应用资产 `assets/fonts/OFL-SarasaGothic.txt`（移动端）。上游项目：
+<https://github.com/be5invis/Sarasa-Gothic>。
+
 ## 7. 出口管制与制裁
 
 使用者须确保本软件的使用不违反任何适用的出口管制与经济制裁法律法规。

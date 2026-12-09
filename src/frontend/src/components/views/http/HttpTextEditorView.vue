@@ -11,6 +11,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { DEFAULT_CODE_FONT_FAMILY } from '@/stores/codeFontModel'
 import { useHttpMessageEditor, type SearchResultsPayload } from './composables/useHttpMessageEditor'
 import type { TextSearchConfig, TextSearchOptions } from './composables/useTextSearch'
 
@@ -64,8 +65,7 @@ const { findNext, findPrevious } = useHttpMessageEditor({
 })
 
 const editorStyle = computed<Record<string, string>>(() => ({
-  '--http-editor-font-family': props.fontSettings?.family
-    ?? 'JetBrains Mono, Monaco, Consolas, monospace',
+  '--http-editor-font-family': props.fontSettings?.family ?? DEFAULT_CODE_FONT_FAMILY,
   '--http-editor-font-size': `${props.fontSettings?.size ?? 13}px`,
   '--http-editor-line-height': String(props.fontSettings?.lineHeight ?? 1.4)
 }))

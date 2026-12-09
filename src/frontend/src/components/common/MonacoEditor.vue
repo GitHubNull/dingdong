@@ -57,7 +57,7 @@ const createFallbackEditor = () => {
   textarea.style.border = '1px solid rgb(var(--c-gray-300))'
   textarea.style.borderRadius = '4px'
   textarea.style.padding = '0.75rem'
-  textarea.style.fontFamily = '"JetBrains Mono", "Monaco", monospace'
+  textarea.style.fontFamily = 'var(--font-mono)'
   textarea.style.fontSize = '0.875rem'
   textarea.style.lineHeight = '1.5'
   textarea.style.resize = 'none'

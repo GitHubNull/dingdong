@@ -251,7 +251,7 @@ pub fn decode_logging(settings: LogSettings) -> Result<LogSettings, String> {
 }
 
 pub fn decode_ui(settings: UiSettings) -> Result<UiSettings, String> {
-    settings.normalized()
+    settings.migrate_legacy().normalized()
 }
 
 pub fn decode_shortcuts(data: ShortcutsData) -> Result<ShortcutsData, String> {

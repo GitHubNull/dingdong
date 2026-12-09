@@ -5,6 +5,7 @@
 
 import { ref, computed } from 'vue'
 import type { RequestItem } from '../services/api'
+import { DEFAULT_CODE_FONT_FAMILY } from '../stores/codeFontModel'
 import { base64DecodeUTF8, stringToHex, htmlEncode, urlDecode } from '../utils/encoding'
 
 export type ViewMode = 'raw' | 'pretty' | 'hex' | 'render'
@@ -28,7 +29,7 @@ export interface UseHttpViewerOptions {
 }
 
 const DEFAULT_FONT_SETTINGS: FontSettings = {
-  family: 'JetBrains Mono, Consolas, Monaco, monospace',
+  family: DEFAULT_CODE_FONT_FAMILY,
   size: 13,
   lineHeight: 1.4
 }

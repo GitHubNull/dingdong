@@ -156,7 +156,7 @@ defineExpose({ getSelection, setSelection, focus, resetScroll })
 
 .gutter-lines {
   @apply text-right text-gray-400 select-none;
-  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
   line-height: 1.5;
   padding-top: 8px;
@@ -174,7 +174,7 @@ defineExpose({ getSelection, setSelection, focus, resetScroll })
 .editor-backdrop,
 .editor-input {
   @apply absolute inset-0 m-0 p-2;
-  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
   line-height: 1.5;
   tab-size: 4;

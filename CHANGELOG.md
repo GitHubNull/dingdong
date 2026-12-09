@@ -3,9 +3,19 @@
 本项目的所有显著变更记录在此文件。格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [Unreleased]
+## [1.41.0] - 2026-12-09
 
 ### Added
+
+- **内置 Sarasa Mono SC 默认字体**：界面与报文全局默认改用随包分发的 Sarasa Mono SC
+  1.0.44（等距更纱黑体 SC，SIL OFL 1.1，400/600/700 三档）——西文严格等宽且
+  `O/o/0/1/l/I` 区分明确，中文为思源黑体字形，离线可用；桌面端经 `styles/fonts.css`
+  注册 `Sarasa Mono SC Web` 并以 `--font-sans`/`--font-mono` 变量统一全库字体栈、
+  全局禁用连字（原始报文 `!=`/`->` 不变形），移动端 App 经 pubspec 注册
+  `SarasaMonoSC` 同款接入；`config/ui.yaml` 升级 `version=2`，旧默认字体栈
+  （JetBrains Mono）仅在加载与设置包导入时迁移为内置字体，用户显式选择（含改回
+  JetBrains Mono）始终保留；OFL 许可全文随安装包分发并在免责声明第三方组件段归属；
+  安装包体积桌面 +约 29MB、Android 106→150MB（+44MB 实测）。
 
 ## [1.40.0] - 2026-12-09
 

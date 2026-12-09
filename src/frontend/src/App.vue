@@ -20,7 +20,7 @@ import PluginDialog from '@/components/plugins/PluginDialog.vue'
 
 html, body, #app {
   height: 100%;
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  font-family: var(--font-sans);
 }
 
 .h-screen {

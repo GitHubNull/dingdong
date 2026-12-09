@@ -184,6 +184,61 @@ fn legacy_file_without_session_entry_defaults_to_visible() {
 }
 
 #[test]
+fn legacy_default_font_family_migrates_on_load() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("ui.yaml");
+    std::fs::write(
+        &path,
+        b"version: 1\nlanguage: en-US\ncodeFont:\n  family: JetBrains Mono, Monaco, Consolas, monospace\n  size: 15\n  lineHeight: 1.6\n",
+    )
+    .unwrap();
+    let settings = UiSettingsStore::load(path).snapshot();
+    assert_eq!(settings.code_font.family, DEFAULT_CODE_FONT_FAMILY);
+    assert_eq!(settings.code_font.size, 15);
+    assert_eq!(settings.version, UI_SETTINGS_VERSION);
+}
+
+#[test]
+fn legacy_explicit_non_default_family_is_not_migrated() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("ui.yaml");
+    std::fs::write(&path, b"version: 1\ncodeFont:\n  family: monospace\n").unwrap();
+    let settings = UiSettingsStore::load(path).snapshot();
+    assert_eq!(settings.code_font.family, "monospace");
+}
+
+#[test]
+fn v2_file_with_legacy_family_is_preserved_on_load() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("ui.yaml");
+    std::fs::write(
+        &path,
+        b"version: 2\ncodeFont:\n  family: JetBrains Mono, Monaco, Consolas, monospace\n",
+    )
+    .unwrap();
+    let settings = UiSettingsStore::load(path).snapshot();
+    assert_eq!(settings.code_font.family, LEGACY_DEFAULT_CODE_FONT_FAMILY);
+}
+
+#[test]
+fn replace_with_legacy_family_is_not_migrated() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("ui.yaml");
+    let store = UiSettingsStore::load(path.clone());
+    let settings = UiSettings {
+        code_font: CodeFontSettings {
+            family: LEGACY_DEFAULT_CODE_FONT_FAMILY.to_string(),
+            ..CodeFontSettings::default()
+        },
+        ..UiSettings::default()
+    };
+    let saved = store.replace(settings).unwrap();
+    assert_eq!(saved.code_font.family, LEGACY_DEFAULT_CODE_FONT_FAMILY);
+    let reloaded = UiSettingsStore::load(path).snapshot();
+    assert_eq!(reloaded.code_font.family, LEGACY_DEFAULT_CODE_FONT_FAMILY);
+}
+
+#[test]
 fn authz_entry_round_trips() {
     let temp = tempfile::tempdir().unwrap();
     let path = temp.path().join("ui.yaml");

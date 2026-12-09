@@ -1,4 +1,5 @@
 import { i18n } from '@/i18n'
+import { DEFAULT_CODE_FONT_FAMILY } from './codeFontModel'
 import type { LayoutConfig, Settings, TabItem } from '../types/ui'
 
 /**
@@ -45,7 +46,7 @@ export function createDefaultSettings(layout: LayoutConfig): Settings {
   return {
     theme: 'light',
     fontSize: 14,
-    fontFamily: 'JetBrains Mono, Consolas, monospace',
+    fontFamily: DEFAULT_CODE_FONT_FAMILY,
     layout,
     keyBindings: [],
     proxy: {

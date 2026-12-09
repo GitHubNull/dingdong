@@ -1,4 +1,5 @@
 import { toPng } from 'html-to-image'
+import { DEFAULT_CODE_FONT_FAMILY } from '@/stores/codeFontModel'
 import { dataUrlToBytes } from './tableScreenshot'
 
 const OFFSCREEN_LEFT = -100000
@@ -135,7 +136,7 @@ export function buildTextShotNode(opts: FullTextShotOptions): { node: HTMLElemen
   root.style.cssText = [
     'background:#ffffff',
     'color:#374151',
-    `font-family:${opts.fontFamily ?? 'JetBrains Mono, Monaco, Consolas, monospace'}`,
+    `font-family:${opts.fontFamily ?? DEFAULT_CODE_FONT_FAMILY}`,
     `font-size:${opts.fontSize ?? 13}px`,
     `line-height:${String(opts.lineHeight ?? 1.4)}`,
     'font-variant-ligatures:none',

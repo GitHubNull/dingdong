@@ -82,7 +82,7 @@ const fullTimeInfo = computed(() => {
 
 <style scoped>
 .time-content {
-  font-family: 'JetBrains Mono', 'Monaco', 'Consolas', monospace;
+  font-family: var(--font-mono);
   font-size: 0.75rem;
   color: rgb(var(--c-gray-500));
   white-space: nowrap;

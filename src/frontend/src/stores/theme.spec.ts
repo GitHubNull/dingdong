@@ -20,7 +20,7 @@ vi.mock('@/composables/useToast', () => ({ toast: toastApi }))
 import { applyTheme, normalizeTheme, setTheme, theme } from './theme'
 
 const baseSettings = {
-  version: 1,
+  version: 2,
   language: 'zh-CN',
   codeFont: { family: 'JetBrains Mono', size: 13, lineHeight: 1.4 },
   showSessionEntry: true,

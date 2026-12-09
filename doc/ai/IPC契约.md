@@ -206,7 +206,8 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
   重算全部目标 API 标识；`authz_export_report(format=html|md, runId?)` 生成报告内容
   （默认每个目标最近一次运行），前端经 `save_file_dialog` + `write_binary_file` 落盘。
 - 设置：`get_ui_settings` / `save_ui_settings` 读写用户级 `config/ui.yaml`（`language` +
-  `codeFont` + `showSessionEntry`（会话管理入口显隐，默认开）+ `showAuthzEntry`
+  `codeFont`（默认内置 Sarasa Mono SC，`version=2`；v1 旧默认字体栈仅在加载/设置包导入时
+  迁移，保存不迁移）+ `showSessionEntry`（会话管理入口显隐，默认开）+ `showAuthzEntry`
   （权限测试入口显隐，默认关）+ `repeaterAutoJump`
   （发送到重放后自动跳转并定位条目，默认关）+ `onboardingCompleted`
   （新手引导完成标记，默认 false，完成与跳过都写 true）+ `startupSound{enabled,preset}`

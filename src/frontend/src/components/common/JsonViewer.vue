@@ -23,7 +23,7 @@ defineProps<{
 
 <style scoped>
 .json-viewer {
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 0.875rem;
   line-height: 1.5;
 }

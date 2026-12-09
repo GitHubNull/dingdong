@@ -338,7 +338,7 @@ function shortError(error?: string): string {
 }
 
 .mono {
-  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-family: var(--font-mono);
 }
 
 .empty {
