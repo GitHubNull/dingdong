@@ -198,8 +198,8 @@
       "themeDark": "暗夜（墨夜金钟）",
       "toolbarAlignment": "底栏模块入口对齐",
       "toolbarAlignmentHelp": "底部工具栏模块入口组的整体对齐位置；右对齐时帮助等工具按钮自动移到左侧；也可直接拖动模块入口组吸附到左/中/右。",
-      "toolbarAlignLeft": "左对齐（默认）",
-      "toolbarAlignCenter": "居中",
+      "toolbarAlignLeft": "左对齐",
+      "toolbarAlignCenter": "居中（默认）",
       "toolbarAlignRight": "右对齐"
     }
   },

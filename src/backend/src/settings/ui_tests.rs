@@ -15,7 +15,7 @@ fn missing_file_yields_defaults_without_creating_it() {
     assert!(settings.startup_sound.enabled);
     assert_eq!(settings.startup_sound.preset, "moyeBell");
     assert_eq!(settings.theme, "light");
-    assert_eq!(settings.toolbar_alignment, "left");
+    assert_eq!(settings.toolbar_alignment, "center");
     assert!(!path.exists());
 }
 
@@ -39,7 +39,7 @@ fn replace_round_trips_and_survives_restart() {
             preset: "nightChime".to_string(),
         },
         theme: "dark".to_string(),
-        toolbar_alignment: "center".to_string(),
+        toolbar_alignment: "right".to_string(),
         ..UiSettings::default()
     };
     let saved = store.replace(settings).unwrap();
@@ -50,7 +50,7 @@ fn replace_round_trips_and_survives_restart() {
     assert!(!saved.startup_sound.enabled);
     assert_eq!(saved.startup_sound.preset, "nightChime");
     assert_eq!(saved.theme, "dark");
-    assert_eq!(saved.toolbar_alignment, "center");
+    assert_eq!(saved.toolbar_alignment, "right");
     assert_eq!(store.snapshot(), saved);
     assert_eq!(UiSettingsStore::load(path).snapshot(), saved);
 }
@@ -180,7 +180,7 @@ fn legacy_file_without_session_entry_defaults_to_visible() {
     assert!(!settings.onboarding_completed);
     assert_eq!(settings.startup_sound, StartupSoundSettings::default());
     assert_eq!(settings.theme, "light");
-    assert_eq!(settings.toolbar_alignment, "left");
+    assert_eq!(settings.toolbar_alignment, "center");
 }
 
 #[test]
@@ -218,6 +218,49 @@ fn v2_file_with_legacy_family_is_preserved_on_load() {
     .unwrap();
     let settings = UiSettingsStore::load(path).snapshot();
     assert_eq!(settings.code_font.family, LEGACY_DEFAULT_CODE_FONT_FAMILY);
+}
+
+#[test]
+fn v2_left_alignment_migrates_to_center_on_load() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("ui.yaml");
+    std::fs::write(&path, b"version: 2\ntoolbarAlignment: left\n").unwrap();
+    let settings = UiSettingsStore::load(path).snapshot();
+    assert_eq!(settings.toolbar_alignment, "center");
+    assert_eq!(settings.version, UI_SETTINGS_VERSION);
+}
+
+#[test]
+fn v2_non_left_alignment_is_preserved_on_load() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("ui.yaml");
+    std::fs::write(&path, b"version: 2\ntoolbarAlignment: right\n").unwrap();
+    let settings = UiSettingsStore::load(path).snapshot();
+    assert_eq!(settings.toolbar_alignment, "right");
+}
+
+#[test]
+fn v3_left_alignment_is_preserved_on_load() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("ui.yaml");
+    std::fs::write(&path, b"version: 3\ntoolbarAlignment: left\n").unwrap();
+    let settings = UiSettingsStore::load(path).snapshot();
+    assert_eq!(settings.toolbar_alignment, "left");
+}
+
+#[test]
+fn replace_with_left_alignment_is_not_migrated() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("ui.yaml");
+    let store = UiSettingsStore::load(path.clone());
+    let settings = UiSettings {
+        toolbar_alignment: "left".to_string(),
+        ..UiSettings::default()
+    };
+    let saved = store.replace(settings).unwrap();
+    assert_eq!(saved.toolbar_alignment, "left");
+    let reloaded = UiSettingsStore::load(path).snapshot();
+    assert_eq!(reloaded.toolbar_alignment, "left");
 }
 
 #[test]

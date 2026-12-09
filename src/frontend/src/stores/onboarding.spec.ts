@@ -20,7 +20,7 @@ import { navigationStore } from './navigation'
 import { onboardingStore } from './onboarding'
 
 const settings = {
-  version: 2,
+  version: 3,
   language: 'zh-CN',
   codeFont: { family: 'Monaco', size: 13, lineHeight: 1.4 },
   showSessionEntry: true,

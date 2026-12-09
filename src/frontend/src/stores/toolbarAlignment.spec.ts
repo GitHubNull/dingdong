@@ -25,7 +25,7 @@ import {
 } from './toolbarAlignment'
 
 const baseSettings = {
-  version: 2,
+  version: 3,
   language: 'zh-CN',
   codeFont: { family: 'JetBrains Mono', size: 13, lineHeight: 1.4 },
   showSessionEntry: true,
@@ -34,35 +34,35 @@ const baseSettings = {
   onboardingCompleted: false,
   startupSound: { enabled: true, preset: 'moyeBell' },
   theme: 'light',
-  toolbarAlignment: 'left'
+  toolbarAlignment: 'center'
 }
 
 describe('stores/toolbarAlignment', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    applyToolbarAlignment('left')
+    applyToolbarAlignment('center')
     api.getUiSettings.mockResolvedValue({ ...baseSettings })
     api.saveUiSettings.mockImplementation(async (value) => value)
   })
 
-  it('normalizes unknown values to left', () => {
-    expect(normalizeToolbarAlignment('center')).toBe('center')
+  it('normalizes unknown values to center', () => {
+    expect(normalizeToolbarAlignment('left')).toBe('left')
     expect(normalizeToolbarAlignment('right')).toBe('right')
-    expect(normalizeToolbarAlignment('middle')).toBe('left')
-    expect(normalizeToolbarAlignment(undefined)).toBe('left')
+    expect(normalizeToolbarAlignment('middle')).toBe('center')
+    expect(normalizeToolbarAlignment(undefined)).toBe('center')
   })
 
   it('setToolbarAlignment persists the whole settings with patched alignment', async () => {
-    await setToolbarAlignment('center')
+    await setToolbarAlignment('left')
     expect(api.saveUiSettings).toHaveBeenCalledWith(
-      expect.objectContaining({ toolbarAlignment: 'center' })
+      expect.objectContaining({ toolbarAlignment: 'left' })
     )
-    expect(toolbarAlignment.value).toBe('center')
+    expect(toolbarAlignment.value).toBe('left')
     expect(toastApi.error).not.toHaveBeenCalled()
   })
 
   it('setToolbarAlignment is a no-op when unchanged', async () => {
-    await setToolbarAlignment('left')
+    await setToolbarAlignment('center')
     expect(api.getUiSettings).not.toHaveBeenCalled()
     expect(api.saveUiSettings).not.toHaveBeenCalled()
   })
@@ -70,7 +70,7 @@ describe('stores/toolbarAlignment', () => {
   it('setToolbarAlignment reverts and toasts on persist failure', async () => {
     api.saveUiSettings.mockRejectedValue(new Error('io'))
     await setToolbarAlignment('right')
-    expect(toolbarAlignment.value).toBe('left')
+    expect(toolbarAlignment.value).toBe('center')
     expect(toastApi.error).toHaveBeenCalledWith('layout.toolbarAlign.saveFailed')
   })
 })

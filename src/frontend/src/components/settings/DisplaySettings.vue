@@ -93,7 +93,7 @@ const { settings, loading, saving, save } = useUiSettings()
 
 const language = ref<UiLanguage>('zh-CN')
 const themeDraft = ref<ThemeMode>('light')
-const alignmentDraft = ref<ToolbarAlignment>('left')
+const alignmentDraft = ref<ToolbarAlignment>('center')
 const showSessionEntry = ref(true)
 const showAuthzEntry = ref(false)
 const startupSoundEnabled = ref(true)

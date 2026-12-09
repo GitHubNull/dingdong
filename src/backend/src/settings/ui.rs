@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::utils::config_io::{load_yaml, write_yaml_atomic, MAX_CONFIG_BYTES};
 
-pub const UI_SETTINGS_VERSION: u32 = 2;
+pub const UI_SETTINGS_VERSION: u32 = 3;
 /// 1.x 的默认报文字体栈；v1 配置/设置包加载时迁移为新内置默认。
 pub const LEGACY_DEFAULT_CODE_FONT_FAMILY: &str = "JetBrains Mono, Monaco, Consolas, monospace";
 pub const DEFAULT_CODE_FONT_FAMILY: &str =
@@ -109,7 +109,7 @@ pub struct UiSettings {
     /// 界面主题；白名单见 [`SUPPORTED_THEMES`]。容器级 `default` 保证旧文件缺字段时为亮色。
     pub theme: String,
     /// 底部工具栏模块入口组对齐；白名单见 [`SUPPORTED_TOOLBAR_ALIGNMENTS`]。
-    /// 容器级 `default` 保证旧文件缺字段时为左对齐。
+    /// 容器级 `default` 保证旧文件缺字段时为居中对齐。
     pub toolbar_alignment: String,
 }
 
@@ -125,7 +125,7 @@ impl Default for UiSettings {
             onboarding_completed: false,
             startup_sound: StartupSoundSettings::default(),
             theme: "light".to_string(),
-            toolbar_alignment: "left".to_string(),
+            toolbar_alignment: "center".to_string(),
         }
     }
 }
@@ -165,11 +165,16 @@ impl UiSettings {
     }
 
     /// v1 → v2 迁移：仅当配置仍是旧默认字体栈时替换为新内置默认。
+    /// v2 → v3 迁移：旧默认底栏对齐 left 迁移为新默认 center（v2 整份落盘，
+    /// 无法区分显式选左与旧默认，按旧默认处理，用户可再改回）。
     /// 只在加载（ui.yaml）与设置包导入时调用；`replace` 不迁移，
-    /// 保证 v2 下用户显式选回 JetBrains Mono 不被改回。
+    /// 保证 v3 下用户显式选回旧字体/左对齐不被改回。
     pub fn migrate_legacy(mut self) -> Self {
         if self.version < 2 && self.code_font.family.trim() == LEGACY_DEFAULT_CODE_FONT_FAMILY {
             self.code_font.family = DEFAULT_CODE_FONT_FAMILY.to_string();
+        }
+        if self.version < 3 && self.toolbar_alignment == "left" {
+            self.toolbar_alignment = "center".to_string();
         }
         self
     }

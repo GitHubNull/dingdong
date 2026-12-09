@@ -198,8 +198,8 @@
       "themeDark": "Dark (Ink Night Bell)",
       "toolbarAlignment": "Bottom toolbar alignment",
       "toolbarAlignmentHelp": "Overall alignment of the module entry group in the bottom toolbar; with right alignment the utility buttons (Help etc.) move to the left; you can also drag the module group to snap left/center/right.",
-      "toolbarAlignLeft": "Left (default)",
-      "toolbarAlignCenter": "Center",
+      "toolbarAlignLeft": "Left",
+      "toolbarAlignCenter": "Center (default)",
       "toolbarAlignRight": "Right"
     }
   },

@@ -227,6 +227,33 @@ fn decode_ui_migrates_only_v1_legacy_default_font_family() {
 }
 
 #[test]
+fn decode_ui_migrates_v2_left_toolbar_alignment_to_center() {
+    let legacy_v2 = UiSettings {
+        version: 2,
+        toolbar_alignment: "left".to_string(),
+        ..UiSettings::default()
+    };
+    let migrated = decode_ui(legacy_v2).unwrap();
+    assert_eq!(migrated.toolbar_alignment, "center");
+    assert_eq!(migrated.version, UiSettings::default().version);
+
+    let explicit_current = UiSettings {
+        version: UiSettings::default().version,
+        toolbar_alignment: "left".to_string(),
+        ..UiSettings::default()
+    };
+    let kept = decode_ui(explicit_current).unwrap();
+    assert_eq!(kept.toolbar_alignment, "left");
+
+    let non_left_v2 = UiSettings {
+        version: 2,
+        toolbar_alignment: "right".to_string(),
+        ..UiSettings::default()
+    };
+    assert_eq!(decode_ui(non_left_v2).unwrap().toolbar_alignment, "right");
+}
+
+#[test]
 fn decode_scoped_normalizes_every_kind_and_rejects_invalid() {
     for kind in crate::settings::KINDS {
         let value = decode_scoped(kind, default_level_value(kind))

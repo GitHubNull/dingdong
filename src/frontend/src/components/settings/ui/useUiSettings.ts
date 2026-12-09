@@ -25,7 +25,7 @@ function messageOf(error: unknown): string {
 export function useUiSettings() {
   const { t } = useI18n()
   const settings = ref<UiSettings>({
-    version: 2,
+    version: 3,
     language: 'zh-CN',
     codeFont: sanitizeCodeFont(null),
     showSessionEntry: true,
@@ -34,7 +34,7 @@ export function useUiSettings() {
     onboardingCompleted: false,
     startupSound: { enabled: true, preset: 'moyeBell' },
     theme: 'light',
-    toolbarAlignment: 'left'
+    toolbarAlignment: 'center'
   })
   const loading = ref(true)
   const saving = ref(false)
@@ -64,7 +64,7 @@ export function useUiSettings() {
         theme: theme.value,
         toolbarAlignment: toolbarAlignment.value,
         ...patch,
-        version: 2,
+        version: 3,
         codeFont: sanitizeCodeFont(patch.codeFont ?? settings.value.codeFont)
       }
       settings.value = await ipcApiService.saveUiSettings(next)

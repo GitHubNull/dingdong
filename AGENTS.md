@@ -767,7 +767,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   `data-theme="dark"` 挂 documentElement；localStorage 提示位 `dingdong.theme-hint.v1` 仅供
   index.html 内联脚本消除首帧亮闪，权威源为 `config/ui.yaml` `theme`）；两个等价入口——顶栏右侧
   太阳/月亮分段按钮（`components/common/ThemeToggle.vue`，点击即存）与设置 → 用户界面 →
-  显示与语言下拉（草稿+保存）；底栏模块入口组对齐 left（默认）/center/right 同页配置，
+  显示与语言下拉（草稿+保存）；底栏模块入口组对齐 center（默认）/left/right 同页配置，
   也可按住模块组拖动按左/中/右三分区吸附（`useToolbarDragAlign.ts`，Esc 取消，<4px 视为点击），
   右对齐时帮助/关于/全屏/状态栏收放自动移到左侧，持久化 `toolbarAlignment`；
   截图与 HTML/MD 报告导出恒为亮色白底不随主题。
@@ -777,11 +777,14 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 - 内置字体（2026-12 批）：Sarasa Mono SC 1.0.44（SIL OFL 1.1，400/600/700）为界面与报文
   全局默认，桌面经 `styles/fonts.css`（@font-face 族名 `Sarasa Mono SC Web` +
   `--font-sans`/`--font-mono` 变量，tailwind `fontFamily` 指向变量，全局禁连字防
-  `!=`/`->` 变形），移动端经 pubspec `SarasaMonoSC` + `app_theme.dart` `appFontFamily`
+  `!=`/`->` 变形；另将 `font-weight: 500` 显式别名到 Regular 字面——WebKitGTK/fontconfig
+  对缺失 500 的匹配平台相关、可能误选 600 SemiBold，别名保证任何平台 500 都渲染为正常粗细），
+  移动端经 pubspec `SarasaMonoSC` + `app_theme.dart` `appFontFamily`
   （9 处显式 TextStyle 逐一补齐，7 处 `monospace` 字面量收编）；报文字体默认栈
   `Sarasa Mono SC Web, Sarasa Mono SC, JetBrains Mono, Monaco, Consolas, monospace`，
-  `ui.yaml` `version=2`——v1 旧默认栈仅在 load 与设置包导入时迁移（`migrate_legacy`），
-  `replace` 不迁移（v2 下显式选回 JetBrains Mono 保留）；OFL 全文随包分发
+  `ui.yaml` `version=3`——v1 旧默认栈与 v2 落盘的 `toolbarAlignment: left`（旧默认）
+  仅在 load 与设置包导入时迁移（`migrate_legacy`），
+  `replace` 不迁移（v3 下显式选回 JetBrains Mono 或左对齐保留）；OFL 全文随包分发
   （桌面 `public/licenses/`、移动 assets）并在中英免责声明第三方段归属；
   截图导出（skipFonts）与渲染/插件 iframe 不用内置字体；包体 deb +约 29MB、APK 106→150MB（+44MB 实测）。
 - 拦截：HTTP 请求、缓冲响应与 WS 数据帧共用内存队列/编辑/30s 自动放行；请求/响应两张

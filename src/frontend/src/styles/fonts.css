@@ -12,6 +12,19 @@
   font-display: swap;
 }
 
+/*
+ * font-medium(500) 没有独立字面：WebKitGTK/fontconfig 对缺失字重的匹配平台相关，
+ * 可能误选 600 SemiBold（界面文字"有时加粗有时正常"的根因）。
+ * 显式把 500 别名到 Regular，保证任何平台都渲染为正常粗细。
+ */
+@font-face {
+  font-family: 'Sarasa Mono SC Web';
+  src: url('../assets/fonts/sarasa/SarasaMonoSC-Regular.ttf') format('truetype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
 @font-face {
   font-family: 'Sarasa Mono SC Web';
   src: url('../assets/fonts/sarasa/SarasaMonoSC-SemiBold.ttf') format('truetype');

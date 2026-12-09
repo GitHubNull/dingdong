@@ -32,7 +32,7 @@ vi.mock('@/stores/startupSound', () => ({ startupSoundStore: sound }))
 vi.mock('@/composables/useToast', () => ({ toast: toastApi }))
 
 const settings = {
-  version: 2,
+  version: 3,
   language: 'zh-CN',
   codeFont: { family: 'JetBrains Mono', size: 13, lineHeight: 1.4 },
   showSessionEntry: true,
@@ -41,7 +41,7 @@ const settings = {
   onboardingCompleted: false,
   startupSound: { enabled: true, preset: 'moyeBell' },
   theme: 'light',
-  toolbarAlignment: 'left'
+  toolbarAlignment: 'center'
 }
 
 async function mountPage() {
@@ -115,7 +115,7 @@ describe('DisplaySettings startup sound', () => {
     const wrapper = await mountPage()
     const selects = wrapper.findAll('select')
     expect((selects[1].element as HTMLSelectElement).value).toBe('light')
-    expect((selects[2].element as HTMLSelectElement).value).toBe('left')
+    expect((selects[2].element as HTMLSelectElement).value).toBe('center')
 
     await selects[1].setValue('dark')
     await selects[2].setValue('right')

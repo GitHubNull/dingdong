@@ -3,8 +3,8 @@
     <div class="flex justify-between items-center p-3 border-b border-gray-200 bg-gray-50">
       <div class="flex items-center gap-4">
         <div class="flex border border-gray-300 rounded-lg overflow-hidden bg-white">
-          <button 
-            class="px-3 py-2 text-sm font-medium border-r border-gray-300 transition-colors flex items-center gap-2"
+          <button
+            class="px-3 py-2 text-sm border-r border-gray-300 transition-colors flex items-center gap-2"
             :class="viewMode === 'iframe' ? 'bg-blue-500 text-on-accent' : 'bg-white text-gray-700 hover:bg-gray-50'"
             @click="viewMode = 'iframe'"
             :title="t('request.viewer.iframePreview')"
@@ -12,8 +12,8 @@
             <RiEyeLine size="14" />
             {{ t('request.viewer.preview') }}
           </button>
-          <button 
-            class="px-3 py-2 text-sm font-medium transition-colors flex items-center gap-2"
+          <button
+            class="px-3 py-2 text-sm transition-colors flex items-center gap-2"
             :class="viewMode === 'source' ? 'bg-blue-500 text-on-accent' : 'bg-white text-gray-700 hover:bg-gray-50'"
             @click="viewMode = 'source'"
             :title="t('request.viewer.source')"
@@ -23,8 +23,8 @@
           </button>
         </div>
         <div v-if="renderInfo" class="flex gap-3">
-          <span class="px-2 py-1 bg-blue-100 text-blue-800 text-xs font-medium rounded">{{ renderInfo.contentType }}</span>
-          <span class="px-2 py-1 bg-gray-100 text-gray-700 text-xs font-medium rounded">{{ formatSize(renderInfo.size) }}</span>
+          <span class="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded">{{ renderInfo.contentType }}</span>
+          <span class="px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded">{{ formatSize(renderInfo.size) }}</span>
         </div>
       </div>
       <div class="flex gap-1">
@@ -57,7 +57,7 @@
       <div v-if="viewMode === 'iframe'" class="h-full">
         <div v-if="!isRenderableContent" class="h-full flex flex-col items-center justify-center text-center p-8">
           <RiAlertLine size="28" class="text-amber-500 mb-3" />
-          <h3 class="text-lg font-semibold text-gray-800 mb-2">{{ props.isRequest ? t('request.viewer.requestContent') : t('request.viewer.cannotRender') }}</h3>
+          <h3 class="text-lg text-gray-800 mb-2">{{ props.isRequest ? t('request.viewer.requestContent') : t('request.viewer.cannotRender') }}</h3>
           <p class="text-sm text-gray-600 mb-4 max-w-md">{{ props.isRequest ? t('request.viewer.requestAutoSwitched') : t('request.viewer.notRenderable') }}</p>
           <GButton variant="primary" @click="viewMode = 'source'">
             {{ t('request.viewer.viewSource') }}
@@ -76,7 +76,7 @@
             <GButton variant="secondary" size="sm" @click="resetZoom" :title="t('request.viewer.resetZoom')">
               <RiRefreshLine size="16" />
             </GButton>
-            <span class="text-sm text-gray-600 font-medium ml-2">{{ Math.round(zoomLevel * 100) }}%</span>
+            <span class="text-sm text-gray-600 ml-2">{{ Math.round(zoomLevel * 100) }}%</span>
           </div>
           <div class="flex-1 overflow-auto flex items-center justify-center p-4 image-wrapper" @wheel="handleWheel">
             <img 
@@ -109,7 +109,7 @@
           <div class="w-full max-w-2xl">
             <div class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-6 text-center">
               <RiMusicLine size="28" class="text-indigo-500 mx-auto mb-2" />
-              <h3 class="text-lg font-semibold text-gray-800 mb-4">{{ t('request.viewer.audioFile') }}</h3>
+              <h3 class="text-lg text-gray-800 mb-4">{{ t('request.viewer.audioFile') }}</h3>
               <audio 
                 controls 
                 :src="mediaDataUrl"
@@ -126,7 +126,7 @@
         <div v-else-if="isPdfContent" class="h-full flex flex-col">
           <div v-if="pdfLoadError" class="h-full flex flex-col items-center justify-center p-4">
             <RiFilePdfLine size="28" class="text-red-500 mb-3" />
-            <h3 class="text-lg font-semibold text-gray-800 mb-2">{{ t('request.viewer.pdfDoc') }}</h3>
+            <h3 class="text-lg text-gray-800 mb-2">{{ t('request.viewer.pdfDoc') }}</h3>
             <p class="text-gray-600 mb-4">{{ t('request.viewer.pdfPreviewFail') }}</p>
             <GButton variant="primary" @click="saveAsFile">
               <RiDownloadLine size="16" />

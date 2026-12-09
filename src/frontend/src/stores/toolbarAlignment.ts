@@ -10,10 +10,10 @@ import { toast } from '@/composables/useToast'
 import type { ToolbarAlignment } from '@/services/api'
 import { ipcApiService } from '@/services/api/ipcApiService'
 
-export const toolbarAlignment = ref<ToolbarAlignment>('left')
+export const toolbarAlignment = ref<ToolbarAlignment>('center')
 
 export function normalizeToolbarAlignment(value: unknown): ToolbarAlignment {
-  return value === 'center' || value === 'right' ? value : 'left'
+  return value === 'left' || value === 'right' ? value : 'center'
 }
 
 /** 应用对齐到运行时（不持久化）。 */
