@@ -671,8 +671,9 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   文件名 `dingdong-qr-<昵称>-<ip>.png`）。
 - 移动端扫码体验：CA 以指纹登记（`dingdong.caRegistry.v1`，PEM 按指纹分键）做前置判定——
   已装（现场 `checkPemInstalled` 复核）直达连接页、已下载离线复用不下载、指纹不匹配提示桌面端
-  证书已更新；root 设备 PEM 就绪且 root 可用时**自动写入系统+用户证书区**（零点击，仅自动
-  尝试一次，失败回退手动按钮/高级面板，非 root 设备保持手动经系统弹窗确认）；扫码历史
+  证书已更新；root 设备 PEM 就绪且 root 可用时**自动写入系统+用户证书区**（零点击，双写
+  完全成功后轻提示并直达连接页，仅自动尝试一次，失败回退手动按钮/高级面板并停留结果
+  对话框；非 root 设备保持手动经系统弹窗确认）；扫码历史
   （`dingdong.scanHistory.v1`，去重置顶、上限 50、默认首页 3 条 + 查看全部，
   搜索/排序/过滤）；相册扫码（image_picker）；最近历史与 CA 页重做为墨夜金钟深色主题。
 - Windows 防火墙放行（`src/backend/src/firewall/`，v1.35 批）：Windows 默认启用系统防火墙会拦截

@@ -1,6 +1,6 @@
 {
   "title": "叮咚 · 看清请求",
-  "stage": "tuwen-article-reviewing",
+  "stage": "published-bilibili-douyin-awaiting-review",
   "target": {
     "durationSeconds": 90,
     "fps": 30,
@@ -379,7 +379,8 @@
         "title": "叮咚 · 看清请求｜90 秒功能演绎（横版）",
         "zone": "科技数码(1012)",
         "aiDeclare": true,
-        "state": "reviewing"
+        "state": "reviewing",
+        "desc": "已更新简介加入开源地址（重新审核）"
       },
       {
         "id": "portrait",
@@ -389,7 +390,8 @@
         "url": "https://www.bilibili.com/video/BV1qFCazyE3J",
         "title": "叮咚 · 看清请求｜90 秒功能演绎（竖版）",
         "zone": "科技数码(1012)",
-        "aiDeclare": true
+        "aiDeclare": true,
+        "desc": "已更新简介加入开源地址（重新审核）"
       }
     ],
     "tuwen": {
@@ -404,7 +406,7 @@
         "chars": 894,
         "images": 7,
         "cover": "https://article.biliimg.com/bfs/new_dyn/f5e153c7d145b9e990897159ef2bc2b6100953914.png",
-        "note": "7 张真实截图：历史+JSON详情、表格独览、拦截队列、重放（调试桥真实前端）、会话管理（用户级 session.yaml 播种示例身份）、权限测试运行配置（角色矩阵复用会话）、并发测试（600 并发 100%，命中幂等问题标记）；正文含 AI 辅助声明；不含开源地址",
+        "note": "7 张真实截图：历史+JSON详情、表格独览、拦截队列、重放（调试桥真实前端）、会话管理（用户级 session.yaml 播种示例身份）、权限测试运行配置（角色矩阵复用会话）、并发测试（600 并发 100%，命中幂等问题标记）；正文含 AI 辅助声明；不含开源地址；2026-12-09 正文已补开源地址（重新审核）",
         "addedFigure": "重放：对捕获请求发起新尝试，响应回填并记入重放历史（本地演示目标实拍）",
         "addedFigures": [
           "会话管理：两个已启用会话，激活身份在发送链路自动替换字段",
@@ -425,6 +427,25 @@
         "reason": "用户否定（非真实软件截图）；已撤回删除"
       },
       "debugNotes": "hammer 引擎需 keep-alive 目标（目标返回 Connection: close 时仅首波成功、成功率 1%）；会话数据以 config/session.yaml 播种（SessionLocation 枚举小写 header）；权限入口以 ui.yaml showAuthzEntry 开启"
-    }
+    },
+    "openSourcePolicy": "2026-12-09 用户放宽：标题/简介可写开源地址 https://github.com/GitHubNull/dingdong",
+    "douyinVideos": [
+      {
+        "platform": "douyin",
+        "id": "landscape",
+        "title": "叮咚·看清请求｜90 秒功能演绎（横版）",
+        "status": "已提交（审核中）",
+        "desc": "含开源地址、话题 #网络安全、AI 声明=内容由AI生成",
+        "note": "官方创作者后台发布（Chrome DevTools 驱动），作品数 17"
+      },
+      {
+        "platform": "douyin",
+        "id": "portrait",
+        "title": "叮咚·看清请求｜90 秒功能演绎（竖版）",
+        "status": "已提交（审核中）",
+        "desc": "含开源地址、话题 #网络安全、AI 声明=内容由AI生成",
+        "note": "横版简介瑕疵随后以编辑作品方式修正为同一文案"
+      }
+    ]
   }
 }
