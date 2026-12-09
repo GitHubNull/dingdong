@@ -1,0 +1,25 @@
+{
+  "film": "PULSE OF TRAFFIC",
+  "rounds": [
+    {
+      "round": 1,
+      "scope": "英雄镜头与九镜首次实帧",
+      "issues": ["城市楼体过暗", "权限与并发穿越时标签过大", "并发高光过爆", "报告主体偏远"],
+      "fixes": ["重建城市材质与灯光", "调整相机距离/FOV/标签尺度", "逐镜曝光与 Bloom", "报告镜头推进"],
+      "evidence": ["out/qa/lookdev/frame-240.png", "out/qa/lookdev/frame-2280.png", "out/qa/lookdev/frame-3300.png", "out/qa/lookdev/frame-4920.png"]
+    },
+    {
+      "round": 2,
+      "scope": "叙事、功能准确性与高潮构图",
+      "issues": ["章节标题停留过久", "权限末镜四态过近", "工程脚注重复", "报告中红色结果措辞需收窄"],
+      "fixes": ["标题在动作展开后淡出", "判决时相机后撤并增加四态图例", "删除重复脚注", "统一为疑似越权·需复核"],
+      "evidence": ["out/qa/lookdev/prism-final.png", "out/qa/contact-sheet.png"]
+    },
+    {
+      "round": 3,
+      "scope": "渲染确定性、二维码、声音与工程门禁",
+      "checks": ["随机重访截图 SHA-256 一致", "53×53 演示二维码独立解码逐字匹配", "102 秒 24-bit 音轨 -16 LUFS-I", "类型/事实/资产/行数/仓库 verify 通过"],
+      "status": "passed"
+    }
+  ]
+}

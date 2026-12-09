@@ -39,3 +39,9 @@ promo/*/.showreel-editor/
 promo/.venv/
 promo/*/.showreel-cache/
 promo/*/promo/
+
+# Cinema — generated artifacts (sources in cinema/ are tracked)
+cinema/*/node_modules/
+cinema/*/dist/
+cinema/*/out/
+cinema/*/.cache/

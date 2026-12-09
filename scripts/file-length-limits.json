@@ -3,6 +3,8 @@
   "limits": {
     ".rs": 400,
     ".ts": 350,
+    ".tsx": 350,
+    ".mts": 350,
     ".js": 350,
     ".mjs": 350,
     ".cjs": 350,
@@ -23,6 +25,8 @@
   "scan": [
     "src/frontend/src",
     "src/backend",
+    "cinema/pulse-of-traffic/src",
+    "cinema/pulse-of-traffic/tools",
     "scripts",
     "doc"
   ],

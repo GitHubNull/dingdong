@@ -1,0 +1,38 @@
+{
+  "version": "tonal-remaster",
+  "scopeSeconds": [0, 102],
+  "windowSeconds": 0.5,
+  "windowsPerSource": 204,
+  "rootCause": "多个转场、打击乐和氛围合成器使用随机噪声，经混响与母带放大后形成类似电视雪花的持续或半持续高频声。",
+  "changes": [
+    "删除隧道与并发氛围的持续随机噪声",
+    "转场 sweep 改为多振荡器扫频",
+    "hat/snare 改为金属振荡器与调谐打击结构",
+    "bell/wood/kick 的噪声敲击改为衰减振荡器",
+    "impact 与 atmosphere 移除随机噪声层",
+    "源码 random/noise 调用为零"
+  ],
+  "comparison": {
+    "finalHighPassRmsReductionDb": 11.766,
+    "scoreHighPassRmsReductionDb": 15.543,
+    "effectsHighPassRmsReductionDb": 7.123,
+    "finalHighPassRatioBefore": 0.062343,
+    "finalHighPassRatioAfter": 0.015966
+  },
+  "finalAudit": {
+    "coverageComplete": true,
+    "nonFiniteSamples": 0,
+    "suspectedClicks": 0,
+    "samplePeakDbfs": -1.91,
+    "integratedLufs": -15.9,
+    "truePeakDbtp": -2.0,
+    "maxWindowHighPassRatio": 0.04915
+  },
+  "intentionalTransitions": [
+    {"at": 96, "event": "片尾叮咚双音进入"},
+    {"at": 101.5, "event": "设计好的结尾淡出"},
+    {"at": 17.5, "event": "Forward"},
+    {"at": 48, "event": "并发引擎启动"}
+  ],
+  "reports": ["out/qa/audio-audit.json", "out/qa/audio-audit.csv"]
+}

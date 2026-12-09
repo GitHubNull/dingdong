@@ -1,0 +1,14 @@
+{
+  "film": "PULSE OF TRAFFIC",
+  "status": "visual-review-passed",
+  "checks": [
+    {"shot": "S02", "fact": "HTTP 与 WebSocket 捕获、统一拦截、显式 Forward/Drop/Modify", "evidence": "画面与拦截微距", "status": "passed"},
+    {"shot": "S03", "fact": "仅 Android TCP/IPv4；CA 指纹校验与安装引导分离", "evidence": "手机剖面与步骤标签", "status": "passed"},
+    {"shot": "S04", "fact": "三模式、三层判决、四态；红色为疑似越权需复核", "evidence": "棱镜与角色矩阵", "status": "passed"},
+    {"shot": "S05", "fact": "Go Attack/Queue、JSONL、Rust tokio、HTTP/1.1、内存结果", "evidence": "引擎与实时结果微距", "status": "passed"},
+    {"shot": "S06", "fact": "显式 Send to；Mock 响应回统一管线", "evidence": "七工具门与闭环", "status": "passed"},
+    {"shot": "S07", "fact": "HTML/MD 报告；中英与亮暗主题；Tauri 架构", "evidence": "报告和工作台微距", "status": "passed"},
+    {"shot": "S08", "fact": "四类工程内容、SHA-256、原子替换、.bak、恢复；未加密", "evidence": "记忆核心与字幕", "status": "passed"},
+    {"shot": "S09", "fact": "授权安全测试边界与无绝对化对比", "evidence": "片尾文案", "status": "passed"}
+  ]
+}

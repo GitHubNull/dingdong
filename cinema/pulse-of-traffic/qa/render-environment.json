@@ -1,0 +1,30 @@
+{
+  "recordedAt": "2026-12-08",
+  "host": "Linux x86_64",
+  "node": "v24.14.0",
+  "pnpm": "10.32.1",
+  "chrome": "158.0.8127.107",
+  "ffmpeg": "6.1.1-3ubuntu5",
+  "webgl": {
+    "version": "WebGL 2.0",
+    "vendor": "Google Inc. (Google)",
+    "renderer": "ANGLE Vulkan 1.3 / SwiftShader Device (Subzero)",
+    "note": "Deterministic offline CPU rendering; no discrete GPU required"
+  },
+  "spikes": {
+    "randomSeekScreenshotHashMatch": true,
+    "finalResolutionFrames": 12,
+    "finalResolutionFrameRange": [2880, 2891],
+    "finalResolutionElapsedMs": 9788,
+    "finalResolution": [2560, 1080],
+    "previewSpikeFrames": 120,
+    "previewSpikeCodec": "libx264rgb lossless"
+  },
+  "playbackTargets": {
+    "chrome": "automated headless playback",
+    "vlc": "dummy-interface playback",
+    "mpv": "not installed on this host",
+    "windows": "not tested",
+    "macos": "not tested"
+  }
+}
