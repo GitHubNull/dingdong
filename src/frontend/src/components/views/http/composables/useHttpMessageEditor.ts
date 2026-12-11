@@ -3,6 +3,7 @@ import { Compartment, EditorState, Prec, Transaction, type Extension } from '@co
 import { EditorView, drawSelection, highlightActiveLineGutter, keymap, type ViewUpdate } from '@codemirror/view'
 import { deleteLine, history, historyKeymap } from '@codemirror/commands'
 import { theme } from '@/stores/theme'
+import { syntaxHighlightEnabled } from '@/stores/syntaxHighlight'
 import {
   normalizeSearchOptions,
   useTextSearch,
@@ -12,6 +13,7 @@ import {
 import { copyLineGutter } from '../editor/lineNumberGutter'
 import { eolMarkersExtension } from '../editor/eolWidget'
 import { searchHighlightPlugin, updateSearchHighlights } from '../editor/searchHighlight'
+import { httpSyntaxHighlight } from '../editor/syntaxHighlight'
 
 export interface SearchResultsPayload {
   count: number
@@ -52,6 +54,7 @@ export function useHttpMessageEditor(options: UseHttpMessageEditorOptions) {
   const gutterCompartment = new Compartment()
   const eolCompartment = new Compartment()
   const themeCompartment = new Compartment()
+  const highlightCompartment = new Compartment()
 
   let editor: EditorView | null = null
   let emitTimer: ReturnType<typeof setTimeout> | null = null
@@ -70,6 +73,11 @@ export function useHttpMessageEditor(options: UseHttpMessageEditorOptions) {
 
   function gutterExtensions(): Extension {
     return options.showLineNumbers() ? copyLineGutter(options.copyLineLabel()) : []
+  }
+
+  /** 语法高亮开关：关闭时整个扩展移除，装饰随 Compartment 重算清空。 */
+  function highlightExtensions(): Extension {
+    return syntaxHighlightEnabled.value ? httpSyntaxHighlight() : []
   }
 
   // 颜色全部走 CSS 变量（随 data-theme 翻转），dark 标志只切换 CodeMirror 内置默认色
@@ -175,6 +183,7 @@ export function useHttpMessageEditor(options: UseHttpMessageEditorOptions) {
       wrapCompartment.of(options.softWrap() ? EditorView.lineWrapping : []),
       gutterCompartment.of(gutterExtensions()),
       eolCompartment.of(options.showEol() ? eolMarkersExtension : []),
+      highlightCompartment.of(highlightExtensions()),
       EditorView.updateListener.of(handleUpdate),
       EditorView.domEventHandlers({
         blur: () => flushEmit(),
@@ -223,6 +232,10 @@ export function useHttpMessageEditor(options: UseHttpMessageEditorOptions) {
 
   watch(theme, () => {
     editor?.dispatch({ effects: themeCompartment.reconfigure(themeExtensions()) })
+  })
+
+  watch(syntaxHighlightEnabled, () => {
+    editor?.dispatch({ effects: highlightCompartment.reconfigure(highlightExtensions()) })
   })
 
   watch(() => options.softWrap(), value => {

@@ -1,6 +1,12 @@
 import { toPng } from 'html-to-image'
 import { DEFAULT_CODE_FONT_FAMILY } from '@/stores/codeFontModel'
 import { dataUrlToBytes } from './tableScreenshot'
+import {
+  clipTokensToRange,
+  tokenizeMessage,
+  TOKEN_VARS_LIGHT,
+  type SyntaxToken
+} from '@/components/views/http/editor/httpSyntax'
 
 const OFFSCREEN_LEFT = -100000
 const SHOT_PIXEL_RATIO = 2
@@ -125,6 +131,24 @@ function buildEolMark(): HTMLSpanElement {
   return mark
 }
 
+/** 一行文本按 token 区间拆成 span（跨行 token 已在上游按行裁剪）。 */
+function appendTokenizedLine(container: HTMLElement, line: string, tokens: SyntaxToken[]): void {
+  let pos = 0
+  for (const token of tokens) {
+    if (token.from > pos) {
+      container.appendChild(document.createTextNode(line.slice(pos, token.from)))
+    }
+    if (token.to > token.from) {
+      const span = document.createElement('span')
+      span.className = token.className
+      span.textContent = line.slice(token.from, token.to)
+      container.appendChild(span)
+    }
+    pos = Math.max(pos, token.to)
+  }
+  if (pos < line.length) container.appendChild(document.createTextNode(line.slice(pos)))
+}
+
 /** CodeMirror 是视口渲染，完整长图按纯文本离屏重建（样式对齐 HttpTextEditorView） */
 export function buildTextShotNode(opts: FullTextShotOptions): { node: HTMLElement; lines: number } {
   const lines = opts.text.split('\n')
@@ -143,9 +167,20 @@ export function buildTextShotNode(opts: FullTextShotOptions): { node: HTMLElemen
     softWrap ? `width:${Math.max(1, Math.floor(opts.width))}px` : 'width:max-content',
     softWrap ? '' : `min-width:${Math.max(1, Math.floor(opts.width))}px`
   ].filter(Boolean).join(';')
+  // 语法高亮强制浅色调色板：暗色主题下截图仍为白底浅色，不串暗色 token
+  Object.entries(TOKEN_VARS_LIGHT).forEach(([name, value]) => {
+    root.style.setProperty(name, value)
+  })
+  // 报文 token 一次算全量（内部含大小阈值），逐行裁剪渲染
+  const messageTokens = tokenizeMessage(opts.text)
 
   const digits = String(lines.length).length
+  let lineOffset = 0
   lines.forEach((line, index) => {
+    const lineStart = lineOffset
+    const lineEnd = lineStart + line.length
+    lineOffset = lineEnd + 1
+    const lineTokens = clipTokensToRange(messageTokens, lineStart, lineEnd)
     const row = document.createElement('div')
     row.style.display = 'flex'
     if (showLineNumbers) {
@@ -171,7 +206,7 @@ export function buildTextShotNode(opts: FullTextShotOptions): { node: HTMLElemen
       'padding:0 12px',
       softWrap ? 'white-space:pre-wrap;overflow-wrap:anywhere' : 'white-space:pre'
     ].join(';')
-    text.textContent = line
+    appendTokenizedLine(text, line, lineTokens)
     if (opts.showEol && index < lines.length - 1) text.appendChild(buildEolMark())
     row.appendChild(text)
     root.appendChild(row)

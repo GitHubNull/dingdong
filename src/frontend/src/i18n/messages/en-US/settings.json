@@ -183,6 +183,8 @@
       "showSessionEntryHelp": "When disabled, the Session entry is hidden from the bottom toolbar and module cards; applies on save, and an open Session page returns to Proxy.",
       "showAuthzEntry": "Show authz entry",
       "showAuthzEntryHelp": "Hidden by default; when enabled the Auth Test entry appears in the bottom toolbar and module cards, applied on save.",
+      "syntaxHighlight": "Message syntax highlighting",
+      "syntaxHighlightHelp": "Colors message headers and JSON/XML/HTML/JS/CSS bodies by Content-Type; disabling falls back to plain text, applied on save.",
       "startupSound": "Startup success chime",
       "startupSoundHelp": "Plays once after the main UI and project state are ready; normal reloads and opening or creating a project do not replay it.",
       "startupSoundPreset": "Chime preset",

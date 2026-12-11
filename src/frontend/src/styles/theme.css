@@ -176,4 +176,35 @@
   --c-pink-700: 190 24 93;
   --c-pink-800: 157 23 77;
   --c-pink-900: 131 24 67;
+
+  /* 报文语法高亮 token（亮色调色板；暗色覆盖见 theme-dark.css）。
+     值与 httpSyntax.ts 的 TOKEN_VARS_LIGHT 一致（截图离屏节点内联覆盖同一组值防暗色串色）。 */
+  --dd-tok-keyword: 29 78 216; /* blue-700 */
+  --dd-tok-string: 21 128 61; /* green-700 */
+  --dd-tok-number: 180 83 9; /* amber-700 */
+  --dd-tok-comment: 100 116 139; /* slate-500 */
+  --dd-tok-function: 79 70 229; /* indigo-600 */
+  --dd-tok-type: 4 120 87; /* emerald-700 */
+  --dd-tok-operator: 71 85 105; /* slate-600 */
+  --dd-tok-punctuation: 100 116 139; /* slate-500 */
+  --dd-tok-variable: 31 41 55; /* gray-800 */
+  --dd-tok-property: 14 116 144; /* cyan-700 */
+  --dd-tok-meta: 107 33 168; /* purple-800 */
+  --dd-tok-invalid: 220 38 38; /* red-600 */
 }
+
+/* 报文语法高亮：CodeMirror 装饰 / Render 源码 tab / 完整长图截图三处共用，
+   必须全局样式（三处 DOM 都不经 scoped 属性选择器）。 */
+.dd-tok-keyword { color: rgb(var(--dd-tok-keyword)); }
+.dd-tok-string { color: rgb(var(--dd-tok-string)); }
+.dd-tok-number { color: rgb(var(--dd-tok-number)); }
+.dd-tok-comment { color: rgb(var(--dd-tok-comment)); font-style: italic; }
+.dd-tok-function { color: rgb(var(--dd-tok-function)); }
+.dd-tok-type { color: rgb(var(--dd-tok-type)); }
+.dd-tok-operator { color: rgb(var(--dd-tok-operator)); }
+.dd-tok-punctuation { color: rgb(var(--dd-tok-punctuation)); }
+.dd-tok-variable { color: rgb(var(--dd-tok-variable)); }
+.dd-tok-property { color: rgb(var(--dd-tok-property)); }
+.dd-tok-meta { color: rgb(var(--dd-tok-meta)); }
+.dd-tok-invalid { color: rgb(var(--dd-tok-invalid)); }
+

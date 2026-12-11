@@ -181,4 +181,18 @@
   --c-pink-700: 235 160 194;
   --c-pink-800: 242 191 214;
   --c-pink-900: 248 220 233;
+
+  /* 报文语法高亮 token（暗色 = 墨夜金钟调色板，与 GoCodeEditor 对齐） */
+  --dd-tok-keyword: 232 201 122; /* goldBright #E8C97A */
+  --dd-tok-string: 127 207 169; /* #7FCFA9 */
+  --dd-tok-number: 226 163 59; /* warn #E2A33B */
+  --dd-tok-comment: 110 121 135; /* #6E7987 */
+  --dd-tok-function: 143 184 232; /* #8FB8E8 */
+  --dd-tok-type: 99 191 143; /* #63BF8F */
+  --dd-tok-operator: 154 163 175; /* textSecondary #9AA3AF */
+  --dd-tok-punctuation: 154 163 175; /* textSecondary #9AA3AF */
+  --dd-tok-variable: 242 239 232; /* textPrimary #F2EFE8 */
+  --dd-tok-property: 242 239 232; /* textPrimary #F2EFE8 */
+  --dd-tok-meta: 187 155 230; /* #BB9BE6 */
+  --dd-tok-invalid: 229 83 61; /* danger #E5533D */
 }

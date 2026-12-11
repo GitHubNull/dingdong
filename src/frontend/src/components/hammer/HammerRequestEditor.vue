@@ -1,12 +1,20 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { basicSetup, EditorView } from 'codemirror'
+import { Compartment } from '@codemirror/state'
 import { i18n } from '@/i18n'
+import { syntaxHighlightEnabled } from '@/stores/syntaxHighlight'
+import { httpSyntaxHighlight } from '@/components/views/http/editor/syntaxHighlight'
 
 const props = defineProps<{ modelValue: string }>()
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 const host = ref<HTMLDivElement | null>(null)
+const highlight = new Compartment()
 let view: EditorView | null = null
+
+function highlightExtensions() {
+  return syntaxHighlightEnabled.value ? httpSyntaxHighlight() : []
+}
 
 onMounted(() => {
   if (!host.value) return
@@ -15,6 +23,7 @@ onMounted(() => {
     parent: host.value,
     extensions: [
       basicSetup,
+      highlight.of(highlightExtensions()),
       EditorView.contentAttributes.of({ 'aria-label': i18n.global.t('hammer.panel.requestTitle') }),
       EditorView.updateListener.of((update) => {
         if (update.docChanged) emit('update:modelValue', update.state.doc.toString())
@@ -26,6 +35,10 @@ onMounted(() => {
 watch(() => props.modelValue, (value) => {
   if (!view || value === view.state.doc.toString()) return
   view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: value } })
+})
+
+watch(syntaxHighlightEnabled, () => {
+  view?.dispatch({ effects: highlight.reconfigure(highlightExtensions()) })
 })
 
 onBeforeUnmount(() => {

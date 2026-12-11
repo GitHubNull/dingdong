@@ -183,6 +183,8 @@
       "showSessionEntryHelp": "关闭后底部工具栏与模块卡片隐藏会话管理入口；保存后立即生效，正停留在会话页时回到抓包页。",
       "showAuthzEntry": "显示权限测试入口",
       "showAuthzEntryHelp": "默认不显示；开启后底部工具栏与模块卡片显示权限测试入口，保存后立即生效。",
+      "syntaxHighlight": "报文语法高亮",
+      "syntaxHighlightHelp": "按 Content-Type 为报文头部与 JSON/XML/HTML/JS/CSS 报文体着色；关闭后回退纯文本显示，保存后立即生效。",
       "startupSound": "启动成功提示音",
       "startupSoundHelp": "主界面与工程状态就绪后播放一次；普通刷新、打开工程或新建工程不会重复播放。",
       "startupSoundPreset": "提示音预设",

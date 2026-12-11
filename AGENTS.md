@@ -174,7 +174,7 @@ cd src/backend && cargo test
 | 脚本编译缓存 | `app_data_dir()/config/filter-script-cache/` |
 | 插件 | `app_data_dir()/config/plugins.yaml` 与 `config/plugins/<id>/`（含 `plugin.yaml`、`config.yaml`） |
 | 插件编译缓存 | `app_data_dir()/config/plugin-cache/` |
-| 界面设置 | `app_data_dir()/config/ui.yaml`（界面语言、报文等宽字体、会话入口显隐、重放自动跳转、新手引导完成标记、启动音效、界面主题 `theme`（light/dark）与底栏模块入口对齐 `toolbarAlignment`（left/center/right）；启动 bootstrap 读取，保存即时生效） |
+| 界面设置 | `app_data_dir()/config/ui.yaml`（界面语言、报文等宽字体、会话入口显隐、重放自动跳转、新手引导完成标记、启动音效、界面主题 `theme`（light/dark）、底栏模块入口对齐 `toolbarAlignment`（left/center/right）与报文语法高亮 `syntaxHighlight`（默认开）；启动 bootstrap 读取，保存即时生效） |
 | 移动端身份 | `app_data_dir()/config/mobile.yaml`（`{version:1, nickname:{style,current,recent:[≤8]}}`：设备昵称风格与最近昵称，二维码 `&n=` 与弹窗展示共用） |
 | 快捷键 | `app_data_dir()/config/shortcuts.yaml`（内置动作与插件动作绑定） |
 | 防火墙放行标记 | `app_data_dir()/config/firewall.yaml`（`autoPromptedExe`：已自动弹过 UAC 的 exe 路径，不区分大小写；规则本身在系统防火墙，名 `Dingdong`） |

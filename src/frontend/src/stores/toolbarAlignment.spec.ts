@@ -34,7 +34,8 @@ const baseSettings = {
   onboardingCompleted: false,
   startupSound: { enabled: true, preset: 'moyeBell' },
   theme: 'light',
-  toolbarAlignment: 'center'
+  toolbarAlignment: 'center',
+  syntaxHighlight: true
 }
 
 describe('stores/toolbarAlignment', () => {

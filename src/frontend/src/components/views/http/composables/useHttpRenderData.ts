@@ -1,6 +1,12 @@
 import { computed } from 'vue'
 import { isRenderableMediaType, tryDecompressContent } from '../../../../utils/httpRawFormatter'
 import { escapeHtml } from './renderUtils'
+import {
+  BODY_SYNTAX_MAX_BYTES,
+  detectBodyLanguage,
+  tokenizeBody,
+  tokensToHtml
+} from '../editor/httpSyntax'
 
 export interface HttpRenderProps {
   content: string
@@ -268,19 +274,14 @@ export function useHttpRenderData(props: HttpRenderProps) {
   const charCount = computed(() => responseBody.value.length)
 
   const highlightedSource = computed(() => {
-    // 简单的 HTML 语法高亮
-    let content = escapeHtml(responseBody.value)
-
-    // HTML 标签高亮
-    content = content.replace(/(&lt;\/?[^&gt;]+&gt;)/g, '<span class="html-tag">$1</span>')
-
-    // HTML 属性高亮
-    content = content.replace(/(\w+)=(&quot;[^&quot;]*&quot;)/g, '<span class="html-attr">$1</span>=<span class="html-value">$2</span>')
-
-    // 注释高亮
-    content = content.replace(/(&lt;!--.*?--&gt;)/gs, '<span class="html-comment">$1</span>')
-
-    return content
+    // 语法高亮：按 Content-Type 路由到共享 tokenizer（.dd-tok-* 全局类着色），
+    // 无法识别类型或超大小阈值时回退纯文本转义。
+    const content = responseBody.value
+    const language = detectBodyLanguage(renderInfo.value?.contentType ?? null)
+    if (!language || content.length > BODY_SYNTAX_MAX_BYTES) {
+      return escapeHtml(content)
+    }
+    return tokensToHtml(content, tokenizeBody(content, language, 0))
   })
 
   const mediaDataUrl = computed(() => {

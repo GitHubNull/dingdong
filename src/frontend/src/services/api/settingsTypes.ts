@@ -33,6 +33,8 @@ export interface UiSettings {
   startupSound: StartupSoundSettings
   theme: ThemeMode
   toolbarAlignment: ToolbarAlignment
+  /** 报文语法高亮开关；后端旧文件缺字段时按默认 true 加载。 */
+  syntaxHighlight: boolean
 }
 
 export interface ShortcutBindingData {

@@ -54,6 +54,37 @@ describe('buildTextShotNode', () => {
     const text = Array.from({ length: FULL_SHOT_MAX_LINES + 1 }, () => 'x').join('\n')
     expect(() => buildTextShotNode({ ...base, text })).toThrow(FullShotTooLargeError)
   })
+
+  it('JSON 报文生成 dd-tok 高亮 span 且强制浅色调色板变量', () => {
+    const text = 'POST /a HTTP/1.1\nContent-Type: application/json\n\n{"k":"v","n":1}'
+    const { node } = buildTextShotNode({ ...base, text })
+    const classes = Array.from(node.querySelectorAll('span[class^="dd-tok-"]')).map(el => el.className)
+    expect(classes).toContain('dd-tok-property')
+    expect(classes).toContain('dd-tok-string')
+    expect(classes).toContain('dd-tok-number')
+    // shot root 内联覆盖 token 变量，暗色主题下截图仍为白底浅色调色板
+    expect(node.style.getPropertyValue('--dd-tok-keyword')).toBeTruthy()
+    expect(node.style.getPropertyValue('--dd-tok-string')).toBeTruthy()
+  })
+
+  it('跨行 token 按行裁剪渲染', () => {
+    // JS 多行注释 token 跨两行，截图按行裁剪后每个 span 都不含换行
+    const text = 'HTTP/1.1 200 OK\nContent-Type: application/javascript\n\n/* first\nsecond */\nvar x = 1'
+    const { node } = buildTextShotNode({ ...base, text })
+    const spans = node.querySelectorAll('span[class^="dd-tok-"]')
+    expect(spans.length).toBeGreaterThan(0)
+    spans.forEach(span => {
+      expect(span.textContent).not.toContain('\n')
+    })
+    // 两行都分到 comment 高亮片段
+    expect(node.querySelectorAll('.dd-tok-comment').length).toBe(2)
+  })
+
+  it('无 token 的纯文本仍按原样逐行输出', () => {
+    const { node } = buildTextShotNode({ ...base, text: 'plain\ntext' })
+    expect(node.querySelectorAll('span[class^="dd-tok-"]')).toHaveLength(0)
+    expect(node.textContent).toBe('1plain2text')
+  })
 })
 
 describe('buildHexShotNode', () => {

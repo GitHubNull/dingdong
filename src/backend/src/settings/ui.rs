@@ -111,6 +111,8 @@ pub struct UiSettings {
     /// 底部工具栏模块入口组对齐；白名单见 [`SUPPORTED_TOOLBAR_ALIGNMENTS`]。
     /// 容器级 `default` 保证旧文件缺字段时为居中对齐。
     pub toolbar_alignment: String,
+    /// 报文语法高亮开关；容器级 `default` 保证旧文件缺字段时为 true（默认开启）。
+    pub syntax_highlight: bool,
 }
 
 impl Default for UiSettings {
@@ -126,6 +128,7 @@ impl Default for UiSettings {
             startup_sound: StartupSoundSettings::default(),
             theme: "light".to_string(),
             toolbar_alignment: "center".to_string(),
+            syntax_highlight: true,
         }
     }
 }

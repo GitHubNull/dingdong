@@ -41,7 +41,8 @@ const settings = {
   onboardingCompleted: false,
   startupSound: { enabled: true, preset: 'moyeBell' },
   theme: 'light',
-  toolbarAlignment: 'center'
+  toolbarAlignment: 'center',
+  syntaxHighlight: true
 }
 
 async function mountPage() {
@@ -70,7 +71,7 @@ describe('DisplaySettings startup sound', () => {
     expect((soundSelect.element as HTMLSelectElement).value).toBe('moyeBell')
 
     await soundSelect.setValue('nightChime')
-    await wrapper.findAll('input[type="checkbox"]')[2].setValue(false)
+    await wrapper.findAll('input[type="checkbox"]')[3].setValue(false)
     expect(soundSelect.attributes('disabled')).toBeDefined()
 
     const saveButton = wrapper.findAll('button').find((button) => button.text() === 'settings.scope.save')
@@ -88,7 +89,7 @@ describe('DisplaySettings startup sound', () => {
   it('previews the draft preset even when automatic playback is disabled', async () => {
     const wrapper = await mountPage()
     await wrapper.findAll('select')[3].setValue('clearDingdong')
-    await wrapper.findAll('input[type="checkbox"]')[2].setValue(false)
+    await wrapper.findAll('input[type="checkbox"]')[3].setValue(false)
     const previewButton = wrapper.findAll('button').find((button) => button.text() === 'settings.ui.previewStartupSound')
 
     await previewButton!.trigger('click')

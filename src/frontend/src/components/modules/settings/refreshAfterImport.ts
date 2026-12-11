@@ -12,6 +12,7 @@ import { proxyStore } from '@/stores/proxy'
 import { scopeStore } from '@/stores/scope'
 import { shortcutsStore } from '@/stores/shortcuts'
 import { startupSoundStore } from '@/stores/startupSound'
+import { applySyntaxHighlight } from '@/stores/syntaxHighlight'
 import { trafficStore } from '@/stores/traffic'
 import { notifyScopedSettingsChanged } from '@/utils/settingsEvents'
 
@@ -22,6 +23,7 @@ export async function refreshAfterSettingsImport(): Promise<void> {
       applyLoadedCodeFont(ui.codeFont)
       setSessionEntryVisible(ui.showSessionEntry)
       startupSoundStore.configure(ui.startupSound)
+      applySyntaxHighlight(ui.syntaxHighlight)
     }),
     shortcutsStore.reloadFromBackend(),
     scopeStore.reload(),

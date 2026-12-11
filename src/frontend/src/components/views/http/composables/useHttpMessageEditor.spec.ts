@@ -11,6 +11,7 @@ vi.mock('vue', async () => {
 })
 
 import { useHttpMessageEditor } from './useHttpMessageEditor'
+import { applySyntaxHighlight } from '@/stores/syntaxHighlight'
 
 interface Harness {
   content: Ref<string>
@@ -115,6 +116,38 @@ describe('useHttpMessageEditor 外部内容同步', () => {
     typeText(view, '-blur')
     view.contentDOM.dispatchEvent(new FocusEvent('blur'))
     expect(harness.updates).toEqual(['alpha-blur'])
+    unmount()
+  })
+})
+
+describe('useHttpMessageEditor 语法高亮开关', () => {
+  const JSON_MESSAGE = 'POST /a HTTP/1.1\nContent-Type: application/json\n\n{"a":1}'
+
+  function tokenSpanCount(view: EditorView): number {
+    return view.contentDOM.querySelectorAll('span[class^="dd-tok-"]').length
+  }
+
+  beforeEach(() => {
+    applySyntaxHighlight(true)
+  })
+
+  afterEach(() => {
+    applySyntaxHighlight(true)
+    document.body.innerHTML = ''
+  })
+
+  it('开关开启时挂载即高亮，关闭后 reconfigure 清空，重开恢复', async () => {
+    const { harness, unmount } = mountEditor(JSON_MESSAGE)
+    const view = harness.view()
+    expect(tokenSpanCount(view)).toBeGreaterThan(0)
+
+    applySyntaxHighlight(false)
+    await nextTick()
+    expect(tokenSpanCount(view)).toBe(0)
+
+    applySyntaxHighlight(true)
+    await nextTick()
+    expect(tokenSpanCount(view)).toBeGreaterThan(0)
     unmount()
   })
 })

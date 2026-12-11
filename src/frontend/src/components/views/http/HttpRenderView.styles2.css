@@ -324,22 +324,3 @@
   white-space: pre-wrap;
   word-break: break-all;
 }
-
-/* 语法高亮样式 */
-:deep(.html-tag) {
-  color: rgb(var(--c-red-600));
-  font-weight: 400;
-}
-
-:deep(.html-attr) {
-  color: rgb(var(--c-emerald-600));
-}
-
-:deep(.html-value) {
-  color: rgb(var(--c-blue-500));
-}
-
-:deep(.html-comment) {
-  color: rgb(var(--c-gray-500));
-  font-style: italic;
-}

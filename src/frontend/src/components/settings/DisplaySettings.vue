@@ -46,6 +46,13 @@
       </div>
       <div class="form-field">
         <div class="switch-row">
+          <span class="field-label">{{ t('settings.ui.syntaxHighlight') }}</span>
+          <GSwitch v-model="syntaxHighlight" size="small" />
+        </div>
+        <span class="field-hint">{{ t('settings.ui.syntaxHighlightHelp') }}</span>
+      </div>
+      <div class="form-field">
+        <div class="switch-row">
           <span class="field-label">{{ t('settings.ui.startupSound') }}</span>
           <GSwitch v-model="startupSoundEnabled" size="small" />
         </div>
@@ -96,6 +103,7 @@ const themeDraft = ref<ThemeMode>('light')
 const alignmentDraft = ref<ToolbarAlignment>('center')
 const showSessionEntry = ref(true)
 const showAuthzEntry = ref(false)
+const syntaxHighlight = ref(true)
 const startupSoundEnabled = ref(true)
 const startupSoundPreset = ref<StartupSoundPreset>('moyeBell')
 const previewing = ref(false)
@@ -108,6 +116,7 @@ watch(
     alignmentDraft.value = value.toolbarAlignment
     showSessionEntry.value = value.showSessionEntry
     showAuthzEntry.value = value.showAuthzEntry
+    syntaxHighlight.value = value.syntaxHighlight
     startupSoundEnabled.value = value.startupSound.enabled
     startupSoundPreset.value = value.startupSound.preset
   },
@@ -151,6 +160,7 @@ const dirty = computed(
     alignmentDraft.value !== settings.value.toolbarAlignment ||
     showSessionEntry.value !== settings.value.showSessionEntry ||
     showAuthzEntry.value !== settings.value.showAuthzEntry ||
+    syntaxHighlight.value !== settings.value.syntaxHighlight ||
     startupSoundEnabled.value !== settings.value.startupSound.enabled ||
     startupSoundPreset.value !== settings.value.startupSound.preset
 )
@@ -161,6 +171,7 @@ function resetDraft(): void {
   alignmentDraft.value = settings.value.toolbarAlignment
   showSessionEntry.value = settings.value.showSessionEntry
   showAuthzEntry.value = settings.value.showAuthzEntry
+  syntaxHighlight.value = settings.value.syntaxHighlight
   startupSoundEnabled.value = settings.value.startupSound.enabled
   startupSoundPreset.value = settings.value.startupSound.preset
 }
@@ -172,6 +183,7 @@ async function handleSave(): Promise<void> {
     toolbarAlignment: alignmentDraft.value,
     showSessionEntry: showSessionEntry.value,
     showAuthzEntry: showAuthzEntry.value,
+    syntaxHighlight: syntaxHighlight.value,
     startupSound: {
       enabled: startupSoundEnabled.value,
       preset: startupSoundPreset.value

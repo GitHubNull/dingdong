@@ -296,6 +296,29 @@ fn authz_entry_round_trips() {
 }
 
 #[test]
+fn legacy_file_without_syntax_highlight_defaults_to_enabled() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("ui.yaml");
+    std::fs::write(&path, b"version: 3\nlanguage: zh-CN\ntheme: dark\n").unwrap();
+    let settings = UiSettingsStore::load(path).snapshot();
+    assert!(settings.syntax_highlight);
+}
+
+#[test]
+fn syntax_highlight_false_round_trips() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("ui.yaml");
+    let store = UiSettingsStore::load(path.clone());
+    let settings = UiSettings {
+        syntax_highlight: false,
+        ..UiSettings::default()
+    };
+    let saved = store.replace(settings).unwrap();
+    assert!(!saved.syntax_highlight);
+    assert_eq!(UiSettingsStore::load(path).snapshot(), saved);
+}
+
+#[test]
 fn write_failure_keeps_previous_snapshot() {
     let temp = tempfile::tempdir().unwrap();
     let path = temp.path().join("ui.yaml");

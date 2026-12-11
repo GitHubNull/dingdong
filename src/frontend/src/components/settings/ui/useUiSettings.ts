@@ -15,6 +15,7 @@ import { sanitizeCodeFont } from '@/stores/codeFontModel'
 import { setSessionEntryVisible, setAuthzEntryVisible } from '@/stores/moduleVisibility'
 import { repeaterEntry } from '@/stores/repeaterEntry'
 import { startupSoundStore } from '@/stores/startupSound'
+import { applySyntaxHighlight } from '@/stores/syntaxHighlight'
 import { applyTheme, theme } from '@/stores/theme'
 import { applyToolbarAlignment, toolbarAlignment } from '@/stores/toolbarAlignment'
 
@@ -34,7 +35,8 @@ export function useUiSettings() {
     onboardingCompleted: false,
     startupSound: { enabled: true, preset: 'moyeBell' },
     theme: 'light',
-    toolbarAlignment: 'center'
+    toolbarAlignment: 'center',
+    syntaxHighlight: true
   })
   const loading = ref(true)
   const saving = ref(false)
@@ -52,7 +54,7 @@ export function useUiSettings() {
   }
 
   async function save(
-    patch: Partial<Pick<UiSettings, 'language' | 'codeFont' | 'showSessionEntry' | 'showAuthzEntry' | 'repeaterAutoJump' | 'startupSound' | 'theme' | 'toolbarAlignment'>>
+    patch: Partial<Pick<UiSettings, 'language' | 'codeFont' | 'showSessionEntry' | 'showAuthzEntry' | 'repeaterAutoJump' | 'startupSound' | 'theme' | 'toolbarAlignment' | 'syntaxHighlight'>>
   ): Promise<boolean> {
     if (saving.value) return false
     saving.value = true
@@ -76,6 +78,7 @@ export function useUiSettings() {
       startupSoundStore.configure(settings.value.startupSound)
       applyTheme(settings.value.theme)
       applyToolbarAlignment(settings.value.toolbarAlignment)
+      applySyntaxHighlight(settings.value.syntaxHighlight)
       toast.success(t('settings.page.saved'))
       return true
     } catch (cause) {
