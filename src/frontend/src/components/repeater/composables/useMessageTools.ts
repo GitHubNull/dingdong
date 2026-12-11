@@ -94,9 +94,13 @@ export function useMessageTools(opts: UseMessageToolsOptions) {
     sendToDecoder: () => {
       if (opts.message()) decoderStore.sendToDecoder(opts.generateContent())
     },
-    sendToComparer: () => {
+    sendToComparerLeft: () => {
       const message = opts.message()
-      if (message) comparerStore.sendToComparer(opts.generateContent(), { label: message.url || message.host })
+      if (message) comparerStore.sendToComparer(opts.generateContent(), { side: 'left', label: message.url || message.host })
+    },
+    sendToComparerRight: () => {
+      const message = opts.message()
+      if (message) comparerStore.sendToComparer(opts.generateContent(), { side: 'right', label: message.url || message.host })
     },
     openFontSettings: () => opts.emit('open-font-settings'),
     copy: copyContent,

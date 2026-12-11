@@ -152,6 +152,42 @@ function clearSide(side: ComparerSide): void {
   activeIdOf(side).value = null
 }
 
+/** 同侧重排或跨侧移动；targetIndex 为插入前视觉位置（插入到该位置之前）。 */
+function moveItems(ids: number[], targetSide: ComparerSide, targetIndex: number): void {
+  if (ids.length === 0) return
+  const sourceSide: ComparerSide | null = leftItems.value.some(i => i.id === ids[0])
+    ? 'left'
+    : rightItems.value.some(i => i.id === ids[0]) ? 'right' : null
+  if (!sourceSide) return
+
+  const sourceItems = itemsOf(sourceSide).value
+  const byId = new Map(sourceItems.map(i => [i.id, i]))
+  const moved = ids.map(id => byId.get(id)).filter((i): i is ComparerItem => Boolean(i))
+  if (moved.length === 0) return
+
+  const movedIds = new Set(moved.map(i => i.id))
+  const remaining = sourceItems.filter(i => !movedIds.has(i.id))
+  const sourceActive = activeIdOf(sourceSide)
+  if (sourceActive.value !== null && movedIds.has(sourceActive.value)) {
+    sourceActive.value = remaining.length > 0 ? remaining[remaining.length - 1].id : null
+  }
+
+  if (sourceSide === targetSide) {
+    const head = sourceItems.slice(0, Math.max(0, Math.min(targetIndex, sourceItems.length)))
+    const removedBefore = head.filter(i => movedIds.has(i.id)).length
+    const insertAt = Math.max(0, Math.min(targetIndex - removedBefore, remaining.length))
+    itemsOf(targetSide).value = [...remaining.slice(0, insertAt), ...moved, ...remaining.slice(insertAt)]
+    activeIdOf(targetSide).value = moved[0].id
+    return
+  }
+
+  itemsOf(sourceSide).value = remaining
+  const targetItems = itemsOf(targetSide).value
+  const insertAt = Math.max(0, Math.min(targetIndex, targetItems.length))
+  itemsOf(targetSide).value = [...targetItems.slice(0, insertAt), ...moved, ...targetItems.slice(insertAt)]
+  activeIdOf(targetSide).value = moved[0].id
+}
+
 function setActive(side: ComparerSide, id: number): void {
   if (itemsOf(side).value.some(i => i.id === id)) {
     activeIdOf(side).value = id
@@ -199,6 +235,7 @@ export const comparerStore = {
   addItemBytes,
   removeItem,
   clearSide,
+  moveItems,
   setActive,
   setMode,
   setLayout,

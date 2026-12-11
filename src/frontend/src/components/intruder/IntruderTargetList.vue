@@ -131,10 +131,17 @@ const menuItems = computed<RowMenuItem[]>(() => {
   if (!menuTarget.value) return []
   return [
     {
-      label: t('comparer.send.sendTemplate'),
+      label: t('comparer.send.templateLeft'),
       onClick: () => {
         const target = menuTarget.value!
-        comparerStore.sendToComparer(stripMarkers(target.templateText), { label: target.meta.url || target.meta.host })
+        comparerStore.sendToComparer(stripMarkers(target.templateText), { side: 'left', label: target.meta.url || target.meta.host })
+      }
+    },
+    {
+      label: t('comparer.send.templateRight'),
+      onClick: () => {
+        const target = menuTarget.value!
+        comparerStore.sendToComparer(stripMarkers(target.templateText), { side: 'right', label: target.meta.url || target.meta.host })
       }
     }
   ]

@@ -116,7 +116,8 @@ const groups = computed<ToolGroup[]>(() => [
       { key: 'sendToIntruder', ddIcon: 'dd-intruder', label: t('repeater.msgSection.sendToIntruder'), visible: props.showSendToIntruder && props.type === 'request', disabled: !props.hasMessage },
       { key: 'applySession', ddIcon: 'dd-session', label: t('session.apply.label'), visible: props.showSessionApply && props.type === 'request', disabled: !props.hasMessage },
       { key: 'sendToDecoder', icon: RiBracesLine, label: t('repeater.msgSection.sendToDecoder'), disabled: !props.hasMessage },
-      { key: 'sendToComparer', icon: RiScalesLine, label: t('repeater.msgSection.sendToComparer'), disabled: !props.hasMessage }
+      { key: 'sendToComparerLeft', icon: RiScalesLine, label: t('comparer.send.toLeft'), disabled: !props.hasMessage },
+      { key: 'sendToComparerRight', icon: RiScalesLine, label: t('comparer.send.toRight'), disabled: !props.hasMessage }
     ]
   },
   {

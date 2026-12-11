@@ -141,6 +141,7 @@
       "colDomain": "Domain",
       "colPath": "Path",
       "colTime": "Time",
+      "colSeq": "#",
       "colSession": "Session",
       "colStatus": "Status",
       "colLength": "Length",

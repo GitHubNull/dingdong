@@ -1,6 +1,7 @@
 import type { ComputedRef } from 'vue'
 import type { RequestItem } from '@/services/api'
 import { useRequestSelection } from '@/composables/useRequestSelection'
+import type { SendToComparerOptions } from '@/components/comparer/sendToComparer'
 
 interface RequestListSelectionWiringOptions {
   requests: ComputedRef<RequestItem[]>
@@ -10,7 +11,7 @@ interface RequestListSelectionWiringOptions {
   onSendToMock: (requests: RequestItem[]) => void
   onSendToHammer: (requests: RequestItem[]) => void
   onSendToAuthz: (requests: RequestItem[]) => void
-  onSendToComparer: (requests: RequestItem[]) => void
+  onSendToComparer: (requests: RequestItem[], opts?: SendToComparerOptions) => void
 }
 
 export function useRequestListSelectionWiring(options: RequestListSelectionWiringOptions) {
@@ -87,16 +88,16 @@ export function useRequestListSelectionWiring(options: RequestListSelectionWirin
     sendToAuthz(selection.selectedItems.value)
   }
 
-  const sendToComparer = (requests?: RequestItem[]) => {
-    options.onSendToComparer(requests || selection.selectedItems.value)
+  const sendToComparer = (requests?: RequestItem[], opts?: SendToComparerOptions) => {
+    options.onSendToComparer(requests || selection.selectedItems.value, opts)
   }
 
-  const handleSendToComparer = (request: RequestItem) => {
-    sendToComparer([request])
+  const handleSendToComparer = (request: RequestItem, opts: SendToComparerOptions) => {
+    sendToComparer([request], opts)
   }
 
-  const handleBatchSendToComparer = () => {
-    sendToComparer(selection.selectedItems.value)
+  const handleBatchSendToComparer = (opts: SendToComparerOptions) => {
+    sendToComparer(selection.selectedItems.value, opts)
   }
 
   return {

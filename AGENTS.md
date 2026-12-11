@@ -579,12 +579,13 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   JWT 解析、MD5/SHA-1/256/384/512/CRC32、可视化转换链、智能识别链、历史记录、
   「发送到编解码器」联动，纯前端零 IPC）、报文比较（Comparer，对标 Burp Comparer 并增强：
   词/行/字节三档对比、双侧多候选点选实时出结果、相似度徽标、字节档差异区间表、
-  「发送到比较」联动（工具栏 + HTTP 历史/流量日志/重放历史/攻击目标/并发测试结果右键
-  + 插件桥 sendToComparer，纯前端零 IPC）、会话管理（Session Switcher，对标 Burp 插件：
+  候选列表 Ctrl/Shift 多选与同侧/跨侧拖拽重排（`modules/comparer/useItemListDnd.ts`）、
+  「发送到比较」联动可选请求/响应报文与左/右侧（工具栏 + HTTP 历史/流量日志/重放历史/
+  攻击目标/并发测试结果/authz 基线右键 + 插件桥 sendToComparer，纯前端零 IPC）、会话管理（Session Switcher，对标 Burp 插件：
   会话/字段定义/方案/默认字段四类模型、五位置字段、重放/攻击/代理三通道自动替换（代理默认关）+ 手动替换、
   权限测试（全量对标 repeaterManger 越权测试子系统，九页签：测试/运行配置/判决规则/Scope/
   去重配置/API 规则/重放配置/测试信息/报告导出）：测试页对标 repeaterManger 主页
-  （基准报文表 + 扁平越权记录 + 可编辑报文区，发送=按运行配置跑一次越权，
+  （基准报文表 + 扁平越权记录（# 列按目标独立编号、时间精确到毫秒）+ 可编辑报文区，发送=按运行配置跑一次越权，
   越权记录经 `authz_list_all_results` 跨运行扁平查询，清空经 `authz_clear_runs`）、
   三种模式（多角色横向对比/垂直越权检测/ID 参数批量替换）+ 自动化测试（代理响应落库后
   经 总开关→启用会话→Scope（自定义通配条目 OR 叠加目标域）→运行时去重 门控自动建目标运行）、

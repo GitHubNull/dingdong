@@ -211,13 +211,22 @@ const menuItems = computed<RowMenuItem[]>(() => {
   const label = `#${row.id}`
   return [
     {
-      label: t('comparer.send.sendRequest'),
-      onClick: () => comparerStore.sendToComparer(row.request, { label })
+      label: t('comparer.send.requestLeft'),
+      onClick: () => comparerStore.sendToComparer(row.request, { side: 'left', label })
     },
     {
-      label: t('comparer.send.sendResponse'),
+      label: t('comparer.send.requestRight'),
+      onClick: () => comparerStore.sendToComparer(row.request, { side: 'right', label })
+    },
+    {
+      label: t('comparer.send.responseLeft'),
       disabled: !row.response,
-      onClick: () => comparerStore.sendToComparer(row.response, { label })
+      onClick: () => comparerStore.sendToComparer(row.response, { side: 'left', label })
+    },
+    {
+      label: t('comparer.send.responseRight'),
+      disabled: !row.response,
+      onClick: () => comparerStore.sendToComparer(row.response, { side: 'right', label })
     }
   ]
 })

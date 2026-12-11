@@ -1,4 +1,5 @@
 import type { RequestItem } from '@/services/api'
+import type { SendToComparerOptions } from '@/components/comparer/sendToComparer'
 
 interface RequestSendEmits {
   (e: 'send-to-repeater', request: RequestItem): void
@@ -6,11 +7,11 @@ interface RequestSendEmits {
   (e: 'send-to-mock', request: RequestItem): void
   (e: 'send-to-hammer', request: RequestItem): void
   (e: 'send-to-authz', request: RequestItem): void
-  (e: 'send-to-comparer', request: RequestItem): void
+  (e: 'send-to-comparer', request: RequestItem, opts: SendToComparerOptions): void
   (e: 'batch-send-to-repeater'): void
   (e: 'batch-send-to-intruder'): void
   (e: 'batch-send-to-mock'): void
-  (e: 'batch-send-to-comparer'): void
+  (e: 'batch-send-to-comparer', opts: SendToComparerOptions): void
   (e: 'close'): void
 }
 
@@ -36,10 +37,12 @@ export function useRequestSendActions(
     handleSendToMock: () => withRequest((request) => emit('send-to-mock', request)),
     handleSendToHammer: () => withRequest((request) => emit('send-to-hammer', request)),
     handleSendToAuthz: () => withRequest((request) => emit('send-to-authz', request)),
-    handleSendToComparer: () => withRequest((request) => emit('send-to-comparer', request)),
+    handleSendToComparer: (opts: SendToComparerOptions) =>
+      withRequest((request) => emit('send-to-comparer', request, opts)),
     handleBatchSendToRepeater: () => batch(() => emit('batch-send-to-repeater')),
     handleBatchSendToIntruder: () => batch(() => emit('batch-send-to-intruder')),
     handleBatchSendToMock: () => batch(() => emit('batch-send-to-mock')),
-    handleBatchSendToComparer: () => batch(() => emit('batch-send-to-comparer'))
+    handleBatchSendToComparer: (opts: SendToComparerOptions) =>
+      batch(() => emit('batch-send-to-comparer', opts))
   }
 }

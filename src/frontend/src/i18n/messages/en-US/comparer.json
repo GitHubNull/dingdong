@@ -26,9 +26,14 @@
     "send": {
       "sendToComparer": "Send to Comparer",
       "batchSendToComparer": "Send to Comparer ({count} items)",
-      "sendRequest": "Send request to Comparer",
-      "sendResponse": "Send response to Comparer",
-      "sendTemplate": "Send template to Comparer"
+      "requestLeft": "Request → Left",
+      "requestRight": "Request → Right",
+      "responseLeft": "Response → Left",
+      "responseRight": "Response → Right",
+      "templateLeft": "Template → Left",
+      "templateRight": "Template → Right",
+      "toLeft": "Send to Comparer (Left)",
+      "toRight": "Send to Comparer (Right)"
     },
     "source": {
       "paste": "Paste",
@@ -52,6 +57,7 @@
       "none": "No differences"
     },
     "empty": "Paste from clipboard or load a file to add items",
+    "dragCount": "{count} items selected",
     "emptyResult": "Select one item in each list above to compare",
     "truncated": "Content over 200KB was truncated; comparison uses the truncated content",
     "degraded": "Content too large; alignment uses the degraded (prefix/suffix) algorithm",

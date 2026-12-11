@@ -138,8 +138,8 @@ const sendTargets = computed(() => [
     hammer: (requests) => {
       if (requests.length) void sendRequestToHammer(requests[0])
     },
-    comparer: (requests) => {
-      void sendRequestsToComparer(requests)
+    comparer: (requests, opts) => {
+      void sendRequestsToComparer(requests, opts)
     }
   }),
   ...pluginTargets.value.map((target) => ({

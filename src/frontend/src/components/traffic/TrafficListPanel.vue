@@ -30,16 +30,41 @@
 
     <div v-if="selectedIds.size" class="selection-bar">
       <span class="text-xs font-medium text-gray-700">{{ t('traffic.list.selectedCount', { count: selectedIds.size }) }}</span>
-      <GButton
-        v-for="target in sendTargets"
-        :key="target.id"
-        variant="secondary"
-        size="xs"
-        :title="target.titleText ?? t(target.titleKey)"
-        @click="sendSelected(target)"
-      >
-        {{ target.labelText ?? t(target.labelKey) }}
-      </GButton>
+      <template v-for="target in sendTargets" :key="target.id">
+        <div v-if="target.options" class="relative">
+          <GButton
+            variant="secondary"
+            size="xs"
+            :title="target.titleText ?? t(target.titleKey)"
+            @click="comparerMenuOpen = !comparerMenuOpen"
+          >
+            {{ target.labelText ?? t(target.labelKey) }}
+          </GButton>
+          <div
+            v-if="comparerMenuOpen"
+            class="absolute left-0 top-full z-30 mt-1 min-w-[140px] rounded-lg border border-gray-200 bg-white py-1 shadow-lg"
+          >
+            <button
+              v-for="option in target.options"
+              :key="option.key"
+              type="button"
+              class="block w-full px-3 py-1.5 text-left text-xs text-gray-700 transition-colors hover:bg-gray-100"
+              @click="sendSelected(target, option.opts)"
+            >
+              {{ t(option.labelKey) }}
+            </button>
+          </div>
+        </div>
+        <GButton
+          v-else
+          variant="secondary"
+          size="xs"
+          :title="target.titleText ?? t(target.titleKey)"
+          @click="sendSelected(target)"
+        >
+          {{ target.labelText ?? t(target.labelKey) }}
+        </GButton>
+      </template>
       <GButton variant="secondary" size="xs" :title="t('traffic.list.removeTitle')" @click="removeSelected">
         {{ t('traffic.list.remove') }}
       </GButton>
@@ -133,6 +158,7 @@ import RequestListTable from '../request-list/RequestListTable.vue'
 import RequestListFooter from '../request-list/RequestListFooter.vue'
 import ColumnConfigModal from '../request-list/config/ColumnConfigModal.vue'
 import type { TrafficSendTarget } from './sendTargets'
+import type { SendToComparerOptions } from '@/components/comparer/sendToComparer'
 import GButton from '@/components/ui/basic/GButton.vue'
 
 interface Props {
@@ -187,6 +213,7 @@ const {
 
 const selectedIds = ref<Set<string>>(new Set())
 const showColumnConfig = ref(false)
+const comparerMenuOpen = ref(false)
 
 const selectAllState = computed(() => {
   const rows = orderedAndPaginatedRequests.value
@@ -217,9 +244,10 @@ function handleTableSort(sortKey: string, sortOrder: 'asc' | 'desc' | null): voi
   sortConfig.value = { column: sortKey, direction: sortOrder ?? 'desc' }
 }
 
-function sendSelected(target: TrafficSendTarget): void {
+function sendSelected(target: TrafficSendTarget, opts?: SendToComparerOptions): void {
+  comparerMenuOpen.value = false
   if (selectedItems.value.length === 0) return
-  target.send(selectedItems.value)
+  target.send(selectedItems.value, opts)
 }
 
 async function removeSelected(): Promise<void> {

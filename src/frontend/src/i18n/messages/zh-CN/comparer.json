@@ -26,9 +26,14 @@
     "send": {
       "sendToComparer": "发送到比较",
       "batchSendToComparer": "发送到比较（{count} 条）",
-      "sendRequest": "发送请求到比较",
-      "sendResponse": "发送响应到比较",
-      "sendTemplate": "发送模板到比较"
+      "requestLeft": "请求 → 左侧",
+      "requestRight": "请求 → 右侧",
+      "responseLeft": "响应 → 左侧",
+      "responseRight": "响应 → 右侧",
+      "templateLeft": "模板 → 左侧",
+      "templateRight": "模板 → 右侧",
+      "toLeft": "发送到比较（左侧）",
+      "toRight": "发送到比较（右侧）"
     },
     "source": {
       "paste": "粘贴",
@@ -52,6 +57,7 @@
       "none": "无差异"
     },
     "empty": "从剪贴板粘贴或加载文件，添加比较条目",
+    "dragCount": "已选中 {count} 个条目",
     "emptyResult": "在上方左右两列各选择一条目后开始对比",
     "truncated": "内容超过 200KB 已截断，对比基于截断内容",
     "degraded": "内容过大，对齐采用降级算法（公共前后缀）",

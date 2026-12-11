@@ -1,6 +1,13 @@
 import type { RequestItem } from '@/services/api'
+import type { SendToComparerOptions } from '@/components/comparer/sendToComparer'
 
-export type TrafficSendHandler = (requests: RequestItem[]) => void
+export interface TrafficSendOption {
+  key: string
+  labelKey: string
+  opts: SendToComparerOptions
+}
+
+export type TrafficSendHandler = (requests: RequestItem[], opts?: SendToComparerOptions) => void
 
 export interface TrafficSendTarget {
   id: string
@@ -12,6 +19,8 @@ export interface TrafficSendTarget {
   /** 动态文案，优先于 labelKey/titleKey 渲染。 */
   labelText?: string
   titleText?: string
+  /** 可选子项（如比较器的请求/响应 × 左/右侧），存在时按钮点击展开子菜单。 */
+  options?: TrafficSendOption[]
   send: TrafficSendHandler
 }
 
@@ -64,6 +73,12 @@ export function trafficSendTargets(handlers: TrafficSendHandlers): TrafficSendTa
       title: '追加到报文比较条目',
       labelKey: 'traffic.send.comparer',
       titleKey: 'traffic.send.comparerTitle',
+      options: [
+        { key: 'request-left', labelKey: 'comparer.send.requestLeft', opts: { type: 'request', side: 'left' } },
+        { key: 'request-right', labelKey: 'comparer.send.requestRight', opts: { type: 'request', side: 'right' } },
+        { key: 'response-left', labelKey: 'comparer.send.responseLeft', opts: { type: 'response', side: 'left' } },
+        { key: 'response-right', labelKey: 'comparer.send.responseRight', opts: { type: 'response', side: 'right' } }
+      ],
       send: handlers.comparer
     }
   ]

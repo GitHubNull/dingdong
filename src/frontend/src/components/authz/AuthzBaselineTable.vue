@@ -85,8 +85,11 @@
     <Teleport to="body">
       <div v-if="menu" class="menu-mask" @click="menu = null" @contextmenu.prevent="menu = null">
         <div class="context-menu" :style="{ left: `${menu.x}px`, top: `${menu.y}px` }" @click.stop>
-          <button class="menu-item" @click="sendToComparer">
-            {{ t('comparer.send.sendToComparer') }}
+          <button class="menu-item" @click="sendToComparer('left')">
+            {{ t('comparer.send.requestLeft') }}
+          </button>
+          <button class="menu-item" @click="sendToComparer('right')">
+            {{ t('comparer.send.requestRight') }}
           </button>
           <button class="menu-item danger" @click="askDelete">
             {{ t('authz.test.delete') }}
@@ -118,7 +121,7 @@ import GConfirm from '@/components/ui/feedback/GConfirm.vue'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
 import { authzTestStore } from '@/stores/authzTest'
-import { comparerStore } from '@/stores/comparer'
+import { comparerStore, type ComparerSide } from '@/stores/comparer'
 import { splitUrl } from '@/components/authz/authzMessage'
 import { buildMessageBytes } from '@/components/repeater/composables/messageBytes'
 
@@ -155,7 +158,7 @@ async function confirmDelete(): Promise<void> {
   if (id !== null) await authzTestStore.removeTarget(id)
 }
 
-async function sendToComparer(): Promise<void> {
+async function sendToComparer(side: ComparerSide): Promise<void> {
   const id = menu.value?.id
   menu.value = null
   if (id == null) return
@@ -164,6 +167,7 @@ async function sendToComparer(): Promise<void> {
   if (!draft) return
   const raw = buildMessageBytes(draft, 'request')
   comparerStore.sendToComparer(new TextDecoder().decode(raw.bytes), {
+    side,
     label: `authz#${id}`
   })
 }

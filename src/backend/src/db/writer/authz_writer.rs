@@ -1,5 +1,6 @@
 //! 权限测试写入：目标/规则/配置/运行/结果，全部走单写线程连接。
 
+use chrono::Utc;
 use rusqlite::{params, Connection};
 
 use crate::authz::model::{AuthzResult, AuthzRun, AuthzTarget};
@@ -220,15 +221,21 @@ pub fn clear_runs(connection: &Connection) -> Result<(), String> {
 
 /// 插入结果行，返回结果 id。
 pub fn insert_result(connection: &Connection, result: &AuthzResult) -> Result<i64, String> {
+    // 保持与 DEFAULT CURRENT_TIMESTAMP 一致的 UTC 语义，但补足毫秒精度供越权记录表展示
+    let created_at = if result.created_at.is_empty() {
+        Utc::now().format("%Y-%m-%d %H:%M:%S%.3f").to_string()
+    } else {
+        result.created_at.clone()
+    };
     connection
         .execute(
             "INSERT INTO authz_results
              (run_id, seq, session_id, session_name, is_anonymous, is_baseline,
               payload_value, status_code, response_len, duration_ms, judgment,
               similarity, matched_rule, note, color, error, request_headers,
-              request_body, response_headers, response_body, body_truncated)
+              request_body, response_headers, response_body, body_truncated, created_at)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14,
-                     ?15, ?16, ?17, ?18, ?19, ?20, ?21)",
+                     ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22)",
             params![
                 result.run_id,
                 result.seq,
@@ -251,6 +258,7 @@ pub fn insert_result(connection: &Connection, result: &AuthzResult) -> Result<i6
                 result.response_headers,
                 result.response_body,
                 result.body_truncated,
+                created_at,
             ],
         )
         .map_err(|error| format!("failed to insert authz result: {error}"))?;

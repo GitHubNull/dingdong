@@ -91,6 +91,7 @@
       :request="contextMenu.request"
       :selected-count="selectedIds.size"
       :is-multi-selection="selectedIds.size > 1"
+      :batch-response-disabled="!selectedItems.some(hasResponseData)"
       :plugin-menu="pluginMenu"
       @send-to-repeater="handleSendToRepeater"
       @send-to-intruder="handleSendToIntruder"
@@ -189,7 +190,7 @@ import { intruderTargetsStore } from '../../stores/intruderTargets'
 import { mockStore } from '../../stores/mock'
 import { sendRequestToHammer } from '../hammer/sendToHammer'
 import { sendRequestsToAuthz } from '../authz/sendToAuthz'
-import { sendRequestsToComparer } from '../comparer/sendToComparer'
+import { sendRequestsToComparer, hasResponseData } from '../comparer/sendToComparer'
 import { useRequestPluginSend } from './composables/useRequestPluginSend'
 import { useRequestFiltering } from '../../composables/useRequestFiltering'
 import { useRequestListSelectionWiring } from './composables/useRequestListSelectionWiring'
@@ -281,7 +282,7 @@ const {
   onSendToMock: requests => { void mockStore.prefillFromRequests(requests) },
   onSendToHammer: requests => { if (requests.length) void sendRequestToHammer(requests[0]) },
   onSendToAuthz: requests => { void sendRequestsToAuthz(requests) },
-  onSendToComparer: requests => { if (requests.length) void sendRequestsToComparer(requests) }
+  onSendToComparer: (requests, opts) => { if (requests.length) void sendRequestsToComparer(requests, opts) }
 })
 
 // 列配置与持久化

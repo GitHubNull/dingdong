@@ -54,6 +54,7 @@
       <table v-else class="data-table">
         <thead>
           <tr>
+            <th class="col-seq">{{ t('authz.test.colSeq') }}</th>
             <th class="col-time">{{ t('authz.test.colTime') }}</th>
             <th>{{ t('authz.test.colSession') }}</th>
             <th class="col-method">{{ t('authz.test.colMethod') }}</th>
@@ -74,7 +75,8 @@
             :style="rowStyle(row)"
             @click="select(row.id)"
           >
-            <td class="col-time">{{ formatTime(row.createdAt) }}</td>
+            <td class="col-seq">{{ seqById.get(row.id) ?? '-' }}</td>
+            <td class="col-time">{{ formatLocalDateTimeMs(row.createdAt) }}</td>
             <td class="ellipsis" :title="row.sessionName">
               {{ row.sessionName }}<span v-if="row.isBaseline" class="badge">B</span>
             </td>
@@ -121,12 +123,13 @@ import GConfirm from '@/components/ui/feedback/GConfirm.vue'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import { authzTestStore } from '@/stores/authzTest'
 import type { AuthzResultListItem } from '@/services/api/authzTypes'
-import { splitUrl } from '@/components/authz/authzMessage'
+import { formatLocalDateTimeMs, splitUrl } from '@/components/authz/authzMessage'
 
 const { t } = useI18n()
 
 const query = authzTestStore.resultQuery
 const rows = authzTestStore.filteredResults
+const seqById = authzTestStore.resultSeqById
 const stats = authzTestStore.resultStats
 const selectedId = authzTestStore.selectedResultId
 const filterTargetId = authzTestStore.filterTargetId
@@ -150,14 +153,6 @@ async function confirmClear(): Promise<void> {
 function rowStyle(row: AuthzResultListItem): Record<string, string> {
   if (!row.color) return {}
   return { backgroundColor: `${row.color}2e` }
-}
-
-function formatTime(value: string): string {
-  if (!value) return '-'
-  const normalized = value.includes('T') ? value : value.replace(' ', 'T') + 'Z'
-  const date = new Date(normalized)
-  if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleTimeString('zh-CN', { hour12: false })
 }
 
 function domainOf(url: string): string {
@@ -252,8 +247,12 @@ function pathOf(url: string): string {
   background: rgb(var(--c-amber-500) / 0.05);
 }
 
+.col-seq {
+  @apply w-10 text-right text-gray-400;
+}
+
 .col-time {
-  @apply w-20;
+  @apply w-40;
 }
 
 .col-method {

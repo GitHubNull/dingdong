@@ -65,4 +65,31 @@ describe('sendToComparer', () => {
     expect(mocks.addItem).not.toHaveBeenCalled()
     expect(mocks.openModule).not.toHaveBeenCalled()
   })
+
+  it('单条：支持发送响应报文到右侧', async () => {
+    mocks.getRequestDetail.mockResolvedValue({
+      statusCode: 200,
+      responseHeaders: { 'Content-Type': 'application/json' },
+      responseBody: '{"ok":true}'
+    })
+    await sendRequestToComparer(makeRequest(3, 'http://a.test/x'), { type: 'response', side: 'right' })
+    const [text, opts] = mocks.sendToComparer.mock.calls[0] as [string, { side?: string; label?: string }]
+    expect(text).toContain('HTTP/1.1 200 OK')
+    expect(text).toContain('{"ok":true}')
+    expect(opts.side).toBe('right')
+  })
+
+  it('批量：统一追加到右侧并构建响应报文', async () => {
+    mocks.getRequestDetail.mockResolvedValue({
+      statusCode: 204,
+      responseBody: ''
+    })
+    await sendRequestsToComparer(
+      [makeRequest(4, 'http://a.test/1'), makeRequest(5, 'http://a.test/2')],
+      { type: 'response', side: 'right' }
+    )
+    expect(mocks.addItem).toHaveBeenCalledTimes(2)
+    expect(mocks.addItem.mock.calls.every(call => call[0] === 'right')).toBe(true)
+    expect(mocks.addItem.mock.calls[0][1]).toContain('HTTP/1.1 204')
+  })
 })

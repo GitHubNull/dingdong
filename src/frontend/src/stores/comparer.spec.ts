@@ -106,4 +106,53 @@ describe('comparerStore', () => {
     expect(item.truncated).toBe(true)
     expect(item.text.length).toBe(200_000)
   })
+
+  it('moveItems 同侧向后重排并修正插入索引', () => {
+    const a = comparerStore.addItem('left', 'a', 'paste')
+    const b = comparerStore.addItem('left', 'b', 'paste')
+    const c = comparerStore.addItem('left', 'c', 'paste')
+    const d = comparerStore.addItem('left', 'd', 'paste')
+    // 把 b 移到 c 之后（视觉位置 3，即 d 之前）
+    comparerStore.moveItems([b.id], 'left', 3)
+    expect(comparerStore.leftItems.value.map(i => i.id)).toEqual([a.id, c.id, b.id, d.id])
+    expect(comparerStore.activeLeftId.value).toBe(b.id)
+  })
+
+  it('moveItems 同侧向前重排', () => {
+    const a = comparerStore.addItem('left', 'a', 'paste')
+    const b = comparerStore.addItem('left', 'b', 'paste')
+    const c = comparerStore.addItem('left', 'c', 'paste')
+    comparerStore.moveItems([c.id], 'left', 0)
+    expect(comparerStore.leftItems.value.map(i => i.id)).toEqual([c.id, a.id, b.id])
+    expect(comparerStore.activeLeftId.value).toBe(c.id)
+  })
+
+  it('moveItems 跨侧多块保序移动并更新两侧激活项', () => {
+    const a = comparerStore.addItem('left', 'a', 'paste')
+    const b = comparerStore.addItem('left', 'b', 'paste')
+    const c = comparerStore.addItem('left', 'c', 'paste')
+    const d = comparerStore.addItem('left', 'd', 'paste')
+    const r1 = comparerStore.addItem('right', 'r1', 'paste')
+    const r2 = comparerStore.addItem('right', 'r2', 'paste')
+    comparerStore.setActive('left', b.id)
+    comparerStore.setActive('right', r2.id)
+
+    comparerStore.moveItems([b.id, c.id], 'right', 1)
+    expect(comparerStore.leftItems.value.map(i => i.id)).toEqual([a.id, d.id])
+    expect(comparerStore.rightItems.value.map(i => i.id)).toEqual([r1.id, b.id, c.id, r2.id])
+    expect(comparerStore.rightItems.value[1].text).toBe('b')
+    expect(comparerStore.rightItems.value[2].text).toBe('c')
+    expect(comparerStore.activeRightId.value).toBe(b.id)
+    expect(comparerStore.activeLeftId.value).toBe(d.id)
+  })
+
+  it('moveItems 越界收敛与空数组幂等', () => {
+    const a = comparerStore.addItem('left', 'a', 'paste')
+    const b = comparerStore.addItem('left', 'b', 'paste')
+    comparerStore.moveItems([], 'left', 0)
+    expect(comparerStore.leftItems.value.map(i => i.id)).toEqual([a.id, b.id])
+    comparerStore.moveItems([b.id], 'right', 99)
+    expect(comparerStore.leftItems.value.map(i => i.id)).toEqual([a.id])
+    expect(comparerStore.rightItems.value.map(i => i.id)).toEqual([b.id])
+  })
 })

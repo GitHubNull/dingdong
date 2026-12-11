@@ -141,6 +141,7 @@
       "colDomain": "域名",
       "colPath": "路径",
       "colTime": "时间",
+      "colSeq": "#",
       "colSession": "会话",
       "colStatus": "状态码",
       "colLength": "长度",

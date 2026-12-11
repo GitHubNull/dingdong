@@ -32,10 +32,11 @@
         {{ t('request.contextMenu.batchSendToMock') }}
       </div>
 
-      <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleBatchSendToComparer">
-        <RiScalesLine size="14" />
-        {{ t('comparer.send.batchSendToComparer', { count: selectedCount }) }}
-      </div>
+      <SendToComparerSubmenu
+        :label="t('comparer.send.batchSendToComparer', { count: selectedCount })"
+        :response-disabled="batchResponseDisabled"
+        @pick="(type, side) => handleBatchSendToComparer({ type, side })"
+      />
 
       <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="closeEmit('batch-export')">
         <RiDownloadLine size="14" />
@@ -110,10 +111,11 @@
       {{ t('request.contextMenu.sendToAuthz') }}
     </div>
 
-    <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleSendToComparer">
-      <RiScalesLine size="14" />
-      {{ t('comparer.send.sendToComparer') }}
-    </div>
+    <SendToComparerSubmenu
+      :label="t('comparer.send.sendToComparer')"
+      :response-disabled="!props.request || !hasResponseData(props.request)"
+      @pick="(type, side) => handleSendToComparer({ type, side })"
+    />
 
     <!-- 发送到插件二级菜单（按插件 / 分组嵌套） -->
     <PluginSendMenu :model="pluginMenu" @send="handleSendToPlugin" />
@@ -205,13 +207,15 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiSendPlaneLine, RiDownloadLine, RiFileCopyLine, RiArrowRightSLine, RiDeleteBinLine, RiEditLine, RiScalesLine } from '@remixicon/vue'
+import { RiSendPlaneLine, RiDownloadLine, RiFileCopyLine, RiArrowRightSLine, RiDeleteBinLine, RiEditLine } from '@remixicon/vue'
 import { DdIcon } from '@/components/ui/icon'
 import { sessionStore } from '@/stores/session'
 import { useRequestSendActions } from './composables/useRequestSendActions'
+import { hasResponseData } from '@/components/comparer/sendToComparer'
 import PluginSendMenu from './PluginSendMenu.vue'
 import SessionSendMenu from './SessionSendMenu.vue'
 import ContextColorSubmenu from './ContextColorSubmenu.vue'
+import SendToComparerSubmenu from './SendToComparerSubmenu.vue'
 import { clampMenuPosition } from './utils/contextMenuPosition'
 import type { PluginSendMenuModel } from './pluginSendMenuModel'
 import type { ColorOption } from './contextColorOptions'
@@ -227,6 +231,7 @@ interface Props {
   request: RequestItem | null
   selectedCount?: number // 当前选中的请求数量
   isMultiSelection?: boolean // 是否多选模式
+  batchResponseDisabled?: boolean // 多选全部无响应时禁用批量响应发送
   pluginMenu?: PluginSendMenuModel // 发送到插件二级菜单模型
 }
 interface Emits {

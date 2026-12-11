@@ -2,13 +2,15 @@ import { describe, expect, it } from 'vitest'
 
 import {
   blankRequest,
+  buildTargetSeqMap,
+  formatLocalDateTimeMs,
   requestToTargetInput,
   resultDetailToMessages,
   splitUrl,
   targetDetailToBaselineResponse,
   targetDetailToRequest
 } from '@/components/authz/authzMessage'
-import type { AuthzResultDetail, AuthzTargetDetail } from '@/services/api/authzTypes'
+import type { AuthzResultDetail, AuthzResultListItem, AuthzTargetDetail } from '@/services/api/authzTypes'
 
 const detail: AuthzTargetDetail = {
   id: 7,
@@ -129,5 +131,41 @@ describe('blankRequest', () => {
     const item = blankRequest()
     expect(item.method).toBe('GET')
     expect(item.url).toBe('http://host/')
+  })
+})
+
+describe('buildTargetSeqMap', () => {
+  it('按目标独立从 1 编号，与传入顺序无关', () => {
+    const rows = [
+      { id: 30, targetId: 5 },
+      { id: 11, targetId: 7 },
+      { id: 10, targetId: 5 },
+      { id: 20, targetId: 5 },
+      { id: 12, targetId: 7 }
+    ] as AuthzResultListItem[]
+    const map = buildTargetSeqMap(rows)
+    expect(map.get(10)).toBe(1)
+    expect(map.get(20)).toBe(2)
+    expect(map.get(30)).toBe(3)
+    expect(map.get(11)).toBe(1)
+    expect(map.get(12)).toBe(2)
+  })
+})
+
+describe('formatLocalDateTimeMs', () => {
+  it('UTC 毫秒串转本地 YYYY-MM-DD HH:mm:ss.SSS', () => {
+    const d = new Date('2026-12-11T13:07:10.123Z')
+    const pad = (n: number, width = 2) => String(n).padStart(width, '0')
+    const expected = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.123`
+    expect(formatLocalDateTimeMs('2026-12-11 13:07:10.123')).toBe(expected)
+  })
+
+  it('旧秒级数据补 .000，空值与非法串兜底', () => {
+    const d = new Date('2026-12-11T13:07:10Z')
+    expect(formatLocalDateTimeMs('2026-12-11 13:07:10')).toMatch(/\.\d{3}$/)
+    expect(formatLocalDateTimeMs('2026-12-11 13:07:10').endsWith('.000')).toBe(true)
+    expect(d.getTime()).toBeGreaterThan(0)
+    expect(formatLocalDateTimeMs('')).toBe('-')
+    expect(formatLocalDateTimeMs('invalid')).toBe('invalid')
   })
 })

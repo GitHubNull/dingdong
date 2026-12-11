@@ -123,7 +123,7 @@ import { useRowContextMenu, type RowMenuItem } from '@/components/common/useRowC
 import { RiRefreshLine, RiArrowLeftRightLine, RiDeleteBinLine } from '@remixicon/vue'
 import type { RequestItem } from '@/services/api'
 import { mockStore } from '@/stores/mock'
-import { comparerStore } from '@/stores/comparer'
+import { comparerStore, type ComparerSide } from '@/stores/comparer'
 import { sendRequestToHammer } from '@/components/hammer/sendToHammer'
 import { buildMessageBytes } from './composables/messageBytes'
 import { filterRepeaterRequests, useRepeaterListFilters } from './composables/useRepeaterListFilters'
@@ -180,13 +180,22 @@ const menuItems = computed<RowMenuItem[]>(() => {
   const hasResponse = Boolean(record.statusCode || record.responseBody || record.responseBodyBase64)
   return [
     {
-      label: t('comparer.send.sendRequest'),
-      onClick: () => sendMessageToComparer(record, 'request')
+      label: t('comparer.send.requestLeft'),
+      onClick: () => sendMessageToComparer(record, 'request', 'left')
     },
     {
-      label: t('comparer.send.sendResponse'),
+      label: t('comparer.send.requestRight'),
+      onClick: () => sendMessageToComparer(record, 'request', 'right')
+    },
+    {
+      label: t('comparer.send.responseLeft'),
       disabled: !hasResponse,
-      onClick: () => sendMessageToComparer(record, 'response')
+      onClick: () => sendMessageToComparer(record, 'response', 'left')
+    },
+    {
+      label: t('comparer.send.responseRight'),
+      disabled: !hasResponse,
+      onClick: () => sendMessageToComparer(record, 'response', 'right')
     }
   ]
 })
@@ -194,9 +203,10 @@ const handleRowRightClick = (record: any, event: MouseEvent) => {
   menuRecord.value = record
   rowMenu.show(event)
 }
-function sendMessageToComparer(record: RequestItem, type: 'request' | 'response'): void {
+function sendMessageToComparer(record: RequestItem, type: 'request' | 'response', side: ComparerSide): void {
   const { bytes } = buildMessageBytes(record, type)
   comparerStore.sendToComparer(new TextDecoder('utf-8').decode(bytes), {
+    side,
     label: record.url || record.host
   })
 }

@@ -17,6 +17,7 @@ import type {
 import { authzStore } from '@/stores/authz'
 import {
   blankRequest,
+  buildTargetSeqMap,
   requestToTargetInput,
   resultDetailToMessages,
   targetDetailToBaselineResponse,
@@ -43,6 +44,7 @@ const editorDirty = ref(false)
 
 const flatResults = ref<AuthzResultListItem[]>([])
 const flatLoading = ref(false)
+const resultSeqById = computed(() => buildTargetSeqMap(flatResults.value))
 
 /** 运行配置：与「运行配置」页签双向共享。 */
 const runConfig = reactive({
@@ -302,6 +304,7 @@ export const authzTestStore = {
   editorDirty,
   flatResults,
   flatLoading,
+  resultSeqById,
   runConfig,
   sendError,
   canSend,

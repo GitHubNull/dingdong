@@ -6,6 +6,7 @@
 import type { RequestItem } from '@/services/api'
 import type {
   AuthzResultDetail,
+  AuthzResultListItem,
   AuthzTargetDetail,
   AuthzTargetInput
 } from '@/services/api/authzTypes'
@@ -169,6 +170,35 @@ export function resultDetailToMessages(detail: AuthzResultDetail): {
     contentType: responseContentType
   }
   return { request, response }
+}
+
+/** 越权记录按目标独立编号：同一 targetId 按结果 id 升序从 1 递增，不随搜索过滤变化。 */
+export function buildTargetSeqMap(rows: readonly AuthzResultListItem[]): Map<number, number> {
+  const groups = new Map<number, number[]>()
+  for (const row of rows) {
+    const list = groups.get(row.targetId)
+    if (list) list.push(row.id)
+    else groups.set(row.targetId, [row.id])
+  }
+  const result = new Map<number, number>()
+  for (const ids of groups.values()) {
+    ids.sort((a, b) => a - b)
+    ids.forEach((id, index) => result.set(id, index + 1))
+  }
+  return result
+}
+
+/** 后端 UTC 时间串（秒级或毫秒级）→ 本地 YYYY-MM-DD HH:mm:ss.SSS。 */
+export function formatLocalDateTimeMs(value: string): string {
+  if (!value) return '-'
+  const trimmed = value.trim()
+  const normalized = trimmed.includes('T') ? trimmed : `${trimmed.replace(' ', 'T')}Z`
+  const date = new Date(normalized)
+  if (Number.isNaN(date.getTime())) return value
+  const pad = (n: number, width = 2) => String(n).padStart(width, '0')
+  const datePart = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+  const timePart = `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}.${pad(date.getMilliseconds(), 3)}`
+  return `${datePart} ${timePart}`
 }
 
 /** 新建请求空白模板。 */
