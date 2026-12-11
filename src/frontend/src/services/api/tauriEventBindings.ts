@@ -5,6 +5,7 @@ import { intruderTauriApi } from './intruderTauriApi'
 import { hammerTauriApi } from './hammerTauriApi'
 import { networkTauriApi } from './networkTauriApi'
 import { replayStreamTauriApi } from './replayStreamTauriApi'
+import { authzTauriApi } from './authzTauriApi'
 
 type EventCallback = (data: any) => void
 
@@ -32,9 +33,22 @@ const EVENT_BINDERS: Record<string, (_callback: EventCallback) => void> = {
   networkCredentialsRequired: (callback) => networkTauriApi.onCredentialsRequired(callback),
   networkConfigChanged: (callback) => networkTauriApi.onConfigChanged(callback),
   replayStreamChunk: (callback) => replayStreamTauriApi.onChunk(callback),
-  replayStreamEnd: (callback) => replayStreamTauriApi.onEnd(callback)
+  replayStreamEnd: (callback) => replayStreamTauriApi.onEnd(callback),
+  authzProgress: (callback) => authzTauriApi.onProgress(callback),
+  authzFinished: (callback) => authzTauriApi.onFinished(callback),
+  authzTargetsChanged: (callback) => authzTauriApi.onTargetsChanged(() => callback(null))
 }
 
 export function bindTauriEvent(event: string, callback: EventCallback): void {
-  EVENT_BINDERS[event]?.(callback)
+  const binder = EVENT_BINDERS[event]
+  if (!binder) {
+    console.warn(`[tauri] 未注册的事件绑定，已静默忽略: ${event}`)
+    return
+  }
+  binder(callback)
+}
+
+/** 桌面端是否存在该事件的绑定（供桥/桌面事件映射一致性检查）。 */
+export function hasTauriEventBinder(event: string): boolean {
+  return event in EVENT_BINDERS
 }

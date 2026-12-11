@@ -158,7 +158,7 @@
       "send": "Send Request",
       "sending": "Running…",
       "cancel": "Cancel Run",
-      "sendHint": "Run an authz test on the editor message with the current Run Config tab settings",
+      "sendHint": "Run an authz test on the editor message with the current Run Config tab settings; sends anonymously once when no roles are selected",
       "layout": "Layout",
       "layoutHorizontal": "Side by Side",
       "layoutVertical": "Stacked",

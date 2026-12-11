@@ -56,10 +56,15 @@ const runConfig = reactive({
 const sendError = ref('')
 const eventsBound = ref(false)
 let progressTimer: ReturnType<typeof setTimeout> | undefined
+/** 手动发送后待回填响应的运行；token 同时兜住 finished 早于 startRun 返回的竞态。 */
+let sendPreviewToken: {
+  targetId: number
+  runId: number | null
+  finishedRunId: number | null
+} | null = null
 
 const canSend = computed(() => {
   if (!draftRequest.value || authzStore.running.value) return false
-  if (runConfig.sessionIds.length === 0 && !runConfig.includeAnonymous) return false
   if (runConfig.mode === 'idReplace') {
     return Boolean(runConfig.payload.key) && runConfig.payload.values.length > 0
   }
@@ -188,21 +193,51 @@ async function sendFromEditor(): Promise<void> {
         requestTimeoutSecs: requestTimeoutSecs.value
       })
     }
-    await authzStore.startRun({
+    const token = { targetId, runId: null as number | null, finishedRunId: null as number | null }
+    sendPreviewToken = token
+    // 未选角色且未启用匿名时按匿名发送一次（无基线会话即原样发送），避免按钮无提示禁用
+    const includeAnonymous = runConfig.includeAnonymous || runConfig.sessionIds.length === 0
+    const runId = await authzStore.startRun({
       targetId,
       mode: runConfig.mode,
       sessionIds: [...runConfig.sessionIds],
       baselineSessionId: runConfig.baselineSessionId,
-      includeAnonymous: runConfig.includeAnonymous,
+      includeAnonymous,
       payload: runConfig.mode === 'idReplace' ? { ...runConfig.payload } : null,
       threshold: null,
       ruleId: null
     })
+    token.runId = runId
     await loadAllResults()
+    // 极快运行时 finished 可能先于 startRun 返回，此处补触发回填
+    if (sendPreviewToken === token && token.finishedRunId === runId) {
+      sendPreviewToken = null
+      await previewRunResponse(runId, targetId)
+    }
   } catch (error) {
+    sendPreviewToken = null
     sendError.value = error instanceof Error ? error.message : String(error)
     throw error
   }
+}
+
+/** 运行结束后把本次真实回放响应（优先基线行，否则 seq 最小行）刷到右侧响应面板，不动请求草稿。 */
+async function previewRunResponse(runId: number, targetId: number): Promise<void> {
+  // 运行期间用户已手动切换目标或记录时不抢占面板
+  if (selectedTargetId.value !== targetId || selectedResultId.value !== null) return
+  const rows = await apiService.authzListResults(runId)
+  const first = [...rows].sort(
+    (a, b) => Number(b.isBaseline) - Number(a.isBaseline) || a.seq - b.seq
+  )[0]
+  if (!first) {
+    draftResponse.value = loadedTarget.value
+      ? targetDetailToBaselineResponse(loadedTarget.value)
+      : null
+    return
+  }
+  const detail = await authzStore.getResultDetail(first.id)
+  if (!detail || selectedTargetId.value !== targetId || selectedResultId.value !== null) return
+  draftResponse.value = resultDetailToMessages(detail).response
 }
 
 async function clearRuns(): Promise<void> {
@@ -232,9 +267,17 @@ function bindEvents(): void {
       void loadAllResults()
     }, 500)
   })
-  apiService.onAuthzFinished(async () => {
+  apiService.onAuthzFinished(async (payload) => {
     await authzStore.loadRuns()
     await loadAllResults()
+    const token = sendPreviewToken
+    if (!token) return
+    if (token.runId === null) {
+      token.finishedRunId = payload.runId
+    } else if (token.runId === payload.runId) {
+      sendPreviewToken = null
+      await previewRunResponse(payload.runId, token.targetId)
+    }
   })
 }
 

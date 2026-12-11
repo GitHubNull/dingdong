@@ -9,13 +9,13 @@ import { authzStore } from '@/stores/authz'
  */
 export async function sendRequestToAuthz(request: RequestItem): Promise<number> {
   let full = request
-  if (!full.requestBodyBase64 && full.requestBody === undefined) {
-    try {
-      const detail = await apiService.getRequestDetail(request.id)
-      if (detail) full = { ...request, ...detail }
-    } catch {
-      // 详情拉取失败时退化为列表行已有的元数据（无正文）。
-    }
+  // 列表行不含请求体与响应头/响应体（列表 SQL 不查这些列），
+  // 单条发送总是补拉详情；拉取失败时退化为列表行已有的元数据。
+  try {
+    const detail = await apiService.getRequestDetail(request.id)
+    if (detail) full = { ...request, ...detail }
+  } catch {
+    // 详情拉取失败时退化为列表行已有的元数据（无正文）。
   }
 
   const headers = (full.headers ?? {}) as Record<string, string>
