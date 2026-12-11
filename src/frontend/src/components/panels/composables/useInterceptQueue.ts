@@ -3,6 +3,7 @@ import { apiService, countEnabledRules, defaultInterceptConfig, type InterceptCo
 import { useLogger } from '@/utils/logger'
 import { SCOPED_SETTINGS_CHANGED_EVENT } from '@/utils/settingsEvents'
 import { i18n } from '@/i18n'
+import { methodHighlightEnabled, statusCodeHighlightEnabled } from '@/stores/syntaxHighlight'
 import { normalizeInterceptConfig } from './interceptConfigMapper'
 
 export type InterceptEntryKind = 'http' | 'websocket' | 'response'
@@ -150,6 +151,7 @@ export function useInterceptQueue() {
   }
 
   const getMethodClass = (method: string): string => {
+    if (!methodHighlightEnabled.value) return 'method-default'
     const classes: Record<string, string> = {
       GET: 'method-get',
       POST: 'method-post',
@@ -164,7 +166,7 @@ export function useInterceptQueue() {
   }
 
   const getStatusClass = (statusCode?: number): string => {
-    if (!statusCode) return 'status-unknown'
+    if (!statusCodeHighlightEnabled.value || !statusCode) return 'status-unknown'
     if (statusCode < 300) return 'status-2xx'
     if (statusCode < 400) return 'status-3xx'
     if (statusCode < 500) return 'status-4xx'

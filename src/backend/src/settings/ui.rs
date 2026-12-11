@@ -113,6 +113,10 @@ pub struct UiSettings {
     pub toolbar_alignment: String,
     /// 报文语法高亮开关；容器级 `default` 保证旧文件缺字段时为 true（默认开启）。
     pub syntax_highlight: bool,
+    /// 列表请求方法高亮开关；容器级 `default` 保证旧文件缺字段时为 true（默认开启）。
+    pub method_highlight: bool,
+    /// 列表响应状态码高亮开关；容器级 `default` 保证旧文件缺字段时为 true（默认开启）。
+    pub status_code_highlight: bool,
 }
 
 impl Default for UiSettings {
@@ -129,6 +133,8 @@ impl Default for UiSettings {
             theme: "light".to_string(),
             toolbar_alignment: "center".to_string(),
             syntax_highlight: true,
+            method_highlight: true,
+            status_code_highlight: true,
         }
     }
 }

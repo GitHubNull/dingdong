@@ -53,6 +53,20 @@
       </div>
       <div class="form-field">
         <div class="switch-row">
+          <span class="field-label">{{ t('settings.ui.methodHighlight') }}</span>
+          <GSwitch v-model="methodHighlight" size="small" />
+        </div>
+        <span class="field-hint">{{ t('settings.ui.methodHighlightHelp') }}</span>
+      </div>
+      <div class="form-field">
+        <div class="switch-row">
+          <span class="field-label">{{ t('settings.ui.statusCodeHighlight') }}</span>
+          <GSwitch v-model="statusCodeHighlight" size="small" />
+        </div>
+        <span class="field-hint">{{ t('settings.ui.statusCodeHighlightHelp') }}</span>
+      </div>
+      <div class="form-field">
+        <div class="switch-row">
           <span class="field-label">{{ t('settings.ui.startupSound') }}</span>
           <GSwitch v-model="startupSoundEnabled" size="small" />
         </div>
@@ -104,6 +118,8 @@ const alignmentDraft = ref<ToolbarAlignment>('center')
 const showSessionEntry = ref(true)
 const showAuthzEntry = ref(false)
 const syntaxHighlight = ref(true)
+const methodHighlight = ref(true)
+const statusCodeHighlight = ref(true)
 const startupSoundEnabled = ref(true)
 const startupSoundPreset = ref<StartupSoundPreset>('moyeBell')
 const previewing = ref(false)
@@ -117,6 +133,8 @@ watch(
     showSessionEntry.value = value.showSessionEntry
     showAuthzEntry.value = value.showAuthzEntry
     syntaxHighlight.value = value.syntaxHighlight
+    methodHighlight.value = value.methodHighlight
+    statusCodeHighlight.value = value.statusCodeHighlight
     startupSoundEnabled.value = value.startupSound.enabled
     startupSoundPreset.value = value.startupSound.preset
   },
@@ -161,6 +179,8 @@ const dirty = computed(
     showSessionEntry.value !== settings.value.showSessionEntry ||
     showAuthzEntry.value !== settings.value.showAuthzEntry ||
     syntaxHighlight.value !== settings.value.syntaxHighlight ||
+    methodHighlight.value !== settings.value.methodHighlight ||
+    statusCodeHighlight.value !== settings.value.statusCodeHighlight ||
     startupSoundEnabled.value !== settings.value.startupSound.enabled ||
     startupSoundPreset.value !== settings.value.startupSound.preset
 )
@@ -172,6 +192,8 @@ function resetDraft(): void {
   showSessionEntry.value = settings.value.showSessionEntry
   showAuthzEntry.value = settings.value.showAuthzEntry
   syntaxHighlight.value = settings.value.syntaxHighlight
+  methodHighlight.value = settings.value.methodHighlight
+  statusCodeHighlight.value = settings.value.statusCodeHighlight
   startupSoundEnabled.value = settings.value.startupSound.enabled
   startupSoundPreset.value = settings.value.startupSound.preset
 }
@@ -184,6 +206,8 @@ async function handleSave(): Promise<void> {
     showSessionEntry: showSessionEntry.value,
     showAuthzEntry: showAuthzEntry.value,
     syntaxHighlight: syntaxHighlight.value,
+    methodHighlight: methodHighlight.value,
+    statusCodeHighlight: statusCodeHighlight.value,
     startupSound: {
       enabled: startupSoundEnabled.value,
       preset: startupSoundPreset.value

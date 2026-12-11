@@ -30,13 +30,7 @@
     <!-- 使用GTable的cell slots实现自定义单元格渲染 -->
     <template #cell-method="{ record }">
       <span v-if="record" class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium"
-            :class="{
-              'bg-green-100 text-green-800': record?.method === 'GET',
-              'bg-blue-100 text-blue-800': record?.method === 'POST',
-              'bg-yellow-100 text-yellow-800': record?.method === 'PUT',
-              'bg-red-100 text-red-800': record?.method === 'DELETE',
-              'bg-gray-100 text-gray-800': !['GET', 'POST', 'PUT', 'DELETE'].includes(record?.method || '')
-            }">
+            :class="methodBadgeClass(record)">
         {{ record?.method || '-' }}
       </span>
       <span v-else>-</span>
@@ -44,7 +38,7 @@
 
     <template #cell-statusCode="{ record }">
       <span v-if="record" class="inline-flex items-center gap-1">
-        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium" :class="{ 'bg-green-100 text-green-800': (record?.statusCode || 0) >= 200 && (record?.statusCode || 0) < 300, 'bg-yellow-100 text-yellow-800': (record?.statusCode || 0) >= 300 && (record?.statusCode || 0) < 400, 'bg-red-100 text-red-800': (record?.statusCode || 0) >= 400, 'bg-gray-100 text-gray-800': !record?.statusCode }">{{ record?.statusCode || '-' }}</span>
+        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium" :class="statusBadgeClass(record)">{{ record?.statusCode || '-' }}</span>
         <span v-if="record?.statusCode === 101" class="inline-flex items-center rounded bg-violet-100 px-1 py-0.5 text-[9px] font-bold text-violet-700" :title="t('request.table.wsHandshake')">WS</span>
       </span>
     </template>
@@ -247,6 +241,7 @@ import {
 import { formatFileSize } from '../../utils/request-utils'
 import { requestTarget } from '../../utils/requestTarget'
 import { formatSource } from '../../utils/sourceLabel'
+import { getMethodBadgeClass, getStatusBadgeClass } from './composables/useBadgeHighlight'
 import GButton from '../ui/basic/GButton.vue'
 import GTable from '../ui/display/GTable.vue'
 import RequestListHeaderActions from './RequestListHeaderActions.vue'
@@ -332,6 +327,9 @@ const urlCharLimit = computed(() => getUrlCharLimit(currentColumnWidths.value.ur
 const formatUrlCell = (record?: RequestItem) => {
   return truncateForDisplay(record ? requestTarget(record) : undefined, urlCharLimit.value)
 }
+
+const methodBadgeClass = getMethodBadgeClass
+const statusBadgeClass = getStatusBadgeClass
 
 // GTable所需的列配置 - 完全遵循用户的列可见性与顺序配置
 const tableColumns = computed(() => {

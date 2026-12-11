@@ -164,4 +164,18 @@ describe('useInterceptQueue WS entries', () => {
     expect(getMethodClass('WS')).toBe('method-ws')
     expect(getMethodClass('GET')).toBe('method-get')
   })
+
+  it('falls back to neutral badge classes when list highlight is disabled', async () => {
+    const { applyMethodHighlight, applyStatusCodeHighlight } = await import('@/stores/syntaxHighlight')
+    applyMethodHighlight(false)
+    applyStatusCodeHighlight(false)
+    try {
+      const { getMethodClass, getStatusClass } = useInterceptQueue()
+      expect(getMethodClass('GET')).toBe('method-default')
+      expect(getStatusClass(404)).toBe('status-unknown')
+    } finally {
+      applyMethodHighlight(true)
+      applyStatusCodeHighlight(true)
+    }
+  })
 })

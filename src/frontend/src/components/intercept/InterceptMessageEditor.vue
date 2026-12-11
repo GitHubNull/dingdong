@@ -107,6 +107,7 @@ import WsFrameEditor from './WsFrameEditor.vue'
 import { parseMessageBytes, buildMessageBytes } from '@/components/repeater/composables/messageBytes'
 import { useMessageTransfer } from '@/composables/useMessageTransfer'
 import { snapshotCodeFont } from '@/stores/codeFont'
+import { methodHighlightEnabled } from '@/stores/syntaxHighlight'
 import { ipcApiService } from '@/services/api/ipcApiService'
 import type { RequestItem } from '@/services/api'
 import type { InterceptedRequest } from '../panels/composables/useInterceptQueue'
@@ -150,6 +151,7 @@ const dirty = computed(() =>
 )
 
 const methodClass = computed(() => {
+  if (!methodHighlightEnabled.value) return 'method-default'
   const classes: Record<string, string> = {
     GET: 'method-get', POST: 'method-post', PUT: 'method-put', DELETE: 'method-delete',
     PATCH: 'method-patch', HEAD: 'method-head', OPTIONS: 'method-options'

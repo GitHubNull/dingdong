@@ -35,6 +35,10 @@ export interface UiSettings {
   toolbarAlignment: ToolbarAlignment
   /** 报文语法高亮开关；后端旧文件缺字段时按默认 true 加载。 */
   syntaxHighlight: boolean
+  /** 列表请求方法高亮开关；后端旧文件缺字段时按默认 true 加载。 */
+  methodHighlight: boolean
+  /** 列表响应状态码高亮开关；后端旧文件缺字段时按默认 true 加载。 */
+  statusCodeHighlight: boolean
 }
 
 export interface ShortcutBindingData {

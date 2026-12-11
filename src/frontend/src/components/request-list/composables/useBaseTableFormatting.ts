@@ -1,7 +1,10 @@
+import { methodHighlightEnabled, statusCodeHighlightEnabled } from '../../../stores/syntaxHighlight'
+
 type BadgeVariant = 'default' | 'primary' | 'secondary' | 'success' | 'warning' | 'danger' | 'info' | 'method-get' | 'method-post' | 'method-put' | 'method-delete' | 'method-patch' | 'method-other' | 'status-success' | 'status-info' | 'status-warning' | 'status-danger' | 'status-default'
 
 export function useBaseTableFormatting() {
   const getMethodVariant = (method: string): BadgeVariant => {
+    if (!methodHighlightEnabled.value) return 'secondary'
     switch (method?.toUpperCase()) {
       case 'GET': return 'success'
       case 'POST': return 'primary'
@@ -13,6 +16,7 @@ export function useBaseTableFormatting() {
   }
 
   const getStatusVariant = (status: number): BadgeVariant => {
+    if (!statusCodeHighlightEnabled.value) return 'secondary'
     if (status >= 200 && status < 300) return 'success'
     if (status >= 300 && status < 400) return 'info'
     if (status >= 400 && status < 500) return 'warning'

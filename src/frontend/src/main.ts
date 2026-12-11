@@ -10,7 +10,11 @@ import { setSessionEntryVisible, setAuthzEntryVisible } from './stores/moduleVis
 import { repeaterEntry } from './stores/repeaterEntry'
 import { onboardingStore } from './stores/onboarding'
 import { startupSoundStore } from './stores/startupSound'
-import { applySyntaxHighlight } from './stores/syntaxHighlight'
+import {
+  applyMethodHighlight,
+  applyStatusCodeHighlight,
+  applySyntaxHighlight
+} from './stores/syntaxHighlight'
 import { applyTheme, normalizeTheme } from './stores/theme'
 import { applyToolbarAlignment } from './stores/toolbarAlignment'
 
@@ -54,6 +58,8 @@ async function loadUiBootstrap(): Promise<void> {
     applyTheme(normalizeTheme(settings.theme))
     applyToolbarAlignment(settings.toolbarAlignment)
     applySyntaxHighlight(settings.syntaxHighlight)
+    applyMethodHighlight(settings.methodHighlight)
+    applyStatusCodeHighlight(settings.statusCodeHighlight)
     setLocale(settings.language)
   } catch (error) {
     console.warn('Failed to load UI settings, using defaults:', error)

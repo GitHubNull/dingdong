@@ -15,7 +15,11 @@ import { sanitizeCodeFont } from '@/stores/codeFontModel'
 import { setSessionEntryVisible, setAuthzEntryVisible } from '@/stores/moduleVisibility'
 import { repeaterEntry } from '@/stores/repeaterEntry'
 import { startupSoundStore } from '@/stores/startupSound'
-import { applySyntaxHighlight } from '@/stores/syntaxHighlight'
+import {
+  applyMethodHighlight,
+  applyStatusCodeHighlight,
+  applySyntaxHighlight
+} from '@/stores/syntaxHighlight'
 import { applyTheme, theme } from '@/stores/theme'
 import { applyToolbarAlignment, toolbarAlignment } from '@/stores/toolbarAlignment'
 
@@ -36,7 +40,9 @@ export function useUiSettings() {
     startupSound: { enabled: true, preset: 'moyeBell' },
     theme: 'light',
     toolbarAlignment: 'center',
-    syntaxHighlight: true
+    syntaxHighlight: true,
+    methodHighlight: true,
+    statusCodeHighlight: true
   })
   const loading = ref(true)
   const saving = ref(false)
@@ -54,7 +60,7 @@ export function useUiSettings() {
   }
 
   async function save(
-    patch: Partial<Pick<UiSettings, 'language' | 'codeFont' | 'showSessionEntry' | 'showAuthzEntry' | 'repeaterAutoJump' | 'startupSound' | 'theme' | 'toolbarAlignment' | 'syntaxHighlight'>>
+    patch: Partial<Pick<UiSettings, 'language' | 'codeFont' | 'showSessionEntry' | 'showAuthzEntry' | 'repeaterAutoJump' | 'startupSound' | 'theme' | 'toolbarAlignment' | 'syntaxHighlight' | 'methodHighlight' | 'statusCodeHighlight'>>
   ): Promise<boolean> {
     if (saving.value) return false
     saving.value = true
@@ -79,6 +85,8 @@ export function useUiSettings() {
       applyTheme(settings.value.theme)
       applyToolbarAlignment(settings.value.toolbarAlignment)
       applySyntaxHighlight(settings.value.syntaxHighlight)
+      applyMethodHighlight(settings.value.methodHighlight)
+      applyStatusCodeHighlight(settings.value.statusCodeHighlight)
       toast.success(t('settings.page.saved'))
       return true
     } catch (cause) {
