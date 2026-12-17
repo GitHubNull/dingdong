@@ -3,6 +3,47 @@
 本项目的所有显著变更记录在此文件。格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.45.0] - 2026-12-18
+
+### Added
+
+- **环境变量模块**（对标 Burp 插件 burp-environment）：底部【会话管理】右侧新增独立
+  【环境变量】入口（`dd-environment`），支持简洁模式与高级模式双模式，数据分别保存、
+  互不覆盖，可随时切换——简洁模式为单张扁平变量表（默认模式）；高级模式提供类似
+  Postman 的多个命名环境集合（下拉切换当前环境、新建/重命名/删除，至少保留 1 个
+  环境），同一变量名可在不同环境取不同值。
+- 变量支持启用开关、类型标注（通用/文本/数字）、当前值/默认值、持久化开关、描述与
+  上移/下移/编辑/删除；自动更新 8 种类型：不自动更新、UUID、毫秒时间戳、时间戳 SHA-1、
+  随机数字、随机小写字母、任意精度十进制自增（`007`→`8`、`-1`→`0`、`-0.5`→`0.5`）
+  与 Go 脚本。自增数字配合持久化开启时递增后的新值写回配置文件，关闭时为临时值仅存
+  后端内存。
+- **Go 脚本自动更新**：签名 `func generate(v *EnvVar) (string, error)`，Go 标准库
+  白名单（`GOPROXY=off` / `GOTOOLCHAIN=local`），源码 ≤128 KiB、10s 超时、stdout
+  ≤4 MiB、返回值 ≤1 MiB，panic 连同堆栈返回；按源码哈希缓存在
+  `config/environment-script-cache/`；编辑弹窗内提供「测试脚本」（烧瓶图标）以当前
+  表单字段试运行，结果不落库。
+- **`{{变量名}}` 替换引擎**：替换 URL 路径/查询（百分号编码，scheme/host/fragment 不变）、
+  请求头（跳过 `Host`/`Content-Length`/`Transfer-Encoding`）与请求正文（按 `Content-Type`
+  路由：`urlencoded` 逐对解码再编码、`multipart/form-data` 仅非文件段、其他按原始
+  UTF-8，非 UTF-8 二进制跳过）；未定义或已停用变量保留字面量；同一请求内同一变量
+  多处引用共享同一次生成结果。
+- **替换作用范围四开关**：历史模块（默认开）、重放模块（默认开）、攻击模块（默认关）、
+  权限测试（默认关）；流量日志不参与替换，WebSocket 握手不经过。代理链路先执行会话
+  替换再执行环境变量替换；重放/攻击/权限测试复用重放执行内核，环境变量替换先于会话
+  管理替换执行。
+- 用户级/项目级作用域存储 `environment.yaml`（含明文变量的配置不进入设置包，项目级
+  覆盖随 `.ddproj` 打包）；YAML 导入导出兼容参考插件 `args` 格式，按变量名与环境名
+  去重跳过、不覆盖已有项，附带 `mode`/`scopes` 与高级模式环境集合；新增
+  `environment_export_yaml`、`environment_import_yaml`、`environment_test_script`
+  三个 IPC 命令，配置读写复用既有 scoped settings。
+- 环境变量模块入口图标 `dd-environment`（线性/实心双变体，叠层环境+琥珀顶层），
+  同步图标清单与评审页；新增使用文档 `doc/使用/环境变量.md`、AI 文档与功能状态条目。
+
+### Fixed
+
+- 权限测试 API 规则 XPath 表达式提示中的 `//api/@path` 触发 vue-i18n 链接语法编译
+  错误，改为转义写法；新增 locale 全量消息模板编译守卫单测覆盖双语言词典。
+
 ## [1.44.0] - 2026-12-17
 
 ### Added
