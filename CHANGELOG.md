@@ -3,6 +3,35 @@
 本项目的所有显著变更记录在此文件。格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.44.0] - 2026-12-17
+
+### Added
+
+- **文本长图截图后端渲染**：报文「完整长图」在文本视图下改由 Rust 后端以内置 Sarasa 等宽
+  字体直接栅格化并流式写 PNG（新增 `render_text_shot_file` / `render_text_shot_clipboard`
+  命令，`src/backend/src/text_shot/`，`ab_glyph` 排版 + `png` 分带流式编码，支持语法高亮
+  配色、行号、软换行、换行符标记与 2 倍缩放），不再受 WebView canvas/SVG 尺寸上限与大图
+  IPC 传输制约，数百条 JSON/XML 报文完整落图不截断；超限文档（2 万行 / 10 万显示行 /
+  8 MiB 文本）按 1.2 亿像素预算自动降采样，预算不足时提示改用下载。前端保留 Canvas2D
+  分块 + `stitch_png_chunks` 拼接作为浏览器调试桥兜底。
+- **重放历史持久序号**：`replay_records` 新增 `seq` 列（schema v3），写入时按工程分配
+  `MAX(seq)+1`，删除留空缺不重排，列表恒显示发送时的持久序号；旧库启动时自动补列并
+  回填 `seq = id`，前端旧本地记录同步回填序号。
+
+### Changed
+
+- **报文编码识别与编辑改写**：报文解码改为按 `Content-Type` 声明 charset（GBK/GB2312
+  归一为 GB18030）→ 严格 UTF-8 → GB18030 降级嗅探；文本编辑发送时若声明非 UTF-8
+  charset（或未声明且字节不是合法 UTF-8）自动将 `Content-Type` 改写/追加为 `utf-8`，
+  十六进制编辑保持原始字节与声明不变。
+
+### Fixed
+
+- 重放历史响应体中文乱码：历史条目曾用裸 `atob()` 按 Latin-1 解码 base64 响应体
+  （出现 `ä¸»ä»¶` 类乱码），现统一走 charset 感知解码。
+- 十六进制视图导航小地图拖拽光标由上下双向箭头（`ns-resize`）改为手掌 `grab` /
+  拖拽中 `grabbing`。
+
 ## [1.43.0] - 2026-12-11
 
 ### Added

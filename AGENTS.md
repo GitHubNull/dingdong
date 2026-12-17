@@ -52,7 +52,7 @@
 | `src/frontend/src/stores/` | 请求列表、事件批处理、统计与筛选、Scope、日志、插件、流量日志、WebSocket 会话/帧等状态 |
 | `src/frontend/src/services/api/` | 通信层：Tauri/开发 Web adapter、`ipcApiService`、类型与映射 |
 | `src/frontend/src/services/api.ts` | 通信层统一导出（barrel） |
-| `src/frontend/src/utils/` | 报文格式化、表格/报文截图、导出、过滤配置、旧键迁移 |
+| `src/frontend/src/utils/` | 报文格式化、表格/报文截图（文本长图由后端渲染，前端 Canvas2D 分块为调试桥兜底）、导出、过滤配置、旧键迁移 |
 | `src/frontend/src/router/`、`views/` | 单页入口与主视图 |
 | `src/frontend/src/types/` | 历史遗留类型定义，业务代码不再新增引用 |
 | `src/backend/` | Rust 后端、Tauri 配置、capabilities、图标 |
@@ -74,6 +74,7 @@
 | `src/backend/src/hammer/` | 并发测试（对标 TurboHammer）：Rust 引擎（`engine.rs` 调度 + `worker.rs` 单条/管道批量执行、`pool.rs` 连接池预连接、`http1.rs` 原始响应解析）、`config.rs` 脚本配置提取、`script_host.rs` Go 三件套编译 + JSONL 双工、`build.rs` 编译缓存、`templates.rs` 11 内置模板、`service.rs` 生命周期编排与事件聚合；全部结果仅内存 |
 | `src/backend/src/authz/` | 权限测试（对标 repeaterManger 越权测试）：目标/规则/配置/运行/结果/Scope/去重/API 规则/测试信息模型，三层判决（空 Body 专项 → 活跃规则组 AND/OR → 相似度兜底）、内容类型路由相似度（JSON/XML 树形、Jaccard 3-gram、二进制长度比）+ 噪声归一化、空值=移除语义的会话应用、ID 载荷四种位置替换、重放配置（超时/并发/重试/间隔/实时批量入库）真实生效、自动化测试（代理响应落库后 Scope+去重门控自动建目标并运行）、API 提取引擎（4 源 × 4 方法 first-match-wins）、去重链（6 策略 + 3 保留策略 + PATH 兜底）、HTML/MD 报告导出；执行复用 replay 内核（`SessionChannel::Authz` 自动替换默认关），持久化 SQLite（schema v2 十表）+ 用户级全局 YAML（authz-rules/authz-dedup/api-extraction-rules） |
 | `src/backend/src/network/` | 网络设置（Burp Network 四页）：配置仓/校验/运行时快照、自定义连接器（SOCKS/链式代理/DNS 覆盖/超时）、TLS 工厂（版本/套件/客户端证书/证书记录）、认证引擎（Basic/Digest/NTLM）、HTTP 行为判定（流式/100/重定向类型） |
+| `src/backend/src/text_shot/` | 文本报文长图渲染：内置 Sarasa 等宽字体 + `ab_glyph` 栅格化、语法高亮 token 配色、行号/软换行/EOL 标记、`png` 分带流式输出（`render_text_shot_file` / `render_text_shot_clipboard`），2 万行 / 1.2 亿像素预算自动降采样 |
 | `src/backend/src/db/` | schema（含 `websocket_sessions`/`websocket_frames`）、单写线程、`queries/`、数据库文件复制 |
 | `src/backend/src/settings/` | 设置域：`ui.yaml`（语言/报文等宽字体/会话入口显隐/重放自动跳转/新手引导完成标记/启动音效/界面主题/底栏模块入口对齐）、`shortcuts.yaml`、5 类分层配置统一读写（`scoped.rs`）与 YAML 设置包导出/导入/预校验/逆序回滚（`bundle.rs`、`import/`） |
 | `src/backend/src/project/` | 工程文件格式（`.ddproj` ZIP）、manifest/校验和/锁/备份、工作目录与会话、临时工程、保存/另存为/打开/崩溃恢复、`state/repeater.yaml` |
@@ -395,10 +396,11 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 ## 7. 数据库
 
 - 最终 schema 集中在 `src/backend/src/db/schema.rs`，不再使用独立迁移文件。
-- 数据库结构版本用 `PRAGMA user_version` 记录（当前 2）；初始化时高于支持版本直接拒绝，
-  0 或当前版本才写入 1，禁止降级打开。
+- 数据库结构版本用 `PRAGMA user_version` 记录（当前 3）；初始化时高于支持版本直接拒绝，
+  低版本补齐后写回当前版本，禁止降级打开。
 - 启动时 `CREATE TABLE/INDEX IF NOT EXISTS`，并 `INSERT OR IGNORE` 默认项目 `projects(id=1)`；
-  不为旧库补列、不回填、不做启动期时间戳归一化。
+  不为旧库补列、不回填、不做启动期时间戳归一化。唯一例外：v3 的 `replay_records.seq`
+  由 `migrate_replay_seq` 补列并回填 `seq = id`（持久发送序号，删除留空缺不重排）。
 - 不提供旧库/旧品牌数据导入；工程数据只来自新建或打开 `.ddproj`。
 - 列表 SQL 使用 `LEFT JOIN` 取最新响应且不选 body；详情才查 body。
 - 新增字段：改 `schema.rs` + `RequestInsert`/`ResponseInsert` + 查询映射 + DTO，并补测试。
@@ -556,7 +558,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.43.0**（2026-12-11）。Rust 测试 **971** 项（另 1 项 ignored）；前端 vitest **1004** 个有效用例（140 个 spec 文件）；靶站 cargo test **15** 项。
+- 版本 **1.44.0**（2026-12-17）。Rust 测试 **979** 项（另 1 项 ignored）；前端 vitest **1027** 个有效用例（141 个 spec 文件）；靶站 cargo test **15** 项。
 - 已实现：项目工程文件（`.ddproj`，ZIP + YAML 配置/SQLite/Repeater 状态；新建/打开/保存/另存为、
   临时工程、目录与文件名模板、SHA-256/`.bak`/锁/崩溃恢复、项目/用户配置分层；打开/新建为
   进程内热切换 + 前端刷新，带阶段/百分比进度遮罩）、
