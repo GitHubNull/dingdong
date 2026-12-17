@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import type { RequestItem } from '@/services/api'
+import { bytesToBase64 } from '@/utils/encoding'
 import { useRepeaterSelection } from './useRepeaterSelection'
 
 const baseRequest = (): RequestItem => ({
@@ -127,5 +128,24 @@ describe('useRepeaterSelection.handleSelectHistory', () => {
     selection.handleSelectHistory(item)
 
     expect(selection.selectedRepeaterRequest.value?.requestBody).toBe('a=1')
+  })
+
+  it('base64 响应体按 UTF-8 解码中文（不出现 Latin-1 乱码）', () => {
+    const selection = createSelection()
+    const item = historyItem()
+    item.response.body = bytesToBase64(new TextEncoder().encode('{"title":"主件","ok":true}'))
+    selection.handleSelectHistory(item)
+
+    expect(selection.selectedRepeaterResponse.value?.responseBody).toBe('{"title":"主件","ok":true}')
+  })
+
+  it('按响应头 charset 解码 GBK base64 响应体', () => {
+    const selection = createSelection()
+    const item = historyItem()
+    item.response.headers = { 'Content-Type': 'application/json; charset=gbk' } as never
+    item.response.body = bytesToBase64(new Uint8Array([0xd6, 0xd0, 0xce, 0xc4])) // 中文（GBK）
+    selection.handleSelectHistory(item)
+
+    expect(selection.selectedRepeaterResponse.value?.responseBody).toBe('中文')
   })
 })

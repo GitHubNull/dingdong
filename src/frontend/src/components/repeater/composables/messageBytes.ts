@@ -2,7 +2,12 @@ import type { RequestItem } from '../../../services/api'
 import {
   base64ToBytes,
   bytesToBase64,
-  isBinaryContentType
+  decodeBytesWithCharset,
+  extractCharset,
+  isBinaryContentType,
+  isValidUtf8Bytes,
+  isUtf8Charset,
+  withUtf8Charset
 } from '../../../utils/encoding'
 import { requestTarget } from '../../../utils/requestTarget'
 import { formatHeaderLines, formatHeaderValue, requestHeaderLines } from '../../../utils/httpHeaders'
@@ -54,7 +59,7 @@ export function bodyStringToBytes(body: string, contentType: string): Uint8Array
 
 export function bytesToBodyString(bytes: Uint8Array, contentType: string): string {
   if (isBinaryContentType(contentType)) return bytesToBase64(bytes)
-  return new TextDecoder('utf-8').decode(bytes)
+  return decodeBytesWithCharset(bytes, contentType)
 }
 
 /** 编辑器文本（LF/CRLF 混合）→ 线缆字节：统一为 CRLF 行结束符。 */
@@ -87,10 +92,32 @@ function parseHeaders(lines: string[]): Record<string, string> | null {
   return headers
 }
 
+/** 编辑产物按 UTF-8 字节发送：非 UTF-8 charset（或未声明且字节非 UTF-8）时改写为 utf-8，避免乱码回环 */
+function rewriteEditedCharset(headers: Record<string, string>, bodyBytes: Uint8Array): void {
+  const key = Object.keys(headers).find(name => name.toLowerCase() === 'content-type')
+  if (!key) return
+  const contentType = headers[key]
+  if (!contentType || isBinaryContentType(contentType)) return
+  const declared = extractCharset(contentType)
+  if (declared && !isUtf8Charset(declared)) {
+    headers[key] = withUtf8Charset(contentType)
+    return
+  }
+  if (!declared && !isValidUtf8Bytes(bodyBytes)) {
+    headers[key] = withUtf8Charset(contentType)
+  }
+}
+
+export interface ParseMessageOptions {
+  /** 字节来自编辑器文本（已按 UTF-8 重编码）：非 UTF-8 charset 需改写为 utf-8 */
+  textEncoded?: boolean
+}
+
 export function parseMessageBytes(
   message: RequestItem,
   type: MessageType,
-  bytes: Uint8Array
+  bytes: Uint8Array,
+  options: ParseMessageOptions = {}
 ): RequestItem | null {
   let separator = -1
   for (let index = 0; index <= bytes.length - 4; index++) {
@@ -112,6 +139,7 @@ export function parseMessageBytes(
   const headers = parseHeaders(lines.slice(1))
   if (!headers) return null
   const bodyBytes = bytes.subarray(separator + 4)
+  if (options.textEncoded) rewriteEditedCharset(headers, bodyBytes)
 
   if (type === 'request') {
     const match = /^([A-Z]+) (\S+) HTTP\/1\.[01]$/.exec(lines[0])

@@ -114,15 +114,15 @@ const handleSendToRepeater = (request: RequestItem) => {
   emit('send-to-repeater', [request])
 }
 
-const handleRequestBytes = (bytes: Uint8Array) => {
+const handleRequestBytes = (bytes: Uint8Array, meta?: { textEncoded?: boolean }) => {
   if (props.readonly || !props.selectedRequest) return
-  const updated = parseMessageBytes(props.selectedRequest, 'request', bytes)
+  const updated = parseMessageBytes(props.selectedRequest, 'request', bytes, meta)
   if (updated) emit('update-request', updated)
 }
 
-const handleResponseBytes = (bytes: Uint8Array) => {
+const handleResponseBytes = (bytes: Uint8Array, meta?: { textEncoded?: boolean }) => {
   if (props.readonly || !props.selectedRequest) return
-  const updated = parseMessageBytes(props.selectedRequest, 'response', bytes)
+  const updated = parseMessageBytes(props.selectedRequest, 'response', bytes, meta)
   if (updated) emit('update-request', updated)
 }
 

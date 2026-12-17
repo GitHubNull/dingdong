@@ -101,7 +101,7 @@
           :search-query="searchQuery"
           :search-options="searchOptions"
           @search-results="onSearchResults"
-          @update-bytes="emit('update-bytes', $event)"
+          @update-bytes="emit('update-bytes', $event, { textEncoded: false })"
         />
         <HttpRenderView
           v-else
@@ -203,7 +203,7 @@ const emit = defineEmits<{
   'send-to-repeater': [request: RequestItem]
   'apply-session': []
   'session-menu': [pos: { x: number; y: number }]
-  'update-bytes': [bytes: Uint8Array]
+  'update-bytes': [bytes: Uint8Array, meta?: { textEncoded?: boolean }]
 }>()
 
 const {
@@ -270,13 +270,13 @@ const editNotice = computed(() => {
 const handleTextEdited = (text: string) => {
   if (!props.message || !canEditText.value) return
   const bytes = textToMessageBytes(text)
-  const updated = parseMessageBytes(props.message, props.type, bytes)
+  const updated = parseMessageBytes(props.message, props.type, bytes, { textEncoded: true })
   if (!updated) {
     textEditError.value = true
     return
   }
   textEditError.value = false
-  emit('update-bytes', bytes)
+  emit('update-bytes', bytes, { textEncoded: true })
 }
 
 const messageBodyRef = ref<HTMLElement | null>(null)

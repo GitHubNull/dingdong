@@ -211,9 +211,9 @@ const handleFontUpdate = (settings: typeof fontSettings.value) => {
   fontSettings.value = { ...settings }
 }
 
-const handleRequestBytes = (bytes: Uint8Array) => {
+const handleRequestBytes = (bytes: Uint8Array, meta?: { textEncoded?: boolean }) => {
   if (!props.selectedRequest) return
-  const updated = parseMessageBytes(props.selectedRequest, 'request', bytes)
+  const updated = parseMessageBytes(props.selectedRequest, 'request', bytes, meta)
   if (updated) emit('update-request', updated)
 }
 
@@ -242,10 +242,10 @@ const {
   onApplied: (request) => emit('update-request', request)
 })
 
-const handleResponseBytes = (bytes: Uint8Array) => {
+const handleResponseBytes = (bytes: Uint8Array, meta?: { textEncoded?: boolean }) => {
   const response = visibleResponse.value as RequestItem | null
   if (!response) return
-  const updated = parseMessageBytes(response, 'response', bytes)
+  const updated = parseMessageBytes(response, 'response', bytes, meta)
   if (updated) currentResponse.value = updated
 }
 

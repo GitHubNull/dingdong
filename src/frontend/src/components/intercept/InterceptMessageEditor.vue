@@ -184,10 +184,10 @@ watch(() => props.entry?.id, () => {
   ).bytes
 }, { immediate: true })
 
-const onBytesEdited = (bytes: Uint8Array) => {
+const onBytesEdited = (bytes: Uint8Array, meta?: { textEncoded?: boolean }) => {
   if (!draft.value) return
   const type = isResponseEntry.value ? 'response' : 'request'
-  const updated = parseMessageBytes(draft.value, type, bytes)
+  const updated = parseMessageBytes(draft.value, type, bytes, meta)
   if (!updated) {
     parseError.value = true
     editedBytes.value = bytes

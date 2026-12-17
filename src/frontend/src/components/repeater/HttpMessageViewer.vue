@@ -43,7 +43,7 @@
             :message="request"
             type="request"
             v-model:display-mode="requestDisplayMode"
-            @update-bytes="emit('update-request-bytes', $event)"
+            @update-bytes="(bytes, meta) => emit('update-request-bytes', bytes, meta)"
             :font-settings="fontSettings"
             :readonly="requestReadonlyValue"
             :show-send-to-repeater="showSendToRepeater"
@@ -63,7 +63,7 @@
             :message="response ?? null"
             type="response"
             v-model:display-mode="responseDisplayMode"
-            @update-bytes="emit('update-response-bytes', $event)"
+            @update-bytes="(bytes, meta) => emit('update-response-bytes', bytes, meta)"
             :font-settings="fontSettings"
             :readonly="readonly"
             @copy="handleCopyResponse"
@@ -92,7 +92,7 @@
             :message="request"
             type="request"
             v-model:display-mode="requestDisplayMode"
-            @update-bytes="emit('update-request-bytes', $event)"
+            @update-bytes="(bytes, meta) => emit('update-request-bytes', bytes, meta)"
             :font-settings="fontSettings"
             :readonly="requestReadonlyValue"
             :show-send-to-repeater="showSendToRepeater"
@@ -131,7 +131,7 @@
             :message="response ?? null"
             type="response"
             v-model:display-mode="responseDisplayMode"
-            @update-bytes="emit('update-response-bytes', $event)"
+            @update-bytes="(bytes, meta) => emit('update-response-bytes', bytes, meta)"
             :font-settings="fontSettings"
             :readonly="readonly"
             @copy="handleCopyResponse"
@@ -160,7 +160,7 @@
             :message="request"
             type="request"
             v-model:display-mode="requestDisplayMode"
-            @update-bytes="emit('update-request-bytes', $event)"
+            @update-bytes="(bytes, meta) => emit('update-request-bytes', bytes, meta)"
             :font-settings="fontSettings"
             :readonly="requestReadonlyValue"
             :show-send-to-repeater="showSendToRepeater"
@@ -199,7 +199,7 @@
             :message="response ?? null"
             type="response"
             v-model:display-mode="responseDisplayMode"
-            @update-bytes="emit('update-response-bytes', $event)"
+            @update-bytes="(bytes, meta) => emit('update-response-bytes', bytes, meta)"
             :font-settings="fontSettings"
             :readonly="readonly"
             @copy="handleCopyResponse"
@@ -252,8 +252,8 @@ interface Emits {
   (e: 'send-to-repeater', request: RequestItem): void
   (e: 'apply-session'): void
   (e: 'session-menu', pos: { x: number; y: number }): void
-  (e: 'update-request-bytes', bytes: Uint8Array): void
-  (e: 'update-response-bytes', bytes: Uint8Array): void
+  (e: 'update-request-bytes', bytes: Uint8Array, meta?: { textEncoded?: boolean }): void
+  (e: 'update-response-bytes', bytes: Uint8Array, meta?: { textEncoded?: boolean }): void
 }
 
 const props = withDefaults(defineProps<Props>(), {

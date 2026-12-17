@@ -1,5 +1,6 @@
 import type { Ref } from 'vue'
 import type { RequestItem } from '@/services/api'
+import { decodeResponseBody } from '@/utils/encoding'
 import {
   getReplayOriginalRequestId,
   normalizeReplayHistoryItem
@@ -20,6 +21,27 @@ const isLikelyBase64 = (str: string) => {
   if (!/^[A-Za-z0-9+/]*={0,2}$/.test(str)) return false
   if (str.includes('<') || str.includes('{') || str.includes('http')) return false
   return true
+}
+
+function responseContentType(headers: unknown): string {
+  if (!headers || typeof headers !== 'object') return ''
+  const entry = Object.entries(headers as Record<string, unknown>)
+    .find(([key]) => key.toLowerCase() === 'content-type')
+  const value = entry?.[1]
+  if (Array.isArray(value)) return value.join('; ')
+  return typeof value === 'string' ? value : ''
+}
+
+/** base64 响应体按 charset 解码回文本（不能再裸 atob——那是 Latin-1，中文会乱码）；二进制由 decodeResponseBody 保持原样 */
+function decodeStoredBody(body: unknown, headers: unknown): unknown {
+  if (typeof body !== 'string' || !body) return body
+  if (!isLikelyBase64(body)) return body
+  try {
+    return decodeResponseBody(body, responseContentType(headers))
+  } catch (error) {
+    console.warn('重放器模块 - base64解码失败:', error)
+    return body
+  }
 }
 
 /**
@@ -45,16 +67,7 @@ export function useRepeaterSelection(options: UseRepeaterSelectionOptions) {
 
     // 处理原始请求的响应数据
     if (request.responseBody || request.statusCode) {
-      let decodedResponseBody = request.responseBody
-      if (request.responseBody && typeof request.responseBody === 'string') {
-        try {
-          if (isLikelyBase64(request.responseBody)) {
-            decodedResponseBody = atob(request.responseBody)
-          }
-        } catch (error) {
-          console.warn('重放器模块 - base64解码失败:', error)
-        }
-      }
+      const decodedResponseBody = decodeStoredBody(request.responseBody, request.responseHeaders)
 
       selectedRepeaterResponse.value = {
         statusCode: request.statusCode,
@@ -108,16 +121,7 @@ export function useRepeaterSelection(options: UseRepeaterSelectionOptions) {
     selectedRepeaterRequest.value = normalizeHistoryRequest(item)
 
     if (item.response) {
-      let decodedResponseBody = item.response.body
-      if (item.response.body && typeof item.response.body === 'string') {
-        try {
-          if (isLikelyBase64(item.response.body)) {
-            decodedResponseBody = atob(item.response.body)
-          }
-        } catch (error) {
-          console.warn('重放器模块 - base64解码失败:', error)
-        }
-      }
+      const decodedResponseBody = decodeStoredBody(item.response.body, item.response.headers)
 
       selectedRepeaterResponse.value = {
         statusCode: item.response.statusCode,

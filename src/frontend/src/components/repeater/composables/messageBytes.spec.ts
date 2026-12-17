@@ -204,3 +204,34 @@ describe('editor text to wire bytes', () => {
     expect(parsed?.requestBody).toBe('')
   })
 })
+
+describe('edited charset rewrite', () => {
+  const gbkEdited = 'POST /upload HTTP/1.1\r\nHost: example.com\r\nContent-Type: application/json; charset=gbk\r\n\r\n{"a":"中文"}'
+
+  it('rewrites non-UTF-8 charset to utf-8 for text-editor edits', () => {
+    const parsed = parseMessageBytes(request(), 'request', textToMessageBytes(gbkEdited), { textEncoded: true })
+    expect(parsed?.headers?.['Content-Type']).toBe('application/json; charset=utf-8')
+    expect(parsed?.requestBody).toBe('{"a":"中文"}')
+  })
+
+  it('keeps declared charset for raw hex-byte edits', () => {
+    const parsed = parseMessageBytes(request(), 'request', textToMessageBytes(gbkEdited))
+    expect(parsed?.headers?.['Content-Type']).toBe('application/json; charset=gbk')
+  })
+
+  it('appends charset=utf-8 when undeclared body bytes are not valid UTF-8', () => {
+    const head = new TextEncoder().encode('POST /upload HTTP/1.1\r\nHost: example.com\r\nContent-Type: text/plain\r\n\r\n')
+    const body = new Uint8Array([0xd6, 0xd0])
+    const bytes = new Uint8Array(head.length + body.length)
+    bytes.set(head)
+    bytes.set(body, head.length)
+    const parsed = parseMessageBytes(request(), 'request', bytes, { textEncoded: true })
+    expect(parsed?.headers?.['Content-Type']).toBe('text/plain; charset=utf-8')
+  })
+
+  it('leaves binary content types without charset untouched', () => {
+    const edited = 'POST /upload HTTP/1.1\r\nHost: example.com\r\nContent-Type: application/octet-stream\r\n\r\nAAEC/w=='
+    const parsed = parseMessageBytes(request(), 'request', textToMessageBytes(edited), { textEncoded: true })
+    expect(parsed?.headers?.['Content-Type']).toBe('application/octet-stream')
+  })
+})

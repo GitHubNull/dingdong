@@ -4,28 +4,86 @@
  */
 
 /**
- * Base64解码为UTF-8字符串
+ * Base64解码为字符串（无 charset 时按 UTF-8→GB18030 智能回落）
  * @param str Base64编码的字符串
- * @returns 解码后的UTF-8字符串
+ * @param contentType 可选的 Content-Type（用于提取 charset）
+ * @returns 解码后的字符串
  */
-export function base64DecodeUTF8(str: string): string {
+export function base64DecodeUTF8(str: string, contentType: string = ''): string {
   try {
     // 首先进行Base64解码
     const decoded = atob(str)
-    
-    // 然后转换为UTF-8
+
+    // 然后按 charset 解码
     const bytes = new Uint8Array(decoded.length)
     for (let i = 0; i < decoded.length; i++) {
       bytes[i] = decoded.charCodeAt(i)
     }
-    
-    // 使用TextDecoder转换为UTF-8字符串
-    const textDecoder = new TextDecoder('utf-8')
-    return textDecoder.decode(bytes)
+
+    return decodeBytesWithCharset(bytes, contentType)
   } catch (error) {
     console.warn('Base64解码失败:', error)
     return str // 解码失败时返回原字符串
   }
+}
+
+/** 从 Content-Type 提取归一化 charset（gbk/gb2312 → gb18030，TextDecoder 原生支持超集） */
+export function extractCharset(contentType: string = ''): string | null {
+  const match = /charset\s*=\s*"?([^";,\s]+)"?/i.exec(contentType)
+  if (!match) return null
+  const label = match[1].trim().toLowerCase()
+  if (!label) return null
+  if (label === 'gbk' || label === 'gb2312' || label === 'gb_2312-80' || label === 'x-gbk') {
+    return 'gb18030'
+  }
+  return label
+}
+
+export function isUtf8Charset(charset: string | null): boolean {
+  return charset === 'utf-8' || charset === 'utf8' || charset === 'unicode-1-1-utf-8'
+}
+
+/** 将 Content-Type 的 charset 改写为 utf-8（无 charset 时补上） */
+export function withUtf8Charset(contentType: string): string {
+  if (/charset\s*=/i.test(contentType)) {
+    return contentType.replace(/charset\s*=\s*"?([^";,\s]+)"?/i, 'charset=utf-8')
+  }
+  const trimmed = contentType.trim()
+  return `${trimmed}; charset=utf-8`
+}
+
+export function isValidUtf8Bytes(bytes: Uint8Array): boolean {
+  try {
+    new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+    return true
+  } catch {
+    return false
+  }
+}
+
+function tryDecodeBytes(bytes: Uint8Array, label: string, fatal = false): string | null {
+  try {
+    return new TextDecoder(label, { fatal }).decode(bytes)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 按 charset 解码字节：声明了 charset 优先使用；缺省时先严格 UTF-8，
+ * 失败回落 GB18030（中文站点 GBK/GB2312 场景），最后非 fatal UTF-8 兜底。
+ */
+export function decodeBytesWithCharset(bytes: Uint8Array, contentType: string = ''): string {
+  const charset = extractCharset(contentType)
+  if (charset) {
+    const decoded = tryDecodeBytes(bytes, charset)
+    if (decoded !== null) return decoded
+  }
+  const strictUtf8 = tryDecodeBytes(bytes, 'utf-8', true)
+  if (strictUtf8 !== null) return strictUtf8
+  const gb18030 = tryDecodeBytes(bytes, 'gb18030')
+  if (gb18030 !== null) return gb18030
+  return new TextDecoder('utf-8').decode(bytes)
 }
 
 /**
@@ -200,8 +258,14 @@ export function decodeResponseBody(base64Data: string, contentType: string = '')
 
   if (isText || !contentType) {
     try {
-      const decoded = base64DecodeUTF8(base64Data)
-      const printableChars = decoded.replace(/[^\x20-\x7E]/g, '').length
+      const decoded = base64DecodeUTF8(base64Data, contentType)
+      // 可打印字符：排除控制字符与解码失败替换符（U+FFFD），中文等非 ASCII 文本计入可打印
+      let printableChars = 0
+      for (const char of decoded) {
+        const code = char.codePointAt(0) ?? 0
+        const isControl = code < 0x20 && code !== 0x09 && code !== 0x0a && code !== 0x0d
+        if (!isControl && code !== 0xfffd) printableChars += char.length
+      }
       const printableRatio = decoded.length > 0 ? printableChars / decoded.length : 1
       if (printableRatio < 0.7 && decoded.length > 100) return base64Data
       return decoded
@@ -211,7 +275,7 @@ export function decodeResponseBody(base64Data: string, contentType: string = '')
   }
 
   try {
-    return base64DecodeUTF8(base64Data)
+    return base64DecodeUTF8(base64Data, contentType)
   } catch {
     return base64Data
   }
