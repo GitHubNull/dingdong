@@ -25,6 +25,17 @@ use crate::proxy::meta::{
 
 const STREAM_STORE_LIMIT: usize = 32 * 1024 * 1024;
 
+/// 代理转发错误响应（可抑制错误页时返回空响应）。
+pub(super) async fn handle_error(
+    state: Arc<CaptureState>,
+    err: hyper_util::client::legacy::Error,
+) -> Response<Body> {
+    let detail = crate::utils::error_chain::format_error_chain(&err);
+    warn!(error = %detail, "failed to forward proxied request");
+    let suppress = state.proxy_auto.snapshot().misc.suppress_error_messages;
+    crate::proxy_auto::misc::proxy_error_response(suppress, &detail)
+}
+
 /// 响应收尾入口（handler 在认证重试后调用）。
 pub async fn finish_response(
     state: Arc<CaptureState>,

@@ -9,11 +9,11 @@ import type {
   RequestItem
 } from './apiTypes'
 import type { SiteMapHost, SiteMapRequest } from './sitemapTypes'
-import { ShotIpcApiBase } from './shotIpcBase'
+import { EnvironmentIpcApiBase } from './environmentIpcBase'
 import { logger } from '../../utils/logger'
 import { i18n } from '@/i18n'
 
-export class IPCApiService extends ShotIpcApiBase {
+export class IPCApiService extends EnvironmentIpcApiBase {
   private adapter = createCommunicationAdapter()
 
   constructor() {

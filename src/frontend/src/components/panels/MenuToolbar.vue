@@ -164,6 +164,11 @@ const mainMenus = computed<MenuItem[]>(() =>
       icon: 'dd-session'
     },
     {
+      name: 'environment',
+      title: t('layout.nav.environment'),
+      icon: 'dd-environment'
+    },
+    {
       name: 'authz',
       title: t('layout.nav.authz'),
       icon: 'dd-authz'

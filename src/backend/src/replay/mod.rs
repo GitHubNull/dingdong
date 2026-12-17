@@ -8,6 +8,7 @@ use serde_json::{json, Value};
 
 use crate::db::{Db, ReplayRecordInsert};
 use crate::dto::ReplayRecordDto;
+use crate::environment::EnvironmentService;
 use crate::events::EventSink;
 use crate::network::NetworkState;
 use crate::plugin::PluginRuntime;
@@ -61,10 +62,12 @@ pub struct ReplayService {
     network: Arc<NetworkState>,
     scope: Arc<ScopeStore>,
     session: Arc<SessionService>,
+    environment: Arc<EnvironmentService>,
     emit: EventSink,
 }
 
 impl ReplayService {
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         db: Db,
         plugins: Arc<PluginRuntime>,
@@ -72,6 +75,7 @@ impl ReplayService {
         network: Arc<NetworkState>,
         scope: Arc<ScopeStore>,
         session: Arc<SessionService>,
+        environment: Arc<EnvironmentService>,
         emit: EventSink,
     ) -> Self {
         let client = client::build_replay_client(network.snapshot())
@@ -87,6 +91,7 @@ impl ReplayService {
             network,
             scope,
             session,
+            environment,
             emit,
         }
     }
@@ -312,3 +317,5 @@ fn parse_url_parts(url: &Url) -> (String, String, Option<String>) {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_streaming;

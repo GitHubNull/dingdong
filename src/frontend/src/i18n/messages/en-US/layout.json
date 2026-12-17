@@ -17,7 +17,8 @@
       "fullscreen": "Fullscreen",
       "mock": "Mock",
       "session": "Session",
-      "authz": "Auth Test"
+      "authz": "Auth Test",
+      "environment": "Environment"
     },
     "titlebar": {
       "minimize": "Minimize",

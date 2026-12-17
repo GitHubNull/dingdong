@@ -4,6 +4,7 @@ use std::time::{Duration, Instant};
 use crate::cert::CertManager;
 use crate::db::Db;
 use crate::dto::RequestDto;
+use crate::environment::EnvironmentService;
 use crate::events::EventSink;
 use crate::intercept::{InterceptState, ModifiedResponse};
 use crate::mock::MockService;
@@ -25,6 +26,7 @@ pub struct CaptureState {
     pub proxy_auto: Arc<ProxyAutoState>,
     pub scope: Arc<ScopeStore>,
     pub session: Arc<SessionService>,
+    pub environment: Arc<EnvironmentService>,
     /// 权限测试服务（自动化越权钩子；测试夹具可为 None）
     pub authz: Option<Arc<crate::authz::AuthzService>>,
     pub proxy_port: u16,

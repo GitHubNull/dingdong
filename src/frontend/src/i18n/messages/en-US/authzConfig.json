@@ -108,7 +108,7 @@
         "REGEX": "Regular expression; first capture group wins, e.g. ^/api/(.*)$",
         "SUBSTR": "Substring: START,END (END may be negative from the end or the keyword END), e.g. 0,10 / 5,END / 4,-3",
         "JSON_PATH": "JSONPath, e.g. $.data.api_path (body only)",
-        "XPATH": "XPath subset, e.g. //api/@path or //session/token (body only)"
+        "XPATH": "XPath subset, e.g. //api/{'@'}path or //session/token (body only)"
       },
       "sources": {
         "URL_PATH": "URL Path",

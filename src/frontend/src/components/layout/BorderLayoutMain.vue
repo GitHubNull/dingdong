@@ -95,6 +95,11 @@
             <SessionModule />
           </template>
 
+          <!-- 环境变量卡片 -->
+          <template #environment>
+            <EnvironmentModule />
+          </template>
+
           <!-- 权限测试卡片 -->
           <template #authz>
             <AuthzModule />
@@ -150,6 +155,7 @@ import RepeaterModule from '@/components/modules/RepeaterModule.vue'
 import MockModule from '@/components/modules/MockModule.vue'
 import IntruderModule from '@/components/modules/IntruderModule.vue'
 import SessionModule from '@/components/modules/SessionModule.vue'
+import EnvironmentModule from '@/components/modules/EnvironmentModule.vue'
 import AuthzModule from '@/components/modules/AuthzModule.vue'
 import HammerModule from '@/components/modules/HammerModule.vue'
 import DecoderModule from '@/components/modules/DecoderModule.vue'
@@ -186,6 +192,7 @@ const menuCards = computed(() =>
     { name: 'mock', title: t('layout.nav.mock') },
     { name: 'intruder', title: t('layout.nav.intruder') },
     { name: 'session', title: t('layout.nav.session') },
+    { name: 'environment', title: t('layout.nav.environment') },
     { name: 'authz', title: t('layout.nav.authz') },
     { name: 'hammer', title: t('layout.nav.hammer') },
     { name: 'decoder', title: t('layout.nav.decoder') },

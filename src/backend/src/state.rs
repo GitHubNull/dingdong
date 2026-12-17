@@ -6,6 +6,7 @@ use tauri::{AppHandle, Manager};
 use crate::authz::AuthzService;
 use crate::cert::CertManager;
 use crate::db::{Db, StorageLayout};
+use crate::environment::{EnvironmentService, EnvironmentStore};
 use crate::events;
 use crate::filter::FilterService;
 use crate::filter_script::{GoScriptRunner, ScriptLibraryStore};
@@ -39,6 +40,7 @@ pub struct AppState {
     pub authz: Arc<AuthzService>,
     pub scope: Arc<ScopeStore>,
     pub session: Arc<SessionService>,
+    pub environment: Arc<EnvironmentService>,
     pub filter: Arc<FilterService>,
     pub scripts: Arc<ScriptLibraryStore>,
     pub plugins: Arc<PluginRuntime>,
@@ -146,6 +148,14 @@ impl AppState {
             layout.config_dir.join("session.yaml"),
             Some(project_config_dir.join("session.yaml")),
         ));
+        let environment = Arc::new(EnvironmentService::new(
+            Some(EnvironmentStore::new(
+                layout.config_dir.join("environment.yaml"),
+                Some(project_config_dir.join("environment.yaml")),
+            )),
+            layout.config_dir.join("environment-script-cache"),
+            Some(Arc::clone(&dirty)),
+        ));
         let replay = Arc::new(ReplayService::new(
             db.clone(),
             Arc::clone(&plugins),
@@ -153,6 +163,7 @@ impl AppState {
             Arc::clone(&network),
             Arc::clone(&scope),
             Arc::clone(&session),
+            Arc::clone(&environment),
             events::app_event_sink(app.clone()),
         ));
         let authz = Arc::new(AuthzService::new(
@@ -180,6 +191,7 @@ impl AppState {
             network: Arc::clone(&network),
             scope: Arc::clone(&scope),
             session: Arc::clone(&session),
+            environment: Arc::clone(&environment),
             mock: Arc::clone(&mock),
             proxy_auto: Arc::clone(&proxy_auto),
             authz: Some(Arc::clone(&authz)),
@@ -241,6 +253,7 @@ impl AppState {
             mock,
             proxy_auto,
             session,
+            environment,
             ui_settings,
             shortcuts,
             mobile,

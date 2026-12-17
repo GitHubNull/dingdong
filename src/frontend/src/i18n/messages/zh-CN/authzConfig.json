@@ -108,7 +108,7 @@
         "REGEX": "正则表达式，有捕获组时取第一个捕获组，如 ^/api/(.*)$",
         "SUBSTR": "子串截取：START,END（END 支持负数倒数或关键字 END），如 0,10 / 5,END / 4,-3",
         "JSON_PATH": "JSONPath，如 $.data.api_path（仅请求体）",
-        "XPATH": "XPath 子集，如 //api/@path 或 //session/token（仅请求体）"
+        "XPATH": "XPath 子集，如 //api/{'@'}path 或 //session/token（仅请求体）"
       },
       "sources": {
         "URL_PATH": "URL 路径",

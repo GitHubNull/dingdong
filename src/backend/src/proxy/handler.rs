@@ -2,6 +2,7 @@ mod intercept_wait;
 mod mock_bridge;
 mod network_bridge;
 mod persist_bridge;
+mod request_hooks;
 mod response_flow;
 mod response_intercept;
 mod session_hook;
@@ -258,17 +259,19 @@ impl HttpHandler for CaptureHandler {
             }
         }
 
-        // 会话自动替换（代理通道，默认关闭）：拦截与插件 PreSend 之后、Mock 与入库之前，
+        // 会话自动替换（代理通道，默认关闭）与环境变量替换：Mock 与入库之前，
         // 历史记录与上行请求看到的是替换后的报文。
         let session_scope = self.state.scope.snapshot();
-        if session_hook::apply(
-            &self.state.session,
+        if request_hooks::apply(
+            &self.state,
             &session_scope,
-            &meta.url,
             &mut parts,
             &mut headers,
             &mut collected,
-        ) {
+            &mut meta,
+        )
+        .await
+        {
             is_modified = true;
         }
 
@@ -387,12 +390,6 @@ impl HttpHandler for CaptureHandler {
         _context: &HttpContext,
         err: hyper_util::client::legacy::Error,
     ) -> impl Future<Output = Response<Body>> + Send {
-        let state = Arc::clone(&self.state);
-        async move {
-            let detail = crate::utils::error_chain::format_error_chain(&err);
-            warn!(error = %detail, "failed to forward proxied request");
-            let suppress = state.proxy_auto.snapshot().misc.suppress_error_messages;
-            crate::proxy_auto::misc::proxy_error_response(suppress, &detail)
-        }
+        response_flow::handle_error(Arc::clone(&self.state), err)
     }
 }

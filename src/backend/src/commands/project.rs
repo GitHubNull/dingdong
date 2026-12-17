@@ -241,6 +241,13 @@ fn switch_project_configs(state: &AppState, work_dir: &Path) -> Option<String> {
         state.config_dir.join("session.yaml"),
         Some(config_dir.join("session.yaml")),
     )));
+    let environment_warning =
+        state
+            .environment
+            .switch_project(Some(crate::environment::EnvironmentStore::new(
+                state.config_dir.join("environment.yaml"),
+                Some(config_dir.join("environment.yaml")),
+            )));
     let proxy_auto_warning = state
         .proxy_auto
         .switch_project(Some(config_dir.join("proxy_auto.yaml")));
@@ -250,6 +257,7 @@ fn switch_project_configs(state: &AppState, work_dir: &Path) -> Option<String> {
         intercept_warning,
         mock_warning,
         session_warning,
+        environment_warning,
         proxy_auto_warning,
     ]
     .into_iter()
@@ -307,6 +315,10 @@ pub fn pin_project_configs(state: State<'_, AppState>) -> Result<ProjectInfoDto,
     intercept_store.save(&state.intercept.config())?;
     MockStore::new(config_dir.join("mock.yaml"), None, None).save(&state.mock.config())?;
     write_yaml_atomic(&config_dir.join("session.yaml"), &*state.session.config())?;
+    write_yaml_atomic(
+        &config_dir.join("environment.yaml"),
+        &*state.environment.config(),
+    )?;
     write_yaml_atomic(
         &config_dir.join("proxy_auto.yaml"),
         &state.proxy_auto.config(),

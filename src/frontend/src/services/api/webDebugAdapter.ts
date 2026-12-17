@@ -18,13 +18,13 @@ import {
   type SiteMapRequest
 } from './sitemapTypes'
 import { WebDebugTransport } from './webDebugTransport'
-import { AuthzWebDebugBase } from './authzWebDebugBase'
+import { EnvironmentWebDebugBase } from './environmentWebDebugBase'
 import { normalizeProxyQrPayload, type ProxyQrPayload } from './mobileTypes'
 import type { InterceptConfig } from './interceptTypes'
 import { WEB_DEBUG_EVENT_MAP } from './webDebugEventMap'
 import { i18n } from '@/i18n'
 
-export class WebDebugAdapter extends AuthzWebDebugBase implements CommunicationAdapter {
+export class WebDebugAdapter extends EnvironmentWebDebugBase implements CommunicationAdapter {
   private readonly transport: WebDebugTransport
   private readonly eventListeners = new Map<string, Function[]>()
 

@@ -11,6 +11,14 @@ function leafPaths(value: unknown, prefix = ''): string[] {
   )
 }
 
+function leafEntries(value: unknown, prefix = ''): [string, string][] {
+  if (typeof value === 'string') return [[prefix, value]]
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return []
+  return Object.entries(value).flatMap(([key, child]) =>
+    leafEntries(child, prefix ? `${prefix}.${key}` : key)
+  )
+}
+
 describe('locale', () => {
   beforeEach(() => {
     vi.stubGlobal('document', {
@@ -39,5 +47,22 @@ describe('locale', () => {
 
   it('keeps Chinese and English dictionary keys aligned', () => {
     expect(leafPaths(messages['en-US']).sort()).toEqual(leafPaths(messages['zh-CN']).sort())
+  })
+
+  it('compiles every message template in both locales', () => {
+    const failures: string[] = []
+    for (const locale of ['zh-CN', 'en-US'] as const) {
+      i18n.global.locale.value = locale
+      for (const [key, message] of leafEntries(messages[locale])) {
+        try {
+          i18n.global.t(key)
+        } catch (error) {
+          failures.push(`${locale}:${key}: ${(error as Error).message} :: ${message}`)
+        }
+      }
+    }
+    i18n.global.locale.value = 'zh-CN'
+    expect(failures).toEqual([])
+    expect(i18n.global.t('authz.api.expressionHints.XPATH')).toContain('//api/@path')
   })
 })

@@ -64,6 +64,11 @@ defaultFields: []
         network,
         Arc::clone(&scope),
         Arc::clone(&session),
+        Arc::new(crate::environment::EnvironmentService::new(
+            None,
+            root.join("environment-script-cache"),
+            None,
+        )),
         sink.clone(),
     ));
     Arc::new(AuthzService::new(

@@ -286,4 +286,9 @@ export interface CommunicationAdapter {
   sessionApplyToRequest?(sessionId: string, requestData: Record<string, unknown>): Promise<import('./sessionTypes').SessionApplyResult>
   sessionExportYaml?(): Promise<string>
   sessionImportYaml?(yaml: string, scope: SettingsScope): Promise<import('./sessionTypes').SessionImportOutcome>
+
+  // 环境变量（可选实现；导入为写操作，调试桥拒绝）
+  environmentExportYaml?(): Promise<string>
+  environmentImportYaml?(yaml: string, scope: SettingsScope, targetEnvironmentId?: string | null): Promise<import('./environmentTypes').EnvironmentImportOutcome>
+  environmentTestScript?(source: string, variable: import('./environmentTypes').EnvVariable): Promise<import('./environmentTypes').EnvironmentScriptTestResult>
 }

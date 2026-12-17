@@ -52,7 +52,7 @@ export interface ShortcutsData {
   plugin: Record<string, ShortcutBindingData>
 }
 
-export type ScopedKind = 'scope' | 'intercept' | 'traffic' | 'mock' | 'proxyAuto' | 'session'
+export type ScopedKind = 'scope' | 'intercept' | 'traffic' | 'mock' | 'proxyAuto' | 'session' | 'environment'
 export type SettingsScope = 'user' | 'project'
 export type SettingsExportScope = SettingsScope | 'all'
 

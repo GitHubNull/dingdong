@@ -62,6 +62,7 @@ impl ProxyManager {
                 proxy_auto: Arc::clone(&self.inner.proxy_auto),
                 scope: Arc::clone(&self.inner.scope),
                 session: Arc::clone(&self.inner.session),
+                environment: Arc::clone(&self.inner.environment),
                 authz: self.inner.authz.clone(),
                 proxy_port: actual_port,
                 ws_sessions: ws_sessions.clone(),

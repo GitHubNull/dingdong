@@ -103,6 +103,8 @@ pub fn is_supported(name: &str) -> bool {
             | "session_apply_to_request"
             | "session_export_yaml"
             | "session_export_tab_yaml"
+            | "environment_export_yaml"
+            | "environment_test_script"
             | "authz_list_targets"
             | "authz_get_target"
             | "authz_list_all_results"

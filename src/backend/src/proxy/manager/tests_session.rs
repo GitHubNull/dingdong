@@ -100,6 +100,11 @@ async fn run_case(proxy_enabled: bool) -> CaseResult {
             config_dir.join("scope.yaml"),
         )),
         session,
+        environment: Arc::new(crate::environment::EnvironmentService::new(
+            None,
+            temp.path().join("environment-script-cache"),
+            None,
+        )),
         proxy_port,
         ws_sessions: crate::proxy::ws_handler::WsSessionRegistry::new(),
         ws_intercept_wait: crate::proxy::ws_handler::DEFAULT_WS_INTERCEPT_WAIT,

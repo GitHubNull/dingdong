@@ -2,14 +2,14 @@
 
 本文件是 Tauri 命令、事件与浏览器调试桥白名单的**唯一完整表**。其他文档只引用计数。
 
-## 1. 命令（187 个）
+## 1. 命令（191 个）
 
 Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 camelCase 互转。
 注册位置：`src/backend/src/lib.rs` 的 `invoke_handler`。
 
 | 领域 | 命令 |
 |---|---|
-| 系统/文件（9） | `get_app_version`、`get_system_info`、`open_url`、`open_file_dialog`、`save_file_dialog`、`pick_directory`、`write_binary_file`、`read_clipboard_text`、`read_text_file` |
+| 系统/文件（10） | `get_app_version`、`get_system_info`、`open_url`、`open_file_dialog`、`save_file_dialog`、`pick_directory`、`write_binary_file`、`read_clipboard_text`、`read_text_file`、`stitch_png_chunks` |
 | 工程（13） | `get_project_info`、`get_project_settings`、`save_project_settings`、`clear_recent_projects`、`preview_temp_project_name`、`peek_project_file`、`open_project`、`create_project`、`save_project`、`save_project_as`、`pin_project_configs`、`get_repeater_state`、`save_repeater_state` |
 | 请求（8） | `get_requests`、`get_request`、`delete_request`、`delete_requests`、`clear_requests`、`get_request_count`、`update_request_metadata`、`get_statistics` |
 | 代理（6） | `start_proxy`、`stop_proxy`、`get_proxy_status`、`restart_proxy`、`get_proxy_config`、`save_proxy_listeners` |
@@ -33,6 +33,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | 并发测试（5） | `list_hammer_templates`、`validate_hammer_script`、`start_hammer`、`stop_hammer`、`hammer_status` |
 | 设置（9） | `get_ui_settings`、`save_ui_settings`、`get_shortcuts`、`save_shortcuts`、`get_scoped_settings`、`save_scoped_settings`、`clear_scoped_project`、`export_settings`、`import_settings` |
 | 会话管理（7） | `session_parse_message`、`session_diff_message`、`session_apply_to_request`、`session_export_yaml`、`session_import_yaml`、`session_export_tab_yaml`、`session_import_tab_yaml` |
+| 环境变量（3） | `environment_export_yaml`、`environment_import_yaml`、`environment_test_script` |
 | 权限测试（43） | `authz_list_targets`、`authz_get_target`、`authz_list_all_results`、`authz_clear_runs`、`authz_save_target`、`authz_delete_target`、`authz_list_rules`、`authz_save_rule`、`authz_delete_rule`、`authz_get_config`、`authz_save_config`、`authz_start_run`、`authz_cancel_run`、`authz_list_runs`、`authz_list_results`、`authz_get_result_detail`、`authz_delete_run`、`authz_list_scope_entries`、`authz_save_scope_entry`、`authz_delete_scope_entry`、`authz_get_auto_state`、`authz_clear_dedup_keys`、`authz_export_scope_yaml`、`authz_import_scope_yaml`、`authz_list_dedup_configs`、`authz_save_dedup_config`、`authz_delete_dedup_config`、`authz_export_dedup_yaml`、`authz_import_dedup_yaml`、`authz_list_api_rules`、`authz_save_api_rule`、`authz_delete_api_rule`、`authz_test_api_rule`、`authz_export_api_rules_yaml`、`authz_import_api_rules_yaml`、`authz_reextract_targets`、`authz_export_rules_yaml`、`authz_import_rules_yaml`、`authz_get_test_info`、`authz_save_test_info`、`authz_clear_test_info`、`authz_export_report`、`authz_create_targets` |
 
 约定：
@@ -215,11 +216,12 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
   `moyeBell`/`clearDingdong`/`nightChime`，白名单外保存拒绝），整份提交，非法值整体拒绝）；
   `get_shortcuts` / `save_shortcuts` 读写
   `config/shortcuts.yaml`（`{version,builtin,plugin}`，仅结构校验）。`get_scoped_settings(kind)`
-  对 `scope|intercept|traffic|mock|proxyAuto|session` 返回 `{user,project,effective,defaults,warnings}`
+  对 `scope|intercept|traffic|mock|proxyAuto|session|environment` 返回 `{user,project,effective,defaults,warnings}`
   （`project` 为 null 表示无项目覆盖），`save_scoped_settings(kind,scope,config)` 按作用域校验
   写入并刷新运行时快照、标记工程 dirty，`clear_scoped_project(kind)` 删除项目级覆盖并回退
   用户配置。`export_settings(path,scope)` 写设置包 YAML（`format: dingdong-settings`、
-  `version: 1`，`scope=user|project|all`，项目段仅显式覆盖；不含证书/私钥/最近工程）；
+  `version: 1`，`scope=user|project|all`，项目段仅显式覆盖；不含证书/私钥/最近工程/会话管理
+  与环境变量明文配置）；
   `import_settings(path)` 先整份预校验、失败零改动，逐段应用时运行期失败逆序回滚，
   返回 `{applied,warnings}`。三个只读命令在调试桥白名单内，写/导入/导出命令不桥接。
 - 会话管理：配置读写复用 scoped（`kind=session`，用户级 `config/session.yaml`、项目级覆盖，
@@ -239,6 +241,22 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
   （内置默认字段 id 稳定为 `builtin:<位置>:<表达式>`，自定义为 uuid）。自动替换在
   重放/攻击执行内核与代理捕获 handler 内按 总开关→通道开关（重放/攻击默认开、代理默认关）→
   作用域→存在启用激活会话 判定链生效，无独立事件。
+- 环境变量：配置读写复用 scoped（`kind=environment`，用户级 `config/environment.yaml`、项目级
+  覆盖在工程 `config/environment.yaml`；整份校验后原子替换；含明文令牌，**不进入设置包**）。
+  `mode` 为 `simple`（使用 `variables`）或 `advanced`（使用 `environments[]` 中激活环境；
+  无激活/不存在时回退首个环境）；`scopes{history,repeater,intruder,authz}` 控制替换作用通道
+  （历史与重放默认开，攻击/权限测试默认关；流量日志不参与替换）。3 个专用命令：
+  `environment_export_yaml` 返回参考格式 v1.0 YAML（`args[]` snake_case 字段 +
+  `environments[]` + `mode` + `scopes` + `active_environment_id`，含明文值）；
+  `environment_import_yaml(yaml, scope, targetEnvironmentId?)` 上限 8 MiB，按变量名/环境名
+  去重跳过同名项，高级模式写入目标环境（缺省为激活环境；无环境时新建「默认环境」），返回
+  `{importedArgs, skippedArgs, importedEnvironments, skippedEnvironments, config}`；
+  `environment_test_script(source, variable)` 试算 Go 脚本（10s 超时、输出 ≤4 MiB），返回
+  `{value, stderr, durationMs}`。替换语法 `{{name}}`：URL 路径/查询逐值百分号编码，请求头跳过
+  `host`/`content-length`/`transfer-encoding`，正文按 Content-Type 走 urlencoded / multipart
+  非文件部件 / 原样 UTF-8 文本；未定义或禁用变量保持字面量，每个变量每请求只生成一次。
+  代理请求在会话自动替换之后、Mock 与入库之前生效（通道 `History`）；重放/攻击/权限测试在
+  重放执行内核中先于会话替换生效（通道 `Repeater`/`Intruder`/`Authz`）。无独立事件。
 - 目标域：`scope_parse_rules_yaml(yaml,kind)` 只读解析分区规则文件（`{version:'1.0',kind,
   rules[]}`，kind 必须与目标分区一致，按当前高级控制开关校验每条规则），返回
   `ScopeRule[]`；合并（`prefix.trim()` 去重）或覆盖由前端完成，`save_scope` 整份落盘。
@@ -301,13 +319,15 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | token | 32 字节随机 URL-safe Base64，写入 gitignore 的 `src/backend/target/dingdong-web-debug.json`（0600）；`DINGDONG_WEB_DEBUG_CONFIG` 可覆盖路径（`make ws-e2e` 用于隔离，避免覆盖 dev 实例）；Vite dev server 经 `/__dingdong_debug__/config` 同源提供 |
 | 校验 | 严格校验 loopback Host 与 Vite Origin（`http://localhost:1420` / `http://127.0.0.1:1420`）；不使用通配 CORS 或 cookie |
 | WS 首帧 | 鉴权成功后发送 `debug:ready` 与代理/拦截状态快照 |
-| 白名单 | **117** 个命令 |
+| 白名单 | **119** 个命令 |
 | 事件转发 | **仅 19 个**：`request:captured`、`response:captured`、`proxy:statusChanged`、`intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、`websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、`intruder:progress`、`intruder:finished`、权限测试 3 个（`authz:progress`/`authz:finished`/`authz:targetsChanged`）与并发测试 5 个（`hammer:statusChanged`/`hammer:progress`/`hammer:log`/`hammer:issue`/`hammer:finished`） |
 | 前端 | `webDebugAdapter` 映射 23 个事件名，但桥只推送上述 19 个；断线重连后请求 store 重新加载历史，修改类命令不自动重试 |
 
-白名单排除的 67 个命令：
+白名单排除的 72 个命令：
 
-系统/文件：`get_app_version`、`save_file_dialog`、`pick_directory`、`write_binary_file`；
+系统/文件：`get_app_version`、`save_file_dialog`、`pick_directory`、`write_binary_file`、
+`stitch_png_chunks`（≥写目标文件的长图拼接辅助；只读放行 `get_system_info`、`open_url`、
+`open_file_dialog`、`read_clipboard_text`、`read_text_file`）；
 请求：`delete_request`、`get_request_count`；
 工程：`save_project`、`save_project_as`、`open_project`、`create_project`、
 `save_project_settings`、`clear_recent_projects`、`pin_project_configs`、`save_repeater_state`；
@@ -328,6 +348,8 @@ Mock：`save_mock_config`、`test_mock_script`（只读放行 `get_mock_config`�
 会话管理：`session_import_yaml`、`session_import_tab_yaml`（写类；只读放行
 `session_parse_message`、`session_diff_message`、`session_apply_to_request`、
 `session_export_yaml`、`session_export_tab_yaml`）；
+环境变量：`environment_import_yaml`（写类；只读放行 `environment_export_yaml`、
+`environment_test_script`）；
 权限测试：`authz_save_target`、`authz_delete_target`、`authz_clear_runs`、
 `authz_save_rule`、`authz_delete_rule`、
 `authz_save_config`、`authz_delete_run`、`authz_save_scope_entry`、`authz_delete_scope_entry`、

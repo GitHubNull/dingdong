@@ -375,6 +375,17 @@ pub async fn dispatch(app: AppHandle, name: &str, args: Value) -> Result<Value, 
         "session_export_tab_yaml" => serialize(
             commands::session::session_export_tab_yaml(state, parse(&args, "tab")?).await?,
         ),
+        "environment_export_yaml" => {
+            serialize(commands::environment::environment_export_yaml(state).await?)
+        }
+        "environment_test_script" => serialize(
+            commands::environment::environment_test_script(
+                state,
+                parse(&args, "source")?,
+                parse(&args, "variable")?,
+            )
+            .await?,
+        ),
         name if authz_ext::SUPPORTED.contains(&name) => {
             authz_ext::dispatch(state, name, args).await
         }

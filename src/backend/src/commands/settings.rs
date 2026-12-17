@@ -6,6 +6,7 @@ use serde_json::Value;
 use tauri::{Emitter, State};
 
 use crate::dto::{ScopedSettingsDto, SettingsExportResultDto, SettingsImportResultDto};
+use crate::environment::EnvironmentConfig;
 use crate::intercept::InterceptConfig;
 use crate::mock::MockConfig;
 use crate::proxy_auto::ProxyAutoConfig;
@@ -36,6 +37,7 @@ fn default_level(kind: ScopedKind) -> Value {
         ScopedKind::Mock => serde_json::to_value(MockConfig::default()),
         ScopedKind::ProxyAuto => serde_json::to_value(ProxyAutoConfig::default()),
         ScopedKind::Session => serde_json::to_value(SessionConfig::default()),
+        ScopedKind::Environment => serde_json::to_value(EnvironmentConfig::default()),
     };
     value
         .ok()

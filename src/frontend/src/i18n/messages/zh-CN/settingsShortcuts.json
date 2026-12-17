@@ -24,7 +24,8 @@
         "moduleMock": "切换到 Mock",
         "moduleHammer": "切换到并发测试",
         "moduleSession": "切换到会话",
-        "moduleAuthz": "切换到权限测试"
+        "moduleAuthz": "切换到权限测试",
+        "moduleEnvironment": "切换到环境变量"
       },
       "recorder": {
         "recording": "按下组合键…（Esc 取消）",

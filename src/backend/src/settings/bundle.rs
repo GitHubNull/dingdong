@@ -67,6 +67,9 @@ pub struct UserBundle {
     /// 会话配置含明文凭据，不进入设置包；字段存在仅为匹配 `ScopedKind::Session`。
     #[serde(skip)]
     pub session: Option<Value>,
+    /// 环境变量值可能含明文令牌，不进入设置包；字段存在仅为匹配 `ScopedKind::Environment`。
+    #[serde(skip)]
+    pub environment: Option<Value>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -85,6 +88,9 @@ pub struct ProjectBundle {
     /// 会话配置含明文凭据，不进入设置包；字段存在仅为匹配 `ScopedKind::Session`。
     #[serde(skip)]
     pub session: Option<Value>,
+    /// 环境变量值可能含明文令牌，不进入设置包；字段存在仅为匹配 `ScopedKind::Environment`。
+    #[serde(skip)]
+    pub environment: Option<Value>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -135,6 +141,7 @@ impl UserBundle {
             ScopedKind::Mock => self.mock.as_ref(),
             ScopedKind::ProxyAuto => self.proxy_auto.as_ref(),
             ScopedKind::Session => self.session.as_ref(),
+            ScopedKind::Environment => self.environment.as_ref(),
         }
     }
 
@@ -146,6 +153,7 @@ impl UserBundle {
             ScopedKind::Mock => &mut self.mock,
             ScopedKind::ProxyAuto => &mut self.proxy_auto,
             ScopedKind::Session => &mut self.session,
+            ScopedKind::Environment => &mut self.environment,
         }
     }
 }
@@ -159,6 +167,7 @@ impl ProjectBundle {
             ScopedKind::Mock => self.mock.as_ref(),
             ScopedKind::ProxyAuto => self.proxy_auto.as_ref(),
             ScopedKind::Session => self.session.as_ref(),
+            ScopedKind::Environment => self.environment.as_ref(),
         }
     }
 
@@ -170,6 +179,7 @@ impl ProjectBundle {
             ScopedKind::Mock => &mut self.mock,
             ScopedKind::ProxyAuto => &mut self.proxy_auto,
             ScopedKind::Session => &mut self.session,
+            ScopedKind::Environment => &mut self.environment,
         }
     }
 }

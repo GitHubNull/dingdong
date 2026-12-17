@@ -1,6 +1,7 @@
 use serde_json::{json, Value};
 
 use super::*;
+use crate::environment::EnvironmentConfig;
 use crate::intercept::InterceptConfig;
 use crate::mock::MockConfig;
 use crate::proxy_auto::ProxyAutoConfig;
@@ -24,6 +25,7 @@ fn default_level_value(kind: ScopedKind) -> Value {
         ScopedKind::Mock => serde_json::to_value(MockConfig::default()).unwrap(),
         ScopedKind::ProxyAuto => serde_json::to_value(ProxyAutoConfig::default()).unwrap(),
         ScopedKind::Session => serde_json::to_value(SessionConfig::default()).unwrap(),
+        ScopedKind::Environment => serde_json::to_value(EnvironmentConfig::default()).unwrap(),
     }
 }
 
@@ -55,6 +57,7 @@ fn sample_bundle() -> SettingsBundle {
             mock: None,
             proxy_auto: None,
             session: None,
+            environment: None,
         }),
         project: Some(ProjectBundle {
             intercept: Some(default_level_value(ScopedKind::Intercept)),

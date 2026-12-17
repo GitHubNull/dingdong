@@ -32,6 +32,7 @@ const MODULE_LABEL_KEYS: Record<(typeof MODULE_TOOLBAR_ORDER)[number], string> =
   mock: 'moduleMock',
   session: 'moduleSession',
   authz: 'moduleAuthz',
+  environment: 'moduleEnvironment',
 }
 
 export const BUILTIN_ACTIONS: ShortcutActionDef[] = [

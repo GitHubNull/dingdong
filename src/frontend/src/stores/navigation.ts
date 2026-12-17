@@ -9,6 +9,7 @@ export type MainModule =
   | 'intruder'
   | 'session'
   | 'authz'
+  | 'environment'
   | 'hammer'
   | 'decoder'
   | 'comparer'
@@ -32,6 +33,7 @@ const modules: MainModule[] = [
   'intruder',
   'session',
   'authz',
+  'environment',
   'hammer',
   'decoder',
   'comparer',

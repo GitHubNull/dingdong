@@ -1,6 +1,7 @@
 pub mod authz;
 pub mod authz_ext;
 pub mod cert;
+pub mod environment;
 pub mod filter;
 pub mod filter_script;
 pub mod firewall;

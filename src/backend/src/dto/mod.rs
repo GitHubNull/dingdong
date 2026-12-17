@@ -1,4 +1,5 @@
 mod cert;
+mod environment;
 pub mod intruder;
 pub mod intruder_settings;
 mod log;
@@ -15,6 +16,7 @@ mod traffic;
 mod websocket;
 
 pub use cert::{CertInfo, InstallResult};
+pub use environment::{EnvironmentImportOutcomeDto, EnvironmentScriptTestDto};
 pub use intruder::{
     AttackType, DelayMode, GrepConfig, GrepExtractRule, IntruderBaseRequest, IntruderPosition,
     IntruderResultRow, IntruderRunConfig, PayloadKind, PayloadSetConfig, ProcessingRule,

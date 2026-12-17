@@ -3,6 +3,7 @@ mod cert;
 mod commands;
 mod db;
 mod dto;
+mod environment;
 mod error;
 mod events;
 mod filter;
@@ -300,6 +301,9 @@ pub fn run() {
             commands::session::session_import_yaml,
             commands::session::session_export_tab_yaml,
             commands::session::session_import_tab_yaml,
+            commands::environment::environment_export_yaml,
+            commands::environment::environment_import_yaml,
+            commands::environment::environment_test_script,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Dingdong");

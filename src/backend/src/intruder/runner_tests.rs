@@ -322,6 +322,11 @@ pub(crate) mod tests {
                 temp.path().join("config").join("scope.yaml"),
             )),
             Arc::new(crate::session::SessionService::new(None)),
+            Arc::new(crate::environment::EnvironmentService::new(
+                None,
+                temp.path().join("environment-script-cache"),
+                None,
+            )),
             Arc::new(|_: &'static str, _: Value| {}),
         ))
     }

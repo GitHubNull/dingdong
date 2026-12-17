@@ -5,6 +5,7 @@ use reqwest::header::{HeaderName, HeaderValue, USER_AGENT};
 use reqwest::{Client, Method, Url};
 use serde_json::Value;
 
+use crate::environment::EnvChannel;
 use crate::plugin::{HookKind, HookScope, WireHook};
 use crate::proxy::{request_hook, response_hook};
 use crate::session::SessionChannel;
@@ -149,6 +150,21 @@ impl ReplayService {
                 )
                 .await
                 .value;
+        }
+
+        let env_channel = match channel {
+            SessionChannel::Repeater => EnvChannel::Repeater,
+            SessionChannel::Intruder => EnvChannel::Intruder,
+            SessionChannel::Authz => EnvChannel::Authz,
+            SessionChannel::Proxy => EnvChannel::History,
+        };
+        if let Some(mut substitution) = self.environment.prepare(env_channel) {
+            let content_type = hook.content_type.clone();
+            substitution.apply_url(&mut hook.url).await;
+            substitution.apply_headers_btree(&mut hook.headers).await;
+            substitution
+                .apply_body(Some(&content_type), &mut hook.body)
+                .await;
         }
 
         let hook_headers: HashMap<String, String> = hook
