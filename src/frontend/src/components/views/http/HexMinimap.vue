@@ -2,6 +2,7 @@
   <div
     ref="rootElement"
     class="hex-minimap"
+    :class="{ 'is-seeking': isSeeking }"
     :title="t('request.viewer.minimapTitle')"
     @pointerdown="beginSeek"
     @pointermove="moveSeek"
@@ -47,7 +48,7 @@ let observer: ResizeObserver | null = null
 let attachedElement: HTMLElement | null = null
 let observedTable: Element | null = null
 let animationFrame = 0
-let dragging = false
+const isSeeking = ref(false)
 
 function updateMetrics() {
   animationFrame = 0
@@ -131,18 +132,18 @@ function seek(event: PointerEvent) {
 
 function beginSeek(event: PointerEvent) {
   if (event.button !== 0) return
-  dragging = true
+  isSeeking.value = true
   rootElement.value?.setPointerCapture(event.pointerId)
   seek(event)
   event.preventDefault()
 }
 
 function moveSeek(event: PointerEvent) {
-  if (dragging) seek(event)
+  if (isSeeking.value) seek(event)
 }
 
 function endSeek(event: PointerEvent) {
-  dragging = false
+  isSeeking.value = false
   if (rootElement.value?.hasPointerCapture(event.pointerId)) {
     rootElement.value.releasePointerCapture(event.pointerId)
   }
@@ -174,9 +175,13 @@ onBeforeUnmount(() => {
   overflow: hidden;
   background: rgb(var(--c-slate-50));
   border-left: 1px solid rgb(var(--c-slate-200));
-  cursor: ns-resize;
+  cursor: grab;
   touch-action: none;
   user-select: none;
+}
+
+.hex-minimap.is-seeking {
+  cursor: grabbing;
 }
 
 .minimap-canvas {
