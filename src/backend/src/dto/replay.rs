@@ -5,6 +5,7 @@ use serde::Serialize;
 #[derive(Debug, Clone, Serialize)]
 pub struct ReplayRecordDto {
     pub id: i64,
+    pub seq: i64,
     pub project_id: i64,
     pub original_request_id: i64,
     pub method: String,

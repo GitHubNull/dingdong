@@ -97,6 +97,21 @@ export function useRepeaterModuleState(getReceivedRequests: () => RequestItem[] 
         const localBackendIds = new Set(replayHistory.value.map((item) => item.backendId).filter(Boolean))
         const localIds = new Set(replayHistory.value.map((item) => item.id))
 
+        const seqByBackendId = new Map<number, number>()
+        backendHistory.forEach((item: any) => {
+          if (item?.id != null && typeof item.seq === 'number') seqByBackendId.set(item.id, item.seq)
+        })
+        let backfilled = false
+        replayHistory.value.forEach((item: any) => {
+          if (item?.seq == null && item?.backendId != null) {
+            const seq = seqByBackendId.get(item.backendId)
+            if (seq != null) {
+              item.seq = seq
+              backfilled = true
+            }
+          }
+        })
+
         const newHistoryItems = backendHistory
           .filter((item) => !localBackendIds.has(item.id) && !localIds.has(item.id))
           .map((item) => ({
@@ -107,6 +122,8 @@ export function useRepeaterModuleState(getReceivedRequests: () => RequestItem[] 
 
         if (newHistoryItems.length > 0) {
           replayHistory.value = [...newHistoryItems, ...replayHistory.value]
+          saveRepeaterData()
+        } else if (backfilled) {
           saveRepeaterData()
         }
       }

@@ -127,7 +127,7 @@ pub enum WriteJob {
     },
     InsertReplay {
         data: Box<ReplayRecordInsert>,
-        reply: Reply<i64>,
+        reply: Reply<(i64, i64)>,
     },
     DeleteRequest {
         id: i64,

@@ -103,7 +103,7 @@ impl Db {
         .await
     }
 
-    pub async fn insert_replay(&self, data: ReplayRecordInsert) -> Result<i64, String> {
+    pub async fn insert_replay(&self, data: ReplayRecordInsert) -> Result<(i64, i64), String> {
         self.send_job(|reply| writer::WriteJob::InsertReplay {
             data: Box::new(data),
             reply,

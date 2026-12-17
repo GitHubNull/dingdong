@@ -1,6 +1,6 @@
 use rusqlite::Connection;
 
-pub const SCHEMA_VERSION: i32 = 2;
+pub const SCHEMA_VERSION: i32 = 3;
 
 const SCHEMA_CORE_SQL: &str = r#"
 CREATE TABLE IF NOT EXISTS projects (
@@ -82,6 +82,7 @@ CREATE TABLE IF NOT EXISTS responses (
 
 CREATE TABLE IF NOT EXISTS replay_records (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
+    seq INTEGER,
     project_id INTEGER NOT NULL,
     original_request_id INTEGER NOT NULL,
     method TEXT NOT NULL,
@@ -238,11 +239,31 @@ pub fn initialize(conn: &Connection) -> Result<(), String> {
     );
     conn.execute_batch(&schema_sql)
         .map_err(|error| format!("failed to initialize schema: {error}"))?;
+    migrate_replay_seq(conn)?;
     seed_default_project(conn)?;
     seed_authz_config(conn)?;
     seed_authz_default_rule(conn)?;
     conn.pragma_update(None, "user_version", SCHEMA_VERSION)
         .map_err(|error| format!("failed to update schema version: {error}"))?;
+    Ok(())
+}
+
+/// replay_records.seq：持久发送序号（删除留空缺不重排）；历史库补列并回填 seq = id
+fn migrate_replay_seq(conn: &Connection) -> Result<(), String> {
+    let mut statement = conn
+        .prepare("PRAGMA table_info(replay_records)")
+        .map_err(|error| format!("failed to inspect replay_records schema: {error}"))?;
+    let columns: Vec<String> = statement
+        .query_map([], |row| row.get::<_, String>(1))
+        .map_err(|error| format!("failed to read replay_records columns: {error}"))?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|error| error.to_string())?;
+    if !columns.iter().any(|name| name == "seq") {
+        conn.execute_batch("ALTER TABLE replay_records ADD COLUMN seq INTEGER")
+            .map_err(|error| format!("failed to add replay seq column: {error}"))?;
+    }
+    conn.execute("UPDATE replay_records SET seq = id WHERE seq IS NULL", [])
+        .map_err(|error| format!("failed to backfill replay seq: {error}"))?;
     Ok(())
 }
 

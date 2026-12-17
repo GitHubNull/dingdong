@@ -109,6 +109,7 @@ export function useRepeaterHistory(options: UseRepeaterHistoryOptions) {
     const historyRecord = {
       id: backendId ? String(backendId) : Date.now().toString(),
       backendId,
+      seq: result?.record?.seq,
       original_request_id: originalRequestId,
       originalRequestId: originalRequestId ? String(originalRequestId) : null,
       originalRequest: selectedRepeaterRequest.value,

@@ -70,13 +70,14 @@ describe('replay history association', () => {
   it('adds the backend association to newly completed history', () => {
     const state = createHistoryState()
     state.handleReplayCompleted({
-      record: { id: 99, original_request_id: 12 },
+      record: { id: 99, seq: 4, original_request_id: 12 },
       response: { statusCode: 201 },
       responseTime: 25
     })
 
     expect(state.replayHistory.value[0]).toMatchObject({
       id: '99',
+      seq: 4,
       original_request_id: 12,
       originalRequestId: '12',
       statusCode: 201
@@ -112,5 +113,24 @@ describe('replay history normalization', () => {
       duration: 42,
       replayTime: '2026-01-01T00:00:00Z'
     })
+  })
+
+  it('uses persistent seq as index regardless of display position', () => {
+    const newest = normalizeReplayHistoryItem({ id: 'c', seq: 3 }, 0)
+    const oldest = normalizeReplayHistoryItem({ id: 'a', seq: 1 }, 2)
+    expect(newest.index).toBe(3)
+    expect(oldest.index).toBe(1)
+  })
+
+  it('keeps seq stable with gaps after middle record deletion', () => {
+    const remaining = [
+      { id: 'c', seq: 3 },
+      { id: 'a', seq: 1 }
+    ]
+    expect(remaining.map((item, index) => normalizeReplayHistoryItem(item, index).index)).toEqual([3, 1])
+  })
+
+  it('falls back to display position for legacy records without seq', () => {
+    expect(normalizeReplayHistoryItem({ id: 'legacy' }, 1).index).toBe(2)
   })
 })

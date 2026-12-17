@@ -10,7 +10,7 @@ const REPLAY_SQL: &str = r#"
 SELECT id, project_id, original_request_id, method, url, host, path, query,
        headers, body, replay_count, concurrency, delay, timeout, executed_at,
        duration, status_code, response_size, response_body, success, error_message,
-       created_at, updated_at
+       created_at, updated_at, seq
 FROM replay_records
 ORDER BY executed_at DESC, id DESC
 LIMIT ? OFFSET ?
@@ -58,5 +58,6 @@ fn map_row(row: &Row<'_>) -> rusqlite::Result<ReplayRecordDto> {
         error_message: get_opt_string(row, 20),
         created_at: get_string(row, 21),
         updated_at: get_string(row, 22),
+        seq: get_i64(row, 23),
     })
 }

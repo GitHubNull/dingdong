@@ -3,18 +3,28 @@ use rusqlite::{params, Connection};
 
 use super::ReplayRecordInsert;
 
-pub fn insert_replay(connection: &Connection, data: &ReplayRecordInsert) -> Result<i64, String> {
+pub fn insert_replay(
+    connection: &Connection,
+    data: &ReplayRecordInsert,
+) -> Result<(i64, i64), String> {
     let headers = serde_json::to_string(&data.headers).unwrap_or_else(|_| "{}".to_string());
+    let seq: i64 = connection
+        .query_row(
+            "SELECT COALESCE(MAX(seq), 0) + 1 FROM replay_records WHERE project_id = ?1",
+            params![data.project_id],
+            |row| row.get(0),
+        )
+        .map_err(|error| format!("failed to allocate replay seq: {error}"))?;
     connection
         .execute(
             "INSERT INTO replay_records (
                 project_id, original_request_id, method, url, host, path, query, headers, body,
                 replay_count, concurrency, delay, timeout, executed_at, duration, status_code,
-                response_size, response_body, success, error_message, created_at, updated_at
+                response_size, response_body, success, error_message, created_at, updated_at, seq
              ) VALUES (
                 ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9,
                 ?10, ?11, ?12, ?13, ?14, ?15, ?16,
-                ?17, ?18, ?19, ?20, ?14, ?14
+                ?17, ?18, ?19, ?20, ?14, ?14, ?21
              )",
             params![
                 data.project_id,
@@ -37,10 +47,11 @@ pub fn insert_replay(connection: &Connection, data: &ReplayRecordInsert) -> Resu
                 data.response_body.as_slice(),
                 data.success,
                 data.error_message.as_deref(),
+                seq,
             ],
         )
         .map_err(|error| format!("failed to insert replay record: {error}"))?;
-    Ok(connection.last_insert_rowid())
+    Ok((connection.last_insert_rowid(), seq))
 }
 
 pub fn update_metadata(

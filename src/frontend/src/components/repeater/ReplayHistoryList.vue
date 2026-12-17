@@ -26,8 +26,8 @@
       @row-right-click="handleRowRightClick"
       @delete="handleDelete"
     >
-      <template #index="{ index }">
-        {{ index + 1 }}
+      <template #index="{ record }">
+        {{ record.index }}
       </template>
 
       <template #cell-replayTime="{ record }">

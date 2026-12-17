@@ -257,12 +257,13 @@ impl ReplayService {
                 Some(format!("HTTP {}", exchange.status_code))
             },
         };
-        let record_id = self.db.insert_replay(record).await?;
+        let (record_id, seq) = self.db.insert_replay(record).await?;
 
         Ok(json!({
             "success": true,
             "record": {
                 "id": record_id,
+                "seq": seq,
                 "project_id": 1,
                 "original_request_id": original_request_id,
                 "method": exchange.method,
