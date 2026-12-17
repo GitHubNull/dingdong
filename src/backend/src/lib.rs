@@ -24,6 +24,7 @@ mod scope;
 mod session;
 mod settings;
 mod state;
+mod text_shot;
 mod traffic;
 mod utils;
 #[cfg(debug_assertions)]
@@ -116,6 +117,9 @@ pub fn run() {
             commands::system::save_file_dialog,
             commands::system::pick_directory,
             commands::system::write_binary_file,
+            commands::system::stitch_png_chunks,
+            text_shot::render_text_shot_file,
+            text_shot::render_text_shot_clipboard,
             commands::system::read_clipboard_text,
             commands::system::read_text_file,
             commands::project::get_project_info,

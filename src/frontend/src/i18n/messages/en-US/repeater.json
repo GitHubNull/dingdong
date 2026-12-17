@@ -158,6 +158,8 @@
       "copied": "Screenshot copied to clipboard",
       "copyFailed": "Copy screenshot failed: {msg}",
       "fullGenerating": "Generating full message screenshot…",
+      "fullStitching": "Stitching long screenshot…",
+      "stitchUnsupported": "Long screenshot stitching is not supported in this runtime",
       "fullTooLarge": "Message too large for a full screenshot; use Download instead",
       "fullBlank": "Full screenshot failed: content rasterized blank"
     },

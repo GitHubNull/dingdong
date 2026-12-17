@@ -283,6 +283,29 @@ export class WebDebugAdapter extends AuthzWebDebugBase implements CommunicationA
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
   }
 
+  async stitchPngChunks(chunks: Uint8Array[]): Promise<Uint8Array> {
+    const bitmaps = await Promise.all(chunks.map(async (chunk) => {
+      const blob = new Blob([chunk], { type: 'image/png' })
+      return createImageBitmap(blob)
+    }))
+    const width = bitmaps[0]?.width ?? 0
+    const height = bitmaps.reduce((sum, bitmap) => sum + bitmap.height, 0)
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('canvas unavailable for screenshot stitching')
+    let y = 0
+    for (const bitmap of bitmaps) {
+      context.drawImage(bitmap, 0, y)
+      y += bitmap.height
+      bitmap.close()
+    }
+    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'))
+    if (!blob) throw new Error('canvas encode failed for screenshot stitching')
+    return new Uint8Array(await blob.arrayBuffer())
+  }
+
   async call(method: string, params?: any): Promise<any> {
     return dispatchAdapterCall(this, method, params)
   }

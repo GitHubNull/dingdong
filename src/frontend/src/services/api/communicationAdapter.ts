@@ -6,7 +6,8 @@ import type {
   RequestFilterOperationConfig,
   RequestItem,
   ScopeConfig,
-  ScopeRule
+  ScopeRule,
+  TextShotRenderRequest
 } from './apiTypes'
 import type { SiteMapHost, SiteMapRequest } from './sitemapTypes'
 import type { InterceptConfig } from './interceptTypes'
@@ -220,6 +221,9 @@ export interface CommunicationAdapter {
   // 二进制导出与图片剪贴板（可选实现）
   saveBinaryFile?(data: Uint8Array, options: { defaultPath: string; filters?: FileFilter[] }): Promise<string>
   copyImageToClipboard?(png: Uint8Array): Promise<void>
+  stitchPngChunks?(chunks: Uint8Array[]): Promise<Uint8Array>
+  renderTextShotFile?(path: string, request: TextShotRenderRequest): Promise<void>
+  renderTextShotClipboard?(request: TextShotRenderRequest): Promise<void>
   
   // 系统信息（仅Electron）
   getSystemInfo?(): Promise<any>

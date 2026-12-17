@@ -7,17 +7,20 @@ import { buildExportFileName } from '@/utils/tableExport'
 import {
   captureFullMessagePng,
   captureVisiblePng,
+  describeShotError,
   FullShotBlankError,
   FullShotTooLargeError,
-  type FullShotOptions
+  type FullShotOptions,
+  type FullTextShotOptions
 } from '@/utils/messageScreenshot'
+import { buildTextShotPayload } from '@/utils/messageShotCanvas'
 
 const pngFilters = (t: ComposerTranslation): FileFilter[] => [{ name: t('repeater.shot.pngFilter'), extensions: ['png'] }]
 
 type MessageType = 'request' | 'response'
 type ShotMode = 'visible' | 'full'
 
-const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
+const messageOf = (error: unknown) => describeShotError(error)
 
 export function useMessageScreenshot(
   getTarget: () => HTMLElement | null,
@@ -27,6 +30,11 @@ export function useMessageScreenshot(
   const { t } = useI18n()
   const capturing = ref(false)
 
+  const stitchChunks = async (chunks: Uint8Array[]): Promise<Uint8Array> => {
+    toast.info(t('repeater.shot.fullStitching'))
+    return ipcApiService.stitchPngChunks(chunks)
+  }
+
   const capture = async (mode: ShotMode): Promise<Uint8Array | null> => {
     if (mode === 'full') {
       const opts = getFullOptions?.()
@@ -34,7 +42,7 @@ export function useMessageScreenshot(
         toast.error(t('repeater.shot.areaNotFound'))
         return null
       }
-      return captureFullMessagePng(opts)
+      return captureFullMessagePng(opts, { stitch: stitchChunks })
     }
     const target = getTarget()
     if (!target) {
@@ -56,11 +64,34 @@ export function useMessageScreenshot(
     toast.error(t(copy ? 'repeater.shot.copyFailed' : 'repeater.shot.failed', { msg: messageOf(error) }))
   }
 
+  /** 文本完整长图优先走后端直出（绕开 WebView 尺寸限制，PNG 不进 IPC）；不可用时回落前端 canvas */
+  const backendTextShot = (mode: ShotMode): FullTextShotOptions | null => {
+    if (mode !== 'full') return null
+    const opts = getFullOptions?.()
+    if (!opts) {
+      toast.error(t('repeater.shot.areaNotFound'))
+      return null
+    }
+    return opts.kind === 'text' && ipcApiService.supportsTextShotRender() ? opts : null
+  }
+
   const saveShot = async (mode: ShotMode) => {
     if (capturing.value) return
     capturing.value = true
-    if (mode === 'full') toast.info(t('repeater.shot.fullGenerating'))
     try {
+      const textOpts = backendTextShot(mode)
+      if (textOpts) {
+        toast.info(t('repeater.shot.fullGenerating'))
+        const path = await ipcApiService.saveFileDialog('', {
+          defaultPath: buildExportFileName(`${type}-message-full`, 'png'),
+          filters: pngFilters(t)
+        })
+        if (!path) return
+        await ipcApiService.renderTextShotFile(path, buildTextShotPayload(textOpts))
+        toast.success(t('repeater.shot.saved', { path }))
+        return
+      }
+      if (mode === 'full') toast.info(t('repeater.shot.fullGenerating'))
       const png = await capture(mode)
       if (!png) return
       const name = mode === 'full' ? `${type}-message-full` : `${type}-message`
@@ -80,8 +111,15 @@ export function useMessageScreenshot(
   const copyShot = async (mode: ShotMode) => {
     if (capturing.value) return
     capturing.value = true
-    if (mode === 'full') toast.info(t('repeater.shot.fullGenerating'))
     try {
+      const textOpts = backendTextShot(mode)
+      if (textOpts) {
+        toast.info(t('repeater.shot.fullGenerating'))
+        await ipcApiService.renderTextShotClipboard(buildTextShotPayload(textOpts))
+        toast.success(t('repeater.shot.copied'))
+        return
+      }
+      if (mode === 'full') toast.info(t('repeater.shot.fullGenerating'))
       const png = await capture(mode)
       if (!png) return
       await ipcApiService.copyImageToClipboard(png)

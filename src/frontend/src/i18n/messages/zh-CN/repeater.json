@@ -158,6 +158,8 @@
       "copied": "截图已复制到剪贴板",
       "copyFailed": "复制截图失败：{msg}",
       "fullGenerating": "正在生成完整报文截图…",
+      "fullStitching": "正在拼接长截图…",
+      "stitchUnsupported": "当前运行环境不支持长截图拼接",
       "fullTooLarge": "报文过大，无法生成完整截图，请改用下载",
       "fullBlank": "完整截图生成失败：内容栅格化为空白"
     },

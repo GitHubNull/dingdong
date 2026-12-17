@@ -159,6 +159,78 @@ pub fn write_binary_file(path: String, data_base64: String) -> AppResult<()> {
     write_bytes(&path, &bytes)
 }
 
+const MAX_STITCH_CHUNKS: usize = 64;
+/// 与前端 FULL_SHOT_MAX_PIXELS 对齐的拼接输出像素上限
+const MAX_STITCH_PIXELS: u64 = 120_000_000;
+
+/// 长报文截图分段栅格化后的后端纵向拼接：等宽校验后逐张叠加输出 PNG
+#[tauri::command]
+pub fn stitch_png_chunks(chunks: Vec<String>) -> AppResult<String> {
+    let bytes = stitch_png_base64(&chunks)?;
+    Ok(STANDARD.encode(bytes))
+}
+
+fn png_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
+    if bytes.len() < 24 || &bytes[..8] != b"\x89PNG\r\n\x1a\n" {
+        return None;
+    }
+    let width = u32::from_be_bytes([bytes[16], bytes[17], bytes[18], bytes[19]]);
+    let height = u32::from_be_bytes([bytes[20], bytes[21], bytes[22], bytes[23]]);
+    Some((width, height))
+}
+
+fn stitch_png_base64(chunks: &[String]) -> AppResult<Vec<u8>> {
+    if chunks.is_empty() {
+        return Err("没有可拼接的截图分片".to_string());
+    }
+    if chunks.len() > MAX_STITCH_CHUNKS {
+        return Err("截图分片数量超过上限".to_string());
+    }
+    let mut raw_chunks = Vec::with_capacity(chunks.len());
+    for chunk in chunks {
+        raw_chunks.push(decode_base64_payload(chunk)?);
+    }
+    // 仅从 IHDR 读尺寸，避免整批分片解码后同时驻留内存
+    let mut width = 0u32;
+    let mut total_height: u64 = 0;
+    for raw in &raw_chunks {
+        let (chunk_width, chunk_height) =
+            png_dimensions(raw).ok_or_else(|| "截图分片不是有效的 PNG".to_string())?;
+        if chunk_width == 0 || chunk_height == 0 {
+            return Err("截图分片尺寸无效".to_string());
+        }
+        if width == 0 {
+            width = chunk_width;
+        }
+        if chunk_width != width {
+            return Err("截图分片宽度不一致".to_string());
+        }
+        total_height += u64::from(chunk_height);
+    }
+    if u64::from(width) * total_height > MAX_STITCH_PIXELS {
+        return Err("拼接结果超过像素上限".to_string());
+    }
+    let total_height = u32::try_from(total_height).map_err(|_| "拼接结果高度溢出".to_string())?;
+    let mut canvas = image::RgbaImage::new(width, total_height);
+    let mut offset = 0i64;
+    for raw in raw_chunks {
+        let image = image::load_from_memory_with_format(&raw, image::ImageFormat::Png)
+            .map_err(|error| format!("截图分片解码失败: {error}"))?
+            .to_rgba8();
+        if image.width() != width {
+            return Err("截图分片宽度不一致".to_string());
+        }
+        image::imageops::overlay(&mut canvas, &image, 0, offset);
+        offset += i64::from(image.height());
+    }
+    let mut output = Vec::new();
+    let mut cursor = std::io::Cursor::new(&mut output);
+    image::DynamicImage::ImageRgba8(canvas)
+        .write_to(&mut cursor, image::ImageFormat::Png)
+        .map_err(|error| format!("拼接截图编码失败: {error}"))?;
+    Ok(output)
+}
+
 fn decode_base64_payload(data: &str) -> AppResult<Vec<u8>> {
     if data.is_empty() {
         return Err("导出数据为空".to_string());
@@ -219,5 +291,47 @@ mod tests {
     #[test]
     fn read_text_file_rejects_empty_path() {
         assert!(read_text_file("  ".to_string()).is_err());
+    }
+
+    fn solid_png(width: u32, height: u32, rgba: [u8; 4]) -> String {
+        let mut image = image::RgbaImage::new(width, height);
+        for pixel in image.pixels_mut() {
+            *pixel = image::Rgba(rgba);
+        }
+        let mut out = Vec::new();
+        let mut cursor = std::io::Cursor::new(&mut out);
+        image::DynamicImage::ImageRgba8(image)
+            .write_to(&mut cursor, image::ImageFormat::Png)
+            .expect("encode png");
+        STANDARD.encode(out)
+    }
+
+    #[test]
+    fn stitches_png_chunks_vertically() {
+        let red = solid_png(2, 2, [255, 0, 0, 255]);
+        let blue = solid_png(2, 3, [0, 0, 255, 255]);
+        let stitched = stitch_png_base64(&[red, blue]).expect("stitch ok");
+        let decoded = image::load_from_memory(&stitched)
+            .expect("decode stitched png")
+            .to_rgba8();
+        assert_eq!(decoded.dimensions(), (2, 5));
+        assert_eq!(decoded.get_pixel(0, 0).0, [255, 0, 0, 255]);
+        assert_eq!(decoded.get_pixel(1, 1).0, [255, 0, 0, 255]);
+        assert_eq!(decoded.get_pixel(0, 2).0, [0, 0, 255, 255]);
+        assert_eq!(decoded.get_pixel(1, 4).0, [0, 0, 255, 255]);
+    }
+
+    #[test]
+    fn rejects_mismatched_chunk_widths() {
+        let first = solid_png(2, 2, [255, 0, 0, 255]);
+        let second = solid_png(3, 2, [0, 0, 255, 255]);
+        assert!(stitch_png_base64(&[first, second]).is_err());
+    }
+
+    #[test]
+    fn rejects_invalid_chunk_payloads() {
+        assert!(stitch_png_base64(&[]).is_err());
+        assert!(stitch_png_base64(&["not base64 !!".to_string()]).is_err());
+        assert!(stitch_png_base64(&[STANDARD.encode(b"not png")]).is_err());
     }
 }

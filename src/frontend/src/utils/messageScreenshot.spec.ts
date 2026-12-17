@@ -2,11 +2,20 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildHexShotNode,
-  buildTextShotNode,
   FULL_SHOT_MAX_LINES,
   FullShotTooLargeError,
   scrollOffsetStyle
 } from './messageScreenshot'
+import {
+  buildCanvasRows,
+  computeRenderScale,
+  wrapSegmentWidths
+} from './messageShotCanvas'
+import {
+  CANVAS_SHOT_MAX_CHUNK_HEIGHT,
+  FULL_SHOT_MAX_PIXELS,
+  SHOT_DISPLAY_MAX_ROWS
+} from './messageShotLimits'
 
 describe('scrollOffsetStyle', () => {
   it('offsets frozen content by the current scroll position', () => {
@@ -15,75 +24,6 @@ describe('scrollOffsetStyle', () => {
 
   it('keeps zero offsets at the origin', () => {
     expect(scrollOffsetStyle(0, 0)).toBe('position:relative;top:0px;left:0px;')
-  })
-})
-
-describe('buildTextShotNode', () => {
-  const base = { kind: 'text' as const, text: 'GET / HTTP/1.1\nHost: a\n\nbody', width: 600 }
-
-  it('rebuilds every logical line including empty ones', () => {
-    const { node, lines } = buildTextShotNode(base)
-    expect(lines).toBe(4)
-    expect(node.children).toHaveLength(4)
-    expect(node.textContent).toContain('body')
-  })
-
-  it('renders gutter cells when line numbers are enabled', () => {
-    const { node } = buildTextShotNode({ ...base, showLineNumbers: true })
-    expect(node.firstElementChild?.children[0]?.textContent).toBe('1')
-    const noGutter = buildTextShotNode({ ...base, showLineNumbers: false })
-    expect(noGutter.node.firstElementChild?.children).toHaveLength(1)
-  })
-
-  it('marks every terminated line with an EOL glyph except the last', () => {
-    const { node } = buildTextShotNode({ ...base, showEol: true })
-    expect(node.textContent?.match(/¶/g)).toHaveLength(3)
-    const hidden = buildTextShotNode({ ...base, showEol: false })
-    expect(hidden.node.textContent).not.toContain('¶')
-  })
-
-  it('uses pre-wrap for soft wrap and pre + max-content otherwise', () => {
-    const wrap = buildTextShotNode({ ...base, softWrap: true })
-    expect(wrap.node.style.width).toBe('600px')
-    const noWrap = buildTextShotNode({ ...base, softWrap: false })
-    expect(noWrap.node.style.width).toBe('max-content')
-    expect(noWrap.node.style.minWidth).toBe('600px')
-  })
-
-  it('rejects documents beyond the line limit', () => {
-    const text = Array.from({ length: FULL_SHOT_MAX_LINES + 1 }, () => 'x').join('\n')
-    expect(() => buildTextShotNode({ ...base, text })).toThrow(FullShotTooLargeError)
-  })
-
-  it('JSON 报文生成 dd-tok 高亮 span 且强制浅色调色板变量', () => {
-    const text = 'POST /a HTTP/1.1\nContent-Type: application/json\n\n{"k":"v","n":1}'
-    const { node } = buildTextShotNode({ ...base, text })
-    const classes = Array.from(node.querySelectorAll('span[class^="dd-tok-"]')).map(el => el.className)
-    expect(classes).toContain('dd-tok-property')
-    expect(classes).toContain('dd-tok-string')
-    expect(classes).toContain('dd-tok-number')
-    // shot root 内联覆盖 token 变量，暗色主题下截图仍为白底浅色调色板
-    expect(node.style.getPropertyValue('--dd-tok-keyword')).toBeTruthy()
-    expect(node.style.getPropertyValue('--dd-tok-string')).toBeTruthy()
-  })
-
-  it('跨行 token 按行裁剪渲染', () => {
-    // JS 多行注释 token 跨两行，截图按行裁剪后每个 span 都不含换行
-    const text = 'HTTP/1.1 200 OK\nContent-Type: application/javascript\n\n/* first\nsecond */\nvar x = 1'
-    const { node } = buildTextShotNode({ ...base, text })
-    const spans = node.querySelectorAll('span[class^="dd-tok-"]')
-    expect(spans.length).toBeGreaterThan(0)
-    spans.forEach(span => {
-      expect(span.textContent).not.toContain('\n')
-    })
-    // 两行都分到 comment 高亮片段
-    expect(node.querySelectorAll('.dd-tok-comment').length).toBe(2)
-  })
-
-  it('无 token 的纯文本仍按原样逐行输出', () => {
-    const { node } = buildTextShotNode({ ...base, text: 'plain\ntext' })
-    expect(node.querySelectorAll('span[class^="dd-tok-"]')).toHaveLength(0)
-    expect(node.textContent).toBe('1plain2text')
   })
 })
 
@@ -116,5 +56,102 @@ describe('buildHexShotNode', () => {
 
   it('rejects dumps beyond the line limit', () => {
     expect(() => buildHexShotNode(makeHexView(FULL_SHOT_MAX_LINES + 1))).toThrow(FullShotTooLargeError)
+  })
+})
+
+/** 等宽测量：ASCII=1、CJK=2（Sarasa Mono 1:2 比例） */
+const measureChar = (char: string): number => ((char.codePointAt(0) ?? 0) > 0xff ? 2 : 1)
+
+describe('wrapSegmentWidths', () => {
+  it('splits ascii lines by pixel width budget', () => {
+    expect(wrapSegmentWidths('abcdef', measureChar, 4)).toEqual([
+      { start: 0, end: 4 },
+      { start: 4, end: 6 }
+    ])
+  })
+
+  it('counts CJK characters as double width', () => {
+    const wide = wrapSegmentWidths('中文中文', measureChar, 4).map(seg => '中文中文'.slice(seg.start, seg.end))
+    expect(wide).toEqual(['中文', '中文'])
+    expect(wrapSegmentWidths('a中b', measureChar, 4)).toEqual([{ start: 0, end: 3 }])
+    const mixed = wrapSegmentWidths('a中b', measureChar, 2)
+    expect(mixed.map(seg => 'a中b'.slice(seg.start, seg.end))).toEqual(['a', '中', 'b'])
+  })
+
+  it('keeps empty and undersized lines intact', () => {
+    expect(wrapSegmentWidths('', measureChar, 4)).toEqual([{ start: 0, end: 0 }])
+    expect(wrapSegmentWidths('line', measureChar, 40)).toEqual([{ start: 0, end: 4 }])
+  })
+})
+
+describe('buildCanvasRows', () => {
+  it('splits oversized wrapped lines with continuation rows and line numbers', () => {
+    const { rows, lines } = buildCanvasRows(
+      { text: 'aa\nbbbbbb', softWrap: true, showEol: true },
+      measureChar,
+      2
+    )
+    expect(lines).toBe(2)
+    expect(rows.map(row => row.lineNumber)).toEqual([1, 2, null, null])
+    expect(rows.map(row => row.text)).toEqual(['aa', 'bb', 'bb', 'bb'])
+    // 只有被换行终止的逻辑行（第一行）末段带 EOL 标记
+    expect(rows.map(row => row.eol)).toEqual([true, false, false, false])
+  })
+
+  it('keeps one row per logical line without wrapping', () => {
+    const noWrap = buildCanvasRows(
+      { text: 'a\nb', softWrap: false, showEol: false },
+      measureChar,
+      1
+    )
+    expect(noWrap.rows.map(row => row.lineNumber)).toEqual([1, 2])
+    expect(noWrap.rows.map(row => row.text)).toEqual(['a', 'b'])
+  })
+
+  it('tracks global offsets across wrapped segments', () => {
+    const { rows } = buildCanvasRows(
+      { text: 'ab\ncdef', softWrap: true, showEol: false },
+      measureChar,
+      2
+    )
+    expect(rows.map(row => [row.offset, row.text])).toEqual([
+      [0, 'ab'],
+      [3, 'cd'],
+      [5, 'ef']
+    ])
+  })
+
+  it('rejects documents beyond the logical or display line limits', () => {
+    const tooManyLines = Array.from({ length: FULL_SHOT_MAX_LINES + 1 }, () => 'x').join('\n')
+    expect(() =>
+      buildCanvasRows({ text: tooManyLines, softWrap: true, showEol: false }, measureChar, 100)
+    ).toThrow(FullShotTooLargeError)
+    const tooManyDisplayRows = 'a'.repeat(SHOT_DISPLAY_MAX_ROWS + 1)
+    expect(() =>
+      buildCanvasRows({ text: tooManyDisplayRows, softWrap: true, showEol: false }, measureChar, 1)
+    ).toThrow(FullShotTooLargeError)
+  })
+})
+
+describe('computeRenderScale', () => {
+  it('keeps 2x output for small messages', () => {
+    expect(computeRenderScale(600, 2000)).toBe(2)
+  })
+
+  it('downscales large messages so output pixels stay within budget', () => {
+    const width = 700
+    const height = 57000
+    const scale = computeRenderScale(width, height)
+    expect(scale).toBeLessThan(2)
+    expect(scale).toBeGreaterThan(1)
+    expect(width * height * scale * scale).toBeLessThanOrEqual(FULL_SHOT_MAX_PIXELS)
+  })
+
+  it('rejects astronomically large messages below the minimum scale', () => {
+    expect(() => computeRenderScale(2000, 10_000_000)).toThrow(FullShotTooLargeError)
+  })
+
+  it('keeps canvas chunk height safely below the WebKitGTK canvas ceiling', () => {
+    expect(CANVAS_SHOT_MAX_CHUNK_HEIGHT).toBeLessThan(16384)
   })
 })

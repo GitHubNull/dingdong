@@ -199,3 +199,23 @@ export interface FilterScript {
   updatedAt: string
   enabled: boolean
 }
+
+/** 后端文本长图渲染请求（与 Rust TextShotRequest 字段对齐） */
+export interface TextShotTokenRange {
+  /** 高亮区间起点（JS UTF-16 下标） */
+  from: number
+  to: number
+  /** 调色板索引（与后端 TOKEN_COLORS 同序） */
+  c: number
+}
+
+export interface TextShotRenderRequest {
+  text: string
+  width: number
+  fontSize: number
+  lineHeight: number
+  showLineNumbers: boolean
+  softWrap: boolean
+  showEol: boolean
+  tokens: TextShotTokenRange[]
+}

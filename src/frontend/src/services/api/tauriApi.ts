@@ -12,6 +12,7 @@ import {
 } from './sitemapTypes'
 import { createReplayRequestData, mapReplayHistory } from './replayMapper'
 import { bytesToBase64 } from '../../utils/encoding'
+import { invokeStitchPngChunks } from './pngStitch'
 
 type EventCallback = (data: any) => void
 
@@ -238,6 +239,10 @@ class TauriApiService {
     } finally {
       await image.close()
     }
+  }
+
+  async stitchPngChunks(chunks: Uint8Array[]): Promise<Uint8Array> {
+    return invokeStitchPngChunks(chunks)
   }
 
   async exportFile(_data: any, format: string): Promise<string> {

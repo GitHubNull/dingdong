@@ -5,10 +5,12 @@ import type {
   FilterScript,
   ProxyListenerConfig,
   RequestFilterOperationConfig,
-  RequestItem
+  RequestItem,
+  TextShotRenderRequest
 } from './apiTypes'
 import type { SiteMapHost, SiteMapRequest } from './sitemapTypes'
 import { tauriApi } from './tauriApi'
+import { invokeRenderTextShotClipboard, invokeRenderTextShotFile } from './pngStitch'
 import { filterTauriApi } from './filterTauriApi'
 import { projectTauriApi } from './projectTauriApi'
 import { intruderTauriApi } from './intruderTauriApi'
@@ -210,7 +212,6 @@ export class TauriAdapter extends AuthzAdapterBase implements CommunicationAdapt
     return dispatchAdapterCall(this, method, params)
   }
 
-
   async getInterceptQueue(): Promise<any[]> {
     return tauriApi.getInterceptQueue()
   }
@@ -301,6 +302,18 @@ export class TauriAdapter extends AuthzAdapterBase implements CommunicationAdapt
 
   async copyImageToClipboard(png: Uint8Array): Promise<void> {
     return tauriApi.copyImageToClipboard(png)
+  }
+
+  async stitchPngChunks(chunks: Uint8Array[]): Promise<Uint8Array> {
+    return tauriApi.stitchPngChunks(chunks)
+  }
+
+  async renderTextShotFile(path: string, request: TextShotRenderRequest): Promise<void> {
+    await invokeRenderTextShotFile(path, request)
+  }
+
+  async renderTextShotClipboard(request: TextShotRenderRequest): Promise<void> {
+    await invokeRenderTextShotClipboard(request)
   }
 
   async getSystemInfo(): Promise<any> {
