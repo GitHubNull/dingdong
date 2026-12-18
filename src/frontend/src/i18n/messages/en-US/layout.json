@@ -18,6 +18,7 @@
       "mock": "Mock",
       "session": "Session",
       "authz": "Auth Test",
+      "pipeline": "Pipeline",
       "environment": "Environment"
     },
     "titlebar": {

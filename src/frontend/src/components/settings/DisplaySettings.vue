@@ -46,6 +46,13 @@
       </div>
       <div class="form-field">
         <div class="switch-row">
+          <span class="field-label">{{ t('settings.ui.showPipelineEntry') }}</span>
+          <GSwitch v-model="showPipelineEntry" size="small" />
+        </div>
+        <span class="field-hint">{{ t('settings.ui.showPipelineEntryHelp') }}</span>
+      </div>
+      <div class="form-field">
+        <div class="switch-row">
           <span class="field-label">{{ t('settings.ui.syntaxHighlight') }}</span>
           <GSwitch v-model="syntaxHighlight" size="small" />
         </div>
@@ -117,6 +124,7 @@ const themeDraft = ref<ThemeMode>('light')
 const alignmentDraft = ref<ToolbarAlignment>('center')
 const showSessionEntry = ref(true)
 const showAuthzEntry = ref(false)
+const showPipelineEntry = ref(false)
 const syntaxHighlight = ref(true)
 const methodHighlight = ref(true)
 const statusCodeHighlight = ref(true)
@@ -132,6 +140,7 @@ watch(
     alignmentDraft.value = value.toolbarAlignment
     showSessionEntry.value = value.showSessionEntry
     showAuthzEntry.value = value.showAuthzEntry
+    showPipelineEntry.value = value.showPipelineEntry
     syntaxHighlight.value = value.syntaxHighlight
     methodHighlight.value = value.methodHighlight
     statusCodeHighlight.value = value.statusCodeHighlight
@@ -178,6 +187,7 @@ const dirty = computed(
     alignmentDraft.value !== settings.value.toolbarAlignment ||
     showSessionEntry.value !== settings.value.showSessionEntry ||
     showAuthzEntry.value !== settings.value.showAuthzEntry ||
+    showPipelineEntry.value !== settings.value.showPipelineEntry ||
     syntaxHighlight.value !== settings.value.syntaxHighlight ||
     methodHighlight.value !== settings.value.methodHighlight ||
     statusCodeHighlight.value !== settings.value.statusCodeHighlight ||
@@ -191,6 +201,7 @@ function resetDraft(): void {
   alignmentDraft.value = settings.value.toolbarAlignment
   showSessionEntry.value = settings.value.showSessionEntry
   showAuthzEntry.value = settings.value.showAuthzEntry
+  showPipelineEntry.value = settings.value.showPipelineEntry
   syntaxHighlight.value = settings.value.syntaxHighlight
   methodHighlight.value = settings.value.methodHighlight
   statusCodeHighlight.value = settings.value.statusCodeHighlight
@@ -205,6 +216,7 @@ async function handleSave(): Promise<void> {
     toolbarAlignment: alignmentDraft.value,
     showSessionEntry: showSessionEntry.value,
     showAuthzEntry: showAuthzEntry.value,
+    showPipelineEntry: showPipelineEntry.value,
     syntaxHighlight: syntaxHighlight.value,
     methodHighlight: methodHighlight.value,
     statusCodeHighlight: statusCodeHighlight.value,

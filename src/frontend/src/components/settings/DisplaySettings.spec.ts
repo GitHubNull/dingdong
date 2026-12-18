@@ -73,7 +73,7 @@ describe('DisplaySettings startup sound', () => {
     expect((soundSelect.element as HTMLSelectElement).value).toBe('moyeBell')
 
     await soundSelect.setValue('nightChime')
-    await wrapper.findAll('input[type="checkbox"]')[5].setValue(false)
+    await wrapper.findAll('input[type="checkbox"]')[6].setValue(false)
     expect(soundSelect.attributes('disabled')).toBeDefined()
 
     const saveButton = wrapper.findAll('button').find((button) => button.text() === 'settings.scope.save')
@@ -91,7 +91,7 @@ describe('DisplaySettings startup sound', () => {
   it('previews the draft preset even when automatic playback is disabled', async () => {
     const wrapper = await mountPage()
     await wrapper.findAll('select')[3].setValue('clearDingdong')
-    await wrapper.findAll('input[type="checkbox"]')[5].setValue(false)
+    await wrapper.findAll('input[type="checkbox"]')[6].setValue(false)
     const previewButton = wrapper.findAll('button').find((button) => button.text() === 'settings.ui.previewStartupSound')
 
     await previewButton!.trigger('click')
@@ -138,11 +138,11 @@ describe('DisplaySettings startup sound', () => {
     const { methodHighlightEnabled, statusCodeHighlightEnabled, syntaxHighlightEnabled } = await import('@/stores/syntaxHighlight')
     const wrapper = await mountPage()
     const switches = wrapper.findAll('input[type="checkbox"]')
-    expect((switches[3].element as HTMLInputElement).checked).toBe(true)
     expect((switches[4].element as HTMLInputElement).checked).toBe(true)
+    expect((switches[5].element as HTMLInputElement).checked).toBe(true)
 
-    await switches[3].setValue(false)
     await switches[4].setValue(false)
+    await switches[5].setValue(false)
     const saveButton = wrapper.findAll('button').find((button) => button.text() === 'settings.scope.save')
     expect(saveButton?.attributes('disabled')).toBeUndefined()
     await saveButton!.trigger('click')

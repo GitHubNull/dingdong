@@ -16,6 +16,7 @@ mod logging;
 mod mobile;
 mod mock;
 mod network;
+mod pipeline;
 mod plugin;
 mod project;
 mod proxy;
@@ -301,6 +302,13 @@ pub fn run() {
             commands::session::session_import_yaml,
             commands::session::session_export_tab_yaml,
             commands::session::session_import_tab_yaml,
+            commands::pipeline::pipeline_validate,
+            commands::pipeline::pipeline_test_run,
+            commands::pipeline::pipeline_compile_script,
+            commands::pipeline::pipeline_go_available,
+            commands::pipeline::pipeline_inject_run,
+            commands::pipeline::pipeline_export_yaml,
+            commands::pipeline::pipeline_import_yaml,
             commands::environment::environment_export_yaml,
             commands::environment::environment_import_yaml,
             commands::environment::environment_test_script,

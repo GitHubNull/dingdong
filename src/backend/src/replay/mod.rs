@@ -21,6 +21,7 @@ pub(crate) mod client;
 pub(crate) mod execute;
 mod logger;
 pub(crate) mod parse;
+pub(crate) mod pipeline_hooks;
 pub(crate) mod redirect_gate;
 mod streaming;
 
@@ -63,6 +64,7 @@ pub struct ReplayService {
     scope: Arc<ScopeStore>,
     session: Arc<SessionService>,
     environment: Arc<EnvironmentService>,
+    pipeline: Arc<crate::pipeline::PipelineService>,
     emit: EventSink,
 }
 
@@ -76,6 +78,7 @@ impl ReplayService {
         scope: Arc<ScopeStore>,
         session: Arc<SessionService>,
         environment: Arc<EnvironmentService>,
+        pipeline: Arc<crate::pipeline::PipelineService>,
         emit: EventSink,
     ) -> Self {
         let client = client::build_replay_client(network.snapshot())
@@ -92,6 +95,7 @@ impl ReplayService {
             scope,
             session,
             environment,
+            pipeline,
             emit,
         }
     }

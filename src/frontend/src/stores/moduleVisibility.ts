@@ -11,10 +11,12 @@ import type { MainModule } from './navigation'
 
 const sessionEntryVisible = ref(true)
 const authzEntryVisible = ref(false)
+const pipelineEntryVisible = ref(false)
 
 const hiddenModules: Array<[MainModule, typeof sessionEntryVisible]> = [
   ['session', sessionEntryVisible],
-  ['authz', authzEntryVisible]
+  ['authz', authzEntryVisible],
+  ['pipeline', pipelineEntryVisible]
 ]
 
 function visibleOf(name: MainModule): boolean {
@@ -39,12 +41,21 @@ function setAuthzEntryVisible(visible: boolean): void {
   }
 }
 
+function setPipelineEntryVisible(visible: boolean): void {
+  pipelineEntryVisible.value = visible
+  if (!visible && navigationStore.currentMenu.value === 'pipeline') {
+    navigationStore.currentMenu.value = 'proxy'
+  }
+}
+
 export const moduleVisibility = {
   sessionEntryVisible,
   authzEntryVisible,
+  pipelineEntryVisible,
   visibleOf,
   setSessionEntryVisible,
-  setAuthzEntryVisible
+  setAuthzEntryVisible,
+  setPipelineEntryVisible
 }
 
-export { setSessionEntryVisible, setAuthzEntryVisible }
+export { setSessionEntryVisible, setAuthzEntryVisible, setPipelineEntryVisible }

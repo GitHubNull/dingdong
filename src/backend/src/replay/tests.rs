@@ -35,6 +35,11 @@ fn test_service(root: &std::path::Path, db: Db) -> ReplayService {
             root.join("environment-script-cache"),
             None,
         )),
+        Arc::new(crate::pipeline::PipelineService::new(
+            None,
+            std::env::temp_dir().join("dingdong-pipeline-test-cache"),
+            None,
+        )),
         Arc::new(|_: &'static str, _: serde_json::Value| {}),
     )
 }
@@ -167,4 +172,115 @@ async fn follows_refresh_header_redirect() {
     assert_eq!(result["response"]["body"], "ZG9uZQ==");
     redirect_task.await.unwrap();
     final_task.await.unwrap();
+}
+
+#[tokio::test]
+async fn replay_response_runs_post_receive_then_pre_display() {
+    use base64::engine::general_purpose::STANDARD;
+    use base64::Engine;
+
+    let temp = tempfile::tempdir().unwrap();
+    let db = Db::new(temp.path().join("data").join("dingdong.db")).unwrap();
+    let yaml = r#"version: 1
+enabled: true
+graphs:
+  - id: g-recv
+    name: 接收后 Base64 解码
+    hook: postReceive
+    direction: response
+    enabled: true
+    nodes:
+      - id: n1
+        kind: decode
+        name: Base64
+        enabled: true
+        params: { codec: base64, target: { location: body } }
+    edges: []
+  - id: g-disp
+    name: 显示前 AES 解密
+    hook: preDisplay
+    direction: response
+    enabled: true
+    nodes:
+      - id: n1
+        kind: decrypt
+        name: AES
+        enabled: true
+        params:
+          algorithm: aes-128-cbc
+          key: "30313233343536373839616263646566"
+          keyEncoding: hex
+          iv: "30313233343536373839616263646566"
+          ivEncoding: hex
+          inputEncoding: raw
+          target: { location: body }
+    edges: []
+"#;
+    let user = temp.path().join("config").join("pipeline.yaml");
+    std::fs::create_dir_all(user.parent().unwrap()).unwrap();
+    std::fs::write(&user, yaml).unwrap();
+    let pipeline = Arc::new(crate::pipeline::PipelineService::new(
+        Some(crate::pipeline::PipelineStore::new(&user, None)),
+        temp.path().join("pipeline-script-cache"),
+        None,
+    ));
+    let service = ReplayService::new(
+        db,
+        test_plugins(temp.path()),
+        Arc::new(crate::traffic::TrafficService::load(
+            temp.path().join("traffic.yaml"),
+        )),
+        test_network(temp.path()),
+        Arc::new(crate::scope::ScopeStore::load(
+            temp.path().join("config").join("scope.yaml"),
+        )),
+        Arc::new(crate::session::SessionService::new(None)),
+        Arc::new(crate::environment::EnvironmentService::new(
+            None,
+            temp.path().join("environment-script-cache"),
+            None,
+        )),
+        pipeline,
+        Arc::new(|_: &'static str, _: serde_json::Value| {}),
+    );
+
+    let cipher = crate::pipeline::crypto_sym::sym_encrypt(
+        crate::pipeline::crypto_sym::SymAlgorithm::Aes128Cbc,
+        b"0123456789abcdef",
+        b"0123456789abcdef",
+        "重放链式明文".as_bytes(),
+    )
+    .unwrap();
+    let wire_body = STANDARD.encode(&cipher);
+    let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let expected = wire_body.clone();
+    let server = tokio::spawn(async move {
+        let (mut socket, _) = listener.accept().await.unwrap();
+        let mut buffer = [0u8; 2048];
+        let _ = socket.read(&mut buffer).await;
+        let response = format!(
+            "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+            expected.len(),
+            expected
+        );
+        socket.write_all(response.as_bytes()).await.unwrap();
+    });
+
+    let result = service
+        .replay(json!({
+            "method": "GET",
+            "url": format!("http://{address}/enc"),
+            "headers": {},
+            "body": "",
+        }))
+        .await
+        .unwrap();
+    server.await.unwrap();
+    assert_eq!(
+        STANDARD
+            .decode(result["response"]["body"].as_str().unwrap())
+            .unwrap(),
+        "重放链式明文".as_bytes()
+    );
 }

@@ -6,7 +6,7 @@ import { i18n, setLocale, syncDocumentLocale } from './i18n'
 import { DEFAULT_LOCALE, normalizeLocale } from './i18n/locale'
 import { ipcApiService } from './services/api/ipcApiService'
 import { applyLoadedCodeFont } from './stores/codeFont'
-import { setSessionEntryVisible, setAuthzEntryVisible } from './stores/moduleVisibility'
+import { setSessionEntryVisible, setAuthzEntryVisible, setPipelineEntryVisible } from './stores/moduleVisibility'
 import { repeaterEntry } from './stores/repeaterEntry'
 import { onboardingStore } from './stores/onboarding'
 import { startupSoundStore } from './stores/startupSound'
@@ -52,6 +52,7 @@ async function loadUiBootstrap(): Promise<void> {
     applyLoadedCodeFont(settings.codeFont)
     setSessionEntryVisible(settings.showSessionEntry)
     setAuthzEntryVisible(settings.showAuthzEntry)
+    setPipelineEntryVisible(settings.showPipelineEntry)
     repeaterEntry.setAutoJumpAfterSend(settings.repeaterAutoJump ?? false)
     onboardingStore.configure(settings.onboardingCompleted)
     startupSoundStore.configure(settings.startupSound)

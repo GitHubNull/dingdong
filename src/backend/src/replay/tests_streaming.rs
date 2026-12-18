@@ -103,6 +103,11 @@ async fn streaming_replay_emits_chunks_and_persists_history() {
             temp.path().join("environment-script-cache"),
             None,
         )),
+        Arc::new(crate::pipeline::PipelineService::new(
+            None,
+            std::env::temp_dir().join("dingdong-pipeline-test-cache"),
+            None,
+        )),
         emit,
     );
 
@@ -215,6 +220,11 @@ async fn streaming_replay_open_ended_idle_timeout_truncates() {
         Arc::new(crate::environment::EnvironmentService::new(
             None,
             temp.path().join("environment-script-cache"),
+            None,
+        )),
+        Arc::new(crate::pipeline::PipelineService::new(
+            None,
+            std::env::temp_dir().join("dingdong-pipeline-test-cache"),
             None,
         )),
         emit,

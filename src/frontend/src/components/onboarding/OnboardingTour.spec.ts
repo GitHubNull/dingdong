@@ -132,4 +132,17 @@ describe('OnboardingTour', () => {
     expect(onboardingStore.active.value).toBe(false)
     wrapper.unmount()
   })
+
+  it('ignores Escape without blocking other handlers when inactive', async () => {
+    onboardingStore.configure(false)
+    const wrapper = await mountTour()
+    const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })
+    window.dispatchEvent(event)
+    await flushPromises()
+
+    expect(event.defaultPrevented).toBe(false)
+    expect(api.saveUiSettings).not.toHaveBeenCalled()
+    expect(onboardingStore.active.value).toBe(false)
+    wrapper.unmount()
+  })
 })

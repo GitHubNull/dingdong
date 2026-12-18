@@ -34,6 +34,7 @@ pub fn reload_kind(state: &AppState, kind: ScopedKind) -> Option<String> {
         ScopedKind::ProxyAuto => state.proxy_auto.reload(),
         ScopedKind::Session => state.session.reload(),
         ScopedKind::Environment => state.environment.reload(),
+        ScopedKind::Pipeline => state.pipeline.reload(),
     }
 }
 
@@ -46,6 +47,7 @@ fn kind_key(kind: ScopedKind) -> &'static str {
         ScopedKind::ProxyAuto => "proxyAuto",
         ScopedKind::Session => "session",
         ScopedKind::Environment => "environment",
+        ScopedKind::Pipeline => "pipeline",
     }
 }
 

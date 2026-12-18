@@ -1,0 +1,184 @@
+use super::*;
+
+fn node(id: &str, kind: NodeKind) -> Node {
+    Node {
+        id: id.to_string(),
+        kind,
+        name: String::new(),
+        enabled: true,
+        params: serde_json::Map::new(),
+        position: None,
+        comment: String::new(),
+    }
+}
+
+fn graph(id: &str, nodes: Vec<Node>, edges: Vec<Edge>) -> Graph {
+    Graph {
+        id: id.to_string(),
+        name: format!("g-{id}"),
+        hook: HookPoint::PreDisplay,
+        direction: Direction::Both,
+        enabled: true,
+        nodes,
+        edges,
+    }
+}
+
+#[test]
+fn normalize_assigns_ids_and_names() {
+    let mut config = PipelineConfig {
+        enabled: true,
+        graphs: vec![graph("", vec![node("", NodeKind::Decode)], vec![])],
+        ..Default::default()
+    };
+    config.normalize();
+    let graph = &config.graphs[0];
+    assert!(!graph.id.is_empty());
+    assert!(!graph.nodes[0].id.is_empty());
+    assert_eq!(graph.nodes[0].name, "解码");
+    assert!(config.validate().is_ok());
+}
+
+#[test]
+fn validate_rejects_dangling_and_self_edges() {
+    let dangling = graph(
+        "g1",
+        vec![node("n1", NodeKind::Decode)],
+        vec![Edge {
+            from: "n1".into(),
+            to: "n9".into(),
+        }],
+    );
+    let config = PipelineConfig {
+        enabled: true,
+        graphs: vec![dangling],
+        ..Default::default()
+    };
+    assert!(config.validate().is_err());
+    let self_loop = graph(
+        "g2",
+        vec![node("n1", NodeKind::Decode)],
+        vec![Edge {
+            from: "n1".into(),
+            to: "n1".into(),
+        }],
+    );
+    let config = PipelineConfig {
+        enabled: true,
+        graphs: vec![self_loop],
+        ..Default::default()
+    };
+    assert!(config.validate().is_err());
+}
+
+#[test]
+fn validate_rejects_cycles() {
+    let cyclic = graph(
+        "g3",
+        vec![node("a", NodeKind::Decode), node("b", NodeKind::Encode)],
+        vec![
+            Edge {
+                from: "a".into(),
+                to: "b".into(),
+            },
+            Edge {
+                from: "b".into(),
+                to: "a".into(),
+            },
+        ],
+    );
+    let config = PipelineConfig {
+        enabled: true,
+        graphs: vec![cyclic],
+        ..Default::default()
+    };
+    assert!(config.validate().is_err());
+}
+
+#[test]
+fn validate_rejects_unknown_script_ref() {
+    let mut bad = node("n1", NodeKind::GoScript);
+    bad.params
+        .insert("scriptId".to_string(), serde_json::json!("ghost"));
+    let config = PipelineConfig {
+        enabled: true,
+        graphs: vec![graph("g4", vec![bad], vec![])],
+        ..Default::default()
+    };
+    assert!(config.validate().is_err());
+}
+
+#[test]
+fn direction_matching() {
+    assert!(Direction::Both.matches(Direction::Request));
+    assert!(Direction::Request.matches(Direction::Request));
+    assert!(!Direction::Request.matches(Direction::Response));
+}
+
+#[test]
+fn hook_live_flags() {
+    assert!(HookPoint::PreSend.is_live());
+    assert!(HookPoint::PostReceive.is_live());
+    assert!(HookPoint::PreDisplay.is_live());
+    assert!(!HookPoint::PostSend.is_live());
+    assert!(!HookPoint::PostDisplay.is_live());
+}
+
+#[test]
+fn yaml_roundtrip() {
+    let mut config = PipelineConfig {
+        enabled: true,
+        graphs: vec![graph("g1", vec![node("n1", NodeKind::Decrypt)], vec![])],
+        ..Default::default()
+    };
+    config.normalize();
+    let yaml = serde_yaml::to_string(&config).unwrap();
+    let parsed: PipelineConfig = serde_yaml::from_str(&yaml).unwrap();
+    assert_eq!(parsed, config);
+}
+
+#[test]
+fn validate_rejects_edges_touching_comment_node() {
+    let config = PipelineConfig {
+        enabled: true,
+        graphs: vec![graph(
+            "g5",
+            vec![node("c1", NodeKind::Comment), node("n1", NodeKind::Decode)],
+            vec![Edge {
+                from: "c1".into(),
+                to: "n1".into(),
+            }],
+        )],
+        ..Default::default()
+    };
+    let error = config.validate().unwrap_err();
+    assert!(error.contains("注释节点"));
+}
+
+#[test]
+fn new_node_kinds_and_comment_roundtrip() {
+    let mut inject = node("i1", NodeKind::Inject);
+    inject.comment = "种子说明".into();
+    let mut config = PipelineConfig {
+        enabled: true,
+        graphs: vec![graph(
+            "g6",
+            vec![
+                inject,
+                node("d1", NodeKind::Debug),
+                node("c1", NodeKind::Comment),
+            ],
+            vec![],
+        )],
+        ..Default::default()
+    };
+    config.normalize();
+    assert!(config.validate().is_ok());
+    let yaml = serde_yaml::to_string(&config).unwrap();
+    let parsed: PipelineConfig = serde_yaml::from_str(&yaml).unwrap();
+    assert_eq!(parsed, config);
+    assert_eq!(parsed.graphs[0].nodes[0].comment, "种子说明");
+    assert_eq!(parsed.graphs[0].nodes[0].kind, NodeKind::Inject);
+    assert_eq!(parsed.graphs[0].nodes[1].kind, NodeKind::Debug);
+    assert_eq!(parsed.graphs[0].nodes[2].kind, NodeKind::Comment);
+}

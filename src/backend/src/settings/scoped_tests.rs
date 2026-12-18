@@ -30,6 +30,10 @@ fn defaults() -> Vec<(ScopedKind, Value)> {
             ScopedKind::Environment,
             serde_json::to_value(EnvironmentConfig::default()).unwrap(),
         ),
+        (
+            ScopedKind::Pipeline,
+            serde_json::to_value(crate::pipeline::PipelineConfig::default()).unwrap(),
+        ),
     ]
 }
 

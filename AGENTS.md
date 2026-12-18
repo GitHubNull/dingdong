@@ -40,7 +40,7 @@
 | `src/` | 全部源码根：`frontend/`（Vue 前端）、`backend/`（Rust/Tauri 后端）、`mobile/`（移动端子模块） |
 | `src/frontend/` | Vue 3 前端项目根（package.json、vite.config.ts、tsconfig、index.html、public） |
 | `src/frontend/src/` | Vue 业务实现 |
-| `src/frontend/src/components/` | 布局、请求列表、详情、拦截、重放、设置、目标域、日志、插件、流量日志、WebSocket 帧表、环境变量、新手引导（`onboarding/`）与 `ui/` 基础控件 |
+| `src/frontend/src/components/` | 布局、请求列表、详情、拦截、重放、设置、目标域、日志、插件、流量日志、WebSocket 帧表、环境变量、流水线（`pipeline/`，vue-flow 画布 + 导航器 + 可折叠侧栏 + 分类节点面板 + 底部状态栏（搜索/统计/缩放）+ 右键菜单/快捷键 + 三页签右栏 配置·调试·帮助 + 注入/调试/便签节点 + YAML 导入导出）、新手引导（`onboarding/`）与 `ui/` 基础控件 |
 | `src/frontend/src/components/layout/AppTitleBar.vue` | 32px 自绘标题栏（仅 Tauri 运行时渲染）：图标 +「叮咚 - 当前模块/插件名」+ 拖动区 + 最小化/最大化/关闭；窗口无边框（macOS Overlay 红绿灯），由 `lib.rs` setup 运行时创建（label 恒 `main`） |
 | `src/frontend/src/components/traffic/` | 流量日志工具条、只读列表、捕获过滤器表单与分发目标注册表 |
 | `src/frontend/src/components/intruder/` | 攻击工作台：紧凑目标过滤条与目标表、攻击记录（每次攻击配置 run 列表 + 模板/类型/载荷摘要快照）、行号 § 模板编辑器（任意选区）、攻击报文全屏弹窗（结果表 + 报文详情）、配置弹窗（载荷：配置目标下拉 + 条目列表/增改弹窗 + 逐条预览；资源池：预设表格 + 启用开关 + 双击编辑弹窗；设置） |
@@ -72,6 +72,7 @@
 | `src/backend/src/intruder/` | 攻击：payload 展开/变体迭代/runner/变体应用；复用 replay 执行内核 |
 | `src/backend/src/mock/` | HTTP Mock：规则模型/五种匹配、分层 `mock.yaml` 存储、静态/Go 脚本/转发三种响应解析、Go 脚本编译缓存与超时执行 |
 | `src/backend/src/session/` | 会话管理（对标 Burp 插件 sessionSwitcher）：会话/字段定义/方案/默认字段模型与校验、分层 `session.yaml` 存储（scoped `Session`）、五位置替换引擎（header/JSON/XML/form/urlencoded，json_path·xml_path）、报文解析五级降级与关键词预勾选（`parse.rs`/`auto_parse.rs`）、四态 diff（`update.rs`）、YAML 导入导出；挂点于 replay 执行内核（重放/攻击）与代理捕获 handler（代理通道，默认关） |
+| `src/backend/src/pipeline/` | 报文变换流水线（Node-RED 式节点图：钩子 × 方向矩阵、拓扑执行、图级原子 fail-open、字段级定位、内置编解码/AES/SM4/RSA/SM2/SM3、Go 脚本自定义节点、inject 注入/debug 探针/comment 便签、单图/整份 YAML 导入导出；双轨语义=线上密文直通/展示副本解密/改包发送前重加密；挂点=代理捕获 handler + replay 内核；待接入清单见 doc/ai/pipeline.md §6） |
 | `src/backend/src/environment/` | 环境变量（对标 Burp 插件 burp-environment）：简洁/高级双模式模型与校验（`model.rs`/`model_ops.rs`）、自动更新取值（UUID/时间戳/SHA1/随机/自增精确十进制/Go 脚本）、`{{name}}` 替换引擎（URL 编码、跳过 Host/Content-Length/Transfer-Encoding、按 Content-Type 路由正文、未定义/停用保留字面、每请求生成一次）、分层 `environment.yaml` 存储（scoped `Environment`）、插件式 Go 脚本编译缓存与超时执行、YAML 导入导出（兼容参考插件 `args` 格式）；挂点于代理捕获 handler 与 replay 执行内核（代理在会话替换后执行，重放先于会话替换执行） |
 | `src/backend/src/hammer/` | 并发测试（对标 TurboHammer）：Rust 引擎（`engine.rs` 调度 + `worker.rs` 单条/管道批量执行、`pool.rs` 连接池预连接、`http1.rs` 原始响应解析）、`config.rs` 脚本配置提取、`script_host.rs` Go 三件套编译 + JSONL 双工、`build.rs` 编译缓存、`templates.rs` 11 内置模板、`service.rs` 生命周期编排与事件聚合；全部结果仅内存 |
 | `src/backend/src/authz/` | 权限测试（对标 repeaterManger 越权测试）：目标/规则/配置/运行/结果/Scope/去重/API 规则/测试信息模型，三层判决（空 Body 专项 → 活跃规则组 AND/OR → 相似度兜底）、内容类型路由相似度（JSON/XML 树形、Jaccard 3-gram、二进制长度比）+ 噪声归一化、空值=移除语义的会话应用、ID 载荷四种位置替换、重放配置（超时/并发/重试/间隔/实时批量入库）真实生效、自动化测试（代理响应落库后 Scope+去重门控自动建目标并运行）、API 提取引擎（4 源 × 4 方法 first-match-wins）、去重链（6 策略 + 3 保留策略 + PATH 兜底）、HTML/MD 报告导出；执行复用 replay 内核（`SessionChannel::Authz` 自动替换默认关），持久化 SQLite（schema v2 十表）+ 用户级全局 YAML（authz-rules/authz-dedup/api-extraction-rules） |
@@ -211,7 +212,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
               │             ──▶ 内存队列 ──▶ UI Forward / Drop / Modify（30s 超时）
               │
               └─ Tauri events ──▶ tauriAdapter ──▶ stores ──▶ UI
-                         └─▶ debug-only broadcast ──▶ webDebugAdapter（仅 19 个事件）
+                         └─▶ debug-only broadcast ──▶ webDebugAdapter（仅 20 个事件）
 ```
 
 - 抓包 `request:captured` / `response:captured` 事件**不携带 body**；列表查询也不读 body，
@@ -231,13 +232,14 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   匹配只建模 http/https，WS 会话 URL 按安全等级归一化（ws→http、wss→https）后比对。
   Go 是受信任本地脚本而非沙箱，按源码哈希缓存并分批执行，不引入 Go 应用后端。
   编辑器使用 CodeMirror 6，脚本库最多一条 enabled、允许全停；瞬态/未保存脚本 Apply 时清空库启用选择。
-- 事件（28 个）：`request:captured`、`response:captured`、`proxy:statusChanged`
+- 事件（29 个）：`request:captured`、`response:captured`、`proxy:statusChanged`
   （`{running, port, listeners:[{host,port,running}]}`）、`intercept:statusChanged`、
   `intercept:queueUpdated`、`request:updated`、`plugin:statusChanged`、`plugin:output`、
   `plugin:finding`、`traffic:entryPromoted`、`websocket:sessionCaptured`、
   `websocket:frameCaptured`、`websocket:sessionClosed`、`intruder:progress`、
   `intruder:finished`、`authz:progress`、`authz:finished`、`authz:targetsChanged`、`network:configChanged`、`network:credentialsRequired`、
-  `replay:streamChunk`、`replay:streamEnd`、`project:statusChanged`，以及并发测试 5 个
+  `replay:streamChunk`、`replay:streamEnd`、`project:statusChanged`、`pipeline:debug`
+  （仅 listenLive 的 debug 节点，真实流量节点输出），以及并发测试 5 个
   `hammer:statusChanged` / `hammer:progress`（行含 id/vu/iteration/statusCode/length/
   durationMs/requestTime/responseTime/note/markColor/markNote/request/response）/
   `hammer:log` / `hammer:issue`（按类型去重）/ `hammer:finished`（total/success/failed/
@@ -328,11 +330,11 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   用户全局与当前项目，项目级覆盖用户级，清除项目覆盖后回退用户配置；语言/字体与快捷键分别持久化在
   `config/ui.yaml` / `config/shortcuts.yaml`；设置包 YAML（`format: dingdong-settings`）导出用户/
   项目/全部，导入前整份预校验、失败逆序回滚且零改动；证书/私钥、最近工程与会话管理/
-  环境变量明文配置不进入设置包。
+  环境变量/流水线明文配置不进入设置包。
 - 测试靶标：`tools/perf-shop` 0.3.0 提供 `/api/ws/{echo,live,support,large,close,stats}`
   与「实时中心」「WS 实验室」页面；`ws-probe` 支持代理 CONNECT/ws/wss/自定义 CA。
   `make ws-e2e` 用真实靶站 + debug 叮咚 + 调试桥跑 42 项断言（不在 `make verify`）。
-- 当前 IPC 契约共 **191 个命令、28 个事件**；浏览器调试桥白名单 **119 个命令**（排除
+- 当前 IPC 契约共 **198 个命令、29 个事件**；浏览器调试桥白名单 **126 个命令**（排除
   `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
   `get_request_count`、`set_intercept_config`、日志写类命令 `save_log_settings`、
   `set_log_recording`、`clear_logs`，以及流量日志写类命令 `save_traffic_config`、
@@ -354,13 +356,14 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   `authz_export_*`/`authz_reextract_targets`/`authz_create_targets`；只读放行 6+6 个 list/get/test，
   `authz_start_run`/`authz_cancel_run` 作为测试动作放行）
   ——工程、日志、流量日志、网络、Mock、代理自动化、会话导入、权限测试写操作、设置、环境变量导入与防火墙写操作均不桥接，
-  浏览器端只读）。
-- 调试桥只转发 **19 个事件**：`request:captured`、`response:captured`、`proxy:statusChanged`、
+  浏览器端只读；流水线 7 个专用命令（校验/试算/注入/编译/探测/YAML 导入导出）全部放行）。
+- 调试桥只转发 **20 个事件**：`request:captured`、`response:captured`、`proxy:statusChanged`、
   `intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、
   `websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、
   `intruder:progress`、`intruder:finished`、权限测试 3 个（`authz:progress`/`authz:finished`/
-  `authz:targetsChanged`）与并发测试 5 个（`hammer:statusChanged`/
-  `hammer:progress`/`hammer:log`/`hammer:issue`/`hammer:finished`，只读转发）；
+  `authz:targetsChanged`）、并发测试 5 个（`hammer:statusChanged`/
+  `hammer:progress`/`hammer:log`/`hammer:issue`/`hammer:finished`，只读转发）与流水线
+  `pipeline:debug`；
   攻击/并发测试 progress 高频且 payload 较大，浏览器端带宽与内存自担；
   插件/日志事件不会到浏览器。
 - 完整命令/事件表见 [`doc/ai/IPC契约.md`](doc/ai/IPC契约.md)。
@@ -439,7 +442,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 21 | 认为日志始终入库 | 录制关闭期间日志被丢弃，不补写 |
 | 22 | 移动 `doc/` 后忘记门禁配置 | 同步 `scripts/file-length-limits.json` 与所有文档索引 |
 | 23 | 以为根 CA 每次安装/升级都会重新生成，或按 RSA 假设实现证书逻辑 | 1.42 起根 CA 内置固定（ECDSA P-256，私钥随包分发），启动只物化/迁移（旧 CA 备份为 `.bak` 后覆盖）；不要恢复本地生成逻辑 |
-| 24 | 认为调试桥会推送全部事件 | 只转发 19 个事件；插件/日志事件不到浏览器 |
+| 24 | 认为调试桥会推送全部事件 | 只转发 20 个事件；插件/日志事件不到浏览器 |
 | 29 | 以为 WS 101 响应会经过 `handle_response` | hudsucker 分流 WS 后 101 不经过响应处理器，握手捕获时合成 101 入库 |
 | 30 | 想拦截 Ping/Pong/Close 控制帧 | 控制帧硬编码直通（保活设计）；只有文本/二进制数据帧进拦截队列 |
 | 31 | 拦截挂起期间停止读流等待裁决 | 等待裁决时须继续读流：Ping 立即转发、数据帧进 backlog，否则自动 pong 不刷出、连接断开 |
@@ -916,7 +919,8 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 | `doc/ai/后端模块.md` | 后端逐模块职责、关键文件、不变量 |
 | `doc/ai/前端模块.md` | 十四模块、stores、composables、adapter 链、占位组件 |
 | `doc/ai/图标体系.md` | DdIcon 自制图标规范、清单、使用方式、新增流程 |
-| `doc/ai/IPC契约.md` | 191 命令、28 事件、调试桥 119 白名单与 19 转发事件 |
+| `doc/ai/IPC契约.md` | 198 命令、29 事件、调试桥 126 白名单与 20 转发事件 |
+| `doc/ai/pipeline.md` | 流水线：节点图模型、双轨语义与挂点矩阵、内置算法/Go 节点、注入调试/帮助/YAML 导入导出 |
 | `doc/ai/数据与配置.md` | 15 表/索引、数据路径、config 文件（含 ui/shortcuts/设置包）、环境变量 |
 | `doc/ai/过滤与目标域.md` | 高级过滤、Scope/DNS、Go 脚本契约与限额 |
 | `doc/ai/插件系统.md` | 插件 manifest、7 钩子、优先级链、协议、限额 |

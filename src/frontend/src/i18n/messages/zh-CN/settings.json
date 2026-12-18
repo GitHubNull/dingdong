@@ -183,6 +183,8 @@
       "showSessionEntryHelp": "关闭后底部工具栏与模块卡片隐藏会话管理入口；保存后立即生效，正停留在会话页时回到抓包页。",
       "showAuthzEntry": "显示权限测试入口",
       "showAuthzEntryHelp": "默认不显示；开启后底部工具栏与模块卡片显示权限测试入口，保存后立即生效。",
+      "showPipelineEntry": "显示流水线入口",
+      "showPipelineEntryHelp": "默认不显示；开启后底部工具栏与模块卡片显示流水线入口，保存后立即生效。",
       "syntaxHighlight": "报文语法高亮",
       "syntaxHighlightHelp": "按 Content-Type 为报文头部与 JSON/XML/HTML/JS/CSS 报文体着色；关闭后回退纯文本显示，保存后立即生效。",
       "methodHighlight": "请求方法高亮",

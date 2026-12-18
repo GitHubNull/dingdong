@@ -12,7 +12,8 @@ import type { UiSettings } from '@/services/api'
 import { ipcApiService } from '@/services/api/ipcApiService'
 import { applyLoadedCodeFont } from '@/stores/codeFont'
 import { sanitizeCodeFont } from '@/stores/codeFontModel'
-import { setSessionEntryVisible, setAuthzEntryVisible } from '@/stores/moduleVisibility'
+import { setSessionEntryVisible, setAuthzEntryVisible,
+  setPipelineEntryVisible } from '@/stores/moduleVisibility'
 import { repeaterEntry } from '@/stores/repeaterEntry'
 import { startupSoundStore } from '@/stores/startupSound'
 import {
@@ -35,6 +36,7 @@ export function useUiSettings() {
     codeFont: sanitizeCodeFont(null),
     showSessionEntry: true,
     showAuthzEntry: false,
+    showPipelineEntry: false,
     repeaterAutoJump: false,
     onboardingCompleted: false,
     startupSound: { enabled: true, preset: 'moyeBell' },
@@ -60,7 +62,7 @@ export function useUiSettings() {
   }
 
   async function save(
-    patch: Partial<Pick<UiSettings, 'language' | 'codeFont' | 'showSessionEntry' | 'showAuthzEntry' | 'repeaterAutoJump' | 'startupSound' | 'theme' | 'toolbarAlignment' | 'syntaxHighlight' | 'methodHighlight' | 'statusCodeHighlight'>>
+    patch: Partial<Pick<UiSettings, 'language' | 'codeFont' | 'showSessionEntry' | 'showAuthzEntry' | 'showPipelineEntry' | 'repeaterAutoJump' | 'startupSound' | 'theme' | 'toolbarAlignment' | 'syntaxHighlight' | 'methodHighlight' | 'statusCodeHighlight'>>
   ): Promise<boolean> {
     if (saving.value) return false
     saving.value = true
@@ -80,6 +82,7 @@ export function useUiSettings() {
       applyLoadedCodeFont(settings.value.codeFont)
       setSessionEntryVisible(settings.value.showSessionEntry)
       setAuthzEntryVisible(settings.value.showAuthzEntry)
+      setPipelineEntryVisible(settings.value.showPipelineEntry)
       repeaterEntry.setAutoJumpAfterSend(settings.value.repeaterAutoJump)
       startupSoundStore.configure(settings.value.startupSound)
       applyTheme(settings.value.theme)

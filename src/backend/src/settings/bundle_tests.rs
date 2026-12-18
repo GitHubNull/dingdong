@@ -26,6 +26,9 @@ fn default_level_value(kind: ScopedKind) -> Value {
         ScopedKind::ProxyAuto => serde_json::to_value(ProxyAutoConfig::default()).unwrap(),
         ScopedKind::Session => serde_json::to_value(SessionConfig::default()).unwrap(),
         ScopedKind::Environment => serde_json::to_value(EnvironmentConfig::default()).unwrap(),
+        ScopedKind::Pipeline => {
+            serde_json::to_value(crate::pipeline::PipelineConfig::default()).unwrap()
+        }
     }
 }
 
@@ -58,6 +61,7 @@ fn sample_bundle() -> SettingsBundle {
             proxy_auto: None,
             session: None,
             environment: None,
+            pipeline: None,
         }),
         project: Some(ProjectBundle {
             intercept: Some(default_level_value(ScopedKind::Intercept)),

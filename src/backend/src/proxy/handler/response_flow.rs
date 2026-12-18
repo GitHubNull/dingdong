@@ -18,7 +18,8 @@ use crate::dto::ResponseDto;
 use crate::events;
 use crate::plugin::{HookKind, HookScope, WireHook};
 
-use super::{plugin_bridge, traffic_bridge, types::CaptureState, types::Pending};
+use super::super::{plugin_bridge, traffic_bridge};
+use super::{pipeline_bridge, types::CaptureState, types::Pending};
 use crate::proxy::meta::{
     apply_response_modifications, error_response, headers_to_map, non_empty, now,
 };
@@ -68,6 +69,21 @@ pub(super) async fn finish_buffered(
     let proxy_auto = state.proxy_auto.snapshot();
     crate::proxy_auto::misc::apply_response_misc(&proxy_auto.misc, &mut parts, &mut collected);
 
+    // 流水线展示链（响应方向：接收后 → 显示前）：换入展示副本供拦截查看/编辑，线上字节留底。
+    let pipeline_view = pipeline_bridge::response_display_body(
+        &state,
+        &pending,
+        parts.status.as_u16(),
+        &parts.headers,
+        &collected,
+    )
+    .await;
+    let wire_body = collected.clone();
+    let mut view_edited = false;
+    if let Some(view) = &pipeline_view {
+        collected = view.clone();
+    }
+
     let editing = state.intercept.editing();
     if let Some(modifications) = pending.modified_response.as_ref() {
         apply_response_modifications(
@@ -76,14 +92,27 @@ pub(super) async fn finish_buffered(
             modifications,
             editing.update_content_length_on_response,
         );
+        if pipeline_view.is_some() {
+            view_edited = true;
+        }
     }
     if let Err(response) =
         super::response_intercept::apply(&state, &pending, &mut parts, &mut collected).await
     {
         return response;
     }
+    if let Some(view) = &pipeline_view {
+        if !view_edited && collected != *view {
+            view_edited = true;
+        }
+        if !view_edited {
+            // 未编辑：恢复线上字节，后续规则/插件/转发行为与无流水线一致。
+            collected = wire_body.clone();
+        }
+    }
 
     let response_in_scope = state.intercept.in_scope(&pending.request_view.url);
+    let mut wire_changed = false;
     let mut auto_changed = crate::proxy_auto::http::apply_http_response_rules(
         &proxy_auto.http_rules,
         &mut parts,
@@ -100,6 +129,7 @@ pub(super) async fn finish_buffered(
     }
     if auto_changed {
         crate::proxy::meta::sync_content_length_after_rewrite(&mut parts.headers, collected.len());
+        wire_changed = true;
     }
 
     // request_id=0 为「不入历史」哨兵：不跑 PostReceive/passive、不入库、不发事件。
@@ -128,10 +158,36 @@ pub(super) async fn finish_buffered(
             .await;
         if result.changed {
             plugin_bridge::apply_response_hook(&mut parts, &mut collected, &result.value);
+            wire_changed = true;
         }
     }
 
-    persist_and_emit(&state, &pending, &parts.status, &parts.headers, &collected);
+    // 编辑过展示副本：发送前图把明文变回线上格式；历史入库存编辑后的明文。
+    let mut persist_view: Option<Vec<u8>> = None;
+    if view_edited {
+        persist_view = Some(collected.clone());
+        pipeline_bridge::apply_response_pre_send(&state, &pending, &mut parts, &mut collected)
+            .await;
+    } else if let Some(view) = pipeline_view {
+        if view != collected {
+            // 响应规则/PostReceive 在恢复线上字节后又改写了转发字节：旧展示副本已脱节，
+            // 历史改存最终转发字节，与无流水线路径一致。
+            persist_view = Some(if wire_changed {
+                collected.clone()
+            } else {
+                view
+            });
+        }
+    }
+
+    persist_and_emit(
+        &state,
+        &pending,
+        &parts.status,
+        &parts.headers,
+        &collected,
+        persist_view.as_deref(),
+    );
     parts.headers.remove(header::TRANSFER_ENCODING);
     Response::from_parts(parts, Body::from(collected))
 }
@@ -170,6 +226,7 @@ async fn finish_streaming(
                 &status,
                 &headers,
                 &collected,
+                None,
             );
         });
     }
@@ -183,12 +240,14 @@ fn persist_and_emit(
     status: &StatusCode,
     header_map: &hudsucker::hyper::HeaderMap,
     collected: &[u8],
+    view_body: Option<&[u8]>,
 ) {
     if pending.request_id == 0 {
         return;
     }
     let headers = headers_to_map(header_map);
-    let size = collected.len() as i64;
+    let persisted_body: &[u8] = view_body.unwrap_or(collected);
+    let size = persisted_body.len() as i64;
     let status_code = i64::from(status.as_u16());
     let status_text = status
         .canonical_reason()
@@ -218,14 +277,14 @@ fn persist_and_emit(
         status_code,
         content_type.as_deref(),
         &headers,
-        collected,
+        persisted_body,
     );
     let data = ResponseInsert {
         request_id,
         status_code,
         status: status_text.clone(),
         headers: headers.clone(),
-        body: collected.to_vec(),
+        body: persisted_body.to_vec(),
         content_type: content_type.clone(),
         size,
         duration,
@@ -238,7 +297,7 @@ fn persist_and_emit(
     let response_view = plugin_bridge::response_hook(
         status.as_u16(),
         &headers,
-        collected,
+        persisted_body,
         content_type.clone().unwrap_or_default(),
     );
     plugin_bridge::spawn_annotate_response(

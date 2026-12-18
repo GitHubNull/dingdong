@@ -1,0 +1,211 @@
+{
+  "pipeline": {
+    "node": {
+      "kinds": {
+        "inject": "Inject",
+        "debug": "Debug",
+        "comment": "Comment"
+      },
+      "help": "View node help",
+      "trigger": "Trigger inject node (runs it and downstream)",
+      "injectFailed": "Inject failed: {message}",
+      "commentEmpty": "Empty note: fill it in on the Config tab",
+      "commentField": "Node remark",
+      "commentPlaceholder": "Add a remark: purpose, parameters, caveats (exported with the graph, shown on hover)",
+      "categories": {
+        "trigger": "Trigger & Debug",
+        "data": "Data & Variables",
+        "codec": "Encoding",
+        "crypto": "Crypto & Hash",
+        "script": "Scripts",
+        "note": "Annotations"
+      }
+    },
+    "params": {
+      "injectDirection": "Message direction",
+      "method": "Method",
+      "url": "URL",
+      "statusCode": "Status code",
+      "headers": "Headers",
+      "body": "Body",
+      "vars": "Initial vars",
+      "output": "Output",
+      "label": "Label",
+      "listenLive": "Listen live",
+      "text": "Note text",
+      "directions": {
+        "auto": "Auto (follow graph direction)"
+      },
+      "outputs": {
+        "body": "Body",
+        "headers": "Headers",
+        "vars": "Vars",
+        "all": "All"
+      },
+      "hint": {
+        "inject": "Click ▶ on the node to run only this node and its downstream subgraph; results go to the Debug tab.",
+        "injectHeaders": "One Name: Value per line; lines starting with # are comments",
+        "injectVars": "One name=value per line; values support {'{{'}variable{'}}'} expansion",
+        "debugOutput": "Payload highlighted in live debug entries (the full message is always available when expanded)",
+        "debugLabel": "Display name for live entries; defaults to the node name",
+        "listenLive": "When on, live traffic passing this node is emitted to Debug; off by default",
+        "commentText": "Describe this graph's purpose, flow, or caveats for other people after sharing",
+        "commentNote": "Comment nodes never execute, are not sorted, and cannot be connected to nodes"
+      }
+    },
+    "menu": {
+      "editConfig": "Edit config",
+      "enable": "Enable node",
+      "disable": "Disable node",
+      "copy": "Copy",
+      "cut": "Cut",
+      "duplicate": "Duplicate",
+      "delete": "Delete",
+      "help": "View help",
+      "deleteEdge": "Delete edge",
+      "addNode": "Add node",
+      "paste": "Paste",
+      "selectAll": "Select all",
+      "fitView": "Fit view"
+    },
+    "rightPanel": {
+      "config": "Config",
+      "debug": "Debug",
+      "help": "Help"
+    },
+    "debug": {
+      "scopeAll": "All nodes",
+      "scopeSelected": "Selected node",
+      "scopeCurrentGraph": "Current graph",
+      "searchPlaceholder": "Search node, URL, vars, body…",
+      "clearSearch": "Clear search",
+      "clear": "Clear",
+      "empty": "No debug output yet",
+      "emptyHint": "Run Test run from the toolbar, click ▶ on an inject node, or enable Listen live on a debug node. Each node output appears here as #1, #2…",
+      "finalOutput": "Final output",
+      "skipped": "Skipped",
+      "failed": "Failed",
+      "ok": "OK",
+      "sources": {
+        "test": "Test",
+        "inject": "Inject",
+        "live": "Live"
+      },
+      "fields": {
+        "method": "Method",
+        "url": "URL",
+        "status": "Status",
+        "headers": "Headers",
+        "body": "Body",
+        "vars": "Vars",
+        "error": "Error",
+        "duration": "Duration",
+        "output": "Node output"
+      },
+      "noBody": "(empty)"
+    },
+    "help": {
+      "title": "Help",
+      "searchPlaceholder": "Search help…",
+      "clearSearch": "Clear search",
+      "empty": "No matching help entries",
+      "categories": {
+        "node": "Nodes",
+        "concept": "Concepts",
+        "shortcut": "Shortcuts"
+      }
+    },
+    "toolbar": {
+      "undo": "Undo",
+      "redo": "Redo",
+      "import": "Import",
+      "export": "Export",
+      "importHint": "Import a graph or full config from YAML (draft only)",
+      "exportHint": "Export the current graph or full config as YAML"
+    },
+    "transfer": {
+      "exportTitle": "Export pipeline YAML",
+      "importTitle": "Import pipeline YAML",
+      "exportKind": "Export scope",
+      "exportGraph": "Current graph",
+      "exportConfig": "Full config",
+      "exportConfigHint": "All graphs and the Go script library (may contain plaintext keys)",
+      "exportHint": "Exports YAML text for sharing or backup; imports detect graph or full config automatically.",
+      "noGraph": "No graph selected",
+      "plaintextWarning": "Exported/imported content may contain plaintext keys (encrypt/decrypt nodes, etc.). Redact before sharing.",
+      "importMode": "Full config import mode",
+      "modeMerge": "Merge into current draft",
+      "modeMergeHint": "Deduplicates by ID; conflicting IDs are regenerated and references remapped",
+      "modeReplace": "Replace current draft",
+      "modeReplaceHint": "Clears all graphs and scripts in the draft, then imports the file",
+      "replaceWarning": "Replace discards unsaved graphs and scripts in the current draft (nothing is written to disk before Save).",
+      "detectedGraph": "Detected: single graph YAML",
+      "detectedConfig": "Detected: full config YAML",
+      "draftHint": "Import only updates the current draft; click Save in the toolbar to persist.",
+      "confirmImport": "Import to draft",
+      "confirmExport": "Export YAML",
+      "cancel": "Cancel",
+      "importSuccess": "Imported {graphs} graph(s), {scripts} script(s); skipped {skippedGraphs} graph(s), {skippedScripts} script(s)",
+      "importFailed": "Import failed: {message}",
+      "exportSuccess": "YAML exported",
+      "exportFailed": "Export failed: {message}",
+      "fileFailed": "Failed to read file: {message}",
+      "invalidFile": "Not a recognized pipeline YAML file",
+      "chooseFile": "Choose YAML file",
+      "noFile": "No file selected",
+      "sourceLabel": "Source"
+    },
+    "graph": {
+      "listTitle": "Pipeline graphs",
+      "collapseAll": "Collapse all groups",
+      "expandAll": "Expand all groups",
+      "searchAllPlaceholder": "Search all graphs…",
+      "filterHookPlaceholder": "Filter this group…",
+      "clearSearch": "Clear search",
+      "noMatch": "No matching graphs in this group",
+      "noMatchAny": "No matching pipeline graphs",
+      "manage": "Manage graphs",
+      "managerTitle": "Pipeline Graph Manager",
+      "managerSearchPlaceholder": "Global search across all hooks: graph name…",
+      "managerFilterPlaceholder": "Search graphs in {hook}…",
+      "globalResultHint": "{count} graph(s) matched across all hooks",
+      "totalCount": "{count} graph(s)",
+      "emptyHook": "No graphs under this hook yet",
+      "current": "Current",
+      "scaleColumn": "Size",
+      "scale": "{nodes} nodes · {edges} edges",
+      "actionsColumn": "Actions",
+      "open": "Open",
+      "rename": "Rename",
+      "renameHint": "Double-click to rename",
+      "duplicate": "Duplicate",
+      "delete": "Delete",
+      "copySuffix": " copy",
+      "deleteTitle": "Delete pipeline graph",
+      "deleteContent": "Delete graph \"{name}\"? This only changes the current draft until you click Save in the toolbar."
+    },
+    "sidebar": {
+      "toggle": "Toggle sidebar",
+      "expandLeft": "Expand left sidebar",
+      "collapseLeft": "Collapse left sidebar",
+      "expandRight": "Expand right sidebar",
+      "collapseRight": "Collapse right sidebar"
+    },
+    "statusBar": {
+      "searchPlaceholder": "Search nodes… (Ctrl+F)",
+      "searchEmpty": "No matching nodes",
+      "clearSearch": "Clear search",
+      "nodes": "Nodes {count}",
+      "edges": "Edges {count}",
+      "zoom": "Zoom",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "resetZoom": "Reset zoom",
+      "fitView": "Fit view",
+      "minimap": "Toggle navigator"
+    },
+    "empty": {
+      "selectGraph": "Select a graph on the left or create one to start"
+    }
+  }
+}

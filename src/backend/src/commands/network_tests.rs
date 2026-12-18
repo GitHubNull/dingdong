@@ -58,6 +58,11 @@ fn harness() -> Harness {
             temp.path().join("environment-script-cache"),
             None,
         )),
+        pipeline: Arc::new(crate::pipeline::PipelineService::new(
+            None,
+            temp.path().join("pipeline-script-cache"),
+            None,
+        )),
         mock: Arc::new(crate::mock::MockService::new(
             None,
             temp.path().join("config").join("mock-script-cache"),
@@ -80,6 +85,11 @@ fn harness() -> Harness {
         Arc::new(crate::environment::EnvironmentService::new(
             None,
             temp.path().join("environment-script-cache"),
+            None,
+        )),
+        Arc::new(crate::pipeline::PipelineService::new(
+            None,
+            temp.path().join("pipeline-script-cache"),
             None,
         )),
         noop_sink(),

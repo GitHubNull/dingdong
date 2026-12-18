@@ -4,6 +4,7 @@ use tauri::{AppHandle, Manager};
 use crate::{commands, state::AppState};
 
 use super::commands_authz as authz_ext;
+use super::commands_pipeline as pipeline_ext;
 use super::support::{optional, parse, serialize};
 
 pub use super::whitelist::is_supported;
@@ -386,6 +387,9 @@ pub async fn dispatch(app: AppHandle, name: &str, args: Value) -> Result<Value, 
             )
             .await?,
         ),
+        name if pipeline_ext::SUPPORTED.contains(&name) => {
+            pipeline_ext::dispatch(state, name, args).await
+        }
         name if authz_ext::SUPPORTED.contains(&name) => {
             authz_ext::dispatch(state, name, args).await
         }

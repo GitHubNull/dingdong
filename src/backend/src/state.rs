@@ -17,6 +17,7 @@ use crate::logging::{LogConfigStore, LogService};
 use crate::mobile::MobileService;
 use crate::mock::{MockService, MockStore};
 use crate::network::{NetworkConfigStore, NetworkState};
+use crate::pipeline::{PipelineService, PipelineStore};
 use crate::plugin::PluginRuntime;
 use crate::project::bootstrap;
 use crate::project::manager::ProjectService;
@@ -41,6 +42,7 @@ pub struct AppState {
     pub scope: Arc<ScopeStore>,
     pub session: Arc<SessionService>,
     pub environment: Arc<EnvironmentService>,
+    pub pipeline: Arc<PipelineService>,
     pub filter: Arc<FilterService>,
     pub scripts: Arc<ScriptLibraryStore>,
     pub plugins: Arc<PluginRuntime>,
@@ -156,6 +158,17 @@ impl AppState {
             layout.config_dir.join("environment-script-cache"),
             Some(Arc::clone(&dirty)),
         ));
+        let pipeline = Arc::new(
+            PipelineService::new(
+                Some(PipelineStore::new(
+                    layout.config_dir.join("pipeline.yaml"),
+                    Some(project_config_dir.join("pipeline.yaml")),
+                )),
+                layout.config_dir.join("pipeline-script-cache"),
+                Some(Arc::clone(&dirty)),
+            )
+            .with_emitter(events::app_event_sink(app.clone())),
+        );
         let replay = Arc::new(ReplayService::new(
             db.clone(),
             Arc::clone(&plugins),
@@ -164,6 +177,7 @@ impl AppState {
             Arc::clone(&scope),
             Arc::clone(&session),
             Arc::clone(&environment),
+            Arc::clone(&pipeline),
             events::app_event_sink(app.clone()),
         ));
         let authz = Arc::new(AuthzService::new(
@@ -192,6 +206,7 @@ impl AppState {
             scope: Arc::clone(&scope),
             session: Arc::clone(&session),
             environment: Arc::clone(&environment),
+            pipeline: Arc::clone(&pipeline),
             mock: Arc::clone(&mock),
             proxy_auto: Arc::clone(&proxy_auto),
             authz: Some(Arc::clone(&authz)),
@@ -254,6 +269,7 @@ impl AppState {
             proxy_auto,
             session,
             environment,
+            pipeline,
             ui_settings,
             shortcuts,
             mobile,

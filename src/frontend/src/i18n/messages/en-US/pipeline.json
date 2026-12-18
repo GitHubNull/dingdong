@@ -1,0 +1,160 @@
+{
+  "pipeline": {
+    "title": "Pipeline",
+    "subtitle": "Drag-and-drop node graphs that transform messages before send / before display (codecs, crypto, variable extraction, Go scripts)",
+    "api": {
+      "noPipelineOp": "Pipeline operation not available in this runtime: {method}"
+    },
+    "store": {
+      "loadFailed": "Failed to load pipeline config: {message}",
+      "saved": "Pipeline config saved",
+      "saveFailed": "Failed to save pipeline config: {message}",
+      "clearFailed": "Failed to clear project pipeline config: {message}",
+      "projectCleared": "Project pipeline override cleared"
+    },
+    "toolbar": {
+      "enable": "Enable pipeline",
+      "newGraph": "New graph",
+      "save": "Save",
+      "validate": "Validate",
+      "testRun": "Test run",
+      "scripts": "Script library",
+      "clearProject": "Clear project override",
+      "scopeUser": "User",
+      "scopeProject": "Project",
+      "dirty": "Unsaved changes"
+    },
+    "hooks": {
+      "preSend": "Before send",
+      "postSend": "After send",
+      "postReceive": "After receive",
+      "preDisplay": "Before display",
+      "postDisplay": "After display",
+      "notLive": "Reserved (no trigger yet)",
+      "notLiveShort": "Reserved",
+      "notLiveHint": "Reserved hook with no live trigger yet. Build and verify with Test run now; it will run automatically once wired.",
+      "addGraph": "New graph under {hook}",
+      "desc": {
+        "preSend": "Final rewrite before sending (re-encrypts intercepted edits for the wire)",
+        "postSend": "Reserved: after sending (no live trigger yet; build and test-run now)",
+        "postReceive": "Starts the view chain when a message arrives (runs before Before display)",
+        "preDisplay": "Builds the view copy for intercept/history/detail (ciphertext to plaintext)",
+        "postDisplay": "Reserved: after UI display (no live trigger yet; build and test-run now)"
+      }
+    },
+    "direction": {
+      "request": "Request",
+      "response": "Response",
+      "both": "Both"
+    },
+    "graph": {
+      "name": "Graph name",
+      "hook": "Hook",
+      "direction": "Direction",
+      "enabled": "Enabled",
+      "delete": "Delete graph",
+      "create": "New graph"
+    },
+    "node": {
+      "add": "Add node",
+      "empty": "Drag nodes from the palette or click to add",
+      "inspector": "Node settings",
+      "noSelection": "Select a node on the canvas to configure it",
+      "name": "Name",
+      "enabled": "Enabled",
+      "delete": "Delete node",
+      "kinds": {
+        "extract": "Extract",
+        "template": "Template var",
+        "decode": "Decode",
+        "encode": "Encode",
+        "decrypt": "Decrypt",
+        "encrypt": "Encrypt",
+        "hash": "Hash",
+        "goScript": "Go script"
+      }
+    },
+    "params": {
+      "source": "Source",
+      "selector": "Selector",
+      "saveAs": "Save as variable",
+      "regex": "Regex extract (optional)",
+      "template": "Template",
+      "codec": "Codec",
+      "algorithm": "Algorithm",
+      "key": "Key",
+      "keyEncoding": "Key encoding",
+      "iv": "IV / Nonce",
+      "ivEncoding": "IV encoding",
+      "cipherOrder": "Cipher order",
+      "hash": "Hash algorithm",
+      "inputEncoding": "Input encoding",
+      "outputEncoding": "Output encoding",
+      "target": "Target",
+      "location": "Location",
+      "targetSelector": "Field selector",
+      "script": "Script",
+      "timeoutMs": "Timeout (ms)",
+      "locations": {
+        "body": "Whole body",
+        "jsonPointer": "JSON field",
+        "formField": "Form field",
+        "header": "Header",
+        "urlQuery": "URL query param"
+      },
+      "sources": {
+        "body": "Whole body",
+        "header": "Header",
+        "json": "JSON field",
+        "form": "Form field",
+        "query": "URL query param"
+      },
+      "hint": {
+        "key": "Use {'{{'}variable{'}}'} to reference values saved by extract nodes",
+        "selectorJson": "JSON path, e.g. data.secret or list[0].token",
+        "saveAs": "Downstream nodes reference it as {'{{'}name{'}}'}",
+        "iv": "CBC 16 bytes / GCM 12 bytes; not needed for ECB",
+        "sm2": "SM2 keys are raw bytes in hex/base64 (public: 65 bytes with 04 prefix, private: 32 bytes)",
+        "rsa": "PEM or base64/hex encoded DER supported"
+      }
+    },
+    "script": {
+      "manager": "Go script library",
+      "placeholder": "Select a script",
+      "new": "New script",
+      "name": "Name",
+      "description": "Description",
+      "source": "Source",
+      "compile": "Compile test",
+      "compileOk": "Compile OK",
+      "compileFailed": "Compile failed",
+      "goMissing": "Go toolchain not detected; script nodes unavailable",
+      "empty": "No custom scripts yet",
+      "delete": "Delete script",
+      "inUse": "Referenced by {count} node(s); deleting will break them"
+    },
+    "test": {
+      "title": "Pipeline test run",
+      "direction": "Direction",
+      "method": "Method",
+      "url": "URL",
+      "statusCode": "Status code",
+      "headers": "Headers (one Name: Value per line)",
+      "body": "Body",
+      "run": "Run",
+      "result": "Result",
+      "applied": "Applied",
+      "notApplied": "Not applied (node failed or unchanged)",
+      "outcomes": "Node outcomes",
+      "vars": "Context variables",
+      "resultBody": "Result body",
+      "resultUrl": "Result URL",
+      "skipped": "Skipped",
+      "noGraph": "Select a graph on the canvas first"
+    },
+    "empty": {
+      "title": "No pipeline graphs yet",
+      "action": "Create the first graph"
+    }
+  }
+}

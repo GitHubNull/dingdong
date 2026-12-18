@@ -151,7 +151,7 @@ function updateViewport(): void {
   viewport.value = { width: window.innerWidth, height: window.innerHeight }
 }
 function onKeydown(event: KeyboardEvent): void {
-  if (event.key !== 'Escape') return
+  if (!active.value || event.key !== 'Escape') return
   event.preventDefault()
   skip()
 }

@@ -67,6 +67,11 @@ fn test_manager(temp: &TempDir) -> ProxyManager {
             temp.path().join("environment-script-cache"),
             None,
         )),
+        pipeline: Arc::new(crate::pipeline::PipelineService::new(
+            None,
+            temp.path().join("pipeline-script-cache"),
+            None,
+        )),
         mock: Arc::new(crate::mock::MockService::new(
             None,
             temp.path().join("config").join("mock-script-cache"),
@@ -144,6 +149,11 @@ async fn captures_http_request_and_response_into_database() {
         environment: Arc::new(crate::environment::EnvironmentService::new(
             None,
             temp.path().join("environment-script-cache"),
+            None,
+        )),
+        pipeline: Arc::new(crate::pipeline::PipelineService::new(
+            None,
+            temp.path().join("pipeline-script-cache"),
             None,
         )),
         proxy_port,

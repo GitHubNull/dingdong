@@ -291,4 +291,11 @@ export interface CommunicationAdapter {
   environmentExportYaml?(): Promise<string>
   environmentImportYaml?(yaml: string, scope: SettingsScope, targetEnvironmentId?: string | null): Promise<import('./environmentTypes').EnvironmentImportOutcome>
   environmentTestScript?(source: string, variable: import('./environmentTypes').EnvVariable): Promise<import('./environmentTypes').EnvironmentScriptTestResult>
+  pipelineValidate?(config: import('./pipelineTypes').PipelineConfig): Promise<null>
+  pipelineTestRun?(input: import('./pipelineTauriApi').PipelineTestRunInput): Promise<import('./pipelineTypes').PipelineTestRunResult>
+  pipelineInjectRun?(input: import('./pipelineTauriApi').PipelineInjectRunInput): Promise<import('./pipelineTypes').PipelineTestRunResult>
+  pipelineExportYaml?(config: import('./pipelineTypes').PipelineConfig, kind: 'graph' | 'config', graphId?: string | null): Promise<string>
+  pipelineImportYaml?(yaml: string, current: import('./pipelineTypes').PipelineConfig, mode?: 'merge' | 'replace'): Promise<import('./pipelineTypes').PipelineImportOutcome>
+  pipelineCompileScript?(script: import('./pipelineTypes').PipelineScript): Promise<null>
+  pipelineGoAvailable?(): Promise<boolean>
 }

@@ -66,6 +66,11 @@ fn test_manager_with_settings(
             temp.path().join("environment-script-cache"),
             None,
         )),
+        pipeline: Arc::new(crate::pipeline::PipelineService::new(
+            None,
+            temp.path().join("pipeline-script-cache"),
+            None,
+        )),
         mock: Arc::new(crate::mock::MockService::new(
             None,
             temp.path().join("config").join("mock-script-cache"),

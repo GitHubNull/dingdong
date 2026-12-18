@@ -12,6 +12,7 @@ export const DD_ICON_NAMES_NAV = [
   'dd-session',
   'dd-environment',
   'dd-authz',
+  'dd-pipeline',
   'dd-hammer',
   'dd-decoder',
   'dd-target',

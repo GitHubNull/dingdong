@@ -168,7 +168,12 @@ fn command_surface_is_explicit() {
 fn event_bridge_forwards_intruder_events() {
     assert!(server::EVENT_NAMES.contains(&crate::events::INTRUDER_PROGRESS));
     assert!(server::EVENT_NAMES.contains(&crate::events::INTRUDER_FINISHED));
-    assert_eq!(server::EVENT_NAMES.len(), 19);
+    assert_eq!(server::EVENT_NAMES.len(), 20);
+}
+
+#[test]
+fn event_bridge_forwards_pipeline_debug() {
+    assert!(server::EVENT_NAMES.contains(&crate::events::PIPELINE_DEBUG));
 }
 
 #[test]

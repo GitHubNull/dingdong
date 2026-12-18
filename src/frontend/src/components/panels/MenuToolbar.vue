@@ -173,6 +173,7 @@ const mainMenus = computed<MenuItem[]>(() =>
       title: t('layout.nav.authz'),
       icon: 'dd-authz'
     },
+    { name: 'pipeline', title: t('layout.nav.pipeline'), icon: 'dd-pipeline' },
     {
       name: 'hammer',
       title: t('layout.nav.hammer'),

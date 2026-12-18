@@ -12,6 +12,7 @@ use crate::session::SessionChannel;
 use crate::utils::http_decode::{decode_body, header_value};
 
 use super::parse::{parse_headers, replay_body_bytes};
+use super::pipeline_hooks;
 use super::{ExecuteFailure, ExecutedExchange, ReplayService};
 
 fn failure(
@@ -182,7 +183,7 @@ impl ReplayService {
                 &hook.body,
             )
         })?;
-        let url = Url::parse(&hook.url).map_err(|error| {
+        let mut url = Url::parse(&hook.url).map_err(|error| {
             failure(
                 format!("invalid replay url: {error}"),
                 started,
@@ -199,7 +200,7 @@ impl ReplayService {
             .collect();
         let mut body_bytes = hook.body.clone();
         let method_text = hook.method.clone();
-        let url_text = hook.url.clone();
+        let mut url_text = hook.url.clone();
 
         let scope = self.scope.snapshot();
         let _ = self.session.apply_if_enabled(
@@ -209,6 +210,26 @@ impl ReplayService {
             &mut headers,
             &mut body_bytes,
         );
+
+        // 流水线「发送前」：把用户编辑的（明文）报文变回线上格式（典型：应用层加密）。
+        if let Some((next_url, next_headers, next_body)) = pipeline_hooks::apply_pre_send(
+            &self.pipeline,
+            &method_text,
+            &url_text,
+            &headers,
+            &body_bytes,
+        )
+        .await
+        {
+            headers = next_headers;
+            body_bytes = next_body;
+            if next_url != url_text {
+                if let Ok(parsed) = Url::parse(&next_url) {
+                    url = parsed;
+                    url_text = next_url;
+                }
+            }
+        }
 
         let redirect_settings = self.network.snapshot().settings.http.redirects.clone();
         let mut current_method = method;
@@ -341,6 +362,20 @@ impl ReplayService {
                     .collect();
                 decoded = value.body;
             }
+        }
+
+        // 流水线展示链（响应方向：接收后 → 显示前）：展示体入库/展示，raw_body 保留线上原文。
+        if let Some(view) = pipeline_hooks::apply_pre_display(
+            &self.pipeline,
+            status_code as u16,
+            &response_headers,
+            &decoded,
+            &method_text,
+            &url_text,
+        )
+        .await
+        {
+            decoded = view;
         }
 
         Ok(ExecutedExchange {

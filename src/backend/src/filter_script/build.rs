@@ -116,6 +116,17 @@ pub async fn ensure_binary_files(
 }
 
 async fn go_version(cancel: &AtomicBool) -> Result<String, String> {
+    // 进程内缓存：编译缓存命中路径也会经这里，逐报文 fork `go version` 不可接受；
+    // Go 版本参与 cache_hash，进程重启后自动重新探测。
+    static GO_VERSION: OnceLock<String> = OnceLock::new();
+    if let Some(cached) = GO_VERSION.get() {
+        return Ok(cached.clone());
+    }
+    let version = fetch_go_version(cancel).await?;
+    Ok(GO_VERSION.get_or_init(|| version).clone())
+}
+
+async fn fetch_go_version(cancel: &AtomicBool) -> Result<String, String> {
     let mut command = Command::new("go");
     command.arg("version");
     let output = execute(&mut command, None, cancel, COMPILE_TIMEOUT, "go version").await?;

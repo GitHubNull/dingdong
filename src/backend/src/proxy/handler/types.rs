@@ -27,6 +27,7 @@ pub struct CaptureState {
     pub scope: Arc<ScopeStore>,
     pub session: Arc<SessionService>,
     pub environment: Arc<EnvironmentService>,
+    pub pipeline: Arc<crate::pipeline::PipelineService>,
     /// 权限测试服务（自动化越权钩子；测试夹具可为 None）
     pub authz: Option<Arc<crate::authz::AuthzService>>,
     pub proxy_port: u16,

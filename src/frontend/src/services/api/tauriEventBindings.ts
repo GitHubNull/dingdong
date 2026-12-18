@@ -6,6 +6,7 @@ import { hammerTauriApi } from './hammerTauriApi'
 import { networkTauriApi } from './networkTauriApi'
 import { replayStreamTauriApi } from './replayStreamTauriApi'
 import { authzTauriApi } from './authzTauriApi'
+import { pipelineTauriApi } from './pipelineTauriApi'
 
 type EventCallback = (data: any) => void
 
@@ -36,7 +37,8 @@ const EVENT_BINDERS: Record<string, (_callback: EventCallback) => void> = {
   replayStreamEnd: (callback) => replayStreamTauriApi.onEnd(callback),
   authzProgress: (callback) => authzTauriApi.onProgress(callback),
   authzFinished: (callback) => authzTauriApi.onFinished(callback),
-  authzTargetsChanged: (callback) => authzTauriApi.onTargetsChanged(() => callback(null))
+  authzTargetsChanged: (callback) => authzTauriApi.onTargetsChanged(() => callback(null)),
+  pipelineDebug: (callback) => pipelineTauriApi.onDebug(callback)
 }
 
 export function bindTauriEvent(event: string, callback: EventCallback): void {

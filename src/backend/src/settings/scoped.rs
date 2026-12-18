@@ -13,6 +13,7 @@ use serde_json::Value;
 use crate::environment::{EnvironmentConfig, ENVIRONMENT_CONFIG_VERSION};
 use crate::intercept::{InterceptConfig, RULES_VERSION};
 use crate::mock::{MockConfig, MOCK_CONFIG_VERSION};
+use crate::pipeline::{PipelineConfig, PIPELINE_CONFIG_VERSION};
 use crate::project::manager::ProjectDirty;
 use crate::proxy_auto::{ProxyAutoConfig, PROXY_AUTO_VERSION};
 use crate::scope::{ScopeConfig, SCOPE_CONFIG_VERSION};
@@ -30,6 +31,7 @@ pub enum ScopedKind {
     ProxyAuto,
     Session,
     Environment,
+    Pipeline,
 }
 
 impl ScopedKind {
@@ -42,6 +44,7 @@ impl ScopedKind {
             Self::ProxyAuto => "proxy_auto.yaml",
             Self::Session => "session.yaml",
             Self::Environment => "environment.yaml",
+            Self::Pipeline => "pipeline.yaml",
         }
     }
 
@@ -54,6 +57,7 @@ impl ScopedKind {
             Self::ProxyAuto => "代理自动化",
             Self::Session => "会话",
             Self::Environment => "环境变量",
+            Self::Pipeline => "流水线",
         }
     }
 }
@@ -228,6 +232,13 @@ fn decode(kind: ScopedKind, value: serde_yaml::Value) -> Result<Value, String> {
         ScopedKind::Environment => {
             guard_version(&value, ENVIRONMENT_CONFIG_VERSION, kind.label())?;
             let mut config: EnvironmentConfig = from_yaml(value)?;
+            config.normalize();
+            config.validate()?;
+            to_json(config)
+        }
+        ScopedKind::Pipeline => {
+            guard_version(&value, PIPELINE_CONFIG_VERSION, kind.label())?;
+            let mut config: PipelineConfig = from_yaml(value)?;
             config.normalize();
             config.validate()?;
             to_json(config)

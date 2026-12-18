@@ -105,6 +105,11 @@ async fn run_case(proxy_enabled: bool) -> CaseResult {
             temp.path().join("environment-script-cache"),
             None,
         )),
+        pipeline: Arc::new(crate::pipeline::PipelineService::new(
+            None,
+            temp.path().join("pipeline-script-cache"),
+            None,
+        )),
         proxy_port,
         ws_sessions: crate::proxy::ws_handler::WsSessionRegistry::new(),
         ws_intercept_wait: crate::proxy::ws_handler::DEFAULT_WS_INTERCEPT_WAIT,
