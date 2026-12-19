@@ -1,26 +1,26 @@
 #!/usr/bin/env node
 /**
- * DdIcon 图标校验 + 预览页生成（零依赖）。
+ * DdIcon 消费方契约校验 + 预览页生成（零依赖）。
  *
- * 校验规则：
- *  1. 文件名符合 dd-<kebab>.svg；
- *  2. 线性版：根 <svg> 带 viewBox="0 0 24 24"、fill="none"、stroke="currentColor"、round 端点；
- *     实心版（solid/ 子目录）：根 <svg> 带 viewBox 且 fill="currentColor"（剪影 + evenodd 镂空）；
- *  3. 无内联颜色（hex/rgb/named-color），点缀段用 class="dd-accent" 标记；
- *  4. 磁盘上的 SVG 与 ddIconNames*.ts 清单完全一致（无缺失、无孤儿）；
- *  5. 实心版与线性版名称集合一一对应；
- *  6. 生成 src/frontend/icon-preview.html 评审页（深/浅底、线性/实心并排、RemixIcon 对照）。
+ * 图标源文件已迁移至独立包 dingdong-icons（SVG 规范校验在 dingdong-icons 仓库执行）。
+ * 本脚本在主仓负责三项消费方契约：
+ *  1. 已安装 dingdong-icons 的线性/实心 SVG 与四组名称清单一一对应、无内联颜色；
+ *  2. 后端 plugin/manifest.rs::UI_ICONS、前端 pluginIcons.ts 与 DD_ICON_NAMES_PLUGIN 三方一致；
+ *  3. 前端业务源码中的完整 dd-* 字符串字面量均已注册（防止改名/拼写错误产生空白图标）；
+ *  4. 生成 src/frontend/icon-preview.html 评审页（深/浅底、线性/实心并排）。
  *
  * 用法：node scripts/check-icons.mjs   （由 src/frontend `pnpm run icons:check` 调用）
  */
-import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { readFileSync, readdirSync, writeFileSync, existsSync, statSync } from 'node:fs'
+import { dirname, join, extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
-const iconsDir = join(repoRoot, 'src/frontend/src/assets/icons')
+const pkgRoot = join(repoRoot, 'src/frontend/node_modules/dingdong-icons')
+const iconsDir = join(pkgRoot, 'assets/icons')
 const solidDir = join(iconsDir, 'solid')
-const iconDir = join(repoRoot, 'src/frontend/src/components/ui/icon')
+const pkgSrcDir = join(pkgRoot, 'src')
+const frontendSrc = join(repoRoot, 'src/frontend/src')
 const previewPath = join(repoRoot, 'src/frontend/icon-preview.html')
 
 const NAME_LIST_FILES = [
@@ -30,126 +30,130 @@ const NAME_LIST_FILES = [
   'ddIconNamesState.ts'
 ]
 
+// 非图标用途的完整 dd-* 字面量（CSS 类名与本地存储键）
+const NON_ICON_LITERALS = new Set(['dd-icon', 'dd-icon--solid', 'dd-accent', 'dd-filter-panel-prefs'])
 const errors = []
+const fail = (msg) => errors.push(msg)
 
-function fail(msg) {
-  errors.push(msg)
+if (!existsSync(pkgSrcDir)) {
+  console.error(`✗ 未找到 dingdong-icons，请先在 src/frontend 执行 pnpm install`)
+  process.exit(1)
 }
 
-// ---- 1. 收集磁盘 SVG（线性 + 实心） ----
-const svgFiles = existsSync(iconsDir)
-  ? readdirSync(iconsDir).filter((f) => f.endsWith('.svg')).sort()
-  : []
-if (!svgFiles.length) fail(`目录不存在或无 SVG：${iconsDir}`)
-
-const svgs = new Map()
-const solidSvgs = new Map()
-
-function checkCommon(file, content, tag) {
-  if (!/^<svg[\s>][\s\S]*<\/svg>$/.test(content)) fail(`${tag}${file}: 必须是单一 <svg> 根元素`)
-  if (!/viewBox="0 0 24 24"/.test(content)) fail(`${tag}${file}: 缺少 viewBox="0 0 24 24"`)
-  const stripped = content
-    .replace(/class="[^"]*"/g, '')
-    .replace(/currentColor/g, '')
-    .replace(/fill="none"/g, '')
-  if (/#[0-9a-fA-F]{3,8}\b/.test(stripped) || /rgb(a)?\(/.test(stripped) || /(stroke|fill)="(?!currentColor|none)[a-z]+"/.test(stripped)) {
-    fail(`${tag}${file}: 存在内联颜色，点缀段请用 class="dd-accent"`)
-  }
-}
-
-for (const file of svgFiles) {
-  const name = file.replace(/\.svg$/, '')
-  if (!/^dd-[a-z0-9]+(-[a-z0-9]+)*\.svg$/.test(file)) {
-    fail(`文件名不符合 dd-<kebab>.svg 规范：${file}`)
-    continue
-  }
-  const content = readFileSync(join(iconsDir, file), 'utf8').trim()
-  svgs.set(name, content)
-  checkCommon(file, content, '')
-
-  if (!/<svg[^>]*\bfill="none"/.test(content)) fail(`${file}: 根 <svg> 需 fill="none"`)
-  if (!/<svg[^>]*\bstroke="currentColor"/.test(content)) fail(`${file}: 根 <svg> 需 stroke="currentColor"`)
-  if (!/<svg[^>]*stroke-linecap="round"/.test(content)) fail(`${file}: 根 <svg> 需 stroke-linecap="round"`)
-  if (!/<svg[^>]*stroke-linejoin="round"/.test(content)) fail(`${file}: 根 <svg> 需 stroke-linejoin="round"`)
-}
-
-const solidFiles = existsSync(solidDir)
-  ? readdirSync(solidDir).filter((f) => f.endsWith('.svg')).sort()
-  : []
-for (const file of solidFiles) {
-  const name = file.replace(/\.svg$/, '')
-  const tag = 'solid/'
-  if (!/^dd-[a-z0-9]+(-[a-z0-9]+)*\.svg$/.test(file)) {
-    fail(`文件名不符合 dd-<kebab>.svg 规范：${tag}${file}`)
-    continue
-  }
-  const content = readFileSync(join(solidDir, file), 'utf8').trim()
-  solidSvgs.set(name, content)
-  checkCommon(file, content, tag)
-  if (!/<svg[^>]*\bfill="currentColor"/.test(content)) fail(`${tag}${file}: 根 <svg> 需 fill="currentColor"`)
-}
-
-// 实心/线性名称一一对应
-for (const name of svgs.keys()) {
-  if (!solidSvgs.has(name)) fail(`缺少实心变体：solid/${name}.svg`)
-}
-for (const name of solidSvgs.keys()) {
-  if (!svgs.has(name)) fail(`孤儿实心变体：solid/${name}.svg 没有对应线性版`)
-}
-
-// ---- 2. 与名称清单交叉核对 ----
-const listed = new Map() // name -> 清单文件
+// ---- 1. 读取 dingdong-icons 清单与 SVG ----
+const listed = new Map()
+const groups = []
 for (const listFile of NAME_LIST_FILES) {
-  const path = join(iconDir, listFile)
-  if (!existsSync(path)) {
-    fail(`清单文件缺失：${path}`)
-    continue
-  }
-  const text = readFileSync(path, 'utf8')
+  const text = readFileSync(join(pkgSrcDir, listFile), 'utf8')
+  const names = []
   for (const m of text.matchAll(/'(dd-[a-z0-9-]+)'/g)) {
-    const name = m[1]
-    if (listed.has(name)) fail(`${name} 在多个清单中重复（${listed.get(name)} 与 ${listFile}）`)
-    listed.set(name, listFile)
-    if (!svgs.has(name)) fail(`${listFile} 列出 ${name}，但缺少对应 SVG 文件`)
+    if (listed.has(m[1])) fail(`${m[1]} 在 dingdong-icons 多个清单中重复`)
+    listed.set(m[1], listFile)
+    names.push(m[1])
   }
-}
-for (const name of svgs.keys()) {
-  if (!listed.has(name)) fail(`磁盘存在孤儿图标 ${name}.svg，未登记进任何 ddIconNames*.ts 清单`)
+  groups.push({ title: listFile.replace(/^ddIconNames/, '').replace(/\.ts$/, ''), names })
 }
 
-// ---- 3. 输出结果 + 生成预览页 ----
+function readSvgs(dir, tag) {
+  const map = new Map()
+  const files = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.svg')).sort() : []
+  for (const file of files) {
+    const name = file.replace(/\.svg$/, '')
+    const content = readFileSync(join(dir, file), 'utf8').trim()
+    if (!/^dd-[a-z0-9]+(-[a-z0-9]+)*\.svg$/.test(file)) fail(`${tag}${file}: 文件名不符合规范`)
+    if (!/^<svg[\s>][\s\S]*<\/svg>$/.test(content)) fail(`${tag}${file}: 必须是单一 <svg> 根元素`)
+    const stripped = content
+      .replace(/class="[^"]*"/g, '')
+      .replace(/currentColor/g, '')
+      .replace(/fill="none"/g, '')
+    if (/#[0-9a-fA-F]{3,8}\b/.test(stripped) || /rgb(a)?\(/.test(stripped)) {
+      fail(`${tag}${file}: 存在内联颜色`)
+    }
+    if (!listed.has(name)) fail(`${tag}${file}: 未登记进 dingdong-icons 清单`)
+    map.set(name, content)
+  }
+  return map
+}
+
+const svgs = readSvgs(iconsDir, '')
+const solidSvgs = readSvgs(solidDir, 'solid/')
+for (const name of listed.keys()) {
+  if (!svgs.has(name)) fail(`清单列出 ${name}，但 dingdong-icons 缺少线性 SVG`)
+  if (!solidSvgs.has(name)) fail(`清单列出 ${name}，但 dingdong-icons 缺少实心 SVG`)
+}
+
+// ---- 2. 后端 UI_ICONS ↔ 前端 pluginIcons.ts ↔ DD_ICON_NAMES_PLUGIN ----
+const manifestText = readFileSync(join(repoRoot, 'src/backend/src/plugin/manifest.rs'), 'utf8')
+const uiIconsMatch = manifestText.match(/pub const UI_ICONS:\s*\[&str;\s*\d+\]\s*=\s*\[([\s\S]*?)\];/)
+const backendIcons = uiIconsMatch ? [...uiIconsMatch[1].matchAll(/"([a-z0-9-]+)"/g)].map((m) => m[1]) : []
+if (!backendIcons.length) fail('未能从 plugin/manifest.rs 解析 UI_ICONS')
+
+const pluginTsText = readFileSync(join(frontendSrc, 'utils/pluginIcons.ts'), 'utf8')
+const mapMatch = pluginTsText.match(/const PLUGIN_ICON_NAMES[^=]*=\s*\{([\s\S]*?)\}/)
+const frontendPluginKeys = mapMatch ? [...mapMatch[1].matchAll(/^\s*([a-z0-9-]+):\s*'(dd-[a-z0-9-]+)'/gm)] : []
+const pkgPluginNames = groups.find((g) => g.title === 'Plugin').names.map((n) => n.replace(/^dd-/, ''))
+
+for (const key of backendIcons) {
+  if (!frontendPluginKeys.some((m) => m[1] === key && m[2] === `dd-${key}`)) {
+    fail(`后端 UI_ICONS 键 ${key} 在前端 pluginIcons.ts 中缺失或映射不一致`)
+  }
+  if (!pkgPluginNames.includes(key)) fail(`后端 UI_ICONS 键 ${key} 未包含在 DD_ICON_NAMES_PLUGIN`)
+}
+for (const m of frontendPluginKeys) {
+  if (!backendIcons.includes(m[1])) fail(`前端 pluginIcons.ts 键 ${m[1]} 不在后端 UI_ICONS 中`)
+}
+if (frontendPluginKeys.length !== backendIcons.length) {
+  fail(`插件图标数量不一致：后端 ${backendIcons.length} vs 前端 ${frontendPluginKeys.length}`)
+}
+
+// ---- 3. 前端业务源码完整 dd-* 字面量校验 ----
+function walk(dir) {
+  const out = []
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry)
+    if (statSync(full).isDirectory()) out.push(...walk(full))
+    else if (['.vue', '.ts', '.js'].includes(extname(entry)) && !entry.endsWith('.spec.ts')) out.push(full)
+  }
+  return out
+}
+
+let literalRefs = 0
+for (const file of walk(frontendSrc)) {
+  const text = readFileSync(file, 'utf8')
+  for (const m of text.matchAll(/(['"`])(dd-[a-z0-9]+(?:-[a-z0-9]+)*)\1/g)) {
+    const name = m[2]
+    if (NON_ICON_LITERALS.has(name) || name.startsWith('dd-tok-')) continue
+    literalRefs += 1
+    if (!listed.has(name)) {
+      const line = text.slice(0, m.index).split('\n').length
+      fail(`${file.slice(frontendSrc.length + 1)}:${line} 引用了未注册的图标 ${name}`)
+    }
+  }
+}
+
 if (errors.length) {
-  console.error(`DdIcon 校验失败（${errors.length} 项）：`)
+  console.error(`DdIcon 契约校验失败（${errors.length} 项）：`)
   for (const e of errors) console.error(`  ✗ ${e}`)
   process.exit(1)
 }
 
+// ---- 4. 生成预览页 ----
 const toInner = (svg) => svg.replace(/<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').trim()
 const toSvg = (svg) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${toInner(svg)}</svg>`
-const toSolidSvg = (svg) =>
-  `<svg viewBox="0 0 24 24" fill="currentColor">${toInner(svg)}</svg>`
-const groups = NAME_LIST_FILES.map((f) => ({
-  title: f.replace(/^ddIconNames/, '').replace(/\.ts$/, ''),
-  names: [...listed.entries()].filter(([, src]) => src === f).map(([name]) => name)
-}))
+const toSolidSvg = (svg) => `<svg viewBox="0 0 24 24" fill="currentColor">${toInner(svg)}</svg>`
 
 const cell = (name, size) => `
     <div class="cell">
       <div class="glyph" style="font-size:${size}px">${toSvg(svgs.get(name))}${toSolidSvg(solidSvgs.get(name))}</div>
       <div class="label">${name}</div>
     </div>`
-
 const section = (g) => `
   <section>
     <h2>${g.title}（${g.names.length}）</h2>
     <div class="grid">${g.names.map((n) => cell(n, 24)).join('')}</div>
     <div class="grid small"><h3>16px</h3>${g.names.map((n) => cell(n, 16)).join('')}</div>
   </section>`
-
-const remixCompare = ['RiShieldCheckLine', 'RiSearchLine', 'RiSettings3Line', 'RiCrosshairLine', 'RiGlobalLine']
-  .map((n) => `<div class="cell"><div class="label">${n}（对照）</div></div>`)
-  .join('')
 
 const html = `<!DOCTYPE html>
 <html lang="zh-CN">
@@ -168,26 +172,27 @@ const html = `<!DOCTYPE html>
   .grid.small { margin-top: 8px; }
   .cell { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 6px; text-align: center; }
   .glyph svg { width: 1em; height: 1em; stroke-width: 1.5px; }
+  .glyph svg + svg { margin-left: 4px; }
   .label { margin-top: 6px; font-size: 11px; color: #64748b; font-family: ui-monospace, monospace; word-break: break-all; }
   .dark { background: #0b1526; color: #e2e8f0; }
   .dark .cell { background: #101d33; border-color: #1e2c47; }
   .dark .label, .dark p, .dark h3 { color: #94a3b8; }
-  .accent-note { margin-top: 12px; font-size: 12px; }
 </style>
 </head>
 <body>
 <header>
   <h1>DdIcon 图标评审页（${svgs.size} 个 × 线性/实心）</h1>
-  <p>由 scripts/check-icons.mjs 生成；改动 SVG 后重新运行 pnpm run icons:check。每格左线性右实心；上半浅色、下半深色。</p>
+  <p>数据源：dingdong-icons；由 scripts/check-icons.mjs 生成。每格左线性右实心；上半浅色、下半深色。</p>
 </header>
 ${groups.map(section).join('\n')}
-<section class="accent-note"><h2>对照</h2><div class="grid">${remixCompare}</div></section>
 <div class="dark">
-<header><h1>深色底对照</h1><p>currentColor 随文字色；dd-accent 固定琥珀 #F59E0B。</p></header>
+<header><h1>深色底对照</h1><p>currentColor 随文字色；dd-accent 默认 #F59E0B，主应用内经 --dd-icon-accent 跟随主题。</p></header>
 ${groups.map(section).join('\n')}
 </div>
 </body>
 </html>
 `
 writeFileSync(previewPath, html)
-console.log(`DdIcon 校验通过：${svgs.size} 个图标；预览页已生成 ${previewPath}`)
+console.log(
+  `DdIcon 契约校验通过：${svgs.size} 个图标（线性+实心）、${backendIcons.length} 个插件键、${literalRefs} 处源码字面量引用；预览页已生成`
+)

@@ -62,6 +62,8 @@
   --c-amber-300: 252 211 77;
   --c-amber-400: 251 191 36;
   --c-amber-500: 245 158 11;
+  /* DdIcon 品牌点缀色跟随主题琥珀色（暗色在 theme-dark.css 自动重映射） */
+  --dd-icon-accent: rgb(var(--c-amber-500));
   --c-amber-600: 217 119 6;
   --c-amber-700: 180 83 9;
   --c-amber-800: 146 64 14;

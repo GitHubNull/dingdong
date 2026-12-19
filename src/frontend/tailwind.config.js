@@ -21,6 +21,7 @@ export default {
     "./src/**/*.{vue,js,ts,jsx,tsx}",
     // dingdong-ui 以源码发布，库内 class 字符串须纳入扫描
     "./node_modules/dingdong-ui/src/**/*.{vue,ts,js}",
+    "./node_modules/dingdong-icons/src/**/*.{vue,ts,js}",
   ],
   theme: {
     extend: {

@@ -24,7 +24,7 @@
 | 字体 | 内置 Sarasa Mono SC 1.0.44（SIL OFL 1.1，400/600/700 三档，`src/frontend/src/assets/fonts/sarasa/` + `src/mobile/assets/fonts/sarasa/`；界面与报文默认，经 `styles/fonts.css` 的 `--font-sans`/`--font-mono` 变量与 Flutter `appFontFamily` 统一接入；全局禁连字；许可 `public/licenses/SarasaGothic-OFL.txt` 随包分发） |
 | 状态 | 业务 store 为普通 `reactive` / `ref` 模块；Pinia 2.3.1 仅遗留代码使用 |
 | 多语言 | vue-i18n 11（`legacy: false`）；仅 `zh-CN`（默认）/`en-US`，词典按域分文件（`src/frontend/src/i18n/messages/`），deepMerge 组装 |
-| 图标 | 通用控件用 `@remixicon/vue` 按需导入；品牌/领域图标用自制 DdIcon 体系（`src/frontend/src/assets/icons/dd-*.svg`，规范见 [`doc/ai/图标体系.md`](doc/ai/图标体系.md)） |
+| 图标 | 通用控件用 `@remixicon/vue` 按需导入；品牌/领域图标用独立包 `dingdong-icons`（66 组线性/实心 DdIcon + `resolveFasIcon`），主应用经 `@/components/ui/icon` 与 `@/utils/fasIconMap` 兼容转发消费（规范见 [`doc/ai/图标体系.md`](doc/ai/图标体系.md)） |
 | 存储 | SQLite，`rusqlite` bundled + WAL，单写线程 |
 | TLS | `rustls` + `rcgen`（内置固定根 CA：证书与私钥编译期嵌入 `src/backend/assets/ca/`，启动物化到 `certs/`；ECDSA P-256，按域名签发 ECDSA 叶证书） |
 | 重放 | `reqwest`（rustls，不自动解压，30s 超时） |
@@ -99,9 +99,10 @@
 
 官方 SQLMap 插件 `sqlmapWebUIDDClient` 是**独立仓库**（`GitHubNull/sqlmapWebUIDDClient`，
 本地联调路径 `/home/wgh/dev/vue_dev/sqlmapWebUIDDClient`），不再作为本仓库子模块；
-在叮咚插件页导入其 `plugin.yaml` 使用。公共 UI 组件库 `@dingdong/ui` 也是独立仓库
-（`GitHubNull/dingdong-ui`，本地 `/home/wgh/dev/vue_dev/dingdong-ui`），插件已消费，
-主应用切换待完成。
+在叮咚插件页导入其 `plugin.yaml` 使用。公共 UI 组件库 `dingdong-ui`（`GitHubNull/dingdong-ui`）
+与图标库 `dingdong-icons`（`GitHubNull/dingdong-icons`）均已发布 npm；主应用以固定版本依赖
+`dingdong-ui@0.8.0` 与 `dingdong-icons@0.1.0`（i18n/preset + 报文工具面板 + 图标体系），
+存量本地 `src/frontend/src/components/ui` 其余基础控件暂未整体迁移。
 
 前端分层（单向依赖）：
 
@@ -374,8 +375,9 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 2. 构建只用 Tauri（`pnpm tauri build` / `make build`）。
 3. 前端包管理只用 `pnpm`，不生成 `package-lock.json`、`yarn.lock`。
 4. 通用图标只用 `@remixicon/vue`（或旧 `fas fa-*` 经 `src/frontend/src/utils/fasIconMap.ts` 映射）；
-   品牌/领域图标（模块入口、插件、领域操作、状态/空态）用自制 DdIcon 体系（`@/components/ui/icon`，
-   SVG 源在 `src/frontend/src/assets/icons/`，规范见 [`doc/ai/图标体系.md`](doc/ai/图标体系.md)）；
+   品牌/领域图标（模块入口、插件、领域操作、状态/空态）用 DdIcon 体系（`@/components/ui/icon`
+   转发 `dingdong-icons`，SVG 唯一事实源在 `dingdong-icons` 仓库，主仓不保存 SVG 副本，
+   规范见 [`doc/ai/图标体系.md`](doc/ai/图标体系.md)）；
    `utils/iconUtils.ts` 当前无引用，不要新增依赖。
 5. `RequestItem` 等公共类型从 `@/services/api` 导入；`src/frontend/src/types` 是历史重复定义，
    不要新增引用。

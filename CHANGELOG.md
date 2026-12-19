@@ -3,6 +3,19 @@
 本项目的所有显著变更记录在此文件。格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [Unreleased]
+
+### Changed
+
+- 图标体系收敛至独立包 `dingdong-icons@0.1.0`：删除主仓本地 124 个 SVG 副本与
+  `import.meta.glob` 注册表，`@/components/ui/icon` 与 `@/utils/fasIconMap` 改为兼容转发；
+  `--dd-icon-accent` 映射主题 `--c-amber-500`，亮/暗主题点缀色保持不变；补入 `fas fa-pen` /
+  `fas fa-paste` 映射。
+- `scripts/check-icons.mjs` 改为消费方契约校验（dingdong-icons 清单与线实配对、后端
+  `UI_ICONS` 三方一致、前端源码 `dd-*` 字面量引用校验），继续生成 `icon-preview.html`。
+- `dingdong-ui` 由本地 `vendor/dingdong-ui-0.6.0.tgz` 升级为 npm 固定版本 `0.8.0`，
+  移除旧 vendor tarball。
+
 ## [1.45.0] - 2026-12-18
 
 ### Added
