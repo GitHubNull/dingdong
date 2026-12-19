@@ -79,7 +79,7 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RiAddLine } from '@remixicon/vue'
 
@@ -97,6 +97,7 @@ import TestRunPanel from '@/components/pipeline/TestRunPanel.vue'
 import { isEditableTarget } from '@/components/pipeline/useCanvasShortcuts'
 import { pipelineStore } from '@/stores/pipeline'
 import { pipelineDebugStore } from '@/stores/pipelineDebug'
+import { pipelineTrace } from '@/stores/pipelineTrace'
 import { pipelineUi } from '@/stores/pipelineUi'
 import {
   type HookPoint,
@@ -120,12 +121,18 @@ onMounted(() => {
   pipelineStore.ensureLoaded()
   pipelineStore.ensureGoAvailable()
   pipelineDebugStore.start()
+  pipelineTrace.start()
   window.addEventListener('keydown', onGlobalKeydown)
 })
 
 onUnmounted(() => {
   window.removeEventListener('keydown', onGlobalKeydown)
 })
+
+watch(
+  () => pipelineStore.selectedGraphId.value,
+  () => pipelineTrace.clear()
+)
 
 function addGraph(hook?: HookPoint): void {
   const targetHook = hook ?? selectedGraph.value?.hook ?? 'preDisplay'

@@ -8,7 +8,11 @@
         </div>
         <div class="form-field">
           <span class="field-label">{{ t('pipeline.graph.hook') }}</span>
-          <GSelect v-model="selectedGraph.hook" :options="hookOptions" />
+          <GSelect
+            :model-value="selectedGraph.hook"
+            :options="hookOptions"
+            @update:model-value="pipelineStore.setGraphHook(selectedGraph.id, $event as HookPoint)"
+          />
         </div>
         <div class="form-field">
           <span class="field-label">{{ t('pipeline.graph.direction') }}</span>
@@ -35,7 +39,7 @@ import GInput from '@/components/ui/basic/GInput.vue'
 import GSelect from '@/components/ui/basic/GSelect.vue'
 import NodeInspector from './NodeInspector.vue'
 import { pipelineStore } from '@/stores/pipeline'
-import { HOOK_POINTS, LIVE_HOOKS } from '@/services/api/pipelineTypes'
+import { HOOK_POINTS, LIVE_HOOKS, type HookPoint } from '@/services/api/pipelineTypes'
 
 const { t } = useI18n()
 const config = pipelineStore.config

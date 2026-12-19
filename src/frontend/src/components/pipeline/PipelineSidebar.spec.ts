@@ -20,6 +20,15 @@ vi.mock('vue-i18n', () => ({
     t: (key: string, params?: Record<string, unknown>) =>
       params ? `${key}:${JSON.stringify(params)}` : key,
     locale: { value: 'zh-CN' }
+  }),
+  // graphBoundary 经 @/i18n 模块级调用 createI18n（调试节点默认名）。
+  createI18n: () => ({
+    global: {
+      t: (key: string, params?: Record<string, unknown>) =>
+        params ? `${key}:${JSON.stringify(params)}` : key,
+      locale: { value: 'zh-CN' }
+    },
+    install: () => {}
   })
 }))
 

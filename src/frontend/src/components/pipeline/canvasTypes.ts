@@ -2,6 +2,7 @@
 
 import type { PipelineNodeKind } from '@/services/api/pipelineTypes'
 import type { CanvasPoint } from './pipelineCanvasOps'
+import type { NodePortSpec } from './nodePorts'
 
 export type { CanvasPoint }
 
@@ -14,6 +15,10 @@ export interface CanvasNode {
     enabled: boolean
     comment: string
     text: string
+    /** 调试节点实时监听开关态（listenLive）。 */
+    live: boolean
+    /** 输出端口规格（多端口节点渲染多 Handle）。 */
+    ports: NodePortSpec[]
   }
   type: string
   selected?: boolean
@@ -23,7 +28,16 @@ export interface CanvasEdge {
   id: string
   source: string
   target: string
+  sourceHandle?: string
   animated: boolean
+  /** 自定义边插槽类型（#edge-pipeline → FlowEdge）。 */
+  type?: string
+  /** 边身份三元组（删除/复制按此定位，不用可反解的 id）。 */
+  data: {
+    from: string
+    to: string
+    fromPort: number
+  }
 }
 
 export type PipelineMenuTarget = 'node' | 'edge' | 'pane'
@@ -47,9 +61,12 @@ export interface PipelineMenuState {
   y: number
   target: PipelineMenuTarget
   nodeId: string
+  /** 目标节点类型（边界锚点据此禁用剪切/副本/删除）。 */
+  nodeKind: PipelineNodeKind | ''
   nodeEnabled: boolean
   edgeFrom: string
   edgeTo: string
+  edgeFromPort: number
   flowPos: CanvasPoint | null
 }
 
@@ -60,9 +77,11 @@ export function emptyMenuState(): PipelineMenuState {
     y: 0,
     target: 'pane',
     nodeId: '',
+    nodeKind: '',
     nodeEnabled: true,
     edgeFrom: '',
     edgeTo: '',
+    edgeFromPort: 0,
     flowPos: null
   }
 }

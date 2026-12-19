@@ -11,43 +11,79 @@
   全链：ui.rs 字段 → settingsTypes.ts → useUiSettings → DisplaySettings 开关 →
   moduleVisibility（隐藏瞬间停留在该页则回退抓包页）→ main.ts 启动恢复。
 
-## 2. 数据模型（`src/backend/src/pipeline/model.rs`）
+## 2. 数据模型（`src/backend/src/pipeline/model.rs` + `node_kind.rs` + `validate.rs`）
 
 ```
-PipelineConfig { version: 1, enabled: bool, graphs: [Graph], scripts: [GoScriptDef] }
+PipelineConfig { version: 2, enabled: bool, graphs: [Graph], scripts: [GoScriptDef] }
 Graph  { id, name, hook, direction, enabled, nodes: [Node], edges: [Edge] }
 Node   { id, kind, name, enabled, params: Map<String,Value>, position?, comment? }
-Edge   { from, to }            // 仅定义执行顺序（拓扑），不承载数据
+Edge   { from, to, fromPort: u32 }  // fromPort 缺省 0 且不序列化（旧 YAML 逐字节兼容）
 HookPoint = preSend | postSend | postReceive | preDisplay | postDisplay
 Direction = request | response | both
 NodeKind = extract | template | decode | encode | decrypt | encrypt | hash | goScript
-         | inject | debug | comment
+         | inject | debug | comment | hookIn | hookOut
+         | function | switch | change | range | textTemplate | delay | trigger | exec
+         | filter | timeRange
+         | httpIn | httpResponse | httpRequest
+         | split | join | sort | batch
+         | csv | html | json | xml | yaml
+         | fileWrite | fileRead                       // 共 37 种
 ```
 
-- 校验（`PipelineConfig::validate`）：限额（图 100 / 节点 200 / 边 400 / 脚本 100）、
-  悬空/自环连线、环形连线（Kahn 拓扑）、GoScript 节点的 scriptId 引用必须存在、
-  comment 节点禁止连线。
+- **钩子启用互斥**：每个 HookPoint（侧栏钩子页面）全局至多一张 `enabled=true` 的图，
+  **不按 direction 细分**（同钩子 request/response/both 图也不能同时启用；需要双向
+  由单图 `direction=both` 承担）。`validate()` 拒绝同钩子多启用；旧配置加载经
+  `enforce_single_enabled_per_hook()` 迁移（保留配置顺序首张、其余停用并给 warning）；
+  服务层 `enabled_graph(hook)` 取唯一启用图执行。用户级与工程级各自遵守（工程级
+  整层覆盖用户级，运行时仅一份生效配置）。
+- 校验（`validate.rs`，保存/导入硬门禁）：限额（图 100 / 节点 200 / 边 400 / 脚本 100）、
+  悬空/自环/重复 `(from,fromPort,to)` 连线、环形连线（Kahn 拓扑）、GoScript 节点
+  scriptId 引用必须存在、comment 节点禁止连线、**hookIn 不能作为连线目标**、
+  每图至多一个 hookIn/hookOut、**fromPort 越界**（按
+  `node_kind::output_ports(kind, params)` 判定，switch 端口数 = 规则数+otherwise ≤ 8；
+  **终点节点 debug/hookOut/comment 输出端口为空**，其出边一律按端口越界拒绝）。
 - `comment` 字段为每个节点自带的可选备注（随图导出）；`comment` 节点是纯便签
   （Markdown 文本存 `params.text`，无执行语义）。
+- **图边界锚点（hookIn/hookOut）**：每图至多一个、自动维护、不可删除（画布删除/
+  剪切/副本与检视面板均已屏蔽）；hookIn 只出不进（单端口 0），hookOut 只进不出
+  （无输出端口）。前端 `graphBoundary.ts` 在加载/导入/撤销/新建图时幂等迁移：
+  清理终点节点非法连线 → 无名 debug 节点补默认名编号 → 缺锚点时补齐并按旧隐式
+  语义等价接线（hookIn 接入所有原起点、hookOut 接入所有原事实终点——出边只到
+  debug 的节点仍视为终点；已含锚点的图不重复接线）。
 - 存储：分层 YAML 第八类 `pipeline.yaml`（ScopedKind::Pipeline，用户级 + 工程级覆盖）；
   **不进入设置包**（图参数可能含明文密钥，与 session/environment 同口径）。
 - Go 脚本定义随配置存储（`scripts` 数组，多文件 `files` 支持）；
   编译缓存在 `config/pipeline-script-cache/`（复用 filter_script 哈希缓存，
   协议盐 `dingdong-go-pipeline-v1`）。
 
-## 3. 执行语义（`engine.rs`）
+## 3. 执行语义（`engine.rs` + `engine_types.rs`）
 
-- 图级原子 fail-open：在报文副本上按拓扑序执行节点，任一节点失败 → 整图改动放弃、
-  原文放行、记 warn 日志；禁用节点跳过。单钩子下多图按配置顺序依次执行。
-  `comment` 节点不参与执行；`debug` 节点是穿透探针（不改报文）；`inject` 节点
-  正常链中穿透，仅供 `pipeline_inject_run` 手动触发。
+- 图级原子 fail-open：在报文副本上按拓扑序执行，任一节点失败 → 整图改动放弃、
+  原文放行、记 warn 日志。`comment` 节点不参与执行；`debug` 节点是穿透探针
+  （不改报文，终点节点无输出端口）；`inject` 节点正常链中穿透，仅供
+  `pipeline_inject_run` 手动触发；`hookIn`/`hookOut` 是图的边界锚点，本身不改报文。
+- **入口语义（显式优先）**：图含 `hookIn` 时它是唯一播种点——只有从它出发的
+  连线会被钩子报文激活，其余无入边节点整枝跳过（`active=false`）；
+  无 `hookIn` 的旧图保持隐式语义（所有无入边起点都被播种）。
+  `inject` 手动触发走 `downstream_subgraph`（子图内无 hookIn），不受显式入口影响。
+- **激活传播（Main + Seq 双平面）**：Main 平面是共享工作副本的写权令牌，沿出边投递；
+  无入边节点作为源以 Main 执行（显式入口时仅 hookIn）；无激活包到达的分支整枝跳过
+  （`active=false`）；disabled 节点透传输入包到全部声明端口。Seq 平面是只读帧流
+  （`SeqItem{message, vars}`），由 split/trigger/function/解析类多输出产生，
+  只有 `join` 与 `batch(collapseToArray)` 能折叠回 Main 并写回；残余未归并 Seq
+  运行结束丢弃（不写回、不报错）；**到达 hookOut 的残余 Seq 就地静默丢弃**
+  （终点语义，不炸图；到达 debug 仍按「不支持序列输入」报错 fail-open）。
+  多入边汇合：Main 合并为 1 个、Seq 按入边声明
+  顺序拼接、Main+Seq 混合报错；多出边广播。限额：端口 8 / Seq 帧 1000 /
+  Seq 总字节 8 MiB / 单次产出 64 帧。旧 11 节点恒单端口发 Main，旧图等价。
 - 上下文 `ExecContext`：单次报文处理内跨节点共享变量表；extract 写入、
   其余节点参数内 `{{var}}` 展开（未定义保留字面，同环境变量口径）。
   **上下文不跨报文**（如「响应头密钥 → 下一请求」须用固定密钥或脚本外置存储）。
 - 字段定位 `TargetSpec`：body（整体，raw 字节直通，hash 节点同样直接吃原始字节）/
-  jsonPointer（复用 `session::json_path`，`.` 分段 + `key[0]`）/ formField / header /
-  urlQuery（读写前先剥离 `#fragment`，写回时查询串落在 fragment 之前）；
-  非 body 定位要求 UTF-8 字符串；写头跳过 host/content-length/transfer-encoding。
+  jsonPointer（复用 `session::json_path`，`.` 分段 + `key[0]`；类型化写入用
+  `set_json_value`）/ formField / header / urlQuery（读写前先剥离 `#fragment`，
+  写回时查询串落在 fragment 之前）；非 body 定位要求 UTF-8 字符串；
+  写头跳过 host/content-length/transfer-encoding。
 - 加解密输入输出编码：inputEncoding/outputEncoding = raw|hex|base64；
   缺省约定：解密 base64 入 raw 出，加密 raw 入 base64 出；body+raw 直接操作字节。
   SM2 加密拒绝空明文（libsm 空文会越界 panic）；unicode 编解码按 UTF-16 代理对
@@ -65,8 +101,13 @@ NodeKind = extract | template | decode | encode | decrypt | encrypt | hash | goS
 | 模板 | saveAs + template（`{{var}}` 展开） |
 | 注入 | inject：种子报文（method/url/statusCode/headers/body/vars/direction），
   画布节点 `▶` 经 `pipeline_inject_run` 只跑该节点及下游子图并输出调试条目 |
-| 调试 | debug：穿透探针，output=body/headers/vars/all、label、listenLive；
-  `listenLive=true` 时在真实流量上经事件 `pipeline:debug` 推送节点输出（默认关） |
+| 调试 | debug：穿透探针（终点节点，无输出端口），output=body/headers/vars/all、
+  label、listenLive；`listenLive=true` 时在真实流量上经事件 `pipeline:debug`
+  推送节点输出（默认关）；新节点自动命名「调试 #N」（图内自增、删除不复用），
+  画布卡片尾部眼睛按钮直接切换 listenLive |
+| 边界 | hookIn（接收钩子）：图入口锚点（唯一播种点，只出不进，卡片副标题显示钩子·方向）；
+  hookOut（返回钩子）：图出口锚点（只进不出，右向出口图标，残余 Seq 静默丢弃）；
+  每图至多一个、自动维护、不可删除，加载/新建时经 `graphBoundary.ts` 幂等补齐并等价接线 |
 | 便签 | comment：`params.text` 纯文本/Markdown，不执行、无端口、禁止连线 |
 
 crate 选型：aes 0.8 / cbc 0.1 / ecb 0.1 / aes-gcm 0.10 / rsa 0.9 / sm3 0.4 / sm4 0.5
@@ -74,7 +115,41 @@ crate 选型：aes 0.8 / cbc 0.1 / ecb 0.1 / aes-gcm 0.10 / rsa 0.9 / sm3 0.4 / 
 （RustCrypto 的 sm2 0.13 只有签名；Go 标准库无国密，且 GOPROXY=off 禁第三方 Go 模块，
 国密必须 Rust 侧内置）。
 
-## 5. 自定义 Go 节点（`go_node.rs`）
+## 5. 新节点（35 kind 中的 24 个扩展节点）
+
+- 功能（`nodes_flow/nodes_switch/nodes_timing`）：`function`（Go 内联函数
+  `func handle(msg *FnMessage) ([]FnOutput, error)`，独立协议盐
+  `dingdong-go-function-v1`，FnOutput{Port,Drop,PayloadBase64,Headers,SetVars}，
+  单输出改工作副本按 Port 发 Main、多输出按 Port 分桶 Seq、固定 8 端口）、
+  `switch`（规则路由，端口 = 规则数+otherwise，stopAfterFirst）、`change`
+  （set/delete/move，valueType=json 类型化写入）、`range`（scaleClamp/clamp/wrap，
+  非数字原样通过）、`textTemplate`（模板写报文或变量）、`delay`（Main sleep 一次，
+  Seq 逐帧且 ms×帧 ≤10s）、`trigger`（端口 0 原帧 + 端口 1 count 份副本 Seq，
+  时间预算 ≤5s）、`exec`（不经 shell，退出码 0/非 0 两端口，stdoutTo var/body）、
+  `filter`（condition 两端口 / dedupe 保留首次 ≤64 键）、`timeRange`
+  （本地时间窗口内/外两端口，days 支持逗号与 `1-5` 区间、空=每天，end ≤ start
+  跨午夜且 start == end 为 24h 窗口，Main/Seq 均支持；Main 分发 match 穷举，
+  新增 kind 漏接执行器在编译期报错）。
+- 网络（`nodes_net.rs` + `http_client.rs`）：`httpIn`（入口门卫：方向/方法/URL/
+  statusMatch 命中与未命中两端口，纯判定不监听）、`httpResponse`（仅响应帧改写
+  状态码/头/正文，请求帧透传；无短路伪造响应能力）、`httpRequest`（出站调用，
+  rustls、不跟随重定向、不走系统代理、流式限额；2xx/非 2xx 两端口，
+  saveAs/extractPointer/statusSaveAs/writeBack）。
+- 序列化（`nodes_seq.rs`）：`split`（array/ndjson/lines/delimiter/chunks → Seq，
+  注入 seq.index/count）、`join`（array/text/keyedObject 折叠回 Main，帧变量并集）、
+  `sort`（稳定排序，缺 key 排最后）、`batch`（group 分组为数组帧 /
+  collapseToArray 整体折叠回 Main）。
+- 解析（`parse_{json,xml,yaml,csv,html}.rs`）：`json`（pretty/minify/extract/validate，
+  many 顶层数组展开 Seq）、`xml`（toJson/fromJson/validate：属性 @name、重复子元素
+  →数组、混合 #text、单根、深度 ≤64）、`yaml`（toJson/fromYaml/validate，many 多文档
+  展开）、`csv`（parse/stringify，delimiter/hasHeader/trim，many 逐行成帧；新依赖
+  `csv = "1"`）、`html`（CSS 选择器 text/html/attr 提取，all 全匹配成帧；新依赖
+  `scraper`，不执行脚本不加载外部资源）。
+- 存储（`nodes_storage.rs`）：`fileWrite`（绝对路径模板，body/var/template 内容，
+  原子替换或 append，≤64 MiB）、`fileRead`（text/base64 读出到变量或报文，≤4 MiB）。
+  exec/httpRequest/fileWrite 副作用不可回滚，建议放图末尾；试算仅对无副作用图安全。
+
+## 6. 自定义 Go 节点（`go_node.rs`）
 
 - 一次性进程，stdin 单 JSON、stdout 单 JSON（参照 environment 脚本协议）：
 
@@ -105,7 +180,7 @@ func transform(in *NodeInput) (*NodeOutput, error)
   GOWORK=off、CGO_ENABLED=0、per-hash 锁 + 全局信号量）。
 - Go 工具链缺失：`pipeline_go_available` 探测，前端脚本节点置灰提示。
 
-## 6. 挂点与字节流（红线：线上/展示双轨）
+## 7. 挂点与字节流（红线：线上/展示双轨）
 
 > 历史包袱：代理层入库字节与转发字节同源（同一份 collected），所以流水线拆双轨——
 > **线上副本**恒为密文，**展示副本**（拦截队列/历史/详情）为「显示前」图输出。
@@ -134,7 +209,7 @@ func transform(in *NodeInput) (*NodeOutput, error)
 4. 插件体系（插件链与流水线并存，顺序见 §7；插件消费流水线上下文未做）。
 5. WebSocket 帧（`ws_handler.rs`）。
 
-## 7. 与既有链的执行顺序
+## 8. 与既有链的执行顺序
 
 - 代理请求：拦截（展示副本）→ proxy_auto → 插件 PreSend → 会话替换 → 环境变量替换
   → **流水线 PreSend**（仅改包时）→ Mock → 入库（展示副本）。
@@ -144,11 +219,11 @@ func transform(in *NodeInput) (*NodeOutput, error)
 - 重放：插件 Encode/PreSend → 环境变量 → 会话替换 → **流水线 PreSend** → 发送；
   响应解压 → 插件 PostReceive → **流水线 PreDisplay** → 入库/展示。
 
-## 8. IPC
+## 9. IPC
 
 配置读写走泛型 scoped 命令（`kind="pipeline"`：get_scoped_settings /
 save_scoped_settings / clear_scoped_project，保存即 reload_kind 刷新运行期快照）。
-专用命令 7 条（`commands/pipeline.rs`）：
+专用命令 8 条（`commands/pipeline.rs`）：
 
 | 命令 | 用途 |
 |---|---|
@@ -158,13 +233,23 @@ save_scoped_settings / clear_scoped_project，保存即 reload_kind 刷新运行
 | `pipeline_compile_script` | Go 脚本编译测试 |
 | `pipeline_go_available` | Go 工具链探测（前端置灰脚本节点） |
 | `pipeline_export_yaml` | 导出 YAML：`kind="graph"`（需 graphId，自动打包引用的 Go 脚本，`format: dingdong-pipeline-graph`）或 `kind="config"`（整份配置，`format: dingdong-pipeline-config`）；首行带明文密钥脱敏注释 |
-| `pipeline_import_yaml` | 导入 YAML：自动识别单图/整份（兼容无 format 的 `graph:`/`graphs:`）；单图与现有图重复跳过、冲突重生成 ID 并重映射 scriptId；整份支持 `mode=merge|replace`；回 `ImportOutcome{kind, config, importedGraphs, skippedGraphs, importedScripts, skippedScripts}` |
+| `pipeline_import_yaml` | 导入 YAML：自动识别单图/整份（兼容无 format 的 `graph:`/`graphs:`）；单图与现有图重复跳过、冲突重生成 ID 并重映射 scriptId；整份支持 `mode=merge|replace`；**钩子启用互斥：导入启用图顶替同钩子既有启用图、单份 YAML 内同钩子多张启用图保留第一张**，回 `ImportOutcome{kind, config, importedGraphs, skippedGraphs, importedScripts, skippedScripts, disabledGraphs}` |
+| `pipeline_set_trace` | 实时轨迹开关 `{enabled}` → 返回生效状态；开启后真实流量经 `pipeline:trace` 推送轻量轨迹 |
 
 事件 `pipeline:debug`（`PipelineDebugPayload`）：仅 `listenLive=true` 的 debug 节点在
 真实流量执行时发出，含 graphId/graphName/hook/nodeId/nodeName/kind/label/output/ok/
 durationMs/applied/message（Base64 正文）/vars/timestamp；调试桥白名单转发。
 
-## 9. 前端
+事件 `pipeline:trace`（轻量轨迹，trace.rs `TraceGate` 门控）：`pipeline_set_trace` 开启后
+真实流量（代理/重放）每钩子唯一启用图执行后推送；250ms 全局节流（被节流计入
+`droppedRuns`），载荷含 runSeq/at/graphId/graphName/hook/direction/applied/durationMs/
+droppedRuns/truncated/nodes[{nodeId,kind,active,ok,skipped,error,ports,framesIn,framesOut,
+dropped,durationMs,atMs}]/edges[{from,to,fromPort,frames}]/failedNodeId——**不含
+body/vars/headers**；关闭时一次 atomic load 零序列化零事件。试算/注入的轨迹不推事件，
+直接由 `pipeline_test_run` / `pipeline_inject_run` DTO 新增字段 `edges`/`durationMs`/
+`traceVersion` 与 steps/outcomes 的 `active`/`ports`/`atMs` 返回。
+
+## 10. 前端
 
 - `components/modules/PipelineModule.vue` → `components/pipeline/PipelineView.vue`
   （`PipelineToolbar.vue`：总开关/作用域分段/新建图/试算烧瓶/脚本库/校验/撤销重做/
@@ -203,6 +288,29 @@ durationMs/applied/message（Base64 正文）/vars/timestamp；调试桥白名�
   放大/适应视图）。
 - 画布 `GraphCanvas.vue`：@vue-flow/core（1.x）+ `@vue-flow/minimap`（导航器 `MiniMap`
   190×126，节点按类别色、可拖拽/缩放，开关跟随 `pipelineUi.prefs.showMinimap`）；
+  **多端口节点**：`nodePorts.ts`（与后端 output_ports 对齐的端口规格）驱动
+  `FlowNodeCard.vue` 渲染命名 source Handles（switch 规则#/否则、filter 通过/丢弃、
+  httpIn 命中/未命中、httpRequest 2xx/非 2xx、exec 成功/非 0、trigger 首发/重复、
+  timeRange 内/外、function #1..#8）；`Edge.fromPort` 经 `sourceHandle`（`p-N`）
+  往返，边 id 不透明 `e-${index}`，删除/复制/右键菜单按 `(from,fromPort,to)` 三元组；
+  **边界锚点**：hookIn/hookOut 由 `graphBoundary.ts` 自动维护（每图一个、类别色
+  描边、hookIn 卡片副标题显示本图钩子·方向），不入节点面板/右键子菜单，删除/
+  剪切/副本/连线由 `nodeCatalog.ts` 的 `isBoundaryKind`/`nodeHasSource`/
+  `nodeHasTarget` 与 `pipelineCanvasOps.ts` 共同拦截；debug 为终点节点（无输出
+  Handle），卡片尾部眼睛按钮经 `toggle-live` 事件直接切换 `params.listenLive`；
+  **钩子地图**：画布左上角悬浮入口 `canvas-hook-entry`（当前钩子色点/名称 + 5 段位置条），
+  点击打开 `PipelineHookMapDialog.vue`（步骤元数据在 `hookMap.ts`，文案在
+  `pipelineHookMap.json`）——横向展示 `网络对端 → 发送前 → 发送后 → 接收后 → 显示前 →
+  显示后 → 叮咚界面` 及改包回写环路，当前钩子以 SVG 蚂蚁线（`stroke-dashoffset` 流动虚线）
+  + 呼吸光晕高亮，点击任一钩子可预览其触发时机/适用任务/数据语义并一键回到当前钩子；
+  **连线流动效**：自定义边 `FlowEdge.vue`（`#edge-pipeline` 插槽，`edgeGeometry.ts`
+  自写贝塞尔）叠加 dash 流动描边 + 彗星亮段——试算蓝/注入绿/实时琥珀/失败红，`stores/pipelineTrace.ts`
+  播放状态机（试算/注入按 atMs 依次点亮、实时 350ms 限流整体脉冲、切图清空、
+  新运行抢占）；**拖拽预览**：`useEdgeDragPreview.ts` 在节点拖动期间点亮其（含多选）
+  全部关联入边/出边为天蓝色流动虚线，松手后 320ms 渐隐，真实数据脉冲优先于拖拽预览，
+  重建画布时清空；`useReducedMotion.ts` 与 `@media (prefers-reduced-motion: reduce)`
+  双保险（减少动效时仅静态高亮渐隐）；调试页签「流动轨迹」开关经
+  `pipeline_set_trace` 打开实时事件；
   **注意 TS 5.1.6 + vue-tsc 1.8 对
   vue-flow 的 Node/Edge 泛型会 TS2589 → vue-tsc Debug Failure 崩溃**，画布元素必须用
   本地结构子集（CanvasNode/CanvasEdge），不要让 vue-tsc 推断 vue-flow 泛型。
@@ -217,11 +325,13 @@ durationMs/applied/message（Base64 正文）/vars/timestamp；调试桥白名�
 - 调试 `stores/pipelineDebug.ts`：试算/注入/`pipeline:debug` 事件统一生成编号条目
   （步进条目 + 最终输出，上限 300）；作用域 所有/已选节点/当前图 + 搜索；点击条目
   联动画布选中节点。
-- 帮助 `helpDocs.ts` + `helpDocs{Zh,En}{Nodes,Concepts}.ts`：内置双语离线文档
-  （11 种节点 + 钩子/变量/定位/密钥/Go 协议/快捷键），搜索 + 分类目录 + 阅读区。
+- 帮助 `helpDocs.ts` + `helpDocs{Zh,En}{Nodes,Concepts,NodesFunction,NodesNew}.ts`：内置双语离线文档
+  （37 种节点全覆盖 + 钩子/变量/定位/密钥/Go 协议/快捷键），搜索 + 分类目录 + 阅读区。
 - 导入导出 `PipelineTransferDialog.vue` + `usePipelineTransfer.ts`（单图/整份配置，
   明文密钥警告）；历史 `stores/pipelineHistory.ts`（配置级快照，上限 50，防抖 400ms）。
-- 其余：`NodeInspector.vue`（按 kind 分参数表单，子组件 `NodeParams*.vue`）、
+- 其余：`NodeInspector.vue`（`nodeParamsRegistry.ts` 按 kind 动态渲染 35 个参数组件，
+  共享 `NodePropertyField.vue`/`NodeWriteRefField.vue`/`NodeConditionEditor.vue`/
+  `nodeParamsHelpers.ts`）、
   `ScriptManager.vue`（脚本库弹窗 + 编译测试）、`TestRunPanel.vue`（试算弹窗，
   种子报文不落库，完成后投递调试并切调试页签）、`stores/pipeline.ts`
   （分层草稿/脏标记/双作用域/撤销重做/帮助定位，对齐 environmentStore）。

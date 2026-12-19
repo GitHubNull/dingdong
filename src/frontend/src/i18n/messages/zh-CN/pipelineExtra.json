@@ -4,7 +4,33 @@
       "kinds": {
         "inject": "注入",
         "debug": "调试",
-        "comment": "注释"
+        "comment": "注释",
+        "hookIn": "接收钩子",
+        "hookOut": "返回钩子",
+        "function": "函数",
+        "switch": "分支",
+        "change": "改写",
+        "range": "范围映射",
+        "textTemplate": "文本模板",
+        "delay": "延迟",
+        "trigger": "触发",
+        "exec": "执行命令",
+        "filter": "过滤",
+        "timeRange": "时间窗口",
+        "httpIn": "HTTP 入口",
+        "httpResponse": "HTTP 响应",
+        "httpRequest": "HTTP 请求",
+        "split": "拆分",
+        "join": "合并",
+        "sort": "排序",
+        "batch": "批处理",
+        "csv": "CSV",
+        "html": "HTML",
+        "json": "JSON",
+        "xml": "XML",
+        "yaml": "YAML",
+        "fileWrite": "写入文件",
+        "fileRead": "读取文件"
       },
       "help": "查看节点帮助",
       "trigger": "触发注入节点（运行该节点及下游）",
@@ -18,7 +44,19 @@
         "codec": "编解码",
         "crypto": "加解密与摘要",
         "script": "脚本",
-        "note": "注释"
+        "note": "注释",
+        "function": "功能",
+        "network": "网络",
+        "sequence": "序列化",
+        "parse": "解析",
+        "storage": "存储"
+      },
+      "debugDefaultName": "调试 #{n}",
+      "liveOn": "开启实时监听：真实流量经过此节点时输出到调试面板",
+      "liveOff": "关闭实时监听",
+      "boundary": {
+        "hookIn": "图的入口锚点：钩子报文从这里进入本图，只出不进；每图一个、自动维护、不可删除。",
+        "hookOut": "图的出口锚点：到达这里的报文即本图交回钩子的结果，只进不出；每图一个、自动维护、不可删除。"
       }
     },
     "params": {
@@ -102,7 +140,10 @@
         "duration": "耗时",
         "output": "节点输出"
       },
-      "noBody": "（空）"
+      "noBody": "（空）",
+      "trace": "流动轨迹",
+      "traceHint": "开启后真实流量在画布上播放流动效果（350ms 节流）",
+      "traceLiveOn": "实时轨迹中（点击关闭）"
     },
     "help": {
       "title": "帮助文档",
@@ -153,7 +194,8 @@
       "invalidFile": "无法识别为流水线 YAML 文件",
       "chooseFile": "选择 YAML 文件",
       "noFile": "尚未选择文件",
-      "sourceLabel": "来源"
+      "sourceLabel": "来源",
+      "importSuccessDisabled": "已导入图 {graphs} 张、脚本 {scripts} 个；跳过图 {skippedGraphs} 张、脚本 {skippedScripts} 个；互斥自动停用 {disabledGraphs} 张"
     },
     "graph": {
       "listTitle": "流水线图",

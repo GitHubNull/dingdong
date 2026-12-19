@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>叮咚流水线 · 新增功能交互式验收用例</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --panel: #ffffff;
+    --panel-2: #f8fafc;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --text: #0f172a;
+    --text-2: #475569;
+    --text-3: #64748b;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --green: #16a34a;
+    --green-soft: #f0fdf4;
+    --red: #dc2626;
+    --red-soft: #fef2f2;
+    --amber: #d97706;
+    --amber-soft: #fffbeb;
+    --shadow: 0 1px 3px rgb(15 23 42 / 6%), 0 4px 14px rgb(15 23 42 / 4%);
+    --mono: ui-monospace, "Sarasa Mono SC", "Cascadia Code", Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Sarasa Mono SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  html[data-theme="dark"] {
+    --bg: #0a0c10;
+    --panel: #12161d;
+    --panel-2: #1a2029;
+    --border: #28303b;
+    --border-strong: #3a4553;
+    --text: #f2efe8;
+    --text-2: #b8c0cc;
+    --text-3: #9aa3af;
+    --accent: #c9a45c;
+    --accent-soft: #241e12;
+    --green: #3fbf8f;
+    --green-soft: #0e2018;
+    --red: #e5533d;
+    --red-soft: #2a140f;
+    --amber: #e2a33b;
+    --amber-soft: #241c0c;
+    --shadow: 0 2px 10px rgb(0 0 0 / 35%);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 20px 20px 64px; }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    box-shadow: var(--shadow);
+  }
+  .topbar-inner { max-width: 1080px; margin: 0 auto; padding: 14px 20px 12px; }
+  .title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: 0.2px; }
+  .subtitle { margin: 2px 0 0; font-size: 12px; color: var(--text-3); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 11px; border-radius: 6px;
+    border: 1px solid var(--border-strong);
+    background: var(--panel); color: var(--text-2);
+    font-size: 12px; font-weight: 500; transition: all .15s ease;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn--primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  html[data-theme="dark"] .btn--primary { color: #0a0c10; }
+  .btn--primary:hover { filter: brightness(1.06); color: #fff; }
+  html[data-theme="dark"] .btn--primary:hover { color: #0a0c10; }
+  .btn--sm { padding: 3px 8px; font-size: 11px; }
+
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px; margin-top: 12px;
+  }
+  .meta-field { display: flex; flex-direction: column; gap: 2px; }
+  .meta-field label { font-size: 11px; color: var(--text-3); }
+  .meta-field input {
+    padding: 4px 8px; border: 1px solid var(--border); border-radius: 5px;
+    background: var(--panel-2); font-size: 12px; outline: none;
+  }
+  .meta-field input:focus { border-color: var(--accent); }
+
+  .progress-row {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 12px;
+  }
+  .progress-track {
+    flex: 1 1 220px; height: 8px; border-radius: 999px;
+    background: var(--panel-2); border: 1px solid var(--border); overflow: hidden;
+    display: flex;
+  }
+  .progress-seg { height: 100%; width: 0; transition: width .25s ease; }
+  .progress-seg--pass { background: var(--green); }
+  .progress-seg--fail { background: var(--red); }
+  .progress-seg--blocked { background: var(--amber); }
+  .stats { display: flex; gap: 10px; font-size: 12px; color: var(--text-2); flex-wrap: wrap; }
+  .stat strong { font-family: var(--mono); font-size: 13px; }
+  .stat--pass strong { color: var(--green); }
+  .stat--fail strong { color: var(--red); }
+  .stat--blocked strong { color: var(--amber); }
+
+  .filter-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap; margin-top: 10px;
+  }
+  .filters { display: flex; gap: 4px; flex-wrap: wrap; }
+  .chip {
+    padding: 3px 10px; border-radius: 999px; border: 1px solid transparent;
+    background: transparent; color: var(--text-2); font-size: 12px;
+  }
+  .chip:hover { background: var(--panel-2); }
+  .chip--active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); font-weight: 600; }
+  .search-input {
+    padding: 4px 10px; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--panel-2); font-size: 12px; width: 240px; outline: none;
+  }
+  .search-input:focus { border-color: var(--accent); }
+
+  .module { margin-top: 22px; }
+  .module-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 14px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; cursor: pointer; user-select: none;
+  }
+  .module-head h2 { margin: 0; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .module-head h2::before { content: "▾"; color: var(--text-3); font-size: 12px; }
+  .module--collapsed .module-head h2::before { content: "▸"; }
+  .module--collapsed .module-body { display: none; }
+  .module-count { font-size: 12px; color: var(--text-3); font-family: var(--mono); }
+  .module-body { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
+
+  .case {
+    background: var(--panel); border: 1px solid var(--border);
+    border-left: 4px solid var(--border-strong);
+    border-radius: 8px; padding: 14px 16px; box-shadow: var(--shadow);
+    transition: border-color .15s ease;
+  }
+  .case--pass { border-left-color: var(--green); }
+  .case--fail { border-left-color: var(--red); }
+  .case--blocked { border-left-color: var(--amber); }
+  .case-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .case-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .case-id { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--accent); }
+  .prio { padding: 0 6px; border-radius: 4px; font-size: 10px; font-weight: 700; line-height: 1.6; }
+  .prio--P0 { background: var(--red-soft); color: var(--red); }
+  .prio--P1 { background: var(--accent-soft); color: var(--accent); }
+  .prio--P2 { background: var(--panel-2); color: var(--text-3); }
+  .case-name { font-weight: 600; font-size: 14px; }
+
+  .status-group { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .status-btn {
+    padding: 3px 10px; border: none; border-right: 1px solid var(--border);
+    background: var(--panel); color: var(--text-3); font-size: 12px; line-height: 1.6;
+  }
+  .status-btn:last-child { border-right: none; }
+  .status-btn:hover { background: var(--panel-2); }
+  .status-btn--active[data-status="untested"] { background: var(--panel-2); color: var(--text); font-weight: 600; }
+  .status-btn--active[data-status="pass"] { background: var(--green-soft); color: var(--green); font-weight: 700; }
+  .status-btn--active[data-status="fail"] { background: var(--red-soft); color: var(--red); font-weight: 700; }
+  .status-btn--active[data-status="blocked"] { background: var(--amber-soft); color: var(--amber); font-weight: 700; }
+
+  .case-detail { margin-top: 10px; display: grid; gap: 8px; font-size: 13px; }
+  .detail-line { color: var(--text-2); }
+  .detail-label { font-weight: 600; color: var(--text-3); font-size: 12px; margin-right: 4px; }
+  .steps { margin: 2px 0 0; padding-left: 20px; color: var(--text-2); }
+  .steps li { margin-bottom: 2px; }
+  .expected {
+    padding: 7px 10px; border-radius: 6px;
+    background: var(--panel-2); border: 1px dashed var(--border);
+    color: var(--text-2); font-size: 12.5px;
+  }
+  code { font-family: var(--mono); font-size: 12px; background: var(--panel-2); padding: 1px 4px; border-radius: 3px; }
+  .note-input {
+    width: 100%; min-height: 38px; resize: vertical;
+    padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--panel-2); color: var(--text); font-size: 12.5px; line-height: 1.5; outline: none;
+  }
+  .note-input:focus { border-color: var(--accent); background: var(--panel); }
+  .case--fail .note-input, .case--blocked .note-input { border-color: var(--red); }
+  .empty-hint { padding: 40px; text-align: center; color: var(--text-3); }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(16px);
+    padding: 8px 16px; border-radius: 8px; background: var(--text); color: var(--bg);
+    font-size: 13px; opacity: 0; pointer-events: none; transition: all .2s ease; z-index: 100;
+    box-shadow: var(--shadow);
+  }
+  .toast--show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 760px) {
+    .meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .search-input { width: 100%; }
+  }
+  @media print {
+    .topbar { position: static; box-shadow: none; }
+    .actions, .filter-row, .status-group, .module-head .btn { display: none !important; }
+    .module--collapsed .module-body { display: flex; }
+    .case { break-inside: avoid; box-shadow: none; }
+    .note-input { border: none; background: transparent; padding: 4px 0; }
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="title-row">
+        <div>
+          <h1>叮咚流水线 · 新增功能交互式验收用例</h1>
+          <p class="subtitle">覆盖：钩子启用互斥 · 接收/返回钩子边界锚点 · 调试节点终点/开关/编号 · 连线与拖拽动效 · 钩子地图 · 24 扩展节点 · YAML 往返</p>
+        </div>
+        <div class="actions">
+          <button class="btn" id="btnTheme" title="切换亮色/暗色">◐ 主题</button>
+          <button class="btn" id="btnImport">⇪ 导入进度</button>
+          <button class="btn" id="btnJson">⇩ 导出 JSON</button>
+          <button class="btn btn--primary" id="btnMd">⇩ 导出 Markdown 报告</button>
+          <button class="btn" id="btnPassAll">全部通过</button>
+          <button class="btn" id="btnReset">重置</button>
+        </div>
+      </div>
+
+      <div class="meta-grid">
+        <div class="meta-field">
+          <label for="metaTester">测试人</label>
+          <input id="metaTester" type="text" placeholder="填写你的名字/昵称" />
+        </div>
+        <div class="meta-field">
+          <label for="metaEnv">测试环境（系统 / WebView / 版本）</label>
+          <input id="metaEnv" type="text" placeholder="如 Ubuntu 24.04 · dev 1.45.0" />
+        </div>
+        <div class="meta-field">
+          <label for="metaBaseline">代码基线（分支 / Commit）</label>
+          <input id="metaBaseline" type="text" />
+        </div>
+        <div class="meta-field">
+          <label for="metaDate">测试日期</label>
+          <input id="metaDate" type="date" />
+        </div>
+      </div>
+
+      <div class="progress-row">
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-seg progress-seg--pass" id="segPass"></div>
+          <div class="progress-seg progress-seg--fail" id="segFail"></div>
+          <div class="progress-seg progress-seg--blocked" id="segBlocked"></div>
+        </div>
+        <div class="stats">
+          <span class="stat">总计 <strong id="stTotal">0</strong></span>
+          <span class="stat stat--pass">✓ 通过 <strong id="stPass">0</strong></span>
+          <span class="stat stat--fail">✗ 失败 <strong id="stFail">0</strong></span>
+          <span class="stat stat--blocked">⊘ 阻塞 <strong id="stBlocked">0</strong></span>
+          <span class="stat">未测 <strong id="stUntested">0</strong></span>
+          <span class="stat">建议 <strong id="stNotes">0</strong></span>
+        </div>
+      </div>
+
+      <div class="filter-row">
+        <div class="filters" id="filters">
+          <button class="chip chip--active" data-filter="all">全部</button>
+          <button class="chip" data-filter="untested">未测</button>
+          <button class="chip" data-filter="pass">✓ 通过</button>
+          <button class="chip" data-filter="fail">✗ 失败</button>
+          <button class="chip" data-filter="blocked">⊘ 阻塞</button>
+          <button class="chip" data-filter="noted">有评价/建议</button>
+        </div>
+        <input class="search-input" id="searchInput" type="search" placeholder="搜索 ID / 标题 / 步骤 / 预期…" />
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap" id="app"></main>
+  <div class="toast" id="toast" role="status"></div>
+  <input type="file" id="fileInput" accept="application/json,.json" hidden />
+
+<script>
+(function () {
+  'use strict';
+
+  var STORAGE_KEY = 'dingdong-pipeline-qa-v1';
+  var STATUSES = [
+    { key: 'untested', label: '未测' },
+    { key: 'pass', label: '✓ 通过' },
+    { key: 'fail', label: '✗ 失败' },
+    { key: 'blocked', label: '⊘ 阻塞' }
+  ];
+  var STATUS_LABEL = { untested: '⬜ 未测', pass: '✅ 通过', fail: '❌ 失败', blocked: '⛔ 阻塞' };
+
+  var MODULES = [
+    {
+      id: 'A', title: '图级启用互斥与副本',
+      cases: [
+        {
+          id: 'PL-A01', prio: 'P0', title: '新建图不抢占同钩子已有启用位',
+          pre: '流水线已启用；「发送前」下已有一张启用图 A。',
+          steps: ['在「发送前」分组点击「新建图」生成图 B。', '观察图 A 与图 B 的启用开关。', '再在「显示前」分组点击「新建图」生成图 C。'],
+          expect: '图 B 默认停用，图 A 保持启用；不同钩子的图 C 默认启用。'
+        },
+        {
+          id: 'PL-A02', prio: 'P0', title: '手动启用自动停用同钩子其他图',
+          pre: '「发送前」下有图 A（启用）、图 B（停用），「显示前」下有图 C（启用）。',
+          steps: ['手动打开图 B 的启用开关。', '再关闭图 B 的启用开关。'],
+          expect: '打开 B 时 A 自动停用、B 启用；关闭 B 时不影响其他图；图 C 全程保持启用。'
+        },
+        {
+          id: 'PL-A03', prio: 'P1', title: '调整图钩子迁入已有启用图的钩子',
+          pre: '图 A 挂在「发送前」且启用，图 B 挂在「显示前」且启用。',
+          steps: ['选中图 A，在右侧「配置」把「钩子」下拉改为「显示前」。', '观察图 A、图 B 的钩子与启用状态。'],
+          expect: '图 B 自动停用；图 A 迁入「显示前」并保持启用；同钩子仍至多一张启用图。'
+        },
+        {
+          id: 'PL-A04', prio: 'P1', title: '复制图生成停用副本并保留多端口连线',
+          pre: '一张含「分支 switch（2 条规则 + 否则）」分别连到两个下游节点的启用图。',
+          steps: ['右键该图选择「创建副本」（或图管理弹窗复制）。', '检查副本位置、名称、启用状态。', '再次复制原图，检查命名。', '打开副本试算，并检查 switch 各端口连线是否完整。'],
+          expect: '副本插入原图之后、恒为停用，名称依次为「xxx 副本」「xxx 副本 2」；节点 ID 全部换发且端口连线（含非 0 端口）不丢失；试算结果与原图一致。'
+        },
+        {
+          id: 'PL-A05', prio: 'P0', title: '导入旧配置/冲突配置时的互斥兜底',
+          pre: '准备一份同一钩子下两张图均为 enabled: true 的 YAML（可用文本编辑器临时改出）。',
+          steps: ['通过工具栏「导入」导入该整份 YAML。', '检查同钩子图的启用状态并点击「保存」。', '在左侧切换分组折叠/展开，确认无异常提示。'],
+          expect: '仅保留该钩子第一张启用图，其余自动停用；保存成功，不出现同钩子双启用校验报错。'
+        }
+      ]
+    },
+    {
+      id: 'B', title: '图边界锚点（接收钩子 / 返回钩子）',
+      cases: [
+        {
+          id: 'PL-B01', prio: 'P0', title: '新建图自动带边界锚点且不入节点面板',
+          pre: '进入流水线模块。',
+          steps: ['在任意钩子下新建图。', '查看画布节点与左侧「添加节点」面板、画布右键「添加节点」子菜单。'],
+          expect: '画布自动包含「接收钩子」（蓝色、右向进入图标）与「返回钩子」（绿色、右向送出图标）；节点面板与右键子菜单中均不出现这两个系统锚点。'
+        },
+        {
+          id: 'PL-B02', prio: 'P0', title: '旧图打开自动等价迁移且幂等',
+          pre: '准备两类旧图：① 无锚点的「提取 → 解密」，其中「提取」还连了一个调试节点；② 仅含「注入 inject → 编码」的手动触发图。',
+          steps: ['打开图①，检查自动生成的锚点与连线。', '打开图②，检查「接收钩子」是否有出线。', '在两张图之间来回切换、执行撤销/重做，观察锚点数量。', '不点保存，检查磁盘 pipeline.yaml 是否被改动。'],
+          expect: '图①变为「接收钩子 → 提取 → 解密 → 返回钩子」（出边只到调试的节点视为事实终点接入返回钩子，调试本身不接返回钩子）；图②的「接收钩子」不连线（与旧语义等价）；反复切换不重复添加锚点；未保存不落盘。'
+        },
+        {
+          id: 'PL-B03', prio: 'P0', title: '边界锚点不可删除/剪切/复制',
+          pre: '当前图含「接收钩子 → 编码 → 返回钩子」。',
+          steps: ['选中「接收钩子」，按 Delete、Backspace、Ctrl+X、Ctrl+D，并打开右键菜单。', '选中「返回钩子」重复上述操作。', '选中「编码」节点执行删除，观察边界锚点。'],
+          expect: '两个边界锚点均无法删除/剪切/复制，右键菜单对应项置灰，右侧检视面板无删除按钮；普通节点删除不受影响。'
+        },
+        {
+          id: 'PL-B04', prio: 'P0', title: '锚点端口方向约束与校验报错',
+          pre: '画布含「接收钩子」「返回钩子」与普通节点。',
+          steps: ['尝试从普通节点拉线到「接收钩子」。', '尝试从「返回钩子」向右拉线。', '点击工具栏「校验」。', '导入含两个「接收钩子」或含指向 hookIn 连线的 YAML 并校验。'],
+          expect: '「接收钩子」无输入端、「返回钩子」无输出端，画布上无法接错；合法图校验通过；非法 YAML 报「至多一个接收钩子节点」或「接收钩子节点不能作为连线目标」。'
+        },
+        {
+          id: 'PL-B05', prio: 'P0', title: '显式入口唯一播种：孤立节点不自动执行',
+          pre: '图中「接收钩子 → 编码(base64) → 返回钩子」，另放一个未连线的孤立「摘要 sha256」节点。',
+          steps: ['点击「试算」，填入任意 Body 并运行。', '查看节点执行结果与最终输出。'],
+          expect: '只有「接收钩子 / 编码 / 返回钩子」执行，孤立「摘要」节点被标记为跳过（skipped，未激活）；输出仅为 base64 结果，未被 sha256 污染。'
+        },
+        {
+          id: 'PL-B06', prio: 'P1', title: '无 hookIn 旧图保持隐式起点播种',
+          pre: '准备一份不含 hookIn/hookOut 节点的旧版单图 YAML（含两个无入边起点）。',
+          steps: ['导入该 YAML（或在后端引擎层直接运行该 Graph）。', '执行试算并观察两个起点分支。'],
+          expect: '无 hookIn 的旧图保持旧语义：所有无入边起点均被播种执行，行为与升级前一致。'
+        },
+        {
+          id: 'PL-B07', prio: 'P2', title: '接收钩子卡片副标题跟随图配置',
+          pre: '选中任意图。',
+          steps: ['查看「接收钩子」卡片副标题。', '在右侧把钩子改为「发送前」、方向改为「请求」。'],
+          expect: '副标题实时显示「发送前 · 请求」，一眼可辨报文从哪个钩子、哪个方向进图。'
+        }
+      ]
+    },
+    {
+      id: 'C', title: '调试节点（纯终点 · 尾部开关 · 自增编号）',
+      cases: [
+        {
+          id: 'PL-C01', prio: 'P0', title: '调试节点为纯终点，不能连接下游',
+          pre: '画布已有一张图。',
+          steps: ['从左侧拖入「调试」节点，观察左右两侧连接点。', '尝试从调试节点向右拉线到下游节点。', '打开一张旧版含「调试 → 编码」连线的图，检查该连线。'],
+          expect: '调试节点只有左侧输入端、无右侧输出端，无法向后连线；旧图中的非法调试出边在迁移时自动清理；后端校验同样拒绝调试出边。'
+        },
+        {
+          id: 'PL-C02', prio: 'P0', title: '卡片尾部眼睛按钮与配置面板双向同步',
+          pre: '选中一个调试节点，右侧打开「配置」页签。',
+          steps: ['点击调试卡片尾部的眼睛按钮。', '观察右侧配置面板「实时监听 listenLive」开关。', '在右侧面板切换该开关，观察卡片眼睛。'],
+          expect: '卡片眼睛与配置面板开关双向实时同步（开启为绿色，关闭为灰色），无需打开面板即可快速开关打印。'
+        },
+        {
+          id: 'PL-C03', prio: 'P1', title: '图内编号从 1 自增且删除不复用',
+          pre: '当前图无调试节点。',
+          steps: ['连续添加 3 个调试节点。', '删除「调试 #2」，再添加 1 个调试节点。', '把某调试节点手动改名为「调试 #9」，再添加 1 个。', '复制调试节点、复制整张图，观察副本命名；再打开含未命名旧调试节点的图。'],
+          expect: '初始依次为「调试 #1 / #2 / #3」；删除 #2 后新增为「调试 #4」（不复用空档）；手动改为 #9 后新增为「调试 #10」；复制与旧图迁移均按图内最大编号 +1 自动命名。'
+        },
+        {
+          id: 'PL-C04', prio: 'P0', title: '实时监听仅在图启用且开关打开时推送',
+          pre: '代理监听 0.0.0.0:8888；本地靶场 http://127.0.0.1:18090/ 可访问；「显示前 · 响应」图已保存并启用，内含调试节点。',
+          steps: ['打开调试节点尾部眼睛，保存配置，右侧切到「调试」页签。', '通过代理 curl -x http://127.0.0.1:8888 http://127.0.0.1:18090/ 发起请求。', '关闭眼睛并保存，再次发起相同请求。', '重新打开眼睛，但停用该图并保存，再次请求。'],
+          expect: '步骤 2 调试页签实时收到该节点输出；步骤 3、4 不再收到推送。'
+        },
+        {
+          id: 'PL-C05', prio: 'P1', title: '调试节点接收序列（Seq）时报错 fail-open',
+          pre: '编排「接收钩子 → 拆分 split（按行/数组） → 调试」链路，准备多元素 Body 试算。',
+          steps: ['点击「试算」运行该图。', '检查整图状态与最终报文。'],
+          expect: '调试节点不支持序列输入，整图按失败处理并回滚原报文（fail-open），错误提示明确；对照：残余序列到达「返回钩子」则静默丢弃不报错。'
+        }
+      ]
+    },
+    {
+      id: 'D', title: '连线流动效与拖拽预览',
+      cases: [
+        {
+          id: 'PL-D01', prio: 'P1', title: '试算 / 实时轨迹按执行顺序点亮连线',
+          pre: '一张 4 节点以上且含多端口分支的图；代理有经过该钩子的流量。',
+          steps: ['点击「试算」，观察连线动画的颜色与先后顺序。', '在右侧「调试」页签开启「流动轨迹」，发起真实代理请求。', '让某节点故意失败（如错误密钥解密），再次试算。', '切换到另一张图。'],
+          expect: '试算为蓝色、实时为琥珀色，连线按节点执行时序出现流动虚线与彗星亮段；失败路径标红；切换图后旧轨迹清空。'
+        },
+        {
+          id: 'PL-D02', prio: 'P1', title: '拖动节点时关联连线即时预览动效',
+          pre: '画布有中间节点连接多条入边/出边，另有无关分支；无需运行任何数据。',
+          steps: ['按住中间节点拖动，观察其关联连线与其他分支连线。', '松开鼠标，观察连线变化。', '按住 Shift 框选多个节点一起拖动。', '拖动过程中触发一次试算。'],
+          expect: '拖动期间该节点（含多选）的所有关联入边/出边立即变为天蓝色流动虚线，无关边不变；松手后约 320ms 渐隐；真实数据脉冲优先于拖拽预览。'
+        },
+        {
+          id: 'PL-D03', prio: 'P2', title: '系统减少动效偏好下降级',
+          pre: '操作系统开启「减少动态效果 / Reduce Motion」。',
+          steps: ['重新加载前端页面，拖动节点并执行试算。'],
+          expect: '不播放持续循环流动动画，仅保留静态高亮渐隐或静态展示，无眩晕感。'
+        }
+      ]
+    },
+    {
+      id: 'E', title: '画布顶部钩子地图',
+      cases: [
+        {
+          id: 'PL-E01', prio: 'P1', title: '左上角入口胶囊实时指示当前钩子位置',
+          pre: '分别选中挂在「发送前」「接收后」「显示前」的图。',
+          steps: ['观察画布左上角的悬浮胶囊。', '切换不同钩子的图，观察胶囊变化。'],
+          expect: '胶囊显示地图图标、当前钩子色点与名称，以及 5 段位置条：当前段加长高亮、之前段置灰、之后段浅灰，不点开即可定位。'
+        },
+        {
+          id: 'PL-E02', prio: 'P1', title: '地图弹窗布局与当前钩子虚线闪烁动效',
+          pre: '选中「显示前」的图，点击左上角「钩子地图」胶囊。',
+          steps: ['查看弹窗中的生命周期地图轨道与两端节点。', '观察当前「显示前」节点的边框与光晕。', '缩窄窗口或切换「发送前」的图再次打开。'],
+          expect: '单行展示「网络对端 → 发送前 → 发送后 → 接收后 → 显示前 → 显示后 → 叮咚界面」，阶段条对齐、无横向滚动条；当前钩子有「当前钩子」徽标、流动虚线（蚂蚁线）与呼吸光晕，前后箭头高亮。'
+        },
+        {
+          id: 'PL-E03', prio: 'P1', title: '点击其他钩子预览职责并可回到当前钩子',
+          pre: '钩子地图弹窗已打开。',
+          steps: ['点击地图上的「发送前」节点。', '查看下方详情面板内容与「显示前」节点状态。', '点击「回到当前钩子」。', '分别用 ESC、点击遮罩、点击「关闭」关闭弹窗。'],
+          expect: '详情切换为「发送前」的触发时机/适合做什么/数据语义/编排建议，当前钩子仍保留虚线高亮；点击返回后恢复当前图详情；三种关闭方式均正常。'
+        },
+        {
+          id: 'PL-E04', prio: 'P2', title: '中英文与亮暗主题适配',
+          pre: '分别在中文亮色、中文暗色、English 下打开钩子地图与调试/边界节点。',
+          steps: ['切换界面主题与语言，检查入口胶囊、地图弹窗、节点卡片与帮助面板。'],
+          expect: '无 i18n 缺失键、无文字截断溢出；暗色下对比度清晰；英文文案完整。'
+        }
+      ]
+    },
+    {
+      id: 'F', title: '24 个扩展节点与多端口连线',
+      cases: [
+        {
+          id: 'PL-F01', prio: 'P0', title: '多端口节点 Handle 渲染与 fromPort 持久化',
+          pre: '新建图，拖入分支 switch、过滤 filter、函数 function、HTTP 请求 httpRequest 等多端口节点并分别从不同端口连线。',
+          steps: ['检查各节点输出端口数量与标签（switch 规则#/否则、filter 通过/丢弃、function #1~#8 等）。', '导出该图为 YAML，检查非 0 端口的 fromPort 字段（端口 0 不应输出）。', '清空草稿后重新导入该 YAML，检查连线与试算路由。'],
+          expect: '端口标签与后端一致；fromPort 正确序列化/反序列化；导入后多端口连线完整还原，路由正确。'
+        },
+        {
+          id: 'PL-F02', prio: 'P0', title: '端口越界、重复连线与规则上限校验',
+          pre: '准备含以下问题的 YAML：① 单端口节点 fromPort=2；② 同一 (from, fromPort, to) 重复连线；③ switch 配 8 条规则且开启「否则」。',
+          steps: ['分别导入或在后端校验这三份配置。'],
+          expect: '分别明确报「端口越界」「重复连线」「规则数超过上限」，不会静默崩溃或误执行。'
+        },
+        {
+          id: 'PL-F03', prio: 'P1', title: '功能类节点组合链路',
+          pre: '编排「文本模板 → 改写 change(set/move/delete) → 范围映射 range(scale/clamp/wrap) → 延迟 delay → 触发 trigger」链路。',
+          steps: ['配置参数并试算，检查各节点输出、上下文变量与多副本帧。'],
+          expect: '模板变量展开、字段增删改移、数值缩放/截断/环绕、延迟透传与触发副本数量均符合参数预期；function 多输出按返回值路由到对应端口。'
+        },
+        {
+          id: 'PL-F04', prio: 'P1', title: '序列化与解析节点拆分/合并往返',
+          pre: '编排「JSON 解析/CSV/XML/YAML/HTML → 拆分 split → 排序 sort / 批处理 batch → 合并 join → 返回钩子」。',
+          steps: ['用数组、多行文本、多文档 YAML 分别试算。', '去掉 join，让残余序列直接到「返回钩子」再试算。'],
+          expect: '各格式解析/生成正确，拆分帧数、排序与分批结果符合预期，join 正确合并回主报文；未 join 的残余序列在返回钩子处安全丢弃。'
+        },
+        {
+          id: 'PL-F05', prio: 'P1', title: '网络类节点仅回环验证（httpIn / httpResponse / httpRequest）',
+          pre: '本地靶场 http://127.0.0.1:18090/ 已启动；编排 httpIn 匹配门卫、httpResponse 响应改写、httpRequest 请求本地靶场（含一个 404 路径）。',
+          steps: ['试算命中与未命中分支。', '试算 httpRequest 的 2xx 与非 2xx 端口。', '尝试让 httpRequest 请求 file:// 或非 http(s) 协议。'],
+          expect: '门卫与响应改写生效；2xx/非 2xx 正确分流；非法协议/越界目标被拒绝，不发起非预期请求。'
+        },
+        {
+          id: 'PL-F06', prio: 'P1', title: '受信任本地能力：exec / fileRead / fileWrite / Go 脚本',
+          pre: '本机有 Go 1.20+；准备绝对路径临时目录（如 /tmp/dd-pipeline-qa/）。',
+          steps: ['exec 执行 echo hello（stdout 写回 Body）与退出码非 0 命令，验证「成功/非 0」端口。', 'fileWrite 写入 /tmp/dd-pipeline-qa/a.txt 后 fileRead 读回；尝试相对路径或含 .. 的路径。', 'Go 脚本节点连续运行两次，再制造语法错误与 panic 各试算一次。'],
+          expect: 'exec 退出码分流与超时控制生效；文件节点仅接受安全绝对路径，拒绝相对路径与 ..；Go 脚本二次运行命中编译缓存，语法错误/异常明确报错并 fail-open（界面不宣称沙箱隔离）。'
+        }
+      ]
+    },
+    {
+      id: 'G', title: '导入导出、持久化与一键门禁',
+      cases: [
+        {
+          id: 'PL-G01', prio: 'P0', title: '单图 / 整份 YAML 导出导入完整往返',
+          pre: '一张综合图：含接收/返回钩子、命名调试节点（listenLive 开）、多端口扩展节点与 Go 脚本引用。',
+          steps: ['分别导出「当前图」与「整份配置」YAML。', '新建临时工程，通过「导入」导入单图与整份 YAML。', '检查图结构、节点坐标、fromPort、调试开关与脚本引用，并重复导入同一文件。'],
+          expect: '所有元素完整还原；重复导入按既有规则跳过或换发新 ID 重映射脚本，不产生悬空引用。'
+        },
+        {
+          id: 'PL-G02', prio: 'P0', title: '工程保存与重开后状态完整保留',
+          pre: '修改图钩子、启用互斥状态、调试编号与 listenLive 开关。',
+          steps: ['按 Ctrl+S 保存工程。', '关闭并重新打开该 .ddproj 工程，进入流水线模块检查。'],
+          expect: '每钩子至多一张启用图、边界锚点、调试编号与实时监听状态完整保留；无项目级覆盖误写用户级配置。'
+        },
+        {
+          id: 'PL-G03', prio: 'P0', title: '一键质量门禁 make verify 全绿',
+          pre: '仓库根目录，依赖已安装（make install）。',
+          steps: ['执行 make verify，检查退出码与末尾输出。'],
+          expect: '输出 All gates passed（cargo fmt/clippy/test、vue-tsc、eslint、icons:check、check-size、vitest 全部通过）。'
+        }
+      ]
+    }
+  ];
+
+  var allCases = [];
+  MODULES.forEach(function (m) {
+    m.cases.forEach(function (c) { allCases.push(c); });
+  });
+
+  var state = loadState();
+  var currentFilter = 'all';
+  var searchQuery = '';
+  var collapsedModules = {};
+  var toastTimer = null;
+
+  function defaultState() {
+    return {
+      meta: {
+        tester: '',
+        env: '',
+        baseline: 'feat/pipeline（2026-12-19 流水线二期）',
+        date: new Date().toISOString().slice(0, 10)
+      },
+      results: {},
+      theme: window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+    };
+  }
+
+  function loadState() {
+    var base = defaultState();
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return base;
+      var saved = JSON.parse(raw);
+      if (saved && typeof saved === 'object') {
+        if (saved.meta) Object.assign(base.meta, saved.meta);
+        if (saved.results) base.results = saved.results;
+        if (saved.theme === 'dark' || saved.theme === 'light') base.theme = saved.theme;
+      }
+    } catch (e) { /* ignore corrupted storage */ }
+    return base;
+  }
+
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+  }
+
+  function getResult(id) {
+    return state.results[id] || { status: 'untested', note: '' };
+  }
+
+  function escapeHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function inlineCode(s) {
+    return escapeHtml(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+  }
+
+  function toast(msg) {
+    var el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('toast--show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('toast--show'); }, 2200);
+  }
+
+  function matchesCase(c) {
+    var r = getResult(c.id);
+    if (currentFilter === 'noted' && !(r.note && r.note.trim())) return false;
+    if (currentFilter !== 'all' && currentFilter !== 'noted' && r.status !== currentFilter) return false;
+    if (searchQuery) {
+      var hay = [c.id, c.title, c.pre, c.expect, c.steps.join(' '), r.note].join(' ').toLowerCase();
+      if (hay.indexOf(searchQuery) === -1) return false;
+    }
+    return true;
+  }
+
+  function render() {
+    document.documentElement.setAttribute('data-theme', state.theme);
+    document.getElementById('metaTester').value = state.meta.tester;
+    document.getElementById('metaEnv').value = state.meta.env;
+    document.getElementById('metaBaseline').value = state.meta.baseline;
+    document.getElementById('metaDate').value = state.meta.date;
+
+    var app = document.getElementById('app');
+    app.innerHTML = MODULES.map(function (m) {
+      var visible = m.cases.filter(matchesCase);
+      if (visible.length === 0) return '';
+      var done = m.cases.filter(function (c) { return getResult(c.id).status === 'pass'; }).length;
+      var collapsed = collapsedModules[m.id] ? ' module--collapsed' : '';
+      var cards = visible.map(renderCase).join('');
+      return '<section class="module' + collapsed + '" data-module="' + m.id + '">' +
+        '<div class="module-head" data-toggle="' + m.id + '">' +
+          '<h2>模块 ' + m.id + ' · ' + escapeHtml(m.title) + '</h2>' +
+          '<div style="display:flex;align-items:center;gap:10px">' +
+            '<span class="module-count">' + done + ' / ' + m.cases.length + ' 通过</span>' +
+            '<button class="btn btn--sm" data-pass-module="' + m.id + '">本组全通过</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="module-body">' + cards + '</div>' +
+      '</section>';
+    }).join('') || '<div class="empty-hint">没有符合当前筛选条件的用例</div>';
+
+    updateStats();
+  }
+
+  function renderCase(c) {
+    var r = getResult(c.id);
+    var st = r.status || 'untested';
+    var btns = STATUSES.map(function (s) {
+      var active = s.key === st ? ' status-btn--active' : '';
+      return '<button class="status-btn' + active + '" data-status="' + s.key + '" data-id="' + c.id + '">' + s.label + '</button>';
+    }).join('');
+    var steps = c.steps.map(function (s) { return '<li>' + inlineCode(s) + '</li>'; }).join('');
+    return '<article class="case case--' + st + '" id="case-' + c.id + '">' +
+      '<div class="case-top">' +
+        '<div class="case-title">' +
+          '<span class="case-id">' + c.id + '</span>' +
+          '<span class="prio prio--' + c.prio + '">' + c.prio + '</span>' +
+          '<span class="case-name">' + escapeHtml(c.title) + '</span>' +
+        '</div>' +
+        '<div class="status-group" role="group" aria-label="' + c.id + ' 测试结果">' + btns + '</div>' +
+      '</div>' +
+      '<div class="case-detail">' +
+        '<div class="detail-line"><span class="detail-label">前置条件</span>' + inlineCode(c.pre) + '</div>' +
+        '<div><span class="detail-label">操作步骤</span><ol class="steps">' + steps + '</ol></div>' +
+        '<div class="expected"><span class="detail-label">预期结果</span>' + inlineCode(c.expect) + '</div>' +
+        '<textarea class="note-input" data-note="' + c.id + '" placeholder="填写实际结果、失败现象（可贴报错/截图说明）、整体评价或优化建议…">' + escapeHtml(r.note || '') + '</textarea>' +
+      '</div>' +
+    '</article>';
+  }
+
+  function updateStats() {
+    var counts = { pass: 0, fail: 0, blocked: 0, untested: 0, noted: 0 };
+    allCases.forEach(function (c) {
+      var r = getResult(c.id);
+      counts[r.status] = (counts[r.status] || 0) + 1;
+      if (r.note && r.note.trim()) counts.noted += 1;
+    });
+    var total = allCases.length;
+    document.getElementById('stTotal').textContent = total;
+    document.getElementById('stPass').textContent = counts.pass;
+    document.getElementById('stFail').textContent = counts.fail;
+    document.getElementById('stBlocked').textContent = counts.blocked;
+    document.getElementById('stUntested').textContent = counts.untested;
+    document.getElementById('stNotes').textContent = counts.noted;
+    document.getElementById('segPass').style.width = (counts.pass / total * 100) + '%';
+    document.getElementById('segFail').style.width = (counts.fail / total * 100) + '%';
+    document.getElementById('segBlocked').style.width = (counts.blocked / total * 100) + '%';
+  }
+
+  function refreshCard(id) {
+    var c = allCases.find(function (x) { return x.id === id; });
+    var el = document.getElementById('case-' + id);
+    if (!c || !el) return;
+    var tmp = document.createElement('div');
+    tmp.innerHTML = renderCase(c);
+    el.replaceWith(tmp.firstChild);
+    var mid = id.split('-')[1].charAt(0);
+    var mod = MODULES.find(function (m) { return m.id === mid; });
+    var sec = document.querySelector('section[data-module="' + mid + '"] .module-count');
+    if (mod && sec) {
+      var done = mod.cases.filter(function (x) { return getResult(x.id).status === 'pass'; }).length;
+      sec.textContent = done + ' / ' + mod.cases.length + ' 通过';
+    }
+  }
+
+  document.getElementById('app').addEventListener('click', function (e) {
+    var statusBtn = e.target.closest('.status-btn');
+    if (statusBtn) {
+      var id = statusBtn.getAttribute('data-id');
+      var st = statusBtn.getAttribute('data-status');
+      state.results[id] = { status: st, note: getResult(id).note || '' };
+      saveState();
+      if (currentFilter === 'all') {
+        refreshCard(id);
+        updateStats();
+      } else {
+        render();
+      }
+      return;
+    }
+    var passMod = e.target.closest('[data-pass-module]');
+    if (passMod) {
+      e.stopPropagation();
+      var mid = passMod.getAttribute('data-pass-module');
+      var mod = MODULES.find(function (m) { return m.id === mid; });
+      mod.cases.forEach(function (c) {
+        state.results[c.id] = { status: 'pass', note: getResult(c.id).note || '' };
+      });
+      saveState();
+      render();
+      toast('模块 ' + mid + ' 已全部标记为通过');
+      return;
+    }
+    var head = e.target.closest('[data-toggle]');
+    if (head) {
+      var key = head.getAttribute('data-toggle');
+      collapsedModules[key] = !collapsedModules[key];
+      var sec = document.querySelector('section[data-module="' + key + '"]');
+      if (sec) sec.classList.toggle('module--collapsed');
+    }
+  });
+
+  document.getElementById('app').addEventListener('input', function (e) {
+    var id = e.target.getAttribute('data-note');
+    if (!id) return;
+    state.results[id] = { status: getResult(id).status, note: e.target.value };
+    saveState();
+    updateStats();
+  });
+
+  ['Tester', 'Env', 'Baseline', 'Date'].forEach(function (k) {
+    document.getElementById('meta' + k).addEventListener('input', function (e) {
+      state.meta[k.toLowerCase()] = e.target.value;
+      saveState();
+    });
+  });
+
+  document.getElementById('filters').addEventListener('click', function (e) {
+    var btn = e.target.closest('.chip');
+    if (!btn) return;
+    currentFilter = btn.getAttribute('data-filter');
+    document.querySelectorAll('#filters .chip').forEach(function (el) {
+      el.classList.toggle('chip--active', el === btn);
+    });
+    render();
+  });
+
+  document.getElementById('searchInput').addEventListener('input', function (e) {
+    searchQuery = e.target.value.trim().toLowerCase();
+    render();
+  });
+
+  document.getElementById('btnTheme').addEventListener('click', function () {
+    state.theme = state.theme === 'dark' ? 'light' : 'dark';
+    saveState();
+    document.documentElement.setAttribute('data-theme', state.theme);
+  });
+
+  document.getElementById('btnPassAll').addEventListener('click', function () {
+    if (!window.confirm('确定将全部 ' + allCases.length + ' 条用例标记为「通过」？（已填写的评价会保留）')) return;
+    allCases.forEach(function (c) {
+      state.results[c.id] = { status: 'pass', note: getResult(c.id).note || '' };
+    });
+    saveState();
+    render();
+    toast('已全部标记为通过');
+  });
+
+  document.getElementById('btnReset').addEventListener('click', function () {
+    if (!window.confirm('确定清空所有用例状态与评价？（元信息保留，此操作不可撤销）')) return;
+    state.results = {};
+    saveState();
+    render();
+    toast('已重置全部测试结果');
+  });
+
+  function download(filename, content, mime) {
+    var blob = new Blob([content], { type: mime });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  function buildJson() {
+    var counts = { pass: 0, fail: 0, blocked: 0, untested: 0 };
+    allCases.forEach(function (c) { counts[getResult(c.id).status] += 1; });
+    return JSON.stringify({
+      format: 'dingdong-pipeline-qa-v1',
+      exportedAt: new Date().toISOString(),
+      meta: state.meta,
+      summary: { total: allCases.length, pass: counts.pass, fail: counts.fail, blocked: counts.blocked, untested: counts.untested },
+      results: state.results
+    }, null, 2);
+  }
+
+  function buildMarkdown() {
+    var counts = { pass: 0, fail: 0, blocked: 0, untested: 0 };
+    var fails = [], notes = [];
+    allCases.forEach(function (c) {
+      var r = getResult(c.id);
+      counts[r.status] += 1;
+      if (r.status === 'fail' || r.status === 'blocked') fails.push(c);
+      if (r.note && r.note.trim() && r.status !== 'fail' && r.status !== 'blocked') notes.push(c);
+    });
+    var lines = [
+      '# 叮咚流水线新增功能验收报告',
+      '',
+      '- 代码基线：' + (state.meta.baseline || '未填写'),
+      '- 测试人：' + (state.meta.tester || '未填写'),
+      '- 测试环境：' + (state.meta.env || '未填写'),
+      '- 测试日期：' + (state.meta.date || '未填写'),
+      '- 结果汇总：共 ' + allCases.length + ' 项 ｜ ✅ 通过 ' + counts.pass + ' ｜ ❌ 失败 ' + counts.fail + ' ｜ ⛔ 阻塞 ' + counts.blocked + ' ｜ ⬜ 未测 ' + counts.untested,
+      ''
+    ];
+    var cnNums = ['一', '二', '三'];
+    var secNo = 0;
+    if (fails.length) {
+      lines.push('## ' + cnNums[secNo++] + '、失败与阻塞项（请优先定位修复）', '');
+      fails.forEach(function (c) {
+        var r = getResult(c.id);
+        lines.push('### [' + c.id + '] ' + c.title + '（' + c.prio + ' · ' + STATUS_LABEL[r.status] + '）');
+        lines.push('- **前置条件**：' + c.pre);
+        lines.push('- **操作步骤**：');
+        c.steps.forEach(function (s, i) { lines.push('  ' + (i + 1) + '. ' + s); });
+        lines.push('- **预期结果**：' + c.expect);
+        lines.push('- **实际结果 / 评价 / 建议**：' + (r.note && r.note.trim() ? r.note.trim() : '（未填写，请补充实际现象）'));
+        lines.push('');
+      });
+    }
+    if (notes.length) {
+      lines.push('## ' + cnNums[secNo++] + '、通过/未测项中的评价与优化建议', '');
+      notes.forEach(function (c) {
+        var r = getResult(c.id);
+        lines.push('- **[' + c.id + '] ' + c.title + '**（' + STATUS_LABEL[r.status] + '）：' + r.note.trim());
+      });
+      lines.push('');
+    }
+    lines.push('## ' + cnNums[secNo] + '、全部用例结果明细', '', '| ID | 优先级 | 用例 | 结果 | 评价 / 备注 |', '|---|---|---|---|---|');
+    allCases.forEach(function (c) {
+      var r = getResult(c.id);
+      var note = (r.note || '').replace(/\|/g, '\\|').replace(/\r?\n/g, '<br>');
+      lines.push('| ' + c.id + ' | ' + c.prio + ' | ' + c.title + ' | ' + STATUS_LABEL[r.status] + ' | ' + note + ' |');
+    });
+    lines.push('');
+    return lines.join('\n');
+  }
+
+  document.getElementById('btnJson').addEventListener('click', function () {
+    download('pipeline-qa-' + state.meta.date + '.json', buildJson(), 'application/json;charset=utf-8');
+    toast('已导出 JSON 进度文件');
+  });
+
+  document.getElementById('btnMd').addEventListener('click', function () {
+    var md = buildMarkdown();
+    download('pipeline-qa-report-' + state.meta.date + '.md', md, 'text/markdown;charset=utf-8');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(md).then(
+        function () { toast('已导出 Markdown 报告并复制到剪贴板，可直接发给 AI'); },
+        function () { toast('已导出 Markdown 报告'); }
+      );
+    } else {
+      toast('已导出 Markdown 报告');
+    }
+  });
+
+  document.getElementById('btnImport').addEventListener('click', function () {
+    document.getElementById('fileInput').click();
+  });
+
+  document.getElementById('fileInput').addEventListener('change', function (e) {
+    var file = e.target.files && e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var data = JSON.parse(reader.result);
+        if (data.format !== 'dingdong-pipeline-qa-v1' || !data.results) throw new Error('bad format');
+        if (!window.confirm('导入将覆盖当前页面上的测试结果与元信息，是否继续？')) return;
+        state.meta = Object.assign(defaultState().meta, data.meta || {});
+        state.results = data.results;
+        saveState();
+        render();
+        toast('进度导入成功');
+      } catch (err) {
+        window.alert('导入失败：请选择由本页面导出的 pipeline-qa-*.json 文件');
+      }
+      e.target.value = '';
+    };
+    reader.readAsText(file);
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

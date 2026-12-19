@@ -11,7 +11,9 @@ import {
   duplicateGraph,
   filterGraphs,
   nextGraphName,
-  removeGraph
+  removeGraph,
+  setGraphEnabled,
+  setGraphHook
 } from './graphOps'
 
 function seedConfig(): PipelineConfig {
@@ -62,6 +64,14 @@ describe('graphOps', () => {
     expect(duplicateGraph(config, 'missing', ' 副本')).toBeNull()
   })
 
+  it('duplicateGraph 保留多端口连线的 fromPort', () => {
+    const config = seedConfig()
+    const source = config.graphs[0]
+    source.edges = [{ from: 'n1', to: 'n2', fromPort: 2 }]
+    const copy = duplicateGraph(config, source.id, ' 副本')!
+    expect(copy.edges).toEqual([{ from: copy.nodes[0].id, to: copy.nodes[1].id, fromPort: 2 }])
+  })
+
   it('removeGraph 删除选中图时选中相邻图，未选中时不改选中态', () => {
     const config = seedConfig()
     const [first, second] = config.graphs
@@ -83,5 +93,55 @@ describe('graphOps', () => {
     const byId = filterGraphs(config.graphs, config.graphs[1].id.slice(0, 8).toUpperCase())
     expect(byId.map((g) => g.id)).toEqual([config.graphs[1].id])
     expect(filterGraphs(config.graphs, '不存在')).toEqual([])
+  })
+})
+
+describe('钩子启用互斥', () => {
+  it('createGraph 不抢占：同钩子已有启用图时新图默认停用', () => {
+    const config = seedConfig()
+    config.graphs[0].enabled = true
+    const created = createGraph(config, 'preSend', '发送前')
+    expect(created.enabled).toBe(false)
+    const other = createGraph(config, 'postReceive', '接收后')
+    expect(other.enabled).toBe(true)
+  })
+
+  it('duplicateGraph 副本恒为停用', () => {
+    const config = seedConfig()
+    config.graphs[0].enabled = true
+    const copy = duplicateGraph(config, config.graphs[0].id, ' 副本')
+    expect(copy!.enabled).toBe(false)
+  })
+
+  it('setGraphEnabled 启用时停用同钩子其他图，停用只关自身', () => {
+    const config = seedConfig()
+    const [a] = config.graphs
+    const second = defaultGraph('preSend')
+    config.graphs.push(second)
+    const disabled = setGraphEnabled(config, second.id, true)
+    expect(disabled).toEqual([a.id])
+    expect(a.enabled).toBe(false)
+    expect(second.enabled).toBe(true)
+    // 停用 second 不影响别的图
+    expect(setGraphEnabled(config, second.id, false)).toEqual([])
+    expect(second.enabled).toBe(false)
+    // 不同钩子互不影响
+    const display = defaultGraph('preDisplay')
+    display.enabled = true
+    config.graphs.push(display)
+    expect(setGraphEnabled(config, a.id, true)).toEqual([])
+    expect(display.enabled).toBe(true)
+  })
+
+  it('setGraphHook 移动启用图时停用目标钩子原启用图', () => {
+    const config = seedConfig()
+    const [a, b] = config.graphs
+    a.enabled = true
+    b.enabled = true
+    const disabled = setGraphHook(config, a.id, 'preDisplay')
+    expect(disabled).toEqual([b.id])
+    expect(b.enabled).toBe(false)
+    expect(a.hook).toBe('preDisplay')
+    expect(a.enabled).toBe(true)
   })
 })

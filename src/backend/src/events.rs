@@ -34,6 +34,7 @@ pub const REPLAY_STREAM_CHUNK: &str = "replay:streamChunk";
 pub const REPLAY_STREAM_END: &str = "replay:streamEnd";
 pub const PROJECT_STATUS_CHANGED: &str = "project:statusChanged";
 pub const PIPELINE_DEBUG: &str = "pipeline:debug";
+pub const PIPELINE_TRACE: &str = "pipeline:trace";
 
 pub type EventSink = Arc<dyn Fn(&'static str, Value) + Send + Sync>;
 

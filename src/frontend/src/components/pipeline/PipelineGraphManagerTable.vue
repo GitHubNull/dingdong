@@ -52,7 +52,7 @@
             size="small"
             :options="hookOptions"
             :aria-label="t('pipeline.graph.hook')"
-            @update:model-value="graph.hook = $event as HookPoint"
+            @update:model-value="pipelineStore.setGraphHook(graph.id, $event as HookPoint)"
           />
         </td>
         <td class="col-direction" @click.stop>
@@ -72,7 +72,8 @@
             :model-value="graph.enabled"
             size="small"
             :aria-label="t('pipeline.graph.enabled')"
-            @update:model-value="graph.enabled = $event"
+            :title="t('pipeline.graph.exclusiveHint')"
+            @update:model-value="pipelineStore.setGraphEnabled(graph.id, $event)"
           />
         </td>
         <td class="col-actions" @click.stop>

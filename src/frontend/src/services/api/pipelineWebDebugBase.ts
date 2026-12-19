@@ -47,4 +47,8 @@ export abstract class PipelineWebDebugBase extends EnvironmentWebDebugBase {
   async pipelineGoAvailable(): Promise<boolean> {
     return this.wsTransport().invoke('pipeline_go_available')
   }
+
+  async pipelineSetTrace(enabled: boolean): Promise<boolean> {
+    return this.wsTransport().invoke('pipeline_set_trace', { enabled })
+  }
 }

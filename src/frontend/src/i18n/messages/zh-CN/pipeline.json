@@ -53,7 +53,8 @@
       "direction": "方向",
       "enabled": "启用",
       "delete": "删除图",
-      "create": "新建图"
+      "create": "新建图",
+      "exclusiveHint": "同一钩子下只能启用一张图，启用此图会自动停用同钩子其他图"
     },
     "node": {
       "add": "添加节点",

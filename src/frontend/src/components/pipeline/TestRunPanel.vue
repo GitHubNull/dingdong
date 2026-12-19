@@ -100,6 +100,7 @@ import GTextarea from '@/components/ui/basic/GTextarea.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
 import { pipelineStore } from '@/stores/pipeline'
 import { pipelineDebugStore } from '@/stores/pipelineDebug'
+import { pipelineTrace } from '@/stores/pipelineTrace'
 import { toast } from '@/composables/useToast'
 import type {
   PipelineGraph,
@@ -178,7 +179,9 @@ async function run(): Promise<void> {
     })
     result.value = next
     pipelineDebugStore.pushRun('test', payload, next)
+    pipelineTrace.playTestOrInject('test', current.id, next)
     pipelineStore.setRightTab('debug')
+    emit('update:modelValue', false)
   } catch (error) {
     toast.error(error instanceof Error ? error.message : String(error))
   } finally {

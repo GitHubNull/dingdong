@@ -110,6 +110,7 @@ pub fn is_supported(name: &str) -> bool {
             | "pipeline_compile_script"
             | "pipeline_go_available"
             | "pipeline_inject_run"
+            | "pipeline_set_trace"
             | "pipeline_export_yaml"
             | "pipeline_import_yaml"
             | "authz_list_targets"

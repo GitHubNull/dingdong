@@ -44,10 +44,7 @@ fn validate_rejects_dangling_and_self_edges() {
     let dangling = graph(
         "g1",
         vec![node("n1", NodeKind::Decode)],
-        vec![Edge {
-            from: "n1".into(),
-            to: "n9".into(),
-        }],
+        vec![Edge::new("n1", "n9")],
     );
     let config = PipelineConfig {
         enabled: true,
@@ -58,10 +55,7 @@ fn validate_rejects_dangling_and_self_edges() {
     let self_loop = graph(
         "g2",
         vec![node("n1", NodeKind::Decode)],
-        vec![Edge {
-            from: "n1".into(),
-            to: "n1".into(),
-        }],
+        vec![Edge::new("n1", "n1")],
     );
     let config = PipelineConfig {
         enabled: true,
@@ -76,16 +70,7 @@ fn validate_rejects_cycles() {
     let cyclic = graph(
         "g3",
         vec![node("a", NodeKind::Decode), node("b", NodeKind::Encode)],
-        vec![
-            Edge {
-                from: "a".into(),
-                to: "b".into(),
-            },
-            Edge {
-                from: "b".into(),
-                to: "a".into(),
-            },
-        ],
+        vec![Edge::new("a", "b"), Edge::new("b", "a")],
     );
     let config = PipelineConfig {
         enabled: true,
@@ -144,10 +129,7 @@ fn validate_rejects_edges_touching_comment_node() {
         graphs: vec![graph(
             "g5",
             vec![node("c1", NodeKind::Comment), node("n1", NodeKind::Decode)],
-            vec![Edge {
-                from: "c1".into(),
-                to: "n1".into(),
-            }],
+            vec![Edge::new("c1", "n1")],
         )],
         ..Default::default()
     };

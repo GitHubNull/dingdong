@@ -6,6 +6,7 @@ import type {
   PipelineScript,
   PipelineTestRunResult
 } from './pipelineTypes'
+import type { PipelineTracePayload } from './pipelineTraceTypes'
 import { EnvironmentIpcApiBase } from './environmentIpcBase'
 import { i18n } from '@/i18n'
 
@@ -46,8 +47,16 @@ export abstract class PipelineIpcApiBase extends EnvironmentIpcApiBase {
     return this.pipelineCall('pipeline.goAvailable', 'pipelineGoAvailable')
   }
 
+  pipelineSetTrace(enabled: boolean): Promise<boolean> {
+    return this.pipelineCall('pipeline.setTrace', 'pipelineSetTrace', enabled)
+  }
+
   onPipelineDebug(callback: (data: PipelineDebugPayload) => void): void {
     this.adapterOf().on('pipelineDebug', callback)
+  }
+
+  onPipelineTrace(callback: (data: PipelineTracePayload) => void): void {
+    this.adapterOf().on('pipelineTrace', callback)
   }
 
   private pipelineCall<T>(operation: string, method: string, ...args: unknown[]): Promise<T> {

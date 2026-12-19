@@ -117,13 +117,22 @@ export function usePipelineTransfer() {
     try {
       const mode = kind === 'config' ? importMode.value : 'merge'
       const outcome = await pipelineStore.importYaml(yaml, mode)
+      const disabled = outcome.disabledGraphs ?? 0
       toast.success(
-        t('pipeline.transfer.importSuccess', {
-          graphs: outcome.importedGraphs,
-          scripts: outcome.importedScripts,
-          skippedGraphs: outcome.skippedGraphs,
-          skippedScripts: outcome.skippedScripts
-        })
+        disabled > 0
+          ? t('pipeline.transfer.importSuccessDisabled', {
+              graphs: outcome.importedGraphs,
+              scripts: outcome.importedScripts,
+              skippedGraphs: outcome.skippedGraphs,
+              skippedScripts: outcome.skippedScripts,
+              disabledGraphs: disabled
+            })
+          : t('pipeline.transfer.importSuccess', {
+              graphs: outcome.importedGraphs,
+              scripts: outcome.importedScripts,
+              skippedGraphs: outcome.skippedGraphs,
+              skippedScripts: outcome.skippedScripts
+            })
       )
       visible.value = false
     } catch (cause) {

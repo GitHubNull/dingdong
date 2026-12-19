@@ -28,13 +28,34 @@
           <button type="button" role="menuitem" class="menu-item" @click.stop="leaf('copy')">
             <RiFileCopyLine size="14" />{{ t('pipeline.menu.copy') }}
           </button>
-          <button type="button" role="menuitem" class="menu-item" @click.stop="leaf('cut')">
+          <button
+            type="button"
+            role="menuitem"
+            class="menu-item"
+            :class="{ 'menu-item--disabled': isBoundary }"
+            :disabled="isBoundary"
+            @click.stop="leaf('cut')"
+          >
             <RiScissorsLine size="14" />{{ t('pipeline.menu.cut') }}
           </button>
-          <button type="button" role="menuitem" class="menu-item" @click.stop="leaf('duplicate')">
+          <button
+            type="button"
+            role="menuitem"
+            class="menu-item"
+            :class="{ 'menu-item--disabled': isBoundary }"
+            :disabled="isBoundary"
+            @click.stop="leaf('duplicate')"
+          >
             <RiFileCopyLine size="14" />{{ t('pipeline.menu.duplicate') }}
           </button>
-          <button type="button" role="menuitem" class="menu-item menu-item--danger" @click.stop="leaf('delete-node')">
+          <button
+            type="button"
+            role="menuitem"
+            class="menu-item menu-item--danger"
+            :class="{ 'menu-item--disabled': isBoundary }"
+            :disabled="isBoundary"
+            @click.stop="leaf('delete-node')"
+          >
             <RiDeleteBinLine size="14" />{{ t('pipeline.menu.delete') }}
           </button>
           <div class="menu-divider"></div>
@@ -114,7 +135,7 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   RiAddLine,
@@ -133,7 +154,7 @@ import {
 
 import { clampMenuPosition } from '@/components/request-list/utils/contextMenuPosition'
 import type { PipelineNodeKind } from '@/services/api/pipelineTypes'
-import { NODE_CATEGORIES, NODE_KIND_META } from './nodeCatalog'
+import { NODE_CATEGORIES, NODE_KIND_META, isBoundaryKind } from './nodeCatalog'
 
 const props = withDefaults(
   defineProps<{
@@ -141,11 +162,15 @@ const props = withDefaults(
     x: number
     y: number
     target: 'node' | 'edge' | 'pane'
+    nodeKind?: PipelineNodeKind | ''
     nodeEnabled?: boolean
     canPaste?: boolean
   }>(),
-  { nodeEnabled: true, canPaste: false }
+  { nodeKind: '', nodeEnabled: true, canPaste: false }
 )
+
+/** 边界锚点（钩子输入/输出）：每图至多一个，禁用剪切/副本/删除。 */
+const isBoundary = computed(() => !!props.nodeKind && isBoundaryKind(props.nodeKind))
 
 type MenuAction =
   | 'edit'

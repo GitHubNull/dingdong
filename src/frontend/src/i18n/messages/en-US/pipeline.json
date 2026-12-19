@@ -53,7 +53,8 @@
       "direction": "Direction",
       "enabled": "Enabled",
       "delete": "Delete graph",
-      "create": "New graph"
+      "create": "New graph",
+      "exclusiveHint": "Only one graph can be enabled per hook; enabling this graph disables the others under the same hook"
     },
     "node": {
       "add": "Add node",

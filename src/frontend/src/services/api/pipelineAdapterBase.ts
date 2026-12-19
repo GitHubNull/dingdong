@@ -47,4 +47,8 @@ export class PipelineAdapterBase extends EnvironmentAdapterBase {
   pipelineGoAvailable(): Promise<boolean> {
     return pipelineTauriApi.goAvailable()
   }
+
+  pipelineSetTrace(enabled: boolean): Promise<boolean> {
+    return pipelineTauriApi.setTrace(enabled)
+  }
 }

@@ -78,13 +78,7 @@ async fn extract_then_decrypt_aes_cbc_end_to_end() {
         .unwrap()
         .insert("outputEncoding".into(), json!("raw"));
     let decrypt = node("n2", NodeKind::Decrypt, decrypt_params);
-    let graph = graph(
-        vec![extract, decrypt],
-        vec![Edge {
-            from: "n1".into(),
-            to: "n2".into(),
-        }],
-    );
+    let graph = graph(vec![extract, decrypt], vec![Edge::new("n1", "n2")]);
 
     let mut message = request_message(body.as_bytes());
     let mut ctx = ExecContext::new();
@@ -149,13 +143,7 @@ async fn failing_node_aborts_graph_and_keeps_original() {
             "target": {"location": "body"}
         }),
     );
-    let graph = graph(
-        vec![good, bad],
-        vec![Edge {
-            from: "n1".into(),
-            to: "n2".into(),
-        }],
-    );
+    let graph = graph(vec![good, bad], vec![Edge::new("n1", "n2")]);
     let mut message = request_message(b"not-ciphertext");
     let original = message.clone();
     let mut ctx = ExecContext::new();
@@ -203,16 +191,7 @@ async fn template_and_hash_nodes_feed_context() {
     );
     let graph = graph(
         vec![extract, template, hash],
-        vec![
-            Edge {
-                from: "n0".into(),
-                to: "n1".into(),
-            },
-            Edge {
-                from: "n1".into(),
-                to: "n2".into(),
-            },
-        ],
+        vec![Edge::new("n0", "n1"), Edge::new("n1", "n2")],
     );
     let mut message = HookMessage::request(
         "GET",
@@ -283,22 +262,10 @@ fn topo_order_is_stable_for_diamond() {
     let graph = graph(
         nodes,
         vec![
-            Edge {
-                from: "a".into(),
-                to: "b".into(),
-            },
-            Edge {
-                from: "a".into(),
-                to: "c".into(),
-            },
-            Edge {
-                from: "b".into(),
-                to: "d".into(),
-            },
-            Edge {
-                from: "c".into(),
-                to: "d".into(),
-            },
+            Edge::new("a", "b"),
+            Edge::new("a", "c"),
+            Edge::new("b", "d"),
+            Edge::new("c", "d"),
         ],
     );
     let order = topological_order(&graph).unwrap();
@@ -313,16 +280,72 @@ fn topo_order_rejects_cycle() {
             node("a", NodeKind::Decode, json!({})),
             node("b", NodeKind::Encode, json!({})),
         ],
-        vec![
-            Edge {
-                from: "a".into(),
-                to: "b".into(),
-            },
-            Edge {
-                from: "b".into(),
-                to: "a".into(),
-            },
-        ],
+        vec![Edge::new("a", "b"), Edge::new("b", "a")],
     );
     assert!(topological_order(&graph).is_err());
+}
+
+#[tokio::test]
+async fn hook_in_is_the_only_seed_when_present() {
+    // 显式入口：只有钩子输入被播种；未接入的孤立起点不再执行（旧图无钩子输入则不受影响）。
+    let hook_in = node("entry", NodeKind::HookIn, json!({}));
+    let hooked = node("enc", NodeKind::Encode, json!({"codec": "base64"}));
+    // 孤立起点：若被误播种，base64 解码 "hi" 会失败导致整图 fail-open。
+    let orphan = node("dec", NodeKind::Decode, json!({"codec": "base64"}));
+    let hook_out = node("exit", NodeKind::HookOut, json!({}));
+    let graph = graph(
+        vec![hook_in, hooked, orphan, hook_out],
+        vec![Edge::new("entry", "enc"), Edge::new("enc", "exit")],
+    );
+    let mut message = request_message(b"hi");
+    let mut ctx = ExecContext::new();
+    let result = run_graph(&graph, &[], &cache_dir(), &mut message, &mut ctx).await;
+    assert!(result.applied, "孤立起点不应执行: {:?}", result.outcomes);
+    let by_id = |id: &str| {
+        result
+            .outcomes
+            .iter()
+            .find(|outcome| outcome.node_id == id)
+            .unwrap()
+    };
+    assert!(by_id("entry").active && !by_id("entry").skipped);
+    assert!(by_id("enc").active);
+    assert!(by_id("exit").active);
+    assert!(by_id("dec").skipped && !by_id("dec").active);
+    assert_eq!(String::from_utf8(message.body).unwrap(), "aGk=");
+}
+
+#[tokio::test]
+async fn legacy_graph_without_hook_in_keeps_implicit_seeding() {
+    // 隐式入口（旧图）：所有无入边起点照常播种。
+    let enc = node("enc", NodeKind::Encode, json!({"codec": "base64"}));
+    let probe = node("d", NodeKind::Debug, json!({}));
+    let graph = graph(vec![enc, probe], vec![]);
+    let mut message = request_message(b"hi");
+    let mut ctx = ExecContext::new();
+    let result = run_graph(&graph, &[], &cache_dir(), &mut message, &mut ctx).await;
+    assert!(result.applied);
+    assert!(result.outcomes.iter().all(|outcome| outcome.active));
+}
+
+#[tokio::test]
+async fn hook_out_accepts_seq_residual_without_failing_graph() {
+    // 序列直达钩子输出：残余批次就地丢弃，整图不报错（对照 debug 收序列会报错 fail-open）。
+    let split = node("n1", NodeKind::Split, json!({"mode": "array"}));
+    let exit = node("exit", NodeKind::HookOut, json!({}));
+    let graph = graph(vec![split, exit], vec![Edge::new("n1", "exit")]);
+    let mut message = request_message(br#"["a","b"]"#);
+    let mut ctx = ExecContext::new();
+    let result = run_graph(&graph, &[], &cache_dir(), &mut message, &mut ctx).await;
+    let exit_outcome = result
+        .outcomes
+        .iter()
+        .find(|outcome| outcome.node_id == "exit")
+        .unwrap();
+    assert!(
+        exit_outcome.ok,
+        "钩子输出应静默丢弃序列: {:?}",
+        exit_outcome.error
+    );
+    assert_eq!(exit_outcome.dropped, 2);
 }

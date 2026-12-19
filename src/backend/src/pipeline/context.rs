@@ -23,6 +23,11 @@ impl ExecContext {
         self.vars.get(name).map(String::as_str)
     }
 
+    /// 删除变量（change 节点的 delete/move 用）；返回是否删除成功。
+    pub fn remove(&mut self, name: &str) -> bool {
+        self.vars.remove(name).is_some()
+    }
+
     pub fn vars(&self) -> &HashMap<String, String> {
         &self.vars
     }

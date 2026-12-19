@@ -30,10 +30,10 @@ impl PipelineStore {
             if project_path.exists() {
                 match read_yaml_file::<serde_yaml::Value>(project_path, MAX_BYTES) {
                     Ok(Some(value)) => match parse_value(value) {
-                        Ok(config) => {
+                        Ok((config, notices)) => {
                             return LoadedPipeline {
                                 config,
-                                warning: None,
+                                warning: combine_notices(notices),
                             };
                         }
                         Err(error) => {
@@ -50,22 +50,29 @@ impl PipelineStore {
             }
         }
         let loaded = load_yaml::<serde_yaml::Value>(&self.user_path, MAX_BYTES);
-        let (config, parse_warning) = match loaded.value.map(parse_value) {
-            Some(Ok(config)) => (config, None),
+        let (config, notices, parse_warning) = match loaded.value.map(parse_value) {
+            Some(Ok((config, notices))) => (config, notices, None),
             Some(Err(error)) => (
                 PipelineConfig::default(),
+                Vec::new(),
                 Some(format!("{error}; 已回退默认流水线配置")),
             ),
-            None => (PipelineConfig::default(), None),
+            None => (PipelineConfig::default(), Vec::new(), None),
         };
-        let warning = combine(project_warning, combine(loaded.warning, parse_warning));
+        let warning = combine(
+            project_warning,
+            combine(
+                loaded.warning,
+                combine(parse_warning, combine_notices(notices)),
+            ),
+        );
         LoadedPipeline { config, warning }
     }
 }
 
 const MAX_BYTES: u64 = 32 * 1024 * 1024;
 
-fn parse_value(value: serde_yaml::Value) -> Result<PipelineConfig, String> {
+fn parse_value(value: serde_yaml::Value) -> Result<(PipelineConfig, Vec<String>), String> {
     let version = value
         .get("version")
         .and_then(|version| version.as_u64())
@@ -78,8 +85,18 @@ fn parse_value(value: serde_yaml::Value) -> Result<PipelineConfig, String> {
     let mut config: PipelineConfig =
         serde_yaml::from_value(value).map_err(|error| format!("解析流水线配置失败: {error}"))?;
     config.normalize();
+    // 旧配置迁移：同钩子多张启用图保留首张并提示，而不是整份加载失败。
+    let notices = config.enforce_single_enabled_per_hook();
     config.validate()?;
-    Ok(config)
+    Ok((config, notices))
+}
+
+fn combine_notices(notices: Vec<String>) -> Option<String> {
+    if notices.is_empty() {
+        None
+    } else {
+        Some(notices.join("；"))
+    }
 }
 
 fn combine(first: Option<String>, second: Option<String>) -> Option<String> {

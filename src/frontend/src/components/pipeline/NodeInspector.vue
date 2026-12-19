@@ -13,7 +13,7 @@
           >
             <template #icon><RiQuestionLine size="14" /></template>
           </GButton>
-          <GButton variant="toolbar" size="sm" @click="removeNode">
+          <GButton v-if="!isBoundary" variant="toolbar" size="sm" @click="removeNode">
             {{ t('pipeline.node.delete') }}
           </GButton>
         </div>
@@ -37,14 +37,7 @@
         />
       </div>
 
-      <NodeParamsInject v-if="node.kind === 'inject'" />
-      <NodeParamsDebug v-else-if="node.kind === 'debug'" />
-      <NodeParamsComment v-else-if="node.kind === 'comment'" />
-      <NodeParamsExtract v-else-if="node.kind === 'extract' || node.kind === 'template'" />
-      <NodeParamsCodec v-else-if="node.kind === 'decode' || node.kind === 'encode'" />
-      <NodeParamsCrypto v-else-if="node.kind === 'decrypt' || node.kind === 'encrypt'" />
-      <NodeParamsHash v-else-if="node.kind === 'hash'" />
-      <NodeParamsGo v-else-if="node.kind === 'goScript'" />
+      <component :is="paramsComponent" v-if="paramsComponent" :key="node.id" />
     </template>
     <div v-else class="inspector-empty">
       <span class="field-hint">{{ t('pipeline.node.noSelection') }}</span>
@@ -53,6 +46,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RiQuestionLine } from '@remixicon/vue'
 
@@ -61,18 +55,18 @@ import GInput from '@/components/ui/basic/GInput.vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
 import GTextarea from '@/components/ui/basic/GTextarea.vue'
 import { pipelineStore } from '@/stores/pipeline'
-import NodeParamsCodec from './NodeParamsCodec.vue'
-import NodeParamsComment from './NodeParamsComment.vue'
-import NodeParamsCrypto from './NodeParamsCrypto.vue'
-import NodeParamsDebug from './NodeParamsDebug.vue'
-import NodeParamsExtract from './NodeParamsExtract.vue'
-import NodeParamsGo from './NodeParamsGo.vue'
-import NodeParamsHash from './NodeParamsHash.vue'
-import NodeParamsInject from './NodeParamsInject.vue'
+import { isBoundaryKind } from './nodeCatalog'
+import { NODE_PARAMS_COMPONENTS } from './nodeParamsRegistry'
 import { useNodeParams } from './useNodeParams'
 
 const { t } = useI18n()
 const { node, commentNote, removeNode } = useNodeParams()
+
+const isBoundary = computed(() => !!node.value && isBoundaryKind(node.value.kind))
+
+const paramsComponent = computed(() =>
+  node.value ? NODE_PARAMS_COMPONENTS[node.value.kind] : null
+)
 
 function openHelp(): void {
   if (node.value) pipelineStore.openHelp(`node-${node.value.kind}`)

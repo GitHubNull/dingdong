@@ -10,6 +10,7 @@ import {
   type PipelineConfig,
   type PipelineGraph
 } from '@/services/api/pipelineTypes'
+import { migrateGraph } from './graphBoundary'
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T
@@ -39,7 +40,8 @@ export function nextGraphName(config: PipelineConfig, baseName: string): string 
   return candidate
 }
 
-/** 在指定钩子下新建图并追加到草稿，返回新图（选中由调用方处理）。 */
+/** 在指定钩子下新建图并追加到草稿，返回新图（选中由调用方处理）。
+ * 钩子启用互斥：同钩子已有启用图时新图默认停用，避免新建空图抢占生效。 */
 export function createGraph(
   config: PipelineConfig,
   hook: HookPoint,
@@ -47,11 +49,14 @@ export function createGraph(
 ): PipelineGraph {
   const graph = defaultGraph(hook)
   graph.name = nextGraphName(config, baseName)
+  graph.enabled = !config.graphs.some((item) => item.hook === hook && item.enabled)
+  migrateGraph(graph)
   config.graphs.push(graph)
   return graph
 }
 
-/** 深拷贝整张图为副本（图与节点全部换发新 ID 并重映射连线），插入到原图之后。 */
+/** 深拷贝整张图为副本（图与节点全部换发新 ID 并重映射连线），插入到原图之后。
+ * 副本恒为停用（enabled=false），避免复制即抢占同钩子生效图。 */
 export function duplicateGraph(
   config: PipelineConfig,
   graphId: string,
@@ -62,6 +67,7 @@ export function duplicateGraph(
   const source = config.graphs[index]
   const copy = clone(source)
   copy.id = newId()
+  copy.enabled = false
   const taken = new Set(config.graphs.map((graph) => graph.name || graph.id))
   copy.name = uniqueName(`${source.name || source.id}${copySuffix}`, taken)
   const idMap = new Map<string, string>()
@@ -72,9 +78,62 @@ export function duplicateGraph(
   })
   copy.edges = copy.edges
     .filter((edge) => idMap.has(edge.from) && idMap.has(edge.to))
-    .map((edge) => ({ from: idMap.get(edge.from)!, to: idMap.get(edge.to)! }))
+    .map((edge) => ({
+      from: idMap.get(edge.from)!,
+      to: idMap.get(edge.to)!,
+      fromPort: edge.fromPort
+    }))
   config.graphs.splice(index + 1, 0, copy)
   return copy
+}
+
+/** 钩子启用互斥：启用 G 时停用同钩子其他图；停用只关 G。返回被停用的图 ID。 */
+export function setGraphEnabled(
+  config: PipelineConfig,
+  graphId: string,
+  enabled: boolean
+): string[] {
+  const graph = config.graphs.find((item) => item.id === graphId)
+  if (!graph) return []
+  const disabled: string[] = []
+  if (enabled) {
+    for (const other of config.graphs) {
+      if (other.id !== graphId && other.hook === graph.hook && other.enabled) {
+        other.enabled = false
+        disabled.push(other.id)
+      }
+    }
+  }
+  graph.enabled = enabled
+  return disabled
+}
+
+/** 调整图钩子；启用图移入已有启用图的钩子时，停用目标钩子原启用图。 */
+export function setGraphHook(config: PipelineConfig, graphId: string, hook: HookPoint): string[] {
+  const graph = config.graphs.find((item) => item.id === graphId)
+  if (!graph) return []
+  const disabled: string[] = []
+  if (graph.enabled) {
+    for (const other of config.graphs) {
+      if (other.id !== graphId && other.hook === hook && other.enabled) {
+        other.enabled = false
+        disabled.push(other.id)
+      }
+    }
+  }
+  graph.hook = hook
+  return disabled
+}
+
+/** 防御性互斥归一：每钩子保留第一张启用图（加载旧草稿/导入合并兜底）。 */
+export function enforceExclusiveEnabled(config: PipelineConfig): PipelineConfig {
+  const seen = new Set<HookPoint>()
+  for (const graph of config.graphs) {
+    if (!graph.enabled) continue
+    if (seen.has(graph.hook)) graph.enabled = false
+    else seen.add(graph.hook)
+  }
+  return config
 }
 
 /** 删除图；若删的是当前选中图，选中相邻图（优先原位置，其次前一张）。 */

@@ -1,16 +1,21 @@
 //! 流水线配置模型：钩子 × 方向矩阵下的一张张有向图（节点 + 连线）。
+//! 节点类型与端口规格见 `node_kind.rs`；配置/图校验见 `validate.rs`。
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-pub const PIPELINE_CONFIG_VERSION: u32 = 1;
+pub use super::node_kind::NodeKind;
+
+pub const PIPELINE_CONFIG_VERSION: u32 = 2;
 pub const MAX_GRAPHS: usize = 100;
 pub const MAX_NODES_PER_GRAPH: usize = 200;
 pub const MAX_EDGES_PER_GRAPH: usize = 400;
 pub const MAX_SCRIPTS: usize = 100;
 pub const MAX_NAME_LEN: usize = 120;
+/// 单节点输出端口数上限（switch 规则数、function 固定端口数共用）。
+pub const MAX_OUTPUT_PORTS: usize = 8;
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum HookPoint {
     /// 发送前：报文离开叮咚之前（代理转发上行/下行、重放发出）。
@@ -48,46 +53,6 @@ impl Direction {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum NodeKind {
-    /// 从报文提取值写入上下文变量。
-    Extract,
-    /// 以 `{{var}}` 模板生成上下文变量。
-    Template,
-    Decode,
-    Encode,
-    Decrypt,
-    Encrypt,
-    Hash,
-    /// 用户自定义 Go 脚本节点。
-    GoScript,
-    /// 种子报文触发节点：仅手动触发时构造报文向下游执行。
-    Inject,
-    /// 调试探针：透传不改报文，输出快照到调试窗口。
-    Debug,
-    /// 画布注释（便签）：不执行、不可连线。
-    Comment,
-}
-
-impl NodeKind {
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Extract => "提取",
-            Self::Template => "模板变量",
-            Self::Decode => "解码",
-            Self::Encode => "编码",
-            Self::Decrypt => "解密",
-            Self::Encrypt => "加密",
-            Self::Hash => "摘要",
-            Self::GoScript => "Go 脚本",
-            Self::Inject => "注入",
-            Self::Debug => "调试",
-            Self::Comment => "注释",
-        }
-    }
-}
-
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Node {
@@ -120,6 +85,35 @@ pub struct NodePosition {
 pub struct Edge {
     pub from: String,
     pub to: String,
+    /// 来源节点输出端口（0 = 旧单端口图；为 0 时不序列化，旧 YAML 逐字节兼容）。
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub from_port: u32,
+}
+
+impl Edge {
+    /// 构造单端口连线（端口 0）。
+    #[allow(dead_code)] // W2+ 多端口连线写入时使用
+    pub fn new(from: impl Into<String>, to: impl Into<String>) -> Self {
+        Self {
+            from: from.into(),
+            to: to.into(),
+            from_port: 0,
+        }
+    }
+
+    /// 构造指定输出端口的连线。
+    #[allow(dead_code)] // W2+ 多端口连线写入时使用
+    pub fn with_port(from: impl Into<String>, from_port: u32, to: impl Into<String>) -> Self {
+        Self {
+            from: from.into(),
+            to: to.into(),
+            from_port,
+        }
+    }
+}
+
+fn is_zero(value: &u32) -> bool {
+    *value == 0
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -222,91 +216,33 @@ impl PipelineConfig {
         }
     }
 
-    pub fn validate(&self) -> Result<(), String> {
-        if self.graphs.len() > MAX_GRAPHS {
-            return Err(format!("图数量超过上限 {MAX_GRAPHS}"));
-        }
-        if self.scripts.len() > MAX_SCRIPTS {
-            return Err(format!("脚本数量超过上限 {MAX_SCRIPTS}"));
-        }
-        let mut graph_ids = std::collections::HashSet::new();
-        for graph in &self.graphs {
-            if graph.id.is_empty() || !graph_ids.insert(graph.id.as_str()) {
-                return Err(format!("图 ID 为空或重复: {}", graph.id));
-            }
-            if graph.name.chars().count() > MAX_NAME_LEN {
-                return Err(format!("图名称超过 {MAX_NAME_LEN} 字符"));
-            }
-            validate_graph(graph)?;
-        }
-        let mut script_ids = std::collections::HashSet::new();
-        for script in &self.scripts {
-            if script.id.is_empty() || !script_ids.insert(script.id.as_str()) {
-                return Err(format!("脚本 ID 为空或重复: {}", script.id));
-            }
-            for file in &script.files {
-                if file.name.is_empty() || !file.name.ends_with(".go") {
-                    return Err(format!("伴随文件名必须是 .go 文件: {}", file.name));
-                }
-            }
-        }
-        for graph in &self.graphs {
-            for node in &graph.nodes {
-                if node.kind == NodeKind::GoScript {
-                    let script_id = param_str(&node.params, "scriptId");
-                    if script_id.is_empty() {
-                        return Err(format!("图「{}」的 Go 脚本节点未选择脚本", graph.name));
-                    }
-                    if !self.scripts.iter().any(|script| script.id == script_id) {
-                        return Err(format!(
-                            "图「{}」引用了不存在的脚本 {script_id}",
-                            graph.name
-                        ));
-                    }
-                }
-            }
-        }
-        Ok(())
+    /// 钩子启用互斥：每钩子至多一张启用图。返回该钩子唯一启用图（取配置顺序第一张）。
+    pub fn enabled_graph(&self, hook: HookPoint) -> Option<&Graph> {
+        self.graphs
+            .iter()
+            .find(|graph| graph.enabled && graph.hook == hook)
     }
-}
 
-fn validate_graph(graph: &Graph) -> Result<(), String> {
-    if graph.nodes.len() > MAX_NODES_PER_GRAPH {
-        return Err(format!(
-            "图「{}」节点数超过上限 {MAX_NODES_PER_GRAPH}",
-            graph.name
-        ));
-    }
-    if graph.edges.len() > MAX_EDGES_PER_GRAPH {
-        return Err(format!(
-            "图「{}」连线数超过上限 {MAX_EDGES_PER_GRAPH}",
-            graph.name
-        ));
-    }
-    let mut node_ids = std::collections::HashSet::new();
-    let mut node_kinds = std::collections::HashMap::new();
-    for node in &graph.nodes {
-        if node.id.is_empty() || !node_ids.insert(node.id.as_str()) {
-            return Err(format!("图「{}」节点 ID 为空或重复", graph.name));
+    /// 旧配置迁移：同钩子多张启用图保留配置顺序第一张，其余停用；返回被停用图提示。
+    pub fn enforce_single_enabled_per_hook(&mut self) -> Vec<String> {
+        let mut seen = std::collections::HashSet::new();
+        let mut notices = Vec::new();
+        for graph in &mut self.graphs {
+            if !graph.enabled {
+                continue;
+            }
+            if seen.insert(graph.hook) {
+                continue;
+            }
+            graph.enabled = false;
+            notices.push(format!(
+                "钩子「{}」同时只能启用一张图，已自动停用「{}」",
+                hook_label(graph.hook),
+                graph.name
+            ));
         }
-        node_kinds.insert(node.id.as_str(), node.kind);
+        notices
     }
-    for edge in &graph.edges {
-        if !node_ids.contains(edge.from.as_str()) || !node_ids.contains(edge.to.as_str()) {
-            return Err(format!("图「{}」存在悬空连线", graph.name));
-        }
-        if edge.from == edge.to {
-            return Err(format!("图「{}」存在自环连线", graph.name));
-        }
-        if node_kinds.get(edge.from.as_str()) == Some(&NodeKind::Comment)
-            || node_kinds.get(edge.to.as_str()) == Some(&NodeKind::Comment)
-        {
-            return Err(format!("图「{}」的注释节点不能连线", graph.name));
-        }
-    }
-    super::engine::topological_order(graph)
-        .map_err(|error| format!("图「{}」{error}", graph.name))?;
-    Ok(())
 }
 
 pub fn hook_label(hook: HookPoint) -> &'static str {

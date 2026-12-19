@@ -44,37 +44,21 @@ fn chained_pipeline_yaml() -> String {
           target:
             location: body"#;
     format!(
-        r#"version: 1
+        r#"version: 2
 enabled: true
 graphs:
-  - id: g-resp-recv
-    name: 响应接收后解码
+  - id: g-recv
+    name: 接收后解码（双向）
     hook: postReceive
-    direction: response
+    direction: both
     enabled: true
     nodes:
 {b64_decode}
     edges: []
-  - id: g-resp-disp
-    name: 响应显示前解密
+  - id: g-disp
+    name: 显示前解密（双向）
     hook: preDisplay
-    direction: response
-    enabled: true
-    nodes:
-{dec}
-    edges: []
-  - id: g-req-recv
-    name: 请求接收后解码
-    hook: postReceive
-    direction: request
-    enabled: true
-    nodes:
-{b64_decode}
-    edges: []
-  - id: g-req-disp
-    name: 请求显示前解密
-    hook: preDisplay
-    direction: request
+    direction: both
     enabled: true
     nodes:
 {dec}

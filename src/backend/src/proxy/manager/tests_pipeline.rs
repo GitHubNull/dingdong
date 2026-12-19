@@ -29,16 +29,17 @@ fn test_plugins(temp: &TempDir) -> Arc<PluginRuntime> {
     Arc::new(PluginRuntime::new(&temp.path().join("config"), sink).unwrap())
 }
 
-/// 响应头带密钥（hex），body = base64(AES-128-CBC(明文)) 的「显示前」图。
+/// 单钩子互斥下的「显示前」图（direction=both）：请求/响应头均带密钥（hex），
+/// body = base64(AES-128-CBC(明文))。
 fn pipeline_config_yaml() -> String {
     format!(
-        r#"version: 1
+        r#"version: 2
 enabled: true
 graphs:
-  - id: g-resp
-    name: 响应解密
+  - id: g-main
+    name: 报文解密（双向）
     hook: preDisplay
-    direction: response
+    direction: both
     enabled: true
     nodes:
       - id: n1
@@ -65,26 +66,6 @@ graphs:
     edges:
       - from: n1
         to: n2
-  - id: g-req
-    name: 请求解密
-    hook: preDisplay
-    direction: request
-    enabled: true
-    nodes:
-      - id: n1
-        kind: decrypt
-        name: AES 解密
-        enabled: true
-        params:
-          algorithm: aes-128-cbc
-          key: "{KEY_HEX}"
-          keyEncoding: hex
-          iv: "{IV_HEX}"
-          ivEncoding: hex
-          inputEncoding: base64
-          target:
-            location: body
-    edges: []
 "#
     )
 }
@@ -227,12 +208,13 @@ async fn pipeline_decrypts_history_but_wire_bytes_pass_through() {
         .build()
         .unwrap();
 
-    // 请求方向：客户端发密文 body。
+    // 请求方向：客户端发密文 body；请求头同样携带 X-Enc-Key 供提取节点取密钥。
     let plain_request = "请求明文-payload";
     let cipher_request = encrypt_body(plain_request.as_bytes());
     let response = client
         .post(format!("http://127.0.0.1:{origin_port}/enc"))
         .header("content-type", "text/plain")
+        .header("x-enc-key", KEY_HEX)
         .body(cipher_request.clone())
         .send()
         .await

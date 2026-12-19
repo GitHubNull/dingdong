@@ -22,6 +22,11 @@ import type { PipelineTestRunInput } from '@/services/api/pipelineTauriApi'
 import { toast } from '@/composables/useToast'
 import { i18n } from '@/i18n'
 import { notifyScopedSettingsChanged } from '@/utils/settingsEvents'
+import {
+  setGraphEnabled as graphOpsSetGraphEnabled,
+  setGraphHook as graphOpsSetGraphHook
+} from '@/components/pipeline/graphOps'
+import { migrateConfig } from '@/components/pipeline/graphBoundary'
 import { createPipelineHistory } from './pipelineHistory'
 
 export type PipelineRightTab = 'config' | 'debug' | 'help'
@@ -97,6 +102,7 @@ function adopt(next: ScopedSettingsDto): void {
   dto.value = next
   const level = scope.value === 'user' ? next.user : next.project
   const draft = normalizePipelineConfig((level ?? next.effective) as PipelineConfig)
+  migrateConfig(draft)
   replaceConfig(draft)
   savedSnapshot.value = JSON.stringify(draft)
   history.reset(savedSnapshot.value)
@@ -105,6 +111,7 @@ function adopt(next: ScopedSettingsDto): void {
 
 function applyHistorySnapshot(snapshot: string): void {
   const parsed = normalizePipelineConfig(JSON.parse(snapshot) as PipelineConfig)
+  migrateConfig(parsed)
   replaceConfig(parsed)
   reconcileSelection()
 }
@@ -186,6 +193,16 @@ function selectNode(id: string): void {
   selectedNodeId.value = id
 }
 
+/** 钩子启用互斥：启用一张图自动停用同钩子其他图；返回被停用的图 ID。 */
+function setGraphEnabled(graphId: string, enabled: boolean): string[] {
+  return graphOpsSetGraphEnabled(config.value, graphId, enabled)
+}
+
+/** 调整图钩子；启用图移入已有启用图的钩子时会停用目标钩子原启用图。 */
+function setGraphHook(graphId: string, hook: HookPoint): string[] {
+  return graphOpsSetGraphHook(config.value, graphId, hook)
+}
+
 function setRightTab(tab: PipelineRightTab): void {
   rightTab.value = tab
 }
@@ -226,7 +243,9 @@ async function importYaml(
 ): Promise<PipelineImportOutcome> {
   const current = JSON.parse(JSON.stringify(config.value)) as PipelineConfig
   const outcome = await apiService.pipelineImportYaml(yaml, current, mode)
-  replaceConfig(normalizePipelineConfig(outcome.config))
+  const merged = normalizePipelineConfig(outcome.config)
+  migrateConfig(merged)
+  replaceConfig(merged)
   reconcileSelection()
   return outcome
 }
@@ -277,6 +296,8 @@ export const pipelineStore = {
   clearProject,
   selectGraph,
   selectNode,
+  setGraphEnabled,
+  setGraphHook,
   setRightTab,
   openHelp,
   undo,

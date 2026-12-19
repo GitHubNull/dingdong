@@ -52,13 +52,7 @@ async fn all_mode_records_step_after_each_node() {
         NodeKind::Extract,
         json!({"source": "body", "saveAs": "echo"}),
     );
-    let graph = graph(
-        vec![encode, extract],
-        vec![Edge {
-            from: "n1".into(),
-            to: "n2".into(),
-        }],
-    );
+    let graph = graph(vec![encode, extract], vec![Edge::new("n1", "n2")]);
     let mut message = request(b"hi");
     let mut ctx = ExecContext::new();
     let result = run_graph_with_mode(
@@ -148,16 +142,7 @@ fn downstream_subgraph_keeps_reachable_nodes_and_edges() {
             node("b", NodeKind::Encode, json!({})),
             node("other", NodeKind::Decode, json!({})),
         ],
-        vec![
-            Edge {
-                from: "i1".into(),
-                to: "a".into(),
-            },
-            Edge {
-                from: "a".into(),
-                to: "b".into(),
-            },
-        ],
+        vec![Edge::new("i1", "a"), Edge::new("a", "b")],
     );
     let sub = downstream_subgraph(&graph, "i1").unwrap();
     let ids: Vec<&str> = sub.nodes.iter().map(|node| node.id.as_str()).collect();

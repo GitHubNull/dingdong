@@ -24,6 +24,10 @@ pub struct PipelineTestRunDto {
     pub vars: BTreeMap<String, String>,
     pub outcomes: Vec<PipelineNodeOutcomeDto>,
     pub steps: Vec<PipelineStepDto>,
+    /// 实际有数据流过的边（试算/注入流动画用）。
+    pub edges: Vec<PipelineEdgeTraceDto>,
+    pub duration_ms: u64,
+    pub trace_version: u32,
 }
 
 #[derive(Debug, Serialize)]
@@ -35,6 +39,12 @@ pub struct PipelineNodeOutcomeDto {
     pub skipped: bool,
     pub error: Option<String>,
     pub duration_ms: u64,
+    pub active: bool,
+    pub ports: Vec<u32>,
+    pub frames_in: usize,
+    pub frames_out: usize,
+    pub dropped: usize,
+    pub at_ms: u64,
 }
 
 #[derive(Debug, Serialize)]
@@ -47,6 +57,9 @@ pub struct PipelineStepDto {
     pub skipped: bool,
     pub error: Option<String>,
     pub duration_ms: u64,
+    pub active: bool,
+    pub ports: Vec<u32>,
+    pub at_ms: u64,
     pub direction: String,
     pub method: String,
     pub url: String,
@@ -54,6 +67,15 @@ pub struct PipelineStepDto {
     pub headers: BTreeMap<String, String>,
     pub body_base64: String,
     pub vars: BTreeMap<String, String>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PipelineEdgeTraceDto {
+    pub from: String,
+    pub to: String,
+    pub from_port: u32,
+    pub frames: usize,
 }
 
 /// 校验整张流水线配置（环/悬空连线/注释连线/脚本引用/限额）。
@@ -162,6 +184,13 @@ pub async fn pipeline_compile_script(
     state.pipeline.compile_script(&script).await
 }
 
+/// 实时轨迹开关：开启后真实流量经门控推送 pipeline:trace 事件。
+#[tauri::command]
+pub fn pipeline_set_trace(state: State<'_, AppState>, enabled: bool) -> bool {
+    state.pipeline.set_trace_enabled(enabled);
+    state.pipeline.trace_enabled()
+}
+
 /// Go 工具链是否可用（前端据此置灰脚本节点）。
 #[tauri::command]
 pub async fn pipeline_go_available() -> bool {
@@ -221,6 +250,18 @@ fn build_run_dto(
 ) -> PipelineTestRunDto {
     use base64::Engine;
     let encoder = base64::engine::general_purpose::STANDARD;
+    let edges = result
+        .edges
+        .iter()
+        .map(|edge| PipelineEdgeTraceDto {
+            from: edge.from.clone(),
+            to: edge.to.clone(),
+            from_port: edge.from_port,
+            frames: edge.frames,
+        })
+        .collect();
+    let duration_ms = result.duration_ms;
+    let result_trace_version = result.trace_version;
     let outcomes = result
         .outcomes
         .into_iter()
@@ -231,6 +272,12 @@ fn build_run_dto(
             skipped: outcome.skipped,
             error: outcome.error,
             duration_ms: outcome.duration_ms,
+            active: outcome.active,
+            ports: outcome.ports,
+            frames_in: outcome.frames_in,
+            frames_out: outcome.frames_out,
+            dropped: outcome.dropped,
+            at_ms: outcome.at_ms,
         })
         .collect();
     let steps = result
@@ -244,6 +291,9 @@ fn build_run_dto(
             skipped: step.skipped,
             error: step.error,
             duration_ms: step.duration_ms,
+            active: step.active,
+            ports: step.ports,
+            at_ms: step.at_ms,
             direction: enum_str(&step.message.direction),
             method: step.message.method,
             url: step.message.url,
@@ -264,6 +314,9 @@ fn build_run_dto(
         vars,
         outcomes,
         steps,
+        edges,
+        duration_ms,
+        trace_version: result_trace_version,
     }
 }
 

@@ -13,6 +13,7 @@ import {
   type PipelineNode
 } from '@/services/api/pipelineTypes'
 import { pipelineStore } from '@/stores/pipeline'
+import { isBoundaryKind } from './nodeCatalog'
 import { removeNodes } from './pipelineCanvasOps'
 
 export function useNodeParams() {
@@ -161,7 +162,7 @@ export function useNodeParams() {
 
   function removeNode(): void {
     const graph = pipelineStore.selectedGraph.value
-    if (!graph || !node.value) return
+    if (!graph || !node.value || isBoundaryKind(node.value.kind)) return
     removeNodes(graph, [node.value.id])
     pipelineStore.selectNode('')
   }

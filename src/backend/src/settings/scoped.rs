@@ -116,7 +116,7 @@ fn load_level(kind: ScopedKind, path: &Path, warnings: &mut Vec<String>) -> Opti
         return None;
     }
     match read_yaml_file::<serde_yaml::Value>(path, MAX_CONFIG_BYTES) {
-        Ok(Some(value)) => match decode(kind, value) {
+        Ok(Some(value)) => match decode_loaded(kind, value, warnings) {
             Ok(value) => Some(value),
             Err(error) => {
                 warnings.push(format!("{error}; 已忽略该级{}配置", kind.label()));
@@ -129,6 +129,24 @@ fn load_level(kind: ScopedKind, path: &Path, warnings: &mut Vec<String>) -> Opti
             None
         }
     }
+}
+
+/// 加载路径解码：与 `decode` 相同，但流水线配置允许旧版同钩子多图启用，
+/// 自动迁移为保留首张启用图并收集提示（保存/导入仍走严格校验）。
+fn decode_loaded(
+    kind: ScopedKind,
+    value: serde_yaml::Value,
+    warnings: &mut Vec<String>,
+) -> Result<Value, String> {
+    if kind != ScopedKind::Pipeline {
+        return decode(kind, value);
+    }
+    guard_version(&value, PIPELINE_CONFIG_VERSION, kind.label())?;
+    let mut config: PipelineConfig = from_yaml(value)?;
+    config.normalize();
+    warnings.extend(config.enforce_single_enabled_per_hook());
+    config.validate()?;
+    to_json(config)
 }
 
 /// 校验并写入指定层级的配置文件；返回规范化后的配置（补齐版本/ID/名称）。

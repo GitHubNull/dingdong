@@ -9,6 +9,7 @@ import type {
   PipelineScript,
   PipelineTestRunResult
 } from './pipelineTypes'
+import type { PipelineTracePayload } from './pipelineTraceTypes'
 
 export interface PipelineTestRunInput {
   graph: PipelineGraph
@@ -31,6 +32,7 @@ export interface PipelineInjectRunInput {
 
 class PipelineTauriApiService {
   private debugListeners: Array<(_payload: PipelineDebugPayload) => void> = []
+  private traceListeners: Array<(_payload: PipelineTracePayload) => void> = []
   private initializePromise: Promise<void> | null = null
 
   async initialize(): Promise<void> {
@@ -48,6 +50,15 @@ class PipelineTauriApiService {
             }
           }
         })
+        await listen<PipelineTracePayload>('pipeline:trace', (event) => {
+          for (const callback of this.traceListeners) {
+            try {
+              callback(event.payload)
+            } catch (error) {
+              console.error('Error in pipeline trace listener:', error)
+            }
+          }
+        })
       } catch (error) {
         console.warn('Failed to listen for pipeline:debug:', error)
       }
@@ -58,6 +69,15 @@ class PipelineTauriApiService {
   onDebug(callback: (data: PipelineDebugPayload) => void): void {
     this.debugListeners.push(callback)
     void this.initialize()
+  }
+
+  onTrace(callback: (data: PipelineTracePayload) => void): void {
+    this.traceListeners.push(callback)
+    void this.initialize()
+  }
+
+  async setTrace(enabled: boolean): Promise<boolean> {
+    return invoke<boolean>('pipeline_set_trace', { enabled })
   }
 
   async validate(config: PipelineConfig): Promise<null> {

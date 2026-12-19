@@ -17,6 +17,7 @@ import {
   removeEdge,
   removeNodes
 } from './pipelineCanvasOps'
+import { handleIdToPort } from './nodePorts'
 import type { CanvasPoint, PipelineMenuState } from './canvasTypes'
 import { flowPointFromClient } from './canvasGeometry'
 import { useCanvasShortcuts } from './useCanvasShortcuts'
@@ -112,14 +113,18 @@ export function useCanvasSelection({ canvasRef, menu }: CanvasSelectionDeps) {
     const current = graph.value
     if (!current) return
     const ids = selectedNodeIds()
-    const edges = getSelectedEdges.value.map((edge) => ({ from: edge.source, to: edge.target }))
+    const edges = getSelectedEdges.value.map((edge) => ({
+      from: edge.data?.from ?? edge.source,
+      to: edge.data?.to ?? edge.target,
+      fromPort: edge.data?.fromPort ?? handleIdToPort(edge.sourceHandle)
+    }))
     let changed = false
     if (ids.length) {
       removeNodes(current, ids)
       changed = true
     }
     for (const edge of edges) {
-      if (removeEdge(current, edge.from, edge.to)) changed = true
+      if (removeEdge(current, edge.from, edge.to, edge.fromPort)) changed = true
     }
     if (!changed) return
     if (ids.includes(pipelineStore.selectedNodeId.value)) pipelineStore.selectNode('')

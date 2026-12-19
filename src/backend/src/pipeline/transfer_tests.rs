@@ -42,10 +42,7 @@ fn sample_config() -> PipelineConfig {
                     json!({"scriptId": "s1", "timeoutMs": "5000"}),
                 ),
             ],
-            edges: vec![Edge {
-                from: "n1".into(),
-                to: "n2".into(),
-            }],
+            edges: vec![Edge::new("n1", "n2")],
         }],
         scripts: vec![script("s1", "func transform() {}"), script("s2", "unused")],
         ..Default::default()
@@ -119,7 +116,11 @@ fn import_graph_conflict_regenerates_ids_and_remaps_scripts() {
     assert_eq!(outcome.imported_scripts, 1);
     assert_eq!(outcome.config.graphs.len(), 2);
     assert_eq!(outcome.config.scripts.len(), 2);
+    // 钩子启用互斥：导入图顶替同钩子既有启用图。
+    assert_eq!(outcome.disabled_graphs, 1);
+    assert!(!outcome.config.graphs[0].enabled);
     let imported = &outcome.config.graphs[1];
+    assert!(imported.enabled);
     assert_ne!(imported.id, "g1");
     let go_node = imported
         .nodes
@@ -167,4 +168,68 @@ fn import_rejects_broken_yaml_and_unknown_format() {
     )
     .is_err());
     assert!(import_yaml("foo: bar", &PipelineConfig::default(), "merge").is_err());
+}
+
+#[test]
+fn import_config_replace_keeps_first_enabled_per_hook() {
+    // 旧 v1 导出：同钩子两张启用图；replace 迁移保留第一张并计数。
+    let yaml = "format: dingdong-pipeline-config\nversion: 1\nenabled: true\ngraphs:\n  - id: g1\n    name: 一\n    hook: preDisplay\n    direction: request\n    enabled: true\n    nodes: []\n    edges: []\n  - id: g2\n    name: 二\n    hook: preDisplay\n    direction: response\n    enabled: true\n    nodes: []\n    edges: []\nscripts: []\n";
+    let outcome = import_yaml(yaml, &PipelineConfig::default(), "replace").unwrap();
+    assert_eq!(outcome.disabled_graphs, 1);
+    assert!(outcome.config.graphs[0].enabled);
+    assert!(!outcome.config.graphs[1].enabled);
+    assert!(outcome.config.validate().is_ok());
+}
+
+#[test]
+fn import_single_graph_disables_existing_same_hook_enabled() {
+    // 当前配置已有一张 preSend 启用图；导入同钩子启用图时导入者优先。
+    let config = sample_config();
+    let yaml = export_graph_yaml(&config, "g1").unwrap();
+    let mut current = PipelineConfig {
+        enabled: true,
+        graphs: vec![Graph {
+            id: "gx".into(),
+            name: "现有图".into(),
+            hook: HookPoint::PreSend,
+            direction: Direction::Both,
+            enabled: true,
+            nodes: vec![],
+            edges: vec![],
+        }],
+        ..Default::default()
+    };
+    current.normalize();
+    let outcome = import_yaml(&yaml, &current, "merge").unwrap();
+    assert_eq!(outcome.disabled_graphs, 1);
+    assert!(!outcome.config.graphs[0].enabled);
+    assert!(outcome.config.graphs[1].enabled);
+    assert!(outcome.config.validate().is_ok());
+}
+
+#[test]
+fn import_disabled_graph_keeps_existing_enabled() {
+    // 导入图自身未启用：不顶替现有启用图。
+    let mut config = sample_config();
+    config.graphs[0].enabled = false;
+    let yaml = export_graph_yaml(&config, "g1").unwrap();
+    let mut current = PipelineConfig {
+        enabled: true,
+        graphs: vec![Graph {
+            id: "gx".into(),
+            name: "现有图".into(),
+            hook: HookPoint::PreSend,
+            direction: Direction::Both,
+            enabled: true,
+            nodes: vec![],
+            edges: vec![],
+        }],
+        ..Default::default()
+    };
+    current.normalize();
+    let outcome = import_yaml(&yaml, &current, "merge").unwrap();
+    assert_eq!(outcome.disabled_graphs, 0);
+    assert!(outcome.config.graphs[0].enabled);
+    assert!(!outcome.config.graphs[1].enabled);
+    assert!(outcome.config.validate().is_ok());
 }

@@ -38,7 +38,8 @@ const EVENT_BINDERS: Record<string, (_callback: EventCallback) => void> = {
   authzProgress: (callback) => authzTauriApi.onProgress(callback),
   authzFinished: (callback) => authzTauriApi.onFinished(callback),
   authzTargetsChanged: (callback) => authzTauriApi.onTargetsChanged(() => callback(null)),
-  pipelineDebug: (callback) => pipelineTauriApi.onDebug(callback)
+  pipelineDebug: (callback) => pipelineTauriApi.onDebug(callback),
+  pipelineTrace: (callback) => pipelineTauriApi.onTrace(callback)
 }
 
 export function bindTauriEvent(event: string, callback: EventCallback): void {

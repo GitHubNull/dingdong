@@ -23,6 +23,17 @@
         <template #icon><RiDeleteBinLine size="14" /></template>
         {{ t('pipeline.debug.clear') }}
       </GButton>
+      <GTooltip placement="bottom" :content="t('pipeline.debug.traceHint')">
+        <div class="trace-switch">
+          <span class="trace-switch__label">{{ t('pipeline.debug.trace') }}</span>
+          <GSwitch
+            :model-value="traceState.liveEnabled"
+            :loading="traceState.liveUpdating"
+            size="small"
+            @update:model-value="pipelineTrace.setLiveEnabled"
+          />
+        </div>
+      </GTooltip>
     </div>
     <div class="search-wrap">
       <GInput v-model="search" :placeholder="t('pipeline.debug.searchPlaceholder')" />
@@ -61,11 +72,14 @@ import { RiBugLine, RiCloseLine, RiDeleteBinLine } from '@remixicon/vue'
 
 import GButton from '@/components/ui/basic/GButton.vue'
 import GInput from '@/components/ui/basic/GInput.vue'
+import GSwitch from '@/components/ui/basic/GSwitch.vue'
+import GTooltip from '@/components/ui/feedback/GTooltip.vue'
 import PipelineDebugEntry from './PipelineDebugEntry.vue'
 import {
   pipelineDebugStore,
   type PipelineDebugScope
 } from '@/stores/pipelineDebug'
+import { pipelineTrace } from '@/stores/pipelineTrace'
 
 const { t } = useI18n()
 const entries = pipelineDebugStore.filteredEntries
@@ -73,6 +87,7 @@ const filterScope = pipelineDebugStore.filterScope
 const search = pipelineDebugStore.search
 const expandedId = pipelineDebugStore.expandedId
 const totalCount = computed(() => pipelineDebugStore.entries.value.length)
+const traceState = pipelineTrace.state
 
 const scopeOptions = computed<{ value: PipelineDebugScope; label: string }[]>(() => [
   { value: 'all', label: t('pipeline.debug.scopeAll') },
@@ -97,6 +112,17 @@ const scopeOptions = computed<{ value: PipelineDebugScope; label: string }[]>(()
   justify-content: space-between;
   gap: 8px;
   flex-shrink: 0;
+}
+
+.trace-switch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.trace-switch__label {
+  font-size: 11px;
+  color: rgb(var(--c-gray-700));
 }
 
 .scope-switch {

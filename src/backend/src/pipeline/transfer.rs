@@ -6,7 +6,7 @@ use std::collections::{HashMap, HashSet};
 use serde::{Deserialize, Serialize};
 
 use super::model::{
-    param_str, GoScriptDef, Graph, NodeKind, PipelineConfig, PIPELINE_CONFIG_VERSION,
+    param_str, GoScriptDef, Graph, HookPoint, NodeKind, PipelineConfig, PIPELINE_CONFIG_VERSION,
 };
 
 pub const GRAPH_FORMAT: &str = "dingdong-pipeline-graph";
@@ -45,6 +45,8 @@ pub struct ImportOutcome {
     pub skipped_graphs: usize,
     pub imported_scripts: usize,
     pub skipped_scripts: usize,
+    /// 钩子启用互斥自动停用的图数量（同钩子已有启用图被导入图顶替等）。
+    pub disabled_graphs: usize,
 }
 
 /// 导出单图：附带被 Go 脚本节点引用的脚本定义。
@@ -160,6 +162,8 @@ fn import_config_value(
     let mut imported: PipelineConfig =
         serde_yaml::from_value(value).map_err(|error| format!("解析流水线配置失败: {error}"))?;
     imported.normalize();
+    // 钩子启用互斥：单份 YAML 内同钩子多张启用图保留第一张，其余停用并计数。
+    let disabled_graphs = imported.enforce_single_enabled_per_hook().len();
     imported
         .validate()
         .map_err(|error| format!("导入配置校验失败: {error}"))?;
@@ -170,6 +174,7 @@ fn import_config_value(
             skipped_graphs: 0,
             imported_scripts: imported.scripts.len(),
             skipped_scripts: 0,
+            disabled_graphs,
             config: imported,
         });
     }
@@ -209,6 +214,7 @@ fn merge_config(
     }
     let mut imported_graphs = 0;
     let mut skipped_graphs = 0;
+    let mut imported_ids = HashSet::new();
     for graph in &imported.graphs {
         let mut graph = graph.clone();
         for node in &mut graph.nodes {
@@ -229,15 +235,35 @@ fn merge_config(
             }
             Some(_) => {
                 graph.id = uuid::Uuid::new_v4().to_string();
+                imported_ids.insert(graph.id.clone());
                 merged.graphs.push(graph);
                 imported_graphs += 1;
             }
             None => {
+                imported_ids.insert(graph.id.clone());
                 merged.graphs.push(graph);
                 imported_graphs += 1;
             }
         }
     }
+    // 钩子启用互斥：导入的启用图顶替同钩子既有启用图；再按配置顺序去重兜底。
+    let imported_enabled_hooks: HashSet<HookPoint> = merged
+        .graphs
+        .iter()
+        .filter(|graph| graph.enabled && imported_ids.contains(graph.id.as_str()))
+        .map(|graph| graph.hook)
+        .collect();
+    let mut disabled_graphs = 0;
+    for graph in &mut merged.graphs {
+        if graph.enabled
+            && !imported_ids.contains(graph.id.as_str())
+            && imported_enabled_hooks.contains(&graph.hook)
+        {
+            graph.enabled = false;
+            disabled_graphs += 1;
+        }
+    }
+    disabled_graphs += merged.enforce_single_enabled_per_hook().len();
     merged.normalize();
     merged
         .validate()
@@ -249,6 +275,7 @@ fn merge_config(
         skipped_graphs,
         imported_scripts,
         skipped_scripts,
+        disabled_graphs,
     })
 }
 

@@ -18,6 +18,7 @@ import { toast } from '@/composables/useToast'
 import { i18n } from '@/i18n'
 import type { PipelineGraph, PipelineNodeKind } from '@/services/api/pipelineTypes'
 import { pipelineDebugStore } from '@/stores/pipelineDebug'
+import { pipelineTrace } from '@/stores/pipelineTrace'
 import { pipelineStore } from '@/stores/pipeline'
 import { pipelineUi } from '@/stores/pipelineUi'
 import { gridPosition } from './pipelineCanvasOps'
@@ -27,8 +28,11 @@ import {
   type CanvasNode,
   type PipelineMenuState
 } from './canvasTypes'
+import { nodeHasSource, nodeHasTarget } from './nodeCatalog'
+import { handleIdToPort, nodeOutputPorts, portToHandleId } from './nodePorts'
 import { useCanvasSelection } from './useCanvasSelection'
 import { useCanvasMenu } from './useCanvasMenu'
+import { useEdgeDragPreview } from './useEdgeDragPreview'
 
 export type {
   CanvasPoint,
@@ -46,6 +50,7 @@ export function usePipelineCanvas() {
   const menu = ref<PipelineMenuState>(emptyMenuState())
   const flowNodes = ref<CanvasNode[]>([])
   const flowEdges = ref<CanvasEdge[]>([])
+  const dragPreview = useEdgeDragPreview()
   const { getSelectedNodes, findNode, addSelectedNodes, viewport, setCenter } = useVueFlow()
 
   watch(
@@ -66,6 +71,7 @@ export function usePipelineCanvas() {
 
   /** 存储图 → 画布元素；无坐标的节点按列网格自动排布（左→右流向）。 */
   function rebuild(): void {
+    dragPreview.clear()
     const current = graph.value
     if (!current) {
       flowNodes.value = []
@@ -82,20 +88,26 @@ export function usePipelineCanvas() {
           kind: node.kind,
           enabled: node.enabled,
           comment: node.comment ?? '',
-          text: typeof node.params.text === 'string' ? node.params.text : ''
+          text: typeof node.params.text === 'string' ? node.params.text : '',
+          live: node.params.listenLive === true,
+          ports: nodeOutputPorts(node.kind, node.params)
         },
         type: 'default',
         selected: node.id === selectedId
       })
     )
-    flowEdges.value = current.edges.map(
-      (edge, index): CanvasEdge => ({
-        id: `e-${edge.from}-${edge.to}-${index}`,
+    flowEdges.value = current.edges.map((edge, index): CanvasEdge => {
+      const fromPort = edge.fromPort ?? 0
+      return {
+        id: `e-${index}`,
         source: edge.from,
         target: edge.to,
-        animated: false
-      })
-    )
+        sourceHandle: portToHandleId(fromPort),
+        type: 'pipeline',
+        animated: false,
+        data: { from: edge.from, to: edge.to, fromPort }
+      }
+    })
   }
 
   watch(
@@ -116,7 +128,9 @@ export function usePipelineCanvas() {
         node.kind,
         node.enabled,
         node.comment ?? '',
-        typeof node.params.text === 'string' ? node.params.text : ''
+        node.params.listenLive === true,
+        typeof node.params.text === 'string' ? node.params.text : '',
+        nodeOutputPorts(node.kind, node.params)
       ]),
       edges: graph.value?.edges ?? []
     })
@@ -141,11 +155,20 @@ export function usePipelineCanvas() {
     const current = graph.value
     if (!current || !connection.source || !connection.target) return
     if (connection.source === connection.target) return
+    // 终点节点（debug/hookOut/comment）无输出端、hookIn/comment 无输入端：兜底拒绝。
+    const sourceKind = current.nodes.find((node) => node.id === connection.source)?.kind
+    const targetKind = current.nodes.find((node) => node.id === connection.target)?.kind
+    if (!sourceKind || !targetKind) return
+    if (!nodeHasSource(sourceKind) || !nodeHasTarget(targetKind)) return
+    const fromPort = handleIdToPort(connection.sourceHandle)
     const duplicated = current.edges.some(
-      (edge) => edge.from === connection.source && edge.to === connection.target
+      (edge) =>
+        edge.from === connection.source &&
+        (edge.fromPort ?? 0) === fromPort &&
+        edge.to === connection.target
     )
     if (duplicated) return
-    current.edges.push({ from: connection.source, to: connection.target })
+    current.edges.push({ from: connection.source, to: connection.target, fromPort })
   }
 
   function onNodeClick(event: NodeMouseEvent): void {
@@ -161,7 +184,16 @@ export function usePipelineCanvas() {
     pipelineStore.selectNode('')
   }
 
+  function draggedIds(event: NodeDragEvent): string[] {
+    return event.nodes.length ? event.nodes.map((node) => node.id) : [event.node.id]
+  }
+
+  function onNodeDragStart(event: NodeDragEvent): void {
+    dragPreview.start(draggedIds(event))
+  }
+
   function onNodeDragStop(event: NodeDragEvent): void {
+    dragPreview.stop(draggedIds(event))
     for (const dragged of event.nodes) {
       const node = nodeOf(dragged.id)
       if (node) node.position = { x: dragged.position.x, y: dragged.position.y }
@@ -174,7 +206,8 @@ export function usePipelineCanvas() {
     for (const change of changes) {
       if (change.type === 'remove') {
         const index = current.nodes.findIndex((node) => node.id === change.id)
-        if (index >= 0) {
+        // 边界锚点（钩子输入/输出）不可删除。
+        if (index >= 0 && current.nodes[index].kind !== 'hookIn' && current.nodes[index].kind !== 'hookOut') {
           current.nodes.splice(index, 1)
           current.edges = current.edges.filter(
             (edge) => edge.from !== change.id && edge.to !== change.id
@@ -190,13 +223,19 @@ export function usePipelineCanvas() {
     if (!current) return
     for (const change of changes) {
       if (change.type === 'remove') {
-        const match = change.id.match(/^e-(.+)-(.+)-\d+$/)
+        const match = change.id.match(/^e-(\d+)$/)
         if (!match) continue
-        const [, from, to] = match
-        const index = current.edges.findIndex((edge) => edge.from === from && edge.to === to)
-        if (index >= 0) current.edges.splice(index, 1)
+        const index = Number(match[1])
+        if (index >= 0 && index < current.edges.length) current.edges.splice(index, 1)
       }
     }
+  }
+
+  /** 调试节点卡片尾部开关：切换实时监听（真实流量是否推送到调试面板）。 */
+  function toggleDebugLive(nodeId: string): void {
+    const node = nodeOf(nodeId)
+    if (!node || node.kind !== 'debug') return
+    node.params.listenLive = !(node.params.listenLive === true)
   }
 
   async function triggerInject(nodeId: string): Promise<void> {
@@ -206,6 +245,7 @@ export function usePipelineCanvas() {
       const payload = JSON.parse(JSON.stringify(current)) as PipelineGraph
       const result = await pipelineStore.injectRun(payload, nodeId)
       pipelineDebugStore.pushRun('inject', payload, result)
+      pipelineTrace.playTestOrInject('inject', current.id, result)
       pipelineStore.setRightTab('debug')
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
@@ -249,6 +289,7 @@ export function usePipelineCanvas() {
     onNodeClick,
     onNodeDoubleClick,
     onPaneClick,
+    onNodeDragStart,
     onNodeDragStop,
     onNodeContextMenu: menuOps.onNodeContextMenu,
     onEdgeContextMenu: menuOps.onEdgeContextMenu,
@@ -264,6 +305,7 @@ export function usePipelineCanvas() {
     resetZoom: selection.resetZoom,
     fitView: selection.fitCanvas,
     focusNode,
-    triggerInject
+    triggerInject,
+    toggleDebugLive
   }
 }

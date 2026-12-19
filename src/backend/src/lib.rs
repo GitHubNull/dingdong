@@ -307,6 +307,7 @@ pub fn run() {
             commands::pipeline::pipeline_compile_script,
             commands::pipeline::pipeline_go_available,
             commands::pipeline::pipeline_inject_run,
+            commands::pipeline::pipeline_set_trace,
             commands::pipeline::pipeline_export_yaml,
             commands::pipeline::pipeline_import_yaml,
             commands::environment::environment_export_yaml,

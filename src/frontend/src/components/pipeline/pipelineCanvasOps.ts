@@ -10,6 +10,8 @@ import {
   type PipelineNode,
   type PipelineNodeKind
 } from '@/services/api/pipelineTypes'
+import { debugDefaultName, nextDebugSeq } from './graphBoundary'
+import { isBoundaryKind } from './nodeCatalog'
 
 export interface CanvasPoint {
   x: number
@@ -37,13 +39,13 @@ export function gridPosition(index: number): CanvasPoint {
   return { x: 60 + (index % 4) * 230, y: 60 + Math.floor(index / 4) * 110 }
 }
 
-/** 复制选中节点到模块剪贴板；`positions` 提供画布上的实际坐标（存储中可能为 null）。 */
+/** 复制选中节点到模块剪贴板（边界锚点不入剪贴板）；`positions` 提供画布实际坐标。 */
 export function copyNodes(
   graph: PipelineGraph,
   ids: string[],
   positions?: Record<string, CanvasPoint>
 ): number {
-  const picked = graph.nodes.filter((node) => ids.includes(node.id))
+  const picked = graph.nodes.filter((node) => ids.includes(node.id) && !isBoundaryKind(node.kind))
   if (!picked.length) return 0
   clipboard = picked.map((node) => {
     const copy = clone(node)
@@ -54,9 +56,15 @@ export function copyNodes(
   return clipboard.length
 }
 
-/** 删除节点及与其相连的连线，返回删除的节点数。 */
+/** 删除节点及与其相连的连线（边界锚点不可删除），返回删除的节点数。 */
 export function removeNodes(graph: PipelineGraph, ids: string[]): number {
-  const doomed = new Set(ids)
+  const doomed = new Set(
+    ids.filter((id) => {
+      const node = graph.nodes.find((item) => item.id === id)
+      return !!node && !isBoundaryKind(node.kind)
+    })
+  )
+  if (!doomed.size) return 0
   const before = graph.nodes.length
   graph.nodes = graph.nodes.filter((node) => !doomed.has(node.id))
   graph.edges = graph.edges.filter((edge) => !doomed.has(edge.from) && !doomed.has(edge.to))
@@ -98,13 +106,13 @@ export function pasteNodes(graph: PipelineGraph, anchor?: CanvasPoint): Pipeline
   return pasted
 }
 
-/** 创建选中节点的副本（新 ID，位置偏移 24px）。 */
+/** 创建选中节点的副本（新 ID，位置偏移 24px；边界锚点不复制）。 */
 export function duplicateNodes(
   graph: PipelineGraph,
   ids: string[],
   positions?: Record<string, CanvasPoint>
 ): PipelineNode[] {
-  const picked = graph.nodes.filter((node) => ids.includes(node.id))
+  const picked = graph.nodes.filter((node) => ids.includes(node.id) && !isBoundaryKind(node.kind))
   if (!picked.length) return []
   const copies = picked.map((node) => {
     const copy = clone(node)
@@ -123,12 +131,22 @@ export function addNode(
   position: CanvasPoint
 ): PipelineNode {
   const node: PipelineNode = { ...defaultNode(kind), position }
+  // 调试节点按图内自增编号给默认名（#1、#2…，删除不复用）。
+  if (kind === 'debug') node.name = debugDefaultName(nextDebugSeq(graph))
   graph.nodes.push(node)
   return node
 }
 
-export function removeEdge(graph: PipelineGraph, from: string, to: string): boolean {
-  const index = graph.edges.findIndex((edge) => edge.from === from && edge.to === to)
+/** 按身份三元组删除一条连线。 */
+export function removeEdge(
+  graph: PipelineGraph,
+  from: string,
+  to: string,
+  fromPort = 0
+): boolean {
+  const index = graph.edges.findIndex(
+    (edge) => edge.from === from && edge.to === to && (edge.fromPort ?? 0) === fromPort
+  )
   if (index < 0) return false
   graph.edges.splice(index, 1)
   return true

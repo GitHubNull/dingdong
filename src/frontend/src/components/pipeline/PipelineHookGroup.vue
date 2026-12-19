@@ -85,11 +85,13 @@
               <span class="graph-name" @dblclick.stop="startRename(graph)">{{ graph.name || graph.id }}</span>
             </GTooltip>
             <div class="graph-actions" @click.stop>
-              <GSwitch
-                :model-value="graph.enabled"
-                size="small"
-                @update:model-value="graph.enabled = $event"
-              />
+              <GTooltip placement="top" :content="t('pipeline.graph.exclusiveHint')">
+                <GSwitch
+                  :model-value="graph.enabled"
+                  size="small"
+                  @update:model-value="pipelineStore.setGraphEnabled(graph.id, $event)"
+                />
+              </GTooltip>
               <GTooltip placement="top" :content="t('pipeline.graph.delete')">
                 <button
                   type="button"

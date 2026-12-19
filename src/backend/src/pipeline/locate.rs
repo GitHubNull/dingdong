@@ -136,6 +136,94 @@ pub fn write_target(
     }
 }
 
+/// 删除定位目标（change 节点 delete/move 用）；返回是否实际删除。
+pub fn delete_target(message: &mut HookMessage, spec: &TargetSpec) -> Result<bool, String> {
+    match spec.location {
+        TargetLocation::Body => {
+            let had = !message.body.is_empty();
+            message.body.clear();
+            Ok(had)
+        }
+        TargetLocation::Header => {
+            let key = message
+                .headers
+                .keys()
+                .find(|key| key.eq_ignore_ascii_case(&spec.selector))
+                .cloned();
+            Ok(match key {
+                Some(key) => {
+                    message.headers.remove(&key);
+                    true
+                }
+                None => false,
+            })
+        }
+        TargetLocation::JsonPointer => {
+            let json = std::str::from_utf8(&message.body)
+                .map_err(|_| "body 不是合法 UTF-8".to_string())?;
+            match crate::session::json_path::remove_value(json, &spec.selector) {
+                Some(updated) => {
+                    message.body = updated.into_bytes();
+                    Ok(true)
+                }
+                None => Ok(false),
+            }
+        }
+        TargetLocation::FormField => {
+            let body = std::str::from_utf8(&message.body)
+                .map_err(|_| "body 不是合法 UTF-8".to_string())?;
+            let (updated, removed) = form_delete(body, &spec.selector);
+            if removed {
+                message.body = updated.into_bytes();
+            }
+            Ok(removed)
+        }
+        TargetLocation::UrlQuery => {
+            let (without_fragment, fragment) = match message.url.split_once('#') {
+                Some((base, frag)) => (base, Some(frag)),
+                None => (message.url.as_str(), None),
+            };
+            let (base, query) = without_fragment
+                .split_once('?')
+                .unwrap_or((without_fragment, ""));
+            let (updated, removed) = form_delete(query, &spec.selector);
+            if !removed {
+                return Ok(false);
+            }
+            let mut url = if updated.is_empty() && fragment.is_some() {
+                base.to_string()
+            } else {
+                format!("{base}?{updated}")
+            };
+            if let Some(frag) = fragment {
+                url.push('#');
+                url.push_str(frag);
+            }
+            message.url = url;
+            Ok(true)
+        }
+    }
+}
+
+/// urlencoded 删除字段；返回（新串，是否删除）。
+fn form_delete(body: &str, name: &str) -> (String, bool) {
+    let mut removed = false;
+    let pairs: Vec<&str> = body
+        .split('&')
+        .filter(|pair| !pair.is_empty())
+        .filter(|pair| {
+            let (key, _) = pair.split_once('=').unwrap_or((pair, ""));
+            if percent_decode(key) == name {
+                removed = true;
+                false
+            } else {
+                true
+            }
+        })
+        .collect();
+    (pairs.join("&"), removed)
+}
+
 /// urlencoded 解析读取（值已 percent-decode）。
 fn form_get(body: &str, name: &str) -> Option<String> {
     for pair in body.split('&') {

@@ -6,18 +6,18 @@
 
 export type HookPoint = 'preSend' | 'postSend' | 'postReceive' | 'preDisplay' | 'postDisplay'
 export type PipelineDirection = 'request' | 'response' | 'both'
-export type PipelineNodeKind =
-  | 'inject'
-  | 'extract'
-  | 'template'
-  | 'decode'
-  | 'encode'
-  | 'decrypt'
-  | 'encrypt'
-  | 'hash'
-  | 'goScript'
-  | 'debug'
-  | 'comment'
+import type { PipelineNodeKind } from './pipelineNodeKinds'
+
+export type { PipelineNodeKind } from './pipelineNodeKinds'
+export { NODE_KINDS } from './pipelineNodeKinds'
+export {
+  newId,
+  defaultNode,
+  defaultGraph,
+  defaultScript,
+  DEFAULT_SCRIPT_SOURCE,
+  DEFAULT_FUNCTION_SOURCE
+} from './pipelineNodeDefaults'
 
 export interface PipelineNodePosition {
   x: number
@@ -38,6 +38,8 @@ export interface PipelineNode {
 export interface PipelineEdge {
   from: string
   to: string
+  /** 来源节点输出端口（缺省 0；0 不序列化，旧图逐字节兼容）。 */
+  fromPort?: number
 }
 
 export interface PipelineGraph {
@@ -77,6 +79,15 @@ export interface PipelineNodeOutcome {
   skipped: boolean
   error: string | null
   durationMs: number
+  /** 是否有激活包到达（false = 整枝未激活跳过）。 */
+  active?: boolean
+  /** 实际发出数据的端口。 */
+  ports?: number[]
+  framesIn?: number
+  framesOut?: number
+  dropped?: number
+  /** 相对运行起点的毫秒时间（流动画排序用）。 */
+  atMs?: number
 }
 
 export interface PipelineStep {
@@ -87,6 +98,9 @@ export interface PipelineStep {
   skipped: boolean
   error: string | null
   durationMs: number
+  active?: boolean
+  ports?: number[]
+  atMs?: number
   direction: 'request' | 'response'
   method: string
   url: string
@@ -94,6 +108,13 @@ export interface PipelineStep {
   headers: Record<string, string>
   bodyBase64: string
   vars: Record<string, string>
+}
+
+export interface PipelineEdgeTrace {
+  from: string
+  to: string
+  fromPort: number
+  frames: number
 }
 
 export interface PipelineTestRunResult {
@@ -107,6 +128,10 @@ export interface PipelineTestRunResult {
   vars: Record<string, string>
   outcomes: PipelineNodeOutcome[]
   steps: PipelineStep[]
+  /** 实际有数据流过的边（流动画用）。 */
+  edges?: PipelineEdgeTrace[]
+  durationMs?: number
+  traceVersion?: number
 }
 
 export interface PipelineImportOutcome {
@@ -116,6 +141,8 @@ export interface PipelineImportOutcome {
   skippedGraphs: number
   importedScripts: number
   skippedScripts: number
+  /** 钩子启用互斥自动停用的图数量。 */
+  disabledGraphs?: number
 }
 
 export type PipelineDebugSource = 'test' | 'inject' | 'live'
@@ -154,20 +181,6 @@ export const HOOK_POINTS: HookPoint[] = ['preSend', 'postSend', 'postReceive', '
 
 export const LIVE_HOOKS: HookPoint[] = ['preSend', 'postReceive', 'preDisplay']
 
-export const NODE_KINDS: PipelineNodeKind[] = [
-  'inject',
-  'extract',
-  'template',
-  'decode',
-  'encode',
-  'decrypt',
-  'encrypt',
-  'hash',
-  'goScript',
-  'debug',
-  'comment'
-]
-
 export const CODEC_OPTIONS = [
   'base64',
   'base64url',
@@ -198,90 +211,23 @@ export const CIPHER_OPTIONS = [
 
 export const HASH_OPTIONS = ['md5', 'sha1', 'sha256', 'sm3'] as const
 
-export function newId(): string {
-  return crypto.randomUUID()
-}
-
-export function defaultNode(kind: PipelineNodeKind): PipelineNode {
-  const params: Record<string, unknown> = {}
-  if (kind === 'inject') {
-    Object.assign(params, {
-      method: 'GET',
-      url: 'http://example.test/',
-      statusCode: '200',
-      headers: '',
-      body: '',
-      vars: '',
-      direction: ''
-    })
-  } else if (kind === 'debug') {
-    Object.assign(params, { output: 'all', label: '', listenLive: false })
-  } else if (kind === 'comment') {
-    params.text = ''
-  } else {
-    params.target = { location: 'body' }
-    switch (kind) {
-      case 'extract':
-        Object.assign(params, { source: 'header', selector: '', saveAs: '' })
-        break
-      case 'template':
-        Object.assign(params, { saveAs: '', template: '' })
-        break
-      case 'decode':
-      case 'encode':
-        params.codec = 'base64'
-        break
-      case 'decrypt':
-      case 'encrypt':
-        Object.assign(params, {
-          algorithm: 'aes-128-cbc',
-          key: '',
-          keyEncoding: 'utf8',
-          iv: '',
-          ivEncoding: 'utf8'
-        })
-        break
-      case 'hash':
-        Object.assign(params, { hash: 'sha256', outputEncoding: 'hex' })
-        break
-      case 'goScript':
-        params.scriptId = ''
-        break
-    }
-  }
-  return { id: newId(), kind, name: '', enabled: true, params, position: null, comment: '' }
-}
-
-export function defaultGraph(hook: HookPoint): PipelineGraph {
-  return { id: newId(), name: '', hook, direction: 'both', enabled: true, nodes: [], edges: [] }
-}
-
-export function defaultScript(): PipelineScript {
-  return { id: newId(), name: '', source: DEFAULT_SCRIPT_SOURCE, files: [], description: '' }
-}
-
 export function defaultPipelineConfig(): PipelineConfig {
-  return { version: 1, enabled: false, graphs: [], scripts: [] }
+  return { version: 2, enabled: false, graphs: [], scripts: [] }
 }
 
 export function normalizePipelineConfig(config: PipelineConfig): PipelineConfig {
-  return {
-    version: 1,
+  const normalized: PipelineConfig = {
+    version: 2,
     enabled: !!config?.enabled,
     graphs: Array.isArray(config?.graphs) ? config.graphs : [],
     scripts: Array.isArray(config?.scripts) ? config.scripts : []
   }
+  // 钩子启用互斥：每钩子保留第一张启用图（旧草稿防御）。
+  const seen = new Set<HookPoint>()
+  for (const graph of normalized.graphs) {
+    if (!graph.enabled) continue
+    if (seen.has(graph.hook)) graph.enabled = false
+    else seen.add(graph.hook)
+  }
+  return normalized
 }
-
-export const DEFAULT_SCRIPT_SOURCE = `// transform 是节点入口：读取 in（报文 + 变量），返回 out（改动）。
-// 置空字段表示不改动；setVars 写入的变量可供下游节点用 {{name}} 引用。
-func transform(in *NodeInput) (*NodeOutput, error) {
-	body, err := in.Body()
-	if err != nil {
-		return nil, err
-	}
-	out := &NodeOutput{}
-	out.SetBody(body)
-	return out, nil
-}
-`

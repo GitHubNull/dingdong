@@ -79,6 +79,8 @@ quick-xml = "0.37"
 image = { version = "0.25", default-features = false, features = ["png"] }
 ab_glyph = "0.2"
 png = "0.18"
+csv = "1.4.0"
+scraper = "0.29.0"
 
 [dev-dependencies]
 tempfile = "3"

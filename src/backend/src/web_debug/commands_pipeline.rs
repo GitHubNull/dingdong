@@ -7,7 +7,7 @@ use crate::{commands, state::AppState};
 
 use super::support::{optional, parse, serialize};
 
-pub const SUPPORTED: [&str; 7] = [
+pub const SUPPORTED: [&str; 8] = [
     "pipeline_validate",
     "pipeline_test_run",
     "pipeline_compile_script",
@@ -15,6 +15,7 @@ pub const SUPPORTED: [&str; 7] = [
     "pipeline_inject_run",
     "pipeline_export_yaml",
     "pipeline_import_yaml",
+    "pipeline_set_trace",
 ];
 
 pub async fn dispatch(
@@ -33,6 +34,10 @@ pub async fn dispatch(
             commands::pipeline::pipeline_compile_script(state, parse(&args, "script")?).await?,
         ),
         "pipeline_go_available" => serialize(commands::pipeline::pipeline_go_available().await),
+        "pipeline_set_trace" => serialize(commands::pipeline::pipeline_set_trace(
+            state,
+            parse(&args, "enabled")?,
+        )),
         "pipeline_inject_run" => {
             serialize(commands::pipeline::pipeline_inject_run(state, parse(&args, "input")?).await?)
         }

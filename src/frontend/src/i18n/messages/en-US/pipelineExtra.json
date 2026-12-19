@@ -4,7 +4,33 @@
       "kinds": {
         "inject": "Inject",
         "debug": "Debug",
-        "comment": "Comment"
+        "comment": "Comment",
+        "hookIn": "Hook input",
+        "hookOut": "Hook output",
+        "function": "Function",
+        "switch": "Switch",
+        "change": "Change",
+        "range": "Range",
+        "textTemplate": "Template",
+        "delay": "Delay",
+        "trigger": "Trigger",
+        "exec": "Exec",
+        "filter": "Filter",
+        "timeRange": "Time range",
+        "httpIn": "HTTP in",
+        "httpResponse": "HTTP response",
+        "httpRequest": "HTTP request",
+        "split": "Split",
+        "join": "Join",
+        "sort": "Sort",
+        "batch": "Batch",
+        "csv": "CSV",
+        "html": "HTML",
+        "json": "JSON",
+        "xml": "XML",
+        "yaml": "YAML",
+        "fileWrite": "File write",
+        "fileRead": "File read"
       },
       "help": "View node help",
       "trigger": "Trigger inject node (runs it and downstream)",
@@ -18,7 +44,19 @@
         "codec": "Encoding",
         "crypto": "Crypto & Hash",
         "script": "Scripts",
-        "note": "Annotations"
+        "note": "Annotations",
+        "function": "Function",
+        "network": "Network",
+        "sequence": "Sequence",
+        "parse": "Parse",
+        "storage": "Storage"
+      },
+      "debugDefaultName": "Debug #{n}",
+      "liveOn": "Enable live listen: print live traffic passing this node to the debug panel",
+      "liveOff": "Disable live listen",
+      "boundary": {
+        "hookIn": "Graph entry anchor: hook messages enter the graph here. Source only; one per graph, auto-maintained and undeletable.",
+        "hookOut": "Graph exit anchor: messages reaching here are handed back to the hook. Sink only; one per graph, auto-maintained and undeletable."
       }
     },
     "params": {
@@ -102,7 +140,10 @@
         "duration": "Duration",
         "output": "Node output"
       },
-      "noBody": "(empty)"
+      "noBody": "(empty)",
+      "trace": "Live trace",
+      "traceHint": "Play live traffic flow animation on the canvas (throttled at 350ms)",
+      "traceLiveOn": "Live trace on (click to stop)"
     },
     "help": {
       "title": "Help",
@@ -153,7 +194,8 @@
       "invalidFile": "Not a recognized pipeline YAML file",
       "chooseFile": "Choose YAML file",
       "noFile": "No file selected",
-      "sourceLabel": "Source"
+      "sourceLabel": "Source",
+      "importSuccessDisabled": "Imported {graphs} graph(s), {scripts} script(s); skipped {skippedGraphs} graph(s), {skippedScripts} script(s); auto-disabled {disabledGraphs} by hook exclusivity"
     },
     "graph": {
       "listTitle": "Pipeline graphs",

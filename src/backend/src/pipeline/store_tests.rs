@@ -61,3 +61,29 @@ fn invalid_graph_rejected() {
     assert!(!loaded.config.enabled);
     assert!(loaded.warning.is_some());
 }
+
+#[test]
+fn legacy_multi_enabled_same_hook_migrates_keep_first() {
+    let dir = tempfile::tempdir().unwrap();
+    let user = dir.path().join("user.yaml");
+    std::fs::write(
+        &user,
+        "version: 1\nenabled: true\ngraphs:\n  - id: g1\n    name: 一\n    hook: preDisplay\n    direction: request\n    enabled: true\n    nodes: []\n    edges: []\n  - id: g2\n    name: 二\n    hook: preDisplay\n    direction: response\n    enabled: true\n    nodes: []\n    edges: []\n  - id: g3\n    name: 三\n    hook: preSend\n    direction: both\n    enabled: true\n    nodes: []\n    edges: []\n",
+    )
+    .unwrap();
+    let store = PipelineStore::new(&user, None);
+    let loaded = store.load();
+    let warning = loaded.warning.expect("迁移应产生提示");
+    assert!(warning.contains("只能启用一张图"), "unexpected: {warning}");
+    assert!(warning.contains("二"));
+    assert!(loaded.config.graphs[0].enabled);
+    assert!(!loaded.config.graphs[1].enabled);
+    assert!(loaded.config.graphs[2].enabled);
+    assert_eq!(
+        loaded
+            .config
+            .enabled_graph(crate::pipeline::model::HookPoint::PreDisplay)
+            .map(|graph| graph.id.as_str()),
+        Some("g1")
+    );
+}

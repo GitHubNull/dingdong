@@ -12,6 +12,7 @@ import {
 import type { PipelineNodeKind } from '@/services/api/pipelineTypes'
 import { pipelineStore } from '@/stores/pipeline'
 import { clipboardSize, removeEdge } from './pipelineCanvasOps'
+import { handleIdToPort } from './nodePorts'
 import type {
   CanvasPoint,
   PipelineMenuAction,
@@ -55,12 +56,13 @@ export function useCanvasMenu(deps: CanvasMenuDeps) {
       x: pointer.x,
       y: pointer.y,
       target,
-      nodeId: '',
-      nodeEnabled: true,
-      edgeFrom: '',
-      edgeTo: '',
-      flowPos: null,
-      ...extra
+      nodeId: extra.nodeId ?? '',
+      nodeKind: extra.nodeKind ?? '',
+      nodeEnabled: extra.nodeEnabled ?? true,
+      edgeFrom: extra.edgeFrom ?? '',
+      edgeTo: extra.edgeTo ?? '',
+      edgeFromPort: extra.edgeFromPort ?? 0,
+      flowPos: extra.flowPos ?? null
     }
   }
 
@@ -75,6 +77,7 @@ export function useCanvasMenu(deps: CanvasMenuDeps) {
     pipelineStore.selectNode(event.node.id)
     openMenu('node', event.event, {
       nodeId: event.node.id,
+      nodeKind: node.kind,
       nodeEnabled: node.enabled
     })
   }
@@ -82,8 +85,9 @@ export function useCanvasMenu(deps: CanvasMenuDeps) {
   function onEdgeContextMenu(event: EdgeMouseEvent): void {
     event.event.preventDefault()
     openMenu('edge', event.event, {
-      edgeFrom: event.edge.source,
-      edgeTo: event.edge.target
+      edgeFrom: event.edge.data?.from ?? event.edge.source,
+      edgeTo: event.edge.data?.to ?? event.edge.target,
+      edgeFromPort: event.edge.data?.fromPort ?? handleIdToPort(event.edge.sourceHandle)
     })
   }
 
@@ -128,7 +132,12 @@ export function useCanvasMenu(deps: CanvasMenuDeps) {
       }
       case 'delete-edge':
         if (graph.value && menu.value.edgeFrom) {
-          removeEdge(graph.value, menu.value.edgeFrom, menu.value.edgeTo)
+          removeEdge(
+            graph.value,
+            menu.value.edgeFrom,
+            menu.value.edgeTo,
+            menu.value.edgeFromPort
+          )
         }
         break
       case 'paste':

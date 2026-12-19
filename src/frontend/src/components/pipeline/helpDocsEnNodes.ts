@@ -163,15 +163,45 @@ Entry point is \`func transform(in *NodeInput) (*NodeOutput, error)\`:
     title: 'Debug node',
     summary: 'Pass-through probe: leaves the message unchanged and outputs it to Debug during test runs, injects, or live traffic (listenLive).',
     body: `## Purpose
-A debug node never modifies the message; it is an observation point. Test runs and inject triggers record a step output for every executed node; the debug node additionally can be awakened in live traffic through listenLive.
+A debug node never modifies the message; it is an observation point. It is a terminal node: it has no output port and cannot be wired to downstream nodes. Test runs and inject triggers record a step output for every executed node; the debug node additionally can be awakened in live traffic through listenLive.
 
 ## Parameters
 - Output: body / headers / vars / all, choosing the highlighted payload for live debug entries (the full message is always available in the expanded entry)
 - Label: display name for live debug entries; defaults to the node name
 - Listen live (listenLive): off by default; when enabled, live proxy traffic passing this node emits a pipeline:debug event to the Debug tab
 
+## Numbering and tail toggle
+- Newly added debug nodes are named "Debug #1", "Debug #2", ... (per-graph auto-increment, never renumbered after deletion), so debug panel entries are easy to attribute
+- The eye button at the node's tail toggles live listen directly, synced with the listenLive switch in the config panel
+
 ## Notes
 Live listening only works for saved, enabled graphs attached to live hooks (preSend / postReceive / preDisplay).`
+  },
+  {
+    id: 'node-hookIn',
+    category: 'node',
+    title: 'Hook input node (hookIn)',
+    summary: 'Graph entry anchor: hook messages enter the graph here. Source only; one per graph, auto-maintained and undeletable.',
+    body: `## Purpose
+The hook input is the starting point of the whole graph. When the hook fires, the message flows from it along the wires into downstream nodes. The card subtitle shows the graph's hook and direction (e.g. "Pre send · Request"), so you can see where messages enter.
+
+## Semantics
+- When a graph contains a hook input, it is the only entry: isolated nodes not wired to it are no longer executed automatically (legacy graphs without it keep the implicit "all root nodes are seeded" semantics)
+- It is source-only and cannot be a wire target; at most one per graph, auto-created and undeletable
+- Opening a legacy graph adds it automatically and wires the previous root nodes behind it (a semantics-equivalent migration)`
+  },
+  {
+    id: 'node-hookOut',
+    category: 'node',
+    title: 'Hook output node (hookOut)',
+    summary: 'Graph exit anchor: messages reaching here are handed back to the hook. Sink only; one per graph, auto-maintained and undeletable.',
+    body: `## Purpose
+The hook output is the finish line of the whole graph. Wire the end of the chain you want to take effect into it, and the canvas makes it explicit that "the modified message returns to the hook (proxy/replay) from here"; flow animations also finish at it.
+
+## Semantics
+- On the Main plane all nodes share one message: the final state after the run is what returns to the hook, and any node failure rolls the whole graph back (fail-open)
+- It is a terminal node with no output port; at most one per graph, auto-created and undeletable
+- Residual sequences reaching it (frames without a join) are dropped silently instead of failing the graph`
   },
   {
     id: 'node-comment',

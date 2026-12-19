@@ -15,6 +15,7 @@ use super::go_node;
 use super::model::{param_str, Direction, GoScriptDef, Graph, HookPoint, NodeKind, PipelineConfig};
 use super::ports::HookMessage;
 use super::store::PipelineStore;
+use super::trace::TraceGate;
 
 struct ServiceState {
     config: Arc<PipelineConfig>,
@@ -25,6 +26,7 @@ pub struct PipelineService {
     state: RwLock<ServiceState>,
     cache_dir: PathBuf,
     emit: Option<EventSink>,
+    trace: TraceGate,
     #[allow(dead_code)]
     dirty: Option<Arc<ProjectDirty>>,
 }
@@ -44,8 +46,18 @@ impl PipelineService {
             state: RwLock::new(state),
             cache_dir: cache_dir.into(),
             emit: None,
+            trace: TraceGate::default(),
             dirty,
         }
+    }
+
+    /// 实时轨迹开关（pipeline:trace 事件；关闭时零序列化零事件）。
+    pub fn set_trace_enabled(&self, enabled: bool) {
+        self.trace.set_enabled(enabled);
+    }
+
+    pub fn trace_enabled(&self) -> bool {
+        self.trace.enabled()
     }
 
     /// 注入事件出口（`pipeline:debug` 实时调试事件）；不调用则不推送。
@@ -97,52 +109,46 @@ impl PipelineService {
     }
 
     /// 指定钩子 + 方向是否有生效图（挂点用于短路，零配置零开销）。
+    /// 钩子启用互斥：每钩子至多一张启用图。
     pub fn has_live_graph(&self, hook: HookPoint, direction: Direction) -> bool {
         let config = self.config();
         config.enabled
-            && config.graphs.iter().any(|graph| {
-                graph.enabled && graph.hook == hook && graph.direction.matches(direction)
-            })
+            && config
+                .enabled_graph(hook)
+                .is_some_and(|graph| graph.direction.matches(direction))
     }
 
-    /// 执行指定钩子 + 方向下的全部生效图（按配置顺序）。
-    /// 每张图原子生效：图内任一节点失败，该图改动整体放弃，不影响后续图。
+    /// 执行指定钩子唯一启用图（方向匹配时）。图级原子生效：
+    /// 图内任一节点失败，该图改动整体放弃，线上原样放行。
     pub async fn run(&self, hook: HookPoint, message: &mut HookMessage) -> Vec<GraphRunResult> {
         let config = self.config();
         if !config.enabled || !hook.is_live() {
             return Vec::new();
         }
-        let graphs: Vec<Graph> = config
-            .graphs
-            .iter()
-            .filter(|graph| {
-                graph.enabled && graph.hook == hook && graph.direction.matches(message.direction)
-            })
+        let Some(graph) = config
+            .enabled_graph(hook)
+            .filter(|graph| graph.direction.matches(message.direction))
             .cloned()
-            .collect();
-        if graphs.is_empty() {
+        else {
             return Vec::new();
-        }
+        };
         let scripts: Vec<GoScriptDef> = config.scripts.clone();
         let emit = self.emit.clone();
-        let mut results = Vec::with_capacity(graphs.len());
-        for graph in graphs {
-            let mut ctx = ExecContext::new();
-            let result = engine::run_graph_with_mode(
-                &graph,
-                &scripts,
-                &self.cache_dir,
-                message,
-                &mut ctx,
-                Some(TraceMode::DebugOnly),
-            )
-            .await;
-            if let Some(emit) = &emit {
-                emit_debug_steps(emit, &graph, "live", result.applied, &result.steps);
-            }
-            results.push(result);
+        let mut ctx = ExecContext::new();
+        let result = engine::run_graph_with_mode(
+            &graph,
+            &scripts,
+            &self.cache_dir,
+            message,
+            &mut ctx,
+            Some(TraceMode::DebugOnly),
+        )
+        .await;
+        if let Some(emit) = &emit {
+            emit_debug_steps(emit, &graph, "live", result.applied, &result.steps);
         }
-        results
+        self.emit_live_trace(&graph, message.direction, &result);
+        vec![result]
     }
 
     /// 试算：对样例报文跑一张（可未保存的）图，返回逐节点出入参与最终报文。
@@ -193,7 +199,7 @@ impl PipelineService {
             _ => Direction::Request,
         };
         let mut ctx = ExecContext::new();
-        let mut message = super::engine_nodes::seed_from_inject(node, direction, &mut ctx);
+        let mut message = super::engine_nodes_core::seed_from_inject(node, direction, &mut ctx);
         let subgraph = engine::downstream_subgraph(graph, node_id)?;
         let scripts = scripts
             .map(<[GoScriptDef]>::to_vec)
@@ -216,6 +222,85 @@ impl PipelineService {
             .await
             .map(|_| ())
     }
+
+    /// 门控通过后向 `pipeline:trace` 推送一次轻量运行轨迹（不含 body/vars/headers）。
+    fn emit_live_trace(&self, graph: &Graph, direction: Direction, result: &GraphRunResult) {
+        let Some(run_seq) = self.trace.try_acquire() else {
+            return;
+        };
+        let Some(emit) = &self.emit else {
+            return;
+        };
+        const MAX_TRACE_NODES: usize = 200;
+        let truncated = result.outcomes.len() > MAX_TRACE_NODES;
+        let nodes: Vec<Value> = result
+            .outcomes
+            .iter()
+            .take(MAX_TRACE_NODES)
+            .map(|outcome| {
+                json!({
+                    "nodeId": outcome.node_id,
+                    "nodeName": outcome.node_name,
+                    "kind": outcome_kind(graph, &outcome.node_id),
+                    "active": outcome.active,
+                    "ok": outcome.ok,
+                    "skipped": outcome.skipped,
+                    "error": outcome.error,
+                    "ports": outcome.ports,
+                    "framesIn": outcome.frames_in,
+                    "framesOut": outcome.frames_out,
+                    "dropped": outcome.dropped,
+                    "durationMs": outcome.duration_ms,
+                    "atMs": outcome.at_ms,
+                })
+            })
+            .collect();
+        let edges: Vec<Value> = result
+            .edges
+            .iter()
+            .map(|edge| {
+                json!({
+                    "from": edge.from,
+                    "to": edge.to,
+                    "fromPort": edge.from_port,
+                    "frames": edge.frames,
+                })
+            })
+            .collect();
+        let failed_node_id = result
+            .outcomes
+            .iter()
+            .find(|outcome| !outcome.ok)
+            .map(|outcome| outcome.node_id.clone());
+        emit(
+            crate::events::PIPELINE_TRACE,
+            json!({
+                "source": "live",
+                "runSeq": run_seq,
+                "at": now_millis(),
+                "graphId": graph.id,
+                "graphName": graph.name,
+                "hook": enum_key(&graph.hook),
+                "direction": enum_key(&direction),
+                "applied": result.applied,
+                "durationMs": result.duration_ms,
+                "droppedRuns": self.trace.dropped_runs(),
+                "truncated": truncated,
+                "nodes": nodes,
+                "edges": edges,
+                "failedNodeId": failed_node_id,
+            }),
+        );
+    }
+}
+
+fn outcome_kind(graph: &Graph, node_id: &str) -> String {
+    graph
+        .nodes
+        .iter()
+        .find(|node| node.id == node_id)
+        .map(|node| enum_key(&node.kind))
+        .unwrap_or_default()
 }
 
 fn read<T>(lock: &RwLock<T>) -> RwLockReadGuard<'_, T> {
@@ -295,3 +380,7 @@ fn now_millis() -> u64 {
 #[cfg(test)]
 #[path = "service_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "service_trace_tests.rs"]
+mod trace_tests;

@@ -1,7 +1,21 @@
 import { HELP_DOCS_EN_CONCEPTS } from './helpDocsEnConcepts'
 import { HELP_DOCS_EN_NODES } from './helpDocsEnNodes'
+import { HELP_DOCS_EN_NODES_FUNCTION } from './helpDocsEnNodesFunction'
+import {
+  HELP_DOCS_EN_NODES_NETWORK,
+  HELP_DOCS_EN_NODES_PARSE,
+  HELP_DOCS_EN_NODES_SEQUENCE,
+  HELP_DOCS_EN_NODES_STORAGE
+} from './helpDocsEnNodesNew'
 import { HELP_DOCS_ZH_CONCEPTS } from './helpDocsZhConcepts'
 import { HELP_DOCS_ZH_NODES } from './helpDocsZhNodes'
+import { HELP_DOCS_ZH_NODES_FUNCTION } from './helpDocsZhNodesFunction'
+import {
+  HELP_DOCS_ZH_NODES_NETWORK,
+  HELP_DOCS_ZH_NODES_PARSE,
+  HELP_DOCS_ZH_NODES_SEQUENCE,
+  HELP_DOCS_ZH_NODES_STORAGE
+} from './helpDocsZhNodesNew'
 
 export type HelpCategory = 'node' | 'concept' | 'shortcut'
 
@@ -15,8 +29,24 @@ export interface HelpDoc {
 
 export const HELP_CATEGORIES: HelpCategory[] = ['node', 'concept', 'shortcut']
 
-export const HELP_DOCS_ZH: HelpDoc[] = [...HELP_DOCS_ZH_NODES, ...HELP_DOCS_ZH_CONCEPTS]
-export const HELP_DOCS_EN: HelpDoc[] = [...HELP_DOCS_EN_NODES, ...HELP_DOCS_EN_CONCEPTS]
+export const HELP_DOCS_ZH: HelpDoc[] = [
+  ...HELP_DOCS_ZH_NODES,
+  ...HELP_DOCS_ZH_NODES_FUNCTION,
+  ...HELP_DOCS_ZH_NODES_NETWORK,
+  ...HELP_DOCS_ZH_NODES_SEQUENCE,
+  ...HELP_DOCS_ZH_NODES_PARSE,
+  ...HELP_DOCS_ZH_NODES_STORAGE,
+  ...HELP_DOCS_ZH_CONCEPTS
+]
+export const HELP_DOCS_EN: HelpDoc[] = [
+  ...HELP_DOCS_EN_NODES,
+  ...HELP_DOCS_EN_NODES_FUNCTION,
+  ...HELP_DOCS_EN_NODES_NETWORK,
+  ...HELP_DOCS_EN_NODES_SEQUENCE,
+  ...HELP_DOCS_EN_NODES_PARSE,
+  ...HELP_DOCS_EN_NODES_STORAGE,
+  ...HELP_DOCS_EN_CONCEPTS
+]
 
 export function helpDocsFor(locale: string): HelpDoc[] {
   return locale.toLowerCase().startsWith('en') ? HELP_DOCS_EN : HELP_DOCS_ZH

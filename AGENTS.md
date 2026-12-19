@@ -72,7 +72,7 @@
 | `src/backend/src/intruder/` | 攻击：payload 展开/变体迭代/runner/变体应用；复用 replay 执行内核 |
 | `src/backend/src/mock/` | HTTP Mock：规则模型/五种匹配、分层 `mock.yaml` 存储、静态/Go 脚本/转发三种响应解析、Go 脚本编译缓存与超时执行 |
 | `src/backend/src/session/` | 会话管理（对标 Burp 插件 sessionSwitcher）：会话/字段定义/方案/默认字段模型与校验、分层 `session.yaml` 存储（scoped `Session`）、五位置替换引擎（header/JSON/XML/form/urlencoded，json_path·xml_path）、报文解析五级降级与关键词预勾选（`parse.rs`/`auto_parse.rs`）、四态 diff（`update.rs`）、YAML 导入导出；挂点于 replay 执行内核（重放/攻击）与代理捕获 handler（代理通道，默认关） |
-| `src/backend/src/pipeline/` | 报文变换流水线（Node-RED 式节点图：钩子 × 方向矩阵、拓扑执行、图级原子 fail-open、字段级定位、内置编解码/AES/SM4/RSA/SM2/SM3、Go 脚本自定义节点、inject 注入/debug 探针/comment 便签、单图/整份 YAML 导入导出；双轨语义=线上密文直通/展示副本解密/改包发送前重加密；挂点=代理捕获 handler + replay 内核；待接入清单见 doc/ai/pipeline.md §6） |
+| `src/backend/src/pipeline/` | 报文变换流水线（Node-RED 式节点图：钩子 × 方向矩阵、**钩子启用互斥**（每钩子全局至多一张启用图）、Main+Seq 双平面激活传播、**显式入口语义**（图含 hookIn 时它为唯一播种点，无 hookIn 旧图保持全部起点播种）、图级原子 fail-open、字段级定位、内置编解码/AES/SM4/RSA/SM2/SM3、Go 脚本与 function 内联函数节点、24 个 Node-RED 风格扩展节点（功能/网络/序列化/解析/存储）、inject 注入/debug 探针（终点节点 + 尾部实时监听开关 + 图内自增编号）/comment 便签、**hookIn/hookOut 边界锚点**（接收钩子/返回钩子，每图一个、自动维护、不可删除，`graphBoundary.ts` 幂等迁移等价接线）、单图/整份 YAML 导入导出、`pipeline:trace` 实时轨迹、连线流动效（真实脉冲 + 拖拽节点关联边预览）；双轨语义=线上密文直通/展示副本解密/改包发送前重加密；挂点=代理捕获 handler + replay 内核；待接入清单见 doc/ai/pipeline.md §7） |
 | `src/backend/src/environment/` | 环境变量（对标 Burp 插件 burp-environment）：简洁/高级双模式模型与校验（`model.rs`/`model_ops.rs`）、自动更新取值（UUID/时间戳/SHA1/随机/自增精确十进制/Go 脚本）、`{{name}}` 替换引擎（URL 编码、跳过 Host/Content-Length/Transfer-Encoding、按 Content-Type 路由正文、未定义/停用保留字面、每请求生成一次）、分层 `environment.yaml` 存储（scoped `Environment`）、插件式 Go 脚本编译缓存与超时执行、YAML 导入导出（兼容参考插件 `args` 格式）；挂点于代理捕获 handler 与 replay 执行内核（代理在会话替换后执行，重放先于会话替换执行） |
 | `src/backend/src/hammer/` | 并发测试（对标 TurboHammer）：Rust 引擎（`engine.rs` 调度 + `worker.rs` 单条/管道批量执行、`pool.rs` 连接池预连接、`http1.rs` 原始响应解析）、`config.rs` 脚本配置提取、`script_host.rs` Go 三件套编译 + JSONL 双工、`build.rs` 编译缓存、`templates.rs` 11 内置模板、`service.rs` 生命周期编排与事件聚合；全部结果仅内存 |
 | `src/backend/src/authz/` | 权限测试（对标 repeaterManger 越权测试）：目标/规则/配置/运行/结果/Scope/去重/API 规则/测试信息模型，三层判决（空 Body 专项 → 活跃规则组 AND/OR → 相似度兜底）、内容类型路由相似度（JSON/XML 树形、Jaccard 3-gram、二进制长度比）+ 噪声归一化、空值=移除语义的会话应用、ID 载荷四种位置替换、重放配置（超时/并发/重试/间隔/实时批量入库）真实生效、自动化测试（代理响应落库后 Scope+去重门控自动建目标并运行）、API 提取引擎（4 源 × 4 方法 first-match-wins）、去重链（6 策略 + 3 保留策略 + PATH 兜底）、HTML/MD 报告导出；执行复用 replay 内核（`SessionChannel::Authz` 自动替换默认关），持久化 SQLite（schema v2 十表）+ 用户级全局 YAML（authz-rules/authz-dedup/api-extraction-rules） |
@@ -232,7 +232,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   匹配只建模 http/https，WS 会话 URL 按安全等级归一化（ws→http、wss→https）后比对。
   Go 是受信任本地脚本而非沙箱，按源码哈希缓存并分批执行，不引入 Go 应用后端。
   编辑器使用 CodeMirror 6，脚本库最多一条 enabled、允许全停；瞬态/未保存脚本 Apply 时清空库启用选择。
-- 事件（29 个）：`request:captured`、`response:captured`、`proxy:statusChanged`
+- 事件（30 个）：`request:captured`、`response:captured`、`proxy:statusChanged`
   （`{running, port, listeners:[{host,port,running}]}`）、`intercept:statusChanged`、
   `intercept:queueUpdated`、`request:updated`、`plugin:statusChanged`、`plugin:output`、
   `plugin:finding`、`traffic:entryPromoted`、`websocket:sessionCaptured`、
@@ -334,7 +334,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 - 测试靶标：`tools/perf-shop` 0.3.0 提供 `/api/ws/{echo,live,support,large,close,stats}`
   与「实时中心」「WS 实验室」页面；`ws-probe` 支持代理 CONNECT/ws/wss/自定义 CA。
   `make ws-e2e` 用真实靶站 + debug 叮咚 + 调试桥跑 42 项断言（不在 `make verify`）。
-- 当前 IPC 契约共 **198 个命令、29 个事件**；浏览器调试桥白名单 **126 个命令**（排除
+- 当前 IPC 契约共 **199 个命令、30 个事件**；浏览器调试桥白名单 **127 个命令**（排除
   `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
   `get_request_count`、`set_intercept_config`、日志写类命令 `save_log_settings`、
   `set_log_recording`、`clear_logs`，以及流量日志写类命令 `save_traffic_config`、
@@ -919,7 +919,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 | `doc/ai/后端模块.md` | 后端逐模块职责、关键文件、不变量 |
 | `doc/ai/前端模块.md` | 十四模块、stores、composables、adapter 链、占位组件 |
 | `doc/ai/图标体系.md` | DdIcon 自制图标规范、清单、使用方式、新增流程 |
-| `doc/ai/IPC契约.md` | 198 命令、29 事件、调试桥 126 白名单与 20 转发事件 |
+| `doc/ai/IPC契约.md` | 199 命令、30 事件、调试桥 127 白名单与 21 转发事件 |
 | `doc/ai/pipeline.md` | 流水线：节点图模型、双轨语义与挂点矩阵、内置算法/Go 节点、注入调试/帮助/YAML 导入导出 |
 | `doc/ai/数据与配置.md` | 15 表/索引、数据路径、config 文件（含 ui/shortcuts/设置包）、环境变量 |
 | `doc/ai/过滤与目标域.md` | 高级过滤、Scope/DNS、Go 脚本契约与限额 |

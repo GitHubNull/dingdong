@@ -1,0 +1,96 @@
+{
+  "pipeline": {
+    "params": {
+      "property": "Property",
+      "propertySources": {
+        "body": "Body",
+        "jsonPointer": "JSON field",
+        "formField": "Form field",
+        "header": "Header",
+        "urlQuery": "Query param",
+        "var": "Variable",
+        "meta": "Built-in"
+      },
+      "writeRefModes": {
+        "body": "Body",
+        "jsonPointer": "JSON field",
+        "formField": "Form field",
+        "header": "Header",
+        "urlQuery": "Query param",
+        "var": "Variable"
+      }
+    },
+    "nodeParams": {
+      "fn": {
+        "code": "Function code (Go)",
+        "topic": "Topic",
+        "topicHint": "Optional, passed through to handle"
+      },
+      "switch": {
+        "rules": "Rules",
+        "addRule": "Add rule",
+        "rulesHint": "One output port per rule (#1, #2…); numeric compare when both sides parse, lexicographic otherwise",
+        "stopAfterFirst": "Stop after first match",
+        "otherwise": "Otherwise branch (adds the otherwise port)"
+      },
+      "change": {
+        "rules": "Change rules",
+        "addRule": "Add rule",
+        "rulesHint": "set writes the value (typed when valueType=json); delete removes the target; move writes the source to the target then deletes it",
+        "to": "Target",
+        "value": "Value"
+      },
+      "range": {
+        "mode": "Mode",
+        "asNumber": "Write as JSON number (asNumber)"
+      },
+      "textTemplate": {
+        "hint": "Supports {'{{'}vars{'}}'} and built-ins body/method/url/statusCode/direction/contentType"
+      },
+      "delay": {
+        "hint": "Truly blocks the current task; sequences delay per frame with ms × frames ≤ 10s"
+      },
+      "trigger": {
+        "hint": "Port 0 emits the original; port 1 emits count copies (seq.index/count injected); initialDelay + (count-1) × interval ≤ 5000 ms"
+      },
+      "exec": {
+        "argsHint": "One argument per line, {'{{'}vars{'}}'} supported",
+        "warn": "Trusted local capability (not sandboxed): commands ship inside exported graphs, side effects cannot roll back — place at the end"
+      },
+      "filter": {
+        "mode": "Mode",
+        "rule": "Condition rule",
+        "dedupeHint": "Dedupe by the property above (empty = message body); keeps the first 64 keys per execution"
+      },
+      "timeRange": {
+        "windows": "Time windows",
+        "addWindow": "Add window",
+        "hint": "days is a comma list of weekdays 1..7 (empty = daily); end ≤ start means overnight"
+      },
+      "split": {
+        "mode": "Split mode"
+      },
+      "join": {
+        "mode": "Join mode"
+      },
+      "batch": {
+        "mode": "Mode"
+      },
+      "xml": {
+        "hint": "Attributes {'@'}name, repeated children → arrays, mixed content #text, single root; depth ≤64"
+      },
+      "httpResponse": {
+        "bodyHint": "{'{{'}vars{'}}'} supported; only response frames are rewritten, requests pass through",
+        "hint": "Cannot short-circuit a fake response (use the Mock module for that)"
+      },
+      "httpRequest": {
+        "urlHint": "Empty = current frame URL; http/https only",
+        "warn": "Network side effects cannot roll back — place at the end; no redirects followed, no system proxy"
+      },
+      "file": {
+        "pathHint": "Absolute path, {'{{'}vars{'}}'} supported, .. rejected",
+        "warn": "Trusted local capability (not sandboxed): file writes cannot roll back — place at the end"
+      }
+    }
+  }
+}

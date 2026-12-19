@@ -2,7 +2,7 @@
 
 本文件是 Tauri 命令、事件与浏览器调试桥白名单的**唯一完整表**。其他文档只引用计数。
 
-## 1. 命令（198 个）
+## 1. 命令（199 个）
 
 Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 camelCase 互转。
 注册位置：`src/backend/src/lib.rs` 的 `invoke_handler`。
@@ -34,7 +34,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | 设置（9） | `get_ui_settings`、`save_ui_settings`、`get_shortcuts`、`save_shortcuts`、`get_scoped_settings`、`save_scoped_settings`、`clear_scoped_project`、`export_settings`、`import_settings` |
 | 会话管理（7） | `session_parse_message`、`session_diff_message`、`session_apply_to_request`、`session_export_yaml`、`session_import_yaml`、`session_export_tab_yaml`、`session_import_tab_yaml` |
 | 环境变量（3） | `environment_export_yaml`、`environment_import_yaml`、`environment_test_script` |
-| 流水线（7） | `pipeline_validate`、`pipeline_test_run`、`pipeline_inject_run`、`pipeline_compile_script`、`pipeline_go_available`、`pipeline_export_yaml`、`pipeline_import_yaml` |
+| 流水线（8） | `pipeline_validate`、`pipeline_test_run`、`pipeline_inject_run`、`pipeline_compile_script`、`pipeline_go_available`、`pipeline_export_yaml`、`pipeline_import_yaml`、`pipeline_set_trace` |
 | 权限测试（43） | `authz_list_targets`、`authz_get_target`、`authz_list_all_results`、`authz_clear_runs`、`authz_save_target`、`authz_delete_target`、`authz_list_rules`、`authz_save_rule`、`authz_delete_rule`、`authz_get_config`、`authz_save_config`、`authz_start_run`、`authz_cancel_run`、`authz_list_runs`、`authz_list_results`、`authz_get_result_detail`、`authz_delete_run`、`authz_list_scope_entries`、`authz_save_scope_entry`、`authz_delete_scope_entry`、`authz_get_auto_state`、`authz_clear_dedup_keys`、`authz_export_scope_yaml`、`authz_import_scope_yaml`、`authz_list_dedup_configs`、`authz_save_dedup_config`、`authz_delete_dedup_config`、`authz_export_dedup_yaml`、`authz_import_dedup_yaml`、`authz_list_api_rules`、`authz_save_api_rule`、`authz_delete_api_rule`、`authz_test_api_rule`、`authz_export_api_rules_yaml`、`authz_import_api_rules_yaml`、`authz_reextract_targets`、`authz_export_rules_yaml`、`authz_import_rules_yaml`、`authz_get_test_info`、`authz_save_test_info`、`authz_clear_test_info`、`authz_export_report`、`authz_create_targets` |
 
 约定：
@@ -266,6 +266,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
   （每步含节点出入参报文，`applied=false` 表示图级 fail-open 放弃改动）；
   `pipeline_inject_run({graph,nodeId})` 从 inject 节点起跑下游子图并输出调试，返回同试算 DTO；
   `pipeline_compile_script(script)` Go 脚本编译测试；`pipeline_go_available()` 探测 Go 工具链；
+  `pipeline_set_trace(enabled)` 实时轨迹开关（开启后真实流量经 `pipeline:trace` 推送轻量轨迹）；
   `pipeline_export_yaml(config,kind,graphId?)` 返回 YAML 字符串（`kind=graph` 自动打包引用的
   Go 脚本，`format: dingdong-pipeline-graph`；`kind=config` 整份，`format: dingdong-pipeline-config`；
   首行附明文密钥脱敏注释）；`pipeline_import_yaml(yaml,current,mode?)` 自动识别单图/整份，
@@ -278,7 +279,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 - 查询上限：`get_replay_history` 默认 100、最大 1000；`list_site_map_requests` 默认 100、
   最大 5000；`get_logs` 默认 500、最大 10,000。前端历史列表初始加载 1000、内存上限 2000。
 
-## 2. 事件（29 个）
+## 2. 事件（30 个）
 
 常量在 `src/backend/src/events.rs`。payload 为平铺 DTO，前端 adapter 解包
 `event.payload`；必要时兼容 `payload.request`。
@@ -314,6 +315,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | `authz:finished` | `{runId, status, completed, total, escalated}` | 权限测试运行结束；`status`：`finished` / `cancelled` / `error` |
 | `authz:targetsChanged` | `{}` | 自动化测试/批量创建新增目标后推送，前端刷新目标列表 |
 | `pipeline:debug` | `PipelineDebugPayload`：`{source:'live', graphId, graphName, hook, nodeId, nodeName, kind, label, output, ok, skipped, error, durationMs, applied, message:{direction,method,url,statusCode,headers,bodyBase64}, vars, timestamp}` | 仅 `listenLive=true` 的流水线 debug 节点在真实流量执行时发出（默认关）；前端调试面板追加条目 |
+| `pipeline:trace` | `{source:'live', runSeq, at, graphId, graphName, hook, direction, applied, durationMs, droppedRuns, truncated, nodes:[{nodeId,kind,active,ok,skipped,error,ports,framesIn,framesOut,dropped,durationMs,atMs}], edges:[{from,to,fromPort,frames}], failedNodeId}` | `pipeline_set_trace` 开启后真实流量经门控（250ms 节流）推送的轻量轨迹（不含 body/vars/headers）；前端画布连线流动效 |
 
 前端行为：
 
@@ -335,9 +337,9 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | token | 32 字节随机 URL-safe Base64，写入 gitignore 的 `src/backend/target/dingdong-web-debug.json`（0600）；`DINGDONG_WEB_DEBUG_CONFIG` 可覆盖路径（`make ws-e2e` 用于隔离，避免覆盖 dev 实例）；Vite dev server 经 `/__dingdong_debug__/config` 同源提供 |
 | 校验 | 严格校验 loopback Host 与 Vite Origin（`http://localhost:1420` / `http://127.0.0.1:1420`）；不使用通配 CORS 或 cookie |
 | WS 首帧 | 鉴权成功后发送 `debug:ready` 与代理/拦截状态快照 |
-| 白名单 | **126** 个命令 |
-| 事件转发 | **仅 20 个**：`request:captured`、`response:captured`、`proxy:statusChanged`、`intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、`websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、`intruder:progress`、`intruder:finished`、权限测试 3 个（`authz:progress`/`authz:finished`/`authz:targetsChanged`）、并发测试 5 个（`hammer:statusChanged`/`hammer:progress`/`hammer:log`/`hammer:issue`/`hammer:finished`）与流水线 1 个（`pipeline:debug`） |
-| 前端 | `webDebugAdapter` 映射 24 个事件名，但桥只推送上述 20 个；断线重连后请求 store 重新加载历史，修改类命令不自动重试 |
+| 白名单 | **127** 个命令 |
+| 事件转发 | **仅 21 个**：`request:captured`、`response:captured`、`proxy:statusChanged`、`intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、`websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、`intruder:progress`、`intruder:finished`、权限测试 3 个（`authz:progress`/`authz:finished`/`authz:targetsChanged`）、并发测试 5 个（`hammer:statusChanged`/`hammer:progress`/`hammer:log`/`hammer:issue`/`hammer:finished`）与流水线 2 个（`pipeline:debug`、`pipeline:trace`） |
+| 前端 | `webDebugAdapter` 映射 25 个事件名，但桥只推送上述 21 个；断线重连后请求 store 重新加载历史，修改类命令不自动重试 |
 
 白名单排除的 72 个命令：
 

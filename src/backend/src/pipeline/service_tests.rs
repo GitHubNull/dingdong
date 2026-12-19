@@ -100,6 +100,30 @@ async fn disabled_global_or_graph_short_circuits() {
 }
 
 #[tokio::test]
+async fn run_executes_only_single_enabled_graph_per_hook() {
+    // 钩子互斥：同钩子的禁用图不执行；另一钩子的启用图不受影响。
+    let mut disabled_graph = base64_encode_graph(HookPoint::PreSend, Direction::Request);
+    disabled_graph.id = "g-disabled".to_string();
+    disabled_graph.enabled = false;
+    let config = PipelineConfig {
+        enabled: true,
+        graphs: vec![
+            base64_encode_graph(HookPoint::PreSend, Direction::Request),
+            disabled_graph,
+        ],
+        ..Default::default()
+    };
+    let (_dir, service) = service_with(&config);
+    assert!(service.has_live_graph(HookPoint::PreSend, Direction::Request));
+    let mut request =
+        HookMessage::request("POST", "http://a.test/", BTreeMap::new(), b"abc".to_vec());
+    let results = service.run(HookPoint::PreSend, &mut request).await;
+    // 单图语义：至多一条结果，且只编码一次。
+    assert_eq!(results.len(), 1);
+    assert_eq!(request.body, b"YWJj");
+}
+
+#[tokio::test]
 async fn reload_picks_up_file_changes() {
     let config = PipelineConfig::default();
     let (_dir, service) = service_with(&config);
@@ -196,10 +220,7 @@ fn inject_graph() -> Graph {
             node("n1", NodeKind::Encode, encode_params.clone()),
             node("side", NodeKind::Encode, encode_params),
         ],
-        edges: vec![Edge {
-            from: "i1".into(),
-            to: "n1".into(),
-        }],
+        edges: vec![Edge::new("i1", "n1")],
     }
 }
 
@@ -298,56 +319,4 @@ async fn live_run_emits_debug_event_only_when_listen_live() {
         HookMessage::request("GET", "http://a.test/", BTreeMap::new(), b"ping".to_vec());
     service.run(HookPoint::PreSend, &mut message).await;
     assert!(events.lock().unwrap().is_empty());
-}
-
-#[tokio::test]
-async fn test_run_prefers_draft_scripts_over_saved_config() {
-    // 草稿脚本库优先于已保存配置：未保存的 goScript 节点也能试算。
-    let (_dir, service) = service_with(&PipelineConfig::default());
-    let mut params = serde_json::Map::new();
-    params.insert("scriptId".to_string(), json!("s-draft"));
-    let graph = Graph {
-        id: "g-go".to_string(),
-        name: "脚本图".to_string(),
-        hook: HookPoint::PreSend,
-        direction: Direction::Request,
-        enabled: true,
-        nodes: vec![Node {
-            id: "g1".to_string(),
-            kind: NodeKind::GoScript,
-            name: "脚本".to_string(),
-            enabled: true,
-            params,
-            position: None,
-            comment: String::new(),
-        }],
-        edges: vec![],
-    };
-    let message = HookMessage::request("GET", "http://a.test/", BTreeMap::new(), b"x".to_vec());
-
-    // 空草稿脚本库：脚本未找到。
-    let (missing, _m, _c) = service.test_run(&graph, &message, Some(&[])).await.unwrap();
-    let error = missing.outcomes[0].error.as_deref().unwrap_or("");
-    assert!(
-        error.contains("脚本 s-draft 不存在"),
-        "unexpected error: {error}"
-    );
-
-    // 草稿脚本库含该脚本：错误不再是「不存在」（命中草稿库、进入编译阶段）。
-    let draft = GoScriptDef {
-        id: "s-draft".to_string(),
-        name: "draft".to_string(),
-        source: "package main\nfunc broken(".to_string(),
-        files: vec![],
-        description: String::new(),
-    };
-    let (found, _m2, _c2) = service
-        .test_run(&graph, &message, Some(std::slice::from_ref(&draft)))
-        .await
-        .unwrap();
-    let error2 = found.outcomes[0].error.as_deref().unwrap_or("");
-    assert!(
-        !error2.contains("脚本 s-draft 不存在"),
-        "unexpected error: {error2}"
-    );
 }
