@@ -69,6 +69,11 @@ defaultFields: []
             root.join("environment-script-cache"),
             None,
         )),
+        Arc::new(crate::pipeline::PipelineService::new(
+            None,
+            std::env::temp_dir().join("dingdong-pipeline-test-cache"),
+            None,
+        )),
         sink.clone(),
     ));
     Arc::new(AuthzService::new(

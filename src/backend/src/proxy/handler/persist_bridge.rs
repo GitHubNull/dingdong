@@ -12,7 +12,7 @@ use crate::events;
 use crate::intercept::ModifiedResponse;
 use crate::traffic::CaptureFilterSnapshot;
 
-use super::plugin_bridge;
+use super::super::plugin_bridge;
 use super::types::{CaptureState, Pending};
 use crate::proxy::meta::request_dto;
 

@@ -46,6 +46,13 @@
       </div>
       <div class="form-field">
         <div class="switch-row">
+          <span class="field-label">{{ t('settings.ui.showPipelineEntry') }}</span>
+          <GSwitch v-model="showPipelineEntry" size="small" />
+        </div>
+        <span class="field-hint">{{ t('settings.ui.showPipelineEntryHelp') }}</span>
+      </div>
+      <div class="form-field">
+        <div class="switch-row">
           <span class="field-label">{{ t('settings.ui.syntaxHighlight') }}</span>
           <GSwitch v-model="syntaxHighlight" size="small" />
         </div>
@@ -118,11 +125,24 @@
         <span class="field-hint">{{ t('settings.ui.trafficMonitorIntervalHelp') }}</span>
       </div>
     </section>
+
+    <!-- 手动流水线：与流水线模块「手动执行」分组共享同一份 pipeline.yaml 配置 -->
+    <section v-if="!loading" class="card">
+      <header class="card-title">{{ t('settings.ui.manualPipeline') }}</header>
+      <div class="form-field">
+        <span class="field-label">{{ t('settings.ui.manualActivation') }}</span>
+        <GSelect v-model="manualMode" :options="manualActivationOptions" />
+        <span class="field-hint">{{ t('settings.ui.manualActivationHelp') }}</span>
+        <span v-if="manualActivationProjectOverride" class="field-hint field-hint--warn">
+          {{ t('settings.ui.manualActivationProjectOverride') }}
+        </span>
+      </div>
+    </section>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import GButton from '@/components/ui/basic/GButton.vue'
@@ -131,6 +151,7 @@ import GSelect from '@/components/ui/basic/GSelect.vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
 import { toast } from '@/composables/useToast'
 import type { StartupSoundPreset, ThemeMode, ToolbarAlignment, UiLanguage } from '@/services/api'
+import type { ManualActivationMode } from '@/services/api/pipelineTypes'
 import { startupSoundStore } from '@/stores/startupSound'
 import { theme } from '@/stores/theme'
 import { toolbarAlignment } from '@/stores/toolbarAlignment'
@@ -138,16 +159,20 @@ import {
   normalizeTrafficMonitorInterval,
   trafficMonitorEnabled as runtimeTrafficMonitorEnabled
 } from '@/stores/trafficMonitor'
+import { useManualActivationSettings } from './ui/useManualActivationSettings'
 import { useUiSettings } from './ui/useUiSettings'
 
 const { t } = useI18n()
 const { settings, loading, saving, save } = useUiSettings()
+const manualActivation = useManualActivationSettings()
+const manualActivationProjectOverride = manualActivation.projectOverride
 
 const language = ref<UiLanguage>('zh-CN')
 const themeDraft = ref<ThemeMode>('light')
 const alignmentDraft = ref<ToolbarAlignment>('center')
 const showSessionEntry = ref(true)
 const showAuthzEntry = ref(false)
+const showPipelineEntry = ref(false)
 const syntaxHighlight = ref(true)
 const methodHighlight = ref(true)
 const statusCodeHighlight = ref(true)
@@ -156,6 +181,22 @@ const startupSoundPreset = ref<StartupSoundPreset>('moyeBell')
 const trafficMonitorEnabled = ref(true)
 const trafficMonitorIntervalSeconds = ref(5)
 const previewing = ref(false)
+const manualMode = ref<ManualActivationMode>('multi')
+const savedManualMode = ref<ManualActivationMode>('multi')
+
+onMounted(() => {
+  void manualActivation.load()
+})
+
+watch(
+  () => manualActivation.loaded.value,
+  (ready) => {
+    if (!ready) return
+    manualMode.value = manualActivation.mode.value
+    savedManualMode.value = manualActivation.mode.value
+  },
+  { immediate: true }
+)
 
 watch(
   settings,
@@ -165,6 +206,7 @@ watch(
     alignmentDraft.value = value.toolbarAlignment
     showSessionEntry.value = value.showSessionEntry
     showAuthzEntry.value = value.showAuthzEntry
+    showPipelineEntry.value = value.showPipelineEntry
     syntaxHighlight.value = value.syntaxHighlight
     methodHighlight.value = value.methodHighlight
     statusCodeHighlight.value = value.statusCodeHighlight
@@ -209,6 +251,11 @@ const startupSoundOptions = computed(() => [
   { value: 'nightChime', label: t('settings.ui.startupSoundNightChime') }
 ])
 
+const manualActivationOptions = computed(() => [
+  { value: 'exclusive', label: t('pipeline.manual.mode.exclusive') },
+  { value: 'multi', label: t('pipeline.manual.mode.multi') }
+])
+
 const dirty = computed(
   () =>
     language.value !== settings.value.language ||
@@ -216,6 +263,7 @@ const dirty = computed(
     alignmentDraft.value !== settings.value.toolbarAlignment ||
     showSessionEntry.value !== settings.value.showSessionEntry ||
     showAuthzEntry.value !== settings.value.showAuthzEntry ||
+    showPipelineEntry.value !== settings.value.showPipelineEntry ||
     syntaxHighlight.value !== settings.value.syntaxHighlight ||
     methodHighlight.value !== settings.value.methodHighlight ||
     statusCodeHighlight.value !== settings.value.statusCodeHighlight ||
@@ -223,7 +271,8 @@ const dirty = computed(
     startupSoundPreset.value !== settings.value.startupSound.preset ||
     trafficMonitorEnabled.value !== (settings.value.trafficMonitor?.enabled !== false) ||
     normalizeTrafficMonitorInterval(trafficMonitorIntervalSeconds.value * 1000) !==
-      normalizeTrafficMonitorInterval(settings.value.trafficMonitor?.intervalMs)
+      normalizeTrafficMonitorInterval(settings.value.trafficMonitor?.intervalMs) ||
+    manualMode.value !== savedManualMode.value
 )
 
 function resetDraft(): void {
@@ -232,6 +281,7 @@ function resetDraft(): void {
   alignmentDraft.value = settings.value.toolbarAlignment
   showSessionEntry.value = settings.value.showSessionEntry
   showAuthzEntry.value = settings.value.showAuthzEntry
+  showPipelineEntry.value = settings.value.showPipelineEntry
   syntaxHighlight.value = settings.value.syntaxHighlight
   methodHighlight.value = settings.value.methodHighlight
   statusCodeHighlight.value = settings.value.statusCodeHighlight
@@ -239,15 +289,17 @@ function resetDraft(): void {
   startupSoundPreset.value = settings.value.startupSound.preset
   trafficMonitorEnabled.value = settings.value.trafficMonitor?.enabled !== false
   trafficMonitorIntervalSeconds.value = normalizeTrafficMonitorInterval(settings.value.trafficMonitor?.intervalMs) / 1000
+  manualMode.value = savedManualMode.value
 }
 
 async function handleSave(): Promise<void> {
-  await save({
+  const uiSaved = await save({
     language: language.value,
     theme: themeDraft.value,
     toolbarAlignment: alignmentDraft.value,
     showSessionEntry: showSessionEntry.value,
     showAuthzEntry: showAuthzEntry.value,
+    showPipelineEntry: showPipelineEntry.value,
     syntaxHighlight: syntaxHighlight.value,
     methodHighlight: methodHighlight.value,
     statusCodeHighlight: statusCodeHighlight.value,
@@ -260,6 +312,18 @@ async function handleSave(): Promise<void> {
       intervalMs: normalizeTrafficMonitorInterval(trafficMonitorIntervalSeconds.value * 1000)
     }
   })
+  // 手动激活模式与界面设置同页保存、写同一份 pipeline.yaml；失败只提示，保持草稿可重试
+  if (!uiSaved || manualMode.value === savedManualMode.value) return
+  try {
+    const disabled = await manualActivation.save(manualMode.value)
+    savedManualMode.value = manualMode.value
+    if (disabled > 0) {
+      toast.info(t('pipeline.manual.mode.disabledToast', { count: disabled }))
+    }
+  } catch (cause) {
+    const message = cause instanceof Error ? cause.message : String(cause)
+    toast.error(t('settings.page.saveFailed', { message }))
+  }
 }
 
 async function previewStartupSound(): Promise<void> {
@@ -294,6 +358,9 @@ async function previewStartupSound(): Promise<void> {
 .card {
   @apply flex flex-col gap-4 rounded-lg border border-gray-200 bg-white px-4 py-4;
 }
+.card-title {
+  @apply text-sm font-semibold text-gray-800;
+}
 .form-field {
   @apply flex flex-col gap-1.5;
 }
@@ -311,5 +378,8 @@ async function previewStartupSound(): Promise<void> {
 }
 .field-hint {
   @apply text-xs text-gray-500;
+}
+.field-hint--warn {
+  @apply text-amber-700;
 }
 </style>

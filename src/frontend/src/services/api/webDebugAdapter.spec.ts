@@ -52,6 +52,31 @@ describe('WebDebugAdapter', () => {
     })
   })
 
+  it('calls pipeline_manual_run through wsTransport for manual pipeline runs', async () => {
+    const result = {
+      requestId: 12,
+      side: 'request',
+      graphId: 'g-manual',
+      graphName: '手动解密',
+      ok: true,
+      applied: true,
+      error: null,
+      direction: 'request',
+      method: 'POST',
+      url: 'http://example.com/api',
+      statusCode: 0,
+      headers: {},
+      bodyBase64: '',
+      durationMs: 1,
+      outcomes: []
+    }
+    const { adapter, invoke } = mockInvoke(result)
+    const input = { requestId: 12, side: 'request' as const, graphId: 'g-manual' }
+    const out = await adapter.pipelineManualRun(input)
+    expect(invoke).toHaveBeenCalledWith('pipeline_manual_run', { input })
+    expect(out).toEqual(result)
+  })
+
   it('starts from saved config without injecting a default port', async () => {
     const { adapter, invoke } = mockInvoke({ success: true })
     await adapter.startProxy()

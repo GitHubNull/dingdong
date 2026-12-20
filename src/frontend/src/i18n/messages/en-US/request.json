@@ -87,7 +87,8 @@
       "sendToPlugin": "Send to Plugin",
       "noPluginTargets": "No available plugin (must be enabled and declare actions)",
       "pluginScanable": "{scanable}/{total} scannable",
-      "batchSendToMock": "Send selected to Mock"
+      "batchSendToMock": "Send selected to Mock",
+      "manualPipeline": "Process with pipeline…"
     },
     "websocket": {
       "listTab": "Message List",

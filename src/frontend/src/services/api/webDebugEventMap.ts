@@ -22,5 +22,7 @@ export const WEB_DEBUG_EVENT_MAP: Record<string, string> = {
   'hammer:finished': 'hammerFinished',
   'authz:progress': 'authzProgress',
   'authz:finished': 'authzFinished',
-  'authz:targetsChanged': 'authzTargetsChanged'
+  'authz:targetsChanged': 'authzTargetsChanged',
+  'pipeline:debug': 'pipelineDebug',
+  'pipeline:trace': 'pipelineTrace'
 }

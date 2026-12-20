@@ -5,6 +5,7 @@
         v-if="modelValue"
         class="g-modal-overlay"
         :class="{ 'g-modal-overlay--fullscreen': effectiveSize === 'fullscreen' }"
+        :style="{ zIndex: zIndex ?? '' }"
         @click="handleOverlayClick"
       >
         <div class="g-modal-container">
@@ -95,6 +96,8 @@ interface Props {
   resizable?: boolean
   /** 页头提供最大化/还原按钮；最大化时禁用拖动与 resize */
   maximizable?: boolean
+  /** 遮罩层 z-index；缺省沿用 z-[2000]，嵌套在其它弹窗之上时显式提高 */
+  zIndex?: number
 }
 
 const { t } = useI18n()
@@ -109,7 +112,8 @@ const props = withDefaults(defineProps<Props>(), {
   compactHeader: false,
   draggable: false,
   resizable: false,
-  maximizable: false
+  maximizable: false,
+  zIndex: undefined
 })
 
 const emit = defineEmits<{

@@ -92,6 +92,7 @@ fn command_surface_is_explicit() {
     assert!(!commands::is_supported("session_import_tab_yaml"));
     assert!(commands::is_supported("environment_export_yaml"));
     assert!(commands::is_supported("environment_test_script"));
+    assert!(commands::is_supported("pipeline_manual_run"));
     assert!(!commands::is_supported("environment_import_yaml"));
     assert!(commands::is_supported("scope_parse_rules_yaml"));
     assert!(!commands::is_supported("load_scope_file"));
@@ -168,7 +169,13 @@ fn command_surface_is_explicit() {
 fn event_bridge_forwards_intruder_events() {
     assert!(server::EVENT_NAMES.contains(&crate::events::INTRUDER_PROGRESS));
     assert!(server::EVENT_NAMES.contains(&crate::events::INTRUDER_FINISHED));
-    assert_eq!(server::EVENT_NAMES.len(), 19);
+    assert_eq!(server::EVENT_NAMES.len(), 21);
+}
+
+#[test]
+fn event_bridge_forwards_pipeline_debug() {
+    assert!(server::EVENT_NAMES.contains(&crate::events::PIPELINE_DEBUG));
+    assert!(server::EVENT_NAMES.contains(&crate::events::PIPELINE_TRACE));
 }
 
 #[test]

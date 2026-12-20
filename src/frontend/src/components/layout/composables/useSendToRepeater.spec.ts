@@ -4,6 +4,7 @@ import type { RequestItem } from '@/services/api'
 import { moduleFlash } from '@/stores/moduleFlash'
 import { navigationStore } from '@/stores/navigation'
 import { repeaterEntry } from '@/stores/repeaterEntry'
+import { appendPreparedRepeaterRequests, resetRepeaterInboxForTests } from '@/stores/repeaterInbox'
 import { useSendToRepeater } from './useSendToRepeater'
 
 const mocks = vi.hoisted(() => ({
@@ -24,6 +25,7 @@ function makeRequest(id: number | string): RequestItem {
 
 describe('useSendToRepeater', () => {
   beforeEach(() => {
+    resetRepeaterInboxForTests()
     mocks.getRequestDetail.mockReset()
     mocks.getRequestDetail.mockImplementation(async (id: number | string) => ({
       ...makeRequest(id),
@@ -118,5 +120,35 @@ describe('useSendToRepeater', () => {
     expect(repeaterRequests.value).toHaveLength(0)
     expect(moduleFlash.flashTick.value).toBe(before)
     expect(mocks.getRequestDetail).not.toHaveBeenCalled()
+  })
+
+  it('prepared 追加不拉详情、原样保留合成字段与绑定，并触发通知/定位', async () => {
+    repeaterEntry.setAutoJumpAfterSend(true)
+    const { repeaterRequests } = useSendToRepeater()
+    const prepared = {
+      ...makeRequest('repeater-bound-1'),
+      requestBody: '明文',
+      requestBodyBase64: 'bWluZw==',
+      manualPipeline: { encryptGraphId: 'g-enc', encryptGraphName: '加密图' }
+    } as RequestItem
+    const before = moduleFlash.flashTick.value
+
+    const focusId = appendPreparedRepeaterRequests([prepared])
+
+    expect(mocks.getRequestDetail).not.toHaveBeenCalled()
+    expect(focusId).toBe('repeater-bound-1')
+    expect(repeaterRequests.value).toHaveLength(1)
+    expect(repeaterRequests.value[0]).toStrictEqual(prepared)
+    expect(repeaterRequests.value[0].manualPipeline?.encryptGraphId).toBe('g-enc')
+    expect(moduleFlash.flashTick.value).toBe(before + 1)
+    expect(moduleFlash.lastModule.value).toBe('repeater')
+    expect(repeaterEntry.pendingFocusId.value).toBe('repeater-bound-1')
+    expect(navigationStore.currentMenu.value).toBe('repeater')
+  })
+
+  it('prepared 空数组不产生副作用', () => {
+    const before = moduleFlash.flashTick.value
+    expect(appendPreparedRepeaterRequests([])).toBeNull()
+    expect(moduleFlash.flashTick.value).toBe(before)
   })
 })

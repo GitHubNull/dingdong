@@ -35,6 +35,7 @@ export interface UiSettings {
   codeFont: CodeFontSettings
   showSessionEntry: boolean
   showAuthzEntry: boolean
+  showPipelineEntry: boolean
   repeaterAutoJump: boolean
   onboardingCompleted: boolean
   startupSound: StartupSoundSettings
@@ -61,7 +62,15 @@ export interface ShortcutsData {
   plugin: Record<string, ShortcutBindingData>
 }
 
-export type ScopedKind = 'scope' | 'intercept' | 'traffic' | 'mock' | 'proxyAuto' | 'session' | 'environment'
+export type ScopedKind =
+  | 'scope'
+  | 'intercept'
+  | 'traffic'
+  | 'mock'
+  | 'proxyAuto'
+  | 'session'
+  | 'environment'
+  | 'pipeline'
 export type SettingsScope = 'user' | 'project'
 export type SettingsExportScope = SettingsScope | 'all'
 

@@ -37,6 +37,7 @@ struct Inner {
     scope: Arc<ScopeStore>,
     session: Arc<crate::session::SessionService>,
     environment: Arc<crate::environment::EnvironmentService>,
+    pipeline: Arc<crate::pipeline::PipelineService>,
     mock: Arc<crate::mock::MockService>,
     config: Arc<ProxyConfigStore>,
     proxy_auto: Arc<crate::proxy_auto::ProxyAutoState>,
@@ -85,6 +86,7 @@ pub struct ProxyManagerDeps {
     pub scope: Arc<ScopeStore>,
     pub session: Arc<crate::session::SessionService>,
     pub environment: Arc<crate::environment::EnvironmentService>,
+    pub pipeline: Arc<crate::pipeline::PipelineService>,
     pub mock: Arc<crate::mock::MockService>,
     pub config: Arc<ProxyConfigStore>,
     pub proxy_auto: Arc<crate::proxy_auto::ProxyAutoState>,
@@ -106,6 +108,7 @@ impl ProxyManager {
                 scope: deps.scope,
                 session: deps.session,
                 environment: deps.environment,
+                pipeline: deps.pipeline,
                 mock: deps.mock,
                 config: deps.config,
                 proxy_auto: deps.proxy_auto,
@@ -340,6 +343,13 @@ mod tests;
 mod tests_auth;
 #[cfg(test)]
 mod tests_behavior;
+#[cfg(test)]
+mod tests_pipeline;
+#[cfg(test)]
+mod tests_pipeline_receive;
+#[cfg(test)]
+mod tests_pipeline_request;
+
 #[cfg(test)]
 mod tests_plugin;
 #[cfg(test)]

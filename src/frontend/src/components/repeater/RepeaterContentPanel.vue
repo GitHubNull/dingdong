@@ -14,12 +14,28 @@
         @view-mode-change="handleViewModeChange"
       />
 
+      <RepeaterBindingBar
+        v-if="manualBinding"
+        :binding="manualBinding"
+        @change="changeManualBinding"
+        @unbind="unbindManualRequest"
+      />
+      <div v-if="blockedNotice" class="repeater-blocked-notice" role="alert">
+        <div class="repeater-blocked-notice__body">
+          <strong>{{ t('repeater.blocked.title') }}</strong>
+          <span class="repeater-blocked-notice__reason">{{ blockedText }}</span>
+        </div>
+        <GButton variant="toolbar" size="xs" @click="clearBlockedNotice()">
+          {{ t('repeater.blocked.dismiss') }}
+        </GButton>
+      </div>
+
       <HttpMessageViewer
         :request="selectedRequest ?? null"
         :response="visibleResponse"
         :view-mode="viewMode"
         :font-settings="fontSettings"
-        show-send-to-intruder
+        :show-send-to-intruder="!hasManualBinding"
         show-session-apply
         @copy="handleCopy"
         @download="handleDownload"
@@ -71,10 +87,12 @@
 </template>
 
 <script setup lang="ts">
-import { i18n } from '@/i18n'
 import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import RepeaterToolbar from './RepeaterToolbar.vue'
 import HttpMessageViewer from './HttpMessageViewer.vue'
+import RepeaterBindingBar from './RepeaterBindingBar.vue'
+import GButton from '@/components/ui/basic/GButton.vue'
 import FontSettingsDialog from '../common/FontSettingsDialog.vue'
 import SessionPickerDialog from '../session/SessionPickerDialog.vue'
 import SessionContextMenu from '../session/SessionContextMenu.vue'
@@ -82,13 +100,14 @@ import SessionParseDialog from '../session/SessionParseDialog.vue'
 import SessionUpdateDialog from '../session/SessionUpdateDialog.vue'
 import { useSessionReplace } from './composables/useSessionReplace'
 import type { RequestItem } from '../../services/api'
-import { ipcApiService } from '../../services/api/ipcApiService'
-import { decodeResponseBody } from '../../utils/encoding'
+import { useRepeaterManualBinding } from './composables/useRepeaterManualBinding'
+import { useRepeaterReplay } from './composables/useRepeaterReplay'
 import { parseMessageBytes } from './composables/messageBytes'
 import { useReplayStream } from './composables/useReplayStream'
 import { useMessageTransfer } from '../../composables/useMessageTransfer'
 import { snapshotCodeFont } from '@/stores/codeFont'
 
+const { t } = useI18n()
 const { copyText, downloadText } = useMessageTransfer()
 
 // Props
@@ -116,6 +135,20 @@ const currentResponse = ref<RequestItem | null>(null)
 // 重放结果优先于历史原始响应
 const visibleResponse = computed(() => currentResponse.value || props.selectedResponse || null)
 
+const {
+  manualBinding,
+  hasManualBinding,
+  blockedNotice,
+  blockedText,
+  clearBlockedNotice,
+  handleReplayError,
+  changeManualBinding,
+  unbindManualRequest
+} = useRepeaterManualBinding({
+  request: () => props.selectedRequest,
+  emitUpdateRequest: (request) => emit('update-request', request)
+})
+
 const { start: startReplayStream, cancel: cancelReplayStream } = useReplayStream(
   currentResponse,
   (value) => { isReplaying.value = value }
@@ -123,79 +156,21 @@ const { start: startReplayStream, cancel: cancelReplayStream } = useReplayStream
 
 watch(() => props.selectionVersion, () => {
   currentResponse.value = null
+  clearBlockedNotice()
   cancelReplayStream()
 })
 
 const fontSettings = ref(snapshotCodeFont())
 
-// 事件处理
-const handleSendRequest = async () => {
-  if (!props.selectedRequest || isReplaying.value) return
-  
-  isReplaying.value = true
-  try {
-    console.log('发送请求:', props.selectedRequest)
-    
-    // 调用实际的API发送请求
-    const replayConfig = {
-      timeout: 30000,
-      followRedirects: true,
-      validateCertificates: false
-    }
-    
-    const result = await ipcApiService.replayRequestWithConfig(props.selectedRequest, replayConfig)
-
-    // 流式响应：命令仅返回响应头，正文经事件增量推送（见 handleStreamChunk）
-    if (result && result.streaming) {
-      startReplayStream(String(result.streamId))
-      currentResponse.value = {
-        ...props.selectedRequest,
-        statusCode: result.statusCode || 0,
-        responseHeaders: result.headers || {},
-        responseBody: ''
-      }
-      emit('replay-completed', result)
-      return
-    }
-
-    // 更新响应数据
-    if (result && result.response) {
-      const responseHeaders = result.response.headers || {}
-      const contentType = responseHeaders['content-type'] || responseHeaders['Content-Type'] || ''
-      const rawBody = result.response.body || result.response.data || ''
-      
-      console.log('重放器响应数据处理:', {
-        contentType,
-        rawBodyType: typeof rawBody,
-        rawBodyLength: rawBody?.length,
-        isBase64: /^[A-Za-z0-9+/]*={0,2}$/.test(String(rawBody).trim()),
-        preview: String(rawBody).substring(0, 100)
-      })
-      
-      currentResponse.value = {
-        ...props.selectedRequest,
-        statusCode: result.response.statusCode || result.response.status,
-        responseHeaders: responseHeaders,
-        responseBody: decodeResponseBody(rawBody, contentType)
-      }
-    }
-    
-    // 触发历史记录更新事件
-    emit('replay-completed', result)
-    
-  } catch (error) {
-    console.error('发送请求失败:', error)
-    // 显示错误响应
-    currentResponse.value = {
-      ...props.selectedRequest,
-      statusCode: 0,
-      responseHeaders: {},
-      responseBody: i18n.global.t('repeater.sendErr', { msg: error instanceof Error ? error.message : String(error) })
-    }
-  } finally {
-    isReplaying.value = false
-  }
-}
+const { handleSendRequest } = useRepeaterReplay({
+  getRequest: () => props.selectedRequest,
+  isReplaying,
+  currentResponse,
+  startStream: startReplayStream,
+  clearBlockedNotice,
+  handleReplayError,
+  emitCompleted: (result) => emit('replay-completed', result)
+})
 
 const handleCancelRequest = () => {
   isReplaying.value = false
@@ -284,6 +259,32 @@ const handleDownload = async (data: { type: string, content: string, filename: s
 
 .request-details :deep(.repeater-toolbar) {
   flex-shrink: 0;
+}
+
+.repeater-blocked-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 6px 10px;
+  border-bottom: 1px solid rgb(var(--c-red-200, 254 202 202));
+  background: rgb(var(--c-red-50, 254 242 242));
+  color: rgb(var(--c-red-700, 185 28 28));
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.repeater-blocked-notice__body {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.repeater-blocked-notice__reason {
+  word-break: break-word;
 }
 
 .request-details :deep(.http-message-viewer) {

@@ -46,7 +46,8 @@
       "viewRaw": "原始",
       "viewPretty": "美化",
       "viewHex": "十六进制",
-      "viewRender": "渲染"
+      "viewRender": "渲染",
+      "viewPipeline": "流水线"
     },
     "toolbar": {
       "sendTitle": "发送请求",
@@ -171,6 +172,20 @@
       "groupSend": "发送到",
       "groupView": "视图",
       "groupExport": "导出"
+    },
+    "binding": {
+      "bar": "发送时将使用「{name}」加密",
+      "barNoName": "发送时将使用「{id}」加密",
+      "change": "更换加密图…",
+      "unbind": "解除绑定（将明文发送）",
+      "unbindTitle": "解除绑定",
+      "unbindConfirm": "解除后将不再按绑定图加密，会以当前明文内容直接发送。确定解除绑定吗？",
+      "unbindConfirmText": "解除绑定"
+    },
+    "blocked": {
+      "title": "发送已阻止（未发出网络请求）",
+      "withGraph": "加密图「{graph}」：{reason}",
+      "dismiss": "知道了"
     }
   }
 }

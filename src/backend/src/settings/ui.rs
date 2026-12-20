@@ -134,6 +134,8 @@ pub struct UiSettings {
     pub show_session_entry: bool,
     /// 权限测试模块入口显隐；容器级 `default` 保证旧文件缺字段时为 false（默认不显示）。
     pub show_authz_entry: bool,
+    /// 流水线模块入口显隐；容器级 `default` 保证旧文件缺字段时为 false（默认不显示）。
+    pub show_pipeline_entry: bool,
     /// 发送到重放后自动跳转并定位条目；容器级 `default` 保证旧文件缺字段时为 false。
     pub repeater_auto_jump: bool,
     /// 新手引导是否已完成；容器级 `default` 保证旧文件缺字段时为 false。
@@ -163,6 +165,7 @@ impl Default for UiSettings {
             code_font: CodeFontSettings::default(),
             show_session_entry: true,
             show_authz_entry: false,
+            show_pipeline_entry: false,
             repeater_auto_jump: false,
             onboarding_completed: false,
             startup_sound: StartupSoundSettings::default(),

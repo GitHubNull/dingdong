@@ -1,0 +1,96 @@
+{
+  "pipeline": {
+    "params": {
+      "property": "属性",
+      "propertySources": {
+        "body": "Body",
+        "jsonPointer": "JSON 字段",
+        "formField": "表单字段",
+        "header": "请求头",
+        "urlQuery": "查询参数",
+        "var": "变量",
+        "meta": "内置"
+      },
+      "writeRefModes": {
+        "body": "Body",
+        "jsonPointer": "JSON 字段",
+        "formField": "表单字段",
+        "header": "请求头",
+        "urlQuery": "查询参数",
+        "var": "变量"
+      }
+    },
+    "nodeParams": {
+      "fn": {
+        "code": "函数代码（Go）",
+        "topic": "Topic",
+        "topicHint": "可选，透传给 handle 函数"
+      },
+      "switch": {
+        "rules": "规则列表",
+        "addRule": "添加规则",
+        "rulesHint": "每条规则一个输出端口（#1、#2…）；数值可解析时数值比较，否则字典序",
+        "stopAfterFirst": "首命中停止",
+        "otherwise": "否则分支（追加 otherwise 端口）"
+      },
+      "change": {
+        "rules": "改写规则",
+        "addRule": "添加规则",
+        "rulesHint": "set 写值（valueType=json 类型化写入）；delete 删除目标；move 来源写入目标后删除来源",
+        "to": "目标",
+        "value": "值"
+      },
+      "range": {
+        "mode": "模式",
+        "asNumber": "写数字类型（asNumber）"
+      },
+      "textTemplate": {
+        "hint": "支持 {'{{'}变量{'}}'} 与内置变量 body/method/url/statusCode/direction/contentType"
+      },
+      "delay": {
+        "hint": "真实阻塞当前任务；序列模式逐帧延迟且 ms × 帧数 ≤ 10 秒"
+      },
+      "trigger": {
+        "hint": "端口 0 首发原帧；端口 1 发 count 份副本（注入 seq.index/count）；initialDelay + (count-1) × interval ≤ 5000 毫秒"
+      },
+      "exec": {
+        "argsHint": "每行一个参数，支持 {'{{'}变量{'}}'}",
+        "warn": "受信任本机能力（非沙箱）：命令随图导出，副作用不可回滚，建议放在图末尾"
+      },
+      "filter": {
+        "mode": "模式",
+        "rule": "条件规则",
+        "dedupeHint": "按上方属性作为去重键（留空 = 报文正文）；仅本次执行内保留前 64 个键"
+      },
+      "timeRange": {
+        "windows": "时间窗口",
+        "addWindow": "添加窗口",
+        "hint": "days 为星期 1..7 逗号列表（空 = 每天）；end ≤ start 视为跨午夜"
+      },
+      "split": {
+        "mode": "拆分模式"
+      },
+      "join": {
+        "mode": "归并模式"
+      },
+      "batch": {
+        "mode": "模式"
+      },
+      "xml": {
+        "hint": "属性 {'@'}name、重复子元素→数组、混合内容 #text、单根；深度 ≤64"
+      },
+      "httpResponse": {
+        "bodyHint": "支持 {'{{'}变量{'}}'}；仅响应帧生效，请求帧原样透传",
+        "hint": "无短路伪造响应能力（要伪造响应请用 Mock 模块）"
+      },
+      "httpRequest": {
+        "urlHint": "留空 = 当前帧 URL；仅 http/https",
+        "warn": "网络副作用不可回滚，建议放在图末尾；不跟随重定向、不走系统代理"
+      },
+      "file": {
+        "pathHint": "绝对路径，支持 {'{{'}变量{'}}'}，拒绝 ..",
+        "warn": "受信任本机能力（非沙箱）：写文件副作用不可回滚，建议放在图末尾"
+      }
+    }
+  }
+}

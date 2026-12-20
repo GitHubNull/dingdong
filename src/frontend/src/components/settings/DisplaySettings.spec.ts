@@ -24,12 +24,23 @@ const sound = vi.hoisted(() => ({
 }))
 const toastApi = vi.hoisted(() => ({
   success: vi.fn(),
-  error: vi.fn()
+  error: vi.fn(),
+  info: vi.fn()
+}))
+const manualActivationMock = vi.hoisted(() => ({
+  mode: { value: 'multi' as string },
+  loaded: { value: true },
+  projectOverride: { value: false },
+  load: vi.fn(async () => {}),
+  save: vi.fn(async () => 0)
 }))
 
 vi.mock('@/services/api/ipcApiService', () => ({ ipcApiService: api }))
 vi.mock('@/stores/startupSound', () => ({ startupSoundStore: sound }))
 vi.mock('@/composables/useToast', () => ({ toast: toastApi }))
+vi.mock('./ui/useManualActivationSettings', () => ({
+  useManualActivationSettings: () => manualActivationMock
+}))
 
 const settings = {
   version: 3,
@@ -62,10 +73,37 @@ describe('DisplaySettings startup sound', () => {
     api.getUiSettings.mockResolvedValue(settings)
     api.saveUiSettings.mockImplementation(async (value) => value)
     sound.preview.mockResolvedValue(undefined)
+    manualActivationMock.mode.value = 'multi'
+    manualActivationMock.loaded.value = true
+    manualActivationMock.save.mockResolvedValue(0)
   })
 
   afterEach(() => {
     vi.restoreAllMocks()
+  })
+
+  it('手动流水线区块：修改激活模式后随页面保存写入共享配置，未修改不重复写', async () => {
+    const wrapper = await mountPage()
+    const selects = wrapper.findAll('select')
+    const modeSelect = selects[selects.length - 1]
+    expect((modeSelect.element as HTMLSelectElement).value).toBe('multi')
+
+    const saveButton = () =>
+      wrapper.findAll('button').find((button) => button.text() === 'settings.scope.save')!
+
+    // 未修改：保存界面设置后不再写 pipeline 配置
+    await selects[0].setValue('en-US')
+    await saveButton().trigger('click')
+    await flushPromises()
+    expect(api.saveUiSettings).toHaveBeenCalled()
+    expect(manualActivationMock.save).not.toHaveBeenCalled()
+
+    // 改为互斥激活：随页面保存写入共享配置
+    await modeSelect.setValue('exclusive')
+    await saveButton().trigger('click')
+    await flushPromises()
+    expect(manualActivationMock.save).toHaveBeenCalledWith('exclusive')
+    wrapper.unmount()
   })
 
   it('loads, edits, resets and saves the sound draft', async () => {
@@ -74,7 +112,7 @@ describe('DisplaySettings startup sound', () => {
     expect((soundSelect.element as HTMLSelectElement).value).toBe('moyeBell')
 
     await soundSelect.setValue('nightChime')
-    await wrapper.findAll('input[type="checkbox"]')[5].setValue(false)
+    await wrapper.findAll('input[type="checkbox"]')[6].setValue(false)
     expect(soundSelect.attributes('disabled')).toBeDefined()
 
     const saveButton = wrapper.findAll('button').find((button) => button.text() === 'settings.scope.save')
@@ -92,7 +130,7 @@ describe('DisplaySettings startup sound', () => {
   it('previews the draft preset even when automatic playback is disabled', async () => {
     const wrapper = await mountPage()
     await wrapper.findAll('select')[3].setValue('clearDingdong')
-    await wrapper.findAll('input[type="checkbox"]')[5].setValue(false)
+    await wrapper.findAll('input[type="checkbox"]')[6].setValue(false)
     const previewButton = wrapper.findAll('button').find((button) => button.text() === 'settings.ui.previewStartupSound')
 
     await previewButton!.trigger('click')
@@ -139,11 +177,11 @@ describe('DisplaySettings startup sound', () => {
     const { methodHighlightEnabled, statusCodeHighlightEnabled, syntaxHighlightEnabled } = await import('@/stores/syntaxHighlight')
     const wrapper = await mountPage()
     const switches = wrapper.findAll('input[type="checkbox"]')
-    expect((switches[3].element as HTMLInputElement).checked).toBe(true)
     expect((switches[4].element as HTMLInputElement).checked).toBe(true)
+    expect((switches[5].element as HTMLInputElement).checked).toBe(true)
 
-    await switches[3].setValue(false)
     await switches[4].setValue(false)
+    await switches[5].setValue(false)
     const saveButton = wrapper.findAll('button').find((button) => button.text() === 'settings.scope.save')
     expect(saveButton?.attributes('disabled')).toBeUndefined()
     await saveButton!.trigger('click')

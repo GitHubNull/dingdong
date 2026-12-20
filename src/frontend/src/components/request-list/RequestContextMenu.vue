@@ -11,8 +11,8 @@
     @click.stop
     @contextmenu.prevent
   >
-    <!-- 多选模式下的批量操作 -->
-    <template v-if="isMultiSelection && (selectedCount ?? 0) > 1">
+    <!-- 多选模式下的批量操作（仅完整模式；正文查看器精简模式恒为单请求） -->
+    <template v-if="variant !== 'viewer' && isMultiSelection && (selectedCount ?? 0) > 1">
       <div class="px-4 py-2 text-xs text-gray-500 font-medium border-b border-gray-100">
         {{ t('request.contextMenu.batchTitle', { count: selectedCount }) }}
       </div>
@@ -69,7 +69,7 @@
       <!-- 批量颜色标记子菜单 -->
       <ContextColorSubmenu
         :label="t('request.contextMenu.batchMarkColor')"
-        :colors="batchColorOptions"
+        :colors="batchColorOptions(t)"
         :clear-label="t('common.clearMark')"
         @select="handleMarkAll"
         @clear="handleMarkAll('none')"
@@ -96,131 +96,106 @@
       {{ t('request.contextMenu.sendToIntruder') }}
     </div>
 
-    <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleSendToMock">
-      <DdIcon name="dd-mock" size="14" />
-      {{ t('request.contextMenu.sendToMock') }}
-    </div>
-
-    <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleSendToHammer">
-      <DdIcon name="dd-hammer" size="14" />
-      {{ t('request.contextMenu.sendToHammer') }}
-    </div>
-
-    <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleSendToAuthz">
-      <DdIcon name="dd-authz" size="14" />
-      {{ t('request.contextMenu.sendToAuthz') }}
-    </div>
-
-    <SendToComparerSubmenu
-      :label="t('comparer.send.sendToComparer')"
-      :response-disabled="!props.request || !hasResponseData(props.request)"
-      @pick="(type, side) => handleSendToComparer({ type, side })"
-    />
-
-    <!-- 发送到插件二级菜单（按插件 / 分组嵌套） -->
-    <PluginSendMenu :model="pluginMenu" @send="handleSendToPlugin" />
-
-    <!-- 会话管理二级菜单：切换角色/替换请求/导入/更新/采集字段 -->
-    <SessionSendMenu
-      :sessions="sessions"
-      @replace="handleSessionReplace"
-      @switch="handleSessionSwitch"
-      @deactivate="handleSessionDeactivate"
-      @parse-import="handleSessionImport"
-      @parse-update="handleSessionUpdate"
-      @collect="handleSessionCollect"
-    />
-
-    <!-- 复制选项子菜单 -->
-    <div class="relative group">
-      <div class="flex items-center justify-between gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100">
-        <div class="flex items-center gap-3">
-          <RiFileCopyLine size="14" />
-          {{ t('request.contextMenu.copyAs') }}
-        </div>
-        <RiArrowRightSLine size="14" />
+    <template v-if="variant !== 'viewer'">
+      <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleSendToMock">
+        <DdIcon name="dd-mock" size="14" />
+        {{ t('request.contextMenu.sendToMock') }}
       </div>
 
-      <!-- 复制子菜单 -->
-      <div class="absolute left-full top-0 ml-1 bg-white border border-gray-200 rounded-lg shadow-lg py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all min-w-[150px]">
-        <div class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleCopyUrl">
-          <RiFileCopyLine size="14" />
-          URL
-        </div>
-        <div class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleCopyCurl">
-          <RiFileCopyLine size="14" />
-          {{ t('request.contextMenu.curl') }}
-        </div>
-        <div class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleCopyJson">
-          <RiFileCopyLine size="14" />
-          {{ t('request.contextMenu.json') }}
-        </div>
-        <div class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleCopyPython">
-          <RiFileCopyLine size="14" />
-          {{ t('request.contextMenu.python') }}
-        </div>
-        <div class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleCopyRawHttp">
-          <RiFileCopyLine size="14" />
-          {{ t('request.contextMenu.rawHttp') }}
-        </div>
-        <div class="h-px bg-gray-200 my-1"></div>
-        <div class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleDownloadRawHttp">
-          <RiDownloadLine size="14" />
-          {{ t('request.contextMenu.downloadRaw') }}
-        </div>
-        <div class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleCopyRequest">
-          <RiFileCopyLine size="14" />
-          {{ t('request.contextMenu.fullRequest') }}
-        </div>
+      <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleSendToHammer">
+        <DdIcon name="dd-hammer" size="14" />
+        {{ t('request.contextMenu.sendToHammer') }}
       </div>
+
+      <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleSendToAuthz">
+        <DdIcon name="dd-authz" size="14" />
+        {{ t('request.contextMenu.sendToAuthz') }}
+      </div>
+    </template>
+
+    <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleManualPipeline">
+      <RiFlowChart size="14" />
+      {{ manualMenu.label }}
     </div>
 
-    <div class="h-px bg-gray-200 my-1"></div>
+    <template v-if="variant !== 'viewer'">
+      <SendToComparerSubmenu
+        :label="t('comparer.send.sendToComparer')"
+        :response-disabled="!props.request || !hasResponseData(props.request)"
+        @pick="(type, side) => handleSendToComparer({ type, side })"
+      />
 
-    <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleAddNote">
-      <RiEditLine size="14" />
-      {{ t('request.contextMenu.addNote') }}
-    </div>
-    <!-- 颜色标记子菜单 -->
-    <ContextColorSubmenu
-      :label="t('request.contextMenu.setColor')"
-      :colors="singleColorOptions"
-      :clear-label="t('request.contextMenu.clearMark')"
-      @select="handleSetColor"
-      @clear="handleSetColor(null)"
-    />
-    
-    <div class="h-px bg-gray-200 my-1"></div>
-    
-    <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleExport">
-      <RiDownloadLine size="14" />
-      {{ t('request.batch.exportRequest') }}
-    </div>
+      <!-- 发送到插件二级菜单（按插件 / 分组嵌套） -->
+      <PluginSendMenu :model="pluginMenu" @send="handleSendToPlugin" />
 
-    <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-red-600 transition-colors hover:bg-red-50" @click="handleDelete">
-      <RiDeleteBinLine size="14" />
-      {{ t('request.batch.deleteAction') }}
-    </div>
+      <!-- 会话管理二级菜单：切换角色/替换请求/导入/更新/采集字段 -->
+      <SessionSendMenu
+        :sessions="sessions"
+        @replace="handleSessionReplace"
+        @switch="handleSessionSwitch"
+        @deactivate="handleSessionDeactivate"
+        @parse-import="handleSessionImport"
+        @parse-update="handleSessionUpdate"
+        @collect="handleSessionCollect"
+      />
+    </template>
+
+    <!-- 复制选项子菜单（行菜单与正文查看器精简模式共用） -->
+    <ContextCopySubmenu @pick="handleCopyPick" />
+
+    <template v-if="variant !== 'viewer'">
+      <div class="h-px bg-gray-200 my-1"></div>
+
+      <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleAddNote">
+        <RiEditLine size="14" />
+        {{ t('request.contextMenu.addNote') }}
+      </div>
+      <!-- 颜色标记子菜单 -->
+      <ContextColorSubmenu
+        :label="t('request.contextMenu.setColor')"
+        :colors="singleColorOptions(t)"
+        :clear-label="t('request.contextMenu.clearMark')"
+        @select="handleSetColor"
+        @clear="handleSetColor(null)"
+      />
+
+      <div class="h-px bg-gray-200 my-1"></div>
+
+      <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleExport">
+        <RiDownloadLine size="14" />
+        {{ t('request.batch.exportRequest') }}
+      </div>
+
+      <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-red-600 transition-colors hover:bg-red-50" @click="handleDelete">
+        <RiDeleteBinLine size="14" />
+        {{ t('request.batch.deleteAction') }}
+      </div>
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiSendPlaneLine, RiDownloadLine, RiFileCopyLine, RiArrowRightSLine, RiDeleteBinLine, RiEditLine } from '@remixicon/vue'
+import { RiSendPlaneLine, RiDownloadLine, RiFileCopyLine, RiArrowRightSLine, RiDeleteBinLine, RiEditLine, RiFlowChart } from '@remixicon/vue'
 import { DdIcon } from '@/components/ui/icon'
 import { sessionStore } from '@/stores/session'
 import { useRequestSendActions } from './composables/useRequestSendActions'
+import { useManualPipelineMenu } from './composables/useManualPipelineMenu'
 import { hasResponseData } from '@/components/comparer/sendToComparer'
 import PluginSendMenu from './PluginSendMenu.vue'
 import SessionSendMenu from './SessionSendMenu.vue'
 import ContextColorSubmenu from './ContextColorSubmenu.vue'
+import ContextCopySubmenu from './ContextCopySubmenu.vue'
 import SendToComparerSubmenu from './SendToComparerSubmenu.vue'
 import { clampMenuPosition } from './utils/contextMenuPosition'
 import type { PluginSendMenuModel } from './pluginSendMenuModel'
-import type { ColorOption } from './contextColorOptions'
+import {
+  batchColorOptions as makeBatchColorOptions,
+  singleColorOptions as makeSingleColorOptions
+} from './contextColorOptions'
 import type { PluginSendTarget } from '@/composables/pluginSendTargets'
-import type { RequestItem } from '../../services/api'
+import type { PipelineManualSide, RequestItem } from '../../services/api'
 
 const { t } = useI18n()
 
@@ -233,6 +208,10 @@ interface Props {
   isMultiSelection?: boolean // 是否多选模式
   batchResponseDisabled?: boolean // 多选全部无响应时禁用批量响应发送
   pluginMenu?: PluginSendMenuModel // 发送到插件二级菜单模型
+  /** full：列表行右键完整菜单；viewer：报文正文右键精简菜单（只含查看器能力项） */
+  variant?: 'full' | 'viewer'
+  /** 手动流水线直跑/选择框的目标侧（正文右键按所在侧传入；行右键恒为请求侧） */
+  manualSide?: PipelineManualSide
 }
 interface Emits {
   (e: 'send-to-repeater', request: RequestItem): void
@@ -240,6 +219,8 @@ interface Emits {
   (e: 'send-to-mock', request: RequestItem): void
   (e: 'send-to-hammer', request: RequestItem): void
   (e: 'send-to-authz', request: RequestItem): void
+  (e: 'manual-pipeline', request: RequestItem): void
+  (e: 'manual-pipeline-run', request: RequestItem): void
   (e: 'send-to-comparer', request: RequestItem): void
   (e: 'copy-request', request: RequestItem): void
   (e: 'copy-url', request: RequestItem): void
@@ -274,9 +255,19 @@ interface Emits {
 const props = withDefaults(defineProps<Props>(), {
   selectedCount: 0,
   isMultiSelection: false,
-  pluginMenu: () => ({ nodes: [] })
+  pluginMenu: () => ({ nodes: [] }),
+  variant: 'full',
+  manualSide: 'request'
 })
 const emit = defineEmits<Emits>()
+
+// 手动流水线：恰好一张匹配侧启用手动图时条目直跑（不弹图选择框），逻辑见 composable
+const manualMenu = useManualPipelineMenu({
+  show: () => props.show,
+  side: () => props.manualSide,
+  emitPicker: (request) => emit('manual-pipeline', request),
+  beforeDirectRun: (request) => emit('manual-pipeline-run', request)
+})
 
 const menuRef = ref<HTMLElement | null>(null)
 const menuPos = ref({ left: props.x, top: props.y })
@@ -328,6 +319,7 @@ const withRequest = (fn: (request: RequestItem) => void, close = true) => () => 
   if (close) emit('close')
 }
 
+const handleManualPipeline = withRequest((request) => manualMenu.run(request))
 const handleCopyRequest = withRequest((request) => emit('copy-request', request))
 const handleCopyUrl = withRequest((request) => emit('copy-url', request))
 const handleCopyCurl = withRequest((request) => emit('copy-curl', request))
@@ -339,6 +331,14 @@ const handleCopyPython = withRequest((request) => emit('copy-python', request))
 const handleCopyRawHttp = withRequest((request) => emit('copy-raw-http', request))
 const handleDownloadRawHttp = withRequest((request) => emit('download-raw-http', request))
 
+const handleCopyPick = (action: 'url' | 'curl' | 'json' | 'python' | 'rawHttp' | 'downloadRaw' | 'fullRequest') => {
+  const handlers = {
+    url: handleCopyUrl, curl: handleCopyCurl, json: handleCopyJson, python: handleCopyPython,
+    rawHttp: handleCopyRawHttp, downloadRaw: handleDownloadRawHttp, fullRequest: handleCopyRequest
+  }
+  handlers[action]()
+}
+
 const handleSetColor = (color: string | null) => {
   if (props.request) {
     emit('set-color', props.request, color)
@@ -346,23 +346,8 @@ const handleSetColor = (color: string | null) => {
   }
 }
 
-const batchColorOptions = computed<ColorOption[]>(() => [
-  { value: '#ff4444', color: '#ef4444', label: t('ui.colorPicker.red') },
-  { value: '#44ff44', color: '#22c55e', label: t('ui.colorPicker.green') },
-  { value: '#4444ff', color: '#3b82f6', label: t('ui.colorPicker.blue') },
-  { value: '#ffff44', color: '#eab308', label: t('ui.colorPicker.yellow') }
-])
-
-const singleColorOptions = computed<ColorOption[]>(() => [
-  { value: '#ff4444', color: '#ef4444', label: t('request.contextMenu.colors.red') },
-  { value: '#ff8844', color: '#f97316', label: t('request.contextMenu.colors.orange') },
-  { value: '#ffff44', color: '#eab308', label: t('request.contextMenu.colors.yellow') },
-  { value: '#44ff44', color: '#22c55e', label: t('request.contextMenu.colors.green') },
-  { value: '#4444ff', color: '#3b82f6', label: t('request.contextMenu.colors.blue') },
-  { value: '#8844ff', color: '#a855f7', label: t('request.contextMenu.colors.purple') },
-  { value: '#44ffff', color: '#06b6d4', label: t('request.contextMenu.colors.cyan') },
-  { value: '#ff44ff', color: '#ec4899', label: t('request.contextMenu.colors.pink') }
-])
+const batchColorOptions = makeBatchColorOptions
+const singleColorOptions = makeSingleColorOptions
 
 // 批量操作处理方法
 const closeEmit = (event: 'batch-export' | 'batch-delete' | 'batch-copy-urls' | 'batch-copy-paths') => {

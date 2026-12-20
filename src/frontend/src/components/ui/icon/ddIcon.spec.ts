@@ -121,3 +121,23 @@ describe('ddIconComponent 包装组件', () => {
     expect(ddIconComponent('dd-shield')).toBe(ddIconComponent('dd-shield'))
   })
 })
+
+describe('dingdong-icons 兼容转发', () => {
+  it('覆盖两仓并集 66 个图标，含主仓导航补入项', () => {
+    expect(DD_ICON_NAMES).toHaveLength(66)
+    for (const name of ['dd-authz', 'dd-environment', 'dd-pipeline', 'dd-empty-search', 'dd-empty-error']) {
+      expect(isDdIconName(name), name).toBe(true)
+      expect(DD_ICON_INNER[name as keyof typeof DD_ICON_INNER], name).toBeTruthy()
+      expect(DD_ICON_SOLID_INNER[name as keyof typeof DD_ICON_INNER], name).toBeTruthy()
+    }
+  })
+
+  it('fasIconMap 兼容入口解析 dd-* 与补齐的 pen/paste', async () => {
+    const { resolveFasIcon } = await import('../../../utils/fasIconMap')
+    expect(resolveFasIcon('dd-pipeline')).toBeTruthy()
+    expect(resolveFasIcon('fas fa-pen')).toBeTruthy()
+    expect(resolveFasIcon('pen')).toBeTruthy()
+    expect(resolveFasIcon('fas fa-paste')).toBeTruthy()
+    expect(resolveFasIcon('dd-not-exist')).toBeNull()
+  })
+})

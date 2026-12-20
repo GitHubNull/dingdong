@@ -46,7 +46,8 @@
       "viewRaw": "Raw",
       "viewPretty": "Pretty",
       "viewHex": "Hex",
-      "viewRender": "Render"
+      "viewRender": "Render",
+      "viewPipeline": "Pipeline"
     },
     "toolbar": {
       "sendTitle": "Send request",
@@ -171,6 +172,20 @@
       "groupSend": "Send to",
       "groupView": "View",
       "groupExport": "Export"
+    },
+    "binding": {
+      "bar": "Encrypt with \"{name}\" when sending",
+      "barNoName": "Encrypt with \"{id}\" when sending",
+      "change": "Change encrypt graph…",
+      "unbind": "Unbind (send plaintext)",
+      "unbindTitle": "Unbind manual encryption",
+      "unbindConfirm": "After unbinding, the current plaintext content will be sent without the bound encrypt graph. Are you sure?",
+      "unbindConfirmText": "Unbind"
+    },
+    "blocked": {
+      "title": "Send blocked (no network request was sent)",
+      "withGraph": "Graph \"{graph}\": {reason}",
+      "dismiss": "Dismiss"
     }
   }
 }

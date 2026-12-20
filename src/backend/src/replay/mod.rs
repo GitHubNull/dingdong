@@ -20,11 +20,16 @@ pub(crate) mod auth_bridge;
 pub(crate) mod client;
 pub(crate) mod execute;
 mod logger;
+pub(crate) mod manual_binding;
 pub(crate) mod parse;
+pub(crate) mod pipeline_hooks;
 pub(crate) mod redirect_gate;
 mod streaming;
 
 use parse::now;
+
+/// 绑定重放“发网前本地阻止”错误的稳定前缀；前端据此区分本地阻止与已发网网络失败。
+pub const MANUAL_PIPELINE_BLOCKED_PREFIX: &str = "MANUAL_PIPELINE_BLOCKED:";
 
 /// 执行内核产出的成功交换：最终（插件链后）的请求与响应，供记录/展示。
 pub struct ExecutedExchange {
@@ -51,6 +56,8 @@ pub struct ExecuteFailure {
     pub url: String,
     pub headers: HashMap<String, String>,
     pub body: Vec<u8>,
+    /// 绑定加密成功前的失败：敏感，禁止写入流量日志/重放历史与记录错误详情。
+    pub sensitive: bool,
 }
 
 pub struct ReplayService {
@@ -63,6 +70,7 @@ pub struct ReplayService {
     scope: Arc<ScopeStore>,
     session: Arc<SessionService>,
     environment: Arc<EnvironmentService>,
+    pipeline: Arc<crate::pipeline::PipelineService>,
     emit: EventSink,
 }
 
@@ -76,6 +84,7 @@ impl ReplayService {
         scope: Arc<ScopeStore>,
         session: Arc<SessionService>,
         environment: Arc<EnvironmentService>,
+        pipeline: Arc<crate::pipeline::PipelineService>,
         emit: EventSink,
     ) -> Self {
         let client = client::build_replay_client(network.snapshot())
@@ -92,6 +101,7 @@ impl ReplayService {
             scope,
             session,
             environment,
+            pipeline,
             emit,
         }
     }
@@ -145,6 +155,11 @@ impl ReplayService {
             let scope = self.scope.snapshot();
             if crate::network::http_behavior::is_streaming(&runtime.settings, &scope, streaming_url)
             {
+                if manual_binding::has_binding(&request_data) {
+                    return Err(format!(
+                        "{MANUAL_PIPELINE_BLOCKED_PREFIX}绑定加密重放不支持流式响应，请调整网络流式设置后重试"
+                    ));
+                }
                 return self.replay_streaming(request_data).await;
             }
         }
@@ -160,6 +175,13 @@ impl ReplayService {
         let exchange = match self.execute_with(&client, &request_data, None).await {
             Ok(exchange) => exchange,
             Err(failure) => {
+                if failure.sensitive {
+                    // 绑定加密成功前失败：不发网、不落明文（流量日志与 SQLite 重放历史均跳过）。
+                    return Err(format!(
+                        "{MANUAL_PIPELINE_BLOCKED_PREFIX}{}",
+                        failure.message
+                    ));
+                }
                 let url = Url::parse(&failure.url).unwrap_or_else(|_| {
                     Url::parse("http://invalid.invalid/").expect("static url parses")
                 });
@@ -317,5 +339,9 @@ fn parse_url_parts(url: &Url) -> (String, String, Option<String>) {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_manual_binding;
+#[cfg(test)]
+mod tests_manual_binding_failures;
 #[cfg(test)]
 mod tests_streaming;

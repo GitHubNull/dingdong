@@ -1,8 +1,9 @@
 <template>
-  <div class="g-code-editor">
+  <div class="g-code-editor" :class="{ 'g-code-editor--fill': fill }">
     <textarea
       ref="textareaRef"
       :class="editorClasses"
+      :style="textareaStyle"
       :value="modelValue"
       :placeholder="placeholder"
       :disabled="disabled"
@@ -44,6 +45,8 @@ interface Props {
   autoResize?: boolean
   minHeight?: string
   maxHeight?: string
+  /** 撑满父容器剩余高度（内部 textarea 随容器伸展滚动） */
+  fill?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -56,7 +59,8 @@ const props = withDefaults(defineProps<Props>(), {
   disabled: false,
   readonly: false,
   autoResize: true,
-  minHeight: '120px'
+  minHeight: '120px',
+  fill: false
 })
 
 const emit = defineEmits<{
@@ -73,15 +77,28 @@ const lineCount = computed(() => {
   return Math.max(1, props.modelValue.split('\n').length)
 })
 
+const gutterWidth = computed(() => Math.max(22, String(lineCount.value).length * 7 + 10))
+const lineNumberFontSize = computed(() => Math.max(10, props.fontSize - 3))
+
+const textareaStyle = computed<Record<string, string>>(() => {
+  const style: Record<string, string> = {}
+  if (props.showLineNumbers) {
+    style.paddingLeft = `${gutterWidth.value + 8}px`
+  }
+  if (!props.fill) {
+    if (props.minHeight) style.minHeight = props.minHeight
+    if (props.maxHeight) style.maxHeight = props.maxHeight
+  }
+  return style
+})
+
 const editorClasses = computed(() => {
   const baseClasses = [
     'g-code-editor__textarea',
     'w-full resize-none border border-gray-300 rounded-lg outline-none font-mono text-sm leading-5 transition-all duration-200'
   ]
 
-  if (props.showLineNumbers) {
-    baseClasses.push('pl-12')
-  } else {
+  if (!props.showLineNumbers) {
     baseClasses.push('px-4')
   }
 
@@ -186,6 +203,10 @@ defineExpose({ focus })
   @apply relative bg-white border border-gray-300 rounded-lg overflow-hidden;
 }
 
+.g-code-editor--fill {
+  @apply flex h-full min-h-0 flex-col;
+}
+
 .g-code-editor__textarea {
   @apply block w-full min-h-[120px] font-mono text-sm leading-5 whitespace-pre;
   tab-size: v-bind('props.tabSize');
@@ -193,14 +214,19 @@ defineExpose({ focus })
   font-size: v-bind('props.fontSize + "px"');
 }
 
+.g-code-editor--fill .g-code-editor__textarea {
+  @apply h-full min-h-0 flex-1;
+}
+
 .g-code-editor__line-numbers {
-  @apply absolute left-0 top-0 bottom-0 w-10 bg-gray-50 border-r border-gray-200 overflow-hidden select-none text-right pr-2 pt-3;
+  @apply absolute left-0 top-0 bottom-0 bg-gray-50 border-r border-gray-200 overflow-hidden select-none text-right pr-1 pt-3;
+  width: v-bind('gutterWidth + "px"');
   line-height: v-bind('props.lineHeight + "px"');
-  font-size: v-bind('props.fontSize + "px"');
+  font-size: v-bind('lineNumberFontSize + "px"');
 }
 
 .g-code-editor__line-number {
-  @apply text-gray-400 font-mono text-sm;
+  @apply text-gray-400 font-mono;
 }
 
 /* Dark theme */

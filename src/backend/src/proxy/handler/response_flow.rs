@@ -13,15 +13,11 @@ use hudsucker::Body;
 use tokio::sync::oneshot;
 use tracing::warn;
 
-use crate::db::ResponseInsert;
-use crate::dto::ResponseDto;
-use crate::events;
 use crate::plugin::{HookKind, HookScope, WireHook};
 
-use super::{plugin_bridge, traffic_bridge, types::CaptureState, types::Pending};
-use crate::proxy::meta::{
-    apply_response_modifications, error_response, headers_to_map, non_empty, now,
-};
+use super::super::plugin_bridge;
+use super::{pipeline_bridge, types::CaptureState, types::Pending};
+use crate::proxy::meta::{apply_response_modifications, error_response, headers_to_map};
 
 const STREAM_STORE_LIMIT: usize = 32 * 1024 * 1024;
 
@@ -68,20 +64,44 @@ pub(super) async fn finish_buffered(
     let proxy_auto = state.proxy_auto.snapshot();
     crate::proxy_auto::misc::apply_response_misc(&proxy_auto.misc, &mut parts, &mut collected);
 
+    // 流水线展示链（响应方向：接收后 → 显示前）：换入展示副本供拦截查看/编辑，线上字节留底。
+    let pipeline_view = pipeline_bridge::response_display_body(
+        &state,
+        &pending,
+        parts.status.as_u16(),
+        &parts.headers,
+        &collected,
+    )
+    .await;
+    let wire_body = collected.clone();
+    let mut edited = false;
+    if let Some(view) = &pipeline_view {
+        collected = view.clone();
+    }
+
     let editing = state.intercept.editing();
     if let Some(modifications) = pending.modified_response.as_ref() {
-        apply_response_modifications(
+        edited |= apply_response_modifications(
             &mut parts,
             &mut collected,
             modifications,
             editing.update_content_length_on_response,
         );
     }
-    if let Err(response) =
-        super::response_intercept::apply(&state, &pending, &mut parts, &mut collected).await
-    {
-        return response;
+    match super::response_intercept::apply(&state, &pending, &mut parts, &mut collected).await {
+        Ok(changed) => edited |= changed,
+        Err(response) => return response,
     }
+    if let Some(view) = &pipeline_view {
+        if !edited && collected != *view {
+            edited = true;
+        }
+        if !edited {
+            // 未编辑：恢复线上字节，后续规则/插件/转发行为与无流水线一致。
+            collected = wire_body.clone();
+        }
+    }
+    let wire_baseline = collected.clone();
 
     let response_in_scope = state.intercept.in_scope(&pending.request_view.url);
     let mut auto_changed = crate::proxy_auto::http::apply_http_response_rules(
@@ -131,7 +151,33 @@ pub(super) async fn finish_buffered(
         }
     }
 
-    persist_and_emit(&state, &pending, &parts.status, &parts.headers, &collected);
+    // 响应被拦截编辑过：发送前图把明文变回线上格式；历史入库存编辑后的明文。
+    // 未编辑但响应规则/PostReceive 在恢复线上字节后又改写了转发正文：旧展示副本已脱节，
+    // 历史改存最终转发字节，与无流水线路径一致；仅改头时展示副本仍有效。
+    let wire_body_changed = collected != wire_baseline;
+    let mut persist_view: Option<Vec<u8>> = None;
+    if edited {
+        persist_view = Some(collected.clone());
+        pipeline_bridge::apply_response_pre_send(&state, &pending, &mut parts, &mut collected)
+            .await;
+    } else if let Some(view) = pipeline_view {
+        if view != collected {
+            persist_view = Some(if wire_body_changed {
+                collected.clone()
+            } else {
+                view
+            });
+        }
+    }
+
+    super::response_persist::persist_and_emit(
+        &state,
+        &pending,
+        &parts.status,
+        &parts.headers,
+        &collected,
+        persist_view.as_deref(),
+    );
     parts.headers.remove(header::TRANSFER_ENCODING);
     Response::from_parts(parts, Body::from(collected))
 }
@@ -164,121 +210,18 @@ async fn finish_streaming(
             let Ok(collected) = receiver.await else {
                 return;
             };
-            persist_and_emit(
+            super::response_persist::persist_and_emit(
                 &state_for_task,
                 &pending_for_task,
                 &status,
                 &headers,
                 &collected,
+                None,
             );
         });
     }
     parts.headers.remove(header::TRANSFER_ENCODING);
     Response::from_parts(parts, Body::from_stream(tapped))
-}
-
-fn persist_and_emit(
-    state: &CaptureState,
-    pending: &Pending,
-    status: &StatusCode,
-    header_map: &hudsucker::hyper::HeaderMap,
-    collected: &[u8],
-) {
-    if pending.request_id == 0 {
-        return;
-    }
-    let headers = headers_to_map(header_map);
-    let size = collected.len() as i64;
-    let status_code = i64::from(status.as_u16());
-    let status_text = status
-        .canonical_reason()
-        .map(|reason| format!("{} {}", status.as_u16(), reason))
-        .unwrap_or_else(|| status.as_u16().to_string());
-    let content_type = non_empty(crate::utils::http_decode::header_value(
-        &headers,
-        "content-type",
-    ));
-    let duration = pending.start.elapsed().as_millis() as i64;
-    let timestamp = now();
-    let request_id = pending.request_id;
-    // 自动化越权测试钩子：快检门控（开关/会话/Scope/去重）后异步执行，不阻塞代理链路
-    if let Some(authz) = &state.authz {
-        crate::authz::auto::on_proxied_response(
-            authz,
-            request_id,
-            &pending.request_dto.url,
-            pending.request_dto.note.as_deref(),
-            status_code,
-            &headers,
-            collected,
-        );
-    }
-    let promote_logger = traffic_bridge::should_promote(
-        pending.traffic_pending.as_ref(),
-        status_code,
-        content_type.as_deref(),
-        &headers,
-        collected,
-    );
-    let data = ResponseInsert {
-        request_id,
-        status_code,
-        status: status_text.clone(),
-        headers: headers.clone(),
-        body: collected.to_vec(),
-        content_type: content_type.clone(),
-        size,
-        duration,
-        timestamp: timestamp.clone(),
-        promote_logger,
-    };
-    let db = state.db.clone();
-    let emit = Arc::clone(&state.emit);
-    let promoted_dto = pending.request_dto.clone();
-    let response_view = plugin_bridge::response_hook(
-        status.as_u16(),
-        &headers,
-        collected,
-        content_type.clone().unwrap_or_default(),
-    );
-    plugin_bridge::spawn_annotate_response(
-        &state.plugins,
-        &state.db,
-        &state.emit,
-        request_id,
-        pending.request_view.clone(),
-        response_view,
-    );
-    tokio::spawn(async move {
-        match db.insert_response(data).await {
-            Ok(response_id) => {
-                if promote_logger {
-                    let promoted = traffic_bridge::promoted_dto(&promoted_dto, status_code, size);
-                    if let Ok(payload) = serde_json::to_value(&promoted) {
-                        emit(events::TRAFFIC_ENTRY_PROMOTED, payload);
-                    }
-                }
-                let dto = ResponseDto {
-                    id: response_id,
-                    request_id,
-                    status_code,
-                    status: status_text,
-                    headers,
-                    body: String::new(),
-                    content_type: content_type.unwrap_or_default(),
-                    size,
-                    duration,
-                    timestamp: timestamp.clone(),
-                    created_at: timestamp.clone(),
-                    updated_at: timestamp,
-                };
-                if let Ok(payload) = serde_json::to_value(&dto) {
-                    emit(events::RESPONSE_CAPTURED, payload);
-                }
-            }
-            Err(error) => warn!(%error, "failed to persist proxied response"),
-        }
-    });
 }
 
 /// 边转发边聚合（store 时，上限 32 MiB）；按 Open-ended 空闲超时终止流，

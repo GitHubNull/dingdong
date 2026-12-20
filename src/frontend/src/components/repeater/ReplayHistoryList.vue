@@ -55,6 +55,7 @@
             <RiArrowLeftRightLine size="16" />
           </GButton>
           <GButton
+            v-if="!recordHasBinding(record)"
             variant="toolbar"
             size="sm"
             @click.stop="sendToMock(record)"
@@ -64,6 +65,7 @@
             <DdIcon name="dd-mock" size="16" />
           </GButton>
           <GButton
+            v-if="!recordHasBinding(record)"
             variant="toolbar"
             size="sm"
             @click.stop="sendToHammer(record)"
@@ -122,6 +124,7 @@ import RowContextMenu from '@/components/common/RowContextMenu.vue'
 import { useRowContextMenu, type RowMenuItem } from '@/components/common/useRowContextMenu'
 import { RiRefreshLine, RiArrowLeftRightLine, RiDeleteBinLine } from '@remixicon/vue'
 import type { RequestItem } from '@/services/api'
+import { hasManualBinding } from '@/services/api/manualPipeline'
 import { mockStore } from '@/stores/mock'
 import { comparerStore, type ComparerSide } from '@/stores/comparer'
 import { sendRequestToHammer } from '@/components/hammer/sendToHammer'
@@ -215,8 +218,16 @@ const handleDelete = (records: any[]) => {
 }
 const replayAgain = (record: any) => emit('replay-again', record)
 const compare = (record: any) => emit('compare', record)
-const sendToMock = (record: any) => { void mockStore.prefillFromRequests([record]) }
-const sendToHammer = (record: any) => { void sendRequestToHammer(record) }
+// 绑定条目/历史行（含嵌套 request/originalRequest 的本地历史）不得送往 Mock/并发测试，防止明文外泄。
+const recordHasBinding = (record: any) => hasManualBinding(record)
+const sendToMock = (record: any) => {
+  if (recordHasBinding(record)) return
+  void mockStore.prefillFromRequests([record])
+}
+const sendToHammer = (record: any) => {
+  if (recordHasBinding(record)) return
+  void sendRequestToHammer(record)
+}
 const deleteItem = (record: any) => emit('delete', record)
 
 const formatTime = (timestamp: number | string): string => {

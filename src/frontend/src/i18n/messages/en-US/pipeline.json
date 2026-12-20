@@ -1,0 +1,236 @@
+{
+  "pipeline": {
+    "title": "Pipeline",
+    "subtitle": "Drag-and-drop node graphs that transform messages before send / before display (codecs, crypto, variable extraction, Go scripts)",
+    "api": {
+      "noPipelineOp": "Pipeline operation not available in this runtime: {method}"
+    },
+    "store": {
+      "loadFailed": "Failed to load pipeline config: {message}",
+      "saved": "Pipeline config saved",
+      "saveFailed": "Failed to save pipeline config: {message}",
+      "clearFailed": "Failed to clear project pipeline config: {message}",
+      "projectCleared": "Project pipeline override cleared"
+    },
+    "toolbar": {
+      "enable": "Enable pipeline",
+      "newGraph": "New graph",
+      "save": "Save",
+      "validate": "Validate",
+      "testRun": "Test run",
+      "scripts": "Script library",
+      "clearProject": "Clear project override",
+      "scopeUser": "User",
+      "scopeProject": "Project",
+      "dirty": "Unsaved changes"
+    },
+    "hooks": {
+      "preSend": "Before send",
+      "postSend": "After send",
+      "postReceive": "After receive",
+      "preDisplay": "Before display",
+      "postDisplay": "After display",
+      "notLive": "Reserved (no trigger yet)",
+      "notLiveShort": "Reserved",
+      "notLiveHint": "Reserved hook with no live trigger yet. Build and verify with Test run now; it will run automatically once wired.",
+      "addGraph": "New graph under {hook}",
+      "desc": {
+        "preSend": "Final rewrite before sending (re-encrypts intercepted edits for the wire)",
+        "postSend": "Reserved: after sending (no live trigger yet; build and test-run now)",
+        "postReceive": "Starts the view chain when a message arrives (runs before Before display)",
+        "preDisplay": "Builds the view copy for intercept/history/detail (ciphertext to plaintext)",
+        "postDisplay": "Reserved: after UI display (no live trigger yet; build and test-run now)",
+        "manual": "Run on demand from a context menu (decrypt for viewing, re-encrypt before sending after edits). Multiple graphs can be enabled; the global switch does not affect them."
+      },
+      "manual": "Manual",
+      "manualShort": "Manual",
+      "manualHint": "Not part of the automatic hook chain. Pick this graph from a context menu on history/traffic/detail messages to run it manually (e.g. decrypt for viewing), or bind it as the pre-send encryptor for bound replay. Multiple manual graphs can stay enabled."
+    },
+    "direction": {
+      "request": "Request",
+      "response": "Response",
+      "both": "Both"
+    },
+    "graph": {
+      "name": "Graph name",
+      "hook": "Hook",
+      "direction": "Direction",
+      "enabled": "Enabled",
+      "delete": "Delete graph",
+      "create": "New graph",
+      "exclusiveHint": "Only one graph can be enabled per hook; enabling this graph disables the others under the same hook",
+      "manualEnabledHint": "Manual graphs are chosen explicitly from context menus; multiple can stay enabled"
+    },
+    "node": {
+      "add": "Add node",
+      "empty": "Drag nodes from the palette or click to add",
+      "inspector": "Node settings",
+      "noSelection": "Select a node on the canvas to configure it",
+      "name": "Name",
+      "enabled": "Enabled",
+      "delete": "Delete node",
+      "kinds": {
+        "extract": "Extract",
+        "template": "Template var",
+        "decode": "Decode",
+        "encode": "Encode",
+        "decrypt": "Decrypt",
+        "encrypt": "Encrypt",
+        "hash": "Hash",
+        "goScript": "Go script"
+      }
+    },
+    "params": {
+      "source": "Source",
+      "selector": "Selector",
+      "saveAs": "Save as variable",
+      "regex": "Regex extract (optional)",
+      "template": "Template",
+      "codec": "Codec",
+      "algorithm": "Algorithm",
+      "key": "Key",
+      "keyEncoding": "Key encoding",
+      "iv": "IV / Nonce",
+      "ivEncoding": "IV encoding",
+      "cipherOrder": "Cipher order",
+      "hash": "Hash algorithm",
+      "inputEncoding": "Input encoding",
+      "outputEncoding": "Output encoding",
+      "target": "Target",
+      "location": "Location",
+      "targetSelector": "Field selector",
+      "script": "Script",
+      "timeoutMs": "Timeout (ms)",
+      "locations": {
+        "body": "Whole body",
+        "jsonPointer": "JSON field",
+        "formField": "Form field",
+        "header": "Header",
+        "urlQuery": "URL query param"
+      },
+      "sources": {
+        "body": "Whole body",
+        "header": "Header",
+        "json": "JSON field",
+        "form": "Form field",
+        "query": "URL query param"
+      },
+      "hint": {
+        "key": "Use {'{{'}variable{'}}'} to reference values saved by extract nodes",
+        "selectorJson": "JSON path, e.g. data.secret or list[0].token",
+        "saveAs": "Downstream nodes reference it as {'{{'}name{'}}'}",
+        "iv": "CBC 16 bytes / GCM 12 bytes; not needed for ECB",
+        "sm2": "SM2 keys are raw bytes in hex/base64 (public: 65 bytes with 04 prefix, private: 32 bytes)",
+        "rsa": "PEM or base64/hex encoded DER supported"
+      }
+    },
+    "script": {
+      "manager": "Go script library",
+      "placeholder": "Select a script",
+      "new": "New script",
+      "name": "Name",
+      "description": "Description",
+      "source": "Source",
+      "compile": "Compile test",
+      "compileOk": "Compile OK",
+      "compileFailed": "Compile failed",
+      "goMissing": "Go toolchain not detected; script nodes unavailable",
+      "empty": "No custom scripts yet",
+      "delete": "Delete script",
+      "inUse": "Referenced by {count} node(s); deleting will break them",
+      "searchPlaceholder": "Search name, description, source…",
+      "noMatch": "No matching scripts",
+      "sortBy": "Sort by",
+      "sortOrder": "Order",
+      "sortName": "Name",
+      "sortCreatedAt": "Created at",
+      "sortUpdatedAt": "Updated at",
+      "sortAsc": "Ascending",
+      "sortDesc": "Descending",
+      "enableHint": "Enable script",
+      "disableHint": "Disable script (nodes using it will be skipped)",
+      "confirmDeleteTitle": "Delete script",
+      "confirmDelete": "Delete \"{name}\" from the script library? This cannot be undone."
+    },
+    "test": {
+      "title": "Pipeline test run",
+      "direction": "Direction",
+      "method": "Method",
+      "url": "URL",
+      "statusCode": "Status code",
+      "headers": "Headers (one Name: Value per line)",
+      "body": "Body",
+      "run": "Run",
+      "result": "Result",
+      "applied": "Applied",
+      "notApplied": "Not applied (node failed or unchanged)",
+      "outcomes": "Node outcomes",
+      "vars": "Context variables",
+      "resultBody": "Result body",
+      "resultUrl": "Result URL",
+      "skipped": "Skipped",
+      "noGraph": "Select a graph on the canvas first"
+    },
+    "empty": {
+      "title": "No pipeline graphs yet",
+      "action": "Create the first graph"
+    },
+    "manual": {
+      "tabLabel": "Pipeline",
+      "contextMenu": {
+        "directRequest": "Process this request with \"{name}\"",
+        "directResponse": "Process this response with \"{name}\""
+      },
+      "banner": {
+        "label": "Manual pipeline",
+        "applied": "Applied",
+        "notApplied": "No changes",
+        "clear": "Clear result",
+        "sendToRepeater": "Send to Repeater (re-encrypt after editing)…"
+      },
+      "dirtyWarning": "The pipeline editor has unsaved changes; manual runs use the saved configuration.",
+      "saveDraft": "Save current draft",
+      "projectShadowHint": "The selected scope is User, but a project override exists. Saving the user draft will not change the effective project value; switch to the Project scope to save.",
+      "searchPlaceholder": "Search manual pipeline graphs…",
+      "loading": "Loading pipeline configuration…",
+      "loadFailed": "Failed to load pipeline configuration: {message}",
+      "globalSwitchHint": "The global enable switch does not affect manual graphs; any enabled manual graph matching the direction can be picked.",
+      "trustHint": "Input is the persisted DB snapshot (local unsaved viewer edits are excluded). Explicit httpRequest / exec / file nodes inside the graph do execute; only pick local graphs you trust.",
+      "scope": {
+        "project": "Project override",
+        "user": "User",
+        "default": "Default"
+      },
+      "run": {
+        "title": "Process with pipeline",
+        "sideRequest": "Request",
+        "sideResponse": "Response",
+        "noResponseHint": "This request has no response; the response side is unavailable",
+        "inputHint": "Input is the persisted database snapshot of this request/response. Manual runs do not write the DB, send network traffic, or trigger automatic hooks.",
+        "execute": "Run",
+        "empty": "No manual graphs available (create a graph in Pipeline with hook=manual, enabled, and direction matching this side).",
+        "failedNode": "Pipeline run failed: {error}",
+        "failedGeneric": "Pipeline run failed",
+        "failedIpc": "Run failed: {message}"
+      },
+      "binding": {
+        "titleNew": "Send to Repeater (re-encrypt after editing)",
+        "titleChange": "Change encrypt graph",
+        "desc": "Pick a manual encrypt graph: the edited plaintext is strictly encrypted by that graph right before sending from Repeater. Any encryption failure blocks the send and never emits plaintext.",
+        "empty": "No manual encrypt graph available (create a graph in Pipeline with hook=manual, enabled, and direction including request).",
+        "current": "Current",
+        "confirm": "Confirm",
+        "sent": "Sent to Repeater; will encrypt with \"{name}\" when sending",
+        "note": "The encrypt graph is always chosen explicitly; no auto-pairing. Do not combine with a replay plugin that also encrypts."
+      },
+      "mode": {
+        "label": "Mode",
+        "exclusive": "Exclusive",
+        "multi": "Multi",
+        "disabledToast": "Switched to exclusive mode; {count} other manual graph(s) disabled",
+        "hintExclusive": "Exclusive: only one manual graph can be enabled at a time; enabling another takes over, and the context menu runs it directly.",
+        "hintMulti": "Multi-select: several manual graphs can be enabled and the context menu opens the graph picker (a single enabled graph also runs directly)."
+      }
+    }
+  }
+}

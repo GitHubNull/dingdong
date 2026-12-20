@@ -62,6 +62,11 @@ fn remove_at(current: &mut Value, parts: &[Part]) -> bool {
 
 /// 写入成功返回更新后的紧凑 JSON；无法解析或路径非法返回 None（调用方保持原正文）。
 pub fn set_value(json: &str, path: &str, value: &str) -> Option<String> {
+    set_json_value(json, path, &Value::String(value.to_string()))
+}
+
+/// 类型化写入：末段写任意 JSON 值（数字/布尔/对象等），其余语义同 `set_value`。
+pub fn set_json_value(json: &str, path: &str, value: &Value) -> Option<String> {
     if json.trim().is_empty() || path.trim().is_empty() {
         return None;
     }
@@ -106,7 +111,7 @@ fn parse_part(part: &str) -> Option<Part> {
     }
 }
 
-fn apply(current: &mut Value, parts: &[Part], value: &str) -> bool {
+fn apply(current: &mut Value, parts: &[Part], value: &Value) -> bool {
     let Some((last, rest)) = parts.split_last() else {
         return false;
     };
@@ -146,10 +151,10 @@ fn apply(current: &mut Value, parts: &[Part], value: &str) -> bool {
     apply(entry, &parts[1..], value)
 }
 
-fn set_final(map: &mut Map<String, Value>, part: &Part, value: &str) -> bool {
+fn set_final(map: &mut Map<String, Value>, part: &Part, value: &Value) -> bool {
     match part {
         Part::Key(key) => {
-            map.insert(key.clone(), Value::String(value.to_string()));
+            map.insert(key.clone(), value.clone());
             true
         }
         Part::Index { key, index } => {
@@ -162,7 +167,7 @@ fn set_final(map: &mut Map<String, Value>, part: &Part, value: &str) -> bool {
             while array.len() <= *index {
                 array.push(Value::Null);
             }
-            array[*index] = Value::String(value.to_string());
+            array[*index] = value.clone();
             true
         }
     }

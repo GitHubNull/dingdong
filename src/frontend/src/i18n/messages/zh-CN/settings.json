@@ -183,6 +183,8 @@
       "showSessionEntryHelp": "关闭后底部工具栏与模块卡片隐藏会话管理入口；保存后立即生效，正停留在会话页时回到抓包页。",
       "showAuthzEntry": "显示权限测试入口",
       "showAuthzEntryHelp": "默认不显示；开启后底部工具栏与模块卡片显示权限测试入口，保存后立即生效。",
+      "showPipelineEntry": "显示流水线入口",
+      "showPipelineEntryHelp": "默认不显示；开启后底部工具栏与模块卡片显示流水线入口，保存后立即生效。",
       "syntaxHighlight": "报文语法高亮",
       "syntaxHighlightHelp": "按 Content-Type 为报文头部与 JSON/XML/HTML/JS/CSS 报文体着色；关闭后回退纯文本显示，保存后立即生效。",
       "methodHighlight": "请求方法高亮",
@@ -211,7 +213,11 @@
       "trafficMonitorHelp": "在顶栏 WebSocket 统计右侧显示实时流量心电图：发送波形（蓝色）从左往右、响应波形（橙黄色）从右往左，无流量时保持静止；关闭后不渲染动画以降低性能开销。",
       "trafficMonitorInterval": "心电图采样间隔（秒）",
       "trafficMonitorIntervalHelp": "每隔多久统计一次流量并触发一次心搏，仅可通过加减按钮按 0.5 秒步进调整，范围 1.5–15.0 秒，默认 5.0 秒。",
-      "trafficMonitorIntervalUnit": "秒"
+      "trafficMonitorIntervalUnit": "秒",
+      "manualPipeline": "手动流水线",
+      "manualActivation": "激活模式",
+      "manualActivationHelp": "与流水线模块「手动执行」分组共享同一份配置（pipeline.yaml）。互斥激活：同一时间只允许一张手动图启用，启用新图自动顶替旧图，报文右键直接执行该图；多选激活：可同时启用多张手动图，右键弹出图选择框（仅一张启用时同样直接执行）。",
+      "manualActivationProjectOverride": "当前项目存在流水线配置覆盖（pipeline.yaml），此处修改只写入用户级配置，不会改变当前项目的生效值。"
     }
   },
   "common": {

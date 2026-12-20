@@ -78,6 +78,11 @@ pub async fn start_harness(ws_intercept_wait: Duration, intercept_enabled: bool)
             temp.path().join("environment-script-cache"),
             None,
         )),
+        pipeline: Arc::new(crate::pipeline::PipelineService::new(
+            None,
+            temp.path().join("pipeline-script-cache"),
+            None,
+        )),
         proxy_port,
         ws_sessions: WsSessionRegistry::new(),
         ws_intercept_wait,

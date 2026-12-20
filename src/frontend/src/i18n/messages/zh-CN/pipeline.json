@@ -1,0 +1,236 @@
+{
+  "pipeline": {
+    "title": "流水线",
+    "subtitle": "拖拽节点编排报文的发送前/显示前变换（编解码、加解密、提取变量、Go 脚本）",
+    "api": {
+      "noPipelineOp": "当前运行环境不支持流水线操作：{method}"
+    },
+    "store": {
+      "loadFailed": "加载流水线配置失败：{message}",
+      "saved": "流水线配置已保存",
+      "saveFailed": "保存流水线配置失败：{message}",
+      "clearFailed": "清除项目级流水线配置失败：{message}",
+      "projectCleared": "已清除项目级流水线配置"
+    },
+    "toolbar": {
+      "enable": "启用流水线",
+      "newGraph": "新建图",
+      "save": "保存",
+      "validate": "校验",
+      "testRun": "试算",
+      "scripts": "脚本库",
+      "clearProject": "清除项目级覆盖",
+      "scopeUser": "用户级",
+      "scopeProject": "项目级",
+      "dirty": "有未保存改动"
+    },
+    "hooks": {
+      "preSend": "发送前",
+      "postSend": "发送后",
+      "postReceive": "接收后",
+      "preDisplay": "显示前",
+      "postDisplay": "显示后",
+      "notLive": "本期留位（无触发点）",
+      "notLiveShort": "留位",
+      "notLiveHint": "预留钩子，暂无自动触发点；可先编排并用「试算」验证，后续接入触发点后自动生效。",
+      "addGraph": "在「{hook}」下新建图",
+      "desc": {
+        "preSend": "报文发出前最后改写（拦截改包后重加密回线上格式）",
+        "postSend": "预留：报文发出之后（暂无自动触发点，可先编排试算）",
+        "postReceive": "收到对端报文后进入展示链（先于「显示前」执行）",
+        "preDisplay": "进入拦截队列/历史/详情前生成展示副本（密文→明文）",
+        "postDisplay": "预留：界面展示之后（暂无自动触发点，可先编排试算）",
+        "manual": "由用户右键显式选图执行（解密查看、编辑后重加密发送）；可同时启用多张，不受全局开关影响"
+      },
+      "manual": "手动执行",
+      "manualShort": "手动",
+      "manualHint": "不参与自动钩子链路：在历史/流量/详情中右键选择此图手动执行（如解密查看），或绑定重放时作为发送前加密图；可同时启用多张。"
+    },
+    "direction": {
+      "request": "请求",
+      "response": "响应",
+      "both": "双向"
+    },
+    "graph": {
+      "name": "图名称",
+      "hook": "钩子",
+      "direction": "方向",
+      "enabled": "启用",
+      "delete": "删除图",
+      "create": "新建图",
+      "exclusiveHint": "同一钩子下只能启用一张图，启用此图会自动停用同钩子其他图",
+      "manualEnabledHint": "手动执行图由右键显式选择，可同时启用多张"
+    },
+    "node": {
+      "add": "添加节点",
+      "empty": "从左侧节点面板拖入或点击添加节点",
+      "inspector": "节点配置",
+      "noSelection": "选中画布中的节点进行配置",
+      "name": "名称",
+      "enabled": "启用",
+      "delete": "删除节点",
+      "kinds": {
+        "extract": "提取",
+        "template": "模板变量",
+        "decode": "解码",
+        "encode": "编码",
+        "decrypt": "解密",
+        "encrypt": "加密",
+        "hash": "摘要",
+        "goScript": "Go 脚本"
+      }
+    },
+    "params": {
+      "source": "来源",
+      "selector": "选择器",
+      "saveAs": "存入变量",
+      "regex": "正则提取（可选）",
+      "template": "模板",
+      "codec": "编解码算法",
+      "algorithm": "算法",
+      "key": "密钥",
+      "keyEncoding": "密钥编码",
+      "iv": "IV/Nonce",
+      "ivEncoding": "IV 编码",
+      "cipherOrder": "密文顺序",
+      "hash": "摘要算法",
+      "inputEncoding": "输入编码",
+      "outputEncoding": "输出编码",
+      "target": "作用目标",
+      "location": "位置",
+      "targetSelector": "字段选择器",
+      "script": "脚本",
+      "timeoutMs": "超时（毫秒）",
+      "locations": {
+        "body": "整体 Body",
+        "jsonPointer": "JSON 字段",
+        "formField": "表单字段",
+        "header": "请求头",
+        "urlQuery": "URL 查询参数"
+      },
+      "sources": {
+        "body": "Body 全文",
+        "header": "请求头",
+        "json": "JSON 字段",
+        "form": "表单字段",
+        "query": "URL 查询参数"
+      },
+      "hint": {
+        "key": "支持 {'{{'}变量{'}}'} 引用提取节点保存的值",
+        "selectorJson": "JSON 路径，如 data.secret 或 list[0].token",
+        "saveAs": "下游节点用 {'{{'}变量名{'}}'} 引用",
+        "iv": "CBC 16 字节 / GCM 12 字节；ECB 不需要",
+        "sm2": "SM2 密钥为 hex/base64 的原始字节（公钥 04 前缀 65 字节，私钥 32 字节）",
+        "rsa": "支持 PEM 或 base64/hex 编码的 DER"
+      }
+    },
+    "script": {
+      "manager": "Go 脚本库",
+      "placeholder": "请选择脚本",
+      "new": "新建脚本",
+      "name": "脚本名",
+      "description": "描述",
+      "source": "源码",
+      "compile": "编译测试",
+      "compileOk": "编译通过",
+      "compileFailed": "编译失败",
+      "goMissing": "未检测到 Go 工具链，脚本节点不可用",
+      "empty": "还没有自定义脚本",
+      "delete": "删除脚本",
+      "inUse": "被 {count} 个节点引用，删除后这些节点将报错",
+      "searchPlaceholder": "搜索脚本名、描述、源码…",
+      "noMatch": "没有匹配的脚本",
+      "sortBy": "排序字段",
+      "sortOrder": "序号",
+      "sortName": "名字",
+      "sortCreatedAt": "新增日期",
+      "sortUpdatedAt": "最后更新日期",
+      "sortAsc": "正序",
+      "sortDesc": "倒序",
+      "enableHint": "启用脚本",
+      "disableHint": "停用脚本（引用该脚本的节点将跳过执行）",
+      "confirmDeleteTitle": "删除脚本",
+      "confirmDelete": "确定从脚本库删除「{name}」吗？此操作不可撤销。"
+    },
+    "test": {
+      "title": "流水线试算",
+      "direction": "方向",
+      "method": "方法",
+      "url": "URL",
+      "statusCode": "状态码",
+      "headers": "请求头（每行 Name: Value）",
+      "body": "Body",
+      "run": "运行",
+      "result": "结果",
+      "applied": "已生效",
+      "notApplied": "未生效（节点失败或无改动）",
+      "outcomes": "节点执行明细",
+      "vars": "上下文变量",
+      "resultBody": "结果 Body",
+      "resultUrl": "结果 URL",
+      "skipped": "已跳过",
+      "noGraph": "请先在画布选中一张图"
+    },
+    "empty": {
+      "title": "还没有流水线图",
+      "action": "新建第一张图"
+    },
+    "manual": {
+      "tabLabel": "流水线",
+      "contextMenu": {
+        "directRequest": "使用「{name}」处理此请求",
+        "directResponse": "使用「{name}」处理此响应"
+      },
+      "banner": {
+        "label": "手动流水线",
+        "applied": "已应用",
+        "notApplied": "未改动",
+        "clear": "清除结果",
+        "sendToRepeater": "发送到重放（编辑后重加密）…"
+      },
+      "dirtyWarning": "当前流水线编辑页有未保存修改；手动执行使用已保存配置。",
+      "saveDraft": "保存当前草稿",
+      "projectShadowHint": "当前选中作用域是用户级，但存在项目级覆盖；保存用户级草稿不会改变项目级生效值，请切换到项目作用域保存。",
+      "searchPlaceholder": "搜索手动流水线图…",
+      "loading": "正在加载流水线配置…",
+      "loadFailed": "加载流水线配置失败：{message}",
+      "globalSwitchHint": "全局启用开关对手动图无效；只要图处于启用状态并匹配方向即可被选用。",
+      "trustHint": "输入为已落库的报文快照（不含查看器本地未落库编辑）；图内显式配置的 httpRequest / exec / file 等节点会实际执行，请只选用可信的本地图。",
+      "scope": {
+        "project": "项目覆盖",
+        "user": "用户级",
+        "default": "默认"
+      },
+      "run": {
+        "title": "使用流水线处理",
+        "sideRequest": "请求侧",
+        "sideResponse": "响应侧",
+        "noResponseHint": "该请求没有响应，无法处理响应侧",
+        "inputHint": "输入为当前请求/响应在数据库中的持久化快照；手动执行不写库、不发网络、不触发自动钩子。",
+        "execute": "执行",
+        "empty": "没有可用的手动图（需在流水线中新建 hook=manual、启用且方向匹配当前侧的图）。",
+        "failedNode": "流水线执行失败：{error}",
+        "failedGeneric": "流水线执行失败",
+        "failedIpc": "执行失败：{message}"
+      },
+      "binding": {
+        "titleNew": "发送到重放（编辑后重加密）",
+        "titleChange": "更换加密图",
+        "desc": "选择一张手动加密图：发送到重放后，编辑完成的明文会在发出前由该图严格加密；加密失败会阻止发送，不会外发明文。",
+        "empty": "没有可用的手动加密图（需在流水线中新建 hook=manual、启用且方向包含请求的图）。",
+        "current": "当前",
+        "confirm": "确认",
+        "sent": "已发送到重放，发送时将按「{name}」加密",
+        "note": "只由用户显式选定加密图，不自动配对；若重放插件自身也做加密，请勿与绑定混用。"
+      },
+      "mode": {
+        "label": "激活模式",
+        "exclusive": "互斥激活",
+        "multi": "多选激活",
+        "disabledToast": "已切换为互斥激活，自动停用其余 {count} 张手动图",
+        "hintExclusive": "互斥激活：同一时间只允许一张手动图启用，启用新图自动顶替旧图；右键菜单直接执行该图。",
+        "hintMulti": "多选激活：可同时启用多张手动图，右键菜单弹出图选择框；仅启用一张时同样直接执行。"
+      }
+    }
+  }
+}

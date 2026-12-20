@@ -16,9 +16,11 @@ use crate::project::lock::ProjectFileLock;
 use crate::project::manager::ProjectSnapshot;
 use crate::project::peek::peek_project_file as peek_file_metadata;
 use crate::project::save::manifest_from_work_dir;
-use crate::session::SessionStore;
 use crate::state::AppState;
+
+mod switch;
 use crate::utils::config_io::write_yaml_atomic;
+use switch::{restore_services, resume_services, switch_project_configs};
 
 #[tauri::command]
 pub fn get_project_info(state: State<'_, AppState>) -> ProjectInfoDto {
@@ -217,79 +219,6 @@ pub async fn create_project(
     Ok(info_dto(state.project.snapshot()))
 }
 
-fn switch_project_configs(state: &AppState, work_dir: &Path) -> Option<String> {
-    let config_dir = work_dir.join("config");
-    let scope_warning = state
-        .scope
-        .switch_project(Some(config_dir.join("scope.yaml")));
-    let traffic_warning = state
-        .traffic
-        .switch_project(Some(config_dir.join("traffic.yaml")));
-    let intercept_store = InterceptConfigStore::new(
-        state.config_dir.join("intercept.yaml"),
-        Some(config_dir.join("intercept.yaml")),
-        Some(state.project.dirty_tracker()),
-    );
-    let intercept_warning = state.intercept.switch_project(Some(intercept_store));
-    let mock_store = MockStore::new(
-        state.config_dir.join("mock.yaml"),
-        Some(config_dir.join("mock.yaml")),
-        Some(state.project.dirty_tracker()),
-    );
-    let mock_warning = state.mock.switch_project(Some(mock_store));
-    let session_warning = state.session.switch_project(Some(SessionStore::new(
-        state.config_dir.join("session.yaml"),
-        Some(config_dir.join("session.yaml")),
-    )));
-    let environment_warning =
-        state
-            .environment
-            .switch_project(Some(crate::environment::EnvironmentStore::new(
-                state.config_dir.join("environment.yaml"),
-                Some(config_dir.join("environment.yaml")),
-            )));
-    let proxy_auto_warning = state
-        .proxy_auto
-        .switch_project(Some(config_dir.join("proxy_auto.yaml")));
-    let warnings: Vec<String> = [
-        scope_warning,
-        traffic_warning,
-        intercept_warning,
-        mock_warning,
-        session_warning,
-        environment_warning,
-        proxy_auto_warning,
-    ]
-    .into_iter()
-    .flatten()
-    .collect();
-    (!warnings.is_empty()).then(|| warnings.join("; "))
-}
-
-async fn resume_services(state: &AppState, proxy: bool, intercept: bool) {
-    if proxy {
-        if let Err(error) = state.proxy.start_from_config().await {
-            state
-                .project
-                .add_warning(format!("工程切换后代理恢复失败: {error}"));
-        }
-    }
-    if intercept {
-        state.intercept.set_enabled(true);
-    }
-}
-
-async fn restore_services(state: &AppState, proxy: bool, intercept: bool) {
-    if proxy {
-        if let Err(error) = state.proxy.start_from_config().await {
-            tracing::warn!(%error, "failed to restore proxy after project switch aborted");
-        }
-    }
-    if intercept {
-        state.intercept.set_enabled(true);
-    }
-}
-
 #[tauri::command]
 pub async fn save_project(state: State<'_, AppState>) -> Result<ProjectInfoDto, String> {
     state.project.save_current().await?;
@@ -323,6 +252,7 @@ pub fn pin_project_configs(state: State<'_, AppState>) -> Result<ProjectInfoDto,
         &config_dir.join("proxy_auto.yaml"),
         &state.proxy_auto.config(),
     )?;
+    write_yaml_atomic(&config_dir.join("pipeline.yaml"), &*state.pipeline.config())?;
     state.project.dirty_tracker().mark();
     Ok(info_dto(state.project.snapshot()))
 }

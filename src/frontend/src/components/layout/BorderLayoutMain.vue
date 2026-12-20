@@ -105,6 +105,11 @@
             <AuthzModule />
           </template>
 
+          <!-- 流水线卡片 -->
+          <template #pipeline>
+            <PipelineModule />
+          </template>
+
           <!-- 并发测试卡片 -->
           <template #hammer>
             <HammerModule />
@@ -133,6 +138,10 @@
       </div>
     </template>
   </BorderLayout>
+
+  <!-- 全局单例：手动流水线执行弹窗与绑定加密图选择弹窗 -->
+  <ManualPipelineRunDialog />
+  <ManualBindingPickerDialog />
 </template>
 
 <script setup lang="ts">
@@ -157,6 +166,7 @@ import IntruderModule from '@/components/modules/IntruderModule.vue'
 import SessionModule from '@/components/modules/SessionModule.vue'
 import EnvironmentModule from '@/components/modules/EnvironmentModule.vue'
 import AuthzModule from '@/components/modules/AuthzModule.vue'
+import PipelineModule from '@/components/modules/PipelineModule.vue'
 import HammerModule from '@/components/modules/HammerModule.vue'
 import DecoderModule from '@/components/modules/DecoderModule.vue'
 import ComparerModule from '@/components/modules/ComparerModule.vue'
@@ -167,6 +177,8 @@ import { navigationStore } from '@/stores/navigation'
 import type { MainModule } from '@/stores/navigation'
 import { moduleVisibility } from '@/stores/moduleVisibility'
 import { useSendToRepeater } from './composables/useSendToRepeater'
+import ManualPipelineRunDialog from '@/components/pipeline/manual/ManualPipelineRunDialog.vue'
+import ManualBindingPickerDialog from '@/components/pipeline/manual/ManualBindingPickerDialog.vue'
 
 // 当前选中的菜单
 const currentMenu = navigationStore.currentMenu
@@ -194,6 +206,7 @@ const menuCards = computed(() =>
     { name: 'session', title: t('layout.nav.session') },
     { name: 'environment', title: t('layout.nav.environment') },
     { name: 'authz', title: t('layout.nav.authz') },
+    { name: 'pipeline', title: t('layout.nav.pipeline') },
     { name: 'hammer', title: t('layout.nav.hammer') },
     { name: 'decoder', title: t('layout.nav.decoder') },
     { name: 'comparer', title: t('layout.nav.comparer') },

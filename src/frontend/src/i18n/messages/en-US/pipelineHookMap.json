@@ -1,0 +1,85 @@
+{
+  "pipeline": {
+    "hookMap": {
+      "entry": "Hook map",
+      "entryHint": "See where this hook sits in the HTTP request-to-response lifecycle and what to do here",
+      "title": "Hook lifecycle map",
+      "subtitle": "Graph \"{name}\" is mounted on \"{hook} · {direction}\". Its position in the full HTTP flow is highlighted below.",
+      "phaseSend": "1. Outbound request",
+      "phaseReceive": "2. Receive & display",
+      "endpointWire": "Peer / Wire",
+      "endpointWireSub": "Server / client · wire bytes",
+      "endpointUi": "Dingdong UI",
+      "endpointUiSub": "Intercept / history / detail · view copy",
+      "currentBadge": "Current hook",
+      "liveBadge": "Live",
+      "reservedBadge": "Reserved",
+      "loopHint": "Edit loop: after editing the view copy in Intercept or Repeater, \"Before send\" runs before going out to re-encrypt it back to wire format (request to server, response to client).",
+      "stepPos": "Step {index} of {total}",
+      "graphEnabled": "Graph enabled",
+      "graphDisabled": "Graph disabled",
+      "graphDirection": "Direction: {direction}",
+      "backToCurrent": "Back to current hook",
+      "sectionWhen": "When it fires",
+      "sectionTasks": "What to do here",
+      "sectionData": "Data & semantics",
+      "sectionTip": "Suggested chain",
+      "close": "Close",
+      "steps": {
+        "preSend": {
+          "role": "Final rewrite",
+          "when": "Fires right before a message goes out to the peer. Request: after intercept edits, before sending to the server. Response: after intercept edits, before returning to the client. Also runs before Repeater sends.",
+          "data": "Mutates the real wire message; any node failure rolls back the whole graph and fails open with the original message.",
+          "task1": "Re-encrypt or re-encode edited plaintext into wire format (AES/SM4, Base64, etc.)",
+          "task2": "Apply final signatures or field fixes to the outgoing URL, headers, and body",
+          "task3": "Pair with \"Before display\" for dual-track: plaintext in UI, ciphertext on wire",
+          "tip": "Hook input → decrypt/decode → change fields → encrypt/encode → Hook return."
+        },
+        "postSend": {
+          "role": "After send",
+          "when": "Reserved for the stage after a message is sent and before a response arrives. No live trigger in this version yet.",
+          "data": "Does not run automatically on live traffic yet; test runs only.",
+          "task1": "Draft post-send audit, logging, or external notification chains",
+          "task2": "Plan follow-up actions such as retries, alerts, or external integrations",
+          "task3": "Verify with Test run; it will run automatically once a trigger is wired",
+          "tip": "Use \"Before send\" for rewrites that must take effect on outgoing traffic."
+        },
+        "postReceive": {
+          "role": "On arrival",
+          "when": "First stop after Dingdong receives a message from the peer (before \"Before display\"). Request: client request arrives. Response: server response arrives. Also runs when Repeater receives a response.",
+          "data": "Receives raw wire bytes from the peer (usually ciphertext/encoded). Produces a view copy only and never touches wire bytes.",
+          "task1": "Extract fields from raw messages into context variables for downstream nodes",
+          "task2": "Pre-process, decompress, or roughly decode at the start of the view chain",
+          "task3": "Route with switch/filter nodes to control downstream handling",
+          "tip": "Great for variable extraction and raw capture; chain into \"Before display\" for readable UI plaintext."
+        },
+        "preDisplay": {
+          "role": "View copy",
+          "when": "Fires before a message enters the intercept queue, history, or detail view (right after \"After receive\"), on both request and response display chains.",
+          "data": "Mutates only the view copy, never live wire bytes. History and detail panels render the output of this hook.",
+          "task1": "Decrypt or decode ciphertext bodies so history and intercept panels show plaintext",
+          "task2": "Pretty-print or restructure JSON/XML for easier inspection and editing",
+          "task3": "Pair with \"Before send\": decrypt here for display, re-encrypt after edits before sending",
+          "tip": "Hook input → extract key → AES/SM4 decrypt → Hook return; attach a debug node to watch plaintext live."
+        },
+        "postDisplay": {
+          "role": "After display",
+          "when": "Reserved for the stage after UI display. No live trigger in this version yet.",
+          "data": "Does not run automatically yet; test runs only.",
+          "task1": "Draft post-display stats, tagging, or export chains",
+          "task2": "Design follow-up automation based on manual review outcomes",
+          "task3": "Verify with Test run; it will run automatically once a trigger is wired",
+          "tip": "Use \"Before display\" for plaintext processing before the UI renders."
+        }
+      },
+      "manualBadge": "Manual trigger",
+      "manualCard": {
+        "desc": "Manual graphs are not part of the automatic HTTP lifecycle above. The proxy and passive replay hooks never trigger them; the user picks one explicitly on a captured message or a replay entry.",
+        "item1": "Right-click an HTTP history row and choose \"Process with pipeline…\", or right-click the body in traffic/detail viewers and choose \"Process this request/response with pipeline…\" to run an enabled manual graph immediately (e.g. decrypt to plaintext).",
+        "item2": "The result is shown read-only in the last \"Pipeline\" viewer tab; it never replaces the original message nor writes to the database.",
+        "item3": "A request-side result can be sent to Repeater with \"Send to Repeater (re-encrypt after editing)…\" bound to a manual encrypt graph: on send it is strictly encrypted by that graph, and any failure blocks the send without persisting plaintext.",
+        "tip": "Multiple manual graphs can stay enabled and the global switch does not affect them. Explicit httpRequest/exec/file nodes inside the graph do execute; only run graphs you trust."
+      }
+    }
+  }
+}

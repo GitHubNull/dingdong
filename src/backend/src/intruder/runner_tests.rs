@@ -327,6 +327,11 @@ pub(crate) mod tests {
                 temp.path().join("environment-script-cache"),
                 None,
             )),
+            Arc::new(crate::pipeline::PipelineService::new(
+                None,
+                std::env::temp_dir().join("dingdong-pipeline-test-cache"),
+                None,
+            )),
             Arc::new(|_: &'static str, _: Value| {}),
         ))
     }

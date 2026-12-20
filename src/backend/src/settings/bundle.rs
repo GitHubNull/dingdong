@@ -70,6 +70,9 @@ pub struct UserBundle {
     /// 环境变量值可能含明文令牌，不进入设置包；字段存在仅为匹配 `ScopedKind::Environment`。
     #[serde(skip)]
     pub environment: Option<Value>,
+    /// 流水线图参数可能含明文密钥，不进入设置包；字段存在仅为匹配 `ScopedKind::Pipeline`。
+    #[serde(skip)]
+    pub pipeline: Option<Value>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -91,6 +94,9 @@ pub struct ProjectBundle {
     /// 环境变量值可能含明文令牌，不进入设置包；字段存在仅为匹配 `ScopedKind::Environment`。
     #[serde(skip)]
     pub environment: Option<Value>,
+    /// 流水线图参数可能含明文密钥，不进入设置包；字段存在仅为匹配 `ScopedKind::Pipeline`。
+    #[serde(skip)]
+    pub pipeline: Option<Value>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -142,6 +148,7 @@ impl UserBundle {
             ScopedKind::ProxyAuto => self.proxy_auto.as_ref(),
             ScopedKind::Session => self.session.as_ref(),
             ScopedKind::Environment => self.environment.as_ref(),
+            ScopedKind::Pipeline => self.pipeline.as_ref(),
         }
     }
 
@@ -154,6 +161,7 @@ impl UserBundle {
             ScopedKind::ProxyAuto => &mut self.proxy_auto,
             ScopedKind::Session => &mut self.session,
             ScopedKind::Environment => &mut self.environment,
+            ScopedKind::Pipeline => &mut self.pipeline,
         }
     }
 }
@@ -168,6 +176,7 @@ impl ProjectBundle {
             ScopedKind::ProxyAuto => self.proxy_auto.as_ref(),
             ScopedKind::Session => self.session.as_ref(),
             ScopedKind::Environment => self.environment.as_ref(),
+            ScopedKind::Pipeline => self.pipeline.as_ref(),
         }
     }
 
@@ -180,6 +189,7 @@ impl ProjectBundle {
             ScopedKind::ProxyAuto => &mut self.proxy_auto,
             ScopedKind::Session => &mut self.session,
             ScopedKind::Environment => &mut self.environment,
+            ScopedKind::Pipeline => &mut self.pipeline,
         }
     }
 }

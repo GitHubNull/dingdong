@@ -24,7 +24,7 @@ use tokio::{net::TcpListener, sync::broadcast, time::timeout};
 use super::commands;
 use crate::events;
 
-pub(crate) const EVENT_NAMES: [&str; 19] = [
+pub(crate) const EVENT_NAMES: [&str; 21] = [
     events::REQUEST_CAPTURED,
     events::RESPONSE_CAPTURED,
     events::PROXY_STATUS_CHANGED,
@@ -47,6 +47,10 @@ pub(crate) const EVENT_NAMES: [&str; 19] = [
     events::HAMMER_LOG,
     events::HAMMER_ISSUE,
     events::HAMMER_FINISHED,
+    // 流水线实时调试（仅 listenLive 的 debug 节点）
+    events::PIPELINE_DEBUG,
+    // 流水线实时轨迹（pipeline_set_trace 开启后推送）
+    events::PIPELINE_TRACE,
 ];
 
 struct DebugState {

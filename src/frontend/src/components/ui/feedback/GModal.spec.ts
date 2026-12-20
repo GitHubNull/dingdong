@@ -152,6 +152,26 @@ describe('GModal non-draggable regression', () => {
   })
 })
 
+describe('GModal zIndex', () => {
+  it('stacks an explicit-zIndex nested modal above a default parent modal', () => {
+    const parent = mount(GModal, {
+      attachTo: document.body,
+      props: { modelValue: true, title: 'HTTP 报文详情' },
+      global: { stubs: { teleport: true, transition: true } }
+    })
+    const child = mount(GModal, {
+      attachTo: document.body,
+      props: { modelValue: true, title: '使用流水线处理', zIndex: 10000 },
+      global: { stubs: { teleport: true, transition: true } }
+    })
+
+    const parentOverlay = parent.get('.g-modal-overlay').element as HTMLElement
+    const childOverlay = child.get('.g-modal-overlay').element as HTMLElement
+    expect(parentOverlay.style.zIndex).toBe('')
+    expect(childOverlay.style.zIndex).toBe('10000')
+  })
+})
+
 function mountResizableMaximizable() {
   return mount(GModal, {
     attachTo: document.body,

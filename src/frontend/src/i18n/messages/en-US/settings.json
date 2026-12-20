@@ -183,6 +183,8 @@
       "showSessionEntryHelp": "When disabled, the Session entry is hidden from the bottom toolbar and module cards; applies on save, and an open Session page returns to Proxy.",
       "showAuthzEntry": "Show authz entry",
       "showAuthzEntryHelp": "Hidden by default; when enabled the Auth Test entry appears in the bottom toolbar and module cards, applied on save.",
+      "showPipelineEntry": "Show pipeline entry",
+      "showPipelineEntryHelp": "Hidden by default; when enabled the Pipeline entry appears in the bottom toolbar and module cards, applied on save.",
       "syntaxHighlight": "Message syntax highlighting",
       "syntaxHighlightHelp": "Colors message headers and JSON/XML/HTML/JS/CSS bodies by Content-Type; disabling falls back to plain text, applied on save.",
       "methodHighlight": "Request method highlight",
@@ -211,7 +213,11 @@
       "trafficMonitorHelp": "Shows a live ECG panel to the right of WS stats in the top status bar: sent pulses (blue) flow left to right, responses (amber) right to left, and the trace stays flat when idle; disabling stops all animation to save resources.",
       "trafficMonitorInterval": "ECG sampling interval (s)",
       "trafficMonitorIntervalHelp": "How often traffic is sampled to trigger a heartbeat; adjustable only in 0.5s steps via the buttons, range 1.5–15.0s, default 5.0s.",
-      "trafficMonitorIntervalUnit": "s"
+      "trafficMonitorIntervalUnit": "s",
+      "manualPipeline": "Manual pipeline",
+      "manualActivation": "Activation mode",
+      "manualActivationHelp": "Shared with the Pipeline module “Manual” group as one config (pipeline.yaml). Exclusive: only one manual graph can be enabled at a time and enabling another takes over; the message context menu runs it directly. Multi-select: several manual graphs can be enabled and the context menu opens the graph picker (a single enabled graph also runs directly).",
+      "manualActivationProjectOverride": "The current project overrides pipeline.yaml; this setting only writes the user-level config and does not change the effective value for this project."
     }
   },
   "common": {

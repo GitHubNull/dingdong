@@ -30,6 +30,10 @@ fn defaults() -> Vec<(ScopedKind, Value)> {
             ScopedKind::Environment,
             serde_json::to_value(EnvironmentConfig::default()).unwrap(),
         ),
+        (
+            ScopedKind::Pipeline,
+            serde_json::to_value(crate::pipeline::PipelineConfig::default()).unwrap(),
+        ),
     ]
 }
 
@@ -131,6 +135,39 @@ fn high_version_and_corrupt_files_are_ignored_with_warnings() {
     assert_eq!(levels.user, None);
     assert_eq!(levels.project, None);
     assert_eq!(levels.warnings.len(), 2);
+}
+
+#[test]
+fn pipeline_save_rejects_multi_enabled_same_hook_and_load_migrates() {
+    let dirs = dirs();
+    let kind = ScopedKind::Pipeline;
+    let paths = ScopedPaths::new(&dirs.user, &dirs.project, kind);
+    let conflicting = serde_json::json!({
+        "version": 2,
+        "enabled": true,
+        "graphs": [
+            {"id": "g1", "name": "一", "hook": "preDisplay", "direction": "request", "enabled": true, "nodes": [], "edges": []},
+            {"id": "g2", "name": "二", "hook": "preDisplay", "direction": "response", "enabled": true, "nodes": [], "edges": []}
+        ],
+        "scripts": []
+    });
+    // 保存路径严格校验：同钩子两张启用图被拒绝。
+    let error =
+        save_level(kind, SettingsScope::User, &paths, conflicting.clone(), None).unwrap_err();
+    assert!(error.contains("只能启用一张图"), "unexpected: {error}");
+    assert!(!paths.user.exists());
+
+    // 旧文件加载路径：迁移保留首张启用图并产生提示。
+    fs::create_dir_all(&dirs.user).unwrap();
+    fs::write(&paths.user, serde_yaml::to_string(&conflicting).unwrap()).unwrap();
+    let levels = load_levels(kind, &paths);
+    let user = levels.user.expect("迁移后应保留配置");
+    assert_eq!(user["graphs"][0]["enabled"], serde_json::json!(true));
+    assert_eq!(user["graphs"][1]["enabled"], serde_json::json!(false));
+    assert!(levels
+        .warnings
+        .iter()
+        .any(|warning| warning.contains("只能启用一张图")));
 }
 
 #[test]

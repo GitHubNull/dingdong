@@ -38,6 +38,7 @@ fn default_level(kind: ScopedKind) -> Value {
         ScopedKind::ProxyAuto => serde_json::to_value(ProxyAutoConfig::default()),
         ScopedKind::Session => serde_json::to_value(SessionConfig::default()),
         ScopedKind::Environment => serde_json::to_value(EnvironmentConfig::default()),
+        ScopedKind::Pipeline => serde_json::to_value(crate::pipeline::PipelineConfig::default()),
     };
     value
         .ok()

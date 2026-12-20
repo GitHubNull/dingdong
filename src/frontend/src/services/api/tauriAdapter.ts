@@ -16,7 +16,8 @@ import { projectTauriApi } from './projectTauriApi'
 import { intruderTauriApi } from './intruderTauriApi'
 import { hammerTauriApi } from './hammerTauriApi'
 import { authzTauriApi } from './authzTauriApi'
-import { EnvironmentAdapterBase } from './environmentAdapterBase'
+import { pipelineTauriApi } from './pipelineTauriApi'
+import { PipelineAdapterBase } from './pipelineAdapterBase'
 import { trafficTauriApi } from './trafficTauriApi'
 import { mobileTauriApi } from './mobileTauriApi'
 import { wsTauriApi } from './wsTauriApi'
@@ -28,7 +29,7 @@ import { logger } from '../../utils/logger'
 /**
  * Tauri 适配器 - 使用 Tauri invoke/event 与 Rust 后端通信
  */
-export class TauriAdapter extends EnvironmentAdapterBase implements CommunicationAdapter {
+export class TauriAdapter extends PipelineAdapterBase implements CommunicationAdapter {
   private connected = false
   private eventListeners: Map<string, Function[]> = new Map()
 
@@ -40,6 +41,7 @@ export class TauriAdapter extends EnvironmentAdapterBase implements Communicatio
     await intruderTauriApi.initialize()
     await hammerTauriApi.initialize()
     await authzTauriApi.initialize()
+    await pipelineTauriApi.initialize()
     await wsTauriApi.initialize()
     await networkTauriApi.initialize()
     await replayStreamTauriApi.initialize()
@@ -96,11 +98,7 @@ export class TauriAdapter extends EnvironmentAdapterBase implements Communicatio
     return tauriApi.clearAllRequests()
   }
 
-  async filterRequests(
-    operationId: string,
-    ids: string[],
-    config: RequestFilterOperationConfig
-  ): Promise<FilterResult> {
+  async filterRequests(operationId: string, ids: string[], config: RequestFilterOperationConfig): Promise<FilterResult> {
     return filterTauriApi.filterRequests(operationId, ids, config)
   }
 
