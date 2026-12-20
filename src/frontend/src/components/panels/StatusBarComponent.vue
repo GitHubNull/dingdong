@@ -25,6 +25,9 @@
 
       <!-- WebSocket 统计 -->
       <WsStatsDisplay />
+
+      <!-- 流量心电图 -->
+      <TrafficEcgMonitor v-if="trafficMonitorEnabled" />
     </div>
 
     <div class="status-side status-side--right">
@@ -51,7 +54,9 @@ import ProjectStatusDisplay from '@/components/status/ProjectStatusDisplay.vue'
 import MobileQrButton from '@/components/status/MobileQrButton.vue'
 import HttpStatsDisplay from '@/components/status/HttpStatsDisplay.vue'
 import WsStatsDisplay from '@/components/status/WsStatsDisplay.vue'
+import TrafficEcgMonitor from '@/components/status/TrafficEcgMonitor.vue'
 import ThemeToggle from '@/components/common/ThemeToggle.vue'
+import { trafficMonitorEnabled } from '@/stores/trafficMonitor'
 
 const { t } = useI18n()
 

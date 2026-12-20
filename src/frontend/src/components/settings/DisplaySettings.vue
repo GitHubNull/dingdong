@@ -91,6 +91,32 @@
         </div>
         <span class="field-hint">{{ t('settings.ui.startupSoundPresetHelp') }}</span>
       </div>
+      <div class="form-field">
+        <div class="switch-row">
+          <span class="field-label">{{ t('settings.ui.trafficMonitor') }}</span>
+          <GSwitch v-model="trafficMonitorEnabled" size="small" />
+        </div>
+        <span class="field-hint">{{ t('settings.ui.trafficMonitorHelp') }}</span>
+      </div>
+      <div class="form-field">
+        <div class="field-row">
+          <span class="field-label">{{ t('settings.ui.trafficMonitorInterval') }}</span>
+          <GNumberInput
+            v-model="trafficMonitorIntervalSeconds"
+            class="w-36 shrink-0"
+            size="small"
+            :min="1.5"
+            :max="15"
+            :step="0.5"
+            :precision="1"
+            step-only
+            :disabled="!trafficMonitorEnabled"
+          >
+            <template #suffix>{{ t('settings.ui.trafficMonitorIntervalUnit') }}</template>
+          </GNumberInput>
+        </div>
+        <span class="field-hint">{{ t('settings.ui.trafficMonitorIntervalHelp') }}</span>
+      </div>
     </section>
   </div>
 </template>
@@ -100,6 +126,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import GButton from '@/components/ui/basic/GButton.vue'
+import GNumberInput from '@/components/ui/basic/GNumberInput.vue'
 import GSelect from '@/components/ui/basic/GSelect.vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
 import { toast } from '@/composables/useToast'
@@ -107,6 +134,10 @@ import type { StartupSoundPreset, ThemeMode, ToolbarAlignment, UiLanguage } from
 import { startupSoundStore } from '@/stores/startupSound'
 import { theme } from '@/stores/theme'
 import { toolbarAlignment } from '@/stores/toolbarAlignment'
+import {
+  normalizeTrafficMonitorInterval,
+  trafficMonitorEnabled as runtimeTrafficMonitorEnabled
+} from '@/stores/trafficMonitor'
 import { useUiSettings } from './ui/useUiSettings'
 
 const { t } = useI18n()
@@ -122,6 +153,8 @@ const methodHighlight = ref(true)
 const statusCodeHighlight = ref(true)
 const startupSoundEnabled = ref(true)
 const startupSoundPreset = ref<StartupSoundPreset>('moyeBell')
+const trafficMonitorEnabled = ref(true)
+const trafficMonitorIntervalSeconds = ref(5)
 const previewing = ref(false)
 
 watch(
@@ -137,6 +170,8 @@ watch(
     statusCodeHighlight.value = value.statusCodeHighlight
     startupSoundEnabled.value = value.startupSound.enabled
     startupSoundPreset.value = value.startupSound.preset
+    trafficMonitorEnabled.value = value.trafficMonitor?.enabled !== false
+    trafficMonitorIntervalSeconds.value = normalizeTrafficMonitorInterval(value.trafficMonitor?.intervalMs) / 1000
   },
   { immediate: true }
 )
@@ -147,6 +182,9 @@ watch(theme, (value) => {
 })
 watch(toolbarAlignment, (value) => {
   alignmentDraft.value = value
+})
+watch(runtimeTrafficMonitorEnabled, (value) => {
+  trafficMonitorEnabled.value = value
 })
 
 const languageOptions = computed(() => [
@@ -182,7 +220,10 @@ const dirty = computed(
     methodHighlight.value !== settings.value.methodHighlight ||
     statusCodeHighlight.value !== settings.value.statusCodeHighlight ||
     startupSoundEnabled.value !== settings.value.startupSound.enabled ||
-    startupSoundPreset.value !== settings.value.startupSound.preset
+    startupSoundPreset.value !== settings.value.startupSound.preset ||
+    trafficMonitorEnabled.value !== (settings.value.trafficMonitor?.enabled !== false) ||
+    normalizeTrafficMonitorInterval(trafficMonitorIntervalSeconds.value * 1000) !==
+      normalizeTrafficMonitorInterval(settings.value.trafficMonitor?.intervalMs)
 )
 
 function resetDraft(): void {
@@ -196,6 +237,8 @@ function resetDraft(): void {
   statusCodeHighlight.value = settings.value.statusCodeHighlight
   startupSoundEnabled.value = settings.value.startupSound.enabled
   startupSoundPreset.value = settings.value.startupSound.preset
+  trafficMonitorEnabled.value = settings.value.trafficMonitor?.enabled !== false
+  trafficMonitorIntervalSeconds.value = normalizeTrafficMonitorInterval(settings.value.trafficMonitor?.intervalMs) / 1000
 }
 
 async function handleSave(): Promise<void> {
@@ -211,6 +254,10 @@ async function handleSave(): Promise<void> {
     startupSound: {
       enabled: startupSoundEnabled.value,
       preset: startupSoundPreset.value
+    },
+    trafficMonitor: {
+      enabled: trafficMonitorEnabled.value,
+      intervalMs: normalizeTrafficMonitorInterval(trafficMonitorIntervalSeconds.value * 1000)
     }
   })
 }
@@ -251,6 +298,9 @@ async function previewStartupSound(): Promise<void> {
   @apply flex flex-col gap-1.5;
 }
 .switch-row {
+  @apply flex items-center justify-between gap-3;
+}
+.field-row {
   @apply flex items-center justify-between gap-3;
 }
 .sound-row {

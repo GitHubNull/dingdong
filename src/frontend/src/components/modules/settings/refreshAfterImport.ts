@@ -18,6 +18,7 @@ import {
   applySyntaxHighlight
 } from '@/stores/syntaxHighlight'
 import { trafficStore } from '@/stores/traffic'
+import { applyTrafficMonitor } from '@/stores/trafficMonitor'
 import { notifyScopedSettingsChanged } from '@/utils/settingsEvents'
 
 export async function refreshAfterSettingsImport(): Promise<void> {
@@ -30,6 +31,7 @@ export async function refreshAfterSettingsImport(): Promise<void> {
       applySyntaxHighlight(ui.syntaxHighlight)
       applyMethodHighlight(ui.methodHighlight)
       applyStatusCodeHighlight(ui.statusCodeHighlight)
+      applyTrafficMonitor(ui.trafficMonitor)
     }),
     shortcutsStore.reloadFromBackend(),
     scopeStore.reload(),

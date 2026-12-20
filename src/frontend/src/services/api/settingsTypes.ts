@@ -22,6 +22,13 @@ export interface StartupSoundSettings {
 export type ThemeMode = 'light' | 'dark'
 export type ToolbarAlignment = 'left' | 'center' | 'right'
 
+export interface TrafficMonitorSettings {
+  /** 状态栏流量心电图开关；缺省按 true 处理。 */
+  enabled: boolean
+  /** 采样间隔（毫秒），范围 1500–15000，默认 5000。 */
+  intervalMs: number
+}
+
 export interface UiSettings {
   version: number
   language: UiLanguage
@@ -39,6 +46,8 @@ export interface UiSettings {
   methodHighlight: boolean
   /** 列表响应状态码高亮开关；后端旧文件缺字段时按默认 true 加载。 */
   statusCodeHighlight: boolean
+  /** 状态栏流量心电图；后端旧文件缺字段时按默认开启、5000ms 采样加载。 */
+  trafficMonitor: TrafficMonitorSettings
 }
 
 export interface ShortcutBindingData {

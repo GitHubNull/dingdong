@@ -99,6 +99,14 @@
         "tipC2s": "发送(c2s): {count}",
         "tipS2c": "接收(s2c): {count}",
         "tipSessions": "会话: {open} 活跃 / {total} 总计"
+      },
+      "ecg": {
+        "title": "流量心电图",
+        "aria": "流量心电图，每 {seconds} 秒采样一次，发送从左往右、响应从右往左",
+        "interval": "采样间隔：每 {seconds} 秒",
+        "sent": "本窗口发送：{count} 次 · {bytes}",
+        "received": "本窗口响应：{count} 次 · {bytes}",
+        "hint": "蓝/金色波形=发送（左→右），绿/玉色波形=响应（右→左）；可在 设置 → 显示与语言 调整间隔或关闭"
       }
     },
     "listenerErr": {

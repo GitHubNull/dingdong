@@ -16,6 +16,16 @@
   @apply bg-gray-50 cursor-default;
 }
 
+/* 仅步进模式：保持正常底色、隐藏文本插入光标，不禁用加减按钮 */
+.g-number-input__input--step-only {
+  @apply bg-white;
+  caret-color: transparent;
+}
+
+.g-number-input__input--step-only:disabled {
+  @apply bg-gray-50 cursor-not-allowed;
+}
+
 /* 尺寸变体 */
 .g-number-input--small .g-number-input__input {
   @apply px-2 py-1 text-sm;
@@ -94,4 +104,72 @@
 
 .g-number-input__input[type=number] {
   -moz-appearance: textfield;
+}
+
+/* 带前后缀时由外层容器承载边框与焦点环，前后缀与步进按钮参与弹性排布，避免绝对定位重叠 */
+.g-number-input--framed {
+  @apply inline-flex items-stretch border border-gray-300 rounded-md shadow-sm bg-white;
+  min-width: 0;
+}
+
+.g-number-input--framed.g-number-input--bordered {
+  @apply border-2;
+}
+
+.g-number-input--framed.g-number-input--filled,
+.g-number-input--framed.g-number-input--disabled {
+  @apply bg-gray-50;
+}
+
+.g-number-input--framed.g-number-input--filled {
+  @apply border-transparent;
+}
+
+.g-number-input--framed:focus-within,
+.g-number-input--framed.g-number-input--focused {
+  @apply ring-2 ring-blue-500 border-blue-500;
+}
+
+.g-number-input--framed .g-number-input__input,
+.g-number-input--framed.g-number-input--focused .g-number-input__input {
+  @apply flex-1 min-w-0 border-0 shadow-none ring-0;
+  width: 0;
+  padding-right: 0.75rem;
+}
+
+.g-number-input--framed .g-number-input__input--step-only {
+  @apply bg-transparent;
+}
+
+.g-number-input--framed.g-number-input--small .g-number-input__input {
+  padding-right: 0.5rem;
+}
+
+.g-number-input--framed.g-number-input--large .g-number-input__input {
+  padding-right: 1rem;
+}
+
+.g-number-input--framed .g-number-input__prefix,
+.g-number-input--framed .g-number-input__suffix {
+  @apply static transform-none flex-shrink-0 self-center whitespace-nowrap text-sm;
+}
+
+.g-number-input--framed .g-number-input__prefix {
+  @apply ml-3;
+}
+
+.g-number-input--framed .g-number-input__suffix {
+  @apply mr-2;
+}
+
+.g-number-input--framed .g-number-input__controls {
+  @apply static transform-none flex-shrink-0 self-stretch justify-center overflow-hidden border-l border-gray-300 rounded-r-md;
+}
+
+.g-number-input--framed .g-number-input__control {
+  @apply flex-1 w-7 h-auto border-0 rounded-none bg-gray-50;
+}
+
+.g-number-input--framed .g-number-input__control--up {
+  @apply border-b border-gray-300;
 }

@@ -22,6 +22,7 @@ import {
 } from '@/stores/syntaxHighlight'
 import { applyTheme, theme } from '@/stores/theme'
 import { applyToolbarAlignment, toolbarAlignment } from '@/stores/toolbarAlignment'
+import { applyTrafficMonitor } from '@/stores/trafficMonitor'
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
@@ -42,7 +43,8 @@ export function useUiSettings() {
     toolbarAlignment: 'center',
     syntaxHighlight: true,
     methodHighlight: true,
-    statusCodeHighlight: true
+    statusCodeHighlight: true,
+    trafficMonitor: { enabled: true, intervalMs: 5000 }
   })
   const loading = ref(true)
   const saving = ref(false)
@@ -60,7 +62,7 @@ export function useUiSettings() {
   }
 
   async function save(
-    patch: Partial<Pick<UiSettings, 'language' | 'codeFont' | 'showSessionEntry' | 'showAuthzEntry' | 'repeaterAutoJump' | 'startupSound' | 'theme' | 'toolbarAlignment' | 'syntaxHighlight' | 'methodHighlight' | 'statusCodeHighlight'>>
+    patch: Partial<Pick<UiSettings, 'language' | 'codeFont' | 'showSessionEntry' | 'showAuthzEntry' | 'repeaterAutoJump' | 'startupSound' | 'theme' | 'toolbarAlignment' | 'syntaxHighlight' | 'methodHighlight' | 'statusCodeHighlight' | 'trafficMonitor'>>
   ): Promise<boolean> {
     if (saving.value) return false
     saving.value = true
@@ -87,6 +89,7 @@ export function useUiSettings() {
       applySyntaxHighlight(settings.value.syntaxHighlight)
       applyMethodHighlight(settings.value.methodHighlight)
       applyStatusCodeHighlight(settings.value.statusCodeHighlight)
+      applyTrafficMonitor(settings.value.trafficMonitor)
       toast.success(t('settings.page.saved'))
       return true
     } catch (cause) {
