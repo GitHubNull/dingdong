@@ -179,7 +179,7 @@ cd src/backend && cargo test
 | 脚本编译缓存 | `app_data_dir()/config/filter-script-cache/` |
 | 插件 | `app_data_dir()/config/plugins.yaml` 与 `config/plugins/<id>/`（含 `plugin.yaml`、`config.yaml`） |
 | 插件编译缓存 | `app_data_dir()/config/plugin-cache/` |
-| 界面设置 | `app_data_dir()/config/ui.yaml`（界面语言、报文等宽字体、会话入口显隐、重放自动跳转、新手引导完成标记、启动音效、界面主题 `theme`（light/dark）、底栏模块入口对齐 `toolbarAlignment`（left/center/right）、报文语法高亮 `syntaxHighlight`（默认开）与列表方法/状态码高亮 `methodHighlight`/`statusCodeHighlight`（默认开）；启动 bootstrap 读取，保存即时生效） |
+| 界面设置 | `app_data_dir()/config/ui.yaml`（界面语言、报文等宽字体、会话入口显隐、重放自动跳转、新手引导完成标记、启动音效、界面主题 `theme`（light/dark）、底栏模块入口对齐 `toolbarAlignment`（left/center/right）、报文语法高亮 `syntaxHighlight`（默认开）、列表方法/状态码高亮 `methodHighlight`/`statusCodeHighlight`（默认开）与状态栏流量心电图 `trafficMonitor`（`{enabled, intervalMs}`，默认开、5000ms，合法 1500–15000ms）；启动 bootstrap 读取，保存即时生效） |
 | 移动端身份 | `app_data_dir()/config/mobile.yaml`（`{version:1, nickname:{style,current,recent:[≤8]}}`：设备昵称风格与最近昵称，二维码 `&n=` 与弹窗展示共用） |
 | 快捷键 | `app_data_dir()/config/shortcuts.yaml`（内置动作与插件动作绑定） |
 | 防火墙放行标记 | `app_data_dir()/config/firewall.yaml`（`autoPromptedExe`：已自动弹过 UAC 的 exe 路径，不区分大小写；规则本身在系统防火墙，名 `Dingdong`） |
@@ -565,7 +565,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.45.0**（2026-12-18）。Rust 测试 **1029** 项（另 1 项 ignored）；前端 vitest **1045** 个有效用例（145 个 spec 文件）；靶站 cargo test **15** 项。
+- 版本 **1.45.0**（2026-12-20）。Rust 测试 **1033** 项（另 1 项 ignored）；前端 vitest **1064** 个有效用例（149 个 spec 文件）；靶站 cargo test **15** 项。
 - 已实现：项目工程文件（`.ddproj`，ZIP + YAML 配置/SQLite/Repeater 状态；新建/打开/保存/另存为、
   临时工程、目录与文件名模板、SHA-256/`.bak`/锁/崩溃恢复、项目/用户配置分层；打开/新建为
   进程内热切换 + 前端刷新，带阶段/百分比进度遮罩）、
@@ -579,7 +579,8 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   多文件 Go + Vue 3 静态 UI 七页工作区，连接 sqlmapWebUI 后端或本地终端执行，
   7 个右键动作、218 参数体系、query/form/Cookie/Header/JSON 注入点标记、会话 Header/
   规则管理、标题规则、去重与二进制过滤、活动日志导出，已对 VulnShop 靶场端到端验收）、
-  日志页与日志设置、WebSocket 抓包与历史面板、
+  日志页与日志设置、WebSocket 抓包与历史面板、状态栏流量心电图（发送蓝 L→R/响应橙黄 R→L、
+  原地扫描描绘+余辉衰减、空闲零 RAF，默认 5s 采样按 0.5s 步进调 1.5–15s、可关闭）、
   流量日志（只读、捕获/显示过滤器、来源三值、发送到重放）、攻击（Intruder，全量对标
   Burp：4 攻击类型、§ 位置、7 种 payload + processing + 字符级 URL 编码、Resource pool
   三模式延迟/自动节流/池预设、九段 Settings、重试/baseline/auto-pause/重定向策略/攻击级
