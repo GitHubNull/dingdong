@@ -4,6 +4,7 @@
     :model-value="pipelineManual.bindingDialog.open"
     size="large"
     compact-header
+    :z-index="10000"
     :title="dialogTitle"
     @update:model-value="onModelValue"
   >

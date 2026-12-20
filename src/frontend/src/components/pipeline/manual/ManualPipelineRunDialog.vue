@@ -4,6 +4,7 @@
     :model-value="pipelineManual.runDialog.open"
     size="large"
     compact-header
+    :z-index="10000"
     :title="t('pipeline.manual.run.title')"
     @update:model-value="onModelValue"
   >
