@@ -197,7 +197,15 @@ const handleReplayAgain = async (item: any) => {
   const originalId = getReplayOriginalRequestId(item)
   const originalRequest = originalRequests.value.find(request => String(request.id) === originalId)
   const historyRequest = item.request || item.originalRequest
-  const request = originalRequest || historyRequest
+  // 与历史行选中同源：历史快照的已定义字段（含 manualPipeline 绑定）覆盖原条目，避免重放/展示绑定不一致。
+  const definedHistory = historyRequest
+    ? Object.fromEntries(
+        Object.entries(historyRequest).filter(([, value]) => value !== undefined && value !== null)
+      )
+    : null
+  const request = historyRequest
+    ? ({ ...(originalRequest ?? {}), ...definedHistory } as RequestItem)
+    : originalRequest
   if (!request) return
 
   selectedHistoryId.value = item.id
@@ -205,7 +213,7 @@ const handleReplayAgain = async (item: any) => {
   selectedRepeaterRequest.value = {
     ...request,
     id: request.id ?? originalId ?? '',
-    requestBody: request.requestBody ?? request.body ?? ''
+    requestBody: request.requestBody ?? (typeof request.body === 'string' ? request.body : '')
   }
   selectedRepeaterResponse.value = null
   await nextTick()

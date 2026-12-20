@@ -137,3 +137,13 @@ fn codec_parse_rejects_unknown() {
     assert!(CodecKind::parse("rot13").is_err());
     assert!(HashKind::parse("crc32").is_err());
 }
+
+#[test]
+fn compressed_decode_rejects_decompression_bomb() {
+    let bomb = vec![0u8; MAX_DECOMPRESS_BYTES + 1024];
+    for kind in [CodecKind::Gzip, CodecKind::Brotli, CodecKind::Zstd] {
+        let compressed = encode(kind, &bomb).unwrap();
+        let error = decode(kind, &compressed).unwrap_err();
+        assert!(error.contains("上限"), "{kind:?}: {error}");
+    }
+}

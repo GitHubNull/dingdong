@@ -24,13 +24,15 @@ const sound = vi.hoisted(() => ({
 }))
 const toastApi = vi.hoisted(() => ({
   success: vi.fn(),
-  error: vi.fn()
+  error: vi.fn(),
+  info: vi.fn()
 }))
 const manualActivationMock = vi.hoisted(() => ({
   mode: { value: 'multi' as string },
   loaded: { value: true },
+  projectOverride: { value: false },
   load: vi.fn(async () => {}),
-  save: vi.fn(async () => {})
+  save: vi.fn(async () => 0)
 }))
 
 vi.mock('@/services/api/ipcApiService', () => ({ ipcApiService: api }))
@@ -72,7 +74,7 @@ describe('DisplaySettings startup sound', () => {
     sound.preview.mockResolvedValue(undefined)
     manualActivationMock.mode.value = 'multi'
     manualActivationMock.loaded.value = true
-    manualActivationMock.save.mockResolvedValue(undefined)
+    manualActivationMock.save.mockResolvedValue(0)
   })
 
   afterEach(() => {

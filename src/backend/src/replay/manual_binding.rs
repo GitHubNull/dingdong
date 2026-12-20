@@ -88,8 +88,15 @@ pub fn parse_binding(request_data: &Value) -> BindingState {
     })
 }
 
+/// 绑定加密图改写后的 URL 必须可解析，否则严格阻止发送（fail-closed）。
+fn validate_bound_url(raw: &str) -> Result<(), String> {
+    reqwest::Url::parse(raw)
+        .map(|_| ())
+        .map_err(|error| format!("改写后的 URL 无效，已阻止发送: {error}"))
+}
+
 /// 以保存配置快照严格运行绑定加密图（要求 `manual && enabled && 方向含 request`、
-/// 全部节点成功且 `applied=true`）；成功返回处理后的 (url, headers, body)。
+/// 全部节点成功且确有改动）；成功返回处理后的 (url, headers, body)。
 pub async fn apply_manual_binding(
     pipeline: &PipelineService,
     binding: &ManualBinding,
@@ -118,6 +125,9 @@ pub async fn apply_manual_binding(
         .map(|(name, value)| (name.clone(), value.clone()))
         .collect();
     let mut message = HookMessage::request(method, url, message_headers, body.to_vec());
+    let original_url = message.url.clone();
+    let original_headers = message.headers.clone();
+    let original_body = message.body.clone();
     let outcome = pipeline
         .run_manual_graph(
             &config,
@@ -136,12 +146,17 @@ pub async fn apply_manual_binding(
             outcome.graph_name, failed.node_name
         ));
     }
-    if !outcome.result.applied {
+    let unchanged = message.url == original_url
+        && message.headers == original_headers
+        && message.body == original_body;
+    if !outcome.result.applied || unchanged {
         return Err(format!(
             "绑定加密图「{}」未修改报文（no-op），已阻止发送",
             outcome.graph_name
         ));
     }
+    validate_bound_url(&message.url)
+        .map_err(|reason| format!("绑定加密图「{}」{reason}", outcome.graph_name))?;
     Ok((
         message.url,
         message.headers.into_iter().collect(),

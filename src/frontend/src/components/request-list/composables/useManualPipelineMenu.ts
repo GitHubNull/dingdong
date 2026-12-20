@@ -17,6 +17,7 @@ export function useManualPipelineMenu(options: {
   show: () => boolean
   side: () => PipelineManualSide
   emitPicker: (request: RequestItem) => void
+  beforeDirectRun?: (request: RequestItem) => void
 }) {
   const { t } = useI18n()
   const catalog = useManualGraphCatalog(options.show)
@@ -46,6 +47,7 @@ export function useManualPipelineMenu(options: {
     }
     if (busy.value) return
     busy.value = true
+    options.beforeDirectRun?.(request)
     void pipelineManual
       .runManual(
         { requestId: request.id, side: options.side(), graphId: graph.id },

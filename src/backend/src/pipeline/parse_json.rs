@@ -29,6 +29,12 @@ fn process_json(
         let Value::Array(items) = value else {
             return Err("many 需要顶层 JSON 数组".to_string());
         };
+        if items.len() > super::engine_types::MAX_SEQ_ITEMS {
+            return Err(format!(
+                "序列帧数超过上限 {}",
+                super::engine_types::MAX_SEQ_ITEMS
+            ));
+        }
         let texts = items
             .iter()
             .map(serde_json::to_string)
@@ -37,7 +43,7 @@ fn process_json(
         let vars = frame_vars_snapshot(ctx, frame_vars.as_deref());
         return Ok(JsonOutcome::Frames(nodes_parse::frames_from_texts(
             texts, message, vars,
-        )));
+        )?));
     }
     let (rendered, output) = {
         let env = EvalEnv {

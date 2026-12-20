@@ -10,13 +10,14 @@ use crate::proxy::meta::{
     now, ResponseViewData,
 };
 
-/// Pauses buffered responses for UI editing. `Err` carries the synthetic drop response.
+/// Pauses buffered responses for UI editing. `Err` carries the synthetic drop response;
+/// `Ok(bool)` 表示拦截后是否实际改写了响应。
 pub async fn apply(
     state: &CaptureState,
     pending: &Pending,
     parts: &mut http::response::Parts,
     collected: &mut Vec<u8>,
-) -> Result<(), Response<Body>> {
+) -> Result<bool, Response<Body>> {
     let response_headers = headers_to_map(&parts.headers);
     let response_content_type =
         crate::utils::http_decode::header_value(&response_headers, "content-type");
@@ -47,7 +48,7 @@ pub async fn apply(
         request_was_intercepted: pending.request_was_intercepted,
     };
     if !state.intercept.response_matches(input) {
-        return Ok(());
+        return Ok(false);
     }
 
     let queued_at = now();
@@ -69,12 +70,12 @@ pub async fn apply(
         return Err(error_response(StatusCode::BAD_GATEWAY));
     }
     if let Some(modifications) = action.modified_response {
-        apply_response_modifications(
+        return Ok(apply_response_modifications(
             parts,
             collected,
             &modifications,
             state.intercept.editing().update_content_length_on_response,
-        );
+        ));
     }
-    Ok(())
+    Ok(false)
 }

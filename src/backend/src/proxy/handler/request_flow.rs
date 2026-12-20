@@ -120,6 +120,7 @@ pub(super) async fn handle_request(
         &collected,
     )
     .await;
+    let wire_before_transforms = collected.clone();
 
     if state.intercept.request_matches(input) {
         request_was_intercepted = true;
@@ -160,6 +161,10 @@ pub(super) async fn handle_request(
                 .into();
         }
         if let Some(modifications) = action.modified_request {
+            // 拦截改包发生在展示副本上：仅改头/URL 时保留展示明文正文，再由发送前图重加密。
+            if let Some(view) = pipeline_view_body.as_ref() {
+                collected = view.clone();
+            }
             let changed = apply_request_modifications(
                 &mut parts,
                 &mut collected,
@@ -234,6 +239,15 @@ pub(super) async fn handle_request(
     }
 
     // 拦截改包发生在展示副本上：先记明文用于历史入库，再经「发送前」图变回线上格式。
+    // 未拦截改包但后续规则/插件/会话/环境改写了线上正文：旧展示副本已脱节，历史改存最终字节。
+    let persist_view_input = if !request_was_modified
+        && pipeline_view_body.is_some()
+        && collected != wire_before_transforms
+    {
+        None
+    } else {
+        pipeline_view_body
+    };
     let pipeline_persist_body = pipeline_bridge::finalize_request(
         state,
         &mut parts,
@@ -241,7 +255,7 @@ pub(super) async fn handle_request(
         &mut collected,
         &mut meta,
         request_was_modified,
-        pipeline_view_body,
+        persist_view_input,
         &mut is_modified,
     )
     .await;

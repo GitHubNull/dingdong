@@ -154,7 +154,7 @@ fn process_csv(
                 let vars = frame_vars_snapshot(ctx, frame_vars);
                 return Ok(CsvOutcome::Frames(nodes_parse::frames_from_texts(
                     texts, message, vars,
-                )));
+                )?));
             }
             message.body = serde_json::to_string(&rows)
                 .map_err(|error| format!("序列化失败: {error}"))?

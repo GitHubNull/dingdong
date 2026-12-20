@@ -89,7 +89,8 @@
         "listenLive": "When on, live traffic passing this node is emitted to Debug; off by default",
         "commentText": "Describe this graph's purpose, flow, or caveats for other people after sharing",
         "commentNote": "Comment nodes never execute, are not sorted, and cannot be connected to nodes"
-      }
+      },
+      "direction": "Direction"
     },
     "menu": {
       "editConfig": "Edit config",

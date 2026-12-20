@@ -14,6 +14,18 @@ use super::values::{EvalEnv, VarSink, WriteRef};
 const MAX_WRITE_BYTES: usize = 64 * 1024 * 1024;
 const MAX_READ_BYTES: u64 = 4 * 1024 * 1024;
 
+static TEMP_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// 同目录唯一临时名：按目标文件名 + pid + 进程内序号隔离，避免同 stem 不同扩展名并发互踩。
+fn temp_sibling(path: &Path) -> PathBuf {
+    let seq = TEMP_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let file_name = path
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "file".to_string());
+    path.with_file_name(format!(".{file_name}.dd-tmp-{}-{seq}", std::process::id()))
+}
+
 /// 解析绝对路径模板；拒绝相对路径与 `..` 段。
 fn resolve_path(env: &EvalEnv, node: &Node) -> Result<PathBuf, String> {
     let rendered = env.expand(&param_str(&node.params, "path"));
@@ -74,13 +86,15 @@ async fn write_file_atomic(path: &Path, content: &[u8], append: bool) -> Result<
             .map_err(|error| format!("写入文件失败 {}: {error}", path.display()))?;
         return Ok(());
     }
-    let temp = path.with_extension(format!("dd-tmp-{}", std::process::id()));
-    tokio::fs::write(&temp, content)
-        .await
-        .map_err(|error| format!("写入临时文件失败 {}: {error}", temp.display()))?;
-    tokio::fs::rename(&temp, path)
-        .await
-        .map_err(|error| format!("原子替换失败 {}: {error}", path.display()))
+    let temp = temp_sibling(path);
+    if let Err(error) = tokio::fs::write(&temp, content).await {
+        return Err(format!("写入临时文件失败 {}: {error}", temp.display()));
+    }
+    if let Err(error) = tokio::fs::rename(&temp, path).await {
+        let _ = tokio::fs::remove_file(&temp).await;
+        return Err(format!("原子替换失败 {}: {error}", path.display()));
+    }
+    Ok(())
 }
 
 async fn apply_file_write(

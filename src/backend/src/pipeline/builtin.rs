@@ -118,42 +118,34 @@ pub fn decode(kind: CodecKind, input: &[u8]) -> Result<Vec<u8>, String> {
         CodecKind::Url => Ok(percent_decode_all(input)),
         CodecKind::Html => Ok(html_unescape(input).into_bytes()),
         CodecKind::Unicode => unicode_unescape(input),
-        CodecKind::Gzip => {
-            let mut decoder = flate2::read::GzDecoder::new(input);
-            let mut output = Vec::new();
-            decoder
-                .read_to_end(&mut output)
-                .map_err(|error| format!("gzip 解码失败: {error}"))?;
-            Ok(output)
-        }
-        CodecKind::Zlib => {
-            let mut decoder = flate2::read::ZlibDecoder::new(input);
-            let mut output = Vec::new();
-            decoder
-                .read_to_end(&mut output)
-                .map_err(|error| format!("zlib 解码失败: {error}"))?;
-            Ok(output)
-        }
-        CodecKind::Deflate => {
-            let mut decoder = flate2::read::DeflateDecoder::new(input);
-            let mut output = Vec::new();
-            decoder
-                .read_to_end(&mut output)
-                .map_err(|error| format!("deflate 解码失败: {error}"))?;
-            Ok(output)
-        }
-        CodecKind::Brotli => {
-            let mut decoder = brotli::Decompressor::new(input, 4096);
-            let mut output = Vec::new();
-            decoder
-                .read_to_end(&mut output)
-                .map_err(|error| format!("brotli 解码失败: {error}"))?;
-            Ok(output)
-        }
+        CodecKind::Gzip => decode_limited(flate2::read::GzDecoder::new(input), "gzip"),
+        CodecKind::Zlib => decode_limited(flate2::read::ZlibDecoder::new(input), "zlib"),
+        CodecKind::Deflate => decode_limited(flate2::read::DeflateDecoder::new(input), "deflate"),
+        CodecKind::Brotli => decode_limited(brotli::Decompressor::new(input, 4096), "brotli"),
         CodecKind::Zstd => {
-            zstd::stream::decode_all(input).map_err(|error| format!("zstd 解码失败: {error}"))
+            let decoder = zstd::stream::Decoder::new(input)
+                .map_err(|error| format!("zstd 解码失败: {error}"))?;
+            decode_limited(decoder, "zstd")
         }
     }
+}
+
+const MAX_DECOMPRESS_BYTES: usize = 8 * 1024 * 1024;
+
+fn decode_limited(mut reader: impl Read, label: &str) -> Result<Vec<u8>, String> {
+    let mut output = Vec::new();
+    reader
+        .by_ref()
+        .take((MAX_DECOMPRESS_BYTES + 1) as u64)
+        .read_to_end(&mut output)
+        .map_err(|error| format!("{label} 解码失败: {error}"))?;
+    if output.len() > MAX_DECOMPRESS_BYTES {
+        return Err(format!(
+            "{label} 解压输出超过 {} MiB 上限",
+            MAX_DECOMPRESS_BYTES / 1024 / 1024
+        ));
+    }
+    Ok(output)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -203,13 +203,14 @@ func transform(in *NodeInput) (*NodeOutput, error)
 
 | 通道 | 发送前（preSend） | 显示前（preDisplay） |
 |---|---|---|
-| 代理请求 | `handler.rs` 会话/环境替换之后：仅当请求被拦截改包（`request_was_modified`）时执行，把编辑后的明文重加密回线上格式；图改写 URL 时同步移除旧 Host 头（图禁止写 Host），按新 authority 重建 | 拦截队列构建之前：产展示副本供编辑与历史入库；未改包时线上字节**逐字节直通** |
-| 代理响应 | `response_flow.rs finish_buffered`：仅当响应被拦截改过（视图与展示副本不一致）时执行 | 同函数内：换入展示副本供响应拦截编辑，未编辑则恢复线上字节再入规则/插件链；`persist_and_emit` 增加 `view_body` 参数，入库展示副本、转发线上副本；若响应规则/PostReceive 在恢复线上字节后又改写了转发字节，入库改存最终转发字节（不存脱节的旧展示副本） |
+| 代理请求 | `handler.rs` 会话/环境替换之后：仅当请求被拦截改包（`request_was_modified`）时执行，把编辑后的明文重加密回线上格式（拦截改包以展示副本为基准，仅改头/URL 也保留展示明文正文）；图改写 URL 时同步移除旧 Host 头（图禁止写 Host），按新 authority 重建；图删除的请求头同步从线上移除 | 拦截队列构建之前：产展示副本供编辑与历史入库；未改包时线上字节**逐字节直通**；未改包但后续规则/插件/会话/环境改写了线上正文时历史改存最终线上字节（不存脱节旧展示副本） |
+| 代理响应 | `response_flow.rs finish_buffered`：仅当响应被拦截改过（`modified_response` / 响应拦截实际改写，无展示图同样生效）时执行；图删除的响应头同步移除、状态码变化写回 | 同函数内：换入展示副本供响应拦截编辑，未编辑则恢复线上字节再入规则/插件链；`persist_and_emit` 增加 `view_body` 参数，入库展示副本、转发线上副本；若响应规则/PostReceive 在恢复线上字节后又改写了转发正文，入库改存最终转发字节（不存脱节的旧展示副本）；仅改头时展示副本仍有效 |
 | 重放/攻击/权限测试 | `replay/execute.rs` session 替换之后、重定向环之前（三通道共用内核自动覆盖）；图可改 URL（重解析） | 同函数响应段：PostReceive 插件之后作用于 `decoded_body`；`raw_body` 恒为线上原文 |
 
 - 「接收后 postReceive」为展示链前段：代理请求（拦截/入库前）、代理响应
   （`finish_buffered` 换入展示副本前）、重放响应（插件 PostReceive 之后）均按
   「接收后 → 显示前」依次执行，只改写展示副本，线上未改字节仍逐字节直通；
+  展示链只回写正文（请求/响应头、URL、状态码的改写仅在试算或发送前链生效）；
   「发送后 postSend」「显示后 postDisplay」为**空挂点**（枚举/UI/文档留位，
   无自动触发点，可提前编排并用试算验证）。
 
@@ -217,7 +218,7 @@ func transform(in *NodeInput) (*NodeOutput, error)
 重放 `request_data.manualPipeline` 绑定（camelCase 优先，亦接受 `manual_pipeline`）
 走严格 fail-closed 链路：仅 `SessionChannel::Repeater` 允许；`bodyDecoded=true` 在
 插件 Encode 前拒绝；插件 PreSend → 环境变量 → session 替换之后执行绑定加密并跳过
-被动 `preSend`；要求 outcomes 全部 ok 且 `applied=true`（节点失败/no-op 均失败）；
+被动 `preSend`；要求 outcomes 全部 ok 且 `applied=true` 且实际 url/headers/body 与输入不同（节点失败、同值改写等 no-op 均失败，改写出的 URL 必须可解析）；
 命中流式路由在进入 `replay_streaming` 前拒绝（不写失败记录）；**加密成功前的一切
 失败标记 `ExecuteFailure.sensitive`**，`ReplayService::replay` Err 分支跳过流量日志
 `record_traffic` 与 SQLite `insert_replay` 并返回 `MANUAL_PIPELINE_BLOCKED:` 前缀
@@ -263,7 +264,7 @@ save_scoped_settings / clear_scoped_project，保存即 reload_kind 刷新运行
 | `pipeline_compile_script` | Go 脚本编译测试 |
 | `pipeline_go_available` | Go 工具链探测（前端置灰脚本节点） |
 | `pipeline_export_yaml` | 导出 YAML：`kind="graph"`（需 graphId，自动打包引用的 Go 脚本，`format: dingdong-pipeline-graph`）或 `kind="config"`（整份配置，`format: dingdong-pipeline-config`）；首行带明文密钥脱敏注释 |
-| `pipeline_import_yaml` | 导入 YAML：自动识别单图/整份（兼容无 format 的 `graph:`/`graphs:`）；单图与现有图重复跳过、冲突重生成 ID 并重映射 scriptId；整份支持 `mode=merge|replace`；**钩子启用互斥：导入启用图顶替同钩子既有启用图、单份 YAML 内同钩子多张启用图保留第一张**，回 `ImportOutcome{kind, config, importedGraphs, skippedGraphs, importedScripts, skippedScripts, disabledGraphs}` |
+| `pipeline_import_yaml` | 导入 YAML：自动识别单图/整份（兼容无 format 的 `graph:`/`graphs:`）；单图与现有图重复跳过、冲突重生成 ID 并重映射 scriptId；整份支持 `mode=merge|replace`；**钩子启用互斥：导入启用图顶替同钩子既有启用图、单份 YAML 内同钩子多张启用图保留第一张；手动执行图默认不互斥，当前配置为互斥激活时同样顶替既有启用手动图**，回 `ImportOutcome{kind, config, importedGraphs, skippedGraphs, importedScripts, skippedScripts, disabledGraphs}` |
 | `pipeline_set_trace` | 实时轨迹开关 `{enabled}` → 返回生效状态；开启后真实流量经 `pipeline:trace` 推送轻量轨迹 |
 | `pipeline_manual_run` | 手动执行已保存 manual 图：`{requestId(数字或纯数字字符串), side(request\|response), graphId}`；直接读 DB 持久化快照（不经插件解码）→ 要求 `hook=manual && enabled && 方向匹配`（不看全局开关）→ 以 `TraceMode::None` 执行 → 返回 `{requestId,side,graphId,graphName,ok,applied,error,direction,method,url,statusCode,headers,bodyBase64,durationMs,outcomes}`；节点失败 `ok=false` 不抛错（返回输入原样），查找/校验错误抛 Err；命令不写库/不发网/不发事件（图内显式 httpRequest/exec/file 节点会执行） |
 

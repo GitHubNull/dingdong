@@ -167,3 +167,24 @@ fn render_runner_contains_handle_entry() {
     assert!(rendered.contains("safeHandle"));
     assert!(rendered.contains("FnWireInput"));
 }
+
+#[tokio::test]
+async fn function_seq_allows_more_than_64_one_to_one_frames() {
+    let code = r#"
+func handle(msg *FnMessage) ([]FnOutput, error) {
+    out := FnOutput{Port: 0}
+    out.SetPayload([]byte(msg.PayloadText))
+    return []FnOutput{out}, nil
+}
+"#;
+    let node = mk(json!({"code": code}));
+    let payloads = vec!["x"; 70];
+    let mut seq = batch(&payloads);
+    let mut ctx = ExecContext::new();
+    let result = function_seq(&node, &cache_dir(), &mut seq, &mut ctx)
+        .await
+        .unwrap();
+    assert_eq!(result.frames_in, 70);
+    assert_eq!(result.frames_out, 70);
+    assert_eq!(result.seq_ports[0].1.frames(), 70);
+}

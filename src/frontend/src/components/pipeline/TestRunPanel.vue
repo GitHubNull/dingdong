@@ -102,6 +102,7 @@ import { pipelineStore } from '@/stores/pipeline'
 import { pipelineDebugStore } from '@/stores/pipelineDebug'
 import { pipelineTrace } from '@/stores/pipelineTrace'
 import { toast } from '@/composables/useToast'
+import { bytesToBase64 } from '@/utils/encoding'
 import type {
   PipelineGraph,
   PipelineNodeOutcome,
@@ -164,9 +165,7 @@ async function run(): Promise<void> {
   running.value = true
   try {
     const payload = JSON.parse(JSON.stringify(current)) as PipelineGraph
-    const bodyBase64 = btoa(
-      String.fromCharCode(...new TextEncoder().encode(bodyText.value))
-    )
+    const bodyBase64 = bytesToBase64(new TextEncoder().encode(bodyText.value))
     const next = await pipelineStore.testRun({
       graph: payload,
       scripts: JSON.parse(JSON.stringify(pipelineStore.config.value.scripts)),

@@ -64,6 +64,7 @@ export function useRepeaterManualBinding(options: {
     const request = options.request()
     const binding = manualBinding.value
     if (!request || !binding) return
+    clearBlockedNotice()
     options.emitUpdateRequest({
       ...request,
       manualPipeline: {
@@ -77,6 +78,7 @@ export function useRepeaterManualBinding(options: {
   function unbindManualRequest(): void {
     const request = options.request()
     if (!request) return
+    clearBlockedNotice()
     // 显式携带 manualPipeline 键（值为 undefined）：handleUpdateRequest 据此识别为主动解除。
     options.emitUpdateRequest({ ...request, manualPipeline: undefined })
   }

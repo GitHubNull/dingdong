@@ -266,10 +266,7 @@ impl ReplayService {
             )
             .await
             {
-                Ok(next) => {
-                    encrypted.store(true, Ordering::Relaxed);
-                    Some(next)
-                }
+                Ok(next) => Some(next),
                 Err(error) => {
                     return Err(fail(error, &method_text, &url_text, &headers, &body_bytes));
                 }
@@ -288,11 +285,26 @@ impl ReplayService {
             headers = next_headers;
             body_bytes = next_body;
             if next_url != url_text {
-                if let Ok(parsed) = Url::parse(&next_url) {
-                    url = parsed;
-                    url_text = next_url;
+                match Url::parse(&next_url) {
+                    Ok(parsed) => {
+                        url = parsed;
+                        url_text = next_url;
+                    }
+                    Err(error) if binding.is_some() => {
+                        return Err(fail(
+                            format!("绑定加密图改写后的 URL 无效，已阻止发送: {error}"),
+                            &method_text,
+                            &url_text,
+                            &headers,
+                            &body_bytes,
+                        ));
+                    }
+                    Err(_) => {}
                 }
             }
+        }
+        if binding.is_some() {
+            encrypted.store(true, Ordering::Relaxed);
         }
 
         let auth_exchange = self

@@ -99,6 +99,7 @@
       @send-to-hammer="handleSendToHammer"
       @send-to-authz="handleSendToAuthz"
       @manual-pipeline="handleManualPipeline"
+      @manual-pipeline-run="emit('request-select', $event)"
       @copy-request="copyRequest"
       @copy-url="copyUrl"
       @copy-curl="copyCurl"

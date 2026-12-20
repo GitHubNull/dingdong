@@ -74,6 +74,7 @@ function configWithGraph(enabled = true): PipelineConfig {
 describe('pipelineStore', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    pipelineStore.scope.value = 'user'
     pipelineStore.config.value = defaultPipelineConfig()
     pipelineStore.selectedGraphId.value = ''
   })
@@ -212,13 +213,20 @@ describe('pipelineStore', () => {
     expect(pipelineStore.config.value.graphs[1].enabled).toBe(false)
   })
 
-  it('adoptExternalManualActivation 干净草稿同步值并重置基线；脏草稿不动', async () => {
-    mocks.getScopedSettings.mockResolvedValueOnce(dtoFor(configWithGraph(), null))
+  it('adoptExternalManualActivation 干净草稿同步值（互斥停用多余手动图）并重置基线；脏草稿不动', async () => {
+    const multi = configWithGraph()
+    multi.graphs.push(
+      { id: 'm1', name: '手动A', hook: 'manual', direction: 'request', enabled: true, nodes: [], edges: [] },
+      { id: 'm2', name: '手动B', hook: 'manual', direction: 'request', enabled: true, nodes: [], edges: [] }
+    )
+    mocks.getScopedSettings.mockResolvedValueOnce(dtoFor(multi, null))
     await pipelineStore.load()
     expect(pipelineStore.dirty.value).toBe(false)
 
     pipelineStore.adoptExternalManualActivation('exclusive')
     expect(pipelineStore.config.value.manualActivation).toBe('exclusive')
+    expect(pipelineStore.config.value.graphs.find((g) => g.id === 'm1')?.enabled).toBe(true)
+    expect(pipelineStore.config.value.graphs.find((g) => g.id === 'm2')?.enabled).toBe(false)
     expect(pipelineStore.dirty.value).toBe(false)
 
     pipelineStore.config.value.graphs[0].name = '改名'

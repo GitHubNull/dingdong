@@ -59,6 +59,8 @@ export function useCanvasSelection({ canvasRef, menu }: CanvasSelectionDeps) {
   function selectedNodeIds(): string[] {
     const ids = getSelectedNodes.value.map((node) => node.id)
     if (ids.length) return ids
+    // 仅选中连线时不得回退到旧节点，否则 Delete/复制会误伤此前选中的节点。
+    if (getSelectedEdges.value.length) return []
     const single = pipelineStore.selectedNodeId.value
     return single && nodeOf(single) ? [single] : []
   }

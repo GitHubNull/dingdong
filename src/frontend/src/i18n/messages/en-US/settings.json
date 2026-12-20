@@ -211,7 +211,8 @@
       "toolbarAlignRight": "Right",
       "manualPipeline": "Manual pipeline",
       "manualActivation": "Activation mode",
-      "manualActivationHelp": "Shared with the Pipeline module “Manual” group as one config (pipeline.yaml). Exclusive: only one manual graph can be enabled at a time and enabling another takes over; the message context menu runs it directly. Multi-select: several manual graphs can be enabled and the context menu opens the graph picker (a single enabled graph also runs directly)."
+      "manualActivationHelp": "Shared with the Pipeline module “Manual” group as one config (pipeline.yaml). Exclusive: only one manual graph can be enabled at a time and enabling another takes over; the message context menu runs it directly. Multi-select: several manual graphs can be enabled and the context menu opens the graph picker (a single enabled graph also runs directly).",
+      "manualActivationProjectOverride": "The current project overrides pipeline.yaml; this setting only writes the user-level config and does not change the effective value for this project."
     }
   },
   "common": {

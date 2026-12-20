@@ -1,5 +1,4 @@
-//! 执行器：拓扑排序 + 激活传播；图级原子 fail-open（任一节点失败则整图不生效）。
-//! Main 平面（共享工作副本写权令牌）+ Seq 平面（只读帧流）双平面，
+//! 执行器：拓扑排序 + 激活传播；图级原子 fail-open；Main/Seq 双平面（共享写权令牌 + 只读帧流），
 //! 无激活包到达的分支整枝跳过；旧 11 节点恒单端口发 Main，保持旧图等价。
 
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -117,6 +116,9 @@ pub fn topological_order(graph: &Graph) -> Result<Vec<&Node>, String> {
         .enumerate()
         .map(|(index, node)| (node.id.as_str(), index))
         .collect();
+    if index.len() != graph.nodes.len() {
+        return Err("存在重复节点 ID".to_string());
+    }
     let mut indegree: HashMap<&str, usize> = HashMap::new();
     let mut downstream: HashMap<&str, Vec<&str>> = HashMap::new();
     for node in &graph.nodes {

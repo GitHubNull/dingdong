@@ -279,3 +279,52 @@ async fn apply_binding_rejects_node_failure_and_noop() {
     );
     assert!(!error.contains("abc"), "错误不得含明文: {error}");
 }
+
+#[test]
+fn validate_bound_url_rejects_unparseable_rewrites() {
+    super::validate_bound_url("http://a.test/ok?x=1").unwrap();
+    for bad in ["", "not a url", "http://[::1", "://missing-scheme"] {
+        let error = super::validate_bound_url(bad).unwrap_err();
+        assert!(error.contains("URL 无效"), "{bad}: {error}");
+    }
+}
+
+#[tokio::test]
+async fn apply_binding_rejects_same_value_change_as_noop() {
+    let mut same_value = graph(
+        "g-same",
+        "同值改写",
+        HookPoint::Manual,
+        Direction::Request,
+        true,
+    );
+    let mut params = serde_json::Map::new();
+    params.insert(
+        "rules".to_string(),
+        json!([{
+            "op": "set",
+            "to": {"location": "header", "selector": "Content-Type"},
+            "value": "text/plain"
+        }]),
+    );
+    same_value.nodes[0].kind = NodeKind::Change;
+    same_value.nodes[0].params = params;
+    let (_dir, service) = service_with(vec![same_value]);
+    let BindingState::Valid(binding) =
+        parse_binding(&json!({"manualPipeline": {"encryptGraphId": "g-same"}}))
+    else {
+        panic!("bind");
+    };
+    let error = apply_manual_binding(
+        &service,
+        &binding,
+        "POST",
+        "http://a.test/",
+        &headers(),
+        b"abc",
+    )
+    .await
+    .unwrap_err();
+    assert!(error.contains("未修改报文"), "{error}");
+    assert!(!error.contains("abc"), "{error}");
+}

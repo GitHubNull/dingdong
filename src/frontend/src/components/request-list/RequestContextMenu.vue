@@ -220,6 +220,7 @@ interface Emits {
   (e: 'send-to-hammer', request: RequestItem): void
   (e: 'send-to-authz', request: RequestItem): void
   (e: 'manual-pipeline', request: RequestItem): void
+  (e: 'manual-pipeline-run', request: RequestItem): void
   (e: 'send-to-comparer', request: RequestItem): void
   (e: 'copy-request', request: RequestItem): void
   (e: 'copy-url', request: RequestItem): void
@@ -264,7 +265,8 @@ const emit = defineEmits<Emits>()
 const manualMenu = useManualPipelineMenu({
   show: () => props.show,
   side: () => props.manualSide,
-  emitPicker: (request) => emit('manual-pipeline', request)
+  emitPicker: (request) => emit('manual-pipeline', request),
+  beforeDirectRun: (request) => emit('manual-pipeline-run', request)
 })
 
 const menuRef = ref<HTMLElement | null>(null)

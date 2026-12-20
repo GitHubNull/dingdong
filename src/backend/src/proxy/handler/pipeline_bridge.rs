@@ -19,6 +19,41 @@ fn to_btree(headers: &HashMap<String, String>) -> std::collections::BTreeMap<Str
         .collect()
 }
 
+/// 将图产出的头映射写回 parts.headers：新增/改值插入，被图删除的头从 parts 移除。
+fn sync_headers(
+    parts_headers: &mut http::HeaderMap,
+    current: &HashMap<String, String>,
+    next: &HashMap<String, String>,
+) -> bool {
+    let mut changed = false;
+    for name in current.keys() {
+        if next.keys().any(|key| key.eq_ignore_ascii_case(name)) {
+            continue;
+        }
+        if let Ok(header_name) = header::HeaderName::from_bytes(name.as_bytes()) {
+            parts_headers.remove(&header_name);
+            changed = true;
+        }
+    }
+    for (name, value) in next {
+        if current
+            .iter()
+            .any(|(key, existing)| key.eq_ignore_ascii_case(name) && existing == value)
+        {
+            continue;
+        }
+        let Ok(header_name) = header::HeaderName::from_bytes(name.as_bytes()) else {
+            continue;
+        };
+        let Ok(header_value) = header::HeaderValue::from_str(value) else {
+            continue;
+        };
+        parts_headers.insert(header_name, header_value);
+        changed = true;
+    }
+    changed
+}
+
 /// 请求展示链：收到请求后先跑「接收后」，入库/拦截前再跑「显示前」；不触碰线上副本。
 pub async fn request_display_body(
     state: &CaptureState,
@@ -112,20 +147,10 @@ pub async fn apply_request_pre_send(
     }
     let next_headers: HashMap<String, String> = message.headers.into_iter().collect();
     if next_headers != *headers {
-        for (name, value) in &next_headers {
-            if headers.get(name) == Some(value) {
-                continue;
-            }
-            let Ok(header_name) = header::HeaderName::from_bytes(name.as_bytes()) else {
-                continue;
-            };
-            let Ok(header_value) = header::HeaderValue::from_str(value) else {
-                continue;
-            };
-            parts.headers.insert(header_name, header_value);
+        if sync_headers(&mut parts.headers, headers, &next_headers) {
+            changed = true;
         }
         *headers = next_headers;
-        changed = true;
     }
     if message.body != *body {
         *body = message.body;
@@ -201,23 +226,24 @@ pub async fn apply_response_pre_send(
     if !results.iter().any(|result| result.applied) {
         return false;
     }
-    let next_headers: HashMap<String, String> = message.headers.into_iter().collect();
-    let current = headers_to_map(&parts.headers);
-    if next_headers != current {
-        for (name, value) in &next_headers {
-            if current.get(name) == Some(value) {
-                continue;
-            }
-            let Ok(header_name) = header::HeaderName::from_bytes(name.as_bytes()) else {
-                continue;
-            };
-            let Ok(header_value) = header::HeaderValue::from_str(value) else {
-                continue;
-            };
-            parts.headers.insert(header_name, header_value);
+    let mut changed = false;
+    if message.status_code != 0 && message.status_code != parts.status.as_u16() {
+        if let Ok(status) = http::StatusCode::from_u16(message.status_code) {
+            parts.status = status;
+            changed = true;
         }
     }
-    *body = message.body;
-    sync_content_length_after_rewrite(&mut parts.headers, body.len());
-    true
+    let next_headers: HashMap<String, String> = message.headers.into_iter().collect();
+    let current = headers_to_map(&parts.headers);
+    if next_headers != current && sync_headers(&mut parts.headers, &current, &next_headers) {
+        changed = true;
+    }
+    if message.body != *body {
+        *body = message.body;
+        changed = true;
+    }
+    if changed {
+        sync_content_length_after_rewrite(&mut parts.headers, body.len());
+    }
+    changed
 }

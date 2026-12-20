@@ -159,6 +159,35 @@ describe('RepeaterContentPanel 绑定重放', () => {
     expect(updated.manualPipeline).toBeUndefined()
   })
 
+  it('更换加密图或解除绑定后清除本地阻止提示', async () => {
+    const wrapper = mountPanel()
+    mocks.replayRequestWithConfig.mockRejectedValueOnce(
+      new Error(`${MANUAL_PIPELINE_BLOCKED_PREFIX}绑定加密图「g-enc」未修改报文（no-op），已阻止发送`)
+    )
+    await (wrapper.vm as unknown as { replay: () => Promise<void> }).replay()
+    await nextTick()
+    expect(wrapper.find('.repeater-blocked-notice').exists()).toBe(true)
+
+    await wrapper.find('.binding-change').trigger('click')
+    pipelineManual.bindingDialog.onPick?.({
+      id: 'g-new',
+      name: '新加密图'
+    } as any)
+    await nextTick()
+    expect(wrapper.find('.repeater-blocked-notice').exists()).toBe(false)
+
+    mocks.replayRequestWithConfig.mockRejectedValueOnce(
+      new Error(`${MANUAL_PIPELINE_BLOCKED_PREFIX}绑定加密图「g-new」已停用`)
+    )
+    await (wrapper.vm as unknown as { replay: () => Promise<void> }).replay()
+    await nextTick()
+    expect(wrapper.find('.repeater-blocked-notice').exists()).toBe(true)
+
+    await wrapper.find('.binding-unbind').trigger('click')
+    await nextTick()
+    expect(wrapper.find('.repeater-blocked-notice').exists()).toBe(false)
+  })
+
   it('本地阻止错误：显示明确“未发出网络请求”提示，不伪造服务端响应、不 emit replay-completed', async () => {
     const wrapper = mountPanel()
     mocks.replayRequestWithConfig.mockRejectedValueOnce(

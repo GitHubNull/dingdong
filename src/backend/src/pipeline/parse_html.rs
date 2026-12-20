@@ -75,7 +75,7 @@ fn process_html(
         let vars = frame_vars_snapshot(ctx, frame_vars.as_deref());
         return Ok(HtmlOutcome::Frames(nodes_parse::frames_from_texts(
             values, message, vars,
-        )));
+        )?));
     }
     let output = {
         let env = EvalEnv {

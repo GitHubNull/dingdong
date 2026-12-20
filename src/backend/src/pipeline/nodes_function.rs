@@ -240,8 +240,11 @@ pub async fn function_seq(
         let (outputs, drop_count) = collect_outputs(result.outputs)?;
         dropped += drop_count;
         total_out += outputs.len();
-        if total_out > MAX_OUTPUT_FRAMES {
-            return Err(format!("函数输出帧数超过上限 {MAX_OUTPUT_FRAMES}"));
+        if total_out > super::engine_types::MAX_SEQ_ITEMS {
+            return Err(format!(
+                "函数输出帧数超过上限 {}",
+                super::engine_types::MAX_SEQ_ITEMS
+            ));
         }
         if outputs.is_empty() {
             dropped += 1;

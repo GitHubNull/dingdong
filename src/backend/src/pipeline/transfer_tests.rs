@@ -308,3 +308,58 @@ fn import_manual_graphs_does_not_disable_existing_manual() {
         .any(|graph| graph.hook == HookPoint::Manual && graph.enabled));
     assert!(replaced.config.validate().is_ok());
 }
+
+#[test]
+fn import_exclusive_manual_graph_takes_over_existing_enabled() {
+    let mut imported = PipelineConfig {
+        enabled: false,
+        graphs: vec![Graph {
+            id: "gm-new".into(),
+            name: "手动新图".into(),
+            hook: HookPoint::Manual,
+            direction: Direction::Request,
+            enabled: true,
+            nodes: vec![],
+            edges: vec![],
+        }],
+        ..Default::default()
+    };
+    imported.normalize();
+    let yaml = export_config_yaml(&imported).unwrap();
+    let mut current = PipelineConfig {
+        enabled: false,
+        manual_activation: ManualActivationMode::Exclusive,
+        graphs: vec![Graph {
+            id: "gm-old".into(),
+            name: "手动旧图".into(),
+            hook: HookPoint::Manual,
+            direction: Direction::Request,
+            enabled: true,
+            nodes: vec![],
+            edges: vec![],
+        }],
+        ..Default::default()
+    };
+    current.normalize();
+    let outcome = import_yaml(&yaml, &current, "merge").unwrap();
+    assert_eq!(outcome.disabled_graphs, 1);
+    let old = outcome
+        .config
+        .graphs
+        .iter()
+        .find(|graph| graph.id == "gm-old")
+        .unwrap();
+    let new = outcome
+        .config
+        .graphs
+        .iter()
+        .find(|graph| graph.id == "gm-new")
+        .unwrap();
+    assert!(!old.enabled);
+    assert!(new.enabled);
+    assert_eq!(
+        outcome.config.manual_activation,
+        ManualActivationMode::Exclusive
+    );
+    assert!(outcome.config.validate().is_ok());
+}

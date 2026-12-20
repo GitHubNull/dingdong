@@ -25,6 +25,12 @@ fn process_yaml(
     if param_bool(&node.params, "many") {
         let mut texts = Vec::new();
         for document in serde_yaml::Deserializer::from_str(&text) {
+            if texts.len() >= super::engine_types::MAX_SEQ_ITEMS {
+                return Err(format!(
+                    "序列帧数超过上限 {}",
+                    super::engine_types::MAX_SEQ_ITEMS
+                ));
+            }
             let value =
                 Value::deserialize(document).map_err(|error| format!("YAML 解析失败: {error}"))?;
             texts.push(
@@ -37,7 +43,7 @@ fn process_yaml(
         let vars = frame_vars_snapshot(ctx, frame_vars);
         return Ok(YamlOutcome::Frames(nodes_parse::frames_from_texts(
             texts, message, vars,
-        )));
+        )?));
     }
     match action.as_str() {
         "toJson" => {

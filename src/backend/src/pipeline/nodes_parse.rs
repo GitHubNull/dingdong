@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use super::engine_types::{NodeResult, SeqBatch, SeqItem};
+use super::engine_types::{NodeResult, SeqBatch, SeqItem, MAX_SEQ_ITEMS, MAX_SEQ_TOTAL_BYTES};
 use super::ports::HookMessage;
 
 pub const MAX_PARSE_BODY_BYTES: usize = 4 * 1024 * 1024;
@@ -30,13 +30,22 @@ pub fn seq_result(frames_in: usize, batch: &mut SeqBatch) -> NodeResult {
     }
 }
 
-/// 由值列表构造序列帧：克隆报文 + 注入 seq.index/count。
+/// 由值列表构造序列帧：克隆报文 + 注入 seq.index/count；构造前先校验帧数与总字节上限。
 pub fn frames_from_texts(
     texts: Vec<String>,
     message: &HookMessage,
     base_vars: BTreeMap<String, String>,
-) -> SeqBatch {
+) -> Result<SeqBatch, String> {
     let total = texts.len();
+    if total > MAX_SEQ_ITEMS {
+        return Err(format!("序列帧数超过上限 {MAX_SEQ_ITEMS}"));
+    }
+    if texts.iter().map(String::len).sum::<usize>() > MAX_SEQ_TOTAL_BYTES {
+        return Err(format!(
+            "序列总字节超过上限 {} MiB",
+            MAX_SEQ_TOTAL_BYTES / 1024 / 1024
+        ));
+    }
     let items = texts
         .into_iter()
         .enumerate()
@@ -52,7 +61,7 @@ pub fn frames_from_texts(
             }
         })
         .collect();
-    SeqBatch { items }
+    Ok(SeqBatch { items })
 }
 
 /// 帧变量快照（含 ctx 快照 + 帧自身变量覆盖）。

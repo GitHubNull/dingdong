@@ -6,8 +6,9 @@
 import { setLocale } from '@/i18n'
 import { ipcApiService } from '@/services/api/ipcApiService'
 import { applyLoadedCodeFont } from '@/stores/codeFont'
-import { setSessionEntryVisible } from '@/stores/moduleVisibility'
+import { setPipelineEntryVisible, setSessionEntryVisible } from '@/stores/moduleVisibility'
 import { mockStore } from '@/stores/mock'
+import { pipelineStore } from '@/stores/pipeline'
 import { proxyStore } from '@/stores/proxy'
 import { scopeStore } from '@/stores/scope'
 import { shortcutsStore } from '@/stores/shortcuts'
@@ -26,6 +27,7 @@ export async function refreshAfterSettingsImport(): Promise<void> {
       setLocale(ui.language)
       applyLoadedCodeFont(ui.codeFont)
       setSessionEntryVisible(ui.showSessionEntry)
+      setPipelineEntryVisible(ui.showPipelineEntry)
       startupSoundStore.configure(ui.startupSound)
       applySyntaxHighlight(ui.syntaxHighlight)
       applyMethodHighlight(ui.methodHighlight)
@@ -36,11 +38,13 @@ export async function refreshAfterSettingsImport(): Promise<void> {
     ipcApiService.getTrafficConfig().then((config) => trafficStore.syncConfig(config)),
     mockStore.load(),
     proxyStore.loadConfig(),
-    proxyStore.refresh()
+    proxyStore.refresh(),
+    pipelineStore.loaded.value ? pipelineStore.load() : Promise.resolve()
   ])
   notifyScopedSettingsChanged('intercept')
   notifyScopedSettingsChanged('proxyAuto')
   notifyScopedSettingsChanged('traffic')
   notifyScopedSettingsChanged('mock')
   notifyScopedSettingsChanged('scope')
+  notifyScopedSettingsChanged('pipeline')
 }

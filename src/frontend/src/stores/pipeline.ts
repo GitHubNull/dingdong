@@ -24,6 +24,7 @@ import { toast } from '@/composables/useToast'
 import { i18n } from '@/i18n'
 import { notifyScopedSettingsChanged } from '@/utils/settingsEvents'
 import {
+  enforceExclusiveEnabled,
   setGraphEnabled as graphOpsSetGraphEnabled,
   setGraphHook as graphOpsSetGraphHook
 } from '@/components/pipeline/graphOps'
@@ -77,7 +78,6 @@ function graphsByHook(hook: HookPoint): PipelineGraph[] {
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
-
 function replaceConfig(next: PipelineConfig): void {
   restoring = true
   try {
@@ -223,13 +223,16 @@ function setManualActivation(mode: ManualActivationMode): string[] {
   return disabled
 }
 
-/** 设置页写回手动激活模式：草稿无未保存改动时同步值并重置基线（不进撤销历史）；有改动时不动草稿。 */
+/** 设置页写回手动激活模式：草稿无未保存改动时同步值（互斥模式停用多余启用手动图）并重置基线
+ * （不进撤销历史）；有改动或当前编辑项目级覆盖时不改草稿（设置页写的是用户级）。 */
 function adoptExternalManualActivation(mode: ManualActivationMode): void {
-  if (!loaded.value || dirty.value) return
+  if (!loaded.value || dirty.value || scope.value !== 'user') return
   restoring = true
   try {
     config.value.manualActivation = mode
+    if (mode === 'exclusive') enforceExclusiveEnabled(config.value)
     savedSnapshot.value = JSON.stringify(config.value)
+    history.reset(savedSnapshot.value)
   } finally {
     restoring = false
   }
@@ -279,6 +282,7 @@ async function importYaml(
   migrateConfig(merged)
   replaceConfig(merged)
   reconcileSelection()
+  history.reset(JSON.stringify(config.value))
   return outcome
 }
 

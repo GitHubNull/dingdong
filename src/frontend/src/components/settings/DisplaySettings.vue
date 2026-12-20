@@ -107,6 +107,9 @@
         <span class="field-label">{{ t('settings.ui.manualActivation') }}</span>
         <GSelect v-model="manualMode" :options="manualActivationOptions" />
         <span class="field-hint">{{ t('settings.ui.manualActivationHelp') }}</span>
+        <span v-if="manualActivationProjectOverride" class="field-hint field-hint--warn">
+          {{ t('settings.ui.manualActivationProjectOverride') }}
+        </span>
       </div>
     </section>
   </div>
@@ -131,6 +134,7 @@ import { useUiSettings } from './ui/useUiSettings'
 const { t } = useI18n()
 const { settings, loading, saving, save } = useUiSettings()
 const manualActivation = useManualActivationSettings()
+const manualActivationProjectOverride = manualActivation.projectOverride
 
 const language = ref<UiLanguage>('zh-CN')
 const themeDraft = ref<ThemeMode>('light')
@@ -264,8 +268,11 @@ async function handleSave(): Promise<void> {
   // 手动激活模式与界面设置同页保存、写同一份 pipeline.yaml；失败只提示，保持草稿可重试
   if (!uiSaved || manualMode.value === savedManualMode.value) return
   try {
-    await manualActivation.save(manualMode.value)
+    const disabled = await manualActivation.save(manualMode.value)
     savedManualMode.value = manualMode.value
+    if (disabled > 0) {
+      toast.info(t('pipeline.manual.mode.disabledToast', { count: disabled }))
+    }
   } catch (cause) {
     const message = cause instanceof Error ? cause.message : String(cause)
     toast.error(t('settings.page.saveFailed', { message }))
@@ -321,5 +328,8 @@ async function previewStartupSound(): Promise<void> {
 }
 .field-hint {
   @apply text-xs text-gray-500;
+}
+.field-hint--warn {
+  @apply text-amber-700;
 }
 </style>

@@ -146,6 +146,7 @@ describe('RequestContextMenu 手动流水线入口', () => {
     expect(item).toBeTruthy()
     expect(findItem(wrapper, 'request.contextMenu.manualPipeline')).toBeFalsy()
     await item!.trigger('click')
+    expect(wrapper.emitted('manual-pipeline-run')?.[0]).toEqual([request])
     expect(runManualSpy).toHaveBeenCalledWith(
       { requestId: 12, side: 'request', graphId: 'g-dec' },
       { graphId: 'g-dec', graphName: 'AES 解密' }

@@ -41,7 +41,7 @@ export function writeRefModel(params: ParamsRef, key: string) {
   const mode = computed<WriteRefMode>({
     get: () => {
       const object = objectAt(params.value, key)
-      if (typeof object.var === 'string' && object.var !== '') return 'var'
+      if (typeof object.var === 'string') return 'var'
       const location = String(object.location ?? 'body')
       return (
         ['body', 'jsonPointer', 'formField', 'header', 'urlQuery'].includes(location)

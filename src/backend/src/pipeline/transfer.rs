@@ -6,7 +6,8 @@ use std::collections::{HashMap, HashSet};
 use serde::{Deserialize, Serialize};
 
 use super::model::{
-    param_str, GoScriptDef, Graph, HookPoint, NodeKind, PipelineConfig, PIPELINE_CONFIG_VERSION,
+    param_str, GoScriptDef, Graph, HookPoint, ManualActivationMode, NodeKind, PipelineConfig,
+    PIPELINE_CONFIG_VERSION,
 };
 
 pub const GRAPH_FORMAT: &str = "dingdong-pipeline-graph";
@@ -247,12 +248,15 @@ fn merge_config(
         }
     }
     // 钩子启用互斥：导入的启用图顶替同钩子既有启用图；再按配置顺序去重兜底。
-    // 手动执行图不互斥，导入时不影响/不被同钩子既有图影响。
+    // 手动执行图默认不互斥；当前配置为互斥激活时同样顶替既有启用手动图。
+    let manual_exclusive = merged.manual_activation == ManualActivationMode::Exclusive;
     let imported_enabled_hooks: HashSet<HookPoint> = merged
         .graphs
         .iter()
         .filter(|graph| {
-            graph.enabled && graph.hook.exclusive() && imported_ids.contains(graph.id.as_str())
+            graph.enabled
+                && (graph.hook.exclusive() || (manual_exclusive && graph.hook == HookPoint::Manual))
+                && imported_ids.contains(graph.id.as_str())
         })
         .map(|graph| graph.hook)
         .collect();

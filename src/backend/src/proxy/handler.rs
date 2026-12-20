@@ -7,6 +7,7 @@ mod request_flow;
 mod request_hooks;
 mod response_flow;
 mod response_intercept;
+mod response_persist;
 mod session_hook;
 mod tls_gate;
 mod types;
