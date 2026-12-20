@@ -22,6 +22,7 @@
           <ContentPanel
             :selected-request="selectedRequest"
             :readonly="true"
+            :allow-manual-pipeline="true"
             hide-toolbar
             @send-to-repeater="handleSendToRepeater"
           />
@@ -43,6 +44,7 @@
           <ContentPanel
             :selected-request="selectedRequest"
             :readonly="true"
+            :allow-manual-pipeline="true"
             hide-toolbar
             @send-to-repeater="handleSendToRepeater"
           />
@@ -62,6 +64,7 @@
             <ContentPanel
               :selected-request="selectedRequest"
               :readonly="true"
+              :allow-manual-pipeline="true"
               hide-toolbar
               @send-to-repeater="handleSendToRepeater"
             />

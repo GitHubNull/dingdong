@@ -237,3 +237,74 @@ fn import_disabled_graph_keeps_existing_enabled() {
     assert!(!outcome.config.graphs[1].enabled);
     assert!(outcome.config.validate().is_ok());
 }
+
+#[test]
+fn import_manual_graphs_does_not_disable_existing_manual() {
+    let mut imported_cfg = sample_config();
+    imported_cfg.graphs.push(Graph {
+        id: "gm-new".into(),
+        name: "手动新图".into(),
+        hook: HookPoint::Manual,
+        direction: Direction::Request,
+        enabled: true,
+        nodes: vec![],
+        edges: vec![],
+    });
+    let yaml = export_graph_yaml(&imported_cfg, "gm-new").unwrap();
+    let mut current = PipelineConfig {
+        enabled: true,
+        graphs: vec![
+            Graph {
+                id: "gm-1".into(),
+                name: "手动一".into(),
+                hook: HookPoint::Manual,
+                direction: Direction::Request,
+                enabled: true,
+                nodes: vec![],
+                edges: vec![],
+            },
+            Graph {
+                id: "gm-2".into(),
+                name: "手动二".into(),
+                hook: HookPoint::Manual,
+                direction: Direction::Response,
+                enabled: true,
+                nodes: vec![],
+                edges: vec![],
+            },
+            Graph {
+                id: "g-pre".into(),
+                name: "自动".into(),
+                hook: HookPoint::PreSend,
+                direction: Direction::Request,
+                enabled: true,
+                nodes: vec![],
+                edges: vec![],
+            },
+        ],
+        ..Default::default()
+    };
+    current.normalize();
+    let outcome = import_yaml(&yaml, &current, "merge").unwrap();
+    assert_eq!(outcome.disabled_graphs, 0);
+    assert!(outcome.config.graphs.iter().all(|graph| graph.enabled));
+    assert_eq!(
+        outcome
+            .config
+            .graphs
+            .iter()
+            .filter(|graph| graph.hook == HookPoint::Manual)
+            .count(),
+        3
+    );
+    assert!(outcome.config.validate().is_ok());
+
+    let full = export_config_yaml(&imported_cfg).unwrap();
+    let replaced = import_yaml(&full, &PipelineConfig::default(), "replace").unwrap();
+    assert!(replaced
+        .config
+        .graphs
+        .iter()
+        .any(|graph| graph.hook == HookPoint::Manual && graph.enabled));
+    assert!(replaced.config.validate().is_ok());
+}

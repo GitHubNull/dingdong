@@ -179,5 +179,6 @@ export const HOOK_COLORS: Record<HookPoint, string> = {
   postSend: '#94a3b8',
   postReceive: '#3b82f6',
   preDisplay: '#16a34a',
-  postDisplay: '#94a3b8'
+  postDisplay: '#94a3b8',
+  manual: '#7c3aed'
 }

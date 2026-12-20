@@ -46,7 +46,7 @@ mod validate;
 mod values;
 
 pub(crate) use context::ExecContext;
-pub use engine::GraphRunResult;
+pub use engine::{GraphRunResult, NodeOutcome};
 pub use model::{
     Direction, GoScriptDef, Graph, HookPoint, NodeKind, PipelineConfig, PIPELINE_CONFIG_VERSION,
 };

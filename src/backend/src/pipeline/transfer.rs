@@ -247,10 +247,13 @@ fn merge_config(
         }
     }
     // 钩子启用互斥：导入的启用图顶替同钩子既有启用图；再按配置顺序去重兜底。
+    // 手动执行图不互斥，导入时不影响/不被同钩子既有图影响。
     let imported_enabled_hooks: HashSet<HookPoint> = merged
         .graphs
         .iter()
-        .filter(|graph| graph.enabled && imported_ids.contains(graph.id.as_str()))
+        .filter(|graph| {
+            graph.enabled && graph.hook.exclusive() && imported_ids.contains(graph.id.as_str())
+        })
         .map(|graph| graph.hook)
         .collect();
     let mut disabled_graphs = 0;

@@ -49,8 +49,10 @@ const hookOptions = computed(() =>
   HOOK_POINTS.map((hook) => ({
     value: hook,
     label:
-      t(`pipeline.hooks.${hook}`) +
-      (LIVE_HOOKS.includes(hook) ? '' : `（${t('pipeline.hooks.notLive')}）`)
+      hook === 'manual'
+        ? t(`pipeline.hooks.${hook}`)
+        : t(`pipeline.hooks.${hook}`) +
+          (LIVE_HOOKS.includes(hook) ? '' : `（${t('pipeline.hooks.notLive')}）`)
   }))
 )
 const directionOptions = computed(() =>

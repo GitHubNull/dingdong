@@ -224,3 +224,13 @@ fn validate_hook_boundary_cardinality_and_edges() {
     let cfg = config(vec![g]);
     assert!(cfg.validate().is_ok());
 }
+
+#[test]
+fn validate_allows_multiple_enabled_manual_graphs() {
+    let cfg = config(vec![
+        graph("m1", HookPoint::Manual, Direction::Request, true),
+        graph("m2", HookPoint::Manual, Direction::Response, true),
+        graph("m3", HookPoint::Manual, Direction::Both, true),
+    ]);
+    assert!(cfg.validate().is_ok());
+}

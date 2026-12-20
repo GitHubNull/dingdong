@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { MANUAL_PIPELINE_BLOCKED_PREFIX } from './manualPipeline'
 import { createReplayRequestData } from './replayMapper'
 
 describe('createReplayRequestData', () => {
@@ -78,5 +79,51 @@ describe('createReplayRequestData', () => {
     }, {})
 
     expect(data.original_request_id).toBe(1)
+  })
+
+  it('whitelists manualPipeline and keeps it after ...config', () => {
+    const data = createReplayRequestData({
+      id: 'repeater-1',
+      sourceRequestId: 12,
+      method: 'POST',
+      url: 'http://example.com/api',
+      headers: { 'Content-Type': 'text/plain' },
+      requestBody: '明文',
+      requestBodyBase64: '5piO5paH',
+      manualPipeline: {
+        encryptGraphId: ' g-enc ',
+        encryptGraphName: '加密图',
+        decryptGraphId: 'g-dec',
+        decryptGraphName: '解密图',
+        sourceRequestId: 12,
+        evil: 'ignored'
+      }
+    }, { timeout: 1000, manualPipeline: { encryptGraphId: 'overridden' } })
+
+    expect(data.timeout).toBe(1000)
+    expect(data.manualPipeline).toEqual({
+      encryptGraphId: 'g-enc',
+      encryptGraphName: '加密图',
+      decryptGraphId: 'g-dec',
+      decryptGraphName: '解密图',
+      sourceRequestId: 12
+    })
+    expect(data.body).toBe('')
+    expect(data.body_base64).toBe('5piO5paH')
+  })
+
+  it('rejects invalid manualPipeline before sending', () => {
+    for (const manualPipeline of [{}, { encryptGraphId: '   ' }, { encryptGraphId: 1 }, 'bad']) {
+      expect(() =>
+        createReplayRequestData({
+          id: 1,
+          method: 'POST',
+          url: 'http://example.com',
+          headers: {},
+          requestBody: 'x',
+          manualPipeline
+        }, {})
+      ).toThrowError(new RegExp(`^${MANUAL_PIPELINE_BLOCKED_PREFIX}`))
+    }
   })
 })

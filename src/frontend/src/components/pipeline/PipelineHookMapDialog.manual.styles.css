@@ -1,0 +1,42 @@
+.hook-manual-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid rgb(var(--c-gray-200));
+  border-left: 3px solid var(--hook-color);
+  border-radius: 8px;
+  background: rgb(var(--c-gray-50, 249 250 251));
+}
+
+.hook-manual-card__head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hook-manual-card__desc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: rgb(var(--c-gray-700));
+}
+
+.hook-manual-card__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  color: rgb(var(--c-gray-700));
+}
+
+.hook-manual-card__list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  line-height: 1.5;
+}

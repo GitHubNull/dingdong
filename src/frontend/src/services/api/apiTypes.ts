@@ -1,3 +1,12 @@
+/** 手动流水线绑定：发送前按 encryptGraphId 对应手动图严格加密；名称仅作展示快照。 */
+export interface ManualPipelineBinding {
+  encryptGraphId: string
+  encryptGraphName?: string
+  decryptGraphId?: string
+  decryptGraphName?: string
+  sourceRequestId?: number | string
+}
+
 export interface RequestItem {
   id: number | string
   sequence_number?: number
@@ -52,6 +61,8 @@ export interface RequestItem {
   loggerCaptured?: boolean
   /** 发送到重放时保留的原始后端请求 id（条目 id 已换发为前端唯一 id）。 */
   sourceRequestId?: number | string
+  /** 手动流水线绑定（绑定重放条目携带；发送时由后端严格按图加密）。 */
+  manualPipeline?: ManualPipelineBinding
 }
 
 export interface ModifiedRequest {

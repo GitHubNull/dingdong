@@ -145,3 +145,52 @@ describe('钩子启用互斥', () => {
     expect(a.enabled).toBe(true)
   })
 })
+
+describe('manual 钩子豁免互斥', () => {
+  it('createGraph 在 manual 下新建默认启用，不受已有 manual 图影响', () => {
+    const config = seedConfig()
+    const first = createGraph(config, 'manual', '手动执行')
+    expect(first.enabled).toBe(true)
+    const second = createGraph(config, 'manual', '手动执行')
+    expect(second.enabled).toBe(true)
+    expect(first.enabled).toBe(true)
+  })
+
+  it('setGraphEnabled 启用/停用 manual 图不停用其他图', () => {
+    const config = seedConfig()
+    const first = createGraph(config, 'manual', '手动执行')
+    const second = createGraph(config, 'manual', '手动执行')
+    second.enabled = false
+    expect(setGraphEnabled(config, second.id, true)).toEqual([])
+    expect(first.enabled).toBe(true)
+    expect(second.enabled).toBe(true)
+    // 停用 manual 图也不影响其他
+    expect(setGraphEnabled(config, first.id, false)).toEqual([])
+    expect(second.enabled).toBe(true)
+  })
+
+  it('setGraphHook 移入 manual 不停用同钩子 manual；从 manual 移入自动钩子仍互斥', () => {
+    const config = seedConfig()
+    const manualA = createGraph(config, 'manual', '手动执行')
+    const manualB = createGraph(config, 'manual', '手动执行')
+    expect(setGraphHook(config, manualB.id, 'manual')).toEqual([])
+    expect(manualA.enabled && manualB.enabled).toBe(true)
+    // 从 manual 移入自动钩子（启用态）仍按互斥处理：停用目标钩子原启用图，不影响其他 manual
+    const autoGraph = config.graphs[0]
+    expect(autoGraph.hook).toBe('preSend')
+    autoGraph.enabled = true
+    expect(setGraphHook(config, manualB.id, 'preSend')).toEqual([autoGraph.id])
+    expect(autoGraph.enabled).toBe(false)
+    expect(manualA.enabled).toBe(true)
+    expect(manualB.enabled).toBe(true)
+    // 另一张启用图移入同一自动钩子：停用原启用图（互斥仍生效）
+    const disabled = setGraphHook(config, manualA.id, 'preSend')
+    expect(disabled).toEqual([manualB.id])
+    expect(manualB.enabled).toBe(false)
+    expect(manualA.enabled).toBe(true)
+    // 移到 manual 不触发互斥：恢复启用后移入 manual 不影响其他
+    manualB.enabled = true
+    expect(setGraphHook(config, manualB.id, 'manual')).toEqual([])
+    expect(manualA.enabled && manualB.enabled).toBe(true)
+  })
+})

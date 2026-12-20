@@ -84,3 +84,34 @@
   font-size: 0.8125rem;
   color: rgb(var(--c-gray-400));
 }
+
+
+.manual-body-menu {
+  position: fixed;
+  z-index: 9999;
+  min-width: 210px;
+  padding: 4px;
+  border: 1px solid rgb(var(--c-gray-200));
+  border-radius: 6px;
+  background: rgb(var(--c-white));
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.14);
+}
+
+.manual-body-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: rgb(var(--c-gray-700));
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.manual-body-menu__item:hover {
+  background: rgb(var(--c-gray-100));
+}

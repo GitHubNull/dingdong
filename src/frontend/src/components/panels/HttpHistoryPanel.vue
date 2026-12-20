@@ -23,6 +23,7 @@
         <div class="request-detail-container" :style="{ width: rightPanelWidth }">
           <ContentPanel
             :selected-request="selectedRequest"
+            :allow-manual-pipeline="true"
             hide-toolbar
             class="content-panel-embedded"
             @send-to-repeater="handleSendToRepeater"
@@ -52,6 +53,7 @@
         <div class="request-detail-container bottom" :style="{ height: bottomPanelHeight }">
           <ContentPanel
             :selected-request="selectedRequest"
+            :allow-manual-pipeline="true"
             hide-toolbar
             class="content-panel-embedded"
             @send-to-repeater="handleSendToRepeater"
@@ -84,6 +86,7 @@
           <div v-show="activeTabsSubTab === 'detail'" class="tab-content">
             <ContentPanel
               :selected-request="selectedRequest"
+              :allow-manual-pipeline="true"
               hide-toolbar
               class="content-panel-embedded"
               @send-to-repeater="handleSendToRepeater"

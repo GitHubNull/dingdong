@@ -121,7 +121,8 @@ const tabQueries = reactive<Record<HookPoint, string>>({
   postSend: '',
   postReceive: '',
   preDisplay: '',
-  postDisplay: ''
+  postDisplay: '',
+  manual: ''
 })
 const deleteTarget = ref<PipelineGraph | null>(null)
 

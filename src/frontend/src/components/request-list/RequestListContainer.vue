@@ -98,6 +98,7 @@
       @send-to-mock="handleSendToMock"
       @send-to-hammer="handleSendToHammer"
       @send-to-authz="handleSendToAuthz"
+      @manual-pipeline="handleManualPipeline"
       @copy-request="copyRequest"
       @copy-url="copyUrl"
       @copy-curl="copyCurl"
@@ -212,6 +213,7 @@ import RequestContextMenu from './RequestContextMenu.vue'
 import SessionParseDialog from '@/components/session/SessionParseDialog.vue'
 import SessionUpdateDialog from '@/components/session/SessionUpdateDialog.vue'
 import { useSessionMenuActions } from './composables/useSessionMenuActions'
+import { pipelineManual } from '@/stores/pipelineManual'
 import RequestListDeletionOverlay from './RequestListDeletionOverlay.vue'
 import RequestListNoteDialog from './RequestListNoteDialog.vue'
 import ColumnConfigModal from './config/ColumnConfigModal.vue'
@@ -370,6 +372,12 @@ const sessionMenu = useSessionMenuActions({
 useRequestListShortcuts({ selectedIds, showDeleteConfirm, clearSelection, handleSelectAll })
 
 const { handleResetSequence, handleClearHistory } = useRequestListStoreActions(clearSelection)
+
+// 行右键「使用流水线处理…」：选中该行并打开全局手动执行弹窗
+function handleManualPipeline(request: RequestItem): void {
+  emit('request-select', request)
+  pipelineManual.openRunDialog(request, 'request')
+}
 </script>
 
 <style scoped src="./RequestListContainer.styles.css"></style>

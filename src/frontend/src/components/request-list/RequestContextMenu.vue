@@ -111,6 +111,11 @@
       {{ t('request.contextMenu.sendToAuthz') }}
     </div>
 
+    <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleManualPipeline">
+      <RiFlowChart size="14" />
+      {{ t('request.contextMenu.manualPipeline') }}
+    </div>
+
     <SendToComparerSubmenu
       :label="t('comparer.send.sendToComparer')"
       :response-disabled="!props.request || !hasResponseData(props.request)"
@@ -207,7 +212,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiSendPlaneLine, RiDownloadLine, RiFileCopyLine, RiArrowRightSLine, RiDeleteBinLine, RiEditLine } from '@remixicon/vue'
+import { RiSendPlaneLine, RiDownloadLine, RiFileCopyLine, RiArrowRightSLine, RiDeleteBinLine, RiEditLine, RiFlowChart } from '@remixicon/vue'
 import { DdIcon } from '@/components/ui/icon'
 import { sessionStore } from '@/stores/session'
 import { useRequestSendActions } from './composables/useRequestSendActions'
@@ -240,6 +245,7 @@ interface Emits {
   (e: 'send-to-mock', request: RequestItem): void
   (e: 'send-to-hammer', request: RequestItem): void
   (e: 'send-to-authz', request: RequestItem): void
+  (e: 'manual-pipeline', request: RequestItem): void
   (e: 'send-to-comparer', request: RequestItem): void
   (e: 'copy-request', request: RequestItem): void
   (e: 'copy-url', request: RequestItem): void
@@ -328,6 +334,7 @@ const withRequest = (fn: (request: RequestItem) => void, close = true) => () => 
   if (close) emit('close')
 }
 
+const handleManualPipeline = withRequest((request) => emit('manual-pipeline', request))
 const handleCopyRequest = withRequest((request) => emit('copy-request', request))
 const handleCopyUrl = withRequest((request) => emit('copy-url', request))
 const handleCopyCurl = withRequest((request) => emit('copy-curl', request))

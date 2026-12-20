@@ -72,7 +72,7 @@
             :model-value="graph.enabled"
             size="small"
             :aria-label="t('pipeline.graph.enabled')"
-            :title="t('pipeline.graph.exclusiveHint')"
+            :title="graph.hook === 'manual' ? t('pipeline.graph.manualEnabledHint') : t('pipeline.graph.exclusiveHint')"
             @update:model-value="pipelineStore.setGraphEnabled(graph.id, $event)"
           />
         </td>
@@ -141,7 +141,11 @@ const renameEl = ref<HTMLInputElement | null>(null)
 const hookOptions = computed(() =>
   HOOK_POINTS.map((hook) => ({
     value: hook,
-    label: t(`pipeline.hooks.${hook}`) + (LIVE_HOOKS.includes(hook) ? '' : `（${t('pipeline.hooks.notLiveShort')}）`)
+    label:
+      hook === 'manual'
+        ? t(`pipeline.hooks.${hook}`)
+        : t(`pipeline.hooks.${hook}`) +
+          (LIVE_HOOKS.includes(hook) ? '' : `（${t('pipeline.hooks.notLiveShort')}）`)
   }))
 )
 const directionOptions = computed(() =>

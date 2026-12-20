@@ -60,14 +60,14 @@
       <RiMap2Line size="14" />
       <span class="canvas-hook-entry__dot" :style="{ background: HOOK_COLORS[graph.hook] }" />
       <span class="canvas-hook-entry__hook">{{ t(`pipeline.hooks.${graph.hook}`) }}</span>
-      <span class="canvas-hook-entry__steps" aria-hidden="true">
+      <span v-if="!isManualGraph" class="canvas-hook-entry__steps" aria-hidden="true">
         <span
           v-for="step in hookSteps"
           :key="step.hook"
           class="canvas-hook-entry__step"
           :class="{
             'canvas-hook-entry__step--active': step.hook === graph.hook,
-            'canvas-hook-entry__step--passed': isStepPassed(step, graph.hook)
+            'canvas-hook-entry__step--passed': isStepPassed(step, lifecycleHook)
           }"
         />
       </span>
@@ -100,7 +100,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { VueFlow } from '@vue-flow/core'
 import { Background } from '@vue-flow/background'
@@ -110,7 +110,7 @@ import '@vue-flow/core/dist/style.css'
 import '@vue-flow/core/dist/theme-default.css'
 import '@vue-flow/minimap/dist/style.css'
 
-import type { PipelineGraph, PipelineNodeKind } from '@/services/api/pipelineTypes'
+import type { LifecycleHook, PipelineGraph, PipelineNodeKind } from '@/services/api/pipelineTypes'
 import { pipelineTrace } from '@/stores/pipelineTrace'
 import { pipelineUi } from '@/stores/pipelineUi'
 import FlowEdge from './FlowEdge.vue'
@@ -121,7 +121,12 @@ import PipelineContextMenu from './PipelineContextMenu.vue'
 import PipelineHookMapDialog from './PipelineHookMapDialog.vue'
 import { usePipelineCanvas } from './usePipelineCanvas'
 
-defineProps<{ graph: PipelineGraph }>()
+const props = defineProps<{ graph: PipelineGraph }>()
+
+const isManualGraph = computed(() => props.graph.hook === 'manual')
+const lifecycleHook = computed<LifecycleHook>(() =>
+  props.graph.hook === 'manual' ? 'preSend' : props.graph.hook
+)
 
 const { t } = useI18n()
 const uiPrefs = pipelineUi.prefs

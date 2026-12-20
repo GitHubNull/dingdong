@@ -41,7 +41,8 @@ export function nextGraphName(config: PipelineConfig, baseName: string): string 
 }
 
 /** 在指定钩子下新建图并追加到草稿，返回新图（选中由调用方处理）。
- * 钩子启用互斥：同钩子已有启用图时新图默认停用，避免新建空图抢占生效。 */
+ * 钩子启用互斥：同钩子已有启用图时新图默认停用，避免新建空图抢占生效；
+ * 手动执行图不互斥且默认启用。 */
 export function createGraph(
   config: PipelineConfig,
   hook: HookPoint,
@@ -49,7 +50,7 @@ export function createGraph(
 ): PipelineGraph {
   const graph = defaultGraph(hook)
   graph.name = nextGraphName(config, baseName)
-  graph.enabled = !config.graphs.some((item) => item.hook === hook && item.enabled)
+  graph.enabled = hook === 'manual' ? true : !config.graphs.some((item) => item.hook === hook && item.enabled)
   migrateGraph(graph)
   config.graphs.push(graph)
   return graph
@@ -87,7 +88,8 @@ export function duplicateGraph(
   return copy
 }
 
-/** 钩子启用互斥：启用 G 时停用同钩子其他图；停用只关 G。返回被停用的图 ID。 */
+/** 钩子启用互斥：启用 G 时停用同钩子其他图；停用只关 G。返回被停用的图 ID。
+ * 手动执行图不互斥：启停不影响其他图。 */
 export function setGraphEnabled(
   config: PipelineConfig,
   graphId: string,
@@ -96,7 +98,7 @@ export function setGraphEnabled(
   const graph = config.graphs.find((item) => item.id === graphId)
   if (!graph) return []
   const disabled: string[] = []
-  if (enabled) {
+  if (enabled && graph.hook !== 'manual') {
     for (const other of config.graphs) {
       if (other.id !== graphId && other.hook === graph.hook && other.enabled) {
         other.enabled = false
@@ -108,12 +110,13 @@ export function setGraphEnabled(
   return disabled
 }
 
-/** 调整图钩子；启用图移入已有启用图的钩子时，停用目标钩子原启用图。 */
+/** 调整图钩子；启用图移入已有启用图的自动钩子时，停用目标钩子原启用图；
+ * 目标为 manual 时不互斥。来源为 manual 移入非 manual 启用态时按互斥规则处理。 */
 export function setGraphHook(config: PipelineConfig, graphId: string, hook: HookPoint): string[] {
   const graph = config.graphs.find((item) => item.id === graphId)
   if (!graph) return []
   const disabled: string[] = []
-  if (graph.enabled) {
+  if (graph.enabled && hook !== 'manual') {
     for (const other of config.graphs) {
       if (other.id !== graphId && other.hook === hook && other.enabled) {
         other.enabled = false
@@ -125,11 +128,11 @@ export function setGraphHook(config: PipelineConfig, graphId: string, hook: Hook
   return disabled
 }
 
-/** 防御性互斥归一：每钩子保留第一张启用图（加载旧草稿/导入合并兜底）。 */
+/** 防御性互斥归一：每钩子保留第一张启用图（加载旧草稿/导入合并兜底）；manual 不互斥。 */
 export function enforceExclusiveEnabled(config: PipelineConfig): PipelineConfig {
   const seen = new Set<HookPoint>()
   for (const graph of config.graphs) {
-    if (!graph.enabled) continue
+    if (!graph.enabled || graph.hook === 'manual') continue
     if (seen.has(graph.hook)) graph.enabled = false
     else seen.add(graph.hook)
   }

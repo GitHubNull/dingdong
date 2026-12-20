@@ -92,6 +92,7 @@ fn command_surface_is_explicit() {
     assert!(!commands::is_supported("session_import_tab_yaml"));
     assert!(commands::is_supported("environment_export_yaml"));
     assert!(commands::is_supported("environment_test_script"));
+    assert!(commands::is_supported("pipeline_manual_run"));
     assert!(!commands::is_supported("environment_import_yaml"));
     assert!(commands::is_supported("scope_parse_rules_yaml"));
     assert!(!commands::is_supported("load_scope_file"));

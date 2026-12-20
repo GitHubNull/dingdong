@@ -138,6 +138,10 @@
       </div>
     </template>
   </BorderLayout>
+
+  <!-- 全局单例：手动流水线执行弹窗与绑定加密图选择弹窗 -->
+  <ManualPipelineRunDialog />
+  <ManualBindingPickerDialog />
 </template>
 
 <script setup lang="ts">
@@ -173,6 +177,8 @@ import { navigationStore } from '@/stores/navigation'
 import type { MainModule } from '@/stores/navigation'
 import { moduleVisibility } from '@/stores/moduleVisibility'
 import { useSendToRepeater } from './composables/useSendToRepeater'
+import ManualPipelineRunDialog from '@/components/pipeline/manual/ManualPipelineRunDialog.vue'
+import ManualBindingPickerDialog from '@/components/pipeline/manual/ManualBindingPickerDialog.vue'
 
 // 当前选中的菜单
 const currentMenu = navigationStore.currentMenu

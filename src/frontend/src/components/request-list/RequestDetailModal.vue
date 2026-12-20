@@ -40,6 +40,7 @@
       <ContentPanel
         :selected-request="detail"
         :readonly="readonly"
+        :allow-manual-pipeline="true"
         hide-toolbar
         @update-request="detail = $event"
       />

@@ -6,6 +6,8 @@ import type {
   PipelineDebugPayload,
   PipelineGraph,
   PipelineImportOutcome,
+  PipelineManualRunInput,
+  PipelineManualRunResult,
   PipelineScript,
   PipelineTestRunResult
 } from './pipelineTypes'
@@ -90,6 +92,10 @@ class PipelineTauriApiService {
 
   async injectRun(input: PipelineInjectRunInput): Promise<PipelineTestRunResult> {
     return invoke<PipelineTestRunResult>('pipeline_inject_run', { input })
+  }
+
+  async manualRun(input: PipelineManualRunInput): Promise<PipelineManualRunResult> {
+    return invoke<PipelineManualRunResult>('pipeline_manual_run', { input })
   }
 
   async exportYaml(

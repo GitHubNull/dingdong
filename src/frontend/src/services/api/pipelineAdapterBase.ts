@@ -7,6 +7,8 @@ import {
 import type {
   PipelineConfig,
   PipelineImportOutcome,
+  PipelineManualRunInput,
+  PipelineManualRunResult,
   PipelineScript,
   PipelineTestRunResult
 } from './pipelineTypes'
@@ -22,6 +24,10 @@ export class PipelineAdapterBase extends EnvironmentAdapterBase {
 
   pipelineInjectRun(input: PipelineInjectRunInput): Promise<PipelineTestRunResult> {
     return pipelineTauriApi.injectRun(input)
+  }
+
+  pipelineManualRun(input: PipelineManualRunInput): Promise<PipelineManualRunResult> {
+    return pipelineTauriApi.manualRun(input)
   }
 
   pipelineExportYaml(

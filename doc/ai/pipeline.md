@@ -18,7 +18,7 @@ PipelineConfig { version: 2, enabled: bool, graphs: [Graph], scripts: [GoScriptD
 Graph  { id, name, hook, direction, enabled, nodes: [Node], edges: [Edge] }
 Node   { id, kind, name, enabled, params: Map<String,Value>, position?, comment? }
 Edge   { from, to, fromPort: u32 }  // fromPort 缺省 0 且不序列化（旧 YAML 逐字节兼容）
-HookPoint = preSend | postSend | postReceive | preDisplay | postDisplay
+HookPoint = preSend | postSend | postReceive | preDisplay | postDisplay | manual
 Direction = request | response | both
 NodeKind = extract | template | decode | encode | decrypt | encrypt | hash | goScript
          | inject | debug | comment | hookIn | hookOut
@@ -30,12 +30,16 @@ NodeKind = extract | template | decode | encode | decrypt | encrypt | hash | goS
          | fileWrite | fileRead                       // 共 37 种
 ```
 
-- **钩子启用互斥**：每个 HookPoint（侧栏钩子页面）全局至多一张 `enabled=true` 的图，
+- **钩子启用互斥**：每个自动 HookPoint（侧栏钩子页面）全局至多一张 `enabled=true` 的图，
   **不按 direction 细分**（同钩子 request/response/both 图也不能同时启用；需要双向
   由单图 `direction=both` 承担）。`validate()` 拒绝同钩子多启用；旧配置加载经
   `enforce_single_enabled_per_hook()` 迁移（保留配置顺序首张、其余停用并给 warning）；
   服务层 `enabled_graph(hook)` 取唯一启用图执行。用户级与工程级各自遵守（工程级
   整层覆盖用户级，运行时仅一份生效配置）。
+- **手动执行钩子 `manual` 例外**：不参与互斥（同一 `manual` 下可同时启用多张图，
+  由用户右键显式挑选，不自动竞争；导入 manual 图不影响已有 manual/自动图），
+  也不受全局 `config.enabled` 影响；`is_live()=false`，不接入自动链路。
+  `HookPoint::exclusive()` 区分是否参与互斥（仅 `Manual` 为 false）。
 - 校验（`validate.rs`，保存/导入硬门禁）：限额（图 100 / 节点 200 / 边 400 / 脚本 100）、
   悬空/自环/重复 `(from,fromPort,to)` 连线、环形连线（Kahn 拓扑）、GoScript 节点
   scriptId 引用必须存在、comment 节点禁止连线、**hookIn 不能作为连线目标**、
@@ -88,6 +92,12 @@ NodeKind = extract | template | decode | encode | decrypt | encrypt | hash | goS
   缺省约定：解密 base64 入 raw 出，加密 raw 入 base64 出；body+raw 直接操作字节。
   SM2 加密拒绝空明文（libsm 空文会越界 panic）；unicode 编解码按 UTF-16 代理对
   （非 BMP 字符支持）；base64url 解码容忍 `=` 填充。
+- **手动执行**（`PipelineService::run_manual_graph` / `pipeline_manual_run`）：
+  要求 `hook=manual && enabled && direction 匹配`，**不看全局 `config.enabled`**；
+  以 `TraceMode::None` 执行（不产出 steps、不发 `pipeline:debug`/`pipeline:trace`）；
+  节点失败 `ok=false/applied=false` 且报文保持输入，no-op `ok=true/applied=false`。
+  命令输入为 DB 持久化快照（不经插件 `decode_detail`、不含查看器本地未落库编辑），
+  命令本身不写库/不发网/不发事件，但图内显式 `httpRequest`/`exec`/`file` 等节点会实际执行。
 
 ## 4. 内置节点
 
@@ -197,6 +207,17 @@ func transform(in *NodeInput) (*NodeOutput, error)
   「发送后 postSend」「显示后 postDisplay」为**空挂点**（枚举/UI/文档留位，
   无自动触发点，可提前编排并用试算验证）。
 
+**手动执行与绑定重放**（不在上表被动流内）：`manual` 图不参与代理/重放的被动钩子触发。
+重放 `request_data.manualPipeline` 绑定（camelCase 优先，亦接受 `manual_pipeline`）
+走严格 fail-closed 链路：仅 `SessionChannel::Repeater` 允许；`bodyDecoded=true` 在
+插件 Encode 前拒绝；插件 PreSend → 环境变量 → session 替换之后执行绑定加密并跳过
+被动 `preSend`；要求 outcomes 全部 ok 且 `applied=true`（节点失败/no-op 均失败）；
+命中流式路由在进入 `replay_streaming` 前拒绝（不写失败记录）；**加密成功前的一切
+失败标记 `ExecuteFailure.sensitive`**，`ReplayService::replay` Err 分支跳过流量日志
+`record_traffic` 与 SQLite `insert_replay` 并返回 `MANUAL_PIPELINE_BLOCKED:` 前缀
+错误（错误不含明文）；加密成功后的网络失败按现有逻辑记录线上密文且不带前缀。
+手动执行不依赖下方待接入清单。
+
 > 已知限制：保存流水线配置会热刷新运行期快照，滞留在拦截队列中的条目仍持旧
 > 配置生成的展示副本，放行时按**新**配置重加密——改密钥/改图前请先放行或丢弃
 > 队列中的滞留条目。
@@ -218,12 +239,15 @@ func transform(in *NodeInput) (*NodeOutput, error)
   **流水线 PreSend**（仅改过）→ 入库展示副本 + 转发线上副本。
 - 重放：插件 Encode/PreSend → 环境变量 → 会话替换 → **流水线 PreSend** → 发送；
   响应解压 → 插件 PostReceive → **流水线 PreDisplay** → 入库/展示。
+  绑定重放：插件 Encode（仅非绑定 `bodyDecoded`）→ 插件 PreSend → 环境变量 → 会话
+  替换 → **绑定加密图（严格，跳过被动 PreSend）** → 发送；无绑定路径完全不变
+  （被动 PreSend fail-open）。
 
 ## 9. IPC
 
 配置读写走泛型 scoped 命令（`kind="pipeline"`：get_scoped_settings /
 save_scoped_settings / clear_scoped_project，保存即 reload_kind 刷新运行期快照）。
-专用命令 8 条（`commands/pipeline.rs`）：
+专用命令 9 条（`commands/pipeline.rs` + `commands/pipeline_manual.rs`）：
 
 | 命令 | 用途 |
 |---|---|
@@ -235,6 +259,7 @@ save_scoped_settings / clear_scoped_project，保存即 reload_kind 刷新运行
 | `pipeline_export_yaml` | 导出 YAML：`kind="graph"`（需 graphId，自动打包引用的 Go 脚本，`format: dingdong-pipeline-graph`）或 `kind="config"`（整份配置，`format: dingdong-pipeline-config`）；首行带明文密钥脱敏注释 |
 | `pipeline_import_yaml` | 导入 YAML：自动识别单图/整份（兼容无 format 的 `graph:`/`graphs:`）；单图与现有图重复跳过、冲突重生成 ID 并重映射 scriptId；整份支持 `mode=merge|replace`；**钩子启用互斥：导入启用图顶替同钩子既有启用图、单份 YAML 内同钩子多张启用图保留第一张**，回 `ImportOutcome{kind, config, importedGraphs, skippedGraphs, importedScripts, skippedScripts, disabledGraphs}` |
 | `pipeline_set_trace` | 实时轨迹开关 `{enabled}` → 返回生效状态；开启后真实流量经 `pipeline:trace` 推送轻量轨迹 |
+| `pipeline_manual_run` | 手动执行已保存 manual 图：`{requestId(数字或纯数字字符串), side(request\|response), graphId}`；直接读 DB 持久化快照（不经插件解码）→ 要求 `hook=manual && enabled && 方向匹配`（不看全局开关）→ 以 `TraceMode::None` 执行 → 返回 `{requestId,side,graphId,graphName,ok,applied,error,direction,method,url,statusCode,headers,bodyBase64,durationMs,outcomes}`；节点失败 `ok=false` 不抛错（返回输入原样），查找/校验错误抛 Err；命令不写库/不发网/不发事件（图内显式 httpRequest/exec/file 节点会执行） |
 
 事件 `pipeline:debug`（`PipelineDebugPayload`）：仅 `listenLive=true` 的 debug 节点在
 真实流量执行时发出，含 graphId/graphName/hook/nodeId/nodeName/kind/label/output/ok/
@@ -274,7 +299,7 @@ body/vars/headers**；关闭时一次 atomic load 零序列化零事件。试算
   `tailwind-controls.css` 有未加作用域的 `.search-icon{position:absolute;top:50%}` 与
   `.search-input`，同名会把图标定位到视口中线）；图管理弹窗 `PipelineGraphManager.vue`
   + `PipelineGraphManagerTable.vue`：顶部跨全部钩子全局搜索（页签显示 命中/总数），
-  5 个钩子页签各自独立搜索过滤，表格支持打开（单击名称/双击行/打开按钮）、行内重命名、
+  6 个钩子页签（5 自动 + 手动执行）各自独立搜索过滤，表格支持打开（单击名称/双击行/打开按钮）、行内重命名、
   切换钩子/方向、启停、创建副本（图与节点换发新 ID 并重映射连线）、删除（GConfirm），
   全部仅改草稿；图级纯函数在 `graphOps.ts`；下方节点面板按 `nodeCatalog.ts` 的
   `NODE_CATEGORIES` 6 类折叠分组（触发与调试/数据与变量/编解码/加解密与摘要/脚本/注释），
@@ -286,6 +311,32 @@ body/vars/headers**；关闭时一次 atomic load 零序列化零事件。试算
   `pipelineSearch.ts` 跨图匹配名称/备注/类别/图名，上限 30，上下键/回车选中后切图并
   `focusNode` 居中）+ 节点/连线计数；右侧缩放百分比、导航器开关、缩小/重设缩放(1:1)/
   放大/适应视图）。
+- **手动执行与动态解密页签**：`stores/pipelineManual.ts` 仅内存保存 `{requestId}:{side}`
+  成功结果（仅 `ok=true`；开始运行即清旧结果/作废旧令牌/递增 runToken，并发 later-wins）、
+  查看器可见 requestId 引用计数与一次性激活令牌（仅运行完成时该请求可见才写，消费即
+  清除；切走/卸载作废不重置结果；切换/重置工程 `resetAll`）。`components/pipeline/manual/`：
+  `ManualPipelineRunDialog.vue`（全局单例；打开时拉 `get_scoped_settings('pipeline')` 的
+  effective 配置筛 `hook=manual && enabled && 方向匹配`，展示作用域徽标/dirty 警告/保存
+  当前草稿/项目覆盖提示，注明输入为 DB 快照与图内显式节点副作用）、
+  `ManualBindingPickerDialog.vue`（显式选加密图；new 模式构造绑定重放条目经共享 inbox
+  追加并通知/跳转，change 模式更换已有条目加密图）、`PipelineResultBanner.vue`（图名/
+  侧别/耗时/已应用或未改动 + 清除结果 + 请求侧专用“发送到重放（编辑后重加密）…”）、
+  `manualPipelineUtils.ts`（eligible 过滤、`resultToSyntheticMessage` 只读合成报文
+  [清 `bodyDecoded`/`decoded*`、两侧按最终头重算 contentType、请求侧重算 URL 字段]、
+  `buildBoundRepeaterRequest`）。只读查看器（历史/流量/详情 `ContentPanel` 传
+  `allowManualPipeline`；重放/攻击/权限测试不传）：`HttpMessageViewer`/`HttpMessageSection`
+  在当前侧“源报文存在 + 成功结果”时动态追加最后一个「流水线」页签（不占位/不禁用），
+  `pipeline` 模式用合成报文显式只读 `HttpRawView` 分支（不走渲染视图）并隐藏通用发送/
+  攻击/会话工具；请求 ID 变化重置、同 ID 详情刷新不重置、结果/源响应消失回退 `raw`；
+  正文右键菜单与历史行右键「使用流水线处理…」打开全局弹窗。绑定重放：`RequestItem.manualPipeline`
+  随编辑/会话替换/历史选择/重发/快照保留（`useRepeaterActions.handleUpdateRequest` 缺字段
+  时从旧条目合并；显式 `manualPipeline: undefined` 为解除）；`replayMapper.createReplayRequestData`
+  白名单透传并置于 `...config` 之后，非法绑定抛 `MANUAL_PIPELINE_BLOCKED:` 错误；
+  `RepeaterContentPanel` 绑定条（更换/二次确认解除）与阻止提示（识别前缀、不伪造服务端
+  响应/不 emit `replay-completed`）；绑定条目隐藏攻击入口，`ReplayHistoryList` 对绑定
+  历史（含嵌套 `request`/`originalRequest` 绑定）隐藏 Mock/并发测试入口；共享
+  `stores/repeaterInbox.ts` 供「发送到重放」与绑定路径共用，prepared 追加不拉详情；
+  `web_debug` 白名单含 `pipeline_manual_run`。
 - 画布 `GraphCanvas.vue`：@vue-flow/core（1.x）+ `@vue-flow/minimap`（导航器 `MiniMap`
   190×126，节点按类别色、可拖拽/缩放，开关跟随 `pipelineUi.prefs.showMinimap`）；
   **多端口节点**：`nodePorts.ts`（与后端 output_ports 对齐的端口规格）驱动

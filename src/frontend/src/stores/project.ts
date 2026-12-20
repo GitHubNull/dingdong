@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue'
 
 import { ipcApiService } from '@/services/api/ipcApiService'
+import { pipelineManual } from '@/stores/pipelineManual'
 import type {
   CreateProjectInput,
   ProjectInfo,
@@ -110,6 +111,7 @@ async function newProject(input: CreateProjectInput): Promise<ProjectInfo> {
   await flushProjectState()
   const created = await ipcApiService.createProject(input)
   info.value = created
+  pipelineManual.resetAll()
   return created
 }
 
@@ -117,6 +119,7 @@ async function openProject(path: string): Promise<ProjectInfo> {
   await flushProjectState()
   const opened = await ipcApiService.openProject(path)
   info.value = opened
+  pipelineManual.resetAll()
   return opened
 }
 

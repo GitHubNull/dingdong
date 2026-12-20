@@ -3,6 +3,8 @@ import type {
   PipelineConfig,
   PipelineDebugPayload,
   PipelineImportOutcome,
+  PipelineManualRunInput,
+  PipelineManualRunResult,
   PipelineScript,
   PipelineTestRunResult
 } from './pipelineTypes'
@@ -21,6 +23,10 @@ export abstract class PipelineIpcApiBase extends EnvironmentIpcApiBase {
 
   pipelineInjectRun(input: PipelineInjectRunInput): Promise<PipelineTestRunResult> {
     return this.pipelineCall('pipeline.injectRun', 'pipelineInjectRun', input)
+  }
+
+  pipelineManualRun(input: PipelineManualRunInput): Promise<PipelineManualRunResult> {
+    return this.pipelineCall('pipeline.manualRun', 'pipelineManualRun', input)
   }
 
   pipelineExportYaml(

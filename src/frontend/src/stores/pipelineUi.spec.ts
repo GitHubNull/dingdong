@@ -72,7 +72,8 @@ describe('pipelineUi', () => {
       postSend: true,
       postReceive: true,
       preDisplay: true,
-      postDisplay: true
+      postDisplay: true,
+      manual: true
     })
     pipelineUi.setAllHooksCollapsed(false)
     expect(pipelineUi.prefs.collapsedHooks).toEqual({})

@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { HOOK_POINTS, LIVE_HOOKS } from '@/services/api/pipelineTypes'
+import { HOOK_POINTS, LIFECYCLE_HOOKS, LIVE_HOOKS } from '@/services/api/pipelineTypes'
 import { HOOK_MAP_STEPS, hookStep, isStepPassed } from './hookMap'
 
 describe('hookMap', () => {
-  it('步骤顺序与 HOOK_POINTS 一致且索引连续', () => {
-    expect(HOOK_MAP_STEPS.map((step) => step.hook)).toEqual(HOOK_POINTS)
+  it('步骤只包含 5 个自动生命周期钩子（不含 manual）且索引连续', () => {
+    expect(HOOK_MAP_STEPS.map((step) => step.hook)).toEqual(LIFECYCLE_HOOKS)
+    expect(HOOK_POINTS).toContain('manual')
+    expect(HOOK_MAP_STEPS.some((step) => (step.hook as string) === 'manual')).toBe(false)
     expect(HOOK_MAP_STEPS.map((step) => step.index)).toEqual([0, 1, 2, 3, 4])
     expect(HOOK_MAP_STEPS.map((step) => step.phase)).toEqual([
       'send',

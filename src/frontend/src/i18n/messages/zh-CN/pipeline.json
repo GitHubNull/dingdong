@@ -39,8 +39,12 @@
         "postSend": "预留：报文发出之后（暂无自动触发点，可先编排试算）",
         "postReceive": "收到对端报文后进入展示链（先于「显示前」执行）",
         "preDisplay": "进入拦截队列/历史/详情前生成展示副本（密文→明文）",
-        "postDisplay": "预留：界面展示之后（暂无自动触发点，可先编排试算）"
-      }
+        "postDisplay": "预留：界面展示之后（暂无自动触发点，可先编排试算）",
+        "manual": "由用户右键显式选图执行（解密查看、编辑后重加密发送）；可同时启用多张，不受全局开关影响"
+      },
+      "manual": "手动执行",
+      "manualShort": "手动",
+      "manualHint": "不参与自动钩子链路：在历史/流量/详情中右键选择此图手动执行（如解密查看），或绑定重放时作为发送前加密图；可同时启用多张。"
     },
     "direction": {
       "request": "请求",
@@ -54,7 +58,8 @@
       "enabled": "启用",
       "delete": "删除图",
       "create": "新建图",
-      "exclusiveHint": "同一钩子下只能启用一张图，启用此图会自动停用同钩子其他图"
+      "exclusiveHint": "同一钩子下只能启用一张图，启用此图会自动停用同钩子其他图",
+      "manualEnabledHint": "手动执行图由右键显式选择，可同时启用多张"
     },
     "node": {
       "add": "添加节点",
@@ -169,6 +174,55 @@
     "empty": {
       "title": "还没有流水线图",
       "action": "新建第一张图"
+    },
+    "manual": {
+      "tabLabel": "流水线",
+      "contextMenu": {
+        "request": "使用流水线处理此请求…",
+        "response": "使用流水线处理此响应…"
+      },
+      "banner": {
+        "label": "手动流水线",
+        "applied": "已应用",
+        "notApplied": "未改动",
+        "clear": "清除结果",
+        "sendToRepeater": "发送到重放（编辑后重加密）…"
+      },
+      "dirtyWarning": "当前流水线编辑页有未保存修改；手动执行使用已保存配置。",
+      "saveDraft": "保存当前草稿",
+      "projectShadowHint": "当前选中作用域是用户级，但存在项目级覆盖；保存用户级草稿不会改变项目级生效值，请切换到项目作用域保存。",
+      "searchPlaceholder": "搜索手动流水线图…",
+      "loading": "正在加载流水线配置…",
+      "loadFailed": "加载流水线配置失败：{message}",
+      "globalSwitchHint": "全局启用开关对手动图无效；只要图处于启用状态并匹配方向即可被选用。",
+      "trustHint": "输入为已落库的报文快照（不含查看器本地未落库编辑）；图内显式配置的 httpRequest / exec / file 等节点会实际执行，请只选用可信的本地图。",
+      "scope": {
+        "project": "项目覆盖",
+        "user": "用户级",
+        "default": "默认"
+      },
+      "run": {
+        "title": "使用流水线处理",
+        "sideRequest": "请求侧",
+        "sideResponse": "响应侧",
+        "noResponseHint": "该请求没有响应，无法处理响应侧",
+        "inputHint": "输入为当前请求/响应在数据库中的持久化快照；手动执行不写库、不发网络、不触发自动钩子。",
+        "execute": "执行",
+        "empty": "没有可用的手动图（需在流水线中新建 hook=manual、启用且方向匹配当前侧的图）。",
+        "failedNode": "流水线执行失败：{error}",
+        "failedGeneric": "流水线执行失败",
+        "failedIpc": "执行失败：{message}"
+      },
+      "binding": {
+        "titleNew": "发送到重放（编辑后重加密）",
+        "titleChange": "更换加密图",
+        "desc": "选择一张手动加密图：发送到重放后，编辑完成的明文会在发出前由该图严格加密；加密失败会阻止发送，不会外发明文。",
+        "empty": "没有可用的手动加密图（需在流水线中新建 hook=manual、启用且方向包含请求的图）。",
+        "current": "当前",
+        "confirm": "确认",
+        "sent": "已发送到重放，发送时将按「{name}」加密",
+        "note": "只由用户显式选定加密图，不自动配对；若重放插件自身也做加密，请勿与绑定混用。"
+      }
     }
   }
 }

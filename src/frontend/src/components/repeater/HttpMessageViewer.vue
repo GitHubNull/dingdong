@@ -49,7 +49,10 @@
             :show-send-to-repeater="showSendToRepeater"
             :show-send-to-intruder="showSendToIntruder"
             :show-session-apply="showSessionApply"
+            :allow-manual-pipeline="allowManualPipeline"
+            :manual-result="requestManualEntry"
             @copy="handleCopyRequest"
+            @manual-run="openManualRun('request')"
             @download="handleDownloadRequest"
             @open-font-settings="emit('open-font-settings')"
             @send-to-repeater="emit('send-to-repeater', $event)"
@@ -66,7 +69,10 @@
             @update-bytes="(bytes, meta) => emit('update-response-bytes', bytes, meta)"
             :font-settings="fontSettings"
             :readonly="readonly"
+            :allow-manual-pipeline="allowManualPipeline"
+            :manual-result="responseManualEntry"
             @copy="handleCopyResponse"
+            @manual-run="openManualRun('response')"
             @download="handleDownloadResponse"
             @open-font-settings="emit('open-font-settings')"
           />
@@ -98,7 +104,10 @@
             :show-send-to-repeater="showSendToRepeater"
             :show-send-to-intruder="showSendToIntruder"
             :show-session-apply="showSessionApply"
+            :allow-manual-pipeline="allowManualPipeline"
+            :manual-result="requestManualEntry"
             @copy="handleCopyRequest"
+            @manual-run="openManualRun('request')"
             @download="handleDownloadRequest"
             @open-font-settings="emit('open-font-settings')"
             @send-to-repeater="emit('send-to-repeater', $event)"
@@ -134,7 +143,10 @@
             @update-bytes="(bytes, meta) => emit('update-response-bytes', bytes, meta)"
             :font-settings="fontSettings"
             :readonly="readonly"
+            :allow-manual-pipeline="allowManualPipeline"
+            :manual-result="responseManualEntry"
             @copy="handleCopyResponse"
+            @manual-run="openManualRun('response')"
             @download="handleDownloadResponse"
             @open-font-settings="emit('open-font-settings')"
           />
@@ -166,7 +178,10 @@
             :show-send-to-repeater="showSendToRepeater"
             :show-send-to-intruder="showSendToIntruder"
             :show-session-apply="showSessionApply"
+            :allow-manual-pipeline="allowManualPipeline"
+            :manual-result="requestManualEntry"
             @copy="handleCopyRequest"
+            @manual-run="openManualRun('request')"
             @download="handleDownloadRequest"
             @open-font-settings="emit('open-font-settings')"
             @send-to-repeater="emit('send-to-repeater', $event)"
@@ -202,7 +217,10 @@
             @update-bytes="(bytes, meta) => emit('update-response-bytes', bytes, meta)"
             :font-settings="fontSettings"
             :readonly="readonly"
+            :allow-manual-pipeline="allowManualPipeline"
+            :manual-result="responseManualEntry"
             @copy="handleCopyResponse"
+            @manual-run="openManualRun('response')"
             @download="handleDownloadResponse"
             @open-font-settings="emit('open-font-settings')"
           />
@@ -225,8 +243,9 @@ import { usePaneSplit } from './composables/usePaneSplit'
 import { canPretty } from '../views/http/composables/usePrettyContent'
 import type { RequestItem } from '../../services/api'
 import { getStatusClass } from '../../utils/request-utils'
+import { useManualViewerIntegration } from './composables/useManualViewerIntegration'
 
-type DisplayMode = 'raw' | 'pretty' | 'hex' | 'render'
+type DisplayMode = 'raw' | 'pretty' | 'hex' | 'render' | 'pipeline'
 
 interface Props {
   request: RequestItem | null
@@ -243,6 +262,8 @@ interface Props {
   readonly?: boolean
   /** 请求区单独只读控制：未传时跟随 readonly（权限测试请求可编辑/响应只读场景） */
   requestReadonly?: boolean
+  /** 只读捕获报文查看入口启用：动态流水线页签与正文右键手动处理（重放/攻击等编辑型查看器不传） */
+  allowManualPipeline?: boolean
 }
 
 interface Emits {
@@ -261,7 +282,8 @@ const props = withDefaults(defineProps<Props>(), {
   showSendToRepeater: false,
   showSendToIntruder: false,
   showSessionApply: false,
-  readonly: false
+  readonly: false,
+  allowManualPipeline: false
 })
 const emit = defineEmits<Emits>()
 
@@ -277,19 +299,43 @@ const defaultDisplayMode = (
   return canPretty(buildMessageContent(message ?? null, type)) ? 'pretty' : 'raw'
 }
 
-const requestDisplayMode = ref<'raw' | 'pretty' | 'hex'>('raw')
+const requestDisplayMode = ref<DisplayMode>('raw')
 const responseDisplayMode = ref<DisplayMode>('raw')
 
-// 报文切换时按内容重新取默认显示模式；字节编辑回写时保持当前视图
-watch(() => props.request, (message, previous) => {
-  if (previous && message?.editedByHex) return
-  requestDisplayMode.value = defaultDisplayMode(message, 'request')
-}, { immediate: true })
+// 请求切换（ID 变化）时重置页签为默认显示模式；同 ID 详情刷新/本地编辑新对象不重置当前模式
+// （包括手动流水线页签），避免异步拉详情或本地编辑把 pipeline 页签冲回原始。
+watch(
+  () => props.request?.id,
+  () => {
+    requestDisplayMode.value = defaultDisplayMode(props.request, 'request')
+    responseDisplayMode.value = defaultDisplayMode(props.response, 'response')
+  },
+  { immediate: true }
+)
 
-watch(() => props.response, (message, previous) => {
-  if (previous && message?.editedByHex) return
-  responseDisplayMode.value = defaultDisplayMode(message, 'response')
-}, { immediate: true })
+// 同 ID 下响应存在性变化：无响应时 pipeline 回退 raw；响应出现时设默认模式
+watch(
+  () => [props.request?.id, Boolean(props.response)] as const,
+  ([id, hasResponse], previous) => {
+    if (!previous || id !== previous[0]) return
+    if (!hasResponse) {
+      if (responseDisplayMode.value === 'pipeline') responseDisplayMode.value = 'raw'
+    } else if (!previous[1]) {
+      responseDisplayMode.value = defaultDisplayMode(props.response, 'response')
+    }
+  },
+  { immediate: true }
+)
+
+// 手动流水线结果/可见性登记/一次性激活令牌（拆至 composable 控制文件行数）
+const { requestManualEntry, responseManualEntry, openManualRun } = useManualViewerIntegration({
+  allowManualPipeline: () => props.allowManualPipeline,
+  request: () => props.request,
+  response: () => props.response,
+  activeTab,
+  requestDisplayMode,
+  responseDisplayMode
+})
 
 // 分栏分割比例与拖拽
 const { horizontalSplit, verticalSplit, startHorizontalDrag, startVerticalDrag } = usePaneSplit()

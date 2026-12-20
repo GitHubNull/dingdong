@@ -8,52 +8,60 @@
     <Teleport v-if="headerTarget" :to="headerTarget">
       <HttpMessageSectionHeader
         in-title
-        :message="message"
+        :message="activeMessage"
         :type="type"
         :status-text="statusText"
         :request-line-target="requestLineTarget"
         v-model:show-eol="showEol"
         v-model:soft-wrap="softWrap"
         v-model:show-line-numbers="showLineNumbers"
-        :show-send-to-repeater="showSendToRepeater"
-        :show-send-to-intruder="showSendToIntruder"
-        :show-session-apply="showSessionApply"
-        :text-toggles-disabled="!message || isRender || displayMode === 'hex'"
-        :line-numbers-disabled="!message || isRender"
+        :show-send-to-repeater="effectiveShowSendToRepeater"
+        :show-send-to-intruder="effectiveShowSendToIntruder"
+        :show-session-apply="effectiveShowSessionApply"
+        :text-toggles-disabled="!activeMessage || isRender || viewMode === 'hex'"
+        :line-numbers-disabled="!activeMessage || isRender"
         :shot-disabled="captureDisabled"
         @action="onToolsAction"
       />
     </Teleport>
     <HttpMessageSectionHeader
       v-else
-      :message="message"
+      :message="activeMessage"
       :type="type"
       :status-text="statusText"
       :request-line-target="requestLineTarget"
       v-model:show-eol="showEol"
       v-model:soft-wrap="softWrap"
       v-model:show-line-numbers="showLineNumbers"
-      :show-send-to-repeater="showSendToRepeater"
-      :show-send-to-intruder="showSendToIntruder"
-      :show-session-apply="showSessionApply"
-      :text-toggles-disabled="!message || isRender || displayMode === 'hex'"
-      :line-numbers-disabled="!message || isRender"
+      :show-send-to-repeater="effectiveShowSendToRepeater"
+      :show-send-to-intruder="effectiveShowSendToIntruder"
+      :show-session-apply="effectiveShowSessionApply"
+      :text-toggles-disabled="!activeMessage || isRender || viewMode === 'hex'"
+      :line-numbers-disabled="!activeMessage || isRender"
       :shot-disabled="captureDisabled"
       @action="onToolsAction"
     />
 
-    <!-- 显示模式标签页 -->
+    <!-- 显示模式标签页（pipeline 页签仅在当前侧有成功手动结果时动态追加到最后） -->
     <div class="display-tabs">
       <button
         v-for="tab in displayTabs"
         :key="tab.value"
         class="display-tab"
-        :class="{ active: displayMode === tab.value }"
+        :class="{ active: viewMode === tab.value }"
         @click="emit('update:displayMode', tab.value)"
       >
         {{ tab.label }}
       </button>
     </div>
+
+    <!-- 手动流水线结果横幅（图名/耗时/状态/清除/发送到重放） -->
+    <PipelineResultBanner
+      v-if="viewMode === 'pipeline' && manualResult && message"
+      :type="type"
+      :entry="manualResult"
+      :source="message"
+    />
 
     <div v-if="editNotice" class="edit-notice" :class="{ error: textEditError }">
       {{ editNotice }}
@@ -63,7 +71,7 @@
     <div ref="messageBodyRef" class="message-body" @contextmenu="onBodyContextMenu">
       <template v-if="message">
         <HttpRawView
-          v-if="displayMode === 'raw'"
+          v-if="viewMode === 'raw'"
           ref="textViewRef"
           :content="generateContent()"
           :font-settings="fontSettings"
@@ -77,7 +85,7 @@
           @update-text="handleTextEdited"
         />
         <HttpPrettyView
-          v-else-if="displayMode === 'pretty'"
+          v-else-if="viewMode === 'pretty'"
           ref="textViewRef"
           :raw-content="generateContent()"
           :font-settings="fontSettings"
@@ -91,17 +99,31 @@
           @update-text="handleTextEdited"
         />
         <HttpHexView
-          v-else-if="displayMode === 'hex'"
+          v-else-if="viewMode === 'hex'"
           ref="textViewRef"
           :content="generateContent()"
           :bytes="rawMessage.bytes"
-          :editable="!readonly"
+          :editable="!effectiveReadonly"
           :font-settings="fontSettings"
           :show-line-numbers="showLineNumbers"
           :search-query="searchQuery"
           :search-options="searchOptions"
           @search-results="onSearchResults"
           @update-bytes="emit('update-bytes', $event, { textEncoded: false })"
+        />
+        <!-- 手动流水线页签：显式只读文本分支（复用原始文本视图，展示合成报文） -->
+        <HttpRawView
+          v-else-if="viewMode === 'pipeline'"
+          ref="textViewRef"
+          :content="generateContent()"
+          :font-settings="fontSettings"
+          :show-line-numbers="showLineNumbers"
+          :soft-wrap="softWrap"
+          :show-eol="showEol"
+          :editable="false"
+          :search-query="searchQuery"
+          :search-options="searchOptions"
+          @search-results="onSearchResults"
         />
         <HttpRenderView
           v-else
@@ -136,12 +158,33 @@
       @prev="onPrev"
       @next="onNext"
     />
+
+    <!-- 正文右键手动流水线菜单 -->
+    <div
+      v-if="manualMenu.open"
+      class="manual-body-menu"
+      :style="{ left: `${manualMenu.x}px`, top: `${manualMenu.y}px` }"
+      role="menu"
+      @click.stop
+    >
+      <button type="button" class="manual-body-menu__item" role="menuitem" @click="onManualMenuPick">
+        <RiFlowChart size="14" />
+        <span>
+          {{
+            type === 'request'
+              ? t('pipeline.manual.contextMenu.request')
+              : t('pipeline.manual.contextMenu.response')
+          }}
+        </span>
+      </button>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, inject, ref, watch } from 'vue'
+import { RiFlowChart } from '@remixicon/vue'
 
 const { t } = useI18n()
 import GEmpty from '@/components/ui/display/GEmpty.vue'
@@ -151,14 +194,18 @@ import { useMessageContent } from './composables/useMessageContent'
 import { buildMessageBytes, parseMessageBytes, textToMessageBytes } from './composables/messageBytes'
 import { useMessageTools } from './composables/useMessageTools'
 import { messageHeaderTargetsKey } from './composables/messageHeaderTargets'
+import {
+  useManualSectionView,
+  type SectionDisplayMode as DisplayMode
+} from './composables/useManualSectionView'
+import type { ManualResultEntry } from '@/stores/pipelineManual'
+import PipelineResultBanner from '@/components/pipeline/manual/PipelineResultBanner.vue'
 import HttpHexView from '../views/http/HttpHexView.vue'
 import HttpPrettyView from '../views/http/HttpPrettyView.vue'
 import HttpRawView from '../views/http/HttpRawView.vue'
 import HttpRenderView from '../views/http/HttpRenderView.vue'
 import HttpMessageFindBar from './HttpMessageFindBar.vue'
 import HttpMessageSectionHeader from './HttpMessageSectionHeader.vue'
-
-type DisplayMode = 'raw' | 'pretty' | 'hex' | 'render'
 
 interface SearchOptions {
   regex: boolean
@@ -186,13 +233,19 @@ interface Props {
   showSendToIntruder?: boolean
   showSessionApply?: boolean
   readonly?: boolean
+  /** 只读捕获报文查看入口启用：允许正文右键手动流水线与动态流水线页签 */
+  allowManualPipeline?: boolean
+  /** 当前请求当前侧的成功手动处理结果（仅 ok=true 时写入 store） */
+  manualResult?: ManualResultEntry | null
 }
 
 const props = withDefaults(defineProps<Props>(), {
   showSendToRepeater: false,
   showSendToIntruder: false,
   showSessionApply: false,
-  readonly: false
+  readonly: false,
+  allowManualPipeline: false,
+  manualResult: null
 })
 
 const emit = defineEmits<{
@@ -204,7 +257,29 @@ const emit = defineEmits<{
   'apply-session': []
   'session-menu': [pos: { x: number; y: number }]
   'update-bytes': [bytes: Uint8Array, meta?: { textEncoded?: boolean }]
+  'manual-run': []
 }>()
+
+const {
+  viewMode,
+  activeMessage,
+  effectiveReadonly,
+  effectiveShowSendToRepeater,
+  effectiveShowSendToIntruder,
+  effectiveShowSessionApply,
+  suppressedTools,
+  manualMenu,
+  onBodyContextMenu: handleManualContextMenu,
+  onManualMenuPick,
+  setSessionMenuEmitter,
+  displayTabs
+} = useManualSectionView({
+  props,
+  emitDisplayMode: (mode) => emit('update:displayMode', mode),
+  emitManualRun: () => emit('manual-run')
+})
+setSessionMenuEmitter((event) => emit('session-menu', { x: event.clientX, y: event.clientY }))
+const onBodyContextMenu = (event: MouseEvent) => handleManualContextMenu(event)
 
 const {
   renderHeaders,
@@ -214,12 +289,12 @@ const {
   requestLineTarget,
   generateContent,
   generateRenderContent
-} = useMessageContent(() => props.message, () => props.type)
+} = useMessageContent(() => activeMessage.value, () => props.type)
 
 const headerTargets = inject(messageHeaderTargetsKey, null)
 const headerTarget = computed(() => headerTargets?.[props.type].value ?? null)
 
-const rawMessage = computed(() => buildMessageBytes(props.message, props.type))
+const rawMessage = computed(() => buildMessageBytes(activeMessage.value, props.type))
 const showLineNumbers = ref(true)
 const softWrap = ref(true)
 const showEol = ref(false)
@@ -230,37 +305,29 @@ const resultCount = ref(0)
 const currentIndex = ref(0)
 const textViewRef = ref<{ findNext: () => void; findPrevious: () => void } | null>(null)
 
-const isRender = computed(() => props.displayMode === 'render')
-
-// 报文体右键「会话管理」菜单：仅重放器请求区（showSessionApply）接管原生菜单
-const onBodyContextMenu = (event: MouseEvent) => {
-  if (!props.showSessionApply || !props.message) return
-  event.preventDefault()
-  emit('session-menu', { x: event.clientX, y: event.clientY })
-}
+const isRender = computed(() => viewMode.value === 'render')
 
 const editBlockReason = computed<'binary' | 'encoded' | null>(() => {
-  if (props.readonly || !props.message) return null
-  const headers = props.type === 'request'
-    ? props.message.headers
-    : props.message.responseHeaders
+  if (effectiveReadonly.value || !activeMessage.value) return null
+  const message = activeMessage.value
+  const headers = props.type === 'request' ? message.headers : message.responseHeaders
   const encoding = Object.entries(headers || {})
     .find(([key]) => key.toLowerCase() === 'content-encoding')?.[1]
-  const body = props.type === 'request' ? props.message.requestBody : props.message.responseBody
+  const body = props.type === 'request' ? message.requestBody : message.responseBody
   const rawBase64 = props.type === 'request'
-    ? props.message.requestBodyBase64
-    : props.message.responseBodyBase64
+    ? message.requestBodyBase64
+    : message.responseBodyBase64
   if (!body && !rawBase64) return null
   if (encoding && String(encoding).toLowerCase() !== 'identity') return 'encoded'
   if (isBinaryContentType(contentType.value)) return 'binary'
   return null
 })
 
-const canEditText = computed(() => !props.readonly && !editBlockReason.value)
+const canEditText = computed(() => !effectiveReadonly.value && !editBlockReason.value)
 
 const editNotice = computed(() => {
-  if (props.readonly || !props.message) return ''
-  if (props.displayMode === 'hex' || isRender.value) return ''
+  if (effectiveReadonly.value || !activeMessage.value) return ''
+  if (viewMode.value === 'hex' || isRender.value) return ''
   if (textEditError.value) return t('repeater.msgSection.editorInvalid')
   if (editBlockReason.value === 'encoded') return t('repeater.msgSection.editBlockedEncoded')
   if (editBlockReason.value === 'binary') return t('repeater.msgSection.editBlockedBinary')
@@ -268,9 +335,10 @@ const editNotice = computed(() => {
 })
 
 const handleTextEdited = (text: string) => {
-  if (!props.message || !canEditText.value) return
+  const source = activeMessage.value
+  if (!source || !canEditText.value) return
   const bytes = textToMessageBytes(text)
-  const updated = parseMessageBytes(props.message, props.type, bytes, { textEncoded: true })
+  const updated = parseMessageBytes(source, props.type, bytes, { textEncoded: true })
   if (!updated) {
     textEditError.value = true
     return
@@ -282,9 +350,10 @@ const handleTextEdited = (text: string) => {
 const messageBodyRef = ref<HTMLElement | null>(null)
 const { captureDisabled, onToolsAction } = useMessageTools({
   getTarget: () => messageBodyRef.value,
-  message: () => props.message,
+  message: () => activeMessage.value,
   type: props.type,
-  displayMode: () => props.displayMode,
+  displayMode: () => viewMode.value,
+  suppressedTools: () => suppressedTools.value,
   fontSettings: () => props.fontSettings,
   isRender,
   showLineNumbers,
@@ -292,18 +361,6 @@ const { captureDisabled, onToolsAction } = useMessageTools({
   showEol,
   generateContent,
   emit
-})
-
-const displayTabs = computed<Array<{ value: DisplayMode; label: string }>>(() => {
-  const tabs: Array<{ value: DisplayMode; label: string }> = [
-    { value: 'raw', label: t('repeater.msgViewer.viewRaw') },
-    { value: 'pretty', label: t('repeater.msgViewer.viewPretty') },
-    { value: 'hex', label: t('repeater.msgViewer.viewHex') }
-  ]
-  if (props.type === 'response') {
-    tabs.push({ value: 'render', label: t('repeater.msgViewer.viewRender') })
-  }
-  return tabs
 })
 
 const onSearchResults = (payload: SearchResults) => {

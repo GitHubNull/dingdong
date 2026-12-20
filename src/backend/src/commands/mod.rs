@@ -13,6 +13,7 @@ pub mod mobile;
 pub mod mock;
 pub mod network;
 pub mod pipeline;
+pub mod pipeline_manual;
 pub mod plugins;
 pub mod plugins_send;
 pub mod project;

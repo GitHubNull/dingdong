@@ -113,6 +113,7 @@ pub fn is_supported(name: &str) -> bool {
             | "pipeline_set_trace"
             | "pipeline_export_yaml"
             | "pipeline_import_yaml"
+            | "pipeline_manual_run"
             | "authz_list_targets"
             | "authz_get_target"
             | "authz_list_all_results"

@@ -29,12 +29,20 @@ pub enum HookPoint {
     PreDisplay,
     /// 显示后：本期为空挂点（留位，无触发点）。
     PostDisplay,
+    /// 手动执行：不接入自动链路，由用户右键显式选图运行或绑定重放加密；
+    /// 不受全局开关与同钩子启用互斥约束（可同时启用多张）。
+    Manual,
 }
 
 impl HookPoint {
     /// 本期真实接线的钩子。
     pub fn is_live(self) -> bool {
         matches!(self, Self::PreSend | Self::PostReceive | Self::PreDisplay)
+    }
+
+    /// 是否参与同钩子启用互斥：手动执行图由用户显式挑选，不互斥。
+    pub fn exclusive(self) -> bool {
+        !matches!(self, Self::Manual)
     }
 }
 
@@ -232,11 +240,12 @@ impl PipelineConfig {
     }
 
     /// 旧配置迁移：同钩子多张启用图保留配置顺序第一张，其余停用；返回被停用图提示。
+    /// 手动执行钩子不互斥，多张启用均保留。
     pub fn enforce_single_enabled_per_hook(&mut self) -> Vec<String> {
         let mut seen = std::collections::HashSet::new();
         let mut notices = Vec::new();
         for graph in &mut self.graphs {
-            if !graph.enabled {
+            if !graph.enabled || !graph.hook.exclusive() {
                 continue;
             }
             if seen.insert(graph.hook) {
@@ -260,6 +269,7 @@ pub fn hook_label(hook: HookPoint) -> &'static str {
         HookPoint::PostReceive => "接收后",
         HookPoint::PreDisplay => "显示前",
         HookPoint::PostDisplay => "显示后",
+        HookPoint::Manual => "手动执行",
     }
 }
 

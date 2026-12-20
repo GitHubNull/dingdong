@@ -4,7 +4,8 @@
  * 校验/试算/脚本编译/Go 探测走 4 个专用命令。
  */
 
-export type HookPoint = 'preSend' | 'postSend' | 'postReceive' | 'preDisplay' | 'postDisplay'
+export type HookPoint = 'preSend' | 'postSend' | 'postReceive' | 'preDisplay' | 'postDisplay' | 'manual'
+export type LifecycleHook = Exclude<HookPoint, 'manual'>
 export type PipelineDirection = 'request' | 'response' | 'both'
 import type { PipelineNodeKind } from './pipelineNodeKinds'
 
@@ -181,9 +182,43 @@ export interface PipelineDebugPayload {
   timestamp: number
 }
 
-export const HOOK_POINTS: HookPoint[] = ['preSend', 'postSend', 'postReceive', 'preDisplay', 'postDisplay']
+export type PipelineManualSide = 'request' | 'response'
+
+export interface PipelineManualRunInput {
+  /** 请求 ID：接受 number 或纯数字字符串。 */
+  requestId: number | string
+  side: PipelineManualSide
+  graphId: string
+}
+
+export interface PipelineManualRunResult {
+  requestId: number
+  side: PipelineManualSide
+  graphId: string
+  graphName: string
+  ok: boolean
+  applied: boolean
+  error: string | null
+  direction: 'request' | 'response'
+  method: string
+  url: string
+  statusCode: number
+  headers: Record<string, string>
+  bodyBase64: string
+  durationMs: number
+  outcomes: PipelineNodeOutcome[]
+}
+
+export const HOOK_POINTS: HookPoint[] = ['preSend', 'postSend', 'postReceive', 'preDisplay', 'postDisplay', 'manual']
 
 export const LIVE_HOOKS: HookPoint[] = ['preSend', 'postReceive', 'preDisplay']
+
+/** 自动生命周期钩子（不含 manual；钩子地图只画这 5 个）。 */
+export const LIFECYCLE_HOOKS: LifecycleHook[] = ['preSend', 'postSend', 'postReceive', 'preDisplay', 'postDisplay']
+
+export function isManualHook(hook: HookPoint): boolean {
+  return hook === 'manual'
+}
 
 export const CODEC_OPTIONS = [
   'base64',
@@ -234,10 +269,10 @@ export function normalizePipelineConfig(config: PipelineConfig): PipelineConfig 
     graphs: Array.isArray(config?.graphs) ? config.graphs : [],
     scripts
   }
-  // 钩子启用互斥：每钩子保留第一张启用图（旧草稿防御）。
+  // 钩子启用互斥：每钩子保留第一张启用图（旧草稿防御）；手动执行图不互斥。
   const seen = new Set<HookPoint>()
   for (const graph of normalized.graphs) {
-    if (!graph.enabled) continue
+    if (!graph.enabled || graph.hook === 'manual') continue
     if (seen.has(graph.hook)) graph.enabled = false
     else seen.add(graph.hook)
   }

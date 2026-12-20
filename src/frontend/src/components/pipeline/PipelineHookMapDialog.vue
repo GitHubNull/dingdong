@@ -7,6 +7,41 @@
     @update:model-value="emit('update:modelValue', $event)"
   >
     <div v-if="graph" class="hook-map-dialog">
+      <div
+        v-if="isManualGraph"
+        class="hook-manual-card"
+        :style="{ '--hook-color': HOOK_COLORS.manual }"
+      >
+        <div class="hook-manual-card__head">
+          <span class="hook-map__dot" />
+          <strong>{{ t('pipeline.hooks.manual') }}</strong>
+          <code class="hook-detail__key">manual</code>
+          <span class="hook-detail__badge hook-detail__badge--live">
+            {{ t('pipeline.hookMap.manualBadge') }}
+          </span>
+          <span
+            class="hook-detail__badge"
+            :class="graph.enabled ? 'hook-detail__badge--live' : 'hook-detail__badge--reserved'"
+          >
+            {{ graph.enabled ? t('pipeline.hookMap.graphEnabled') : t('pipeline.hookMap.graphDisabled') }}
+          </span>
+          <span class="hook-detail__badge hook-detail__badge--reserved">
+            {{ t('pipeline.hookMap.graphDirection', { direction: t(`pipeline.direction.${graph.direction}`) }) }}
+          </span>
+        </div>
+        <p class="hook-manual-card__desc">{{ t('pipeline.hookMap.manualCard.desc') }}</p>
+        <ul class="hook-manual-card__list">
+          <li v-for="key in manualCardKeys" :key="key">
+            <RiArrowRightSLine size="13" />
+            <span>{{ t(`pipeline.hookMap.manualCard.${key}`) }}</span>
+          </li>
+        </ul>
+        <div class="hook-detail__tip">
+          <strong>{{ t('pipeline.hookMap.sectionTip') }}：</strong>
+          {{ t('pipeline.hookMap.manualCard.tip') }}
+        </div>
+      </div>
+      <template v-else>
       <p class="hook-map-subtitle">
         {{
           t('pipeline.hookMap.subtitle', {
@@ -150,6 +185,7 @@
           </div>
         </div>
       </div>
+      </template>
     </div>
 
     <template #footer>
@@ -167,9 +203,9 @@ import { RiArrowRightSLine, RiComputerLine, RiLoopLeftLine, RiServerLine } from 
 
 import GButton from '@/components/ui/basic/GButton.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
-import type { HookPoint, PipelineGraph } from '@/services/api/pipelineTypes'
+import type { LifecycleHook, HookPoint, PipelineGraph } from '@/services/api/pipelineTypes'
 import { HOOK_COLORS } from './nodeCatalog'
-import { HOOK_MAP_STEPS, hookStep } from './hookMap'
+import { HOOK_MAP_STEPS, hookStep, isLifecycleHook } from './hookMap'
 
 const props = defineProps<{
   modelValue: boolean
@@ -183,19 +219,29 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const steps = HOOK_MAP_STEPS
 const taskKeys = ['task1', 'task2', 'task3'] as const
-const previewHook = ref<HookPoint>(props.graph?.hook ?? 'preSend')
+const manualCardKeys = ['item1', 'item2', 'item3'] as const
+
+function lifecycleHookOf(hook: HookPoint | undefined): LifecycleHook {
+  return hook && isLifecycleHook(hook) ? hook : 'preSend'
+}
+
+const previewHook = ref<LifecycleHook>(lifecycleHookOf(props.graph?.hook))
 
 watch(
   () => [props.modelValue, props.graph?.hook] as const,
   ([open, hook]) => {
-    if (open && hook) previewHook.value = hook
+    if (open && hook) previewHook.value = lifecycleHookOf(hook)
   },
   { immediate: true }
 )
 
-const currentHook = computed(() => props.graph?.hook ?? 'preSend')
+const isManualGraph = computed(() => props.graph?.hook === 'manual')
+const currentHook = computed<LifecycleHook>(() => lifecycleHookOf(props.graph?.hook))
 const previewStep = computed(() => hookStep(previewHook.value))
-const isCurrentPreview = computed(() => previewHook.value === currentHook.value)
+const isCurrentPreview = computed(
+  () => !isManualGraph.value && previewHook.value === currentHook.value
+)
 </script>
 
 <style scoped src="./PipelineHookMapDialog.styles.css"></style>
+<style scoped src="./PipelineHookMapDialog.manual.styles.css"></style>

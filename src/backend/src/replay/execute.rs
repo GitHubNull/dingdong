@@ -1,7 +1,7 @@
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
-use reqwest::header::{HeaderName, HeaderValue, USER_AGENT};
 use reqwest::{Client, Method, Url};
 use serde_json::Value;
 
@@ -11,6 +11,7 @@ use crate::proxy::{request_hook, response_hook};
 use crate::session::SessionChannel;
 use crate::utils::http_decode::{decode_body, header_value};
 
+use super::manual_binding::{self, BindingState};
 use super::parse::{parse_headers, replay_body_bytes};
 use super::pipeline_hooks;
 use super::{ExecuteFailure, ExecutedExchange, ReplayService};
@@ -30,8 +31,12 @@ fn failure(
         url: url.to_string(),
         headers: headers.clone(),
         body: body.to_vec(),
+        sensitive: false,
     }
 }
+
+#[path = "execute_send.rs"]
+mod execute_send;
 
 impl ReplayService {
     /// execute_with 的可注入 Client 变体：入侵器按攻击自建 Client 与重定向门，
@@ -47,6 +52,7 @@ impl ReplayService {
     }
 
     /// 带通道标识的执行内核：在构建 reqwest 请求前按判定链自动替换会话字段。
+    /// 携带 `manualPipeline` 绑定时严格 fail-closed：仅 Repeater 通道、加密完成前任何失败标记敏感。
     pub(crate) async fn execute_with_channel(
         &self,
         client: &Client,
@@ -55,6 +61,18 @@ impl ReplayService {
         channel: SessionChannel,
     ) -> Result<ExecutedExchange, ExecuteFailure> {
         let started = Instant::now();
+        let binding_state = manual_binding::parse_binding(request_data);
+        let binding_present = binding_state.is_present();
+        let encrypted = AtomicBool::new(false);
+        let fail = |message: String,
+                    method: &str,
+                    url: &str,
+                    headers: &HashMap<String, String>,
+                    body: &[u8]| {
+            let mut result = failure(message, started, method, url, headers, body);
+            result.sensitive = binding_present && !encrypted.load(Ordering::Relaxed);
+            result
+        };
         let method_text = request_data
             .get("method")
             .and_then(Value::as_str)
@@ -63,18 +81,38 @@ impl ReplayService {
             .get("url")
             .and_then(Value::as_str)
             .ok_or_else(|| {
-                failure(
+                fail(
                     "replay request is missing url".to_string(),
-                    started,
                     method_text,
                     "",
                     &HashMap::new(),
                     &[],
                 )
             })?;
-        let body_bytes = replay_body_bytes(request_data).map_err(|error| {
-            failure(error, started, method_text, url_text, &HashMap::new(), &[])
-        })?;
+        let binding = match binding_state {
+            BindingState::Absent => None,
+            BindingState::Invalid(reason) => {
+                return Err(fail(
+                    format!("手动流水线绑定无效: {reason}"),
+                    method_text,
+                    url_text,
+                    &HashMap::new(),
+                    &[],
+                ));
+            }
+            BindingState::Valid(binding) => Some(binding),
+        };
+        if binding.is_some() && channel != SessionChannel::Repeater {
+            return Err(fail(
+                "手动流水线绑定加密仅支持重放通道，已阻止发送".to_string(),
+                method_text,
+                url_text,
+                &HashMap::new(),
+                &[],
+            ));
+        }
+        let body_bytes = replay_body_bytes(request_data)
+            .map_err(|error| fail(error, method_text, url_text, &HashMap::new(), &[]))?;
         let request_headers = parse_headers(request_data.get("headers"));
 
         let mut headers = HashMap::new();
@@ -102,6 +140,15 @@ impl ReplayService {
             .or_else(|| request_data.get("body_decoded"))
             .and_then(Value::as_bool)
             .unwrap_or(false);
+        if binding.is_some() && body_decoded {
+            return Err(fail(
+                "手动流水线绑定与 bodyDecoded 冲突：绑定加密要求明文请求体，已阻止发送".to_string(),
+                method_text,
+                url_text,
+                &headers,
+                &body_bytes,
+            ));
+        }
         let mut hook = request_hook(
             method_text,
             url_text,
@@ -111,9 +158,8 @@ impl ReplayService {
         );
         if body_decoded {
             if !self.plugins.has_hook(HookKind::Encode, None) {
-                return Err(failure(
+                return Err(fail(
                     "重放正文是解码后的明文，但没有启用的 encode 插件可以加密回去".to_string(),
-                    started,
                     method_text,
                     url_text,
                     &headers,
@@ -125,9 +171,8 @@ impl ReplayService {
                 .run_request_chain(HookKind::Encode, WireHook::EncodeRequest, None, hook, true)
                 .await;
             if let Some(error) = result.errors.first() {
-                return Err(failure(
+                return Err(fail(
                     format!("插件加密失败，重放已中止: {error}"),
-                    started,
                     method_text,
                     url_text,
                     &headers,
@@ -174,9 +219,8 @@ impl ReplayService {
             .map(|(name, value)| (name.clone(), value.clone()))
             .collect();
         let method = Method::from_bytes(hook.method.as_bytes()).map_err(|error| {
-            failure(
+            fail(
                 format!("invalid replay method: {error}"),
-                started,
                 &hook.method,
                 &hook.url,
                 &hook_headers,
@@ -184,9 +228,8 @@ impl ReplayService {
             )
         })?;
         let mut url = Url::parse(&hook.url).map_err(|error| {
-            failure(
+            fail(
                 format!("invalid replay url: {error}"),
-                started,
                 &hook.method,
                 &hook.url,
                 &hook_headers,
@@ -211,16 +254,37 @@ impl ReplayService {
             &mut body_bytes,
         );
 
-        // 流水线「发送前」：把用户编辑的（明文）报文变回线上格式（典型：应用层加密）。
-        if let Some((next_url, next_headers, next_body)) = pipeline_hooks::apply_pre_send(
-            &self.pipeline,
-            &method_text,
-            &url_text,
-            &headers,
-            &body_bytes,
-        )
-        .await
-        {
+        // 流水线「发送前」：无绑定时被动 fail-open；有绑定时严格按绑定加密图（跳过被动图）。
+        let pipeline_next = if let Some(binding) = &binding {
+            match manual_binding::apply_manual_binding(
+                &self.pipeline,
+                binding,
+                &method_text,
+                &url_text,
+                &headers,
+                &body_bytes,
+            )
+            .await
+            {
+                Ok(next) => {
+                    encrypted.store(true, Ordering::Relaxed);
+                    Some(next)
+                }
+                Err(error) => {
+                    return Err(fail(error, &method_text, &url_text, &headers, &body_bytes));
+                }
+            }
+        } else {
+            pipeline_hooks::apply_pre_send(
+                &self.pipeline,
+                &method_text,
+                &url_text,
+                &headers,
+                &body_bytes,
+            )
+            .await
+        };
+        if let Some((next_url, next_headers, next_body)) = pipeline_next {
             headers = next_headers;
             body_bytes = next_body;
             if next_url != url_text {
@@ -231,97 +295,17 @@ impl ReplayService {
             }
         }
 
-        let redirect_settings = self.network.snapshot().settings.http.redirects.clone();
-        let mut current_method = method;
-        let mut current_url = url.clone();
-        let mut current_body = body_bytes.clone();
-        let mut hops = 0usize;
-        let auth_exchange = loop {
-            let mut builder = client.request(current_method.clone(), current_url.clone());
-            let mut header_map = reqwest::header::HeaderMap::new();
-            for (name, value) in &headers {
-                let Ok(name) = HeaderName::from_bytes(name.as_bytes()) else {
-                    continue;
-                };
-                let Ok(value) = HeaderValue::from_str(value) else {
-                    continue;
-                };
-                header_map.insert(name, value);
-            }
-            if !header_map.contains_key(USER_AGENT) {
-                header_map.insert(
-                    USER_AGENT,
-                    HeaderValue::from_static("Dingdong-Proxy-Replay/1.0"),
-                );
-            }
-            builder = builder.headers(header_map);
-            if !current_body.is_empty() {
-                builder = builder.body(current_body.clone());
-            }
-            let response = builder.send().await.map_err(|error| {
-                failure(
-                    format!("重放请求失败: {error}"),
-                    started,
-                    &method_text,
-                    &url_text,
-                    &headers,
-                    &body_bytes,
-                )
-            })?;
-            let exchange = self
-                .authenticated_exchange(
-                    client,
-                    current_method.as_str(),
-                    current_url.as_str(),
-                    &headers,
-                    &current_body,
-                    response,
-                )
-                .await
-                .map_err(|error| {
-                    failure(
-                        error,
-                        started,
-                        &method_text,
-                        &url_text,
-                        &headers,
-                        &body_bytes,
-                    )
-                })?;
-            let status = reqwest::StatusCode::from_u16(exchange.status_code as u16)
-                .unwrap_or(reqwest::StatusCode::OK);
-            let next = crate::network::http_behavior::redirect_target(
-                &redirect_settings,
-                &current_url,
-                status,
-                &exchange.response_headers,
-                &exchange.raw_body,
-            );
-            let Some(next_url) = next else {
-                break exchange;
-            };
-            if hops >= 10 {
-                break exchange;
-            }
-            if let Some(gate) = gate {
-                if !gate.allows(&next_url) {
-                    break exchange;
-                }
-            }
-            hops += 1;
-            match exchange.status_code {
-                303 => {
-                    current_method = reqwest::Method::GET;
-                    current_body.clear();
-                }
-                301 | 302 if current_method == reqwest::Method::POST => {
-                    current_method = reqwest::Method::GET;
-                    current_body.clear();
-                }
-                _ => {}
-            }
-            current_url = next_url;
-        };
+        let auth_exchange = self
+            .send_with_redirects(execute_send::SendParams {
+                client,
+                gate,
+                method,
+                url: url.clone(),
+                headers: &headers,
+                body: &body_bytes,
+            })
+            .await
+            .map_err(|error| fail(error, &method_text, &url_text, &headers, &body_bytes))?;
         let duration_ms = started.elapsed().as_millis() as i64;
 
         let mut status_code = auth_exchange.status_code;

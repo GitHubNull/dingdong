@@ -230,3 +230,9 @@
   color: rgb(var(--c-blue-600));
   background: rgb(var(--c-blue-50));
 }
+
+.hook-badge--manual {
+  color: rgb(var(--c-purple-700, 109 40 217));
+  background: rgb(var(--c-purple-50, 245 243 255));
+  border-color: rgb(var(--c-purple-200, 221 214 254));
+}

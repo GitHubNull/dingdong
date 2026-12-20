@@ -30,11 +30,23 @@ export function useRepeaterActions(options: UseRepeaterActionsOptions) {
   }
 
   const handleUpdateRequest = (request: RequestItem) => {
-    selectedRepeaterRequest.value = request
-
     const requestId = String(request.id)
+    // 绑定保留硬约束：入参缺 manualPipeline 字段时从旧条目合并保留；
+    // 显式解除绑定调用方会带 `manualPipeline: undefined` 自有属性（hasOwnProperty 为真）。
+    let nextRequest = request
+    if (!Object.prototype.hasOwnProperty.call(request, 'manualPipeline')) {
+      const existing =
+        (selectedRepeaterRequest.value && String(selectedRepeaterRequest.value.id) === requestId
+          ? selectedRepeaterRequest.value
+          : null) ?? originalRequests.value.find(item => String(item.id) === requestId)
+      if (existing?.manualPipeline) {
+        nextRequest = { ...request, manualPipeline: existing.manualPipeline }
+      }
+    }
+    selectedRepeaterRequest.value = nextRequest
+
     originalRequests.value = originalRequests.value.map(item =>
-      String(item.id) === requestId ? { ...item, ...request } : item
+      String(item.id) === requestId ? { ...item, ...nextRequest } : item
     )
 
     const historyId = selectedHistoryId.value
@@ -45,9 +57,9 @@ export function useRepeaterActions(options: UseRepeaterActionsOptions) {
         const previousOriginal = item.originalRequest
         return {
           ...item,
-          request: { ...previousRequest, ...request },
+          request: { ...previousRequest, ...nextRequest },
           originalRequest: previousOriginal && String(previousOriginal.id) === requestId
-            ? { ...previousOriginal, ...request }
+            ? { ...previousOriginal, ...nextRequest }
             : item.originalRequest
         }
       })

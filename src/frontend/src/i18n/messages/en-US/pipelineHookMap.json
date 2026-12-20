@@ -71,6 +71,14 @@
           "task3": "Verify with Test run; it will run automatically once a trigger is wired",
           "tip": "Use \"Before display\" for plaintext processing before the UI renders."
         }
+      },
+      "manualBadge": "Manual trigger",
+      "manualCard": {
+        "desc": "Manual graphs are not part of the automatic HTTP lifecycle above. The proxy and passive replay hooks never trigger them; the user picks one explicitly on a captured message or a replay entry.",
+        "item1": "Right-click an HTTP history row and choose \"Process with pipeline…\", or right-click the body in traffic/detail viewers and choose \"Process this request/response with pipeline…\" to run an enabled manual graph immediately (e.g. decrypt to plaintext).",
+        "item2": "The result is shown read-only in the last \"Pipeline\" viewer tab; it never replaces the original message nor writes to the database.",
+        "item3": "A request-side result can be sent to Repeater with \"Send to Repeater (re-encrypt after editing)…\" bound to a manual encrypt graph: on send it is strictly encrypted by that graph, and any failure blocks the send without persisting plaintext.",
+        "tip": "Multiple manual graphs can stay enabled and the global switch does not affect them. Explicit httpRequest/exec/file nodes inside the graph do execute; only run graphs you trust."
       }
     }
   }

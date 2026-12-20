@@ -47,6 +47,25 @@ pub struct PipelineNodeOutcomeDto {
     pub at_ms: u64,
 }
 
+impl From<crate::pipeline::NodeOutcome> for PipelineNodeOutcomeDto {
+    fn from(outcome: crate::pipeline::NodeOutcome) -> Self {
+        Self {
+            node_id: outcome.node_id,
+            node_name: outcome.node_name,
+            ok: outcome.ok,
+            skipped: outcome.skipped,
+            error: outcome.error,
+            duration_ms: outcome.duration_ms,
+            active: outcome.active,
+            ports: outcome.ports,
+            frames_in: outcome.frames_in,
+            frames_out: outcome.frames_out,
+            dropped: outcome.dropped,
+            at_ms: outcome.at_ms,
+        }
+    }
+}
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PipelineStepDto {
@@ -265,20 +284,7 @@ fn build_run_dto(
     let outcomes = result
         .outcomes
         .into_iter()
-        .map(|outcome| PipelineNodeOutcomeDto {
-            node_id: outcome.node_id,
-            node_name: outcome.node_name,
-            ok: outcome.ok,
-            skipped: outcome.skipped,
-            error: outcome.error,
-            duration_ms: outcome.duration_ms,
-            active: outcome.active,
-            ports: outcome.ports,
-            frames_in: outcome.frames_in,
-            frames_out: outcome.frames_out,
-            dropped: outcome.dropped,
-            at_ms: outcome.at_ms,
-        })
+        .map(PipelineNodeOutcomeDto::from)
         .collect();
     let steps = result
         .steps
@@ -320,7 +326,7 @@ fn build_run_dto(
     }
 }
 
-fn enum_str<T: Serialize>(value: &T) -> String {
+pub(crate) fn enum_str<T: Serialize>(value: &T) -> String {
     serde_json::to_value(value)
         .ok()
         .and_then(|value| value.as_str().map(str::to_string))

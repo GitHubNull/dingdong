@@ -3,6 +3,8 @@ import type { PipelineInjectRunInput, PipelineTestRunInput } from './pipelineTau
 import type {
   PipelineConfig,
   PipelineImportOutcome,
+  PipelineManualRunInput,
+  PipelineManualRunResult,
   PipelineScript,
   PipelineTestRunResult
 } from './pipelineTypes'
@@ -18,6 +20,10 @@ export abstract class PipelineWebDebugBase extends EnvironmentWebDebugBase {
 
   async pipelineInjectRun(input: PipelineInjectRunInput): Promise<PipelineTestRunResult> {
     return this.wsTransport().invoke('pipeline_inject_run', { input })
+  }
+
+  async pipelineManualRun(input: PipelineManualRunInput): Promise<PipelineManualRunResult> {
+    return this.wsTransport().invoke('pipeline_manual_run', { input })
   }
 
   async pipelineExportYaml(

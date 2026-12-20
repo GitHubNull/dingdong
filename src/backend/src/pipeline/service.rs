@@ -377,9 +377,16 @@ fn now_millis() -> u64 {
         .unwrap_or(0)
 }
 
+#[path = "service_manual.rs"]
+mod service_manual;
+
 #[cfg(test)]
 #[path = "service_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "service_manual_tests.rs"]
+mod manual_tests;
 
 #[cfg(test)]
 #[path = "service_trace_tests.rs"]

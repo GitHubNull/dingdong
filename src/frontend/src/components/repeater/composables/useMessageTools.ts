@@ -6,7 +6,7 @@ import { intruderTargetsStore } from '@/stores/intruderTargets'
 import { useMessageScreenshot } from './useMessageScreenshot'
 import type { FullShotOptions } from '@/utils/messageScreenshot'
 
-type DisplayMode = 'raw' | 'pretty' | 'hex' | 'render'
+type DisplayMode = 'raw' | 'pretty' | 'hex' | 'render' | 'pipeline'
 
 interface FontSettings {
   family: string
@@ -29,6 +29,8 @@ interface UseMessageToolsOptions {
   displayMode: () => DisplayMode
   fontSettings: () => FontSettings
   isRender: ComputedRef<boolean>
+  /** 当前视图下禁用/隐藏的发送类工具键（pipeline 页签抑制通用发送；绑定条目抑制攻击入口） */
+  suppressedTools?: () => string[]
   showLineNumbers: Ref<boolean>
   softWrap: Ref<boolean>
   showEol: Ref<boolean>
@@ -112,6 +114,7 @@ export function useMessageTools(opts: UseMessageToolsOptions) {
   }
 
   const onToolsAction = (key: string) => {
+    if (opts.suppressedTools?.().includes(key)) return
     toolActions[key]?.()
   }
 

@@ -2,20 +2,16 @@
  * 「发送到重放」汇聚逻辑：每次发送都新建重放条目（允许重复），补全正文后换发前端
  * 唯一 id（原始后端 id 存入 sourceRequestId）；成功后通知入口闪烁，按设置决定是否
  * 自动跳转重放模块并定位刚发送的条目。
+ *
+ * 条目数组已提升到共享 inbox（stores/repeaterInbox.ts），绑定重放等路径可直接追加。
  */
-
-import { ref } from 'vue'
 
 import type { RequestItem } from '@/services/api'
 import { apiService } from '@/services/api'
-import { moduleFlash } from '@/stores/moduleFlash'
-import { navigationStore } from '@/stores/navigation'
-import { repeaterEntry } from '@/stores/repeaterEntry'
+import { appendPreparedRepeaterRequests, repeaterRequests } from '@/stores/repeaterInbox'
 import { newRepeaterEntryId } from '@/utils/repeaterEntryId'
 
 export function useSendToRepeater() {
-  const repeaterRequests = ref<RequestItem[]>([])
-
   const handleSendToRepeater = async (requests: RequestItem[]) => {
     if (!requests.length) return
 
@@ -35,13 +31,7 @@ export function useSendToRepeater() {
       }
     }))
 
-    repeaterRequests.value = [...repeaterRequests.value, ...enriched]
-    const focusId = String(enriched[enriched.length - 1].id)
-    moduleFlash.notifyModuleSent('repeater')
-    repeaterEntry.notifySentToRepeater(focusId)
-    if (repeaterEntry.autoJumpAfterSend.value) {
-      navigationStore.openModule('repeater')
-    }
+    appendPreparedRepeaterRequests(enriched)
   }
 
   return { repeaterRequests, handleSendToRepeater }

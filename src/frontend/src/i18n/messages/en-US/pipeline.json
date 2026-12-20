@@ -39,8 +39,12 @@
         "postSend": "Reserved: after sending (no live trigger yet; build and test-run now)",
         "postReceive": "Starts the view chain when a message arrives (runs before Before display)",
         "preDisplay": "Builds the view copy for intercept/history/detail (ciphertext to plaintext)",
-        "postDisplay": "Reserved: after UI display (no live trigger yet; build and test-run now)"
-      }
+        "postDisplay": "Reserved: after UI display (no live trigger yet; build and test-run now)",
+        "manual": "Run on demand from a context menu (decrypt for viewing, re-encrypt before sending after edits). Multiple graphs can be enabled; the global switch does not affect them."
+      },
+      "manual": "Manual",
+      "manualShort": "Manual",
+      "manualHint": "Not part of the automatic hook chain. Pick this graph from a context menu on history/traffic/detail messages to run it manually (e.g. decrypt for viewing), or bind it as the pre-send encryptor for bound replay. Multiple manual graphs can stay enabled."
     },
     "direction": {
       "request": "Request",
@@ -54,7 +58,8 @@
       "enabled": "Enabled",
       "delete": "Delete graph",
       "create": "New graph",
-      "exclusiveHint": "Only one graph can be enabled per hook; enabling this graph disables the others under the same hook"
+      "exclusiveHint": "Only one graph can be enabled per hook; enabling this graph disables the others under the same hook",
+      "manualEnabledHint": "Manual graphs are chosen explicitly from context menus; multiple can stay enabled"
     },
     "node": {
       "add": "Add node",
@@ -169,6 +174,55 @@
     "empty": {
       "title": "No pipeline graphs yet",
       "action": "Create the first graph"
+    },
+    "manual": {
+      "tabLabel": "Pipeline",
+      "contextMenu": {
+        "request": "Process this request with pipeline…",
+        "response": "Process this response with pipeline…"
+      },
+      "banner": {
+        "label": "Manual pipeline",
+        "applied": "Applied",
+        "notApplied": "No changes",
+        "clear": "Clear result",
+        "sendToRepeater": "Send to Repeater (re-encrypt after editing)…"
+      },
+      "dirtyWarning": "The pipeline editor has unsaved changes; manual runs use the saved configuration.",
+      "saveDraft": "Save current draft",
+      "projectShadowHint": "The selected scope is User, but a project override exists. Saving the user draft will not change the effective project value; switch to the Project scope to save.",
+      "searchPlaceholder": "Search manual pipeline graphs…",
+      "loading": "Loading pipeline configuration…",
+      "loadFailed": "Failed to load pipeline configuration: {message}",
+      "globalSwitchHint": "The global enable switch does not affect manual graphs; any enabled manual graph matching the direction can be picked.",
+      "trustHint": "Input is the persisted DB snapshot (local unsaved viewer edits are excluded). Explicit httpRequest / exec / file nodes inside the graph do execute; only pick local graphs you trust.",
+      "scope": {
+        "project": "Project override",
+        "user": "User",
+        "default": "Default"
+      },
+      "run": {
+        "title": "Process with pipeline",
+        "sideRequest": "Request",
+        "sideResponse": "Response",
+        "noResponseHint": "This request has no response; the response side is unavailable",
+        "inputHint": "Input is the persisted database snapshot of this request/response. Manual runs do not write the DB, send network traffic, or trigger automatic hooks.",
+        "execute": "Run",
+        "empty": "No manual graphs available (create a graph in Pipeline with hook=manual, enabled, and direction matching this side).",
+        "failedNode": "Pipeline run failed: {error}",
+        "failedGeneric": "Pipeline run failed",
+        "failedIpc": "Run failed: {message}"
+      },
+      "binding": {
+        "titleNew": "Send to Repeater (re-encrypt after editing)",
+        "titleChange": "Change encrypt graph",
+        "desc": "Pick a manual encrypt graph: the edited plaintext is strictly encrypted by that graph right before sending from Repeater. Any encryption failure blocks the send and never emits plaintext.",
+        "empty": "No manual encrypt graph available (create a graph in Pipeline with hook=manual, enabled, and direction including request).",
+        "current": "Current",
+        "confirm": "Confirm",
+        "sent": "Sent to Repeater; will encrypt with \"{name}\" when sending",
+        "note": "The encrypt graph is always chosen explicitly; no auto-pairing. Do not combine with a replay plugin that also encrypts."
+      }
     }
   }
 }

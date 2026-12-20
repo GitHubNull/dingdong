@@ -40,7 +40,7 @@
 | `src/` | 全部源码根：`frontend/`（Vue 前端）、`backend/`（Rust/Tauri 后端）、`mobile/`（移动端子模块） |
 | `src/frontend/` | Vue 3 前端项目根（package.json、vite.config.ts、tsconfig、index.html、public） |
 | `src/frontend/src/` | Vue 业务实现 |
-| `src/frontend/src/components/` | 布局、请求列表、详情、拦截、重放、设置、目标域、日志、插件、流量日志、WebSocket 帧表、环境变量、流水线（`pipeline/`，vue-flow 画布 + 导航器 + 可折叠侧栏 + 分类节点面板 + 底部状态栏（搜索/统计/缩放）+ 右键菜单/快捷键 + 三页签右栏 配置·调试·帮助 + 注入/调试/便签节点 + YAML 导入导出）、新手引导（`onboarding/`）与 `ui/` 基础控件 |
+| `src/frontend/src/components/` | 布局、请求列表、详情、拦截、重放、设置、目标域、日志、插件、流量日志、WebSocket 帧表、环境变量、流水线（`pipeline/`，vue-flow 画布 + 导航器 + 可折叠侧栏 + 分类节点面板 + 底部状态栏（搜索/统计/缩放）+ 右键菜单/快捷键 + 三页签右栏 配置·调试·帮助 + 注入/调试/便签节点 + YAML 导入导出 + 手动执行弹窗/动态流水线结果页签/绑定重放加密）、新手引导（`onboarding/`）与 `ui/` 基础控件 |
 | `src/frontend/src/components/layout/AppTitleBar.vue` | 32px 自绘标题栏（仅 Tauri 运行时渲染）：图标 +「叮咚 - 当前模块/插件名」+ 拖动区 + 最小化/最大化/关闭；窗口无边框（macOS Overlay 红绿灯），由 `lib.rs` setup 运行时创建（label 恒 `main`） |
 | `src/frontend/src/components/traffic/` | 流量日志工具条、只读列表、捕获过滤器表单与分发目标注册表 |
 | `src/frontend/src/components/intruder/` | 攻击工作台：紧凑目标过滤条与目标表、攻击记录（每次攻击配置 run 列表 + 模板/类型/载荷摘要快照）、行号 § 模板编辑器（任意选区）、攻击报文全屏弹窗（结果表 + 报文详情）、配置弹窗（载荷：配置目标下拉 + 条目列表/增改弹窗 + 逐条预览；资源池：预设表格 + 启用开关 + 双击编辑弹窗；设置） |
@@ -72,7 +72,7 @@
 | `src/backend/src/intruder/` | 攻击：payload 展开/变体迭代/runner/变体应用；复用 replay 执行内核 |
 | `src/backend/src/mock/` | HTTP Mock：规则模型/五种匹配、分层 `mock.yaml` 存储、静态/Go 脚本/转发三种响应解析、Go 脚本编译缓存与超时执行 |
 | `src/backend/src/session/` | 会话管理（对标 Burp 插件 sessionSwitcher）：会话/字段定义/方案/默认字段模型与校验、分层 `session.yaml` 存储（scoped `Session`）、五位置替换引擎（header/JSON/XML/form/urlencoded，json_path·xml_path）、报文解析五级降级与关键词预勾选（`parse.rs`/`auto_parse.rs`）、四态 diff（`update.rs`）、YAML 导入导出；挂点于 replay 执行内核（重放/攻击）与代理捕获 handler（代理通道，默认关） |
-| `src/backend/src/pipeline/` | 报文变换流水线（Node-RED 式节点图：钩子 × 方向矩阵、**钩子启用互斥**（每钩子全局至多一张启用图）、Main+Seq 双平面激活传播、**显式入口语义**（图含 hookIn 时它为唯一播种点，无 hookIn 旧图保持全部起点播种）、图级原子 fail-open、字段级定位、内置编解码/AES/SM4/RSA/SM2/SM3、Go 脚本与 function 内联函数节点、24 个 Node-RED 风格扩展节点（功能/网络/序列化/解析/存储）、inject 注入/debug 探针（终点节点 + 尾部实时监听开关 + 图内自增编号）/comment 便签、**hookIn/hookOut 边界锚点**（接收钩子/返回钩子，每图一个、自动维护、不可删除，`graphBoundary.ts` 幂等迁移等价接线）、单图/整份 YAML 导入导出、`pipeline:trace` 实时轨迹、连线流动效（真实脉冲 + 拖拽节点关联边预览）；双轨语义=线上密文直通/展示副本解密/改包发送前重加密；挂点=代理捕获 handler + replay 内核；待接入清单见 doc/ai/pipeline.md §7） |
+| `src/backend/src/pipeline/` | 报文变换流水线（Node-RED 式节点图：钩子 × 方向矩阵、**钩子启用互斥**（每自动钩子全局至多一张启用图；`manual` 手动执行钩子豁免互斥与全局开关）、Main+Seq 双平面激活传播、**显式入口语义**（图含 hookIn 时它为唯一播种点，无 hookIn 旧图保持全部起点播种）、图级原子 fail-open、字段级定位、内置编解码/AES/SM4/RSA/SM2/SM3、Go 脚本与 function 内联函数节点、24 个 Node-RED 风格扩展节点（功能/网络/序列化/解析/存储）、inject 注入/debug 探针（终点节点 + 尾部实时监听开关 + 图内自增编号）/comment 便签、**hookIn/hookOut 边界锚点**（接收钩子/返回钩子，每图一个、自动维护、不可删除，`graphBoundary.ts` 幂等迁移等价接线）、单图/整份 YAML 导入导出、`pipeline:trace` 实时轨迹、连线流动效（真实脉冲 + 拖拽节点关联边预览）；双轨语义=线上密文直通/展示副本解密/改包发送前重加密；挂点=代理捕获 handler + replay 内核；`pipeline_manual_run` 手动执行 + 重放 `manualPipeline` 严格绑定加密（加密成功前失败不落明文，`MANUAL_PIPELINE_BLOCKED:` 前缀）；待接入清单见 doc/ai/pipeline.md §7） |
 | `src/backend/src/environment/` | 环境变量（对标 Burp 插件 burp-environment）：简洁/高级双模式模型与校验（`model.rs`/`model_ops.rs`）、自动更新取值（UUID/时间戳/SHA1/随机/自增精确十进制/Go 脚本）、`{{name}}` 替换引擎（URL 编码、跳过 Host/Content-Length/Transfer-Encoding、按 Content-Type 路由正文、未定义/停用保留字面、每请求生成一次）、分层 `environment.yaml` 存储（scoped `Environment`）、插件式 Go 脚本编译缓存与超时执行、YAML 导入导出（兼容参考插件 `args` 格式）；挂点于代理捕获 handler 与 replay 执行内核（代理在会话替换后执行，重放先于会话替换执行） |
 | `src/backend/src/hammer/` | 并发测试（对标 TurboHammer）：Rust 引擎（`engine.rs` 调度 + `worker.rs` 单条/管道批量执行、`pool.rs` 连接池预连接、`http1.rs` 原始响应解析）、`config.rs` 脚本配置提取、`script_host.rs` Go 三件套编译 + JSONL 双工、`build.rs` 编译缓存、`templates.rs` 11 内置模板、`service.rs` 生命周期编排与事件聚合；全部结果仅内存 |
 | `src/backend/src/authz/` | 权限测试（对标 repeaterManger 越权测试）：目标/规则/配置/运行/结果/Scope/去重/API 规则/测试信息模型，三层判决（空 Body 专项 → 活跃规则组 AND/OR → 相似度兜底）、内容类型路由相似度（JSON/XML 树形、Jaccard 3-gram、二进制长度比）+ 噪声归一化、空值=移除语义的会话应用、ID 载荷四种位置替换、重放配置（超时/并发/重试/间隔/实时批量入库）真实生效、自动化测试（代理响应落库后 Scope+去重门控自动建目标并运行）、API 提取引擎（4 源 × 4 方法 first-match-wins）、去重链（6 策略 + 3 保留策略 + PATH 兜底）、HTML/MD 报告导出；执行复用 replay 内核（`SessionChannel::Authz` 自动替换默认关），持久化 SQLite（schema v2 十表）+ 用户级全局 YAML（authz-rules/authz-dedup/api-extraction-rules） |
@@ -335,7 +335,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 - 测试靶标：`tools/perf-shop` 0.3.0 提供 `/api/ws/{echo,live,support,large,close,stats}`
   与「实时中心」「WS 实验室」页面；`ws-probe` 支持代理 CONNECT/ws/wss/自定义 CA。
   `make ws-e2e` 用真实靶站 + debug 叮咚 + 调试桥跑 42 项断言（不在 `make verify`）。
-- 当前 IPC 契约共 **199 个命令、30 个事件**；浏览器调试桥白名单 **127 个命令**（排除
+- 当前 IPC 契约共 **200 个命令、30 个事件**；浏览器调试桥白名单 **128 个命令**（排除
   `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
   `get_request_count`、`set_intercept_config`、日志写类命令 `save_log_settings`、
   `set_log_recording`、`clear_logs`，以及流量日志写类命令 `save_traffic_config`、
@@ -357,7 +357,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   `authz_export_*`/`authz_reextract_targets`/`authz_create_targets`；只读放行 6+6 个 list/get/test，
   `authz_start_run`/`authz_cancel_run` 作为测试动作放行）
   ——工程、日志、流量日志、网络、Mock、代理自动化、会话导入、权限测试写操作、设置、环境变量导入与防火墙写操作均不桥接，
-  浏览器端只读；流水线 7 个专用命令（校验/试算/注入/编译/探测/YAML 导入导出）全部放行）。
+  浏览器端只读；流水线 9 个专用命令（校验/试算/注入/编译/探测/YAML 导入导出/手动执行/实时轨迹）全部放行）。
 - 调试桥只转发 **20 个事件**：`request:captured`、`response:captured`、`proxy:statusChanged`、
   `intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、
   `websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、
@@ -921,7 +921,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 | `doc/ai/后端模块.md` | 后端逐模块职责、关键文件、不变量 |
 | `doc/ai/前端模块.md` | 十四模块、stores、composables、adapter 链、占位组件 |
 | `doc/ai/图标体系.md` | DdIcon 自制图标规范、清单、使用方式、新增流程 |
-| `doc/ai/IPC契约.md` | 199 命令、30 事件、调试桥 127 白名单与 21 转发事件 |
+| `doc/ai/IPC契约.md` | 200 命令、30 事件、调试桥 128 白名单与 21 转发事件 |
 | `doc/ai/pipeline.md` | 流水线：节点图模型、双轨语义与挂点矩阵、内置算法/Go 节点、注入调试/帮助/YAML 导入导出 |
 | `doc/ai/数据与配置.md` | 15 表/索引、数据路径、config 文件（含 ui/shortcuts/设置包）、环境变量 |
 | `doc/ai/过滤与目标域.md` | 高级过滤、Scope/DNS、Go 脚本契约与限额 |

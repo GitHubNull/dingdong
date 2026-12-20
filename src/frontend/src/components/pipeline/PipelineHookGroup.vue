@@ -14,7 +14,15 @@
       <span class="hook-name">{{ t(`pipeline.hooks.${hook}`) }}</span>
       <span class="hook-count">{{ countLabel }}</span>
       <GTooltip
-        v-if="!LIVE_HOOKS.includes(hook)"
+        v-if="hook === 'manual'"
+        placement="right"
+        :width="240"
+        :content="t('pipeline.hooks.manualHint')"
+      >
+        <span class="hook-badge hook-badge--manual" @click.stop>{{ t('pipeline.hooks.manualShort') }}</span>
+      </GTooltip>
+      <GTooltip
+        v-else-if="!LIVE_HOOKS.includes(hook)"
         placement="right"
         :width="220"
         :content="t('pipeline.hooks.notLiveHint')"
@@ -85,7 +93,10 @@
               <span class="graph-name" @dblclick.stop="startRename(graph)">{{ graph.name || graph.id }}</span>
             </GTooltip>
             <div class="graph-actions" @click.stop>
-              <GTooltip placement="top" :content="t('pipeline.graph.exclusiveHint')">
+              <GTooltip
+                placement="top"
+                :content="hook === 'manual' ? t('pipeline.graph.manualEnabledHint') : t('pipeline.graph.exclusiveHint')"
+              >
                 <GSwitch
                   :model-value="graph.enabled"
                   size="small"

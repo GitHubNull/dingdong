@@ -29,6 +29,7 @@
         show-send-to-repeater
         show-send-to-intruder
         :readonly="readonly"
+        :allow-manual-pipeline="allowManualPipeline"
         @copy="handleCopy"
         @download="handleDownload"
         @open-font-settings="showFontSettings = true"
@@ -68,11 +69,14 @@ interface Props {
   readonly?: boolean
   /** 隐藏自带工具栏（切换组在代理页签栏时使用） */
   hideToolbar?: boolean
+  /** 只读捕获报文查看入口：允许动态流水线页签与正文右键手动处理（历史/流量/详情弹窗传 true） */
+  allowManualPipeline?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   readonly: false,
-  hideToolbar: false
+  hideToolbar: false,
+  allowManualPipeline: false
 })
 const emit = defineEmits<{
   'send-to-repeater': [requests: RequestItem[]]

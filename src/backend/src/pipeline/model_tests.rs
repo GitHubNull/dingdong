@@ -185,3 +185,41 @@ fn new_node_kinds_and_comment_roundtrip() {
     assert_eq!(parsed.graphs[0].nodes[1].kind, NodeKind::Debug);
     assert_eq!(parsed.graphs[0].nodes[2].kind, NodeKind::Comment);
 }
+
+#[test]
+fn manual_hook_serde_and_flags() {
+    assert_eq!(serde_json::to_value(HookPoint::Manual).unwrap(), "manual");
+    let parsed: HookPoint = serde_json::from_str("\"manual\"").unwrap();
+    assert_eq!(parsed, HookPoint::Manual);
+    assert!(!HookPoint::Manual.is_live());
+    assert!(!HookPoint::Manual.exclusive());
+    assert!(HookPoint::PreSend.exclusive());
+    assert_eq!(hook_label(HookPoint::Manual), "手动执行");
+}
+
+#[test]
+fn enforce_keeps_multiple_enabled_manual_graphs() {
+    let with_hook = |id: &str, hook: HookPoint| {
+        let mut item = graph(id, vec![], vec![]);
+        item.hook = hook;
+        item
+    };
+    let mut config = PipelineConfig {
+        enabled: true,
+        graphs: vec![
+            with_hook("m1", HookPoint::Manual),
+            with_hook("m2", HookPoint::Manual),
+            with_hook("p1", HookPoint::PreSend),
+            with_hook("p2", HookPoint::PreSend),
+        ],
+        ..Default::default()
+    };
+    let notices = config.enforce_single_enabled_per_hook();
+    assert_eq!(notices.len(), 1);
+    assert!(notices[0].contains("g-p2"));
+    assert!(config.graphs[0].enabled);
+    assert!(config.graphs[1].enabled);
+    assert!(config.graphs[2].enabled);
+    assert!(!config.graphs[3].enabled);
+    assert!(config.validate().is_ok());
+}
