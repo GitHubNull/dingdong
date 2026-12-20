@@ -155,6 +155,14 @@ pub struct GoScriptDef {
     pub files: Vec<ScriptFile>,
     #[serde(default)]
     pub description: String,
+    #[serde(default = "default_true")]
+    pub enabled: bool,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub order: u32,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub created_at: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub updated_at: String,
 }
 
 fn default_true() -> bool {
@@ -267,6 +275,36 @@ pub fn param_str(params: &Map<String, Value>, key: &str) -> String {
 /// 读取节点布尔参数（缺失/非布尔返回 false）。
 pub fn param_bool(params: &Map<String, Value>, key: &str) -> bool {
     params.get(key).and_then(Value::as_bool).unwrap_or(false)
+}
+
+/// 读取可选无符号整数参数：兼容 JSON 数字与字符串数字（前端 strProxy 以字符串写入）。
+/// 未填写/空串返回 `None`；填写但非非负整数时报错，避免静默退化为默认值。
+pub fn param_opt_u64(params: &Map<String, Value>, key: &str) -> Result<Option<u64>, String> {
+    let Some(value) = params.get(key) else {
+        return Ok(None);
+    };
+    if value.is_null() {
+        return Ok(None);
+    }
+    if let Some(number) = value.as_u64() {
+        return Ok(Some(number));
+    }
+    if let Some(text) = value.as_str() {
+        let trimmed = text.trim();
+        if trimmed.is_empty() {
+            return Ok(None);
+        }
+        return trimmed
+            .parse::<u64>()
+            .map(Some)
+            .map_err(|_| format!("参数 {key} 须为非负整数: {text}"));
+    }
+    Err(format!("参数 {key} 须为非负整数"))
+}
+
+/// 读取无符号整数参数（缺失/空串/非法值返回 default）。
+pub fn param_u64(params: &Map<String, Value>, key: &str, default: u64) -> u64 {
+    param_opt_u64(params, key).ok().flatten().unwrap_or(default)
 }
 
 #[cfg(test)]

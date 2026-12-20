@@ -63,6 +63,10 @@ export interface PipelineScript {
   source: string
   files: PipelineScriptFile[]
   description: string
+  enabled: boolean
+  order: number
+  createdAt: string
+  updatedAt: string
 }
 
 export interface PipelineConfig {
@@ -216,11 +220,19 @@ export function defaultPipelineConfig(): PipelineConfig {
 }
 
 export function normalizePipelineConfig(config: PipelineConfig): PipelineConfig {
+  const now = new Date().toISOString()
+  const scripts = (Array.isArray(config?.scripts) ? config.scripts : []).map((script, index) => ({
+    ...script,
+    enabled: script.enabled !== false,
+    order: typeof script.order === 'number' && script.order > 0 ? script.order : index + 1,
+    createdAt: script.createdAt || script.updatedAt || now,
+    updatedAt: script.updatedAt || script.createdAt || now
+  }))
   const normalized: PipelineConfig = {
     version: 2,
     enabled: !!config?.enabled,
     graphs: Array.isArray(config?.graphs) ? config.graphs : [],
-    scripts: Array.isArray(config?.scripts) ? config.scripts : []
+    scripts
   }
   // 钩子启用互斥：每钩子保留第一张启用图（旧草稿防御）。
   const seen = new Set<HookPoint>()

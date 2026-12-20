@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use super::context::ExecContext;
 use super::engine_types::{NodeResult, SeqBatch, SeqItem};
-use super::model::{param_str, Node};
+use super::model::{param_opt_u64, param_str, Node};
 use super::ports::HookMessage;
 use super::values::{EvalEnv, Property};
 
@@ -88,7 +88,7 @@ pub fn sort_seq(
 // ---------- batch ----------
 
 fn batch_size(node: &Node) -> Result<usize, String> {
-    let size = node.params.get("size").and_then(Value::as_u64).unwrap_or(1);
+    let size = param_opt_u64(&node.params, "size")?.unwrap_or(1);
     if size == 0 || size > MAX_ITEMS as u64 {
         return Err(format!("batch size 须在 1..{MAX_ITEMS} 之间"));
     }

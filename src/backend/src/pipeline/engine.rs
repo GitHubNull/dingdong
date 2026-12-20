@@ -10,7 +10,7 @@ use tracing::warn;
 
 use super::context::ExecContext;
 use super::engine_types::{EdgeTrace, Packet};
-use super::model::{param_bool, Edge, GoScriptDef, Graph, Node, NodeKind};
+use super::model::{param_bool, param_str, Edge, GoScriptDef, Graph, Node, NodeKind};
 use super::ports::HookMessage;
 
 pub const MAX_NODE_TIMEOUT: Duration = Duration::from_secs(30);
@@ -271,7 +271,7 @@ pub async fn run_graph_with_mode(
             result.outcomes.push(outcome);
             continue;
         }
-        if !node.enabled {
+        if !node.enabled || skipped_by_disabled_script(node, scripts) {
             let outcome = super::engine_router::passthrough_disabled(
                 node,
                 at_ms,
@@ -353,6 +353,14 @@ pub async fn run_graph_with_mode(
     }
     result.duration_ms = run_started.elapsed().as_millis() as u64;
     result
+}
+
+/// 脚本库条目停用时，引用它的 goScript 节点按停用节点语义跳过（透传主端口）。
+fn skipped_by_disabled_script(node: &Node, scripts: &[GoScriptDef]) -> bool {
+    node.kind == NodeKind::GoScript
+        && scripts
+            .iter()
+            .any(|s| s.id == param_str(&node.params, "scriptId") && !s.enabled)
 }
 
 fn step_snapshot(

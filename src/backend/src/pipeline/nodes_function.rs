@@ -10,7 +10,7 @@ use super::context::ExecContext;
 use super::engine::{DEFAULT_NODE_TIMEOUT, MAX_NODE_TIMEOUT};
 use super::engine_types::{NodeResult, SeqBatch, SeqItem};
 use super::fn_node::{self, FnMessage, FnOutput};
-use super::model::{param_str, Node, MAX_OUTPUT_PORTS};
+use super::model::{param_opt_u64, param_str, Node, MAX_OUTPUT_PORTS};
 use super::ports::{set_header, HookMessage};
 use super::values::EvalEnv;
 
@@ -18,9 +18,9 @@ use super::values::EvalEnv;
 const MAX_OUTPUT_FRAMES: usize = super::engine_types::MAX_FRAMES_PER_EXEC;
 
 fn fn_timeout(node: &Node) -> Duration {
-    node.params
-        .get("timeoutMs")
-        .and_then(serde_json::Value::as_u64)
+    param_opt_u64(&node.params, "timeoutMs")
+        .ok()
+        .flatten()
         .map(|ms| Duration::from_millis(ms).min(MAX_NODE_TIMEOUT))
         .filter(|duration| !duration.is_zero())
         .unwrap_or(DEFAULT_NODE_TIMEOUT)

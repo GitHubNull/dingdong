@@ -182,7 +182,11 @@ describe('pipelineStore', () => {
       name: '草稿脚本',
       source: 'func main() {}',
       files: [],
-      description: ''
+      description: '',
+      enabled: true,
+      order: 1,
+      createdAt: '2026-12-20T00:00:00.000Z',
+      updatedAt: '2026-12-20T00:00:00.000Z'
     })
     expect(await pipelineStore.injectRun(graph, 'n1')).toBe(result)
     expect(mocks.pipelineInjectRun).toHaveBeenCalledWith({

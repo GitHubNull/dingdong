@@ -67,6 +67,24 @@ fn html_and_unicode_roundtrip() {
 }
 
 #[test]
+fn html_unescape_supports_numeric_entities_and_single_pass() {
+    let decoded = decode(
+        CodecKind::Html,
+        b"{&#34;ok&#34;:&#34;&lt;a&gt;&#x22;&#39;&amp;lt;&#x1F600;",
+    )
+    .unwrap();
+    assert_eq!(
+        String::from_utf8(decoded).unwrap(),
+        "{\"ok\":\"<a>\"'&lt;\u{1F600}"
+    );
+    let untouched = decode(CodecKind::Html, b"&#xZZ; &#99999999; &#0; &unknown; &amp").unwrap();
+    assert_eq!(
+        String::from_utf8(untouched).unwrap(),
+        "&#xZZ; &#99999999; &#0; &unknown; &amp"
+    );
+}
+
+#[test]
 fn unicode_non_bmp_roundtrip_with_surrogate_pairs() {
     // 非 BMP 字符（emoji）编码为 UTF-16 代理对，解码时合并，往返无损。
     let text = "a中😀🎉b";

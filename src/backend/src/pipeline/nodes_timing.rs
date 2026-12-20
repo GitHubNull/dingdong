@@ -7,7 +7,7 @@ use serde_json::Value;
 
 use super::context::ExecContext;
 use super::engine_types::{NodeResult, SeqBatch, SeqItem};
-use super::model::{param_str, Node};
+use super::model::{param_u64, Node};
 use super::ports::HookMessage;
 use super::values::snapshot_vars;
 
@@ -17,20 +17,8 @@ const MAX_TRIGGER_BUDGET_MS: u64 = 5_000;
 const MAX_TRIGGER_COUNT: u64 = 100;
 const MAX_TRIGGER_FRAMES: usize = 1_000;
 
-fn param_u64(node: &Node, key: &str, default: u64) -> u64 {
-    node.params
-        .get(key)
-        .and_then(serde_json::Value::as_u64)
-        .unwrap_or_else(|| {
-            param_str(&node.params, key)
-                .trim()
-                .parse()
-                .unwrap_or(default)
-        })
-}
-
 fn delay_ms(node: &Node) -> Result<u64, String> {
-    let ms = param_u64(node, "ms", 0);
+    let ms = param_u64(&node.params, "ms", 0);
     if ms > MAX_DELAY_MS {
         return Err(format!("延迟超过上限 {MAX_DELAY_MS} 毫秒"));
     }
@@ -85,14 +73,14 @@ struct TriggerPlan {
 }
 
 fn parse_trigger(node: &Node) -> Result<TriggerPlan, String> {
-    let count = param_u64(node, "count", 1);
+    let count = param_u64(&node.params, "count", 1);
     if count == 0 || count > MAX_TRIGGER_COUNT {
         return Err(format!("触发份数须在 1..{MAX_TRIGGER_COUNT} 之间"));
     }
     let plan = TriggerPlan {
         count,
-        interval_ms: param_u64(node, "intervalMs", 0),
-        initial_delay_ms: param_u64(node, "initialDelayMs", 0),
+        interval_ms: param_u64(&node.params, "intervalMs", 0),
+        initial_delay_ms: param_u64(&node.params, "initialDelayMs", 0),
     };
     let budget = plan.initial_delay_ms.saturating_add(
         plan.interval_ms

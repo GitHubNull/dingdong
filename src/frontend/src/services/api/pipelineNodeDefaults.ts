@@ -180,7 +180,18 @@ export function defaultGraph(hook: HookPoint): PipelineGraph {
 }
 
 export function defaultScript(): PipelineScript {
-  return { id: newId(), name: '', source: DEFAULT_SCRIPT_SOURCE, files: [], description: '' }
+  const now = new Date().toISOString()
+  return {
+    id: newId(),
+    name: '',
+    source: DEFAULT_SCRIPT_SOURCE,
+    files: [],
+    description: '',
+    enabled: true,
+    order: 0,
+    createdAt: now,
+    updatedAt: now
+  }
 }
 
 export const DEFAULT_SCRIPT_SOURCE = `// transform 是节点入口：读取 in（报文 + 变量），返回 out（改动）。

@@ -1,5 +1,26 @@
 use super::*;
 
+#[test]
+fn numeric_params_accept_json_numbers_and_strings() {
+    let params = serde_json::json!({
+        "num": 42,
+        "str": " 7 ",
+        "zero": "0",
+        "empty": "",
+        "bad": "abc",
+        "neg": "-1"
+    });
+    let map = params.as_object().unwrap();
+    assert_eq!(param_u64(map, "num", 1), 42);
+    assert_eq!(param_u64(map, "str", 1), 7);
+    assert_eq!(param_u64(map, "zero", 1), 0);
+    assert_eq!(param_u64(map, "empty", 9), 9);
+    assert_eq!(param_u64(map, "missing", 9), 9);
+    assert_eq!(param_u64(map, "bad", 9), 9);
+    assert!(param_opt_u64(map, "bad").is_err());
+    assert!(param_opt_u64(map, "neg").is_err());
+}
+
 fn node(id: &str, kind: NodeKind) -> Node {
     Node {
         id: id.to_string(),

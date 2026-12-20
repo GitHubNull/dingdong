@@ -1,28 +1,85 @@
 <template>
   <GModal
     :model-value="modelValue"
-    size="large"
-    :title="t('pipeline.script.manager')"
+    :width="900"
+    :height="640"
+    compact-header
     maximizable
+    :title="t('pipeline.script.manager')"
     @update:model-value="emit('update:modelValue', $event)"
   >
     <div class="script-manager">
       <div class="script-list">
-        <GButton variant="primary" size="sm" @click="addScript">
+        <GButton variant="primary" size="sm" class="new-btn" @click="addScript">
+          <template #icon><RiAddLine size="14" /></template>
           {{ t('pipeline.script.new') }}
         </GButton>
         <GAlert v-if="goMissing" type="warning" :title="t('pipeline.script.goMissing')" />
-        <div
-          v-for="script in scripts"
-          :key="script.id"
-          class="script-item"
-          :class="{ 'script-item--active': script.id === selectedId }"
-          @click="select(script.id)"
-        >
-          <span class="script-name">{{ script.name || script.id }}</span>
+        <div class="script-filter">
+          <PipelineGraphSearch
+            v-model="query"
+            size="sm"
+            :placeholder="t('pipeline.script.searchPlaceholder')"
+          />
+          <div class="script-sort-row">
+            <select
+              v-model="sortField"
+              class="script-sort-select"
+              :aria-label="t('pipeline.script.sortBy')"
+            >
+              <option value="order">{{ t('pipeline.script.sortOrder') }}</option>
+              <option value="name">{{ t('pipeline.script.sortName') }}</option>
+              <option value="createdAt">{{ t('pipeline.script.sortCreatedAt') }}</option>
+              <option value="updatedAt">{{ t('pipeline.script.sortUpdatedAt') }}</option>
+            </select>
+            <button
+              type="button"
+              class="script-sort-dir"
+              :title="sortDir === 'asc' ? t('pipeline.script.sortAsc') : t('pipeline.script.sortDesc')"
+              :aria-label="sortDir === 'asc' ? t('pipeline.script.sortAsc') : t('pipeline.script.sortDesc')"
+              @click="toggleSortDir"
+            >
+              <RiSortAsc v-if="sortDir === 'asc'" size="13" />
+              <RiSortDesc v-else size="13" />
+            </button>
+          </div>
         </div>
-        <div v-if="scripts.length === 0" class="script-empty">
-          {{ t('pipeline.script.empty') }}
+        <div class="script-items scrollbar-thin">
+          <div
+            v-for="script in visibleScripts"
+            :key="script.id"
+            class="script-item"
+            :class="{
+              'script-item--active': script.id === selectedId,
+              'script-item--disabled': !script.enabled
+            }"
+            @click="select(script.id)"
+          >
+            <span class="script-order mono">#{{ script.order }}</span>
+            <span class="script-name" :title="script.name || script.id">{{ script.name || script.id }}</span>
+            <GSwitch
+              :model-value="script.enabled"
+              size="small"
+              :title="script.enabled ? t('pipeline.script.disableHint') : t('pipeline.script.enableHint')"
+              @update:model-value="setEnabled(script, $event)"
+              @click.stop
+            />
+            <button
+              type="button"
+              class="script-delete"
+              :title="t('pipeline.script.delete')"
+              :aria-label="`${t('pipeline.script.delete')} ${script.name || script.id}`"
+              @click.stop="requestDelete(script)"
+            >
+              <RiDeleteBinLine size="13" />
+            </button>
+          </div>
+          <div v-if="scripts.length === 0" class="script-empty">
+            {{ t('pipeline.script.empty') }}
+          </div>
+          <div v-else-if="visibleScripts.length === 0" class="script-empty">
+            {{ t('pipeline.script.noMatch') }}
+          </div>
         </div>
       </div>
       <div v-if="current" class="script-editor">
@@ -32,7 +89,7 @@
         </div>
         <div class="form-field">
           <span class="field-label">{{ t('pipeline.script.description') }}</span>
-          <GInput v-model="current.description" />
+          <GTextarea v-model="current.description" :rows="2" resize="none" />
         </div>
         <div class="form-field script-source">
           <div class="script-source-head">
@@ -42,7 +99,7 @@
                 <template #icon><RiFlaskLine size="14" /></template>
                 {{ t('pipeline.script.compile') }}
               </GButton>
-              <GButton variant="toolbar" size="sm" @click="removeCurrent">
+              <GButton variant="toolbar" size="sm" @click="requestDelete(current)">
                 {{ t('pipeline.script.delete') }}
               </GButton>
             </div>
@@ -53,7 +110,8 @@
             :show-line-numbers="true"
             :auto-resize="false"
             :tab-size="4"
-            min-height="320px"
+            fill
+            class="script-code"
           />
         </div>
         <div v-if="compileError" class="compile-result compile-result--error">
@@ -71,20 +129,40 @@
       </div>
     </div>
   </GModal>
+
+  <GConfirm
+    v-model="deleteConfirmOpen"
+    :title="t('pipeline.script.confirmDeleteTitle')"
+    :content="t('pipeline.script.confirmDelete', { name: pendingDelete?.name || pendingDelete?.id || '' })"
+    type="warning"
+    confirm-button-type="danger"
+    :confirm-text="t('pipeline.script.delete')"
+    @confirm="confirmDelete"
+  />
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiFlaskLine } from '@remixicon/vue'
+import { RiAddLine, RiDeleteBinLine, RiFlaskLine, RiSortAsc, RiSortDesc } from '@remixicon/vue'
 
 import GAlert from '@/components/ui/feedback/GAlert.vue'
 import GButton from '@/components/ui/basic/GButton.vue'
+import GConfirm from '@/components/ui/feedback/GConfirm.vue'
 import GInput from '@/components/ui/basic/GInput.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
+import GSwitch from '@/components/ui/basic/GSwitch.vue'
+import GTextarea from '@/components/ui/basic/GTextarea.vue'
 import GCodeEditor from '@/components/ui/form/GCodeEditor.vue'
+import PipelineGraphSearch from '@/components/pipeline/PipelineGraphSearch.vue'
 import { pipelineStore } from '@/stores/pipeline'
-import { defaultScript } from '@/services/api/pipelineTypes'
+import { defaultScript, type PipelineScript } from '@/services/api/pipelineTypes'
+import {
+  filterAndSortScripts,
+  nextScriptOrder,
+  type ScriptSortDir,
+  type ScriptSortField
+} from './scriptListUtils'
 
 const { t } = useI18n()
 
@@ -95,11 +173,18 @@ const selectedId = ref('')
 const compiling = ref(false)
 const compileError = ref('')
 const compileOk = ref(false)
+const query = ref('')
+const sortField = ref<ScriptSortField>('order')
+const sortDir = ref<ScriptSortDir>('asc')
+const pendingDelete = ref<PipelineScript | null>(null)
 
 const scripts = computed(() => pipelineStore.config.value.scripts)
 const goMissing = computed(() => pipelineStore.goAvailable.value === false)
 const current = computed(
   () => scripts.value.find((script) => script.id === selectedId.value) ?? null
+)
+const visibleScripts = computed(() =>
+  filterAndSortScripts(scripts.value, query.value, sortField.value, sortDir.value)
 )
 const usedCount = computed(() => {
   if (!current.value) return 0
@@ -112,6 +197,46 @@ const usedCount = computed(() => {
     0
   )
 })
+const deleteConfirmOpen = computed({
+  get: () => pendingDelete.value !== null,
+  set: (value: boolean) => {
+    if (!value) pendingDelete.value = null
+  }
+})
+
+let lastListRef: PipelineScript[] | null = null
+const snapshots = new Map<string, string>()
+
+function contentKey(script: PipelineScript): string {
+  return JSON.stringify([script.name, script.description, script.source, script.files])
+}
+
+watch(
+  scripts,
+  (list) => {
+    if (list !== lastListRef) {
+      lastListRef = list
+      snapshots.clear()
+      for (const script of list) snapshots.set(script.id, contentKey(script))
+      return
+    }
+    const now = new Date().toISOString()
+    for (const script of list) {
+      const key = contentKey(script)
+      const previous = snapshots.get(script.id)
+      if (previous === undefined) {
+        snapshots.set(script.id, key)
+      } else if (previous !== key) {
+        snapshots.set(script.id, key)
+        script.updatedAt = now
+      }
+    }
+    for (const id of Array.from(snapshots.keys())) {
+      if (!list.some((script) => script.id === id)) snapshots.delete(id)
+    }
+  },
+  { deep: true }
+)
 
 function select(id: string): void {
   selectedId.value = id
@@ -122,16 +247,33 @@ function select(id: string): void {
 function addScript(): void {
   const script = defaultScript()
   script.name = `script-${scripts.value.length + 1}`
+  script.order = nextScriptOrder(scripts.value)
   pipelineStore.config.value.scripts.push(script)
+  query.value = ''
   select(script.id)
 }
 
-function removeCurrent(): void {
-  if (!current.value) return
-  const list = pipelineStore.config.value.scripts
-  const index = list.findIndex((script) => script.id === current.value!.id)
+function setEnabled(script: PipelineScript, value: boolean): void {
+  script.enabled = value
+}
+
+function toggleSortDir(): void {
+  sortDir.value = sortDir.value === 'asc' ? 'desc' : 'asc'
+}
+
+function requestDelete(script: PipelineScript): void {
+  pendingDelete.value = script
+}
+
+function confirmDelete(): void {
+  const target = pendingDelete.value
+  pendingDelete.value = null
+  if (!target) return
+  const list = scripts.value
+  const index = list.findIndex((item) => item.id === target.id)
   if (index >= 0) list.splice(index, 1)
-  selectedId.value = ''
+  snapshots.delete(target.id)
+  if (selectedId.value === target.id) selectedId.value = ''
 }
 
 async function compile(): Promise<void> {
@@ -154,103 +296,4 @@ async function compile(): Promise<void> {
 }
 </script>
 
-<style scoped>
-.script-manager {
-  display: grid;
-  grid-template-columns: 220px 1fr;
-  gap: 12px;
-  min-height: 480px;
-}
-
-.script-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  border-right: 1px solid rgb(var(--c-gray-200));
-  padding-right: 12px;
-}
-
-.script-item {
-  padding: 6px 8px;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 12px;
-}
-
-.script-item:hover {
-  background: rgb(var(--c-gray-100));
-}
-
-.script-item--active {
-  background: rgb(var(--c-blue-50));
-}
-
-.script-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.script-empty {
-  font-size: 12px;
-  color: rgb(var(--c-gray-400));
-  padding: 8px;
-}
-
-.script-editor {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-}
-
-.script-editor--empty {
-  align-items: center;
-  justify-content: center;
-}
-
-.form-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.field-label {
-  font-size: 12px;
-  color: rgb(var(--c-gray-700));
-}
-
-.field-hint {
-  font-size: 11px;
-  color: rgb(var(--c-gray-500));
-}
-
-.script-source-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.script-actions {
-  display: flex;
-  gap: 8px;
-}
-
-.compile-result {
-  font-size: 12px;
-  padding: 8px;
-  border-radius: 6px;
-  white-space: pre-wrap;
-  word-break: break-all;
-}
-
-.compile-result--error {
-  background: rgb(var(--c-red-50));
-  color: rgb(var(--c-red-700));
-}
-
-.compile-result--ok {
-  background: rgb(var(--c-green-50));
-  color: rgb(var(--c-green-700));
-}
-</style>
+<style scoped src="./ScriptManager.styles.css"></style>

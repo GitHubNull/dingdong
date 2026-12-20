@@ -173,6 +173,43 @@ async fn disabled_node_is_skipped() {
 }
 
 #[tokio::test]
+async fn disabled_script_is_skipped_and_enabled_script_still_runs() {
+    let mut script = GoScriptDef {
+        id: "s1".to_string(),
+        name: "disabled".to_string(),
+        source: "func broken(".to_string(),
+        files: vec![],
+        description: String::new(),
+        enabled: false,
+        order: 1,
+        created_at: String::new(),
+        updated_at: String::new(),
+    };
+    let graph = graph(
+        vec![node("n1", NodeKind::GoScript, json!({"scriptId": "s1"}))],
+        vec![],
+    );
+    let mut message = request_message(b"abc");
+    let mut ctx = ExecContext::new();
+    let result = run_graph(
+        &graph,
+        &[script.clone()],
+        &cache_dir(),
+        &mut message,
+        &mut ctx,
+    )
+    .await;
+    assert!(!result.applied);
+    assert!(result.outcomes[0].skipped);
+    assert!(result.outcomes[0].ok);
+    assert_eq!(message.body, b"abc");
+
+    script.enabled = true;
+    let result = run_graph(&graph, &[script], &cache_dir(), &mut message, &mut ctx).await;
+    assert!(!result.outcomes[0].ok && !result.outcomes[0].skipped);
+}
+
+#[tokio::test]
 async fn template_and_hash_nodes_feed_context() {
     let template = node(
         "n1",

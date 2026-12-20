@@ -132,7 +132,20 @@
       "goMissing": "Go toolchain not detected; script nodes unavailable",
       "empty": "No custom scripts yet",
       "delete": "Delete script",
-      "inUse": "Referenced by {count} node(s); deleting will break them"
+      "inUse": "Referenced by {count} node(s); deleting will break them",
+      "searchPlaceholder": "Search name, description, source…",
+      "noMatch": "No matching scripts",
+      "sortBy": "Sort by",
+      "sortOrder": "Order",
+      "sortName": "Name",
+      "sortCreatedAt": "Created at",
+      "sortUpdatedAt": "Updated at",
+      "sortAsc": "Ascending",
+      "sortDesc": "Descending",
+      "enableHint": "Enable script",
+      "disableHint": "Disable script (nodes using it will be skipped)",
+      "confirmDeleteTitle": "Delete script",
+      "confirmDelete": "Delete \"{name}\" from the script library? This cannot be undone."
     },
     "test": {
       "title": "Pipeline test run",

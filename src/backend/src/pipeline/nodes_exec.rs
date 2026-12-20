@@ -6,7 +6,7 @@ use std::time::Duration;
 use super::context::ExecContext;
 use super::engine::{DEFAULT_NODE_TIMEOUT, MAX_NODE_TIMEOUT};
 use super::engine_types::{NodeResult, SeqBatch, SeqItem};
-use super::model::{param_str, Node};
+use super::model::{param_str, param_u64, Node};
 use super::ports::HookMessage;
 use super::values::EvalEnv;
 
@@ -41,12 +41,12 @@ fn parse_exec(node: &Node, env: &EvalEnv) -> Result<ExecPlan, String> {
         .filter(|line| !line.is_empty())
         .map(|line| env.expand(line))
         .collect();
-    let timeout_ms = node
-        .params
-        .get("timeoutMs")
-        .and_then(serde_json::Value::as_u64)
-        .unwrap_or(DEFAULT_NODE_TIMEOUT.as_millis() as u64)
-        .clamp(1_000, MAX_NODE_TIMEOUT.as_millis() as u64);
+    let timeout_ms = param_u64(
+        &node.params,
+        "timeoutMs",
+        DEFAULT_NODE_TIMEOUT.as_millis() as u64,
+    )
+    .clamp(1_000, MAX_NODE_TIMEOUT.as_millis() as u64);
     let stdout_to = match param_str(&node.params, "stdoutTo").as_str() {
         "body" => StdoutTo::Body,
         "var" => StdoutTo::Var,

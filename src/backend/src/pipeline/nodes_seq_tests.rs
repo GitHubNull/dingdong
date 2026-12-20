@@ -80,6 +80,29 @@ fn split_array_lines_and_chunks() {
 }
 
 #[test]
+fn split_accepts_string_chunk_size_and_max_items() {
+    let mut ctx = ExecContext::new();
+    let node = mk(NodeKind::Split, json!({"mode": "chunks", "chunkSize": "3"}));
+    let mut message = request("abcdefg");
+    let result = split_main(&node, &mut message, &mut ctx).unwrap();
+    let (_, frames) = &result.seq_ports[0];
+    assert_eq!(frames.frames(), 3);
+    assert_eq!(frames.items[0].message.body, b"abc");
+    assert_eq!(frames.items[2].message.body, b"g");
+
+    let node = mk(
+        NodeKind::Split,
+        json!({"mode": "chunks", "chunkSize": "3", "maxItems": "2"}),
+    );
+    let mut message = request("abcdefg");
+    assert!(split_main(&node, &mut message, &mut ctx).is_err());
+
+    let node = mk(NodeKind::Split, json!({"mode": "chunks", "chunkSize": "0"}));
+    let mut message = request("abcdefg");
+    assert!(split_main(&node, &mut message, &mut ctx).is_err());
+}
+
+#[test]
 fn split_seq_expands_and_reindexes() {
     let node = mk(
         NodeKind::Split,

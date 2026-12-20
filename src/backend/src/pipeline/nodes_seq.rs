@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use super::context::ExecContext;
 use super::engine_types::{NodeResult, SeqBatch, SeqItem};
-use super::model::{param_str, Node};
+use super::model::{param_opt_u64, param_str, param_u64, Node};
 use super::ports::HookMessage;
 use super::values::snapshot_vars;
 use super::values::{EvalEnv, Property, VarSink, WriteRef};
@@ -15,11 +15,7 @@ const DEFAULT_MAX_ITEMS: usize = 200;
 const MAX_ITEMS: usize = 1000;
 
 fn max_items(node: &Node) -> usize {
-    node.params
-        .get("maxItems")
-        .and_then(Value::as_u64)
-        .map(|value| (value as usize).clamp(1, MAX_ITEMS))
-        .unwrap_or(DEFAULT_MAX_ITEMS)
+    (param_u64(&node.params, "maxItems", DEFAULT_MAX_ITEMS as u64) as usize).clamp(1, MAX_ITEMS)
 }
 
 // ---------- split ----------
@@ -73,10 +69,7 @@ fn split_parts(node: &Node, body: &[u8]) -> Result<Vec<Vec<u8>>, String> {
                 .collect())
         }
         "chunks" => {
-            let size = node
-                .params
-                .get("chunkSize")
-                .and_then(Value::as_u64)
+            let size = param_opt_u64(&node.params, "chunkSize")?
                 .filter(|size| *size > 0)
                 .ok_or_else(|| "split chunks 需要 chunkSize > 0".to_string())?
                 as usize;

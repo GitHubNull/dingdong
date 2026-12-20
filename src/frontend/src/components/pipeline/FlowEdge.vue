@@ -27,6 +27,25 @@
       fill="none"
     />
   </template>
+  <template v-if="clickSeq > 0 && !pulse && !previewVisible">
+    <path
+      :key="`click-flow-${clickSeq}`"
+      class="flow-edge__flow flow-edge__flow--click"
+      :class="{ 'flow-edge__flow--still': reduced }"
+      :style="clickStyle"
+      :d="path"
+      fill="none"
+    />
+    <path
+      v-if="!reduced"
+      :key="`click-comet-${clickSeq}`"
+      class="flow-edge__comet flow-edge__comet--click"
+      :style="clickStyle"
+      :d="path"
+      pathLength="100"
+      fill="none"
+    />
+  </template>
   <template v-if="pulse">
     <path
       :key="pulse.seq"
@@ -61,6 +80,7 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import { pipelineTrace, edgePulseKey, TRACE_PULSE_MS } from '@/stores/pipelineTrace'
 import { bezierPath } from './edgeGeometry'
 import { DRAG_PREVIEW_FADE_MS, useEdgeDragPreview } from './useEdgeDragPreview'
+import { NODE_CLICK_FLOW_MS, useNodeClickFlow } from './useNodeClickFlow'
 import { useReducedMotion } from './useReducedMotion'
 
 /** 自定义连线：底边 + 流动虚线与沿线彗星亮段叠加；颜色全部走主题 token。 */
@@ -78,6 +98,9 @@ const props = defineProps<{
 
 const reduced = useReducedMotion()
 const dragPreview = useEdgeDragPreview()
+const clickFlow = useNodeClickFlow()
+const clickSeq = computed(() => clickFlow.seqFor(props.source, props.target))
+const clickStyle = computed(() => ({ '--flow-ms': `${NODE_CLICK_FLOW_MS}ms` }))
 const path = computed(() =>
   bezierPath(props.sourceX, props.sourceY, props.targetX, props.targetY)
 )
@@ -227,6 +250,27 @@ onUnmounted(() => {
   animation: flow-edge-fade-out 320ms ease-out forwards;
 }
 
+.flow-edge__flow--click {
+  stroke: rgb(var(--c-sky-500));
+  filter: drop-shadow(0 0 3px rgb(var(--c-sky-500) / 0.55));
+  animation:
+    flow-edge-dash 700ms linear infinite,
+    flow-edge-click-hold var(--flow-ms, 3000ms) ease-out forwards;
+}
+
+.flow-edge__comet--click {
+  stroke: rgb(var(--c-sky-500));
+  filter: drop-shadow(0 0 4px rgb(var(--c-sky-500) / 0.75));
+  animation:
+    flow-edge-comet 900ms linear infinite,
+    flow-edge-click-hold var(--flow-ms, 3000ms) ease-out forwards;
+}
+
+.flow-edge__flow--click.flow-edge__flow--still {
+  stroke-dasharray: none;
+  animation: flow-edge-click-hold var(--flow-ms, 3000ms) ease-out forwards;
+}
+
 @keyframes flow-edge-fade-out {
   from {
     opacity: 1;
@@ -254,6 +298,16 @@ onUnmounted(() => {
 @keyframes flow-edge-hold {
   0%,
   70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes flow-edge-click-hold {
+  0%,
+  88% {
     opacity: 1;
   }
   100% {

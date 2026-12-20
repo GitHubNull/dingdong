@@ -132,7 +132,20 @@
       "goMissing": "未检测到 Go 工具链，脚本节点不可用",
       "empty": "还没有自定义脚本",
       "delete": "删除脚本",
-      "inUse": "被 {count} 个节点引用，删除后这些节点将报错"
+      "inUse": "被 {count} 个节点引用，删除后这些节点将报错",
+      "searchPlaceholder": "搜索脚本名、描述、源码…",
+      "noMatch": "没有匹配的脚本",
+      "sortBy": "排序字段",
+      "sortOrder": "序号",
+      "sortName": "名字",
+      "sortCreatedAt": "新增日期",
+      "sortUpdatedAt": "最后更新日期",
+      "sortAsc": "正序",
+      "sortDesc": "倒序",
+      "enableHint": "启用脚本",
+      "disableHint": "停用脚本（引用该脚本的节点将跳过执行）",
+      "confirmDeleteTitle": "删除脚本",
+      "confirmDelete": "确定从脚本库删除「{name}」吗？此操作不可撤销。"
     },
     "test": {
       "title": "流水线试算",

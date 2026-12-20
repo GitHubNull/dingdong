@@ -4,8 +4,6 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::Duration;
 
-use serde_json::Value;
-
 use super::builtin::{self, CodecKind, HashKind};
 use super::context::ExecContext;
 use super::crypto_asym::{self, RsaPadding, Sm2CipherOrder};
@@ -14,7 +12,9 @@ use super::engine::{DEFAULT_NODE_TIMEOUT, MAX_NODE_TIMEOUT};
 use super::engine_types::NodeResult;
 use super::go_node;
 use super::locate::{read_target, write_target, TargetLocation, TargetSpec};
-use super::model::{param_str, Direction, GoScriptDef, HookPoint, Node, NodeKind};
+use super::model::{
+    param_opt_u64, param_str, param_u64, Direction, GoScriptDef, HookPoint, Node, NodeKind,
+};
 use super::ports::HookMessage;
 
 pub(super) async fn execute_node_main(
@@ -50,10 +50,12 @@ pub(super) async fn execute_node_main(
                 .iter()
                 .find(|script| script.id == script_id)
                 .ok_or_else(|| format!("脚本 {script_id} 不存在"))?;
-            let timeout = node
-                .params
-                .get("timeoutMs")
-                .and_then(Value::as_u64)
+            if !script.enabled {
+                return Ok(NodeResult::main(false));
+            }
+            let timeout = param_opt_u64(&node.params, "timeoutMs")
+                .ok()
+                .flatten()
                 .map(|ms| Duration::from_millis(ms).min(MAX_NODE_TIMEOUT))
                 .filter(|duration| !duration.is_zero())
                 .unwrap_or(DEFAULT_NODE_TIMEOUT);
@@ -132,11 +134,7 @@ pub(crate) fn seed_from_inject(
         let value = ctx.expand(value.trim());
         ctx.set(name, value);
     }
-    let status = node
-        .params
-        .get("statusCode")
-        .and_then(Value::as_u64)
-        .unwrap_or(200) as u16;
+    let status = param_u64(&node.params, "statusCode", 200) as u16;
     match direction {
         Direction::Response => HookMessage::response(status, headers, body, method, url),
         _ => HookMessage::request(method, url, headers, body),

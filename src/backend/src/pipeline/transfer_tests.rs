@@ -22,6 +22,10 @@ fn script(id: &str, source: &str) -> GoScriptDef {
         source: source.to_string(),
         files: vec![],
         description: String::new(),
+        enabled: true,
+        order: 0,
+        created_at: String::new(),
+        updated_at: String::new(),
     }
 }
 

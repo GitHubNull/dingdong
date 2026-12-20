@@ -106,3 +106,23 @@ fn batch_group_and_collapse() {
     let mut seq = seq_batch(&["a"]);
     assert!(batch_seq(&node, &mut seq, &mut message, &mut ctx).is_err());
 }
+
+#[test]
+fn batch_accepts_string_size_and_rejects_invalid_strings() {
+    let mut ctx = ExecContext::new();
+    let mut message = request("orig");
+
+    let node = mk(NodeKind::Batch, json!({"size": "2", "mode": "group"}));
+    let mut seq = seq_batch(&["1", "2", "3"]);
+    let result = batch_seq(&node, &mut seq, &mut message, &mut ctx).unwrap();
+    assert_eq!(result.frames_out, 2);
+    let (_, frames) = &result.seq_ports[0];
+    assert_eq!(frames.items[0].message.body, b"[1,2]");
+    assert_eq!(frames.items[1].message.body, b"[3]");
+
+    for bad in ["0", "1001", "abc", "-1"] {
+        let node = mk(NodeKind::Batch, json!({"size": bad}));
+        let mut seq = seq_batch(&["1"]);
+        assert!(batch_seq(&node, &mut seq, &mut message, &mut ctx).is_err());
+    }
+}

@@ -2,8 +2,6 @@
 
 use std::time::Duration;
 
-use serde_json::Value;
-
 use super::context::ExecContext;
 use super::engine::{DEFAULT_NODE_TIMEOUT, MAX_NODE_TIMEOUT};
 use super::engine_types::{NodeResult, SeqBatch, SeqItem};
@@ -69,16 +67,13 @@ fn parse_http_request(
         "message" => message.body.clone(),
         _ => Vec::new(),
     };
-    let timeout_ms = node
-        .params
-        .get("timeoutMs")
-        .and_then(Value::as_u64)
-        .unwrap_or(DEFAULT_NODE_TIMEOUT.as_millis() as u64)
-        .clamp(1_000, MAX_NODE_TIMEOUT.as_millis() as u64);
-    let max_response_bytes = node
-        .params
-        .get("maxResponseBytes")
-        .and_then(Value::as_u64)
+    let timeout_ms = super::model::param_u64(
+        &node.params,
+        "timeoutMs",
+        DEFAULT_NODE_TIMEOUT.as_millis() as u64,
+    )
+    .clamp(1_000, MAX_NODE_TIMEOUT.as_millis() as u64);
+    let max_response_bytes = super::model::param_opt_u64(&node.params, "maxResponseBytes")?
         .map(|bytes| (bytes as usize).min(MAX_RESPONSE_BYTES))
         .unwrap_or(MAX_RESPONSE_BYTES);
     Ok(HttpRequestPlan {

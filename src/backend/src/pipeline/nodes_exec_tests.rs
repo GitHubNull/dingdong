@@ -82,6 +82,21 @@ async fn exec_rejects_missing_program_and_timeout() {
     assert!(exec_main(&node, &mut message, &mut ctx).await.is_err());
 }
 
+#[test]
+fn exec_parses_string_timeout_ms() {
+    let message = request("x");
+    let ctx = ExecContext::new();
+    let env = EvalEnv::main(&message, &ctx);
+
+    let node = mk(json!({"program": "/bin/echo", "timeoutMs": "2500"}));
+    let plan = parse_exec(&node, &env).unwrap();
+    assert_eq!(plan.timeout, Duration::from_millis(2500));
+
+    let node = mk(json!({"program": "/bin/echo", "timeoutMs": ""}));
+    let plan = parse_exec(&node, &env).unwrap();
+    assert_eq!(plan.timeout, DEFAULT_NODE_TIMEOUT);
+}
+
 #[tokio::test]
 async fn exec_seq_routes_by_exit_code() {
     let node = mk(

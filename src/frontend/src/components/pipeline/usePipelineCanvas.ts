@@ -3,7 +3,7 @@
  * 选择/剪贴板/缩放见 useCanvasSelection，右键菜单见 useCanvasMenu。
  */
 
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   useVueFlow,
@@ -33,6 +33,7 @@ import { handleIdToPort, nodeOutputPorts, portToHandleId } from './nodePorts'
 import { useCanvasSelection } from './useCanvasSelection'
 import { useCanvasMenu } from './useCanvasMenu'
 import { useEdgeDragPreview } from './useEdgeDragPreview'
+import { useNodeClickFlow } from './useNodeClickFlow'
 
 export type {
   CanvasPoint,
@@ -51,6 +52,7 @@ export function usePipelineCanvas() {
   const flowNodes = ref<CanvasNode[]>([])
   const flowEdges = ref<CanvasEdge[]>([])
   const dragPreview = useEdgeDragPreview()
+  const clickFlow = useNodeClickFlow()
   const { getSelectedNodes, findNode, addSelectedNodes, viewport, setCenter } = useVueFlow()
 
   watch(
@@ -72,6 +74,7 @@ export function usePipelineCanvas() {
   /** 存储图 → 画布元素；无坐标的节点按列网格自动排布（左→右流向）。 */
   function rebuild(): void {
     dragPreview.clear()
+    clickFlow.clear()
     const current = graph.value
     if (!current) {
       flowNodes.value = []
@@ -173,10 +176,12 @@ export function usePipelineCanvas() {
 
   function onNodeClick(event: NodeMouseEvent): void {
     pipelineStore.selectNode(event.node.id)
+    clickFlow.trigger([event.node.id])
   }
 
   function onNodeDoubleClick(event: NodeMouseEvent): void {
     pipelineStore.selectNode(event.node.id)
+    clickFlow.trigger([event.node.id])
     pipelineStore.setRightTab('config')
   }
 
@@ -277,6 +282,10 @@ export function usePipelineCanvas() {
       if (node) addSelectedNodes([node])
     }
   )
+
+  onBeforeUnmount(() => {
+    clickFlow.clear()
+  })
 
   return {
     canvasRef,

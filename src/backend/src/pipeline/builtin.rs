@@ -276,12 +276,49 @@ fn html_escape(input: &[u8]) -> String {
 
 fn html_unescape(input: &[u8]) -> String {
     let text = String::from_utf8_lossy(input);
-    text.replace("&#x27;", "'")
-        .replace("&#39;", "'")
-        .replace("&quot;", "\"")
-        .replace("&gt;", ">")
-        .replace("&lt;", "<")
-        .replace("&amp;", "&")
+    let mut output = String::with_capacity(text.len());
+    let mut rest = text.as_ref();
+    while let Some(pos) = rest.find('&') {
+        output.push_str(&rest[..pos]);
+        let entity = &rest[pos..];
+        let Some(end) = entity.find(';') else {
+            output.push_str(entity);
+            return output;
+        };
+        let decoded = match &entity[1..end] {
+            "quot" => Some('"'),
+            "gt" => Some('>'),
+            "lt" => Some('<'),
+            "amp" => Some('&'),
+            _ => decode_numeric_entity(&entity[1..end]),
+        };
+        match decoded {
+            Some(ch) => {
+                output.push(ch);
+                rest = &entity[end + 1..];
+            }
+            None => {
+                output.push('&');
+                rest = &entity[1..];
+            }
+        }
+    }
+    output.push_str(rest);
+    output
+}
+
+fn decode_numeric_entity(body: &str) -> Option<char> {
+    let (radix, digits) =
+        if let Some(hex) = body.strip_prefix("#x").or_else(|| body.strip_prefix("#X")) {
+            (16, hex)
+        } else {
+            (10, body.strip_prefix('#')?)
+        };
+    if digits.is_empty() || !digits.chars().all(|c| c.is_digit(radix)) {
+        return None;
+    }
+    let code = u32::from_str_radix(digits, radix).ok()?;
+    char::from_u32(code).filter(|ch| !ch.is_control() || matches!(ch, '\t' | '\n' | '\r'))
 }
 
 fn unicode_escape(input: &[u8]) -> String {
