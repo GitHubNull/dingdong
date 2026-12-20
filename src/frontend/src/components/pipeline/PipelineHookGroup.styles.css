@@ -248,12 +248,6 @@
   background: rgb(var(--c-gray-50, 249 250 251));
 }
 
-.manual-mode-label {
-  flex: none;
-  font-size: 10px;
-  color: rgb(var(--c-gray-500));
-}
-
 .manual-mode-seg {
   display: flex;
   flex: 1;
@@ -263,9 +257,16 @@
   overflow: hidden;
 }
 
+.manual-mode-tip {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
 .manual-mode-btn {
   flex: 1;
   min-width: 0;
+  width: 100%;
   padding: 2px 4px;
   font-size: 10px;
   line-height: 1.4;
@@ -279,7 +280,7 @@
   text-overflow: ellipsis;
 }
 
-.manual-mode-btn + .manual-mode-btn {
+.manual-mode-tip + .manual-mode-tip .manual-mode-btn {
   border-left: 1px solid rgb(var(--c-gray-300));
 }
 
@@ -291,10 +292,4 @@
   color: rgb(var(--c-purple-700, 109 40 217));
   background: rgb(var(--c-purple-50, 245 243 255));
   font-weight: 600;
-}
-
-.manual-mode-info {
-  flex: none;
-  color: rgb(var(--c-gray-400));
-  cursor: help;
 }

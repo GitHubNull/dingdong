@@ -227,8 +227,9 @@
         "label": "Mode",
         "exclusive": "Exclusive",
         "multi": "Multi",
-        "hint": "Exclusive: only one manual graph can be enabled at a time and enabling another takes over; the context menu runs it directly. Multi-select: several manual graphs can be enabled and the context menu opens the graph picker. Shared with Settings → User Interface → Manual pipeline as one config.",
-        "disabledToast": "Switched to exclusive mode; {count} other manual graph(s) disabled"
+        "disabledToast": "Switched to exclusive mode; {count} other manual graph(s) disabled",
+        "hintExclusive": "Exclusive: only one manual graph can be enabled at a time; enabling another takes over, and the context menu runs it directly.",
+        "hintMulti": "Multi-select: several manual graphs can be enabled and the context menu opens the graph picker (a single enabled graph also runs directly)."
       }
     }
   }

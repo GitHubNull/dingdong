@@ -47,27 +47,50 @@
 
     <div v-show="expanded" class="hook-body">
       <div v-if="hook === 'manual'" class="manual-mode-bar" @click.stop>
-        <span class="manual-mode-label">{{ t('pipeline.manual.mode.label') }}</span>
         <div class="manual-mode-seg" role="group" :aria-label="t('pipeline.manual.mode.label')">
-          <button
-            type="button"
-            class="manual-mode-btn"
-            :class="{ 'manual-mode-btn--active': manualMode === 'exclusive' }"
-            @click="setMode('exclusive')"
+          <GTooltip
+            class="manual-mode-tip"
+            placement="top"
+            :width="240"
+            :content="t('pipeline.manual.mode.hintExclusive')"
           >
-            {{ t('pipeline.manual.mode.exclusive') }}
-          </button>
-          <button
-            type="button"
-            class="manual-mode-btn"
-            :class="{ 'manual-mode-btn--active': manualMode === 'multi' }"
-            @click="setMode('multi')"
+            <button
+              type="button"
+              class="manual-mode-btn"
+              :class="{ 'manual-mode-btn--active': manualMode === 'exclusive' }"
+              @click="setMode('exclusive')"
+            >
+              {{ t('pipeline.manual.mode.exclusive') }}
+            </button>
+          </GTooltip>
+          <GTooltip
+            class="manual-mode-tip"
+            placement="top"
+            :width="240"
+            :content="t('pipeline.manual.mode.hintMulti')"
           >
-            {{ t('pipeline.manual.mode.multi') }}
-          </button>
+            <button
+              type="button"
+              class="manual-mode-btn"
+              :class="{ 'manual-mode-btn--active': manualMode === 'multi' }"
+              @click="setMode('multi')"
+            >
+              {{ t('pipeline.manual.mode.multi') }}
+            </button>
+          </GTooltip>
         </div>
-        <GTooltip placement="right" :width="240" :content="t('pipeline.manual.mode.hint')">
-          <RiInformationLine size="12" class="manual-mode-info" />
+        <GTooltip
+          placement="top"
+          :content="t('pipeline.hooks.addGraph', { hook: t('pipeline.hooks.manual') })"
+        >
+          <button
+            type="button"
+            class="hook-add"
+            :aria-label="t('pipeline.hooks.addGraph', { hook: t('pipeline.hooks.manual') })"
+            @click="emit('add-graph', 'manual')"
+          >
+            <RiAddLine size="13" />
+          </button>
         </GTooltip>
       </div>
       <template v-if="graphs.length === 0 && !searching">
@@ -155,8 +178,7 @@ import {
   RiAddLine,
   RiArrowDownSLine,
   RiArrowRightSLine,
-  RiDeleteBinLine,
-  RiInformationLine
+  RiDeleteBinLine
 } from '@remixicon/vue'
 
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
