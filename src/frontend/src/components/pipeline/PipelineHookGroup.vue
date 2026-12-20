@@ -79,19 +79,6 @@
             </button>
           </GTooltip>
         </div>
-        <GTooltip
-          placement="top"
-          :content="t('pipeline.hooks.addGraph', { hook: t('pipeline.hooks.manual') })"
-        >
-          <button
-            type="button"
-            class="hook-add"
-            :aria-label="t('pipeline.hooks.addGraph', { hook: t('pipeline.hooks.manual') })"
-            @click="emit('add-graph', 'manual')"
-          >
-            <RiAddLine size="13" />
-          </button>
-        </GTooltip>
       </div>
       <template v-if="graphs.length === 0 && !searching">
         <p class="hook-desc">{{ t(`pipeline.hooks.desc.${hook}`) }}</p>
