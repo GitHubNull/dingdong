@@ -26,7 +26,7 @@
             @click="close(message.id)"
             :aria-label="t('ui.message.close')"
           >
-            <RiCloseLine size="14" />
+            <DdClose size="14" />
           </button>
         </div>
       </TransitionGroup>
@@ -37,7 +37,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { ref, computed } from 'vue'
-import { RiCloseLine } from '@remixicon/vue'
+import { DdClose } from '@/components/ui/icon/ddCompatIcons'
 import { feedbackIconMap } from '../../../utils/fasIconMap'
 import type { Component } from 'vue'
 

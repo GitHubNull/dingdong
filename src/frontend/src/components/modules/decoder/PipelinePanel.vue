@@ -17,7 +17,7 @@
         :disabled="!canRun"
         @click="onSmart"
       >
-        <RiFlashlightLine size="14" />
+        <DdFlash size="14" />
         <span>{{ t('decoder.pipeline.detect') }}</span>
       </button>
       <div class="header-side header-right">
@@ -29,7 +29,7 @@
           :disabled="decoderStore.steps.value.length === 0"
           @click="decoderStore.clearSteps()"
         >
-          <RiCloseLine size="14" />
+          <DdClose size="14" />
         </button>
       </div>
     </div>
@@ -56,16 +56,16 @@
           <div class="step-btns">
             <button type="button" class="mini-btn" :title="t('decoder.pipeline.moveUp')" :aria-label="t('decoder.pipeline.moveUp')"
                     :disabled="index === 0" @click="decoderStore.moveStep(index, -1)">
-              <RiArrowUpLine size="12" />
+              <DdArrowUp size="12" />
             </button>
             <button type="button" class="mini-btn" :title="t('decoder.pipeline.moveDown')" :aria-label="t('decoder.pipeline.moveDown')"
                     :disabled="index === decoderStore.steps.value.length - 1"
                     @click="decoderStore.moveStep(index, 1)">
-              <RiArrowDownLine size="12" />
+              <DdArrowDown size="12" />
             </button>
             <button type="button" class="mini-btn danger" :title="t('decoder.pipeline.remove')" :aria-label="t('decoder.pipeline.remove')"
                     @click="decoderStore.removeStep(index)">
-              <RiCloseLine size="12" />
+              <DdClose size="12" />
             </button>
           </div>
         </div>
@@ -74,7 +74,7 @@
             <span class="result-muted">{{ t('decoder.pipeline.blocked') }}</span>
           </template>
           <template v-else-if="!resultOf(index)!.ok">
-            <RiErrorWarningLine size="12" />
+            <DdWarning size="12" />
             <span class="result-error">{{ errorOf(index) }}</span>
           </template>
           <template v-else>
@@ -90,7 +90,7 @@
       <GDropdown placement="top-start">
         <template #trigger>
           <button type="button" class="add-btn" :disabled="!canRun">
-            <RiAddLine size="14" />
+            <DdPlus size="14" />
             <span>{{ t('decoder.pipeline.addStep') }}</span>
           </button>
         </template>
@@ -115,7 +115,7 @@
           :title="historyActive ? t('decoder.module.historyHide') : t('decoder.module.historyShow')"
           @click="emit('toggleHistory')"
         >
-          <RiHistoryLine size="14" />
+          <DdHistory size="14" />
           <span>{{ t('decoder.module.history') }}</span>
         </button>
       </div>
@@ -126,10 +126,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
-import {
-  RiFlashlightLine, RiCloseLine, RiAddLine, RiArrowUpLine, RiArrowDownLine,
-  RiErrorWarningLine, RiHistoryLine
-} from '@remixicon/vue'
+import { DdArrowDown, DdArrowUp, DdClose, DdFlash, DdHistory, DdPlus, DdWarning } from '@/components/ui/icon/ddCompatIcons'
 import GDropdown from '@/components/ui/feedback/GDropdown.vue'
 import GDropdownItem from '@/components/ui/feedback/GDropdownItem.vue'
 import GEmpty from '@/components/ui/display/GEmpty.vue'

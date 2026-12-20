@@ -99,8 +99,7 @@ export function clearActiveFilter(filters: FilterConfig, key: keyof FilterConfig
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import GButton from '@/components/ui/basic/GButton.vue'
-import { RiCloseLine, RiFilterLine } from '@remixicon/vue'
-
+import { DdClose, DdFilter } from '@/components/ui/icon/ddCompatIcons'
 const { t } = useI18n()
 
 const props = defineProps<{ filters: FilterConfig }>()
@@ -120,13 +119,13 @@ function clearAll() {
 
 <template>
   <div class="active-filters" :aria-label="t('filter.chips.ariaActive')">
-    <div class="active-title"><RiFilterLine size="14" /><span>{{ t('filter.chips.title') }}</span></div>
+    <div class="active-title"><DdFilter size="14" /><span>{{ t('filter.chips.title') }}</span></div>
     <span v-if="chips.length === 0" class="no-filters">{{ t('filter.chips.none') }}</span>
     <div v-else class="chip-list">
       <span v-for="chip in chips" :key="chip.key" class="filter-chip" :title="chip.label">
         <span>{{ chip.label }}</span>
         <button type="button" :aria-label="t('filter.chips.clearChip', { label: chip.label })" @click="emit('update:filters', clearActiveFilter(filters, chip.key))">
-          <RiCloseLine size="12" />
+          <DdClose size="12" />
         </button>
       </span>
       <GButton variant="icon" size="xs" @click="clearAll">{{ t('filter.chips.clearAll') }}</GButton>

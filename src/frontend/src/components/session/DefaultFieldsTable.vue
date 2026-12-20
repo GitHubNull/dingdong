@@ -11,9 +11,9 @@
               @click="onSort(col.key)"
             >
               {{ col.label }}
-              <RiSortAsc v-if="sortKey === col.key && sortDir === 'asc'" size="12" />
-              <RiSortDesc v-else-if="sortKey === col.key && sortDir === 'desc'" size="12" />
-              <RiArrowUpDownLine v-else size="12" class="sort-idle" />
+              <DdSortAsc v-if="sortKey === col.key && sortDir === 'asc'" size="12" />
+              <DdSortDesc v-else-if="sortKey === col.key && sortDir === 'desc'" size="12" />
+              <DdSort v-else size="12" class="sort-idle" />
             </button>
           </th>
           <th v-if="hasActions" class="col-actions">{{ t('session.defaults.colActions') }}</th>
@@ -39,7 +39,7 @@
               :aria-label="t('session.list.edit')"
               @click="emit('edit', field)"
             >
-              <RiEditLine size="14" />
+              <DdEdit size="14" />
             </button>
             <button
               type="button"
@@ -48,7 +48,7 @@
               :aria-label="t('session.list.delete')"
               @click="emit('remove', field)"
             >
-              <RiDeleteBin6Line size="14" />
+              <DdDelete size="14" />
             </button>
           </td>
         </tr>
@@ -57,8 +57,8 @@
     <div v-else class="df-empty">
       <GEmpty :description="emptyDescription">
         <template v-if="showEmptyActions" #actions>
-          <GEmptyAction :icon="RiAddLine" :label="addLabel" @click="emit('add')" />
-          <GEmptyAction :icon="RiUploadLine" :label="importLabel" @click="emit('import')" />
+          <GEmptyAction :icon="DdPlus" :label="addLabel" @click="emit('add')" />
+          <GEmptyAction :icon="DdUpload" :label="importLabel" @click="emit('import')" />
         </template>
       </GEmpty>
     </div>
@@ -68,16 +68,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-  RiAddLine,
-  RiArrowUpDownLine,
-  RiDeleteBin6Line,
-  RiEditLine,
-  RiSortAsc,
-  RiSortDesc,
-  RiUploadLine
-} from '@remixicon/vue'
-
+import { DdDelete, DdEdit, DdPlus, DdSort, DdSortAsc, DdSortDesc, DdUpload } from '@/components/ui/icon/ddCompatIcons'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
 import type { SessionDefaultField } from '@/services/api/sessionTypes'

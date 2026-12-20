@@ -9,6 +9,13 @@ export {
   DD_ICON_NAMES_PLUGIN,
   DD_ICON_NAMES_DOMAIN,
   DD_ICON_NAMES_STATE,
-  ddIconComponent
+  DD_ICON_NAMES_UI,
+  DD_ICON_NAMES_SECURITY,
+  DD_ICON_NAMES_NETWORK,
+  DD_ICON_NAMES_CODEC,
+  DD_ICON_NAMES_WIDGET,
+  DD_ICON_NAMES_PLATFORM,
+  ddIconComponent,
+  ddMonoIconComponent
 } from 'dingdong-icons'
-export type { DdIconName } from 'dingdong-icons'
+export type { DdIconName, DdIconComponentOptions } from 'dingdong-icons'

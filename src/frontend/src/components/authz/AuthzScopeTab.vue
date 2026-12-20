@@ -12,21 +12,21 @@
           class="panel-search"
         />
         <GButton variant="primary" size="sm" @click="addEntry">
-          <template #icon><RiAddLine size="14" /></template>
+          <template #icon><DdPlus size="14" /></template>
           {{ t('authz.scope.addEntry') }}
         </GButton>
         <div class="ml-auto flex items-center gap-1">
           <GButton variant="action" size="sm" :disabled="importing" @click="importFile">
-            <template #icon><RiUploadLine size="14" /></template>
+            <template #icon><DdUpload size="14" /></template>
             {{ t('authz.scope.import') }}
           </GButton>
           <GButton variant="action" size="sm" :disabled="exporting" @click="exportFile">
-            <template #icon><RiDownloadLine size="14" /></template>
+            <template #icon><DdDownload size="14" /></template>
             {{ t('authz.scope.export') }}
           </GButton>
         </div>
         <button class="info-btn" :title="t('authz.test.infoTitle')" @click="helpOpen = true">
-          <RiInformationLine size="14" />
+          <DdInfo size="14" />
         </button>
       </div>
       <div class="card-body">
@@ -66,8 +66,8 @@
         <div v-else class="empty-area">
           <GEmpty :description="t('authz.scope.empty')">
             <template #actions>
-              <GEmptyAction :icon="RiAddLine" :label="t('authz.scope.addEntry')" @click="addEntry" />
-              <GEmptyAction :icon="RiUploadLine" :label="t('authz.scope.import')" @click="importFile" />
+              <GEmptyAction :icon="DdPlus" :label="t('authz.scope.addEntry')" @click="addEntry" />
+              <GEmptyAction :icon="DdUpload" :label="t('authz.scope.import')" @click="importFile" />
             </template>
           </GEmpty>
         </div>
@@ -140,8 +140,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiAddLine, RiDownloadLine, RiInformationLine, RiUploadLine } from '@remixicon/vue'
-
+import { DdDownload, DdInfo, DdPlus, DdUpload } from '@/components/ui/icon/ddCompatIcons'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GInput from '@/components/ui/basic/GInput.vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'

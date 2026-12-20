@@ -18,7 +18,7 @@
           :aria-pressed="traceState.liveEnabled"
           @click="pipelineTrace.setLiveEnabled(!traceState.liveEnabled)"
         >
-          <RiRadarLine size="15" />
+          <DdScan size="15" />
           <span v-if="traceState.liveEnabled" class="status-trace-dot" />
         </button>
       </GTooltip>
@@ -34,7 +34,7 @@
           :aria-pressed="prefs.showMinimap"
           @click="pipelineUi.toggleMinimap()"
         >
-          <RiMap2Line size="15" />
+          <DdMap size="15" />
         </button>
         <template #content>
           <PipelineShortcutHint :label="t('pipeline.statusBar.minimap')" />
@@ -47,7 +47,7 @@
           :aria-label="t('pipeline.statusBar.zoomOut')"
           @click="emit('zoom-out')"
         >
-          <RiSubtractLine size="15" />
+          <DdMinus size="15" />
         </button>
         <template #content>
           <PipelineShortcutHint :label="t('pipeline.statusBar.zoomOut')" keys="Ctrl+-" />
@@ -60,7 +60,7 @@
           :aria-label="t('pipeline.statusBar.resetZoom')"
           @click="emit('reset-zoom')"
         >
-          <RiCircleLine size="13" />
+          <DdRefresh size="13" />
         </button>
         <template #content>
           <PipelineShortcutHint :label="t('pipeline.statusBar.resetZoom')" keys="Ctrl+0" />
@@ -73,7 +73,7 @@
           :aria-label="t('pipeline.statusBar.zoomIn')"
           @click="emit('zoom-in')"
         >
-          <RiAddLine size="15" />
+          <DdPlus size="15" />
         </button>
         <template #content>
           <PipelineShortcutHint :label="t('pipeline.statusBar.zoomIn')" keys="Ctrl++" />
@@ -86,7 +86,7 @@
           :aria-label="t('pipeline.statusBar.fitView')"
           @click="emit('fit-view')"
         >
-          <RiFullscreenLine size="14" />
+          <DdFullscreen size="14" />
         </button>
         <template #content>
           <PipelineShortcutHint :label="t('pipeline.statusBar.fitView')" />
@@ -99,15 +99,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-  RiAddLine,
-  RiCircleLine,
-  RiFullscreenLine,
-  RiMap2Line,
-  RiRadarLine,
-  RiSubtractLine
-} from '@remixicon/vue'
-
+import { DdFullscreen, DdMap, DdMinus, DdPlus, DdRefresh, DdScan } from '@/components/ui/icon/ddCompatIcons'
 import GTooltip from '@/components/ui/feedback/GTooltip.vue'
 import { pipelineStore } from '@/stores/pipeline'
 import { pipelineTrace } from '@/stores/pipelineTrace'

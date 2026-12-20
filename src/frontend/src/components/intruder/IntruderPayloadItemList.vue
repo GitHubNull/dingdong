@@ -34,7 +34,7 @@
             :disabled="running"
             @click.stop="emit('edit', index)"
           >
-            <RiEditLine size="12" />
+            <DdEdit size="12" />
           </button>
           <button
             type="button"
@@ -43,7 +43,7 @@
             :disabled="running"
             @click.stop="emit('remove', index)"
           >
-            <RiDeleteBinLine size="12" />
+            <DdDelete size="12" />
           </button>
         </div>
       </template>
@@ -52,8 +52,8 @@
     <div v-else class="item-list-empty" :style="{ height: bodyHeight + 'px' }">
       <GEmpty size="small" :description="t('intruder.itemList.emptyList')">
         <template #actions>
-          <GEmptyAction :icon="RiClipboardLine" :label="t('intruder.payloadOps.paste')" @click="!running && emit('paste')" />
-          <GEmptyAction :icon="RiFolderOpenLine" :label="t('intruder.payloadOps.load')" @click="!running && emit('load')" />
+          <GEmptyAction :icon="DdClipboard" :label="t('intruder.payloadOps.paste')" @click="!running && emit('paste')" />
+          <GEmptyAction :icon="DdFolderOpen" :label="t('intruder.payloadOps.load')" @click="!running && emit('load')" />
         </template>
       </GEmpty>
     </div>
@@ -65,8 +65,7 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 import { computed, nextTick, ref, watch } from 'vue'
-import { RiClipboardLine, RiDeleteBinLine, RiEditLine, RiFolderOpenLine } from '@remixicon/vue'
-
+import { DdClipboard, DdDelete, DdEdit, DdFolderOpen } from '@/components/ui/icon/ddCompatIcons'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
 import GVirtualList from '@/components/ui/display/GVirtualList.vue'

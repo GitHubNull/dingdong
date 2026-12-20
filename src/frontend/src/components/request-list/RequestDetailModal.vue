@@ -31,8 +31,8 @@
         :aria-label="isFullscreen ? t('common.fullscreenExit') : t('common.fullscreenEnter')"
         @click="isFullscreen = !isFullscreen"
       >
-        <RiFullscreenExitLine v-if="isFullscreen" size="16" />
-        <RiFullscreenLine v-else size="16" />
+        <DdFullscreenExit v-if="isFullscreen" size="16" />
+        <DdFullscreen v-else size="16" />
       </button>
     </template>
 
@@ -57,7 +57,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiFullscreenLine, RiFullscreenExitLine } from '@remixicon/vue'
+import { DdFullscreen, DdFullscreenExit } from '@/components/ui/icon/ddCompatIcons'
 import type { RequestItem } from '@/services/api'
 import { apiService } from '@/services/api'
 import { toast } from '@/composables/useToast'

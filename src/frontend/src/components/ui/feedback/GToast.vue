@@ -30,7 +30,7 @@
             :aria-label="t('ui.toast.close')"
             :title="t('ui.toast.close')"
           >
-            <RiCloseLine size="16" />
+            <DdClose size="16" />
           </button>
         </div>
       </Transition>
@@ -40,7 +40,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { RiCloseLine } from '@remixicon/vue'
+import { DdClose } from '@/components/ui/icon/ddCompatIcons'
 import { useToast } from '../../../composables/useToast'
 import { feedbackIconMap } from '../../../utils/fasIconMap'
 import type { Component } from 'vue'

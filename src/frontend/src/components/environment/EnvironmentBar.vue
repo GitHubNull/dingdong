@@ -14,11 +14,11 @@
     </span>
     <div class="envbar-actions">
       <GButton variant="action" size="sm" class="envbar-btn" @click="emit('add')">
-        <template #icon><RiAddLine size="14" /></template>
+        <template #icon><DdPlus size="14" /></template>
         {{ t('environment.panel.addEnvironment') }}
       </GButton>
       <GButton variant="action" size="sm" class="envbar-btn" :disabled="!activeId" @click="emit('rename')">
-        <template #icon><RiEditLine size="14" /></template>
+        <template #icon><DdEdit size="14" /></template>
         {{ t('environment.panel.renameEnvironment') }}
       </GButton>
       <GButton
@@ -29,7 +29,7 @@
         :title="environments.length <= 1 ? t('environment.panel.deleteEnvDefaultNote') : ''"
         @click="emit('delete')"
       >
-        <template #icon><RiDeleteBin6Line size="14" /></template>
+        <template #icon><DdDelete size="14" /></template>
         {{ t('environment.panel.deleteEnvironment') }}
       </GButton>
     </div>
@@ -39,8 +39,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiAddLine, RiDeleteBin6Line, RiEditLine } from '@remixicon/vue'
-
+import { DdDelete, DdEdit, DdPlus } from '@/components/ui/icon/ddCompatIcons'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GSelect from '@/components/ui/basic/GSelect.vue'
 import type { EnvEnvironment } from '@/services/api/environmentTypes'

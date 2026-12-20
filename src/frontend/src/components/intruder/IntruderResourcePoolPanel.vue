@@ -18,7 +18,7 @@
         <div class="section-head">
           <h4 class="section-title">{{ t('intruder.poolPanel.presets') }}</h4>
           <button type="button" class="mini-btn" :disabled="running" @click="openCreate">
-            <RiAddLine size="12" />{{ t('intruder.poolPanel.addNew') }}
+            <DdPlus size="12" />{{ t('intruder.poolPanel.addNew') }}
           </button>
         </div>
 
@@ -62,8 +62,7 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 import { computed, ref, watch } from 'vue'
-import { RiAddLine } from '@remixicon/vue'
-
+import { DdPlus } from '@/components/ui/icon/ddCompatIcons'
 import GConfirm from '@/components/ui/feedback/GConfirm.vue'
 import { useIntruderResourcePools } from '@/components/modules/composables/useIntruderResourcePools'
 import { useIntruderState } from '@/components/modules/composables/useIntruderState'

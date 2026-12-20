@@ -4,7 +4,7 @@
       <GDropdown placement="top-start">
         <template #trigger>
           <GButton variant="toolbar" size="xs" icon-only :loading="exporting" :title="t('request.footer.exportPageTitle')" :aria-label="t('request.footer.exportPageTitle')">
-            <template #icon><RiFileExcel2Line size="14" /></template>
+            <template #icon><DdFileExcel size="14" /></template>
           </GButton>
         </template>
         <GDropdownItem :disabled="exporting || pageRowsCount === 0" @click="emit('export', false)">
@@ -18,7 +18,7 @@
       <GDropdown placement="top-start">
         <template #trigger>
           <GButton variant="toolbar" size="xs" icon-only :loading="capturing" :title="t('request.footer.screenshotTitle')" :aria-label="t('request.footer.screenshotTitle')">
-            <template #icon><RiScreenshotLine size="14" /></template>
+            <template #icon><DdScreenshot size="14" /></template>
           </GButton>
         </template>
         <GDropdownItem :disabled="capturing || pageRowsCount === 0" @click="emit('save-screenshot')">
@@ -73,7 +73,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiFileExcel2Line, RiScreenshotLine } from '@remixicon/vue'
+import { DdFileExcel, DdScreenshot } from '@/components/ui/icon/ddCompatIcons'
 import GPagination from '../ui/navigation/GPagination.vue'
 import GButton from '../ui/basic/GButton.vue'
 import GDropdown from '../ui/feedback/GDropdown.vue'

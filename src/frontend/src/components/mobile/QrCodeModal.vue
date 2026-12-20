@@ -35,7 +35,7 @@
               <img :src="qrImage" :alt="t('mobile.qr.qrAlt')" class="qr-modal__image" />
             </div>
             <p class="qr-modal__scan-hint">
-              <RiSmartphoneLine size="13" aria-hidden="true" />
+              <DdMobileQr size="13" aria-hidden="true" />
               {{ t('mobile.qr.scanHint') }}
             </p>
           </div>
@@ -96,7 +96,7 @@
 import { useI18n } from 'vue-i18n'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import QRCode from 'qrcode'
-import { RiSmartphoneLine } from '@remixicon/vue'
+import { DdMobileQr } from '@/components/ui/icon/ddCompatIcons'
 import GModal from '@/components/ui/feedback/GModal.vue'
 import QrIdentityBar from './QrIdentityBar.vue'
 import QrDetails from './QrDetails.vue'

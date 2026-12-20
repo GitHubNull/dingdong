@@ -13,7 +13,7 @@
         </span>
         <span class="divider" />
         <GButton variant="secondary" size="xs" @click="emit('open-capture-filter')">
-          <template #icon><RiFilter3Line size="14" /></template>
+          <template #icon><DdFilter size="14" /></template>
           {{ t('traffic.toolbar.captureFilter') }}
         </GButton>
       </div>
@@ -30,7 +30,7 @@
         :loading="trafficStore.loading.value"
         @click="refresh"
       >
-        <template #icon><RiRefreshLine size="14" /></template>
+        <template #icon><DdRefresh size="14" /></template>
       </GButton>
       <button
         type="button"
@@ -41,7 +41,7 @@
         :aria-label="t('traffic.toolbar.clearTitle')"
         @click="clearTraffic"
       >
-        <RiDeleteBinLine size="14" />
+        <DdDelete size="14" />
       </button>
 
       <span class="divider" />
@@ -67,7 +67,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
-import { RiDeleteBinLine, RiFilter3Line, RiRefreshLine } from '@remixicon/vue'
+import { DdDelete, DdFilter, DdRefresh } from '@/components/ui/icon/ddCompatIcons'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
 import ViewModeToggle from '@/components/common/ViewModeToggle.vue'

@@ -2,7 +2,7 @@
   <section class="install-card" data-tour="certificate-install">
     <div class="install-heading">
       <div class="install-icon">
-        <RiShieldCheckLine size="22" />
+        <DdShield size="22" />
       </div>
       <div>
         <h3>{{ t('settings.certInstall.trustTitle') }}</h3>
@@ -16,7 +16,7 @@
     <ol class="trust-steps">
       <li>
         <span class="step-number" :class="{ ready: certReady }">
-          <RiCheckLine v-if="certReady" size="13" />
+          <DdCheck v-if="certReady" size="13" />
           <span v-else>1</span>
         </span>
         <div>
@@ -48,25 +48,25 @@
         :loading="installing"
         @click="emit('install')"
       >
-        <template #icon><RiShieldLine size="16" /></template>
+        <template #icon><DdShield size="16" /></template>
         {{ installing ? t('settings.certInstall.installing') : t('settings.certInstall.installToTrust') }}
       </GButton>
       <GButton variant="secondary" size="md" :disabled="!certReady" @click="emit('download')">
-        <template #icon><RiDownloadLine size="16" /></template>
+        <template #icon><DdDownload size="16" /></template>
         {{ t('settings.certInstall.downloadCa') }}
       </GButton>
     </div>
 
     <div class="install-notes">
-      <p><RiInformationLine size="14" /> {{ t('settings.certInstall.noteDownload') }}</p>
-      <p><RiErrorWarningLine size="14" /> {{ t('settings.certInstall.noteLinux') }}</p>
-      <p><RiInformationLine size="14" /> {{ t('settings.certInstall.migrationNote') }}</p>
+      <p><DdInfo size="14" /> {{ t('settings.certInstall.noteDownload') }}</p>
+      <p><DdWarning size="14" /> {{ t('settings.certInstall.noteLinux') }}</p>
+      <p><DdInfo size="14" /> {{ t('settings.certInstall.migrationNote') }}</p>
     </div>
 
     <div v-if="installResult" class="install-result" :class="installResult.success ? 'success' : 'failed'">
       <div class="result-title">
-        <RiCheckboxCircleLine v-if="installResult.success" size="17" />
-        <RiErrorWarningLine v-else size="17" />
+        <DdCheckCircle v-if="installResult.success" size="17" />
+        <DdWarning v-else size="17" />
         <div>
           <strong>{{ installResult.success ? t('settings.certInstall.resultOk') : t('settings.certInstall.resultPartial') }}</strong>
           <p>{{ installResult.message }}</p>
@@ -78,10 +78,7 @@
 </template>
 
 <script setup lang="ts">
-import {
-  RiShieldCheckLine, RiShieldLine, RiCheckLine, RiDownloadLine,
-  RiInformationLine, RiErrorWarningLine, RiCheckboxCircleLine
-} from '@remixicon/vue'
+import { DdCheck, DdCheckCircle, DdDownload, DdInfo, DdShield, DdWarning } from '@/components/ui/icon/ddCompatIcons'
 import { useI18n } from 'vue-i18n'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GBadge from '@/components/ui/display/GBadge.vue'

@@ -20,7 +20,7 @@
         :title="t('pipeline.debug.clear')"
         @click="pipelineDebugStore.clear()"
       >
-        <template #icon><RiDeleteBinLine size="14" /></template>
+        <template #icon><DdDelete size="14" /></template>
         {{ t('pipeline.debug.clear') }}
       </GButton>
       <GTooltip placement="bottom" :content="t('pipeline.debug.traceHint')">
@@ -44,7 +44,7 @@
         :aria-label="t('pipeline.debug.clearSearch')"
         @click="search = ''"
       >
-        <RiCloseLine size="14" />
+        <DdClose size="14" />
       </button>
     </div>
 
@@ -58,7 +58,7 @@
       />
     </div>
     <div v-else class="debug-empty">
-      <RiBugLine size="24" />
+      <DdBug size="24" />
       <div class="empty-title">{{ t('pipeline.debug.empty') }}</div>
       <div class="empty-hint">{{ t('pipeline.debug.emptyHint') }}</div>
     </div>
@@ -68,8 +68,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiBugLine, RiCloseLine, RiDeleteBinLine } from '@remixicon/vue'
-
+import { DdBug, DdClose, DdDelete } from '@/components/ui/icon/ddCompatIcons'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GInput from '@/components/ui/basic/GInput.vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'

@@ -3,7 +3,7 @@
     <div class="intr-rule-row">
       <h4 class="intr-section-heading flex-1">{{ t('intruder.setGrepExtract.title') }}</h4>
       <button type="button" class="intr-mini-btn" :disabled="running" @click="addRule">
-        <RiAddLine size="12" />{{ t('common.add') }}
+        <DdPlus size="12" />{{ t('common.add') }}
       </button>
       <button
         type="button"
@@ -40,16 +40,16 @@
         @input="updateRuleGroup(index, $event)"
       />
       <button type="button" class="intr-mini-btn" :disabled="running" @click="moveRule(index, -1)">
-        <RiArrowUpLine size="12" />
+        <DdArrowUp size="12" />
       </button>
       <button type="button" class="intr-mini-btn" :disabled="running" @click="moveRule(index, 1)">
-        <RiArrowDownLine size="12" />
+        <DdArrowDown size="12" />
       </button>
       <button type="button" class="intr-mini-btn" :disabled="running" @click="duplicateRule(index)">
-        <RiFileCopyLine size="12" />
+        <DdCopy size="12" />
       </button>
       <button type="button" class="intr-mini-btn" :disabled="running" @click="removeRule(index)">
-        <RiDeleteBinLine size="12" />
+        <DdDelete size="12" />
       </button>
     </div>
     <label class="intr-field-label">
@@ -70,8 +70,7 @@
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
-import { RiAddLine, RiArrowDownLine, RiArrowUpLine, RiDeleteBinLine, RiFileCopyLine } from '@remixicon/vue'
-
+import { DdArrowDown, DdArrowUp, DdCopy, DdDelete, DdPlus } from '@/components/ui/icon/ddCompatIcons'
 import type { GrepConfig } from '@/services/api'
 import { useIntruderSettings } from '@/components/modules/composables/useIntruderSettings'
 

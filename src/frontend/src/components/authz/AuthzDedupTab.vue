@@ -3,20 +3,20 @@
     <div class="toolbar">
       <GSearchInput v-model="keyword" :placeholder="t('authz.dedup.expression')" size="sm" class="search" />
       <GButton variant="primary" size="sm" @click="addConfig">
-        <template #icon><RiAddLine size="14" /></template>
+        <template #icon><DdPlus size="14" /></template>
         {{ t('authz.dedup.add') }}
       </GButton>
       <div class="toolbar-actions">
         <GButton variant="action" size="sm" :disabled="importing" @click="importFile">
-          <template #icon><RiUploadLine size="14" /></template>
+          <template #icon><DdUpload size="14" /></template>
           {{ t('authz.dedup.import') }}
         </GButton>
         <GButton variant="action" size="sm" :disabled="exporting" @click="exportFile">
-          <template #icon><RiDownloadLine size="14" /></template>
+          <template #icon><DdDownload size="14" /></template>
           {{ t('authz.dedup.export') }}
         </GButton>
         <button class="info-btn" :title="t('authz.test.infoTitle')" @click="helpOpen = true">
-          <RiInformationLine size="14" />
+          <DdInfo size="14" />
         </button>
       </div>
     </div>
@@ -73,8 +73,8 @@
     <div v-else class="empty-area">
       <GEmpty :description="t('authz.dedup.empty')">
         <template #actions>
-          <GEmptyAction :icon="RiAddLine" :label="t('authz.dedup.add')" @click="addConfig" />
-          <GEmptyAction :icon="RiUploadLine" :label="t('authz.dedup.import')" @click="importFile" />
+          <GEmptyAction :icon="DdPlus" :label="t('authz.dedup.add')" @click="addConfig" />
+          <GEmptyAction :icon="DdUpload" :label="t('authz.dedup.import')" @click="importFile" />
         </template>
       </GEmpty>
     </div>
@@ -171,8 +171,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiAddLine, RiDownloadLine, RiInformationLine, RiUploadLine } from '@remixicon/vue'
-
+import { DdDownload, DdInfo, DdPlus, DdUpload } from '@/components/ui/icon/ddCompatIcons'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GInput from '@/components/ui/basic/GInput.vue'
 import GSelect from '@/components/ui/basic/GSelect.vue'
@@ -336,7 +335,6 @@ onMounted(() => {
 .empty-area {
   @apply flex flex-1 items-center justify-center;
 }
-
 
 .dedup-table {
   @apply w-full border-collapse text-left text-[11px];

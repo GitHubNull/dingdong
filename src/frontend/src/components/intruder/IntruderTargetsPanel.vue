@@ -23,7 +23,7 @@
           :title="running ? t('intruder.targetsPanel.delRunningTitle') : t('intruder.targetsPanel.delTitle')"
           @click="requestDelete"
         >
-          <RiDeleteBinLine size="14" />
+          <DdDelete size="14" />
         </button>
       </div>
     </div>
@@ -53,7 +53,7 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 import { computed, ref } from 'vue'
-import { RiDeleteBinLine } from '@remixicon/vue'
+import { DdDelete } from '@/components/ui/icon/ddCompatIcons'
 import { DdIcon } from '@/components/ui/icon'
 
 import GConfirm from '@/components/ui/feedback/GConfirm.vue'

@@ -5,7 +5,7 @@
   <div class="decoder-history">
     <div class="history-header">
       <span class="history-title">
-        <RiHistoryLine size="13" />
+        <DdHistory size="13" />
         {{ t('decoder.history.title', { count: decoderStore.history.value.length }) }}
       </span>
       <button
@@ -14,7 +14,7 @@
         :disabled="decoderStore.history.value.length === 0"
         @click="decoderStore.history.value = []"
       >
-        <RiDeleteBinLine size="12" />
+        <DdDelete size="12" />
         {{ t('decoder.history.clear') }}
       </button>
     </div>
@@ -47,7 +47,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { RiHistoryLine, RiDeleteBinLine } from '@remixicon/vue'
+import { DdDelete, DdHistory } from '@/components/ui/icon/ddCompatIcons'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import { decoderStore, type DecoderHistoryItem } from '@/stores/decoder'
 import { getStep, stepLabel } from '@/utils/codec'

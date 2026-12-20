@@ -24,7 +24,7 @@
 | 字体 | 内置 Sarasa Mono SC 1.0.44（SIL OFL 1.1，400/600/700 三档，`src/frontend/src/assets/fonts/sarasa/` + `src/mobile/assets/fonts/sarasa/`；界面与报文默认，经 `styles/fonts.css` 的 `--font-sans`/`--font-mono` 变量与 Flutter `appFontFamily` 统一接入；全局禁连字；许可 `public/licenses/SarasaGothic-OFL.txt` 随包分发） |
 | 状态 | 业务 store 为普通 `reactive` / `ref` 模块；Pinia 2.3.1 仅遗留代码使用 |
 | 多语言 | vue-i18n 11（`legacy: false`）；仅 `zh-CN`（默认）/`en-US`，词典按域分文件（`src/frontend/src/i18n/messages/`），deepMerge 组装 |
-| 图标 | 通用控件用 `@remixicon/vue` 按需导入；品牌/领域图标用独立包 `dingdong-icons`（66 组线性/实心 DdIcon + `resolveFasIcon`），主应用经 `@/components/ui/icon` 与 `@/utils/fasIconMap` 兼容转发消费（规范见 [`doc/ai/图标体系.md`](doc/ai/图标体系.md)） |
+| 图标 | 统一用独立包 `dingdong-icons`（365 个 `dd-*` 线性/实心、10 组 + `DdIcon` / `ddIconComponent` / `ddMonoIconComponent` / `resolveFasIcon`）；主应用经 `@/components/ui/icon`（含迁移目录 `ddCompatIcons.ts`）与 `@/utils/fasIconMap` 消费；`@remixicon/vue` 仅作库内 8 条缺口兜底与 `dingdong-icons/remix` 转出口（规范见 [`doc/ai/图标体系.md`](doc/ai/图标体系.md)） |
 | 存储 | SQLite，`rusqlite` bundled + WAL，单写线程 |
 | TLS | `rustls` + `rcgen`（内置固定根 CA：证书与私钥编译期嵌入 `src/backend/assets/ca/`，启动物化到 `certs/`；ECDSA P-256，按域名签发 ECDSA 叶证书） |
 | 重放 | `reqwest`（rustls，不自动解压，30s 超时） |
@@ -101,7 +101,7 @@
 本地联调路径 `/home/wgh/dev/vue_dev/sqlmapWebUIDDClient`），不再作为本仓库子模块；
 在叮咚插件页导入其 `plugin.yaml` 使用。公共 UI 组件库 `dingdong-ui`（`GitHubNull/dingdong-ui`）
 与图标库 `dingdong-icons`（`GitHubNull/dingdong-icons`）均已发布 npm；主应用以固定版本依赖
-`dingdong-ui@0.8.0` 与 `dingdong-icons@0.1.0`（i18n/preset + 报文工具面板 + 图标体系），
+`dingdong-ui@0.9.1` 与 `dingdong-icons@0.5.0`（i18n/preset + 报文工具面板 + 图标体系），
 存量本地 `src/frontend/src/components/ui` 其余基础控件暂未整体迁移。
 
 前端分层（单向依赖）：
@@ -374,11 +374,12 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 1. 后端只写 `src/backend/`；仓库不存在 Go 后端，不得重新引入。
 2. 构建只用 Tauri（`pnpm tauri build` / `make build`）。
 3. 前端包管理只用 `pnpm`，不生成 `package-lock.json`、`yarn.lock`。
-4. 通用图标只用 `@remixicon/vue`（或旧 `fas fa-*` 经 `src/frontend/src/utils/fasIconMap.ts` 映射）；
-   品牌/领域图标（模块入口、插件、领域操作、状态/空态）用 DdIcon 体系（`@/components/ui/icon`
-   转发 `dingdong-icons`，SVG 唯一事实源在 `dingdong-icons` 仓库，主仓不保存 SVG 副本，
-   规范见 [`doc/ai/图标体系.md`](doc/ai/图标体系.md)）；
-   `utils/iconUtils.ts` 当前无引用，不要新增依赖。
+4. 图标统一用 `dingdong-icons`（`@/components/ui/icon` 转发；SVG 唯一事实源在 `dingdong-icons`
+   仓库，主仓不保存 SVG 副本）：品牌/领域图标用 `DdIcon` / `ddIconComponent`（保留品牌琥珀点缀）；
+   通用控件图标用 `@/components/ui/icon/ddCompatIcons` 的 `dd-*` 兼容组件（混合图标保留点缀，
+   纯点缀与语义状态图标单色跟随 `currentColor`）。业务组件禁止直接从 `@remixicon/vue` 导入；
+   旧 `fas fa-*` 字符串只经 `utils/fasIconMap.ts` 兼容解析（83/91 已指向 `dd-*`，8 条缺口见
+   [`doc/ai/图标缺口清单.md`](doc/ai/图标缺口清单.md)）；`utils/iconUtils.ts` 已删除。
 5. `RequestItem` 等公共类型从 `@/services/api` 导入；`src/frontend/src/types` 是历史重复定义，
    不要新增引用。
 6. 路径别名 `@` 指向 `src/`，改动同步 `vite.config.ts` 与 `tsconfig.json`。
@@ -423,7 +424,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 |---|---|---|
 | 1 | 新增第二条通信层或直接 `invoke` | 走 `ipcApiService → tauriAdapter → tauriApi` |
 | 2 | 用 npm / yarn 装依赖 | `pnpm` |
-| 3 | 引入 FontAwesome / 图标字体 | `@remixicon/vue` 按需导入 |
+| 3 | 引入 FontAwesome / 图标字体 / 直接引 Remix 图标 | 用 `dingdong-icons` 的 `DdIcon` / `ddCompatIcons` 按需导入 |
 | 4 | 从 `@/types` 或 `services/api/apiTypes` 导入 `RequestItem` | 从 `@/services/api` 导入 |
 | 5 | 把 `base` 改成 `'/'` | 保持 `'./'` |
 | 6 | `catch (e) { e.message }` | 先 `instanceof Error` 收窄 |
@@ -524,7 +525,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 
 ### 新增前端组件
 1. 按 `components/` 子目录职责放置。
-2. 图标走 `@remixicon/vue` 按需导入；旧 `fas fa-*` 走 `fasIconMap.ts`。
+2. 图标用 `@/components/ui/icon`（`DdIcon` / `ddIconComponent`）或 `@/components/ui/icon/ddCompatIcons`；不再从 `@remixicon/vue` 直接导入，旧 `fas fa-*` 字符串兼容只经 `fasIconMap.ts`。
 3. 类型从 `@/services/api` 取；状态放 store，逻辑抽 composable，样式用 Tailwind。
 4. 新文件立即满足行数门禁。
 5. 更新 [`doc/ai/前端模块.md`](doc/ai/前端模块.md)；占位/mock 在功能状态中标注。
@@ -921,7 +922,8 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 | `doc/ai/架构与数据流.md` | 运行时架构、抓包/拦截/重放/插件/日志数据流 |
 | `doc/ai/后端模块.md` | 后端逐模块职责、关键文件、不变量 |
 | `doc/ai/前端模块.md` | 十四模块、stores、composables、adapter 链、占位组件 |
-| `doc/ai/图标体系.md` | DdIcon 自制图标规范、清单、使用方式、新增流程 |
+| `doc/ai/图标体系.md` | DdIcon 图标体系（365 图标 / 10 组）、配色与尺寸约定、使用方式、新增流程 |
+| `doc/ai/图标缺口清单.md` | 迁移后残留 RemixIcon 缺口与动态兼容入口登记 |
 | `doc/ai/IPC契约.md` | 200 命令、30 事件、调试桥 128 白名单与 21 转发事件 |
 | `doc/ai/pipeline.md` | 流水线：节点图模型、双轨语义与挂点矩阵、内置算法/Go 节点、注入调试/帮助/YAML 导入导出 |
 | `doc/ai/数据与配置.md` | 15 表/索引、数据路径、config 文件（含 ui/shortcuts/设置包）、环境变量 |

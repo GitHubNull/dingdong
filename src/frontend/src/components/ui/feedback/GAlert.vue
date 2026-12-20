@@ -41,7 +41,7 @@
         @click="handleClose"
         :aria-label="displayCloseText"
       >
-        <RiCloseLine size="14" />
+        <DdClose size="14" />
       </button>
     </div>
   </Transition>
@@ -50,7 +50,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
-import { RiCloseLine } from '@remixicon/vue'
+import { DdClose } from '@/components/ui/icon/ddCompatIcons'
 import { feedbackIconMap } from '../../../utils/fasIconMap'
 import type { Component } from 'vue'
 

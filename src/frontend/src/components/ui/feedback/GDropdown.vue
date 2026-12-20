@@ -9,7 +9,7 @@
       <slot name="trigger">
         <GButton>
           Dropdown
-          <RiArrowDownLine size="14" />
+          <DdArrowDown size="14" />
         </GButton>
       </slot>
     </div>
@@ -29,7 +29,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { RiArrowDownLine } from '@remixicon/vue'
+import { DdArrowDown } from '@/components/ui/icon/ddCompatIcons'
 import GButton from '../basic/GButton.vue'
 
 interface Props {

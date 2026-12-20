@@ -14,8 +14,8 @@
         :aria-label="filterCollapsed ? t('ui.panel.expand') : t('ui.panel.collapse')"
         @click="filterCollapsed = !filterCollapsed"
       >
-        <RiArrowDownSLine v-if="filterCollapsed" size="12" />
-        <RiArrowUpSLine v-else size="12" />
+        <DdChevronDown v-if="filterCollapsed" size="12" />
+        <DdChevronUp v-else size="12" />
       </button>
     </div>
     <div v-show="!filterCollapsed" class="table-filter">
@@ -44,7 +44,7 @@
         <GEmpty :description="t('authz.test.emptyTargets')">
           <template #actions>
             <GEmptyAction
-              :icon="RiAddLine"
+              :icon="DdPlus"
               :label="t('authz.test.newRequest')"
               @click="authzTestStore.newRequest()"
             />
@@ -114,8 +114,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiAddLine, RiArrowDownSLine, RiArrowUpSLine } from '@remixicon/vue'
-
+import { DdChevronDown, DdChevronUp, DdPlus } from '@/components/ui/icon/ddCompatIcons'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GConfirm from '@/components/ui/feedback/GConfirm.vue'
 import GEmpty from '@/components/ui/display/GEmpty.vue'

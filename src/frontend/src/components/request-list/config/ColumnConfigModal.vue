@@ -4,7 +4,7 @@
       <div class="modal-header">
         <h3>{{ t('request.columnConfig.title') }}</h3>
         <button class="close-btn" @click="close" :title="t('common.close')" :aria-label="t('common.close')">
-          <RiCloseLine size="18" />
+          <DdClose size="18" />
         </button>
       </div>
       
@@ -27,7 +27,7 @@
             >
               <div class="preset-name">
                 {{ preset.name }}
-                <RiCheckboxCircleFill v-if="activePreset === preset.name" size="14" class="preset-check" />
+                <DdCheckCircleSolid v-if="activePreset === preset.name" size="14" class="preset-check" />
               </div>
               <div class="preset-description">{{ preset.description }}</div>
             </div>
@@ -52,7 +52,7 @@
             </div>
           </div>
           <div class="info-notice">
-            <RiInformationLine size="16" />
+            <DdInfo size="16" />
             <span>{{ t('request.columnConfig.requiredNotice') }}</span>
           </div>
           <GColumnConfigEditor
@@ -82,7 +82,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiCheckboxCircleFill, RiCloseLine, RiInformationLine } from '@remixicon/vue'
+import { DdCheckCircleSolid, DdClose, DdInfo } from '@/components/ui/icon/ddCompatIcons'
 import GColumnConfigEditor from '@/components/ui/form/GColumnConfigEditor.vue'
 import { REQUEST_COLUMNS, REQUIRED_COLUMNS, getLocalizedRequestColumns } from './columnDefinitions'
 import { useColumnConfigState } from './useColumnConfigState'

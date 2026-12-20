@@ -3,7 +3,7 @@
     <!-- 垂直标签栏模式 -->
     <div v-if="isCollapsedMode" class="h-full w-full bg-gray-50 border-r border-gray-200 border-l-2 border-l-blue-500 flex flex-col items-center py-2">
       <div v-if="icon" class="text-xl text-blue-500 mb-2 p-2 rounded-full bg-blue-100">
-        <RiLayoutRowLine size="20" />
+        <DdLayoutRow size="20" />
       </div>
       <div class="writing-mode-vertical flex-1 flex items-center justify-center min-h-20 py-2 text-sm font-semibold text-gray-700 whitespace-nowrap overflow-visible">
         {{ header }}
@@ -34,8 +34,8 @@
             :title="collapsed ? t('ui.panel.expand') : t('ui.panel.collapse')"
             :aria-label="collapsed ? t('ui.panel.expand') : t('ui.panel.collapse')"
           >
-            <RiArrowDownSLine v-if="collapsed" size="16" />
-            <RiArrowUpSLine v-else size="16" />
+            <DdChevronDown v-if="collapsed" size="16" />
+            <DdChevronUp v-else size="16" />
           </button>
         </div>
       </div>
@@ -52,8 +52,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { RiLayoutRowLine, RiArrowUpSLine, RiArrowDownSLine } from '@remixicon/vue'
-
+import { DdChevronDown, DdChevronUp, DdLayoutRow } from '@/components/ui/icon/ddCompatIcons'
 interface Props {
   header?: string
   collapsible?: boolean

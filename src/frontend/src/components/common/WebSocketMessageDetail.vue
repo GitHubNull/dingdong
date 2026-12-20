@@ -7,8 +7,8 @@
     <div v-else class="message-detail-content">
       <div class="detail-header">
         <h4 class="detail-title">
-          <RiArrowDownLine v-if="selectedMessage.direction === 'incoming'" size="16" class="text-green-600 mr-1.5" />
-          <RiArrowUpLine v-else size="16" class="text-blue-600 mr-1.5" />
+          <DdArrowDown v-if="selectedMessage.direction === 'incoming'" size="16" class="text-green-600 mr-1.5" />
+          <DdArrowUp v-else size="16" class="text-blue-600 mr-1.5" />
           {{ selectedMessage.direction === 'incoming' ? t('request.wsDetail.incoming') : t('request.wsDetail.outgoing') }}
         </h4>
         <div class="detail-meta">
@@ -33,7 +33,7 @@
           {{ view.label }}
         </button>
         <button v-if="selectedMessage.type === 'binary'" class="download-btn" @click="downloadBinary">
-          <RiDownloadLine size="14" class="mr-1" />
+          <DdDownload size="14" class="mr-1" />
           {{ t('common.download') }}
         </button>
       </div>
@@ -83,7 +83,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
-import { RiArrowDownLine, RiArrowUpLine, RiDownloadLine } from '@remixicon/vue'
+import { DdArrowDown, DdArrowUp, DdDownload } from '@/components/ui/icon/ddCompatIcons'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import HttpHexView from '@/components/views/http/HttpHexView.vue'
 import HttpRawView from '@/components/views/http/HttpRawView.vue'

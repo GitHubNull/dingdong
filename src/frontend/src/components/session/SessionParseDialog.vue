@@ -12,11 +12,11 @@
         <span class="section-label">{{ t('session.parse.raw') }}</span>
         <div class="raw-actions">
           <GButton variant="action" size="sm" @click="pasteClipboard">
-            <template #icon><RiClipboardLine size="14" /></template>
+            <template #icon><DdClipboard size="14" /></template>
             {{ t('session.parse.pasteClipboard') }}
           </GButton>
           <GButton variant="primary" size="sm" :loading="parsing" :disabled="!raw.trim()" @click="parse">
-            <template #icon><RiFlashlightLine size="14" /></template>
+            <template #icon><DdFlash size="14" /></template>
             {{ parsing ? t('session.parse.parsing') : t('session.parse.parse') }}
           </GButton>
         </div>
@@ -106,8 +106,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiClipboardLine, RiFlashlightLine } from '@remixicon/vue'
-
+import { DdClipboard, DdFlash } from '@/components/ui/icon/ddCompatIcons'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
 import GEmpty from '@/components/ui/display/GEmpty.vue'

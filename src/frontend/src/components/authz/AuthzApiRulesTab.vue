@@ -3,28 +3,28 @@
     <div class="toolbar">
       <GSearchInput v-model="keyword" :placeholder="t('authz.api.search')" size="sm" class="search" />
       <GButton variant="primary" size="sm" @click="addRule">
-        <template #icon><RiAddLine size="14" /></template>
+        <template #icon><DdPlus size="14" /></template>
         {{ t('authz.api.add') }}
       </GButton>
       <GButton variant="secondary" size="sm" @click="reextractOpen = true">
-        <template #icon><RiRefreshLine size="14" /></template>
+        <template #icon><DdRefresh size="14" /></template>
         {{ t('authz.api.reextract') }}
       </GButton>
       <div class="toolbar-actions">
         <GButton variant="action" size="sm" :disabled="importing" @click="importFile">
-          <template #icon><RiUploadLine size="14" /></template>
+          <template #icon><DdUpload size="14" /></template>
           {{ t('authz.api.import') }}
         </GButton>
         <GButton variant="action" size="sm" :disabled="exporting" @click="exportFile">
-          <template #icon><RiDownloadLine size="14" /></template>
+          <template #icon><DdDownload size="14" /></template>
           {{ t('authz.api.export') }}
         </GButton>
         <GButton variant="secondary" size="sm" @click="testOpen = true">
-          <template #icon><RiFlaskLine size="14" /></template>
+          <template #icon><DdFlask size="14" /></template>
           {{ t('authz.api.testTitle') }}
         </GButton>
         <button class="info-btn" :title="t('authz.test.infoTitle')" @click="helpOpen = true">
-          <RiInformationLine size="14" />
+          <DdInfo size="14" />
         </button>
       </div>
     </div>
@@ -89,8 +89,8 @@
     <div v-else class="empty-area">
       <GEmpty :description="t('authz.api.empty')">
         <template #actions>
-          <GEmptyAction :icon="RiAddLine" :label="t('authz.api.add')" @click="addRule" />
-          <GEmptyAction :icon="RiUploadLine" :label="t('authz.api.import')" @click="importFile" />
+          <GEmptyAction :icon="DdPlus" :label="t('authz.api.add')" @click="addRule" />
+          <GEmptyAction :icon="DdUpload" :label="t('authz.api.import')" @click="importFile" />
         </template>
       </GEmpty>
     </div>
@@ -156,15 +156,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-  RiAddLine,
-  RiDownloadLine,
-  RiFlaskLine,
-  RiInformationLine,
-  RiRefreshLine,
-  RiUploadLine
-} from '@remixicon/vue'
-
+import { DdDownload, DdFlask, DdInfo, DdPlus, DdRefresh, DdUpload } from '@/components/ui/icon/ddCompatIcons'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
 import GConfirm from '@/components/ui/feedback/GConfirm.vue'
@@ -319,7 +311,6 @@ onMounted(() => {
   @apply flex flex-1 items-center justify-center;
 }
 
-
 .info-btn {
   @apply flex h-6 w-6 items-center justify-center rounded text-gray-400 hover:bg-gray-100 hover:text-blue-500;
 }
@@ -363,6 +354,5 @@ onMounted(() => {
 .delete-btn {
   @apply text-gray-400 hover:text-red-500;
 }
-
 
 </style>

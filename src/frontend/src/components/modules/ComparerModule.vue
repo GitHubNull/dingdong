@@ -66,7 +66,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
-import { RiLayoutColumnLine, RiLayoutRowLine } from '@remixicon/vue'
+import { DdLayoutColumn, DdLayoutRow } from '@/components/ui/icon/ddCompatIcons'
 import ResizableSplitter from '@/components/layout/ResizableSplitter.vue'
 import { useResizableLayout } from '@/components/layout/composables/useResizableLayout'
 import { comparerStore } from '@/stores/comparer'
@@ -82,8 +82,8 @@ const modeList = [
 ]
 
 const layoutList = [
-  { value: 'left-right' as const, titleKey: 'comparer.layout.leftRight', icon: RiLayoutColumnLine },
-  { value: 'top-bottom' as const, titleKey: 'comparer.layout.topBottom', icon: RiLayoutRowLine },
+  { value: 'left-right' as const, titleKey: 'comparer.layout.leftRight', icon: DdLayoutColumn },
+  { value: 'top-bottom' as const, titleKey: 'comparer.layout.topBottom', icon: DdLayoutRow },
 ]
 
 const containerRef = ref<HTMLElement | undefined>(undefined)

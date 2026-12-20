@@ -2,7 +2,7 @@
 <template>
   <div class="pipeline-result-banner" :class="{ 'pipeline-result-banner--noop': !entry.result.applied }">
     <div class="pipeline-result-banner__main">
-      <RiFlowChart size="14" class="pipeline-result-banner__icon" />
+      <DdPipeline size="14" class="pipeline-result-banner__icon" />
       <span class="pipeline-result-banner__title">{{ t('pipeline.manual.banner.label') }}</span>
       <span class="pipeline-result-banner__graph">{{ entry.graphName || entry.graphId }}</span>
       <span class="pipeline-result-banner__meta">
@@ -37,8 +37,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { RiFlowChart } from '@remixicon/vue'
-
+import { DdPipeline } from '@/components/ui/icon/ddCompatIcons'
 import GButton from '@/components/ui/basic/GButton.vue'
 import type { RequestItem } from '@/services/api'
 import { pipelineManual, type ManualResultEntry } from '@/stores/pipelineManual'

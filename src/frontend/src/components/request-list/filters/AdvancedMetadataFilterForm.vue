@@ -21,7 +21,7 @@ import GCheckbox from '@/components/ui/basic/GCheckbox.vue'
 import GInput from '@/components/ui/basic/GInput.vue'
 import GNumberInput from '@/components/ui/basic/GNumberInput.vue'
 import GSelect from '@/components/ui/basic/GSelect.vue'
-import { RiArrowRightLine, RiFocus3Line } from '@remixicon/vue'
+import { DdArrowRight, DdScope } from '@/components/ui/icon/ddCompatIcons'
 import { normalizeFilterConfig, type FilterConfigInput } from './filterFormUtils'
 
 const { t } = useI18n()
@@ -192,12 +192,12 @@ function toggleValue(key: 'mimeTypes' | 'colors', value: string, checked: boolea
     </section>
 
     <section class="scope-card">
-      <div class="scope-heading"><RiFocus3Line size="18" /><strong>{{ t('filter.meta.scopeTitle') }}</strong></div>
+      <div class="scope-heading"><DdScope size="18" /><strong>{{ t('filter.meta.scopeTitle') }}</strong></div>
       <GCheckbox :model-value="modelValue.inScopeOnly" :label="t('filter.meta.inScopeOnly')"
         @update:model-value="update({ inScopeOnly: $event })" />
       <p>{{ scopeSummary }}{{ t('filter.meta.scopeHint') }}</p>
       <GButton variant="toolbar" size="sm" @click="emit('open-target')">
-        {{ t('filter.meta.manageScope') }}<template #icon><RiArrowRightLine size="14" /></template>
+        {{ t('filter.meta.manageScope') }}<template #icon><DdArrowRight size="14" /></template>
       </GButton>
     </section>
   </div>

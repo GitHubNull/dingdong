@@ -69,7 +69,7 @@
           @click="emit('toggle-status')"
         >
           <component
-            :is="statusVisible ? RiArrowUpSLine : RiArrowDownSLine"
+            :is="statusVisible ? DdChevronUp : DdChevronDown"
             size="16"
             class="menu-icon"
           />
@@ -87,13 +87,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-  RiQuestionLine,
-  RiInformationLine,
-  RiFullscreenLine,
-  RiArrowUpSLine,
-  RiArrowDownSLine
-} from '@remixicon/vue'
+import { DdChevronDown, DdChevronUp, DdFullscreen, DdInfo, DdQuestion } from '@/components/ui/icon/ddCompatIcons'
 import { DdIcon, type DdIconName } from '@/components/ui/icon'
 import { navigationStore } from '@/stores/navigation'
 import type { MainModule } from '@/stores/navigation'
@@ -214,9 +208,9 @@ const mainMenus = computed<MenuItem[]>(() =>
 
 // 辅助工具菜单（图标直接持有组件，免映射表）
 const toolMenus = computed(() => [
-  { name: 'help', title: t('layout.nav.help'), icon: RiQuestionLine },
-  { name: 'about', title: t('layout.nav.about'), icon: RiInformationLine },
-  { name: 'fullscreen', title: t('layout.nav.fullscreen'), icon: RiFullscreenLine }
+  { name: 'help', title: t('layout.nav.help'), icon: DdQuestion },
+  { name: 'about', title: t('layout.nav.about'), icon: DdInfo },
+  { name: 'fullscreen', title: t('layout.nav.fullscreen'), icon: DdFullscreen }
 ])
 
 const asDdName = (name: string): DdIconName => name as DdIconName
@@ -285,7 +279,6 @@ const toggleFullscreen = () => {
     document.exitFullscreen()
   }
 }
-
 
 </script>
 

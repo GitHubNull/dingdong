@@ -23,7 +23,7 @@
           size="sm"
           @click="handleBatchDelete"
         >
-          <RiDeleteBinLine size="14" />
+          <DdDelete size="14" />
           {{ t('request.batch.deleteSelected') }}
         </GButton>
         <GButton
@@ -32,7 +32,7 @@
           size="sm"
           @click="handleSendToRepeater"
         >
-          <RiSendPlaneLine size="14" />
+          <DdSend size="14" />
           {{ t('request.batch.sendToRepeater') }}
         </GButton>
       </div>
@@ -122,7 +122,7 @@
               :title="t('request.batch.sendToRepeater')"
               :aria-label="t('request.batch.sendToRepeater')"
             >
-              <RiSendPlaneLine size="14" />
+              <DdSend size="14" />
             </GButton>
             <GButton
               variant="icon"
@@ -132,7 +132,7 @@
               :title="t('request.batch.copyUrl')"
               :aria-label="t('request.batch.copyUrl')"
             >
-              <RiFileCopyLine size="14" />
+              <DdCopy size="14" />
             </GButton>
             <GDropdown>
               <template #trigger>
@@ -143,22 +143,22 @@
                   :title="t('request.batch.moreActions')"
                   :aria-label="t('request.batch.moreActions')"
                 >
-                  <RiMore2Line size="14" />
+                  <DdMore size="14" />
                 </GButton>
               </template>
               <template #content>
                 <div class="dropdown-menu">
                   <a @click="handleCopyCurl(record)" class="dropdown-item">
-                    <RiFileCopyLine size="14" />
+                    <DdCopy size="14" />
                     {{ t('request.batch.copyAsCurl') }}
                   </a>
                   <a @click="handleExport(record)" class="dropdown-item">
-                    <RiDownloadLine size="14" />
+                    <DdDownload size="14" />
                     {{ t('request.batch.exportRequest') }}
                   </a>
                   <div class="dropdown-divider"></div>
                   <a @click="handleDelete(record)" class="dropdown-item text-red-600">
-                    <RiDeleteBinLine size="14" />
+                    <DdDelete size="14" />
                     {{ t('request.batch.deleteAction') }}
                   </a>
                 </div>
@@ -188,7 +188,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiDeleteBinLine, RiSendPlaneLine, RiFileCopyLine, RiMore2Line, RiDownloadLine } from '@remixicon/vue'
+import { DdCopy, DdDelete, DdDownload, DdMore, DdSend } from '@/components/ui/icon/ddCompatIcons'
 import GTable from '@/components/ui/display/GTable.vue'
 import GCheckbox from '@/components/ui/basic/GCheckbox.vue'
 import GButton from '@/components/ui/basic/GButton.vue'

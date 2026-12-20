@@ -2,7 +2,7 @@
   <div class="runs-panel">
     <GPanelHeader :title="t('intruder.runsPanel.title')" compact>
       <template #icon>
-        <RiHistoryLine size="14" />
+        <DdHistory size="14" />
       </template>
       <template #actions>
         <span class="count">{{ t('intruder.runsPanel.count', { count: runs.length }) }}</span>
@@ -13,7 +13,7 @@
           :title="canClear ? t('intruder.runsPanel.clearTitle') : t('intruder.runsPanel.clearDisabled')"
           @click="showClearConfirm = true"
         >
-          <RiDeleteBinLine size="14" />
+          <DdDelete size="14" />
         </button>
       </template>
     </GPanelHeader>
@@ -68,7 +68,7 @@
           </div>
           <div class="cell actions" @click.stop>
             <button type="button" class="icon-btn" :title="t('intruder.runsPanel.openRunTitle')" @click="openRun(run)">
-              <RiFileList3Line size="14" />
+              <DdFileList size="14" />
             </button>
             <template v-if="run.attackId === activeAttackId && run.status === 'running'">
               <button
@@ -78,10 +78,10 @@
                 :title="t('intruder.runsPanel.pauseTitle')"
                 @click="emit('pause')"
               >
-                <RiPauseLine size="14" />
+                <DdPause size="14" />
               </button>
               <button v-else type="button" class="icon-btn" :title="t('intruder.runsPanel.resumeTitle')" @click="emit('resume')">
-                <RiPlayLine size="14" />
+                <DdPlay size="14" />
               </button>
               <button
                 type="button"
@@ -89,7 +89,7 @@
                 :title="t('intruder.runsPanel.stopTitle')"
                 @click="emit('stop')"
               >
-                <RiStopLine size="14" />
+                <DdStop size="14" />
               </button>
             </template>
             <button
@@ -99,7 +99,7 @@
               :title="t('intruder.runsPanel.delTitle')"
               @click="requestDelete(run)"
             >
-              <RiDeleteBinLine size="14" />
+              <DdDelete size="14" />
             </button>
           </div>
         </div>
@@ -141,15 +141,7 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 import { computed, ref } from 'vue'
-import {
-  RiDeleteBinLine,
-  RiFileList3Line,
-  RiHistoryLine,
-  RiPauseLine,
-  RiPlayLine,
-  RiStopLine
-} from '@remixicon/vue'
-
+import { DdDelete, DdFileList, DdHistory, DdPause, DdPlay, DdStop } from '@/components/ui/icon/ddCompatIcons'
 import GConfirm from '@/components/ui/feedback/GConfirm.vue'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import GPanelHeader from '@/components/ui/display/GPanelHeader.vue'

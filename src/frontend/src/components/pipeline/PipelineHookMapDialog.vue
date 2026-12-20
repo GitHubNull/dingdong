@@ -32,7 +32,7 @@
         <p class="hook-manual-card__desc">{{ t('pipeline.hookMap.manualCard.desc') }}</p>
         <ul class="hook-manual-card__list">
           <li v-for="key in manualCardKeys" :key="key">
-            <RiArrowRightSLine size="13" />
+            <DdChevronRight size="13" />
             <span>{{ t(`pipeline.hookMap.manualCard.${key}`) }}</span>
           </li>
         </ul>
@@ -62,7 +62,7 @@
           </div>
 
           <div class="hook-map__endpoint hook-map__endpoint--wire">
-            <RiServerLine size="18" />
+            <DdServer size="18" />
             <span class="hook-map__endpoint-name">{{ t('pipeline.hookMap.endpointWire') }}</span>
             <span class="hook-map__endpoint-sub">{{ t('pipeline.hookMap.endpointWireSub') }}</span>
           </div>
@@ -106,7 +106,7 @@
           </div>
 
           <div class="hook-map__endpoint hook-map__endpoint--ui">
-            <RiComputerLine size="18" />
+            <DdComputer size="18" />
             <span class="hook-map__endpoint-name">{{ t('pipeline.hookMap.endpointUi') }}</span>
             <span class="hook-map__endpoint-sub">{{ t('pipeline.hookMap.endpointUiSub') }}</span>
           </div>
@@ -114,7 +114,7 @@
       </div>
 
       <div class="hook-map__loop">
-        <RiLoopLeftLine size="14" />
+        <DdRefresh size="14" />
         <span>{{ t('pipeline.hookMap.loopHint') }}</span>
       </div>
 
@@ -173,7 +173,7 @@
               <div class="hook-detail__label">{{ t('pipeline.hookMap.sectionTasks') }}</div>
               <ul class="hook-detail__tasks">
                 <li v-for="key in taskKeys" :key="key">
-                  <RiArrowRightSLine size="13" />
+                  <DdChevronRight size="13" />
                   <span>{{ t(`pipeline.hookMap.steps.${previewHook}.${key}`) }}</span>
                 </li>
               </ul>
@@ -199,8 +199,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiArrowRightSLine, RiComputerLine, RiLoopLeftLine, RiServerLine } from '@remixicon/vue'
-
+import { DdChevronRight, DdComputer, DdRefresh, DdServer } from '@/components/ui/icon/ddCompatIcons'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
 import type { LifecycleHook, HookPoint, PipelineGraph } from '@/services/api/pipelineTypes'

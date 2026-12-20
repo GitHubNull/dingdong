@@ -16,7 +16,7 @@
           :title="t('intruder.attackDialog.closeTitle')"
           @click="emit('update:modelValue', false)"
         >
-          <RiCloseLine size="15" />
+          <DdClose size="15" />
           <span>{{ t('intruder.attackDialog.close') }}</span>
           <kbd>Esc</kbd>
         </button>
@@ -35,13 +35,13 @@
       <div class="header-actions">
         <template v-if="isActiveRunning">
           <button v-if="!paused" type="button" class="mini-btn" @click="emit('pause')">
-            <RiPauseLine size="13" />{{ t('intruder.attackDialog.pause') }}
+            <DdPause size="13" />{{ t('intruder.attackDialog.pause') }}
           </button>
           <button v-else type="button" class="mini-btn" @click="emit('resume')">
-            <RiPlayLine size="13" />{{ t('intruder.attackDialog.resume') }}
+            <DdPlay size="13" />{{ t('intruder.attackDialog.resume') }}
           </button>
           <button type="button" class="mini-btn danger" @click="emit('stop')">
-            <RiStopLine size="13" />{{ t('intruder.attackDialog.stop') }}
+            <DdStop size="13" />{{ t('intruder.attackDialog.stop') }}
           </button>
         </template>
         <span v-if="run" class="progress-text">{{ run.done }}/{{ run.total }}</span>
@@ -111,8 +111,7 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 import { computed, ref, watch } from 'vue'
-import { RiCloseLine, RiPauseLine, RiPlayLine, RiStopLine } from '@remixicon/vue'
-
+import { DdClose, DdPause, DdPlay, DdStop } from '@/components/ui/icon/ddCompatIcons'
 import GModal from '@/components/ui/feedback/GModal.vue'
 import ViewModeToggle from '@/components/common/ViewModeToggle.vue'
 import FontSettingsDialog from '@/components/common/FontSettingsDialog.vue'

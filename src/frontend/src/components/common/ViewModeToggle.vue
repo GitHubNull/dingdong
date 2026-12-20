@@ -30,8 +30,7 @@
 import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import type { Component } from 'vue'
-import { RiLayoutColumnLine, RiLayoutRowLine, RiWindowLine } from '@remixicon/vue'
-
+import { DdLayoutColumn, DdLayoutRow, DdWindow } from '@/components/ui/icon/ddCompatIcons'
 type ViewMode = 'left-right' | 'top-bottom' | 'tabs'
 
 interface Props {
@@ -70,17 +69,17 @@ const modes = computed<ModeOption[]>(() => [
   {
     value: 'left-right',
     label: t('proxy.intercept.layoutLeft'),
-    icon: RiLayoutColumnLine
+    icon: DdLayoutColumn
   },
   {
     value: 'top-bottom',
     label: t('proxy.intercept.layoutTop'),
-    icon: RiLayoutRowLine
+    icon: DdLayoutRow
   },
   {
     value: 'tabs',
     label: t('request.viewer.tabsMode'),
-    icon: RiWindowLine
+    icon: DdWindow
   }
 ])
 

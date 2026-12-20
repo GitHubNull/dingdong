@@ -42,7 +42,7 @@
         <span v-if="isLocked(item)" class="shrink-0 text-[10px]">
           {{ t('session.menu.activeSuffix') }}
         </span>
-        <RiCheckLine v-if="item.active" size="14" class="shrink-0 text-emerald-600" />
+        <DdCheck v-if="item.active" size="14" class="shrink-0 text-emerald-600" />
       </button>
     </template>
 
@@ -63,7 +63,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiCheckLine } from '@remixicon/vue'
+import { DdCheck } from '@/components/ui/icon/ddCompatIcons'
 import type { SessionMenuEntry } from './sessionSendMenuModel'
 import { groupSessions } from './sessionSendMenuModel'
 import { useFlyoutPlacement } from './composables/useFlyoutPlacement'

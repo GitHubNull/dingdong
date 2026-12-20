@@ -9,11 +9,11 @@
     <!-- 标题栏 -->
     <div class="flex items-center justify-between p-3 border-b border-gray-100">
       <div class="flex items-center gap-2">
-        <RiEditLine size="16" />
+        <DdEdit size="16" />
         <span class="font-medium text-gray-800">编辑备注</span>
       </div>
       <button @click="$emit('close')" class="text-gray-400 hover:text-gray-600 transition-colors" title="关闭" aria-label="关闭">
-        <RiCloseLine size="16" />
+        <DdClose size="16" />
       </button>
     </div>
 
@@ -41,7 +41,7 @@
       <!-- 预览 -->
       <div v-if="noteText.trim()" class="mb-4 p-2 bg-gray-50 rounded border">
         <div class="flex items-start gap-2">
-          <RiEyeLine size="14" class="mt-0.5 text-gray-400" />
+          <DdEye size="14" class="mt-0.5 text-gray-400" />
           <div>
             <div class="text-xs text-gray-500 mb-1">预览:</div>
             <div class="text-sm text-gray-700">{{ noteText.trim() }}</div>
@@ -71,8 +71,7 @@
 
 <script setup lang="ts">
 import { ref, watch, nextTick } from 'vue'
-import { RiEditLine, RiCloseLine, RiEyeLine } from '@remixicon/vue'
-
+import { DdClose, DdEdit, DdEye } from '@/components/ui/icon/ddCompatIcons'
 interface Props {
   show: boolean
   x: number

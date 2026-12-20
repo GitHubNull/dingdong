@@ -31,7 +31,7 @@
           @click="handleForwardAll"
           class="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded text-on-accent bg-blue-600 hover:bg-blue-700"
         >
-          <RiSendPlaneLine size="14" />
+          <DdSend size="14" />
           {{ t('proxy.intercept.forwardAll') }}
         </button>
         <button
@@ -39,7 +39,7 @@
           @click="handleDropAll"
           class="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded text-on-accent bg-red-600 hover:bg-red-700"
         >
-          <RiDeleteBinLine size="14" />
+          <DdDelete size="14" />
           {{ t('proxy.intercept.dropAll') }}
         </button>
       </div>
@@ -53,7 +53,7 @@
           @click="showRulesConfig = !showRulesConfig"
           class="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700"
         >
-          <RiSettingsLine size="14" />
+          <DdSettings size="14" />
           {{ t('proxy.intercept.config') }}
         </button>
       </div>
@@ -120,7 +120,7 @@
               :aria-label="t('proxy.intercept.forwardRequest')"
               class="p-1 text-green-600 hover:bg-green-100 rounded"
             >
-              <RiSendPlaneLine size="14" />
+              <DdSend size="14" />
             </button>
             <button
               @click.stop="handleDropRequest(request)"
@@ -128,7 +128,7 @@
               :aria-label="t('proxy.intercept.dropRequest')"
               class="p-1 text-red-600 hover:bg-red-100 rounded"
             >
-              <RiDeleteBinLine size="14" />
+              <DdDelete size="14" />
             </button>
           </div>
         </div>
@@ -145,7 +145,7 @@
           :aria-label="t('proxy.intercept.close')"
           class="text-gray-400 hover:text-gray-600"
         >
-          <RiCloseLine size="14" />
+          <DdClose size="14" />
         </button>
       </div>
       
@@ -175,7 +175,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiSendPlaneLine, RiDeleteBinLine, RiSettingsLine, RiCloseLine } from '@remixicon/vue'
+import { DdClose, DdDelete, DdSend, DdSettings } from '@/components/ui/icon/ddCompatIcons'
 import type { RequestItem } from '../../services/api'
 
 const { t } = useI18n()

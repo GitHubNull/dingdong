@@ -109,8 +109,7 @@ import GTabs from '@/components/ui/navigation/GTabs.vue'
 import type { RequestItem } from '@/services/api'
 import { requestsStore } from '@/stores/requests'
 import { viewLayoutStore } from '@/stores/viewLayout'
-import { RiListUnordered, RiInformationLine } from '@remixicon/vue'
-
+import { DdInfo, DdList } from '@/components/ui/icon/ddCompatIcons'
 interface Props {
   selectedRequest?: RequestItem | null
 }
@@ -137,8 +136,8 @@ const selectedRequest = ref<RequestItem | null>(props.selectedRequest || null)
 // 标签页配置（仅在标签页模式下使用）
 // 注意：GTabs 正在改造为接收 Ri 组件对象，此处以 string 断言过渡
 const historyTabs = computed(() => [
-  { name: 'list', label: t('request.tabs.list'), icon: RiListUnordered },
-  { name: 'detail', label: t('request.tabs.detail'), icon: RiInformationLine }
+  { name: 'list', label: t('request.tabs.list'), icon: DdList },
+  { name: 'detail', label: t('request.tabs.detail'), icon: DdInfo }
 ])
 
 // 获取过滤后的请求列表

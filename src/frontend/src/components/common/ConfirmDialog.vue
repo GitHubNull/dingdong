@@ -20,16 +20,16 @@
             :title="t('common.dialog.close')"
             :aria-label="t('common.dialog.close')"
           >
-            <RiCloseLine size="16" />
+            <DdClose size="16" />
           </button>
         </div>
         
         <div class="flex p-6 gap-4">
           <div class="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center text-xl" :class="iconClasses">
-            <RiErrorWarningLine v-if="type === 'warning'" size="20" />
-            <RiCloseCircleLine v-else-if="type === 'danger'" size="20" />
-            <RiCheckboxCircleLine v-else-if="type === 'success'" size="20" />
-            <RiInformationLine v-else size="20" />
+            <DdWarning v-if="type === 'warning'" size="20" />
+            <DdCloseCircle v-else-if="type === 'danger'" size="20" />
+            <DdCheckCircle v-else-if="type === 'success'" size="20" />
+            <DdInfo v-else size="20" />
           </div>
           <div class="flex-1 min-w-0">
             <p class="text-gray-700 text-sm leading-relaxed m-0">{{ message }}</p>
@@ -60,8 +60,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
-import { RiCloseLine, RiErrorWarningLine, RiCloseCircleLine, RiCheckboxCircleLine, RiInformationLine } from '@remixicon/vue'
-
+import { DdCheckCircle, DdClose, DdCloseCircle, DdInfo, DdWarning } from '@/components/ui/icon/ddCompatIcons'
 interface Props {
   title: string
   message: string

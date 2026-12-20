@@ -14,8 +14,8 @@
           :aria-label="expanded ? t('target.siteMap.collapse') : t('target.siteMap.expand')"
           @click.stop="expanded = !expanded"
         >
-          <RiArrowRightSLine v-if="!expanded" size="14" />
-          <RiArrowDownSLine v-else size="14" />
+          <DdChevronRight v-if="!expanded" size="14" />
+          <DdChevronDown v-else size="14" />
         </button>
         <span v-else class="site-map-tree__toggle site-map-tree__toggle--placeholder" />
         <component :is="iconOf(node)" size="14" class="site-map-tree__icon" :class="`site-map-tree__icon--${node.kind}`" />
@@ -46,13 +46,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { ref } from 'vue'
-import {
-  RiArrowDownSLine,
-  RiArrowRightSLine,
-  RiFileLine,
-  RiFolderLine,
-  RiGlobalLine
-} from '@remixicon/vue'
+import { DdChevronDown, DdChevronRight, DdFile, DdFolder, DdGlobe } from '@/components/ui/icon/ddCompatIcons'
 import type { Component } from 'vue'
 import type { SiteMapNode, SiteMapNodeKind } from './siteMapTree'
 
@@ -72,9 +66,9 @@ const emit = defineEmits<{
 const expanded = ref(props.nodes[0]?.depth === 0)
 
 const icons: Record<SiteMapNodeKind, Component> = {
-  host: RiGlobalLine,
-  dir: RiFolderLine,
-  path: RiFileLine
+  host: DdGlobe,
+  dir: DdFolder,
+  path: DdFile
 }
 
 const iconOf = (node: SiteMapNode): Component => icons[node.kind]

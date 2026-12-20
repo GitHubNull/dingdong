@@ -57,7 +57,7 @@
       :aria-label="t('pipeline.hookMap.entryHint')"
       @click="hookMapVisible = true"
     >
-      <RiMap2Line size="14" />
+      <DdMap size="14" />
       <span class="canvas-hook-entry__dot" :style="{ background: HOOK_COLORS[graph.hook] }" />
       <span class="canvas-hook-entry__hook">{{ t(`pipeline.hooks.${graph.hook}`) }}</span>
       <span v-if="!isManualGraph" class="canvas-hook-entry__steps" aria-hidden="true">
@@ -105,7 +105,7 @@ import { useI18n } from 'vue-i18n'
 import { VueFlow } from '@vue-flow/core'
 import { Background } from '@vue-flow/background'
 import { MiniMap } from '@vue-flow/minimap'
-import { RiMap2Line } from '@remixicon/vue'
+import { DdMap } from '@/components/ui/icon/ddCompatIcons'
 import '@vue-flow/core/dist/style.css'
 import '@vue-flow/core/dist/theme-default.css'
 import '@vue-flow/minimap/dist/style.css'

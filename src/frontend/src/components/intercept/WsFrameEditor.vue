@@ -37,19 +37,19 @@
 
     <div class="action-buttons">
       <button @click="resetToOriginal" class="reset-btn" :disabled="!hasModifications">
-        <RiRefreshLine size="16" class="mr-1" />
+        <DdRefresh size="16" class="mr-1" />
         {{ t('proxy.intercept.wsFrame.reset') }}
       </button>
       <button @click="forwardOriginal" class="forward-btn">
-        <RiSendPlaneLine size="16" class="mr-1" />
+        <DdSend size="16" class="mr-1" />
         {{ t('proxy.intercept.wsFrame.fwdOriginal') }}
       </button>
       <button @click="forwardModified" class="forward-modified-btn" :disabled="!hasModifications">
-        <RiSendPlaneLine size="16" class="mr-1" />
+        <DdSend size="16" class="mr-1" />
         {{ t('proxy.intercept.wsFrame.fwdModified') }}
       </button>
       <button @click="dropFrame" class="drop-btn">
-        <RiCloseLine size="16" class="mr-1" />
+        <DdClose size="16" class="mr-1" />
         {{ t('proxy.intercept.wsFrame.drop') }}
       </button>
     </div>
@@ -65,8 +65,7 @@ const { t } = useI18n()
 import { ipcApiService } from '@/services/api/ipcApiService'
 import { base64ToBytes, bytesToBase64 } from '@/utils/encoding'
 import HttpHexView from '@/components/views/http/HttpHexView.vue'
-import { RiRefreshLine, RiSendPlaneLine, RiCloseLine } from '@remixicon/vue'
-
+import { DdClose, DdRefresh, DdSend } from '@/components/ui/icon/ddCompatIcons'
 interface WsQueueFrame {
   id: string
   url: string

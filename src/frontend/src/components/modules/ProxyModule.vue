@@ -17,7 +17,7 @@
           :aria-label="t('proxyAuto.title')"
           @click="openProxyAuto"
         >
-          <RiMagicLine size="16" />
+          <DdWand size="16" />
         </button>
         <ViewModeToggle
           v-if="activeTab !== 'intercept'"
@@ -68,7 +68,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiMagicLine } from '@remixicon/vue'
+import { DdWand } from '@/components/ui/icon/ddCompatIcons'
 import GTabs from '@/components/ui/navigation/GTabs.vue'
 import ViewModeToggle from '@/components/common/ViewModeToggle.vue'
 import { ddIconComponent } from '@/components/ui/icon/ddIconComponent'

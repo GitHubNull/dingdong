@@ -11,7 +11,7 @@
             :aria-label="t('pipeline.node.help')"
             @click="openHelp"
           >
-            <template #icon><RiQuestionLine size="14" /></template>
+            <template #icon><DdQuestion size="14" /></template>
           </GButton>
           <GButton v-if="!isBoundary" variant="toolbar" size="sm" @click="removeNode">
             {{ t('pipeline.node.delete') }}
@@ -48,8 +48,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiQuestionLine } from '@remixicon/vue'
-
+import { DdQuestion } from '@/components/ui/icon/ddCompatIcons'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GInput from '@/components/ui/basic/GInput.vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'

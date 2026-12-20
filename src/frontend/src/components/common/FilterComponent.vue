@@ -117,7 +117,7 @@
     <!-- 清空过滤器 -->
     <div v-if="hasActiveFilters" class="flex justify-end">
       <GButton variant="secondary" size="sm" @click="clearFilters">
-        <RiFormatClear size="14" class="mr-1" />
+        <DdFormatClear size="14" class="mr-1" />
         {{ t('common.filter.clear') }}
       </GButton>
     </div>
@@ -128,7 +128,7 @@
 import { useI18n } from 'vue-i18n'
 import { ref, reactive, computed, watch } from 'vue'
 import type { Component } from 'vue'
-import { RiSearchLine, RiFilterLine, RiImageLine, RiCodeLine, RiErrorWarningLine, RiFormatClear } from '@remixicon/vue'
+import { DdCode, DdFilter, DdFormatClear, DdImage, DdSearch, DdWarning } from '@/components/ui/icon/ddCompatIcons'
 import GInput from '../ui/basic/GInput.vue'
 import GSelect from '../ui/basic/GSelect.vue'
 import GNumberInput from '../ui/basic/GNumberInput.vue'
@@ -194,17 +194,17 @@ const activeQuickFilter = ref<string | null>(null)
 
 // 快速过滤图标名映射（未知名称回退为通用过滤图标）
 const quickFilterIconMap: Record<string, Component> = {
-  search: RiSearchLine,
-  image: RiImageLine,
-  json: RiCodeLine,
-  code: RiCodeLine,
-  error: RiErrorWarningLine,
-  warning: RiErrorWarningLine
+  search: DdSearch,
+  image: DdImage,
+  json: DdCode,
+  code: DdCode,
+  error: DdWarning,
+  warning: DdWarning
 }
 
 const resolveFilterIcon = (name: string): Component => {
   const key = name.toLowerCase()
-  return quickFilterIconMap[key] ?? RiFilterLine
+  return quickFilterIconMap[key] ?? DdFilter
 }
 
 // 选项数组

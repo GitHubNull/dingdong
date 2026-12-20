@@ -8,7 +8,7 @@
         :title="t('repeater.findBar.settings')"
         :aria-label="t('repeater.findBar.settings')"
       >
-        <RiSettingsLine size="16" />
+        <DdSettings size="16" />
       </button>
       <template v-if="menuOpen">
         <div class="menu-backdrop" @mousedown="menuOpen = false"></div>
@@ -26,7 +26,7 @@
     </div>
 
     <div class="search-box">
-      <RiSearchLine size="14" class="search-icon" />
+      <DdSearch size="14" class="search-icon" />
       <input
         :value="modelValue"
         :disabled="disabled"
@@ -42,7 +42,7 @@
         :title="t('repeater.findBar.clear')"
         :aria-label="t('repeater.findBar.clear')"
       >
-        <RiCloseLine size="14" />
+        <DdClose size="14" />
       </button>
     </div>
 
@@ -53,7 +53,7 @@
       :title="t('repeater.findBar.prev')"
       :aria-label="t('repeater.findBar.prev')"
     >
-      <RiArrowUpLine size="16" />
+      <DdArrowUp size="16" />
     </button>
     <button
       class="bar-btn"
@@ -62,7 +62,7 @@
       :title="t('repeater.findBar.next')"
       :aria-label="t('repeater.findBar.next')"
     >
-      <RiArrowDownLine size="16" />
+      <DdArrowDown size="16" />
     </button>
     <span v-if="modelValue" class="match-count">
       {{ resultCount ? `${currentIndex + 1}/${resultCount}` : '0/0' }}
@@ -75,10 +75,7 @@ import { useI18n } from 'vue-i18n'
 import { ref } from 'vue'
 
 const { t } = useI18n()
-import {
-  RiSettingsLine, RiSearchLine, RiCloseLine, RiArrowUpLine, RiArrowDownLine
-} from '@remixicon/vue'
-
+import { DdArrowDown, DdArrowUp, DdClose, DdSearch, DdSettings } from '@/components/ui/icon/ddCompatIcons'
 interface FindOptions {
   regex: boolean
   caseSensitive: boolean

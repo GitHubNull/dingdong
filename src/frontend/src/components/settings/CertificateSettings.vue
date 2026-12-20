@@ -18,7 +18,7 @@
         :disabled="!certInfo?.sha256"
         @click="copyFingerprint"
       >
-        <template #icon><RiFileCopyLine size="14" /></template>
+        <template #icon><DdCopy size="14" /></template>
         {{ t('settings.certPage.copySha256') }}
       </GButton>
     </header>
@@ -42,7 +42,7 @@
     <CertificateTrustGuide @copy="copyGuideCommand" />
 
     <div class="security-note">
-      <RiShieldCheckLine size="14" />
+      <DdShield size="14" />
       {{ t('settings.certPage.securityNote') }}
     </div>
 
@@ -60,7 +60,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { RiFileCopyLine, RiShieldCheckLine } from '@remixicon/vue'
+import { DdCopy, DdShield } from '@/components/ui/icon/ddCompatIcons'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GBadge from '@/components/ui/display/GBadge.vue'
 import ConfirmDialog from '../common/ConfirmDialog.vue'

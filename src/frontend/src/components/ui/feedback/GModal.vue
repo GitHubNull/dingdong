@@ -31,8 +31,8 @@
                   :aria-label="isMaximized ? t('ui.modal.restore') : t('ui.modal.maximize')"
                   @click="toggleMaximize"
                 >
-                  <RiFullscreenExitLine v-if="isMaximized" size="16" />
-                  <RiFullscreenLine v-else size="16" />
+                  <DdFullscreenExit v-if="isMaximized" size="16" />
+                  <DdFullscreen v-else size="16" />
                 </button>
                 <button
                   v-if="closable"
@@ -41,7 +41,7 @@
                   :aria-label="t('ui.modal.close')"
                   @click="handleClose"
                 >
-                  <RiCloseLine size="16" />
+                  <DdClose size="16" />
                 </button>
               </div>
             </div>
@@ -72,7 +72,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { RiCloseLine, RiFullscreenLine, RiFullscreenExitLine } from '@remixicon/vue'
+import { DdClose, DdFullscreen, DdFullscreenExit } from '@/components/ui/icon/ddCompatIcons'
 import { useModalDrag } from './composables/useModalDrag'
 import { useModalResize } from './composables/useModalResize'
 

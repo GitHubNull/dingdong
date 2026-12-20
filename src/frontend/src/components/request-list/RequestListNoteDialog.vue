@@ -12,7 +12,7 @@
       <!-- 请求信息展示区域 -->
       <div class="request-info-section mb-4 p-3 bg-gradient-to-r from-amber-50 to-orange-50 rounded-lg border border-amber-200">
         <div class="flex items-center gap-2 mb-2">
-          <RiInformationLine size="16" />
+          <DdInfo size="16" />
           <span class="text-sm font-medium text-gray-700">{{ t('request.note.targetRequest') }}</span>
         </div>
         <div class="flex items-center gap-2 text-sm">
@@ -26,7 +26,7 @@
       <!-- 备注输入区域 -->
       <div class="note-input-section mb-4">
         <div class="flex items-center gap-2 mb-3">
-          <RiEditLine size="16" />
+          <DdEdit size="16" />
           <span class="text-sm font-medium text-gray-700">{{ t('request.note.addNote') }}</span>
         </div>
         <div class="note-input-wrapper">
@@ -44,12 +44,12 @@
       <!-- 备注预览 -->
       <div class="current-note p-3 bg-gray-50 rounded-lg border" v-if="noteText">
         <div class="flex items-start gap-2">
-          <RiEditLine size="16" />
+          <DdEdit size="16" />
           <div class="flex-1">
             <span class="text-sm font-medium text-gray-700">{{ t('request.note.preview') }}</span>
             <div class="note-preview-box mt-2 p-2 bg-white rounded border">
               <div class="flex items-start gap-2">
-                <RiEditLine size="14" />
+                <DdEdit size="14" />
                 <p class="text-sm text-gray-600 flex-1">{{ noteText }}</p>
               </div>
             </div>
@@ -60,7 +60,7 @@
       <!-- 提示信息 -->
       <div class="help-text mt-3 p-2 bg-green-50 rounded border border-green-200">
         <div class="flex items-start gap-2">
-          <RiInformationLine size="16" />
+          <DdInfo size="16" />
           <div class="text-xs text-green-600">
             <p>{{ t('request.note.help1') }}</p>
             <p>{{ t('request.note.help2') }}</p>
@@ -73,7 +73,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { RiInformationLine, RiEditLine } from '@remixicon/vue'
+import { DdEdit, DdInfo } from '@/components/ui/icon/ddCompatIcons'
 import type { RequestItem } from '@/services/api'
 import GConfirm from '../ui/feedback/GConfirm.vue'
 import GInput from '../ui/basic/GInput.vue'

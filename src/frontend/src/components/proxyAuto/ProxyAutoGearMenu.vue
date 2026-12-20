@@ -7,7 +7,7 @@
         :title="t('proxyAuto.gear.menu')"
         :aria-label="t('proxyAuto.gear.menu')"
       >
-        <RiSettings3Line size="16" />
+        <DdSettings size="16" />
       </button>
     </template>
     <GDropdownItem @click="emit('restore')">
@@ -26,8 +26,7 @@
 import { useI18n } from 'vue-i18n'
 import GDropdown from '@/components/ui/feedback/GDropdown.vue'
 import GDropdownItem from '@/components/ui/feedback/GDropdownItem.vue'
-import { RiSettings3Line } from '@remixicon/vue'
-
+import { DdSettings } from '@/components/ui/icon/ddCompatIcons'
 const emit = defineEmits<{
   restore: []
   load: []

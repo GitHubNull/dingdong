@@ -3,6 +3,14 @@
 本项目的所有显著变更记录在此文件。格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [Unreleased]
+
+### Changed
+
+- **升级自研依赖库并全量迁移第三方图标**：`dingdong-ui` 0.8.0 → 0.9.1、`dingdong-icons` 0.1.0 → 0.5.0（365 个 `dd-*` 图标 / 10 组；`DdIcon` 新增 `accent` prop，新增 `ddIconComponent` 选项与 `ddMonoIconComponent`）。主应用前端 198 个文件 / 159 个 `Ri*` 图标全部迁移为 `dd-*`（兼容目录 `components/ui/icon/ddCompatIcons.ts`：混合图标保留品牌点缀，16 个纯点缀图标与语义状态图标单色跟随 `currentColor`，默认 24px 对齐 RemixIcon）；`dingdong-icons` 内部 `feedbackIconMap` 全改 `dd-*`、`fasIconMap` 83/91 改 `dd-*`；`dingdong-ui` 组件/测试/展示站与主应用业务代码不再直接导入 `@remixicon/vue`。
+- 设置侧栏 `ri-*` 图标键迁移为 `dd-*`；删除死代码 `src/frontend/src/utils/iconUtils.ts`；`scripts/check-icons.mjs` 名称清单扩展为 10 组并重新生成 `src/frontend/icon-preview.html`。
+- 文档同步：重写 [`doc/ai/图标体系.md`](doc/ai/图标体系.md)，新增 [`doc/ai/图标缺口清单.md`](doc/ai/图标缺口清单.md)（主应用生产/测试零缺口；登记 `fasIconMap` 8 条 RemixIcon 兜底与展示站 18 个无等价图标）。
+
 ## [1.46.0] - 2026-12-20
 
 ### Added

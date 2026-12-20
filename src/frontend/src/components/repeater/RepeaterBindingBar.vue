@@ -2,7 +2,7 @@
 <template>
   <div class="repeater-binding-bar" role="status">
     <div class="repeater-binding-bar__main">
-      <RiLockLine size="14" class="repeater-binding-bar__icon" />
+      <DdLock size="14" class="repeater-binding-bar__icon" />
       <span class="repeater-binding-bar__text">{{ barText }}</span>
     </div>
     <div class="repeater-binding-bar__actions">
@@ -30,8 +30,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiLockLine } from '@remixicon/vue'
-
+import { DdLock } from '@/components/ui/icon/ddCompatIcons'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GConfirm from '@/components/ui/feedback/GConfirm.vue'
 import type { ManualPipelineBinding } from '@/services/api'

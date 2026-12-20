@@ -26,7 +26,7 @@
               <GEmpty size="small" :description="t('settings.network.dns.overrides.empty')">
                 <template #actions>
                   <GEmptyAction
-                    :icon="RiAddLine"
+                    :icon="DdPlus"
                     :label="t('settings.network.common.add')"
                     @click="addRule"
                   />
@@ -55,7 +55,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiAddLine } from '@remixicon/vue'
+import { DdPlus } from '@/components/ui/icon/ddCompatIcons'
 import GCheckbox from '@/components/ui/basic/GCheckbox.vue'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'

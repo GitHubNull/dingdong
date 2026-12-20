@@ -10,7 +10,7 @@
   >
     <template #header>
       <div class="panel-title">
-        <RiLayoutRowLine size="16" />
+        <DdLayoutRow size="16" />
         <span>{{ panelState.title }}</span>
       </div>
     </template>
@@ -32,7 +32,7 @@
           :title="t('layout.panel.dragTitle')"
           :aria-label="t('layout.panel.dragTitle')"
         >
-          <RiDraggable size="16" />
+          <DdDrag size="16" />
         </button>
         <!-- 图钉按钮 -->
         <button 
@@ -57,8 +57,7 @@ import { useI18n } from 'vue-i18n'
 import SimplePanel from './SimplePanel.vue'
 
 const { t } = useI18n()
-import { RiDraggable, RiLayoutRowLine } from '@remixicon/vue'
-
+import { DdDrag, DdLayoutRow } from '@/components/ui/icon/ddCompatIcons'
 // Props
 const props = defineProps<{
   panelId: string

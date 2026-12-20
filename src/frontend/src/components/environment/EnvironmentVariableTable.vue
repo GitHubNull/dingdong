@@ -74,7 +74,7 @@
               :aria-label="t('environment.panel.moveUp')"
               @click="emit('move', variable.id, -1)"
             >
-              <RiArrowUpLine size="14" />
+              <DdArrowUp size="14" />
             </button>
             <button
               type="button"
@@ -84,7 +84,7 @@
               :aria-label="t('environment.panel.moveDown')"
               @click="emit('move', variable.id, 1)"
             >
-              <RiArrowDownLine size="14" />
+              <DdArrowDown size="14" />
             </button>
             <button
               type="button"
@@ -93,7 +93,7 @@
               :aria-label="t('environment.panel.edit')"
               @click="emit('edit', variable)"
             >
-              <RiEditLine size="14" />
+              <DdEdit size="14" />
             </button>
             <button
               type="button"
@@ -102,7 +102,7 @@
               :aria-label="t('environment.panel.delete')"
               @click="emit('delete', variable)"
             >
-              <RiDeleteBin6Line size="14" />
+              <DdDelete size="14" />
             </button>
           </td>
         </tr>
@@ -114,12 +114,12 @@
       <p v-if="emptyHint" class="empty-hint">{{ emptyHint }}</p>
       <div v-if="!searchActive" class="empty-actions">
         <GEmptyAction
-          :icon="RiAddLine"
+          :icon="DdPlus"
           :label="t('environment.panel.addVariable')"
           @click="emit('add')"
         />
         <GEmptyAction
-          :icon="RiUploadLine"
+          :icon="DdUpload"
           :label="t('environment.panel.import')"
           @click="emit('import')"
         />
@@ -131,15 +131,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-  RiAddLine,
-  RiArrowDownLine,
-  RiArrowUpLine,
-  RiDeleteBin6Line,
-  RiEditLine,
-  RiUploadLine
-} from '@remixicon/vue'
-
+import { DdArrowDown, DdArrowUp, DdDelete, DdEdit, DdPlus, DdUpload } from '@/components/ui/icon/ddCompatIcons'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'

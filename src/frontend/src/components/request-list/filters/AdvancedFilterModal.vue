@@ -6,7 +6,7 @@ import { navigationStore } from '@/stores/navigation'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
 import GTabs from '@/components/ui/navigation/GTabs.vue'
-import { RiCheckLine, RiCodeLine, RiFilterLine, RiRefreshLine } from '@remixicon/vue'
+import { DdCheck, DdCode, DdFilter, DdRefresh } from '@/components/ui/icon/ddCompatIcons'
 import AdvancedMetadataFilterForm from './AdvancedMetadataFilterForm.vue'
 import AdvancedSearchFilterForm from './AdvancedSearchFilterForm.vue'
 import GoScriptFilterEditor from './GoScriptFilterEditor.vue'
@@ -23,8 +23,8 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const tabs = computed(() => [
-  { name: 'settings', label: t('filter.modal.tabSettings'), icon: RiFilterLine },
-  { name: 'script', label: t('filter.modal.tabScript'), icon: RiCodeLine }
+  { name: 'settings', label: t('filter.modal.tabSettings'), icon: DdFilter },
+  { name: 'script', label: t('filter.modal.tabScript'), icon: DdCode }
 ])
 const activeTab = ref<AdvancedFilterMode>('settings')
 const draft = ref<FilterConfig>(createDefaultFilterConfig())
@@ -98,11 +98,11 @@ watch(() => props.modelValue, open => {
     </div>
     <template #footer>
       <GButton variant="toolbar" size="sm" class="mr-auto" @click="resetDraft">
-        <template #icon><RiRefreshLine size="14" /></template>{{ t('filter.modal.resetDraft') }}
+        <template #icon><DdRefresh size="14" /></template>{{ t('filter.modal.resetDraft') }}
       </GButton>
       <GButton variant="action" size="sm" @click="close">{{ t('filter.modal.cancel') }}</GButton>
       <GButton size="sm" @click="applyDraft">
-        <template #icon><RiCheckLine size="14" /></template>{{ t('filter.modal.apply') }}
+        <template #icon><DdCheck size="14" /></template>{{ t('filter.modal.apply') }}
       </GButton>
     </template>
   </GModal>

@@ -81,7 +81,7 @@
             @enter="addPrefix"
           />
           <GButton variant="action" size="sm" @click="addPrefix">
-            <template #icon><RiAddLine size="14" /></template>
+            <template #icon><DdPlus size="14" /></template>
             {{ t('session.config.addPrefix') }}
           </GButton>
         </div>
@@ -95,7 +95,7 @@
               :aria-label="t('session.list.delete')"
               @click="config.scope.customPrefixes.splice(index, 1)"
             >
-              <RiDeleteBin6Line size="13" />
+              <DdDelete size="13" />
             </button>
           </li>
         </ul>
@@ -108,7 +108,7 @@
         <h4 class="card-title">{{ t('session.config.activeTitle') }}</h4>
       </div>
       <p v-if="activeSession" class="active-line">
-        <RiUserSharedLine size="14" class="active-icon" />
+        <DdUser size="14" class="active-icon" />
         <span class="active-name">{{ activeSession.name }}</span>
         <span v-if="activeSession.group" class="active-group">· {{ activeSession.group }}</span>
         <span class="active-count">{{ t('session.config.fieldCount', { count: activeSession.fields.length }) }}</span>
@@ -121,8 +121,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiAddLine, RiDeleteBin6Line, RiUserSharedLine } from '@remixicon/vue'
-
+import { DdDelete, DdPlus, DdUser } from '@/components/ui/icon/ddCompatIcons'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GInput from '@/components/ui/basic/GInput.vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'

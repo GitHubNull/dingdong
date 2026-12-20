@@ -51,7 +51,7 @@
       <div class="fields-head">
         <span class="fields-title">{{ t('session.editor.fields') }}</span>
         <GButton variant="secondary" size="sm" @click="addField">
-          <template #icon><RiAddLine size="14" /></template>
+          <template #icon><DdPlus size="14" /></template>
           {{ t('session.editor.addField') }}
         </GButton>
       </div>
@@ -98,7 +98,7 @@
                   :aria-label="t('session.editor.removeField')"
                   @click="draft.fields.splice(index, 1)"
                 >
-                  <RiDeleteBin6Line size="14" />
+                  <DdDelete size="14" />
                 </button>
               </td>
             </tr>
@@ -107,7 +107,7 @@
         <div v-if="!draft.fields.length" class="fields-empty">
           <GEmpty size="small" :description="t('session.editor.emptyFields')">
             <template #actions>
-              <GEmptyAction :icon="RiAddLine" :label="t('session.editor.addField')" @click="addField" />
+              <GEmptyAction :icon="DdPlus" :label="t('session.editor.addField')" @click="addField" />
             </template>
           </GEmpty>
         </div>
@@ -129,8 +129,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiAddLine, RiDeleteBin6Line } from '@remixicon/vue'
-
+import { DdDelete, DdPlus } from '@/components/ui/icon/ddCompatIcons'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'

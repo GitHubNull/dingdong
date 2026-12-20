@@ -4,24 +4,24 @@
       <h3 class="rule-title">{{ title }} <span>{{ rules.length }}</span></h3>
       <div class="rule-actions">
         <button type="button" class="rule-btn" :disabled="busy" @click="emit('add')">
-          <RiAddLine size="14" />{{ t('common.add') }}
+          <DdPlus size="14" />{{ t('common.add') }}
         </button>
         <button type="button" class="rule-btn" :disabled="busy || !selectedId" @click="emit('edit')">
-          <RiEditLine size="14" />{{ t('common.edit') }}
+          <DdEdit size="14" />{{ t('common.edit') }}
         </button>
         <button type="button" class="rule-btn" :disabled="busy || !selectedId" @click="emit('remove')">
-          <RiDeleteBinLine size="14" />{{ t('common.remove') }}
+          <DdDelete size="14" />{{ t('common.remove') }}
         </button>
         <button v-if="pasteable" type="button" class="rule-btn" :disabled="busy" @click="emit('paste')">
-          <RiClipboardLine size="14" />{{ t('target.ruleTable.pasteUrl') }}
+          <DdClipboard size="14" />{{ t('target.ruleTable.pasteUrl') }}
         </button>
       </div>
       <div class="rule-io">
         <button type="button" class="rule-btn" :disabled="busy" @click="emit('export')">
-          <RiDownloadLine size="14" />{{ t('target.ruleTable.export') }}
+          <DdDownload size="14" />{{ t('target.ruleTable.export') }}
         </button>
         <button type="button" class="rule-btn" :disabled="busy" @click="emit('import')">
-          <RiUploadLine size="14" />{{ t('target.ruleTable.import') }}
+          <DdUpload size="14" />{{ t('target.ruleTable.import') }}
         </button>
       </div>
     </div>
@@ -70,13 +70,13 @@
               <GEmpty size="small" :description="t('target.ruleTable.empty')">
                 <template #actions>
                   <GEmptyAction
-                    :icon="RiAddLine"
+                    :icon="DdPlus"
                     :label="t('target.ruleTable.add')"
                     @click="emit('add')"
                   />
                   <GEmptyAction
                     v-if="pasteable"
-                    :icon="RiUploadLine"
+                    :icon="DdUpload"
                     :label="t('target.ruleTable.import')"
                     @click="emit('import')"
                   />
@@ -92,14 +92,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import {
-  RiAddLine,
-  RiClipboardLine,
-  RiDeleteBinLine,
-  RiDownloadLine,
-  RiEditLine,
-  RiUploadLine
-} from '@remixicon/vue'
+import { DdClipboard, DdDelete, DdDownload, DdEdit, DdPlus, DdUpload } from '@/components/ui/icon/ddCompatIcons'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
 

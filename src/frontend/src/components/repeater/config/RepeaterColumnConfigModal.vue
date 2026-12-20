@@ -8,7 +8,7 @@
       <div class="modal-header">
         <h3>{{ t('repeater.colConfig.title', { type: title }) }}</h3>
         <button class="close-btn" @click="close" :title="t('common.dialog.close')" :aria-label="t('common.dialog.close')">
-          <RiCloseLine size="16" />
+          <DdClose size="16" />
         </button>
       </div>
       
@@ -17,7 +17,7 @@
         <div class="config-section">
           <h4>{{ t('repeater.colConfig.fieldsTitle') }} <span class="hint">{{ t('repeater.colConfig.fieldsHint') }}</span></h4>
           <div class="info-notice">
-            <RiInformationLine size="14" />
+            <DdInfo size="14" />
             <span>{{ requiredFieldsText }}{{ t('repeater.colConfig.requiredSuffix') }}</span>
           </div>
           <GColumnConfigEditor
@@ -86,7 +86,7 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 import { computed } from 'vue'
-import { RiCloseLine, RiInformationLine } from '@remixicon/vue'
+import { DdClose, DdInfo } from '@/components/ui/icon/ddCompatIcons'
 import GColumnConfigEditor from '@/components/ui/form/GColumnConfigEditor.vue'
 import { useColumnConfigState } from '../../request-list/config/useColumnConfigState'
 

@@ -6,15 +6,15 @@
     <div v-if="!isCollapsed" :class="rootClass" :style="isFloating ? floatStyle : undefined">
       <div v-if="isFloating" class="filter-float-header" @pointerdown="onDragStart">
         <span class="filter-float-title">
-          <RiFilterLine size="14" />
+          <DdFilter size="14" />
           {{ t('filter.panel.title') }}
         </span>
         <div class="filter-float-actions">
           <GButton variant="icon" size="xs" icon-only :title="t('filter.panel.dock')" :aria-label="t('filter.panel.dock')" @click="setState('inline')">
-            <template #icon><RiPictureInPictureExitLine size="14" /></template>
+            <template #icon><DdDock size="14" /></template>
           </GButton>
           <GButton variant="icon" size="xs" icon-only :title="t('filter.panel.collapse')" :aria-label="t('filter.panel.collapse')" @click="setState('collapsed')">
-            <template #icon><RiCloseLine size="14" /></template>
+            <template #icon><DdClose size="14" /></template>
           </GButton>
         </div>
       </div>
@@ -53,19 +53,19 @@
             @update:model-value="update({ statusCode: String($event) })"
           />
           <GButton variant="secondary" size="sm" @click="showAdvanced = true">
-            <template #icon><RiFilterLine size="14" /></template>
+            <template #icon><DdFilter size="14" /></template>
             {{ advancedLabel }}
             <span v-if="activeCount" class="rounded-full bg-blue-100 px-1.5 text-xs text-blue-700">{{ activeCount }}</span>
           </GButton>
           <GButton variant="icon" size="sm" icon-only :title="t('filter.quick.reset')" :aria-label="t('filter.quick.reset')" @click="emit('reset-filters')">
-            <template #icon><RiRefreshLine size="14" /></template>
+            <template #icon><DdRefresh size="14" /></template>
           </GButton>
           <template v-if="collapsible && !isFloating">
             <GButton variant="icon" size="sm" icon-only :title="t('filter.panel.float')" :aria-label="t('filter.panel.float')" @click="setState('floating')">
-              <template #icon><RiPictureInPicture2Line size="14" /></template>
+              <template #icon><DdFloat size="14" /></template>
             </GButton>
             <GButton variant="icon" size="sm" icon-only :title="t('filter.panel.collapse')" :aria-label="t('filter.panel.collapse')" @click="setState('collapsed')">
-              <template #icon><RiArrowUpSLine size="14" /></template>
+              <template #icon><DdChevronUp size="14" /></template>
             </GButton>
           </template>
           <span class="ml-auto text-xs text-gray-500">{{ t('filter.quick.count', { filtered: filteredCount, total: totalCount }) }}</span>
@@ -83,14 +83,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-  RiArrowUpSLine,
-  RiCloseLine,
-  RiFilterLine,
-  RiPictureInPicture2Line,
-  RiPictureInPictureExitLine,
-  RiRefreshLine
-} from '@remixicon/vue'
+import { DdChevronUp, DdClose, DdDock, DdFilter, DdFloat, DdRefresh } from '@/components/ui/icon/ddCompatIcons'
 import type { FilterConfig } from '../../composables/useRequestFiltering'
 import GButton from '../ui/basic/GButton.vue'
 import GInput from '../ui/basic/GInput.vue'

@@ -6,7 +6,7 @@
         @click="toggleExpanded"
         :class="{ expanded: isExpanded }"
       >
-        <RiArrowRightSLine size="14" class="json-toggle-icon" />
+        <DdChevronRight size="14" class="json-toggle-icon" />
       </span>
       <span v-if="!isRoot" class="json-key">{{ keyName }}:</span>
       <span class="json-bracket">{{ isArray(data) ? '[' : '{' }}</span>
@@ -38,8 +38,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import { RiArrowRightSLine } from '@remixicon/vue'
-
+import { DdChevronRight } from '@/components/ui/icon/ddCompatIcons'
 // Props
 const props = defineProps<{
   data: any

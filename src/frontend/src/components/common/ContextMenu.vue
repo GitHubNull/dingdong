@@ -26,7 +26,7 @@
             }"
             @click="handleItemClick(item)"
           >
-            <RiFileTextLine size="14" class="menu-icon" />
+            <DdFileText size="14" class="menu-icon" />
             <span class="menu-label">{{ item.label }}</span>
             <span v-if="item.shortcut" class="menu-shortcut">{{ item.shortcut }}</span>
           </div>
@@ -37,8 +37,7 @@
 </template>
 
 <script setup lang="ts">
-import { RiFileTextLine } from '@remixicon/vue'
-
+import { DdFileText } from '@/components/ui/icon/ddCompatIcons'
 interface MenuItem {
   id?: string
   label?: string

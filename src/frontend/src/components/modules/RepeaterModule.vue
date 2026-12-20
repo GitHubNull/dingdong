@@ -33,13 +33,13 @@
                 :title="historyFiltersCollapsed ? t('ui.panel.expand') : t('ui.panel.collapse')"
                 @click="historyFiltersCollapsed = !historyFiltersCollapsed"
               >
-                <RiArrowDownSLine v-if="historyFiltersCollapsed" size="14" />
-                <RiArrowUpSLine v-else size="14" />
+                <DdChevronDown v-if="historyFiltersCollapsed" size="14" />
+                <DdChevronUp v-else size="14" />
               </button>
             </div>
             <div class="section-actions">
               <button class="action-btn" @click="clearHistory">
-                <RiDeleteBinLine size="16" />
+                <DdDelete size="16" />
               </button>
             </div>
           </div>
@@ -103,7 +103,7 @@ import DiffViewer from '@/components/common/DiffViewer.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
 import type { RequestItem } from '@/services/api'
 import { computed, nextTick, ref, watch } from 'vue'
-import { RiDeleteBinLine, RiArrowDownSLine, RiArrowUpSLine } from '@remixicon/vue'
+import { DdChevronDown, DdChevronUp, DdDelete } from '@/components/ui/icon/ddCompatIcons'
 import { getReplayOriginalRequestId, scopeReplayHistory } from '@/components/repeater/composables/replayHistoryUtils'
 import { repeaterEntry } from '@/stores/repeaterEntry'
 import { useRepeaterModuleState } from './composables/useRepeaterModuleState'

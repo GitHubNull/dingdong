@@ -6,7 +6,7 @@
       :class="{ active: hasRange }"
       @click="open = !open"
     >
-      <RiTimeLine class="w-3.5 h-3.5" />
+      <DdClock class="w-3.5 h-3.5" />
       <span>{{ t('log.timeRange.title') }}</span>
       <span v-if="hasRange" class="ml-0.5 w-1.5 h-1.5 rounded-full bg-primary-500" />
     </button>
@@ -33,7 +33,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
-import { RiTimeLine } from '@remixicon/vue'
+import { DdClock } from '@/components/ui/icon/ddCompatIcons'
 import { logsStore } from '@/stores/logs'
 
 const { t } = useI18n()

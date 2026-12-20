@@ -1,6 +1,6 @@
 import { computed, ref, type Ref } from 'vue'
 import type { Component } from 'vue'
-import { RiArrowDownLine, RiArrowUpDownLine, RiArrowUpLine } from '@remixicon/vue'
+import { DdArrowDown, DdArrowUp, DdSort } from '@/components/ui/icon/ddCompatIcons'
 import type { RequestItem } from '@/services/api'
 import { getFieldValueForSort } from './originalRequestFormatters'
 
@@ -54,9 +54,9 @@ export function useOriginalRequestSorting(requests: Ref<RequestItem[]>) {
 
   const getSortIcon = (column: string): Component => {
     if (sortConfig.value.column !== column) {
-      return RiArrowUpDownLine
+      return DdSort
     }
-    return sortConfig.value.direction === 'asc' ? RiArrowUpLine : RiArrowDownLine
+    return sortConfig.value.direction === 'asc' ? DdArrowUp : DdArrowDown
   }
 
   return {

@@ -58,9 +58,9 @@
             >
               <div class="g-table__header-content">
                 <span class="min-w-0 truncate" :title="column?.title || 'Unknown'">{{ column?.title || 'Unknown' }}</span>
-                <RiArrowUpDownLine v-if="column?.sortable && (!sortKey || sortKey !== column?.key)" size="12" class="shrink-0 text-gray-300" />
-                <RiSortAsc v-else-if="column?.sortable && sortKey === column?.key && sortOrder === 'asc'" size="12" class="shrink-0 text-blue-500" />
-                <RiSortDesc v-else-if="column?.sortable && sortKey === column?.key && sortOrder === 'desc'" size="12" class="shrink-0 text-blue-500" />
+                <DdSort v-if="column?.sortable && (!sortKey || sortKey !== column?.key)" size="12" class="shrink-0 text-gray-300" />
+                <DdSortAsc v-else-if="column?.sortable && sortKey === column?.key && sortOrder === 'asc'" size="12" class="shrink-0 text-blue-500" />
+                <DdSortDesc v-else-if="column?.sortable && sortKey === column?.key && sortOrder === 'desc'" size="12" class="shrink-0 text-blue-500" />
               </div>
               
               <!-- Column Resize Handle -->
@@ -160,7 +160,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
-import { RiArrowUpDownLine, RiSortAsc, RiSortDesc } from '@remixicon/vue'
+import { DdSort, DdSortAsc, DdSortDesc } from '@/components/ui/icon/ddCompatIcons'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import type { TableColumn } from '../types'
 export type { TableColumn } from '../types'

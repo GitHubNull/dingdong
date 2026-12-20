@@ -2,15 +2,15 @@
   <div class="rule-table-wrap">
     <div class="rule-toolbar">
       <button class="tool-btn" type="button" @click="emit('add')">
-        <RiAddLine size="14" />
+        <DdPlus size="14" />
         {{ t('proxy.intercept.rules.toolbar.add') }}
       </button>
       <button class="tool-btn" type="button" :disabled="!selectedId" @click="emit('edit', selectedId)">
-        <RiEditLine size="14" />
+        <DdEdit size="14" />
         {{ t('proxy.intercept.rules.toolbar.edit') }}
       </button>
       <button class="tool-btn" type="button" :disabled="!selectedId" @click="emit('remove')">
-        <RiDeleteBinLine size="14" />
+        <DdDelete size="14" />
         {{ t('proxy.intercept.rules.toolbar.remove') }}
       </button>
       <span class="toolbar-divider"></span>
@@ -22,7 +22,7 @@
         :aria-label="t('proxy.intercept.rules.toolbar.up')"
         @click="emit('up')"
       >
-        <RiArrowUpLine size="14" />
+        <DdArrowUp size="14" />
       </button>
       <button
         class="tool-btn icon-only"
@@ -32,7 +32,7 @@
         :aria-label="t('proxy.intercept.rules.toolbar.down')"
         @click="emit('down')"
       >
-        <RiArrowDownLine size="14" />
+        <DdArrowDown size="14" />
       </button>
     </div>
 
@@ -79,7 +79,7 @@
         <GEmpty :description="t('proxy.intercept.rules.empty')">
           <template #actions>
             <GEmptyAction
-              :icon="RiAddLine"
+              :icon="DdPlus"
               :label="t('proxy.intercept.rules.toolbar.add')"
               @click="emit('add')"
             />
@@ -96,13 +96,7 @@ import { useI18n } from 'vue-i18n'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
-import {
-  RiAddLine,
-  RiArrowDownLine,
-  RiArrowUpLine,
-  RiDeleteBinLine,
-  RiEditLine
-} from '@remixicon/vue'
+import { DdArrowDown, DdArrowUp, DdDelete, DdEdit, DdPlus } from '@/components/ui/icon/ddCompatIcons'
 import type {
   BooleanOperator,
   InterceptHttpRule,

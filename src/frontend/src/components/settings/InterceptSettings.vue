@@ -18,7 +18,7 @@
     </div>
 
     <div v-if="!interceptEnabled && !loading" class="global-off">
-      <RiErrorWarningLine size="16" />
+      <DdWarning size="16" />
       {{ t('settings.interceptPage.globalOff') }}
     </div>
 
@@ -52,8 +52,7 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiErrorWarningLine } from '@remixicon/vue'
-
+import { DdWarning } from '@/components/ui/icon/ddCompatIcons'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GSpinner from '@/components/ui/feedback/GSpinner.vue'
 import InterceptRulesEditor from '@/components/intercept/InterceptRulesEditor.vue'

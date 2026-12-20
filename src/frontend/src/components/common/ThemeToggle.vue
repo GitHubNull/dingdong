@@ -25,15 +25,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiMoonLine, RiSunLine } from '@remixicon/vue'
+import { DdMoon, DdSun } from '@/components/ui/icon/ddCompatIcons'
 import type { ThemeMode } from '@/services/api'
 import { setTheme, theme } from '@/stores/theme'
 
 const { t } = useI18n()
 
-const options = computed<Array<{ value: ThemeMode; label: string; icon: typeof RiSunLine }>>(() => [
-  { value: 'light', label: t('layout.theme.light'), icon: RiSunLine },
-  { value: 'dark', label: t('layout.theme.dark'), icon: RiMoonLine }
+const options = computed<Array<{ value: ThemeMode; label: string; icon: typeof DdSun }>>(() => [
+  { value: 'light', label: t('layout.theme.light'), icon: DdSun },
+  { value: 'dark', label: t('layout.theme.dark'), icon: DdMoon }
 ])
 
 const select = (mode: ThemeMode) => {

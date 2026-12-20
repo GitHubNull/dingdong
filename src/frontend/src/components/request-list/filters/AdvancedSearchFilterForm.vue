@@ -4,8 +4,7 @@ import { useI18n } from 'vue-i18n'
 import type { AdvancedSearchConfig, AdvancedSearchFields } from '@/composables/requestFilterTypes'
 import GCheckbox from '@/components/ui/basic/GCheckbox.vue'
 import GInput from '@/components/ui/basic/GInput.vue'
-import { RiSearchLine } from '@remixicon/vue'
-
+import { DdSearch } from '@/components/ui/icon/ddCompatIcons'
 const props = defineProps<{ modelValue: AdvancedSearchConfig }>()
 const emit = defineEmits<{ 'update:modelValue': [value: AdvancedSearchConfig] }>()
 
@@ -37,7 +36,7 @@ function updateField(key: keyof AdvancedSearchFields, value: boolean) {
 <template>
   <section class="search-form" aria-labelledby="advanced-search-title">
     <div class="search-heading">
-      <RiSearchLine size="20" />
+      <DdSearch size="20" />
       <div>
         <h4 id="advanced-search-title">{{ t('filter.search.title') }}</h4>
         <p>{{ t('filter.search.hint') }}</p>

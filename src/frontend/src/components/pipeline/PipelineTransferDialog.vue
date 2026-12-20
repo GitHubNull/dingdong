@@ -47,7 +47,7 @@
             :disabled="exportKind === 'graph' && !selectedGraph"
             @click="confirmExport"
           >
-            <template #icon><RiDownloadLine size="14" /></template>
+            <template #icon><DdDownload size="14" /></template>
             {{ t('pipeline.transfer.confirmExport') }}
           </GButton>
         </div>
@@ -57,7 +57,7 @@
           <span class="field-label">{{ t('pipeline.transfer.sourceLabel') }}</span>
           <div class="file-row">
             <GButton variant="action" size="sm" @click="pickFile">
-              <template #icon><RiFolderOpenLine size="14" /></template>
+              <template #icon><DdFolderOpen size="14" /></template>
               {{ t('pipeline.transfer.chooseFile') }}
             </GButton>
             <span class="file-name" :title="importFileName">
@@ -117,7 +117,7 @@
             :disabled="!detectedKind || !importYaml"
             @click="confirmImport"
           >
-            <template #icon><RiUploadLine size="14" /></template>
+            <template #icon><DdUpload size="14" /></template>
             {{ t('pipeline.transfer.confirmImport') }}
           </GButton>
         </div>
@@ -128,8 +128,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { RiDownloadLine, RiFolderOpenLine, RiUploadLine } from '@remixicon/vue'
-
+import { DdDownload, DdFolderOpen, DdUpload } from '@/components/ui/icon/ddCompatIcons'
 import GAlert from '@/components/ui/feedback/GAlert.vue'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'

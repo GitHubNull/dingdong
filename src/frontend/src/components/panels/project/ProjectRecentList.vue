@@ -2,7 +2,7 @@
   <div class="recent-section">
     <div class="recent-header">
       <div class="section-title">
-        <RiHistoryLine size="14" />
+        <DdHistory size="14" />
         <span>{{ t('common.project.recent') }}</span>
       </div>
       <GSelect
@@ -47,7 +47,7 @@
           @mouseenter="ensurePeek(recent.path)"
           @click="emit('open', recent.path)"
         >
-          <RiFileLine size="13" class="recent-icon" />
+          <DdFile size="13" class="recent-icon" />
           <span class="recent-body">
             <span class="recent-name">
               <span
@@ -86,12 +86,12 @@
       <GEmpty size="small" :description="t('common.project.empty')">
         <template #actions>
           <GEmptyAction
-            :icon="RiAddLine"
+            :icon="DdPlus"
             :label="t('common.project.newProject')"
             @click="!busy && emit('new')"
           />
           <GEmptyAction
-            :icon="RiFolderOpenLine"
+            :icon="DdFolderOpen"
             :label="t('common.project.openProject')"
             @click="!busy && emit('openPicker')"
           />
@@ -104,13 +104,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-  RiAddLine,
-  RiFileLine,
-  RiFolderOpenLine,
-  RiHistoryLine
-} from '@remixicon/vue'
-
+import { DdFile, DdFolderOpen, DdHistory, DdPlus } from '@/components/ui/icon/ddCompatIcons'
 import GSearchInput from '@/components/ui/form/GSearchInput.vue'
 import GSelect from '@/components/ui/basic/GSelect.vue'
 import GTooltip from '@/components/ui/feedback/GTooltip.vue'

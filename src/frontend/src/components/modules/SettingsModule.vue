@@ -37,11 +37,11 @@
             </div>
             <div class="panel-actions">
               <button class="action-btn" @click="transferMode = 'import'">
-                <RiUploadLine size="16" class="mr-1" />
+                <DdUpload size="16" class="mr-1" />
                 {{ t('settings.transfer.import') }}
               </button>
               <button class="action-btn" @click="transferMode = 'export'">
-                <RiDownloadLine size="16" class="mr-1" />
+                <DdDownload size="16" class="mr-1" />
                 {{ t('settings.transfer.export') }}
               </button>
             </div>
@@ -68,8 +68,7 @@
 <script setup lang="ts">
 import { computed, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiDownloadLine, RiUploadLine } from '@remixicon/vue'
-
+import { DdDownload, DdUpload } from '@/components/ui/icon/ddCompatIcons'
 import BorderLayout from '@/components/layout/swing/BorderLayout.vue'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import SettingsSidebar from './settings/SettingsSidebar.vue'

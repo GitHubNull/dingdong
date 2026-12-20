@@ -14,7 +14,7 @@
       <!-- 提示信息和配置按钮 -->
       <div class="drag-hint">
         <div class="hint-content">
-          <RiInformationLine size="14" />
+          <DdInfo size="14" />
           <span>{{ t('repeater.origList.selected', { count: selectedIds.size }) }}</span>
         </div>
         <div class="action-buttons">
@@ -24,7 +24,7 @@
             :disabled="selectedIds.size === 0"
             :title="t('repeater.origList.deleteSelectedTitle')"
           >
-            <RiDeleteBinLine size="14" />
+            <DdDelete size="14" />
             <span>{{ t('repeater.origList.deleteSelected') }}</span>
           </button>
           <button
@@ -33,7 +33,7 @@
             :aria-label="t('repeater.origList.deleteCurrentTitle')"
             @click="emit('deleteCurrent')"
           >
-            <RiDeleteBinLine size="14" />
+            <DdDelete size="14" />
           </button>
           <button
             class="icon-btn"
@@ -41,11 +41,11 @@
             :aria-label="filtersCollapsed ? t('ui.panel.expand') : t('ui.panel.collapse')"
             @click="emit('toggleFilters')"
           >
-            <RiArrowDownSLine v-if="filtersCollapsed" size="14" />
-            <RiArrowUpSLine v-else size="14" />
+            <DdChevronDown v-if="filtersCollapsed" size="14" />
+            <DdChevronUp v-else size="14" />
           </button>
           <button class="config-btn" @click="showColumnConfig = true" :title="t('repeater.origList.columnConfigTitle')">
-            <RiSettingsLine size="14" />
+            <DdSettings size="14" />
             <span>{{ t('repeater.origList.columnConfig') }}</span>
           </button>
         </div>
@@ -83,7 +83,7 @@
         >
           <div class="header-content">
             <div class="drag-handle">
-              <RiDraggable size="14" />
+              <DdDrag size="14" />
             </div>
             <span class="header-text">{{ column.label }}</span>
             <component :is="getSortIcon(column.key)" size="12" class="sort-icon" />
@@ -187,7 +187,7 @@ const localizedModeDescriptions = computed<Record<string, { label: string; descr
     ])
   )
 )
-import { RiInformationLine, RiDeleteBinLine, RiSettingsLine, RiDraggable, RiArrowDownSLine, RiArrowUpSLine } from '@remixicon/vue'
+import { DdChevronDown, DdChevronUp, DdDelete, DdDrag, DdInfo, DdSettings } from '@/components/ui/icon/ddCompatIcons'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import type { RequestItem } from '../../services/api'
 import FilterComponent from '../common/FilterComponent.vue'

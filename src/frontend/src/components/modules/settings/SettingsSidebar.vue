@@ -23,7 +23,7 @@
           :aria-label="t('settings.expandAll')"
           @click="emit('expandAll')"
         >
-          <RiArrowDownDoubleLine size="15" />
+          <DdChevronDoubleDown size="15" />
         </button>
         <button
           type="button"
@@ -32,7 +32,7 @@
           :aria-label="t('settings.collapseAll')"
           @click="emit('collapseAll')"
         >
-          <RiArrowUpDoubleLine size="15" />
+          <DdChevronDoubleUp size="15" />
         </button>
       </div>
     </div>
@@ -57,7 +57,7 @@
           @click="emit('toggleGroup', group.name)"
         >
           <component
-            :is="isCollapsed(group.name) ? RiArrowRightSLine : RiArrowDownSLine"
+            :is="isCollapsed(group.name) ? DdChevronRight : DdChevronDown"
             size="14"
             class="group-chevron"
           />
@@ -109,13 +109,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-  RiArrowDownDoubleLine,
-  RiArrowDownSLine,
-  RiArrowRightSLine,
-  RiArrowUpDoubleLine
-} from '@remixicon/vue'
-
+import { DdChevronDoubleDown, DdChevronDoubleUp, DdChevronDown, DdChevronRight } from '@/components/ui/icon/ddCompatIcons'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 
 import GSearchInput from '@/components/ui/form/GSearchInput.vue'

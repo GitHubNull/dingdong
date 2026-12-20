@@ -43,7 +43,7 @@
             :title="t('repeater.history.replayAgainTitle')"
             :aria-label="t('repeater.history.replayAgainTitle')"
           >
-            <RiRefreshLine size="16" />
+            <DdRefresh size="16" />
           </GButton>
           <GButton
             variant="toolbar"
@@ -52,7 +52,7 @@
             :title="t('repeater.history.compareTitle')"
             :aria-label="t('repeater.history.compareTitle')"
           >
-            <RiArrowLeftRightLine size="16" />
+            <DdSwap size="16" />
           </GButton>
           <GButton
             v-if="!recordHasBinding(record)"
@@ -82,7 +82,7 @@
             class="delete-btn"
             :aria-label="t('repeater.history.deleteRecordTitle')"
           >
-            <RiDeleteBinLine size="16" />
+            <DdDelete size="16" />
           </GButton>
         </div>
       </template>
@@ -122,7 +122,7 @@ import GEmpty from '@/components/ui/display/GEmpty.vue'
 import { DdIcon } from '@/components/ui/icon'
 import RowContextMenu from '@/components/common/RowContextMenu.vue'
 import { useRowContextMenu, type RowMenuItem } from '@/components/common/useRowContextMenu'
-import { RiRefreshLine, RiArrowLeftRightLine, RiDeleteBinLine } from '@remixicon/vue'
+import { DdDelete, DdRefresh, DdSwap } from '@/components/ui/icon/ddCompatIcons'
 import type { RequestItem } from '@/services/api'
 import { hasManualBinding } from '@/services/api/manualPipeline'
 import { mockStore } from '@/stores/mock'

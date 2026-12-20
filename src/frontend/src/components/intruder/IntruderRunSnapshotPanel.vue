@@ -7,11 +7,11 @@
       </span>
       <div class="panel-actions">
         <button type="button" class="mini-btn" @click="emit('open-run', run.attackId)">
-          <RiFileList3Line size="13" />
+          <DdFileList size="13" />
           {{ t('intruder.runSnapshot.openMsg') }}
         </button>
         <button type="button" class="mini-btn" @click="emit('edit-template')">
-          <RiEditLine size="13" />
+          <DdEdit size="13" />
           {{ t('intruder.runSnapshot.editTemplate') }}
         </button>
       </div>
@@ -52,8 +52,7 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 import { computed, nextTick, ref, watch } from 'vue'
-import { RiEditLine, RiFileList3Line } from '@remixicon/vue'
-
+import { DdEdit, DdFileList } from '@/components/ui/icon/ddCompatIcons'
 import type { IntruderRun } from '@/stores/intruderRunModel'
 import {
   attackTypeLabel,

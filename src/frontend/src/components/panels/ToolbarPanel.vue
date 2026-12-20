@@ -7,7 +7,7 @@
           @click="switchTab('proxy-capture')"
           size="sm"
         >
-          <RiGlobalLine class="mr-2" size="16" />
+          <DdGlobe class="mr-2" size="16" />
           代理抓包
         </GButton>
         <GButton 
@@ -15,7 +15,7 @@
           @click="switchTab('repeater')"
           size="sm"
         >
-          <RiRefreshLine class="mr-2" size="16" />
+          <DdRefresh class="mr-2" size="16" />
           请求重放
         </GButton>
       </div>
@@ -30,7 +30,7 @@
           @click="startProxy"
           size="sm"
         >
-          <RiPlayLine class="mr-1" size="16" />
+          <DdPlay class="mr-1" size="16" />
           启动代理
         </GButton>
         
@@ -41,19 +41,19 @@
           @click="stopProxy"
           size="sm"
         >
-          <RiStopLine class="mr-1" size="16" />
+          <DdStop class="mr-1" size="16" />
           停止代理
         </GButton>
 
         <div class="w-px h-6 bg-gray-300 mx-2"></div>
 
         <div class="flex items-center gap-2">
-          <RiRecordCircleLine size="12" :class="statusIconClass" />
+          <DdRecord size="12" :class="statusIconClass" />
           <span class="text-sm font-medium" :class="statusTextClass">{{ statusText }}</span>
         </div>
 
         <div class="flex items-center gap-2 text-sm text-gray-700">
-          <RiRouterLine size="16" class="text-blue-400" />
+          <DdRouter size="16" class="text-blue-400" />
           <span>端口:</span>
           <GInput 
             v-model="proxyPort"
@@ -73,8 +73,8 @@
           :title="dragLocked ? '解锁拖拽' : '锁定拖拽'"
           size="sm"
         >
-          <RiLockLine v-if="dragLocked" class="mr-1" size="16" />
-          <RiLockUnlockLine v-else class="mr-1" size="16" />
+          <DdLock v-if="dragLocked" class="mr-1" size="16" />
+          <DdUnlock v-else class="mr-1" size="16" />
           {{ dragLocked ? '已锁定' : '未锁定' }}
         </GButton>
 
@@ -86,7 +86,7 @@
           title="图标测试页面"
           size="sm"
         >
-          <RiPaletteLine class="mr-1" size="16" />
+          <DdPalette class="mr-1" size="16" />
           图标测试
         </GButton>
       </div>
@@ -102,11 +102,7 @@ import GToolbar from '@/components/ui/display/GToolbar.vue'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GInput from '@/components/ui/basic/GInput.vue'
 import { useUIStore } from '@/stores/useUIStore'
-import { 
-  RiGlobalLine, RiRefreshLine, RiPlayLine, RiStopLine, 
-  RiRecordCircleLine, RiRouterLine, RiLockLine, RiLockUnlockLine, RiPaletteLine
-} from '@remixicon/vue'
-
+import { DdGlobe, DdLock, DdPalette, DdPlay, DdRecord, DdRefresh, DdRouter, DdStop, DdUnlock } from '@/components/ui/icon/ddCompatIcons'
 // Props and Emits
 const emit = defineEmits<{
   toggleDragLock: [locked: boolean]

@@ -30,7 +30,7 @@
           :placeholder="t('session.defaults.searchCustom')"
         />
         <GButton variant="primary" size="sm" @click="openEditor(null)">
-          <template #icon><RiAddLine size="14" /></template>
+          <template #icon><DdPlus size="14" /></template>
           {{ t('session.defaults.addCustom') }}
         </GButton>
         <div class="head-io">
@@ -40,7 +40,7 @@
             :disabled="importing || exporting"
             @click="exportTab('defaultFields')"
           >
-            <template #icon><RiDownloadLine size="14" /></template>
+            <template #icon><DdDownload size="14" /></template>
             {{ t('session.io.export') }}
           </GButton>
           <GButton
@@ -49,7 +49,7 @@
             :disabled="importing || exporting"
             @click="importTab('defaultFields')"
           >
-            <template #icon><RiUploadLine size="14" /></template>
+            <template #icon><DdUpload size="14" /></template>
             {{ t('session.io.import') }}
           </GButton>
         </div>
@@ -136,8 +136,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiAddLine, RiDownloadLine, RiUploadLine } from '@remixicon/vue'
-
+import { DdDownload, DdPlus, DdUpload } from '@/components/ui/icon/ddCompatIcons'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GConfirm from '@/components/ui/feedback/GConfirm.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'

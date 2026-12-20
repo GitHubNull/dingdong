@@ -54,7 +54,7 @@
           <component :is="iconOf(node.icon)" v-if="iconOf(node.icon)" size="14" class="shrink-0" />
           <DdIcon v-else name="dd-plugins" size="14" class="shrink-0 text-gray-400" />
           <span class="min-w-0 flex-1 truncate">{{ node.label }}</span>
-          <RiArrowRightSLine size="14" class="shrink-0 text-gray-400" />
+          <DdChevronRight size="14" class="shrink-0 text-gray-400" />
         </button>
 
         <PluginMenuPanel
@@ -71,7 +71,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiArrowRightSLine } from '@remixicon/vue'
+import { DdChevronRight } from '@/components/ui/icon/ddCompatIcons'
 import { DdIcon } from '@/components/ui/icon'
 import type { PluginSendTarget } from '@/composables/pluginSendTargets'
 import { pluginIconComponent } from '@/utils/pluginIcons'

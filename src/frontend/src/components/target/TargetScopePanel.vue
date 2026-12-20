@@ -8,14 +8,14 @@
         :aria-label="descCollapsed ? t('ui.panel.expand') : t('ui.panel.collapse')"
         @click="descCollapsed = !descCollapsed"
       >
-        <RiArrowDownSLine v-if="descCollapsed" size="14" />
-        <RiArrowUpSLine v-else size="14" />
+        <DdChevronDown v-if="descCollapsed" size="14" />
+        <DdChevronUp v-else size="14" />
       </button>
       <p v-show="!descCollapsed" class="scope-description">{{ t('target.scope.description') }}</p>
     </header>
 
     <div class="scope-status">
-      <span v-if="scopeStore.loading.value" class="status-loading"><RiLoader4Line size="14" class="animate-spin" />{{ t('target.scope.loading') }}</span>
+      <span v-if="scopeStore.loading.value" class="status-loading"><DdLoader size="14" class="animate-spin" />{{ t('target.scope.loading') }}</span>
       <span v-else-if="dirty" class="status-dirty">{{ t('target.scope.dirty') }}</span>
       <span v-else>{{ t('target.scope.saved') }}</span>
       <span v-if="notice" class="status-notice" aria-live="polite">{{ notice }}</span>
@@ -32,7 +32,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, onMounted, ref, watch } from 'vue'
-import { RiArrowDownSLine, RiArrowUpSLine, RiLoader4Line } from '@remixicon/vue'
+import { DdChevronDown, DdChevronUp, DdLoader } from '@/components/ui/icon/ddCompatIcons'
 import { scopeStore } from '@/stores/scope'
 import ScopeRulesEditor from './ScopeRulesEditor.vue'
 import { validateScopeConfig } from './scopeRules'

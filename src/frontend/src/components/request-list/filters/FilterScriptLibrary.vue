@@ -5,8 +5,7 @@ import type { FilterScript } from '@/services/api'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GInput from '@/components/ui/basic/GInput.vue'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
-import { RiDeleteBinLine, RiFileCodeLine, RiPlayLine, RiRefreshLine, RiStopLine } from '@remixicon/vue'
-
+import { DdDelete, DdFileCode, DdPlay, DdRefresh, DdStop } from '@/components/ui/icon/ddCompatIcons'
 const props = withDefaults(defineProps<{
   scripts: FilterScript[]
   selectedId?: string
@@ -38,7 +37,7 @@ function formatUpdatedAt(value: string): string {
     <div class="library-header">
       <div><strong>{{ t('filter.library.title') }}</strong><span>{{ t('filter.library.count', { count: scripts.length }) }}</span></div>
       <GButton variant="icon" size="sm" icon-only :title="t('filter.library.refresh')" :disabled="loading" @click="emit('refresh')">
-        <template #icon><RiRefreshLine size="15" /></template>
+        <template #icon><DdRefresh size="15" /></template>
       </GButton>
     </div>
     <GInput v-model="query" size="sm" :placeholder="t('filter.library.searchPlaceholder')" clearable />
@@ -50,7 +49,7 @@ function formatUpdatedAt(value: string): string {
       <div v-for="script in filteredScripts" v-else :key="script.id" class="library-item"
         :class="{ selected: selectedId === script.id }">
         <button type="button" class="script-load" :title="t('filter.library.load', { name: script.name })" @click="emit('load', script)">
-          <RiFileCodeLine size="17" />
+          <DdFileCode size="17" />
           <span class="script-copy"><strong>{{ script.name }}</strong>
             <small>{{ formatUpdatedAt(script.updatedAt) || t('filter.library.noTime') }}</small></span>
           <span class="load-label">{{ t('filter.library.loadLabel') }}</span>
@@ -58,11 +57,11 @@ function formatUpdatedAt(value: string): string {
         <GButton variant="icon" size="sm" icon-only class="script-enabled-toggle"
           :class="{ active: script.enabled }" :title="script.enabled ? t('filter.library.disable', { name: script.name }) : t('filter.library.enable', { name: script.name })"
           :disabled="loading" @click="emit('toggleEnabled', script)">
-          <template #icon><RiStopLine v-if="script.enabled" size="15" /><RiPlayLine v-else size="15" /></template>
+          <template #icon><DdStop v-if="script.enabled" size="15" /><DdPlay v-else size="15" /></template>
         </GButton>
         <GButton variant="icon" size="sm" icon-only :title="t('filter.library.deleteNamed', { name: script.name })" :disabled="loading"
           @click="emit('delete', script)">
-          <template #icon><RiDeleteBinLine size="14" /></template>
+          <template #icon><DdDelete size="14" /></template>
         </GButton>
       </div>
     </div>

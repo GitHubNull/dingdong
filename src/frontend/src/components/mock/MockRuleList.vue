@@ -13,8 +13,8 @@
             <p class="empty-hint">{{ t('mock.list.emptyHint') }}</p>
           </template>
           <template #actions>
-            <GEmptyAction :icon="RiAddLine" :label="t('mock.panel.add')" @click="emit('add')" />
-            <GEmptyAction :icon="RiUploadLine" :label="t('mock.panel.import')" @click="emit('import')" />
+            <GEmptyAction :icon="DdPlus" :label="t('mock.panel.add')" @click="emit('add')" />
+            <GEmptyAction :icon="DdUpload" :label="t('mock.panel.import')" @click="emit('import')" />
           </template>
         </GEmpty>
       </div>
@@ -62,7 +62,7 @@
           :aria-label="t('mock.list.delete')"
           @click.stop="requestDelete(rule)"
         >
-          <RiDeleteBinLine size="14" />
+          <DdDelete size="14" />
         </button>
       </div>
     </div>
@@ -82,8 +82,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiAddLine, RiDeleteBinLine, RiUploadLine } from '@remixicon/vue'
-
+import { DdDelete, DdPlus, DdUpload } from '@/components/ui/icon/ddCompatIcons'
 import GConfirm from '@/components/ui/feedback/GConfirm.vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
 import GEmpty from '@/components/ui/display/GEmpty.vue'

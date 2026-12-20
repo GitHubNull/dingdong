@@ -18,7 +18,7 @@
       </div>
       
       <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleBatchSendToRepeater">
-        <RiSendPlaneLine size="14" />
+        <DdSend size="14" />
         {{ t('request.contextMenu.batchSendToRepeater') }}
       </div>
 
@@ -39,7 +39,7 @@
       />
 
       <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="closeEmit('batch-export')">
-        <RiDownloadLine size="14" />
+        <DdDownload size="14" />
         {{ t('request.contextMenu.batchExport') }}
       </div>
 
@@ -47,20 +47,20 @@
       <div class="relative group">
         <div class="flex items-center justify-between gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100">
           <div class="flex items-center gap-3">
-            <RiFileCopyLine size="14" />
+            <DdCopy size="14" />
             {{ t('request.contextMenu.batchCopy') }}
           </div>
-          <RiArrowRightSLine size="14" />
+          <DdChevronRight size="14" />
         </div>
 
         <!-- 批量复制子菜单 -->
         <div class="absolute left-full top-0 ml-1 bg-white border border-gray-200 rounded-lg shadow-lg py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all min-w-[150px]">
           <div class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="closeEmit('batch-copy-urls')">
-            <RiFileCopyLine size="14" />
+            <DdCopy size="14" />
             {{ t('request.contextMenu.batchCopyUrls') }}
           </div>
           <div class="flex items-center gap-3 px-4 py-1 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="closeEmit('batch-copy-paths')">
-            <RiFileCopyLine size="14" />
+            <DdCopy size="14" />
             {{ t('request.contextMenu.batchCopyPaths') }}
           </div>
         </div>
@@ -78,7 +78,7 @@
       <div class="h-px bg-gray-200 my-1"></div>
       
       <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-red-600 transition-colors hover:bg-red-50" @click="closeEmit('batch-delete')">
-        <RiDeleteBinLine size="14" />
+        <DdDelete size="14" />
         {{ t('request.contextMenu.batchDelete') }}
       </div>
       
@@ -87,7 +87,7 @@
     
     <!-- 单选模式或通用操作 -->
     <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleSendToRepeater">
-      <RiSendPlaneLine size="14" />
+      <DdSend size="14" />
       {{ t('request.batch.sendToRepeater') }}
     </div>
 
@@ -114,7 +114,7 @@
     </template>
 
     <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleManualPipeline">
-      <RiFlowChart size="14" />
+      <DdPipeline size="14" />
       {{ manualMenu.label }}
     </div>
 
@@ -147,7 +147,7 @@
       <div class="h-px bg-gray-200 my-1"></div>
 
       <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleAddNote">
-        <RiEditLine size="14" />
+        <DdEdit size="14" />
         {{ t('request.contextMenu.addNote') }}
       </div>
       <!-- 颜色标记子菜单 -->
@@ -162,12 +162,12 @@
       <div class="h-px bg-gray-200 my-1"></div>
 
       <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="handleExport">
-        <RiDownloadLine size="14" />
+        <DdDownload size="14" />
         {{ t('request.batch.exportRequest') }}
       </div>
 
       <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-red-600 transition-colors hover:bg-red-50" @click="handleDelete">
-        <RiDeleteBinLine size="14" />
+        <DdDelete size="14" />
         {{ t('request.batch.deleteAction') }}
       </div>
     </template>
@@ -177,7 +177,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiSendPlaneLine, RiDownloadLine, RiFileCopyLine, RiArrowRightSLine, RiDeleteBinLine, RiEditLine, RiFlowChart } from '@remixicon/vue'
+import { DdChevronRight, DdCopy, DdDelete, DdDownload, DdEdit, DdPipeline, DdSend } from '@/components/ui/icon/ddCompatIcons'
 import { DdIcon } from '@/components/ui/icon'
 import { sessionStore } from '@/stores/session'
 import { useRequestSendActions } from './composables/useRequestSendActions'

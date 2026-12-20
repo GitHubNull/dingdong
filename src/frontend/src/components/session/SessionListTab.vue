@@ -28,25 +28,25 @@
         <option value="active">{{ t('session.list.statusActive') }}</option>
       </select>
       <GButton variant="primary" size="sm" @click="addSession">
-        <template #icon><RiAddLine size="14" /></template>
+        <template #icon><DdPlus size="14" /></template>
         {{ t('session.list.add') }}
       </GButton>
       <GButton variant="action" size="sm" @click="parseOpen = true">
-        <template #icon><RiFileTextLine size="14" /></template>
+        <template #icon><DdFileText size="14" /></template>
         {{ t('session.list.parse') }}
       </GButton>
       <GButton variant="action" size="sm" @click="updateOpen = true">
-        <template #icon><RiRefreshLine size="14" /></template>
+        <template #icon><DdRefresh size="14" /></template>
         {{ t('session.list.update') }}
       </GButton>
 
       <div class="toolbar-actions">
         <GButton variant="action" size="sm" :disabled="importing" @click="importFile">
-          <template #icon><RiUploadLine size="14" /></template>
+          <template #icon><DdUpload size="14" /></template>
           {{ t('session.list.import') }}
         </GButton>
         <GButton variant="action" size="sm" :disabled="exporting" @click="exportConfirmOpen = true">
-          <template #icon><RiDownloadLine size="14" /></template>
+          <template #icon><DdDownload size="14" /></template>
           {{ t('session.list.export') }}
         </GButton>
       </div>
@@ -106,14 +106,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-  RiAddLine,
-  RiDownloadLine,
-  RiFileTextLine,
-  RiRefreshLine,
-  RiUploadLine
-} from '@remixicon/vue'
-
+import { DdDownload, DdFileText, DdPlus, DdRefresh, DdUpload } from '@/components/ui/icon/ddCompatIcons'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GConfirm from '@/components/ui/feedback/GConfirm.vue'
 import GSearchInput from '@/components/ui/form/GSearchInput.vue'

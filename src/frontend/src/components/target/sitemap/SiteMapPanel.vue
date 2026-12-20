@@ -10,7 +10,7 @@
         :title="loading ? t('target.siteMap.loadingTitle') : t('target.siteMap.refreshTitle')"
         @click="loadSiteMap"
       >
-        <RiRefreshLine size="14" :class="{ 'animate-spin': loading }" />
+        <DdRefresh size="14" :class="{ 'animate-spin': loading }" />
         {{ t('target.siteMap.refresh') }}
       </button>
     </div>
@@ -44,7 +44,7 @@
 
       <div class="site-map-panel__detail">
         <div v-if="selectedNode" class="site-map-panel__detail-header">
-          <RiLink class="site-map-panel__detail-icon" size="14" />
+          <DdLink class="site-map-panel__detail-icon" size="14" />
           <span class="site-map-panel__detail-title" :title="detailTitle">{{ detailTitle }}</span>
           <span class="site-map-panel__detail-count">{{ t('target.siteMap.requestCount', { count: nodeRequests.length }) }}</span>
         </div>
@@ -95,7 +95,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
-import { RiLink, RiRefreshLine } from '@remixicon/vue'
+import { DdLink, DdRefresh } from '@/components/ui/icon/ddCompatIcons'
 import { type RequestItem, type SiteMapRequest } from '@/services/api'
 import { formatFileSize, formatTime, getMethodClass, getStatusClass } from '@/utils/request-utils'
 import GEmpty from '@/components/ui/display/GEmpty.vue'

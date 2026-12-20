@@ -27,7 +27,7 @@
         :aria-label="t('layout.titlebar.minimize')"
         @click="minimize"
       >
-        <RiSubtractLine size="16" />
+        <DdMinus size="16" />
       </button>
       <button
         type="button"
@@ -36,8 +36,8 @@
         :aria-label="isMaximized ? t('layout.titlebar.restore') : t('layout.titlebar.maximize')"
         @click="toggleMaximize"
       >
-        <RiCheckboxMultipleBlankLine v-if="isMaximized" size="14" />
-        <RiCheckboxBlankLine v-else size="14" />
+        <DdCheckboxMultiple v-if="isMaximized" size="14" />
+        <DdMaximize v-else size="14" />
       </button>
       <button
         type="button"
@@ -46,7 +46,7 @@
         :aria-label="t('layout.titlebar.close')"
         @click="closeWindow"
       >
-        <RiCloseLine size="16" />
+        <DdClose size="16" />
       </button>
     </div>
   </div>
@@ -55,12 +55,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-  RiCheckboxBlankLine,
-  RiCheckboxMultipleBlankLine,
-  RiCloseLine,
-  RiSubtractLine
-} from '@remixicon/vue'
+import { DdCheckboxMultiple, DdClose, DdMaximize, DdMinus } from '@/components/ui/icon/ddCompatIcons'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 
 import appIconUrl from '@/assets/images/app-icon.png'

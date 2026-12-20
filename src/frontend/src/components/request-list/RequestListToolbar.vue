@@ -14,11 +14,11 @@
       <!-- 批量操作按钮 -->
       <div class="batch-actions" v-if="selectedCount > 0">
         <button class="action-btn delete-btn" type="button" @click="$emit('bulk-delete')">
-          <RiDeleteBinLine size="14" />
+          <DdDelete size="14" />
           {{ t('request.batch.deleteSelected') }}
         </button>
         <button class="action-btn repeater-btn" type="button" @click="$emit('send-to-repeater')">
-          <RiSendPlaneLine size="14" />
+          <DdSend size="14" />
           {{ t('request.batch.sendToRepeater') }}
         </button>
         <button class="action-btn intruder-btn" type="button" @click="$emit('send-to-intruder')">
@@ -36,7 +36,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { RiDeleteBinLine, RiSendPlaneLine } from '@remixicon/vue'
+import { DdDelete, DdSend } from '@/components/ui/icon/ddCompatIcons'
 import { DdIcon } from '@/components/ui/icon'
 
 interface Props {

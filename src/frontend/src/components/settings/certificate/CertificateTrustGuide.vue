@@ -34,7 +34,7 @@
             :aria-label="t('settings.certGuide.copyCmd', { title: t(step.titleKey) })"
             @click="emit('copy', step.command)"
           >
-            <RiFileCopyLine size="14" />
+            <DdCopy size="14" />
           </button>
         </div>
       </article>
@@ -47,7 +47,7 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 import { computed, ref } from 'vue'
-import { RiFileCopyLine } from '@remixicon/vue'
+import { DdCopy } from '@/components/ui/icon/ddCompatIcons'
 import { certificateGuides, type CertificatePlatform } from './certificateGuides'
 
 const platform = ref<CertificatePlatform>('linux')

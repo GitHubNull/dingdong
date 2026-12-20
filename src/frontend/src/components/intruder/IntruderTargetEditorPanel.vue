@@ -32,7 +32,7 @@
         </button>
         <span class="pos-count">{{ t('intruder.targetEditor.positions', { count: positions.length }) }}</span>
         <button type="button" class="icon-btn" :title="t('intruder.targetEditor.configTitle')" @click="emit('open-config')">
-          <RiSettings3Line size="14" />
+          <DdSettings size="14" />
         </button>
         <button
           v-if="isRunningTarget && activeRunId"
@@ -72,8 +72,7 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 import { computed, nextTick, ref, watch } from 'vue'
-import { RiSettings3Line } from '@remixicon/vue'
-
+import { DdSettings } from '@/components/ui/icon/ddCompatIcons'
 import GSelect from '@/components/ui/basic/GSelect.vue'
 import { useToast } from '@/composables/useToast'
 import { intruderTargetsStore } from '@/stores/intruderTargets'

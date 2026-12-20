@@ -11,7 +11,7 @@
     <div :class="switchClasses">
       <div :class="thumbClasses">
         <!-- Loading icon -->
-        <RiLoader4Line
+        <DdLoader
           v-if="loading"
           :size="iconSize"
           class="g-switch__loading-icon"
@@ -37,7 +37,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { RiLoader4Line } from '@remixicon/vue'
+import { DdLoader } from '@/components/ui/icon/ddCompatIcons'
 import { resolveFasIcon } from '../../../utils/fasIconMap'
 import type { Component } from 'vue'
 

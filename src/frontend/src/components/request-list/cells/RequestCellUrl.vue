@@ -12,7 +12,7 @@
         title="复制URL"
         aria-label="复制URL"
       >
-        <RiFileCopyLine size="14" />
+        <DdCopy size="14" />
       </button>
       <button
         v-if="isValidHttpUrl"
@@ -21,7 +21,7 @@
         title="在新标签页打开"
         aria-label="在新标签页打开"
       >
-        <RiExternalLinkLine size="14" />
+        <DdExternalLink size="14" />
       </button>
     </div>
   </div>
@@ -29,7 +29,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { RiFileCopyLine, RiExternalLinkLine } from '@remixicon/vue'
+import { DdCopy, DdExternalLink } from '@/components/ui/icon/ddCompatIcons'
 import type { RequestItem } from '../../../services/api'
 import { formatRequestUrl, getFullUrl } from '../../../utils/request-utils'
 

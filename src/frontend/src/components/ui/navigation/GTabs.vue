@@ -39,7 +39,7 @@ interface Tab {
   name: string
   label: string
   /**
-   * 图标：优先接收 @remixicon/vue 组件对象。
+   * 图标：接收可渲染的组件对象（如 ddCompatIcons 的 dd-* 兼容组件或 ddIconComponent 包装组件）。
    * 兼容旧的 'fas fa-*' 字符串（将被忽略，不渲染图标，不产生报错）。
    */
   icon?: Component | string

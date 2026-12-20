@@ -3,7 +3,7 @@
     <div class="rules-head">
       <span class="field-label">{{ t('pipeline.nodeParams.timeRange.windows') }}</span>
       <GButton variant="toolbar" size="sm" :disabled="windows.length >= 8" @click="addWindow">
-        <template #icon><RiAddLine size="13" /></template>
+        <template #icon><DdPlus size="13" /></template>
         {{ t('pipeline.nodeParams.timeRange.addWindow') }}
       </GButton>
     </div>
@@ -19,7 +19,7 @@
         :aria-label="t('common.delete')"
         @click="removeWindow(index)"
       >
-        <template #icon><RiDeleteBinLine size="13" /></template>
+        <template #icon><DdDelete size="13" /></template>
       </GButton>
     </div>
     <span class="field-hint">{{ t('pipeline.nodeParams.timeRange.hint') }}</span>
@@ -29,8 +29,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiAddLine, RiDeleteBinLine } from '@remixicon/vue'
-
+import { DdDelete, DdPlus } from '@/components/ui/icon/ddCompatIcons'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GInput from '@/components/ui/basic/GInput.vue'
 import { arrayParam } from './nodeParamsHelpers'
