@@ -45,7 +45,7 @@ vi.mock('./HttpMessageSection.vue', () => ({
       'send-to-repeater',
       'apply-session',
       'session-menu',
-      'manual-run'
+      'context-menu'
     ],
     template:
       '<div class="section-stub" :data-type="type" :data-mode="displayMode" :data-allow="String(allowManualPipeline)" :data-result="manualResult ? manualResult.graphName : \'\'" :data-message-id="message ? message.id : \'\'" />'
@@ -281,11 +281,12 @@ describe('HttpMessageViewer 手动流水线集成', () => {
     expect(pipelineManual.getResult(12, 'request')).not.toBeNull()
   })
 
-  it('点击正文手动入口（manual-run）打开全局执行弹窗', async () => {
+  it('正文右键（context-menu）携带侧信息透传给宿主打开统一菜单', async () => {
     const wrapper = mountViewer()
-    wrapper.findComponent({ name: 'HttpMessageSectionStub' }).vm.$emit('manual-run')
+    wrapper
+      .findComponent({ name: 'HttpMessageSectionStub' })
+      .vm.$emit('context-menu', { x: 30, y: 40 })
     await flush()
-    expect(pipelineManual.runDialog.open).toBe(true)
-    expect(String(pipelineManual.runDialog.request?.id)).toBe('12')
+    expect(wrapper.emitted('context-menu')).toEqual([[{ x: 30, y: 40, side: 'request' }]])
   })
 })

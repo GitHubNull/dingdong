@@ -158,33 +158,12 @@
       @prev="onPrev"
       @next="onNext"
     />
-
-    <!-- 正文右键手动流水线菜单 -->
-    <div
-      v-if="manualMenu.open"
-      class="manual-body-menu"
-      :style="{ left: `${manualMenu.x}px`, top: `${manualMenu.y}px` }"
-      role="menu"
-      @click.stop
-    >
-      <button type="button" class="manual-body-menu__item" role="menuitem" @click="onManualMenuPick">
-        <RiFlowChart size="14" />
-        <span>
-          {{
-            type === 'request'
-              ? t('pipeline.manual.contextMenu.request')
-              : t('pipeline.manual.contextMenu.response')
-          }}
-        </span>
-      </button>
-    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, inject, ref, watch } from 'vue'
-import { RiFlowChart } from '@remixicon/vue'
 
 const { t } = useI18n()
 import GEmpty from '@/components/ui/display/GEmpty.vue'
@@ -257,7 +236,7 @@ const emit = defineEmits<{
   'apply-session': []
   'session-menu': [pos: { x: number; y: number }]
   'update-bytes': [bytes: Uint8Array, meta?: { textEncoded?: boolean }]
-  'manual-run': []
+  'context-menu': [pos: { x: number; y: number }]
 }>()
 
 const {
@@ -268,15 +247,13 @@ const {
   effectiveShowSendToIntruder,
   effectiveShowSessionApply,
   suppressedTools,
-  manualMenu,
   onBodyContextMenu: handleManualContextMenu,
-  onManualMenuPick,
   setSessionMenuEmitter,
   displayTabs
 } = useManualSectionView({
   props,
   emitDisplayMode: (mode) => emit('update:displayMode', mode),
-  emitManualRun: () => emit('manual-run')
+  emitContextMenu: (pos) => emit('context-menu', pos)
 })
 setSessionMenuEmitter((event) => emit('session-menu', { x: event.clientX, y: event.clientY }))
 const onBodyContextMenu = (event: MouseEvent) => handleManualContextMenu(event)

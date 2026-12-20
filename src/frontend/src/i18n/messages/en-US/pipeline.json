@@ -178,8 +178,8 @@
     "manual": {
       "tabLabel": "Pipeline",
       "contextMenu": {
-        "request": "Process this request with pipeline…",
-        "response": "Process this response with pipeline…"
+        "directRequest": "Process this request with \"{name}\"",
+        "directResponse": "Process this response with \"{name}\""
       },
       "banner": {
         "label": "Manual pipeline",
@@ -222,6 +222,13 @@
         "confirm": "Confirm",
         "sent": "Sent to Repeater; will encrypt with \"{name}\" when sending",
         "note": "The encrypt graph is always chosen explicitly; no auto-pairing. Do not combine with a replay plugin that also encrypts."
+      },
+      "mode": {
+        "label": "Mode",
+        "exclusive": "Exclusive",
+        "multi": "Multi",
+        "hint": "Exclusive: only one manual graph can be enabled at a time and enabling another takes over; the context menu runs it directly. Multi-select: several manual graphs can be enabled and the context menu opens the graph picker. Shared with Settings → User Interface → Manual pipeline as one config.",
+        "disabledToast": "Switched to exclusive mode; {count} other manual graph(s) disabled"
       }
     }
   }

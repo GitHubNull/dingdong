@@ -34,11 +34,34 @@
         @download="handleDownload"
         @open-font-settings="showFontSettings = true"
         @send-to-repeater="handleSendToRepeater"
+        @context-menu="openBodyMenu"
         @update-request-bytes="handleRequestBytes"
         @update-response-bytes="handleResponseBytes"
       />
     </div>
-    
+
+    <!-- 正文右键菜单：并入通用请求右键菜单体系（精简模式，按所在侧直跑手动流水线） -->
+    <RequestContextMenu
+      v-if="allowManualPipeline"
+      :show="bodyMenu.show"
+      :x="bodyMenu.x"
+      :y="bodyMenu.y"
+      :request="selectedRequest ?? null"
+      variant="viewer"
+      :manual-side="bodyMenu.side"
+      @send-to-repeater="handleSendToRepeater"
+      @send-to-intruder="handleSendToIntruder"
+      @manual-pipeline="handleManualPipeline"
+      @copy-request="copyRequest"
+      @copy-url="copyUrl"
+      @copy-curl="copyCurl"
+      @copy-json="copyJson"
+      @copy-python="copyPython"
+      @copy-raw-http="copyRawHttp"
+      @download-raw-http="downloadRawHttp"
+      @close="closeBodyMenu"
+    />
+
     <!-- 字体设置弹窗 -->
     <FontSettingsDialog
       v-model="showFontSettings"
@@ -55,11 +78,16 @@ import HttpMessageViewer from '../repeater/HttpMessageViewer.vue'
 import FontSettingsDialog from '../common/FontSettingsDialog.vue'
 import ViewModeToggle from '../common/ViewModeToggle.vue'
 import GToolbar from '../ui/display/GToolbar.vue'
-import type { RequestItem } from '../../services/api'
+import RequestContextMenu from '../request-list/RequestContextMenu.vue'
+import type { PipelineManualSide, RequestItem } from '../../services/api'
 import { parseMessageBytes } from '../repeater/composables/messageBytes'
 import { useMessageTransfer } from '../../composables/useMessageTransfer'
+import { useRequestListContextMenu } from '../request-list/composables/useRequestListContextMenu'
+import { useRequestListCopyActions } from '../request-list/composables/useRequestListCopyActions'
 import { snapshotCodeFont } from '@/stores/codeFont'
 import { viewLayoutStore } from '@/stores/viewLayout'
+import { intruderTargetsStore } from '@/stores/intruderTargets'
+import { pipelineManual } from '@/stores/pipelineManual'
 
 const { copyText, downloadText } = useMessageTransfer()
 
@@ -116,6 +144,36 @@ const responseData = computed(() => {
 // 事件处理
 const handleSendToRepeater = (request: RequestItem) => {
   emit('send-to-repeater', [request])
+}
+
+// 正文右键菜单（与列表行右键同一套 RequestContextMenu，精简为查看器能力项）
+const { contextMenu: rawBodyMenu, closeContextMenu: closeBodyMenu } = useRequestListContextMenu()
+const bodyMenuSide = ref<PipelineManualSide>('request')
+const bodyMenu = computed(() => ({ ...rawBodyMenu.value, side: bodyMenuSide.value }))
+
+const copySourceItems = computed(() => (props.selectedRequest ? [props.selectedRequest] : []))
+const {
+  copyRequest,
+  copyUrl,
+  copyCurl,
+  copyJson,
+  copyPython,
+  copyRawHttp,
+  downloadRawHttp
+} = useRequestListCopyActions(copySourceItems)
+
+function openBodyMenu(pos: { x: number; y: number; side: PipelineManualSide }): void {
+  if (!props.allowManualPipeline || !props.selectedRequest) return
+  bodyMenuSide.value = pos.side
+  rawBodyMenu.value = { show: true, x: pos.x, y: pos.y, request: props.selectedRequest }
+}
+
+function handleSendToIntruder(request: RequestItem): void {
+  void intruderTargetsStore.addTargets([request])
+}
+
+function handleManualPipeline(request: RequestItem): void {
+  pipelineManual.openRunDialog(request, bodyMenuSide.value)
 }
 
 const handleRequestBytes = (bytes: Uint8Array, meta?: { textEncoded?: boolean }) => {

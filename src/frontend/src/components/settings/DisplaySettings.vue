@@ -99,11 +99,21 @@
         <span class="field-hint">{{ t('settings.ui.startupSoundPresetHelp') }}</span>
       </div>
     </section>
+
+    <!-- 手动流水线：与流水线模块「手动执行」分组共享同一份 pipeline.yaml 配置 -->
+    <section v-if="!loading" class="card">
+      <header class="card-title">{{ t('settings.ui.manualPipeline') }}</header>
+      <div class="form-field">
+        <span class="field-label">{{ t('settings.ui.manualActivation') }}</span>
+        <GSelect v-model="manualMode" :options="manualActivationOptions" />
+        <span class="field-hint">{{ t('settings.ui.manualActivationHelp') }}</span>
+      </div>
+    </section>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import GButton from '@/components/ui/basic/GButton.vue'
@@ -111,13 +121,16 @@ import GSelect from '@/components/ui/basic/GSelect.vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
 import { toast } from '@/composables/useToast'
 import type { StartupSoundPreset, ThemeMode, ToolbarAlignment, UiLanguage } from '@/services/api'
+import type { ManualActivationMode } from '@/services/api/pipelineTypes'
 import { startupSoundStore } from '@/stores/startupSound'
 import { theme } from '@/stores/theme'
 import { toolbarAlignment } from '@/stores/toolbarAlignment'
+import { useManualActivationSettings } from './ui/useManualActivationSettings'
 import { useUiSettings } from './ui/useUiSettings'
 
 const { t } = useI18n()
 const { settings, loading, saving, save } = useUiSettings()
+const manualActivation = useManualActivationSettings()
 
 const language = ref<UiLanguage>('zh-CN')
 const themeDraft = ref<ThemeMode>('light')
@@ -131,6 +144,22 @@ const statusCodeHighlight = ref(true)
 const startupSoundEnabled = ref(true)
 const startupSoundPreset = ref<StartupSoundPreset>('moyeBell')
 const previewing = ref(false)
+const manualMode = ref<ManualActivationMode>('multi')
+const savedManualMode = ref<ManualActivationMode>('multi')
+
+onMounted(() => {
+  void manualActivation.load()
+})
+
+watch(
+  () => manualActivation.loaded.value,
+  (ready) => {
+    if (!ready) return
+    manualMode.value = manualActivation.mode.value
+    savedManualMode.value = manualActivation.mode.value
+  },
+  { immediate: true }
+)
 
 watch(
   settings,
@@ -180,6 +209,11 @@ const startupSoundOptions = computed(() => [
   { value: 'nightChime', label: t('settings.ui.startupSoundNightChime') }
 ])
 
+const manualActivationOptions = computed(() => [
+  { value: 'exclusive', label: t('pipeline.manual.mode.exclusive') },
+  { value: 'multi', label: t('pipeline.manual.mode.multi') }
+])
+
 const dirty = computed(
   () =>
     language.value !== settings.value.language ||
@@ -192,7 +226,8 @@ const dirty = computed(
     methodHighlight.value !== settings.value.methodHighlight ||
     statusCodeHighlight.value !== settings.value.statusCodeHighlight ||
     startupSoundEnabled.value !== settings.value.startupSound.enabled ||
-    startupSoundPreset.value !== settings.value.startupSound.preset
+    startupSoundPreset.value !== settings.value.startupSound.preset ||
+    manualMode.value !== savedManualMode.value
 )
 
 function resetDraft(): void {
@@ -207,10 +242,11 @@ function resetDraft(): void {
   statusCodeHighlight.value = settings.value.statusCodeHighlight
   startupSoundEnabled.value = settings.value.startupSound.enabled
   startupSoundPreset.value = settings.value.startupSound.preset
+  manualMode.value = savedManualMode.value
 }
 
 async function handleSave(): Promise<void> {
-  await save({
+  const uiSaved = await save({
     language: language.value,
     theme: themeDraft.value,
     toolbarAlignment: alignmentDraft.value,
@@ -225,6 +261,15 @@ async function handleSave(): Promise<void> {
       preset: startupSoundPreset.value
     }
   })
+  // 手动激活模式与界面设置同页保存、写同一份 pipeline.yaml；失败只提示，保持草稿可重试
+  if (!uiSaved || manualMode.value === savedManualMode.value) return
+  try {
+    await manualActivation.save(manualMode.value)
+    savedManualMode.value = manualMode.value
+  } catch (cause) {
+    const message = cause instanceof Error ? cause.message : String(cause)
+    toast.error(t('settings.page.saveFailed', { message }))
+  }
 }
 
 async function previewStartupSound(): Promise<void> {
@@ -258,6 +303,9 @@ async function previewStartupSound(): Promise<void> {
 }
 .card {
   @apply flex flex-col gap-4 rounded-lg border border-gray-200 bg-white px-4 py-4;
+}
+.card-title {
+  @apply text-sm font-semibold text-gray-800;
 }
 .form-field {
   @apply flex flex-col gap-1.5;

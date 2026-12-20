@@ -52,7 +52,7 @@
             :allow-manual-pipeline="allowManualPipeline"
             :manual-result="requestManualEntry"
             @copy="handleCopyRequest"
-            @manual-run="openManualRun('request')"
+            @context-menu="(pos) => emit('context-menu', { ...pos, side: 'request' })"
             @download="handleDownloadRequest"
             @open-font-settings="emit('open-font-settings')"
             @send-to-repeater="emit('send-to-repeater', $event)"
@@ -72,7 +72,7 @@
             :allow-manual-pipeline="allowManualPipeline"
             :manual-result="responseManualEntry"
             @copy="handleCopyResponse"
-            @manual-run="openManualRun('response')"
+            @context-menu="(pos) => emit('context-menu', { ...pos, side: 'response' })"
             @download="handleDownloadResponse"
             @open-font-settings="emit('open-font-settings')"
           />
@@ -107,7 +107,7 @@
             :allow-manual-pipeline="allowManualPipeline"
             :manual-result="requestManualEntry"
             @copy="handleCopyRequest"
-            @manual-run="openManualRun('request')"
+            @context-menu="(pos) => emit('context-menu', { ...pos, side: 'request' })"
             @download="handleDownloadRequest"
             @open-font-settings="emit('open-font-settings')"
             @send-to-repeater="emit('send-to-repeater', $event)"
@@ -146,7 +146,7 @@
             :allow-manual-pipeline="allowManualPipeline"
             :manual-result="responseManualEntry"
             @copy="handleCopyResponse"
-            @manual-run="openManualRun('response')"
+            @context-menu="(pos) => emit('context-menu', { ...pos, side: 'response' })"
             @download="handleDownloadResponse"
             @open-font-settings="emit('open-font-settings')"
           />
@@ -181,7 +181,7 @@
             :allow-manual-pipeline="allowManualPipeline"
             :manual-result="requestManualEntry"
             @copy="handleCopyRequest"
-            @manual-run="openManualRun('request')"
+            @context-menu="(pos) => emit('context-menu', { ...pos, side: 'request' })"
             @download="handleDownloadRequest"
             @open-font-settings="emit('open-font-settings')"
             @send-to-repeater="emit('send-to-repeater', $event)"
@@ -220,7 +220,7 @@
             :allow-manual-pipeline="allowManualPipeline"
             :manual-result="responseManualEntry"
             @copy="handleCopyResponse"
-            @manual-run="openManualRun('response')"
+            @context-menu="(pos) => emit('context-menu', { ...pos, side: 'response' })"
             @download="handleDownloadResponse"
             @open-font-settings="emit('open-font-settings')"
           />
@@ -273,6 +273,7 @@ interface Emits {
   (e: 'send-to-repeater', request: RequestItem): void
   (e: 'apply-session'): void
   (e: 'session-menu', pos: { x: number; y: number }): void
+  (e: 'context-menu', pos: { x: number; y: number; side: 'request' | 'response' }): void
   (e: 'update-request-bytes', bytes: Uint8Array, meta?: { textEncoded?: boolean }): void
   (e: 'update-response-bytes', bytes: Uint8Array, meta?: { textEncoded?: boolean }): void
 }
@@ -328,7 +329,7 @@ watch(
 )
 
 // 手动流水线结果/可见性登记/一次性激活令牌（拆至 composable 控制文件行数）
-const { requestManualEntry, responseManualEntry, openManualRun } = useManualViewerIntegration({
+const { requestManualEntry, responseManualEntry } = useManualViewerIntegration({
   allowManualPipeline: () => props.allowManualPipeline,
   request: () => props.request,
   response: () => props.response,

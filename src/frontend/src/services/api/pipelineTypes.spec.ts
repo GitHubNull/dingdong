@@ -49,4 +49,32 @@ describe('pipelineTypes manual hook', () => {
     expect(auto[0].enabled).toBe(true)
     expect(auto[1].enabled).toBe(false)
   })
+
+  it('normalize 缺省激活模式为 multi，互斥模式下只保留第一张启用手动图', () => {
+    const config = defaultPipelineConfig()
+    expect(config.manualActivation).toBe('multi')
+
+    config.manualActivation = 'exclusive'
+    config.graphs = [
+      { ...defaultGraph('manual'), name: '手动 A', enabled: true },
+      { ...defaultGraph('manual'), name: '手动 B', enabled: true }
+    ]
+    const normalized = normalizePipelineConfig(config)
+    expect(normalized.manualActivation).toBe('exclusive')
+    expect(normalized.graphs[0].enabled).toBe(true)
+    expect(normalized.graphs[1].enabled).toBe(false)
+
+    // 未带 manualActivation 的旧配置：回退 multi 且 manual 图不去重
+    const legacy = normalizePipelineConfig({
+      version: 2,
+      enabled: false,
+      graphs: [
+        { ...defaultGraph('manual'), name: '手动 A', enabled: true },
+        { ...defaultGraph('manual'), name: '手动 B', enabled: true }
+      ],
+      scripts: []
+    })
+    expect(legacy.manualActivation).toBe('multi')
+    expect(legacy.graphs.every((graph) => graph.enabled)).toBe(true)
+  })
 })

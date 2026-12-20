@@ -46,6 +46,30 @@
     </div>
 
     <div v-show="expanded" class="hook-body">
+      <div v-if="hook === 'manual'" class="manual-mode-bar" @click.stop>
+        <span class="manual-mode-label">{{ t('pipeline.manual.mode.label') }}</span>
+        <div class="manual-mode-seg" role="group" :aria-label="t('pipeline.manual.mode.label')">
+          <button
+            type="button"
+            class="manual-mode-btn"
+            :class="{ 'manual-mode-btn--active': manualMode === 'exclusive' }"
+            @click="setMode('exclusive')"
+          >
+            {{ t('pipeline.manual.mode.exclusive') }}
+          </button>
+          <button
+            type="button"
+            class="manual-mode-btn"
+            :class="{ 'manual-mode-btn--active': manualMode === 'multi' }"
+            @click="setMode('multi')"
+          >
+            {{ t('pipeline.manual.mode.multi') }}
+          </button>
+        </div>
+        <GTooltip placement="right" :width="240" :content="t('pipeline.manual.mode.hint')">
+          <RiInformationLine size="12" class="manual-mode-info" />
+        </GTooltip>
+      </div>
       <template v-if="graphs.length === 0 && !searching">
         <p class="hook-desc">{{ t(`pipeline.hooks.desc.${hook}`) }}</p>
         <button type="button" class="hook-create" @click="emit('add-graph', hook)">
@@ -127,12 +151,24 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, type ComponentPublicInstance } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiAddLine, RiArrowDownSLine, RiArrowRightSLine, RiDeleteBinLine } from '@remixicon/vue'
+import {
+  RiAddLine,
+  RiArrowDownSLine,
+  RiArrowRightSLine,
+  RiDeleteBinLine,
+  RiInformationLine
+} from '@remixicon/vue'
 
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
 import GTooltip from '@/components/ui/feedback/GTooltip.vue'
+import { toast } from '@/composables/useToast'
 import { pipelineStore } from '@/stores/pipeline'
-import { LIVE_HOOKS, type HookPoint, type PipelineGraph } from '@/services/api/pipelineTypes'
+import {
+  LIVE_HOOKS,
+  type HookPoint,
+  type ManualActivationMode,
+  type PipelineGraph
+} from '@/services/api/pipelineTypes'
 import { HOOK_COLORS } from './nodeCatalog'
 import { filterGraphs } from './graphOps'
 import PipelineGraphSearch from './PipelineGraphSearch.vue'
@@ -155,6 +191,18 @@ const query = ref('')
 const editingId = ref('')
 const draftName = ref('')
 const renameEl = ref<HTMLInputElement | null>(null)
+
+const manualMode = computed<ManualActivationMode>(
+  () => pipelineStore.config.value.manualActivation ?? 'multi'
+)
+
+/** 切换手动激活模式；切到互斥时被顶替停用的图给一次性提示。 */
+function setMode(mode: ManualActivationMode): void {
+  const disabled = pipelineStore.setManualActivation(mode)
+  if (disabled.length > 0) {
+    toast.info(t('pipeline.manual.mode.disabledToast', { count: disabled.length }))
+  }
+}
 
 function setRenameEl(el: Element | ComponentPublicInstance | null): void {
   renameEl.value = el instanceof HTMLInputElement ? el : null

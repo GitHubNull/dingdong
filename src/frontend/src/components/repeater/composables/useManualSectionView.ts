@@ -1,9 +1,9 @@
 /**
  * HttpMessageSection 的手动流水线视图逻辑（拆出控制 SFC script 行数）：
- * 合成报文、当前视图模式与回退、工具可见性掩码、正文右键菜单、动态页签。
+ * 合成报文、当前视图模式与回退、工具可见性掩码、正文右键转发、动态页签。
  */
 
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import type { RequestItem } from '@/services/api'
@@ -27,7 +27,7 @@ export interface SectionPropsSlice {
 export function useManualSectionView(options: {
   props: SectionPropsSlice
   emitDisplayMode: (mode: SectionDisplayMode) => void
-  emitManualRun: () => void
+  emitContextMenu: (pos: { x: number; y: number }) => void
 }) {
   const { props } = options
   const { t } = useI18n()
@@ -76,10 +76,6 @@ export function useManualSectionView(options: {
     return []
   })
 
-  const manualMenu = ref({ open: false, x: 0, y: 0 })
-  const closeManualMenu = () => {
-    manualMenu.value.open = false
-  }
   const onBodyContextMenu = (event: MouseEvent) => {
     // 重放器请求区会话菜单优先（与手动入口互斥：重放器不开启 allowManualPipeline）
     if (props.showSessionApply && props.message) {
@@ -87,13 +83,10 @@ export function useManualSectionView(options: {
       emitSessionMenu(event)
       return
     }
+    // 只读查看器：正文右键并入通用请求右键菜单体系（由 ContentPanel 统一承载）
     if (props.allowManualPipeline && props.message && viewMode.value !== 'pipeline') {
       event.preventDefault()
-      manualMenu.value = {
-        open: true,
-        x: Math.max(4, Math.min(event.clientX, window.innerWidth - 224)),
-        y: Math.max(4, Math.min(event.clientY, window.innerHeight - 44))
-      }
+      options.emitContextMenu({ x: event.clientX, y: event.clientY })
     }
   }
   // 会话菜单事件由外层注入，避免在本模块依赖 emit 全表
@@ -101,30 +94,6 @@ export function useManualSectionView(options: {
   const setSessionMenuEmitter = (fn: (event: MouseEvent) => void) => {
     emitSessionMenu = fn
   }
-  const onManualMenuPick = () => {
-    closeManualMenu()
-    options.emitManualRun()
-  }
-  const onDocClickForManualMenu = () => closeManualMenu()
-  const onKeydownForManualMenu = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') closeManualMenu()
-  }
-  watch(
-    () => manualMenu.value.open,
-    (open) => {
-      if (open) {
-        document.addEventListener('click', onDocClickForManualMenu)
-        document.addEventListener('keydown', onKeydownForManualMenu)
-      } else {
-        document.removeEventListener('click', onDocClickForManualMenu)
-        document.removeEventListener('keydown', onKeydownForManualMenu)
-      }
-    }
-  )
-  onBeforeUnmount(() => {
-    document.removeEventListener('click', onDocClickForManualMenu)
-    document.removeEventListener('keydown', onKeydownForManualMenu)
-  })
 
   const displayTabs = computed<Array<{ value: SectionDisplayMode; label: string }>>(() => {
     const tabs: Array<{ value: SectionDisplayMode; label: string }> = [
@@ -160,9 +129,7 @@ export function useManualSectionView(options: {
     effectiveShowSendToIntruder,
     effectiveShowSessionApply,
     suppressedTools,
-    manualMenu,
     onBodyContextMenu,
-    onManualMenuPick,
     setSessionMenuEmitter,
     displayTabs
   }

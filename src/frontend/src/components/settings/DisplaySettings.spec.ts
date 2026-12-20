@@ -26,10 +26,19 @@ const toastApi = vi.hoisted(() => ({
   success: vi.fn(),
   error: vi.fn()
 }))
+const manualActivationMock = vi.hoisted(() => ({
+  mode: { value: 'multi' as string },
+  loaded: { value: true },
+  load: vi.fn(async () => {}),
+  save: vi.fn(async () => {})
+}))
 
 vi.mock('@/services/api/ipcApiService', () => ({ ipcApiService: api }))
 vi.mock('@/stores/startupSound', () => ({ startupSoundStore: sound }))
 vi.mock('@/composables/useToast', () => ({ toast: toastApi }))
+vi.mock('./ui/useManualActivationSettings', () => ({
+  useManualActivationSettings: () => manualActivationMock
+}))
 
 const settings = {
   version: 3,
@@ -61,10 +70,37 @@ describe('DisplaySettings startup sound', () => {
     api.getUiSettings.mockResolvedValue(settings)
     api.saveUiSettings.mockImplementation(async (value) => value)
     sound.preview.mockResolvedValue(undefined)
+    manualActivationMock.mode.value = 'multi'
+    manualActivationMock.loaded.value = true
+    manualActivationMock.save.mockResolvedValue(undefined)
   })
 
   afterEach(() => {
     vi.restoreAllMocks()
+  })
+
+  it('手动流水线区块：修改激活模式后随页面保存写入共享配置，未修改不重复写', async () => {
+    const wrapper = await mountPage()
+    const selects = wrapper.findAll('select')
+    const modeSelect = selects[selects.length - 1]
+    expect((modeSelect.element as HTMLSelectElement).value).toBe('multi')
+
+    const saveButton = () =>
+      wrapper.findAll('button').find((button) => button.text() === 'settings.scope.save')!
+
+    // 未修改：保存界面设置后不再写 pipeline 配置
+    await selects[0].setValue('en-US')
+    await saveButton().trigger('click')
+    await flushPromises()
+    expect(api.saveUiSettings).toHaveBeenCalled()
+    expect(manualActivationMock.save).not.toHaveBeenCalled()
+
+    // 改为互斥激活：随页面保存写入共享配置
+    await modeSelect.setValue('exclusive')
+    await saveButton().trigger('click')
+    await flushPromises()
+    expect(manualActivationMock.save).toHaveBeenCalledWith('exclusive')
+    wrapper.unmount()
   })
 
   it('loads, edits, resets and saves the sound draft', async () => {

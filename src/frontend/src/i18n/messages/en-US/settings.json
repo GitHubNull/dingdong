@@ -208,7 +208,10 @@
       "toolbarAlignmentHelp": "Overall alignment of the module entry group in the bottom toolbar; with right alignment the utility buttons (Help etc.) move to the left; you can also drag the module group to snap left/center/right.",
       "toolbarAlignLeft": "Left",
       "toolbarAlignCenter": "Center (default)",
-      "toolbarAlignRight": "Right"
+      "toolbarAlignRight": "Right",
+      "manualPipeline": "Manual pipeline",
+      "manualActivation": "Activation mode",
+      "manualActivationHelp": "Shared with the Pipeline module “Manual” group as one config (pipeline.yaml). Exclusive: only one manual graph can be enabled at a time and enabling another takes over; the message context menu runs it directly. Multi-select: several manual graphs can be enabled and the context menu opens the graph picker (a single enabled graph also runs directly)."
     }
   },
   "common": {

@@ -280,20 +280,15 @@ describe('HttpMessageSection 手动流水线页签', () => {
     expect(raw.text()).not.toContain('X-Out: 1')
   })
 
-  it('正文右键：开启手动入口时弹菜单项并发出 manual-run；pipeline 模式与关闭时不弹', async () => {
+  it('正文右键：开启手动入口时发出 context-menu 坐标事件；pipeline 模式与关闭时不发', async () => {
     const wrapper = mountSection({ allowManualPipeline: true })
-    await wrapper.find('.message-body').trigger('contextmenu')
-    expect(wrapper.find('.manual-body-menu').exists()).toBe(true)
-    expect(wrapper.find('.manual-body-menu__item').text()).toContain(
-      'pipeline.manual.contextMenu.request'
-    )
-    await wrapper.find('.manual-body-menu__item').trigger('click')
-    expect(wrapper.emitted('manual-run')).toHaveLength(1)
-    expect(wrapper.find('.manual-body-menu').exists()).toBe(false)
+    await wrapper.find('.message-body').trigger('contextmenu', { clientX: 120, clientY: 88 })
+    expect(wrapper.emitted('context-menu')).toEqual([[{ x: 120, y: 88 }]])
+    expect(wrapper.emitted('session-menu')).toBeUndefined()
 
     const disabled = mountSection({ allowManualPipeline: false })
     await disabled.find('.message-body').trigger('contextmenu')
-    expect(disabled.find('.manual-body-menu').exists()).toBe(false)
+    expect(disabled.emitted('context-menu')).toBeUndefined()
 
     const pipeline = mountSection({
       allowManualPipeline: true,
@@ -301,7 +296,7 @@ describe('HttpMessageSection 手动流水线页签', () => {
       manualResult: makeEntry('request')
     })
     await pipeline.find('.message-body').trigger('contextmenu')
-    expect(pipeline.find('.manual-body-menu').exists()).toBe(false)
+    expect(pipeline.emitted('context-menu')).toBeUndefined()
 
     const session = mountSection({
       allowManualPipeline: true,
@@ -309,7 +304,7 @@ describe('HttpMessageSection 手动流水线页签', () => {
     })
     await session.find('.message-body').trigger('contextmenu')
     expect(session.emitted('session-menu')).toHaveLength(1)
-    expect(session.find('.manual-body-menu').exists()).toBe(false)
+    expect(session.emitted('context-menu')).toBeUndefined()
   })
 
   it('横幅清除按钮调用 store 清除结果', async () => {

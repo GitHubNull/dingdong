@@ -59,11 +59,16 @@ impl PipelineConfig {
     }
 }
 
-/// 钩子启用互斥：同一钩子下启用图不得超过一张（不按方向细分）；手动执行图不互斥。
+/// 钩子启用互斥：同一钩子下启用图不得超过一张（不按方向细分）；手动执行图默认不互斥，
+/// 激活模式为互斥激活（exclusive）时手动执行图同样至多一张启用。
 fn validate_hook_exclusivity(config: &PipelineConfig) -> Result<(), String> {
+    let manual_exclusive =
+        config.manual_activation == super::model::ManualActivationMode::Exclusive;
     let mut enabled_by_hook: HashMap<HookPoint, Vec<&str>> = HashMap::new();
     for graph in &config.graphs {
-        if graph.enabled && graph.hook.exclusive() {
+        let exclusive_hook =
+            graph.hook.exclusive() || (manual_exclusive && graph.hook == HookPoint::Manual);
+        if graph.enabled && exclusive_hook {
             enabled_by_hook
                 .entry(graph.hook)
                 .or_default()

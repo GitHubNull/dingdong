@@ -8,7 +8,6 @@ import { computed, onBeforeUnmount, watch, type Ref } from 'vue'
 import type { RequestItem } from '@/services/api'
 import { pipelineManual, type ManualResultEntry } from '@/stores/pipelineManual'
 
-export type ViewerManualSide = 'request' | 'response'
 export type ViewerDisplayMode = 'raw' | 'pretty' | 'hex' | 'render' | 'pipeline'
 
 export function useManualViewerIntegration(options: {
@@ -66,11 +65,5 @@ export function useManualViewerIntegration(options: {
     { immediate: true }
   )
 
-  function openManualRun(side: ViewerManualSide): void {
-    const request = options.request()
-    if (!options.allowManualPipeline() || !request) return
-    pipelineManual.openRunDialog(request, side)
-  }
-
-  return { requestManualEntry, responseManualEntry, manualVisibleKey, openManualRun }
+  return { requestManualEntry, responseManualEntry, manualVisibleKey }
 }

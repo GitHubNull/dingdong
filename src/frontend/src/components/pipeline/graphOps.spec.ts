@@ -9,6 +9,7 @@ import {
 import {
   createGraph,
   duplicateGraph,
+  enforceExclusiveEnabled,
   filterGraphs,
   nextGraphName,
   removeGraph,
@@ -192,5 +193,54 @@ describe('manual 钩子豁免互斥', () => {
     manualB.enabled = true
     expect(setGraphHook(config, manualB.id, 'manual')).toEqual([])
     expect(manualA.enabled && manualB.enabled).toBe(true)
+  })
+})
+
+describe('manual 互斥激活模式', () => {
+  it('exclusive 下 createGraph 新建启用手动图顶替同组其他启用图', () => {
+    const config = seedConfig()
+    config.manualActivation = 'exclusive'
+    const first = createGraph(config, 'manual', '手动执行')
+    const second = createGraph(config, 'manual', '手动执行')
+    expect(second.enabled).toBe(true)
+    expect(first.enabled).toBe(false)
+  })
+
+  it('exclusive 下 setGraphEnabled 启用手动图顶替其他 manual；停用只关自身', () => {
+    const config = seedConfig()
+    config.manualActivation = 'exclusive'
+    const first = createGraph(config, 'manual', '手动执行')
+    const second = createGraph(config, 'manual', '手动执行')
+    expect(first.enabled).toBe(false)
+    const disabled = setGraphEnabled(config, first.id, true)
+    expect(disabled).toEqual([second.id])
+    expect(first.enabled).toBe(true)
+    expect(second.enabled).toBe(false)
+    expect(setGraphEnabled(config, first.id, false)).toEqual([])
+  })
+
+  it('exclusive 下 setGraphHook 启用图移入 manual 顶替原启用手动图', () => {
+    const config = seedConfig()
+    config.manualActivation = 'exclusive'
+    const manual = createGraph(config, 'manual', '手动执行')
+    const auto = config.graphs[0]
+    auto.enabled = true
+    const disabled = setGraphHook(config, auto.id, 'manual')
+    expect(disabled).toEqual([manual.id])
+    expect(manual.enabled).toBe(false)
+    expect(auto.hook).toBe('manual')
+    expect(auto.enabled).toBe(true)
+  })
+
+  it('exclusive 下 enforceExclusiveEnabled 只保留第一张启用手动图', () => {
+    const config = seedConfig()
+    config.manualActivation = 'exclusive'
+    const first = createGraph(config, 'manual', '手动执行')
+    const second = createGraph(config, 'manual', '手动执行')
+    first.enabled = true
+    second.enabled = true
+    enforceExclusiveEnabled(config)
+    expect(first.enabled).toBe(true)
+    expect(second.enabled).toBe(false)
   })
 })

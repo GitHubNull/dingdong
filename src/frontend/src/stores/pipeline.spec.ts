@@ -196,6 +196,38 @@ describe('pipelineStore', () => {
     })
   })
 
+  it('setManualActivation 切互斥模式顶替多余启用手动图，切回多选不动图', () => {
+    pipelineStore.config.value.manualActivation = 'multi'
+    pipelineStore.config.value.graphs = [
+      { id: 'm1', name: 'A', hook: 'manual', direction: 'request', enabled: true, nodes: [], edges: [] },
+      { id: 'm2', name: 'B', hook: 'manual', direction: 'request', enabled: true, nodes: [], edges: [] }
+    ]
+    const disabled = pipelineStore.setManualActivation('exclusive')
+    expect(disabled).toEqual(['m2'])
+    expect(pipelineStore.config.value.manualActivation).toBe('exclusive')
+    expect(pipelineStore.config.value.graphs[0].enabled).toBe(true)
+    expect(pipelineStore.config.value.graphs[1].enabled).toBe(false)
+    expect(pipelineStore.setManualActivation('multi')).toEqual([])
+    expect(pipelineStore.config.value.manualActivation).toBe('multi')
+    expect(pipelineStore.config.value.graphs[1].enabled).toBe(false)
+  })
+
+  it('adoptExternalManualActivation 干净草稿同步值并重置基线；脏草稿不动', async () => {
+    mocks.getScopedSettings.mockResolvedValueOnce(dtoFor(configWithGraph(), null))
+    await pipelineStore.load()
+    expect(pipelineStore.dirty.value).toBe(false)
+
+    pipelineStore.adoptExternalManualActivation('exclusive')
+    expect(pipelineStore.config.value.manualActivation).toBe('exclusive')
+    expect(pipelineStore.dirty.value).toBe(false)
+
+    pipelineStore.config.value.graphs[0].name = '改名'
+    expect(pipelineStore.dirty.value).toBe(true)
+    pipelineStore.adoptExternalManualActivation('multi')
+    expect(pipelineStore.config.value.manualActivation).toBe('exclusive')
+    expect(pipelineStore.dirty.value).toBe(true)
+  })
+
   it('exportYaml 传递 scope、kind 与 graphId', async () => {
     mocks.getScopedSettings.mockResolvedValueOnce(dtoFor(configWithGraph(), null))
     await pipelineStore.load()

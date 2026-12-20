@@ -12,6 +12,7 @@ import {
   defaultPipelineConfig,
   normalizePipelineConfig,
   type HookPoint,
+  type ManualActivationMode,
   type PipelineConfig,
   type PipelineGraph,
   type PipelineImportOutcome,
@@ -203,6 +204,37 @@ function setGraphHook(graphId: string, hook: HookPoint): string[] {
   return graphOpsSetGraphHook(config.value, graphId, hook)
 }
 
+/** 切换手动流水线激活模式；切到互斥激活时停用多余的启用手动图（保留第一张），返回被停用图 ID。 */
+function setManualActivation(mode: ManualActivationMode): string[] {
+  const previous = config.value.manualActivation ?? 'multi'
+  config.value.manualActivation = mode
+  if (mode === previous || mode !== 'exclusive') return []
+  const seen = new Set<string>()
+  const disabled: string[] = []
+  for (const graph of config.value.graphs) {
+    if (graph.hook !== 'manual' || !graph.enabled) continue
+    if (seen.has('manual')) {
+      graph.enabled = false
+      disabled.push(graph.id)
+    } else {
+      seen.add('manual')
+    }
+  }
+  return disabled
+}
+
+/** 设置页写回手动激活模式：草稿无未保存改动时同步值并重置基线（不进撤销历史）；有改动时不动草稿。 */
+function adoptExternalManualActivation(mode: ManualActivationMode): void {
+  if (!loaded.value || dirty.value) return
+  restoring = true
+  try {
+    config.value.manualActivation = mode
+    savedSnapshot.value = JSON.stringify(config.value)
+  } finally {
+    restoring = false
+  }
+}
+
 function setRightTab(tab: PipelineRightTab): void {
   rightTab.value = tab
 }
@@ -298,6 +330,8 @@ export const pipelineStore = {
   selectNode,
   setGraphEnabled,
   setGraphHook,
+  setManualActivation,
+  adoptExternalManualActivation,
   setRightTab,
   openHelp,
   undo,

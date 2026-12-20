@@ -208,7 +208,10 @@
       "toolbarAlignmentHelp": "底部工具栏模块入口组的整体对齐位置；右对齐时帮助等工具按钮自动移到左侧；也可直接拖动模块入口组吸附到左/中/右。",
       "toolbarAlignLeft": "左对齐",
       "toolbarAlignCenter": "居中（默认）",
-      "toolbarAlignRight": "右对齐"
+      "toolbarAlignRight": "右对齐",
+      "manualPipeline": "手动流水线",
+      "manualActivation": "激活模式",
+      "manualActivationHelp": "与流水线模块「手动执行」分组共享同一份配置（pipeline.yaml）。互斥激活：同一时间只允许一张手动图启用，启用新图自动顶替旧图，报文右键直接执行该图；多选激活：可同时启用多张手动图，右键弹出图选择框（仅一张启用时同样直接执行）。"
     }
   },
   "common": {

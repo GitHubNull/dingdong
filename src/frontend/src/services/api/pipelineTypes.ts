@@ -70,9 +70,14 @@ export interface PipelineScript {
   updatedAt: string
 }
 
+/** 手动流水线图激活模式：互斥激活（同一时间至多一张启用）或多选激活（可同时启用多张）。 */
+export type ManualActivationMode = 'exclusive' | 'multi'
+
 export interface PipelineConfig {
   version: number
   enabled: boolean
+  /** 手动流水线图激活模式（缺省 multi，兼容旧配置）。 */
+  manualActivation?: ManualActivationMode
   graphs: PipelineGraph[]
   scripts: PipelineScript[]
 }
@@ -251,7 +256,7 @@ export const CIPHER_OPTIONS = [
 export const HASH_OPTIONS = ['md5', 'sha1', 'sha256', 'sm3'] as const
 
 export function defaultPipelineConfig(): PipelineConfig {
-  return { version: 2, enabled: false, graphs: [], scripts: [] }
+  return { version: 2, enabled: false, manualActivation: 'multi', graphs: [], scripts: [] }
 }
 
 export function normalizePipelineConfig(config: PipelineConfig): PipelineConfig {
@@ -263,16 +268,21 @@ export function normalizePipelineConfig(config: PipelineConfig): PipelineConfig 
     createdAt: script.createdAt || script.updatedAt || now,
     updatedAt: script.updatedAt || script.createdAt || now
   }))
+  const manualActivation: ManualActivationMode =
+    config?.manualActivation === 'exclusive' ? 'exclusive' : 'multi'
   const normalized: PipelineConfig = {
     version: 2,
     enabled: !!config?.enabled,
+    manualActivation,
     graphs: Array.isArray(config?.graphs) ? config.graphs : [],
     scripts
   }
-  // 钩子启用互斥：每钩子保留第一张启用图（旧草稿防御）；手动执行图不互斥。
+  // 钩子启用互斥：每钩子保留第一张启用图（旧草稿防御）；手动执行图默认不互斥，
+  // 互斥激活模式下同样只保留第一张启用手动图。
   const seen = new Set<HookPoint>()
   for (const graph of normalized.graphs) {
-    if (!graph.enabled || graph.hook === 'manual') continue
+    const exclusiveHook = graph.hook !== 'manual' || manualActivation === 'exclusive'
+    if (!graph.enabled || !exclusiveHook) continue
     if (seen.has(graph.hook)) graph.enabled = false
     else seen.add(graph.hook)
   }

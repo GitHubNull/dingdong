@@ -14,7 +14,7 @@
 ## 2. 数据模型（`src/backend/src/pipeline/model.rs` + `node_kind.rs` + `validate.rs`）
 
 ```
-PipelineConfig { version: 2, enabled: bool, graphs: [Graph], scripts: [GoScriptDef] }
+PipelineConfig { version: 2, enabled: bool, manualActivation: exclusive|multi(缺省), graphs: [Graph], scripts: [GoScriptDef] }
 Graph  { id, name, hook, direction, enabled, nodes: [Node], edges: [Edge] }
 Node   { id, kind, name, enabled, params: Map<String,Value>, position?, comment? }
 Edge   { from, to, fromPort: u32 }  // fromPort 缺省 0 且不序列化（旧 YAML 逐字节兼容）
@@ -36,10 +36,16 @@ NodeKind = extract | template | decode | encode | decrypt | encrypt | hash | goS
   `enforce_single_enabled_per_hook()` 迁移（保留配置顺序首张、其余停用并给 warning）；
   服务层 `enabled_graph(hook)` 取唯一启用图执行。用户级与工程级各自遵守（工程级
   整层覆盖用户级，运行时仅一份生效配置）。
-- **手动执行钩子 `manual` 例外**：不参与互斥（同一 `manual` 下可同时启用多张图，
-  由用户右键显式挑选，不自动竞争；导入 manual 图不影响已有 manual/自动图），
-  也不受全局 `config.enabled` 影响；`is_live()=false`，不接入自动链路。
-  `HookPoint::exclusive()` 区分是否参与互斥（仅 `Manual` 为 false）。
+- **手动执行钩子 `manual` 例外**：不受全局 `config.enabled` 影响；`is_live()=false`，
+  不接入自动链路。启用互斥由 **`manualActivation` 激活模式**决定：
+  - `multi` 多选激活（缺省，兼容旧配置）：可同时启用多张 manual 图，右键弹图选择框。
+  - `exclusive` 互斥激活：同一时间至多一张 manual 图启用（启用新图顶替旧图；
+    `validate()` 拒绝多张启用、`enforce_single_enabled_per_hook()` 归一保留配置顺序首张），
+    右键直接执行该图。
+  两处入口读写同一份 `pipeline.yaml`：流水线模块「手动执行」分组内的激活模式分段
+  控件（草稿态，随「保存」落盘）与「设置 → 用户界面 → 手动流水线」区块
+  （`useManualActivationSettings`，立即写用户级并同步未脏草稿）。
+  `HookPoint::exclusive()` 区分自动钩子互斥；manual 互斥叠加 `manual_activation` 判定。
 - 校验（`validate.rs`，保存/导入硬门禁）：限额（图 100 / 节点 200 / 边 400 / 脚本 100）、
   悬空/自环/重复 `(from,fromPort,to)` 连线、环形连线（Kahn 拓扑）、GoScript 节点
   scriptId 引用必须存在、comment 节点禁止连线、**hookIn 不能作为连线目标**、
@@ -328,7 +334,10 @@ body/vars/headers**；关闭时一次 atomic load 零序列化零事件。试算
   在当前侧“源报文存在 + 成功结果”时动态追加最后一个「流水线」页签（不占位/不禁用），
   `pipeline` 模式用合成报文显式只读 `HttpRawView` 分支（不走渲染视图）并隐藏通用发送/
   攻击/会话工具；请求 ID 变化重置、同 ID 详情刷新不重置、结果/源响应消失回退 `raw`；
-  正文右键菜单与历史行右键「使用流水线处理…」打开全局弹窗。绑定重放：`RequestItem.manualPipeline`
+  正文右键菜单（`ContentPanel` 挂载的 `RequestContextMenu` viewer 精简模式）与历史行右键
+  同属一套右键菜单体系；手动流水线条目按生效配置自适应：**恰好一张匹配侧启用手动图时
+  直接执行**（`useManualPipelineMenu`，含互斥激活模式），否则「使用流水线处理…」打开
+  全局弹窗。绑定重放：`RequestItem.manualPipeline`
   随编辑/会话替换/历史选择/重发/快照保留（`useRepeaterActions.handleUpdateRequest` 缺字段
   时从旧条目合并；显式 `manualPipeline: undefined` 为解除）；`replayMapper.createReplayRequestData`
   白名单透传并置于 `...config` 之后，非法绑定抛 `MANUAL_PIPELINE_BLOCKED:` 错误；

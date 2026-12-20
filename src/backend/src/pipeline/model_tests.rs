@@ -223,3 +223,54 @@ fn enforce_keeps_multiple_enabled_manual_graphs() {
     assert!(!config.graphs[3].enabled);
     assert!(config.validate().is_ok());
 }
+
+#[test]
+fn manual_activation_mode_serde_defaults_to_multi() {
+    assert_eq!(
+        serde_json::to_value(ManualActivationMode::Exclusive).unwrap(),
+        "exclusive"
+    );
+    assert_eq!(
+        serde_json::to_value(ManualActivationMode::Multi).unwrap(),
+        "multi"
+    );
+    // 旧 YAML 无 manualActivation 字段：缺省 multi，行为不变。
+    let parsed: PipelineConfig = serde_yaml::from_str("version: 2\nenabled: false\n").unwrap();
+    assert_eq!(parsed.manual_activation, ManualActivationMode::Multi);
+    // 字段随配置往返。
+    let config = PipelineConfig {
+        manual_activation: ManualActivationMode::Exclusive,
+        ..Default::default()
+    };
+    let yaml = serde_yaml::to_string(&config).unwrap();
+    assert!(yaml.contains("manualActivation: exclusive"));
+    let roundtrip: PipelineConfig = serde_yaml::from_str(&yaml).unwrap();
+    assert_eq!(roundtrip.manual_activation, ManualActivationMode::Exclusive);
+}
+
+#[test]
+fn exclusive_manual_activation_enforces_single_manual_graph() {
+    let with_hook = |id: &str, hook: HookPoint| {
+        let mut item = graph(id, vec![], vec![]);
+        item.hook = hook;
+        item
+    };
+    let mut config = PipelineConfig {
+        enabled: true,
+        manual_activation: ManualActivationMode::Exclusive,
+        graphs: vec![
+            with_hook("m1", HookPoint::Manual),
+            with_hook("m2", HookPoint::Manual),
+            with_hook("p1", HookPoint::PreSend),
+        ],
+        ..Default::default()
+    };
+    // 未归一时校验直接拒绝：互斥模式下 manual 同样至多一张启用。
+    assert!(config.validate().is_err());
+    let notices = config.enforce_single_enabled_per_hook();
+    assert_eq!(notices.len(), 1);
+    assert!(config.graphs[0].enabled);
+    assert!(!config.graphs[1].enabled);
+    assert!(config.graphs[2].enabled);
+    assert!(config.validate().is_ok());
+}

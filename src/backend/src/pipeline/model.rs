@@ -55,6 +55,16 @@ pub enum Direction {
     Both,
 }
 
+/// 手动流水线图激活模式：互斥激活（同一时间至多一张启用）或多选激活（可同时启用多张）。
+/// 缺省 multi，与旧配置行为一致。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ManualActivationMode {
+    Exclusive,
+    #[default]
+    Multi,
+}
+
 impl Direction {
     pub fn matches(self, direction: Direction) -> bool {
         self == Direction::Both || direction == Direction::Both || self == direction
@@ -189,6 +199,9 @@ pub struct PipelineConfig {
     /// 全局总开关：关闭时所有钩子图都不执行。
     #[serde(default)]
     pub enabled: bool,
+    /// 手动流水线图激活模式（缺省多选，兼容旧配置）。
+    #[serde(default)]
+    pub manual_activation: ManualActivationMode,
     #[serde(default)]
     pub graphs: Vec<Graph>,
     #[serde(default)]
@@ -200,6 +213,7 @@ impl Default for PipelineConfig {
         Self {
             version: PIPELINE_CONFIG_VERSION,
             enabled: false,
+            manual_activation: ManualActivationMode::Multi,
             graphs: Vec::new(),
             scripts: Vec::new(),
         }
@@ -240,12 +254,15 @@ impl PipelineConfig {
     }
 
     /// 旧配置迁移：同钩子多张启用图保留配置顺序第一张，其余停用；返回被停用图提示。
-    /// 手动执行钩子不互斥，多张启用均保留。
+    /// 手动执行钩子默认不互斥；激活模式为互斥激活（exclusive）时同样保留第一张启用图。
     pub fn enforce_single_enabled_per_hook(&mut self) -> Vec<String> {
+        let manual_exclusive = self.manual_activation == ManualActivationMode::Exclusive;
         let mut seen = std::collections::HashSet::new();
         let mut notices = Vec::new();
         for graph in &mut self.graphs {
-            if !graph.enabled || !graph.hook.exclusive() {
+            let exclusive_hook =
+                graph.hook.exclusive() || (manual_exclusive && graph.hook == HookPoint::Manual);
+            if !graph.enabled || !exclusive_hook {
                 continue;
             }
             if seen.insert(graph.hook) {
