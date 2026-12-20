@@ -44,7 +44,8 @@ const settings = {
   toolbarAlignment: 'center',
   syntaxHighlight: true,
   methodHighlight: true,
-  statusCodeHighlight: true
+  statusCodeHighlight: true,
+  trafficMonitor: { enabled: true, intervalMs: 5000 }
 }
 
 async function mountPage() {
@@ -158,6 +159,62 @@ describe('DisplaySettings startup sound', () => {
     expect(statusCodeHighlightEnabled.value).toBe(false)
     methodHighlightEnabled.value = true
     statusCodeHighlightEnabled.value = true
+    wrapper.unmount()
+  })
+
+  it('allows traffic monitor interval changes only via 0.5s steps within 1.5-15s', async () => {
+    const { trafficMonitorEnabled, trafficMonitorIntervalMs } = await import('@/stores/trafficMonitor')
+    const wrapper = await mountPage()
+    const switches = wrapper.findAll('input[type="checkbox"]')
+    const ecgSwitch = switches[switches.length - 1]
+    const numberInput = wrapper.find('input[type="number"]')
+    const upButton = wrapper.get('.g-number-input__control--up')
+    const downButton = wrapper.get('.g-number-input__control--down')
+    const saveButton = wrapper.findAll('button').find((button) => button.text() === 'settings.scope.save')!
+
+    expect((ecgSwitch.element as HTMLInputElement).checked).toBe(true)
+    expect((numberInput.element as HTMLInputElement).value).toBe('5.0')
+    expect(numberInput.attributes('disabled')).toBeUndefined()
+    expect(numberInput.attributes('readonly')).toBeDefined()
+
+    await numberInput.setValue('9.5')
+    await numberInput.trigger('change')
+    expect(Number((numberInput.element as HTMLInputElement).value)).toBe(5)
+    expect(saveButton.attributes('disabled')).toBeDefined()
+
+    for (let expected = 4.5; expected >= 1.5; expected -= 0.5) {
+      await downButton.trigger('click')
+      expect((numberInput.element as HTMLInputElement).value).toBe(expected.toFixed(1))
+    }
+    expect(downButton.attributes('disabled')).toBeDefined()
+
+    await upButton.trigger('click')
+    expect((numberInput.element as HTMLInputElement).value).toBe('2.0')
+    await downButton.trigger('click')
+    expect((numberInput.element as HTMLInputElement).value).toBe('1.5')
+
+    await saveButton.trigger('click')
+    await flushPromises()
+
+    expect(api.saveUiSettings).toHaveBeenLastCalledWith(expect.objectContaining({
+      trafficMonitor: { enabled: true, intervalMs: 1500 }
+    }))
+    expect(trafficMonitorIntervalMs.value).toBe(1500)
+
+    await ecgSwitch.setValue(false)
+    await saveButton.trigger('click')
+    await flushPromises()
+
+    expect(api.saveUiSettings).toHaveBeenLastCalledWith(expect.objectContaining({
+      trafficMonitor: { enabled: false, intervalMs: 1500 }
+    }))
+    expect(numberInput.attributes('disabled')).toBeDefined()
+    expect(upButton.attributes('disabled')).toBeDefined()
+    expect(downButton.attributes('disabled')).toBeDefined()
+    expect(trafficMonitorEnabled.value).toBe(false)
+
+    trafficMonitorEnabled.value = true
+    trafficMonitorIntervalMs.value = 5000
     wrapper.unmount()
   })
 })

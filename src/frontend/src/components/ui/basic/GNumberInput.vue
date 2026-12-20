@@ -1,5 +1,8 @@
 <template>
   <div class="g-number-input" :class="numberInputClasses">
+    <div v-if="$slots.prefix" class="g-number-input__prefix">
+      <slot name="prefix"></slot>
+    </div>
     <input
       ref="inputRef"
       v-model="inputValue"
@@ -7,7 +10,7 @@
       :class="inputClasses"
       :placeholder="placeholder"
       :disabled="disabled"
-      :readonly="readonly"
+      :readonly="readonly || stepOnly"
       :min="min"
       :max="max"
       :step="step"
@@ -16,8 +19,12 @@
       @focus="handleFocus"
       @blur="handleBlur"
       @keydown="handleKeydown"
+      @paste="stepOnly && $event.preventDefault()"
     />
-    
+    <div v-if="$slots.suffix" class="g-number-input__suffix">
+      <slot name="suffix"></slot>
+    </div>
+
     <!-- 控制按钮 -->
     <div v-if="controls" class="g-number-input__controls">
       <button
@@ -43,28 +50,19 @@
         <RiSubtractLine size="12" />
       </button>
     </div>
-
-    <!-- 前缀插槽 -->
-    <div v-if="$slots.prefix" class="g-number-input__prefix">
-      <slot name="prefix"></slot>
-    </div>
-
-    <!-- 后缀插槽 -->
-    <div v-if="$slots.suffix" class="g-number-input__suffix">
-      <slot name="suffix"></slot>
-    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, nextTick } from 'vue'
+import { ref, computed, watch, nextTick, useSlots } from 'vue'
 import { RiAddLine, RiSubtractLine } from '@remixicon/vue'
 import {
   buildNumberInputClasses,
   buildNumberInputFieldClasses,
   formatNumericValue,
   getSteppedInputValue,
-  parseNumericValue
+  parseNumericValue,
+  shouldBlockStepOnlyKey
 } from './numberInputUtils'
 import { useRepeatAction } from './composables/useRepeatAction'
 
@@ -73,6 +71,7 @@ interface Props {
   placeholder?: string
   disabled?: boolean
   readonly?: boolean
+  stepOnly?: boolean
   size?: 'small' | 'medium' | 'large'
   variant?: 'default' | 'bordered' | 'filled'
   min?: number
@@ -88,6 +87,7 @@ const props = withDefaults(defineProps<Props>(), {
   placeholder: '',
   disabled: false,
   readonly: false,
+  stepOnly: false,
   size: 'medium',
   variant: 'default',
   step: 1,
@@ -110,8 +110,10 @@ const isFocused = ref(false)
 
 const { startRepeat, stopRepeat } = useRepeatAction()
 
-const numberInputClasses = computed(() =>
-  buildNumberInputClasses({
+const slots = useSlots()
+
+const numberInputClasses = computed(() => {
+  const classes = buildNumberInputClasses({
     size: props.size,
     variant: props.variant,
     disabled: props.disabled,
@@ -119,9 +121,11 @@ const numberInputClasses = computed(() =>
     focused: isFocused.value,
     controls: props.controls
   })
-)
+  if (slots.prefix || slots.suffix) classes.push('g-number-input--framed')
+  return classes
+})
 
-const inputClasses = computed(() => buildNumberInputFieldClasses(props.controls))
+const inputClasses = computed(() => buildNumberInputFieldClasses(props.controls, props.stepOnly))
 
 // 格式化数值
 const formatValue = (value: number | string | undefined): string =>
@@ -144,22 +148,28 @@ watch(
   { immediate: true }
 )
 
+const resetInputValue = () => {
+  inputValue.value = formatValue(props.modelValue)
+}
+
 // 事件处理
 const handleInput = (event: Event) => {
+  if (props.readonly || props.stepOnly) return resetInputValue()
   const target = event.target as HTMLInputElement
   inputValue.value = target.value
-  
+
   const parsedValue = parseValue(target.value)
   emit('input', parsedValue)
 }
 
 const handleChange = (event: Event) => {
+  if (props.readonly || props.stepOnly) return resetInputValue()
   const target = event.target as HTMLInputElement
   const parsedValue = parseValue(target.value)
-  
+
   // 格式化显示值
   inputValue.value = formatValue(parsedValue)
-  
+
   emit('update:modelValue', parsedValue)
   emit('change', parsedValue)
 }
@@ -171,24 +181,23 @@ const handleFocus = (event: FocusEvent) => {
 
 const handleBlur = (event: FocusEvent) => {
   isFocused.value = false
-  
+
   // 失去焦点时重新格式化值
   const parsedValue = parseValue(inputValue.value)
   inputValue.value = formatValue(parsedValue)
-  
+
   emit('blur', event)
 }
 
 const handleKeydown = (event: KeyboardEvent) => {
-  // 上箭头增加
   if (event.key === 'ArrowUp') {
     event.preventDefault()
     increment()
-  }
-  // 下箭头减少
-  else if (event.key === 'ArrowDown') {
+  } else if (event.key === 'ArrowDown') {
     event.preventDefault()
     decrement()
+  } else if (props.stepOnly && shouldBlockStepOnlyKey(event)) {
+    event.preventDefault()
   }
 }
 

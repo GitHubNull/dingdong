@@ -99,6 +99,14 @@
         "tipC2s": "Sent (c2s): {count}",
         "tipS2c": "Received (s2c): {count}",
         "tipSessions": "Sessions: {open} active / {total} total"
+      },
+      "ecg": {
+        "title": "Traffic ECG",
+        "aria": "Traffic ECG, sampling every {seconds}s; sent flows left to right, received right to left",
+        "interval": "Sampling interval: every {seconds}s",
+        "sent": "Sent in window: {count} · {bytes}",
+        "received": "Received in window: {count} · {bytes}",
+        "hint": "Blue/gold = sent (left→right), green/jade = received (right→left); configure interval or disable in Settings → Display & language"
       }
     },
     "listenerErr": {

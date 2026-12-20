@@ -20,6 +20,9 @@ pub const CODE_FONT_SIZE_MIN: u32 = 10;
 pub const CODE_FONT_SIZE_MAX: u32 = 24;
 pub const CODE_FONT_LINE_HEIGHT_MIN: f64 = 1.0;
 pub const CODE_FONT_LINE_HEIGHT_MAX: f64 = 2.0;
+pub const TRAFFIC_MONITOR_INTERVAL_MIN_MS: u64 = 1500;
+pub const TRAFFIC_MONITOR_INTERVAL_MAX_MS: u64 = 15000;
+pub const TRAFFIC_MONITOR_INTERVAL_DEFAULT_MS: u64 = 5000;
 const MAX_FONT_FAMILY_LEN: usize = 200;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -90,6 +93,37 @@ impl StartupSoundSettings {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct TrafficMonitorSettings {
+    /// 状态栏流量心电图开关；容器级 `default` 保证旧文件缺字段时为 true。
+    pub enabled: bool,
+    /// 采样间隔（毫秒），范围见 `TRAFFIC_MONITOR_INTERVAL_MIN_MS..=MAX`；缺字段时为 5000。
+    pub interval_ms: u64,
+}
+
+impl Default for TrafficMonitorSettings {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            interval_ms: TRAFFIC_MONITOR_INTERVAL_DEFAULT_MS,
+        }
+    }
+}
+
+impl TrafficMonitorSettings {
+    pub fn validate(&self) -> Result<(), String> {
+        if !(TRAFFIC_MONITOR_INTERVAL_MIN_MS..=TRAFFIC_MONITOR_INTERVAL_MAX_MS)
+            .contains(&self.interval_ms)
+        {
+            return Err(format!(
+                "流量心电图采样间隔必须在 {TRAFFIC_MONITOR_INTERVAL_MIN_MS}-{TRAFFIC_MONITOR_INTERVAL_MAX_MS} 毫秒之间"
+            ));
+        }
+        Ok(())
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct UiSettings {
@@ -117,6 +151,8 @@ pub struct UiSettings {
     pub method_highlight: bool,
     /// 列表响应状态码高亮开关；容器级 `default` 保证旧文件缺字段时为 true（默认开启）。
     pub status_code_highlight: bool,
+    /// 状态栏流量心电图；容器级 `default` 保证旧文件缺字段时默认开启、5 秒采样。
+    pub traffic_monitor: TrafficMonitorSettings,
 }
 
 impl Default for UiSettings {
@@ -135,6 +171,7 @@ impl Default for UiSettings {
             syntax_highlight: true,
             method_highlight: true,
             status_code_highlight: true,
+            traffic_monitor: TrafficMonitorSettings::default(),
         }
     }
 }
@@ -157,7 +194,8 @@ impl UiSettings {
             return Err(format!("不支持的底栏对齐方式: {}", self.toolbar_alignment));
         }
         self.code_font.validate()?;
-        self.startup_sound.validate()
+        self.startup_sound.validate()?;
+        self.traffic_monitor.validate()
     }
 
     pub fn normalized(mut self) -> Result<Self, String> {
@@ -241,3 +279,7 @@ impl UiSettingsStore {
 #[cfg(test)]
 #[path = "ui_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "ui_traffic_monitor_tests.rs"]
+mod traffic_monitor_tests;

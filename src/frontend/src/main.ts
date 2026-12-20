@@ -17,6 +17,7 @@ import {
 } from './stores/syntaxHighlight'
 import { applyTheme, normalizeTheme } from './stores/theme'
 import { applyToolbarAlignment } from './stores/toolbarAlignment'
+import { applyTrafficMonitor } from './stores/trafficMonitor'
 
 // 内置字体（Sarasa Mono SC）与 --font-mono/--font-sans 变量，须在 Tailwind 前加载
 import './styles/fonts.css'
@@ -60,6 +61,7 @@ async function loadUiBootstrap(): Promise<void> {
     applySyntaxHighlight(settings.syntaxHighlight)
     applyMethodHighlight(settings.methodHighlight)
     applyStatusCodeHighlight(settings.statusCodeHighlight)
+    applyTrafficMonitor(settings.trafficMonitor)
     setLocale(settings.language)
   } catch (error) {
     console.warn('Failed to load UI settings, using defaults:', error)

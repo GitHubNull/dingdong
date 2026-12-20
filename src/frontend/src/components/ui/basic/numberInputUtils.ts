@@ -114,11 +114,19 @@ export const buildNumberInputClasses = (state: NumberInputClassState): string[] 
 }
 
 /** Class list for the native input element. */
-export const buildNumberInputFieldClasses = (controls: boolean) => {
+export const buildNumberInputFieldClasses = (controls: boolean, stepOnly = false) => {
   return [
     'g-number-input__input',
     {
-      'g-number-input__input--with-controls': controls
+      'g-number-input__input--with-controls': controls,
+      'g-number-input__input--step-only': stepOnly
     }
   ]
+}
+
+/** In step-only mode only stepping keys and focus/navigation keys are allowed. */
+export const shouldBlockStepOnlyKey = (event: KeyboardEvent): boolean => {
+  const modified = event.ctrlKey || event.metaKey || event.altKey
+  const editShortcut = modified && ['v', 'x', 'z', 'y'].includes(event.key.toLowerCase())
+  return editShortcut || (!modified && !['Tab', 'Escape', 'Enter'].includes(event.key))
 }

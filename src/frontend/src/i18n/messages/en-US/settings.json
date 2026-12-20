@@ -42,7 +42,7 @@
       "scope": "target scope in scope out of scope include exclude subdomain host wildcard",
       "traffic": "traffic log capture filter recording source",
       "certificate": "ca root certificate fingerprint sha-256 trust nss install download pem x.509",
-      "display": "appearance language chinese english startup sound chime ringtone",
+      "display": "appearance language chinese english startup sound chime ringtone ecg traffic monitor sampling",
       "messageEditor": "message editor font size line height monospace preview",
       "shortcuts": "shortcut hotkey global binding record conflict reset plugin action",
       "projectBackup": "project backup auto backup interval minutes ddproj",
@@ -206,7 +206,12 @@
       "toolbarAlignmentHelp": "Overall alignment of the module entry group in the bottom toolbar; with right alignment the utility buttons (Help etc.) move to the left; you can also drag the module group to snap left/center/right.",
       "toolbarAlignLeft": "Left",
       "toolbarAlignCenter": "Center (default)",
-      "toolbarAlignRight": "Right"
+      "toolbarAlignRight": "Right",
+      "trafficMonitor": "Status bar traffic ECG",
+      "trafficMonitorHelp": "Shows a live ECG panel to the right of WS stats in the top status bar: sent pulses (blue) flow left to right, responses (amber) right to left, and the trace stays flat when idle; disabling stops all animation to save resources.",
+      "trafficMonitorInterval": "ECG sampling interval (s)",
+      "trafficMonitorIntervalHelp": "How often traffic is sampled to trigger a heartbeat; adjustable only in 0.5s steps via the buttons, range 1.5–15.0s, default 5.0s.",
+      "trafficMonitorIntervalUnit": "s"
     }
   },
   "common": {

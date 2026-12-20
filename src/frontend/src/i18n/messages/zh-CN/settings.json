@@ -42,7 +42,7 @@
       "scope": "目标域 scope in scope out of scope 包含 排除 子域名 主机 通配符",
       "traffic": "流量日志 traffic 捕获过滤器 filter 录制 recording 来源 source",
       "certificate": "ca 根证书 证书 指纹 sha-256 信任 trust nss 安装 install 下载 download pem x.509",
-      "display": "界面 外观 语言 language 中文 英文 启动 铃声 提示音 声音 startup sound chime",
+      "display": "界面 外观 语言 language 中文 英文 启动 铃声 提示音 声音 startup sound chime 心电图 流量 采样 ecg traffic monitor",
       "messageEditor": "报文 编辑器 字体 font 字号 行高 等宽 预览 preview",
       "shortcuts": "快捷键 热键 hotkey 全局 global 绑定 录制 record 冲突 恢复默认 插件动作",
       "projectBackup": "工程 project 备份 backup 自动备份 间隔 分钟 ddproj",
@@ -206,7 +206,12 @@
       "toolbarAlignmentHelp": "底部工具栏模块入口组的整体对齐位置；右对齐时帮助等工具按钮自动移到左侧；也可直接拖动模块入口组吸附到左/中/右。",
       "toolbarAlignLeft": "左对齐",
       "toolbarAlignCenter": "居中（默认）",
-      "toolbarAlignRight": "右对齐"
+      "toolbarAlignRight": "右对齐",
+      "trafficMonitor": "状态栏流量心电图",
+      "trafficMonitorHelp": "在顶栏 WebSocket 统计右侧显示实时流量心电图：发送波形（蓝色）从左往右、响应波形（橙黄色）从右往左，无流量时保持静止；关闭后不渲染动画以降低性能开销。",
+      "trafficMonitorInterval": "心电图采样间隔（秒）",
+      "trafficMonitorIntervalHelp": "每隔多久统计一次流量并触发一次心搏，仅可通过加减按钮按 0.5 秒步进调整，范围 1.5–15.0 秒，默认 5.0 秒。",
+      "trafficMonitorIntervalUnit": "秒"
     }
   },
   "common": {
