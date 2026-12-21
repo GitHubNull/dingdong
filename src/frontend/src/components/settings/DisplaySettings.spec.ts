@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 
+import { nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 
 import DisplaySettings from './DisplaySettings.vue'
 
@@ -65,6 +66,26 @@ async function mountPage() {
   return wrapper
 }
 
+function selectTrigger(wrapper: VueWrapper<any>, index: number) {
+  const triggers = wrapper.findAll('.g-select')
+  expect(triggers.length).toBeGreaterThan(index)
+  return triggers[index]
+}
+
+function selectLabel(wrapper: VueWrapper<any>, index: number): string {
+  return selectTrigger(wrapper, index).get('.g-select__value').text()
+}
+
+async function pickOption(wrapper: VueWrapper<any>, index: number, label: string): Promise<void> {
+  await selectTrigger(wrapper, index).trigger('click')
+  await nextTick()
+  const options = Array.from(document.body.querySelectorAll('.g-select__option')) as HTMLElement[]
+  const match = options.find(el => el.textContent?.trim() === label)
+  expect(match, `option ${label}`).toBeTruthy()
+  match!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+  await nextTick()
+}
+
 describe('DisplaySettings startup sound', () => {
   beforeEach(() => {
     document.body.innerHTML = ''
@@ -84,22 +105,20 @@ describe('DisplaySettings startup sound', () => {
 
   it('手动流水线区块：修改激活模式后随页面保存写入共享配置，未修改不重复写', async () => {
     const wrapper = await mountPage()
-    const selects = wrapper.findAll('select')
-    const modeSelect = selects[selects.length - 1]
-    expect((modeSelect.element as HTMLSelectElement).value).toBe('multi')
+    expect(selectLabel(wrapper, 4)).toBe('pipeline.manual.mode.multi')
 
     const saveButton = () =>
       wrapper.findAll('button').find((button) => button.text() === 'settings.scope.save')!
 
     // 未修改：保存界面设置后不再写 pipeline 配置
-    await selects[0].setValue('en-US')
+    await pickOption(wrapper, 0, 'settings.ui.enUS')
     await saveButton().trigger('click')
     await flushPromises()
     expect(api.saveUiSettings).toHaveBeenCalled()
     expect(manualActivationMock.save).not.toHaveBeenCalled()
 
     // 改为互斥激活：随页面保存写入共享配置
-    await modeSelect.setValue('exclusive')
+    await pickOption(wrapper, 4, 'pipeline.manual.mode.exclusive')
     await saveButton().trigger('click')
     await flushPromises()
     expect(manualActivationMock.save).toHaveBeenCalledWith('exclusive')
@@ -108,12 +127,11 @@ describe('DisplaySettings startup sound', () => {
 
   it('loads, edits, resets and saves the sound draft', async () => {
     const wrapper = await mountPage()
-    const soundSelect = wrapper.findAll('select')[3]
-    expect((soundSelect.element as HTMLSelectElement).value).toBe('moyeBell')
+    expect(selectLabel(wrapper, 3)).toBe('settings.ui.startupSoundMoyeBell')
 
-    await soundSelect.setValue('nightChime')
+    await pickOption(wrapper, 3, 'settings.ui.startupSoundNightChime')
     await wrapper.findAll('input[type="checkbox"]')[6].setValue(false)
-    expect(soundSelect.attributes('disabled')).toBeDefined()
+    expect(selectTrigger(wrapper, 3).attributes('disabled')).toBeDefined()
 
     const saveButton = wrapper.findAll('button').find((button) => button.text() === 'settings.scope.save')
     expect(saveButton?.attributes('disabled')).toBeUndefined()
@@ -129,7 +147,7 @@ describe('DisplaySettings startup sound', () => {
 
   it('previews the draft preset even when automatic playback is disabled', async () => {
     const wrapper = await mountPage()
-    await wrapper.findAll('select')[3].setValue('clearDingdong')
+    await pickOption(wrapper, 3, 'settings.ui.startupSoundClearDingdong')
     await wrapper.findAll('input[type="checkbox"]')[6].setValue(false)
     const previewButton = wrapper.findAll('button').find((button) => button.text() === 'settings.ui.previewStartupSound')
 
@@ -155,12 +173,11 @@ describe('DisplaySettings startup sound', () => {
 
   it('saves theme and toolbar alignment drafts and applies them at runtime', async () => {
     const wrapper = await mountPage()
-    const selects = wrapper.findAll('select')
-    expect((selects[1].element as HTMLSelectElement).value).toBe('light')
-    expect((selects[2].element as HTMLSelectElement).value).toBe('center')
+    expect(selectLabel(wrapper, 1)).toBe('settings.ui.themeLight')
+    expect(selectLabel(wrapper, 2)).toBe('settings.ui.toolbarAlignCenter')
 
-    await selects[1].setValue('dark')
-    await selects[2].setValue('right')
+    await pickOption(wrapper, 1, 'settings.ui.themeDark')
+    await pickOption(wrapper, 2, 'settings.ui.toolbarAlignRight')
     const saveButton = wrapper.findAll('button').find((button) => button.text() === 'settings.scope.save')
     await saveButton!.trigger('click')
     await flushPromises()
