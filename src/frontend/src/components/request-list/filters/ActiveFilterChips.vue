@@ -1,11 +1,16 @@
 <script lang="ts">
 import { i18n } from '@/i18n'
+import { countMatchRules } from '@/composables/matchConfigDefaults'
 import type { FilterConfig } from '@/composables/requestFilterTypes'
 import { createDefaultFilterConfig, hasActiveAdvancedFilter, normalizeFilterConfig, projectEffectiveFilterConfig, type FilterConfigInput } from './filterFormUtils'
 
 export interface ActiveFilterChip {
   key: keyof FilterConfig
   label: string
+}
+
+export interface ActiveFilterChipOptions {
+  hideSource?: boolean
 }
 
 const gt = i18n.global.t
@@ -37,17 +42,27 @@ function formatSourceChip(filters: FilterConfig): string {
   return gt('filter.chips.source', { value: (sourceLabels[filters.source] ?? (() => filters.source))() + suffix })
 }
 
-export function getActiveFilterChips(filters: FilterConfig): ActiveFilterChip[] {
+const statusCodeLabelKeys: Record<string, string> = {
+  '200-299': 'filter.meta.status2xx', '300-399': 'filter.meta.status3xx',
+  '400-499': 'filter.meta.status4xx', '500-599': 'filter.meta.status5xx'
+}
+
+function formatStatusCodeValues(values: string[]): string {
+  return values.map(value => statusCodeLabelKeys[value] ? gt(statusCodeLabelKeys[value]) : value).join(', ')
+}
+
+export function getActiveFilterChips(filters: FilterConfig, options: ActiveFilterChipOptions = {}): ActiveFilterChip[] {
   filters = projectEffectiveFilterConfig(filters)
   const chips: ActiveFilterChip[] = []
   const add = (active: boolean, key: keyof FilterConfig, label: string) => {
     if (active) chips.push({ key, label })
   }
   add(!!filters.search.trim(), 'search', gt('filter.chips.search', { value: filters.search }))
-  add(!!filters.method, 'method', gt('filter.chips.method', { value: filters.method }))
-  add(!!filters.source, 'source', formatSourceChip(filters))
+  add(filters.method.length > 0, 'method', gt('filter.chips.method', { value: filters.method.join(', ') }))
+  if (!options.hideSource) add(!!filters.source, 'source', formatSourceChip(filters))
   add(!!filters.host.trim(), 'host', gt('filter.chips.host', { value: filters.host }))
-  add(!!filters.statusCode, 'statusCode', gt('filter.chips.statusGroup', { value: filters.statusCode }))
+  add(filters.statusCode.length > 0, 'statusCode',
+    gt('filter.chips.statusGroup', { value: formatStatusCodeValues(filters.statusCode) }))
   add(!!filters.contentType.trim(), 'contentType', gt('filter.chips.contentType', { value: filters.contentType }))
   add(!!filters.timeRange?.start || !!filters.timeRange?.end, 'timeRange',
     gt('filter.chips.time', { start: formatTime(filters.timeRange?.start), end: formatTime(filters.timeRange?.end) }))
@@ -84,6 +99,10 @@ export function getActiveFilterChips(filters: FilterConfig): ActiveFilterChip[] 
       fields: fields || gt('filter.chips.noFields')
     }))
   }
+  add(filters.match.enabled, 'match', gt('filter.chips.match', {
+    mode: filters.match.mode === 'yaml' ? gt('filter.chips.matchYaml') : gt('filter.chips.matchSimple'),
+    count: countMatchRules(filters.match)
+  }))
   add(filters.script.enabled, 'script', gt('filter.chips.script', { count: filters.script.source.length }))
   return chips
 }
@@ -102,14 +121,14 @@ import GButton from '@/components/ui/basic/GButton.vue'
 import { DdClose, DdFilter } from '@/components/ui/icon/ddCompatIcons'
 const { t } = useI18n()
 
-const props = defineProps<{ filters: FilterConfig }>()
+const props = withDefaults(defineProps<{ filters: FilterConfig; hideSource?: boolean }>(), { hideSource: false })
 const emit = defineEmits<{
   'update:filters': [filters: FilterConfig]
   'clear-all': []
 }>()
 const chips = computed(() => {
   void i18n.global.locale.value
-  return getActiveFilterChips(props.filters)
+  return getActiveFilterChips(props.filters, { hideSource: props.hideSource })
 })
 function clearAll() {
   emit('update:filters', createDefaultFilterConfig())

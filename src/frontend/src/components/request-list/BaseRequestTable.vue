@@ -54,61 +54,54 @@
       @sort-change="handleSortChange"
     >
       <!-- 自定义列插槽 -->
-      <template #selection="{ record }">
-        <GCheckbox
-          v-if="showMultiSelect"
-          :model-value="isSelected(record)"
-          @update:model-value="toggleSelect(record, $event)"
-          @click.stop
-        />
+      <template #cell-index="{ record }">
+        <slot name="index" :record="record">{{ record.index }}</slot>
       </template>
 
-      <template #method="{ record }">
-        <GBadge 
-          :variant="getMethodVariant(record.method)"
-          size="small"
-        >
-          {{ record.method }}
-        </GBadge>
+      <template #cell-method="{ record }">
+        <slot name="method" :record="record">
+          <GBadge :variant="getMethodVariant(record.method)" size="small">
+            {{ record.method }}
+          </GBadge>
+        </slot>
       </template>
 
-      <template #status="{ record }">
-        <GBadge 
-          :variant="getStatusVariant(record.statusCode)"
-          size="small"
-        >
-          {{ record.statusCode }}
-        </GBadge>
+      <template #cell-url="{ record }">
+        <slot name="url" :record="record">
+          <div class="url-cell" :title="record.url">
+            {{ formatUrl(record.url) }}
+          </div>
+        </slot>
       </template>
 
-      <template #url="{ record }">
-        <div class="url-cell" :title="record.url">
-          {{ formatUrl(record.url) }}
-        </div>
+      <template #cell-statusCode="{ record }">
+        <slot name="statusCode" :record="record">
+          <GBadge :variant="getStatusVariant(record.statusCode)" size="small">
+            {{ record.statusCode }}
+          </GBadge>
+        </slot>
       </template>
 
-      <template #contentType="{ record }">
-        <span class="content-type">
-          {{ formatContentType(record.contentType) }}
-        </span>
+      <template #cell-duration="{ record }">
+        <slot name="duration" :record="record">
+          <span class="duration-text">{{ formatDuration(record.duration) }}</span>
+        </slot>
       </template>
 
-      <template #size="{ record }">
-        <span class="size-text">
-          {{ formatSize(record.responseSize || record.size) }}
-        </span>
+      <template #cell-replayTime="{ record }">
+        <slot name="replayTime" :record="record" />
       </template>
 
-      <template #duration="{ record }">
-        <span class="duration-text">
-          {{ formatDuration(record.duration) }}
-        </span>
+      <template #cell-success="{ record }">
+        <slot name="success" :record="record" />
       </template>
 
-      <template #time="{ record }">
-        <span class="time-text">
-          {{ formatTime(record.timestamp || record.time) }}
-        </span>
+      <template #cell-responseSize="{ record }">
+        <slot name="responseSize" :record="record" />
+      </template>
+
+      <template #cell-errorMessage="{ record }">
+        <slot name="errorMessage" :record="record" />
       </template>
 
       <template #cell-actions="{ record }">
@@ -254,8 +247,6 @@ const {
   selectedCount,
   isAllSelected,
   isIndeterminate,
-  isSelected,
-  toggleSelect,
   toggleSelectAll,
   getSelectedRecords,
   clearSelection
@@ -340,10 +331,7 @@ const {
   getMethodVariant,
   getStatusVariant,
   formatUrl,
-  formatContentType,
-  formatSize,
-  formatDuration,
-  formatTime
+  formatDuration
 } = useBaseTableFormatting()
 </script>
 

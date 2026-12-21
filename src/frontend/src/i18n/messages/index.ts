@@ -25,6 +25,7 @@ import zhSettingsNetworkTls from './zh-CN/settingsNetworkTls.json'
 import zhSettingsShortcuts from './zh-CN/settingsShortcuts.json'
 import zhUi from './zh-CN/ui.json'
 import zhFilter from './zh-CN/filter.json'
+import zhFilterExtras from './zh-CN/filterExtras.json'
 import zhMobile from './zh-CN/mobile.json'
 import zhProjectProgress from './zh-CN/projectProgress.json'
 import zhMock from './zh-CN/mock.json'
@@ -63,6 +64,7 @@ import enSettingsNetworkTls from './en-US/settingsNetworkTls.json'
 import enSettingsShortcuts from './en-US/settingsShortcuts.json'
 import enUi from './en-US/ui.json'
 import enFilter from './en-US/filter.json'
+import enFilterExtras from './en-US/filterExtras.json'
 import enMobile from './en-US/mobile.json'
 import enProjectProgress from './en-US/projectProgress.json'
 import enMock from './en-US/mock.json'
@@ -109,13 +111,13 @@ export const messages = {
     zhCommon, zhLayout, zhRequest, zhRequestExtras, zhProxy, zhTraffic,
     zhTarget, zhRepeater, zhIntruder, zhIntruderSettings, zhIntruderPool, zhIntruderResults, zhDecoder, zhComparer, zhLog,
     zhPlugins, zhSettings, zhSettingsPages, zhUi, zhFilter, zhMobile, zhSettingsNetwork, zhSettingsNetworkTls,
-    zhSettingsShortcuts, zhProjectProgress, zhMock, zhHammer, zhProxyAuto, zhSession, zhSessionTabs, zhAuthz, zhAuthzConfig, zhHelp, zhEnvironment, zhPipeline, zhPipelineExtra, zhPipelineHookMap, zhPipelineNodeParams
+    zhSettingsShortcuts, zhProjectProgress, zhMock, zhHammer, zhProxyAuto, zhSession, zhSessionTabs, zhAuthz, zhAuthzConfig, zhHelp, zhEnvironment, zhPipeline, zhPipelineExtra, zhPipelineHookMap, zhPipelineNodeParams, zhFilterExtras
   ),
   'en-US': buildLocale(
     libEnCommon, libEnUi,
     enCommon, enLayout, enRequest, enRequestExtras, enProxy, enTraffic,
     enTarget, enRepeater, enIntruder, enIntruderSettings, enIntruderPool, enIntruderResults, enDecoder, enComparer, enLog,
     enPlugins, enSettings, enSettingsPages, enUi, enFilter, enMobile, enSettingsNetwork, enSettingsNetworkTls,
-    enSettingsShortcuts, enProjectProgress, enMock, enHammer, enProxyAuto, enSession, enSessionTabs, enAuthz, enAuthzConfig, enHelp, enEnvironment, enPipeline, enPipelineExtra, enPipelineHookMap, enPipelineNodeParams
+    enSettingsShortcuts, enProjectProgress, enMock, enHammer, enProxyAuto, enSession, enSessionTabs, enAuthz, enAuthzConfig, enHelp, enEnvironment, enPipeline, enPipelineExtra, enPipelineHookMap, enPipelineNodeParams, enFilterExtras
   )
 }

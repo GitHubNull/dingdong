@@ -116,6 +116,13 @@ export function useRequestSelection(
   }
 
   /**
+   * 设置当前详情项（不影响勾选集合）
+   */
+  const setCurrent = (requestId: string | null) => {
+    currentSelectedId.value = requestId
+  }
+
+  /**
    * 同步选择集合（表格勾选列使用，不改变当前详情项）
    */
   const syncSelection = (requestIds: string[]) => {
@@ -175,6 +182,7 @@ export function useRequestSelection(
     toggleSelection,
     handleSelectAll,
     clearSelection,
+    setCurrent,
     syncSelection,
     selectItems,
     invertSelection,

@@ -8,6 +8,7 @@ use crate::filter_script::{GoScriptRunner, HistoryItem};
 use crate::scope::{ScopeConfig, ScopeEvaluator, ScopeStore};
 
 use super::convert::to_history_item;
+use super::match_rule::compile_match_matcher;
 use super::search::SearchMatcher;
 use super::{FilterRequestConfig, FilterResult, FilterStats};
 
@@ -74,8 +75,17 @@ impl FilterService {
                 started,
             ));
         }
+        if config.script.enabled && config.match_config.enabled {
+            return Err("script and match filters cannot be enabled at the same time".to_string());
+        }
+        let match_matcher = if config.match_config.enabled {
+            compile_match_matcher(&config.match_config).map_err(|error| error.to_string())?
+        } else {
+            None
+        };
         let remote = config.in_scope_only
             || config.script.enabled
+            || match_matcher.is_some()
             || config.search.negative
             || !config.search.term.trim().is_empty();
         if !remote {
@@ -90,8 +100,11 @@ impl FilterService {
             ));
         }
         let search = SearchMatcher::compile(&config.search)?;
-        let include_bodies =
-            config.script.enabled || (search.is_some() && config.search.fields.needs_bodies());
+        let include_bodies = config.script.enabled
+            || (search.is_some() && config.search.fields.needs_bodies())
+            || match_matcher
+                .as_ref()
+                .is_some_and(|matcher| matcher.needs_bodies());
         let mut matched = HashSet::new();
         let mut failed = HashSet::new();
         let mut warnings = Vec::new();
@@ -139,6 +152,12 @@ impl FilterService {
                 if config.script.enabled {
                     script_items.push(to_history_item(&record, in_scope));
                 } else {
+                    if match_matcher
+                        .as_ref()
+                        .is_some_and(|matcher| !matcher.matches(&record))
+                    {
+                        continue;
+                    }
                     matched.insert(record.id);
                 }
             }

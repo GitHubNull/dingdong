@@ -81,9 +81,9 @@
           <tr
             v-for="(record, index) in sortedData"
             :key="getRowKey(record, index)"
-            :class="['g-table__row', { 'hover:bg-gray-50 cursor-pointer': true }, getRowColorClass(record)]"
-            :style="getRowColorStyle(record)"
-            @click="handleRowClick(record, index)"
+            :class="['g-table__row', { 'hover:bg-gray-50 cursor-pointer': true, 'g-table__row--active': isActiveRow(record, index) }, getRowColorClass(record)]"
+            :style="getRowStyle(record, index)"
+            @click="handleRowClick(record, index, $event)"
             @dblclick="handleRowDblclick(record, index, $event)"
             @contextmenu.prevent="handleRowRightClick(record, index, $event)"
             :title="t('ui.table.color', { color: record?.color || t('ui.table.noColor'), css: getRowColorClass(record) })"
@@ -202,6 +202,8 @@ interface Props {
   emptyText?: string
   /** 空态提示（可选第二行说明） */
   emptyHint?: string
+  /** 当前选中行（持久高亮，匹配 rowKey） */
+  activeRowKey?: string | number | null
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -223,7 +225,8 @@ const props = withDefaults(defineProps<Props>(), {
   resizeHandleIcon: '',
   showBorder: true,
   fillHeight: false,
-  tableLayout: 'auto'
+  tableLayout: 'auto',
+  activeRowKey: null
 })
 
 const tableStyle = computed(() => {
@@ -234,7 +237,7 @@ const tableStyle = computed(() => {
 })
 
 const emit = defineEmits<{
-  'row-click': [record: any, index: number]
+  'row-click': [record: any, index: number, event?: MouseEvent]
   'row-dblclick': [record: any, index: number]
   'row-right-click': [record: any, index: number, event: MouseEvent]
   'selection-change': [selectedRowKeys: (string | number)[], selectedRows: any[]]
@@ -286,17 +289,33 @@ const {
 
 const { getRowColorClass, getRowColorStyle } = useGTableRowColor()
 
-// 行点击事件处理
-const handleRowClick = (record: any, index: number) => {
+const rowClickGuardSelector = 'input, button, a, [contenteditable="true"]'
+
+const isActiveRow = (record: any, index: number): boolean => {
+  const activeKey = props.activeRowKey
+  if (activeKey === null || activeKey === undefined || activeKey === '') return false
+  return getRowKey(record, index) === String(activeKey)
+}
+
+const getRowStyle = (record: any, index: number): Record<string, string> => {
+  const style = { ...getRowColorStyle(record) }
+  if (isActiveRow(record, index)) delete style.backgroundColor
+  return style
+}
+
+// 行点击事件处理：交互控件上的点击不触发行级动作
+const handleRowClick = (record: any, index: number, event?: MouseEvent) => {
   if (!record) return
-  emit('row-click', record, index)
+  const target = event?.target as HTMLElement | null
+  if (target?.closest(rowClickGuardSelector)) return
+  emit('row-click', record, index, event)
 }
 
 // 行双击事件处理：交互控件上的双击不触发行级动作
 const handleRowDblclick = (record: any, index: number, event: MouseEvent) => {
   if (!record) return
   const target = event.target as HTMLElement | null
-  if (target?.closest('input, button, a, [contenteditable="true"]')) return
+  if (target?.closest(rowClickGuardSelector)) return
   emit('row-dblclick', record, index)
 }
 

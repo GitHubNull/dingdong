@@ -150,8 +150,9 @@ export function filterRequests(requests: RequestItem[], filters: FilterConfig): 
     })
   }
 
-  if (filters.method) {
-    result = result.filter(request => request.method === filters.method)
+  if (filters.method.length) {
+    const methods = new Set(filters.method)
+    result = result.filter(request => methods.has(request.method))
   }
 
   if (filters.source) {
@@ -171,20 +172,22 @@ export function filterRequests(requests: RequestItem[], filters: FilterConfig): 
     result = result.filter(request => (request.host?.toLowerCase() || '').includes(hostTerm))
   }
 
-  if (filters.statusCode) {
-    if (filters.statusCode.includes('-')) {
-      const [min, max] = filters.statusCode.split('-').map(value => parseInt(value.trim()))
-      result = result.filter(request => {
-        const status = request.statusCode || 0
-        return status >= min && status <= max
-      })
-    } else {
-      const statusCode = parseInt(filters.statusCode)
-      result = result.filter(request => request.statusCode === statusCode)
-    }
+  if (filters.statusCode.length) {
+    const ranges = filters.statusCode.map(entry => {
+      if (entry.includes('-')) {
+        const [min, max] = entry.split('-').map(value => parseInt(value.trim()))
+        return { min, max }
+      }
+      const exact = parseInt(entry)
+      return { min: exact, max: exact }
+    })
+    result = result.filter(request => {
+      const status = request.statusCode || 0
+      return ranges.some(range => status >= range.min && status <= range.max)
+    })
   }
 
-  if (filters.advancedMode === 'script') return result
+  if (filters.advancedMode !== 'settings') return result
 
   if (filters.contentType.trim()) {
     const term = filters.contentType.toLowerCase().trim()

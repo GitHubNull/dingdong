@@ -160,6 +160,28 @@
   @apply bg-blue-50;
 }
 
+.g-table__row--active {
+  --c-gray-300: var(--c-selected-row-fg);
+  --c-gray-400: var(--c-selected-row-fg);
+  --c-gray-500: var(--c-selected-row-fg);
+  --c-gray-600: var(--c-selected-row-fg);
+  --c-gray-700: var(--c-selected-row-fg);
+  --c-gray-800: var(--c-selected-row-fg);
+  --c-gray-900: var(--c-selected-row-fg);
+  --c-slate-400: var(--c-selected-row-fg);
+  --c-slate-500: var(--c-selected-row-fg);
+  --c-slate-600: var(--c-selected-row-fg);
+  --c-slate-700: var(--c-selected-row-fg);
+  --c-slate-800: var(--c-selected-row-fg);
+  --c-slate-900: var(--c-selected-row-fg);
+  background-color: rgb(var(--c-selected-row-bg)) !important;
+  color: rgb(var(--c-selected-row-fg));
+}
+
+.g-table__row--active .g-table__cell--row-number {
+  background-color: transparent;
+}
+
 .g-table__empty {
   @apply min-h-[96px] flex items-center justify-center;
 }

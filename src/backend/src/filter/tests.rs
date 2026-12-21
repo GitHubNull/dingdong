@@ -7,7 +7,7 @@ use crate::db::{Db, RequestInsert, ResponseInsert};
 use crate::filter_script::GoScriptRunner;
 use crate::scope::{ScopeConfig, ScopeEvaluator, ScopeRule, ScopeStore};
 
-use super::{FilterRequestConfig, FilterService};
+use super::{FilterRequestConfig, FilterService, MatchFilterConfig};
 
 struct Fixture {
     _temp: TempDir,
@@ -204,6 +204,62 @@ async fn go_script_is_anded_with_rust_search() {
         .unwrap();
     assert_eq!(result.matched_ids, vec![first]);
     assert!(result.failed_ids.is_empty());
+}
+
+#[tokio::test]
+async fn match_config_filters_records_by_body_keyword() {
+    let fixture = fixture(ScopeConfig::default());
+    let first = insert(&fixture.db, "https://example.com/1", b"needle").await;
+    let second = insert(&fixture.db, "https://example.com/2", b"other").await;
+    let config = FilterRequestConfig {
+        match_config: MatchFilterConfig {
+            enabled: true,
+            mode: "simple".to_string(),
+            simple: "*, *, *, body, keyword/i, NEEDLE".to_string(),
+            yaml: String::new(),
+        },
+        ..Default::default()
+    };
+    let result = fixture
+        .service
+        .filter("match-body".to_string(), vec![first, second], config)
+        .await
+        .unwrap();
+    assert_eq!(result.matched_ids, vec![first]);
+    assert!(result.failed_ids.is_empty());
+}
+
+#[tokio::test]
+async fn invalid_match_config_and_script_conflict_return_errors() {
+    let fixture = fixture(ScopeConfig::default());
+    let id = insert(&fixture.db, "https://example.com/", b"body").await;
+    let invalid = FilterRequestConfig {
+        match_config: MatchFilterConfig {
+            enabled: true,
+            mode: "simple".to_string(),
+            simple: "*, *, *, body, regex, [".to_string(),
+            yaml: String::new(),
+        },
+        ..Default::default()
+    };
+    let error = fixture
+        .service
+        .filter("match-invalid".to_string(), vec![id], invalid)
+        .await
+        .unwrap_err();
+    assert!(error.contains("line 1"));
+    assert!(error.contains("invalid regular expression"));
+
+    let mut conflict = FilterRequestConfig::default();
+    conflict.script.enabled = true;
+    conflict.match_config.enabled = true;
+    conflict.match_config.simple = "/api".to_string();
+    let error = fixture
+        .service
+        .filter("match-conflict".to_string(), vec![id], conflict)
+        .await
+        .unwrap_err();
+    assert!(error.contains("cannot be enabled at the same time"));
 }
 
 #[tokio::test]

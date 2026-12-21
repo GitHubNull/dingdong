@@ -58,14 +58,25 @@ describe('quick and range filters', () => {
     const size = getRequestTotalSize(matching)
     const filters: Partial<FilterConfig> = {
       search: 'api.example',
-      method: 'POST',
+      method: ['POST'],
       host: 'example',
-      statusCode: '200-299',
+      statusCode: ['200-299'],
       contentType: 'json',
       timeRange: { start: timestamp, end: timestamp },
       sizeRange: { min: size, max: size }
     }
     expect(filterIds([matching, other], filters)).toEqual(['match'])
+  })
+
+  it('matches any selected method and status code entry', () => {
+    const requests = [
+      makeRequest({ id: 'get-200', method: 'GET', statusCode: 200 }),
+      makeRequest({ id: 'post-201', method: 'POST', statusCode: 201 }),
+      makeRequest({ id: 'put-404', method: 'PUT', statusCode: 404 }),
+      makeRequest({ id: 'delete-500', method: 'DELETE', statusCode: 500 })
+    ]
+    expect(filterIds(requests, { method: ['GET', 'POST'] })).toEqual(['get-200', 'post-201'])
+    expect(filterIds(requests, { statusCode: ['200-201', '404'] })).toEqual(['get-200', 'post-201', 'put-404'])
   })
 })
 
@@ -252,11 +263,27 @@ describe('listener and remote filter boundaries', () => {
     ]
     expect(filterIds(requests, {
       advancedMode: 'script',
-      method: 'POST',
+      method: ['POST'],
       response: 'missing',
       colors: ['red'],
       listenerPorts: 'unknown'
     })).toEqual(['match', 'wrong-response'])
+  })
+
+  it('ignores settings metadata in match mode but preserves quick conditions', () => {
+    const requests = [
+      makeRequest({ id: 'match', method: 'POST', statusCode: 200, hasResponse: false }),
+      makeRequest({ id: 'wrong-method', method: 'GET', statusCode: 200, hasResponse: false }),
+      makeRequest({ id: 'wrong-status', method: 'POST', statusCode: 500, hasResponse: false }),
+      makeRequest({ id: 'present', method: 'POST', statusCode: 200, hasResponse: true })
+    ]
+    expect(filterIds(requests, {
+      advancedMode: 'match',
+      method: ['POST'],
+      statusCode: ['200'],
+      response: 'missing',
+      match: { enabled: true, mode: 'simple', simple: 'GET,,/api', yaml: '' }
+    })).toEqual(['match', 'present'])
   })
 })
 

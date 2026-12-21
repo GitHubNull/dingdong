@@ -35,7 +35,9 @@ const { t } = useI18n()
 const props = defineProps<{ surface: FilterPanelSurface; filters: FilterConfig }>()
 
 const pref = filterPanelPref(props.surface)
-const activeCount = computed(() => getActiveFilterChips(props.filters).length)
+const activeCount = computed(
+  () => getActiveFilterChips(props.filters, { hideSource: props.surface !== 'traffic' }).length
+)
 
 const title = computed(() => {
   if (pref.state === 'collapsed') return t('filter.panel.expand')

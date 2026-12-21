@@ -1,20 +1,33 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { AdvancedFilterMode, AdvancedSearchConfig, FilterConfig, ScriptFilterConfig } from '@/composables/requestFilterTypes'
+import type {
+  AdvancedFilterMode,
+  AdvancedSearchConfig,
+  FilterConfig,
+  MatchFilterConfig,
+  ScriptFilterConfig
+} from '@/composables/requestFilterTypes'
 import { navigationStore } from '@/stores/navigation'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
 import GTabs from '@/components/ui/navigation/GTabs.vue'
-import { DdCheck, DdCode, DdFilter, DdRefresh } from '@/components/ui/icon/ddCompatIcons'
+import { DdBraces, DdCheck, DdCode, DdFilter, DdRefresh } from '@/components/ui/icon/ddCompatIcons'
 import AdvancedMetadataFilterForm from './AdvancedMetadataFilterForm.vue'
 import AdvancedSearchFilterForm from './AdvancedSearchFilterForm.vue'
 import GoScriptFilterEditor from './GoScriptFilterEditor.vue'
+import MatchConfigEditor from './MatchConfigEditor.vue'
+import { localizeDefaultMatchTemplates } from '@/composables/matchConfigDefaults'
 import { createDefaultFilterConfig, normalizeFilterConfig, validateFilterConfig } from './filterFormUtils'
 
 const props = withDefaults(
-  defineProps<{ modelValue: boolean; filters: FilterConfig; title?: string }>(),
-  { title: undefined }
+  defineProps<{
+    modelValue: boolean
+    filters: FilterConfig
+    title?: string
+    surface?: 'httpHistory' | 'traffic'
+  }>(),
+  { title: undefined, surface: 'httpHistory' }
 )
 const emit = defineEmits<{
   'update:modelValue': [value: boolean]
@@ -24,6 +37,7 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const tabs = computed(() => [
   { name: 'settings', label: t('filter.modal.tabSettings'), icon: DdFilter },
+  { name: 'match', label: t('filter.modal.tabMatch'), icon: DdBraces },
   { name: 'script', label: t('filter.modal.tabScript'), icon: DdCode }
 ])
 const activeTab = ref<AdvancedFilterMode>('settings')
@@ -31,6 +45,7 @@ const draft = ref<FilterConfig>(createDefaultFilterConfig())
 const errors = ref<string[]>([])
 const errorRef = ref<HTMLElement | null>(null)
 const goEditorRef = ref<{ prepareForApply: () => Promise<void> } | null>(null)
+const matchEditorRef = ref<{ prepareForApply: () => Promise<{ errors: string[]; ruleCount: number | null }> } | null>(null)
 
 function close() {
   emit('update:modelValue', false)
@@ -42,26 +57,54 @@ function resetDraft() {
 function updateSearch(value: AdvancedSearchConfig) {
   draft.value = normalizeFilterConfig({ ...draft.value, advancedSearch: value })
 }
+function updateMatch(value: MatchFilterConfig) {
+  draft.value = normalizeFilterConfig({ ...draft.value, match: value })
+}
 function updateScript(value: ScriptFilterConfig) {
   draft.value = normalizeFilterConfig({ ...draft.value, script: value })
 }
+async function showErrors(messages: string[]) {
+  errors.value = messages
+  await nextTick()
+  errorRef.value?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+}
 async function applyDraft() {
-  const candidate = normalizeFilterConfig({ ...draft.value, advancedMode: activeTab.value })
-  errors.value = validateFilterConfig(candidate)
-  if (errors.value.length) {
-    await nextTick()
-    errorRef.value?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  const isMatch = activeTab.value === 'match'
+  const candidate = normalizeFilterConfig({
+    ...draft.value,
+    advancedMode: activeTab.value,
+    match: isMatch ? { ...draft.value.match, enabled: true } : draft.value.match
+  })
+  const validationErrors = validateFilterConfig(candidate)
+  if (validationErrors.length) {
+    await showErrors(validationErrors)
     return
+  }
+  let matchRuleCount: number | null = null
+  if (isMatch) {
+    const result = await matchEditorRef.value?.prepareForApply()
+    const matchErrors = result?.errors ?? []
+    if (matchErrors.length) {
+      await showErrors(matchErrors)
+      return
+    }
+    matchRuleCount = result?.ruleCount ?? null
   }
   if (activeTab.value === 'script') {
     try {
       await goEditorRef.value?.prepareForApply()
     } catch (error) {
-      errors.value = [t('filter.modal.syncScriptFailed', { message: error instanceof Error ? error.message : String(error) })]
-      await nextTick()
-      errorRef.value?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+      await showErrors([
+        t('filter.modal.syncScriptFailed', { message: error instanceof Error ? error.message : String(error) })
+      ])
       return
     }
+  }
+  if (isMatch) {
+    const nextMatch = { ...candidate.match }
+    delete nextMatch.ruleCount
+    if (matchRuleCount !== null) nextMatch.ruleCount = matchRuleCount
+    candidate.match = nextMatch
   }
   draft.value = candidate
   emit('apply', candidate)
@@ -73,7 +116,11 @@ function openTargetScope() {
 }
 watch(() => props.modelValue, open => {
   if (!open) return
-  draft.value = normalizeFilterConfig(props.filters)
+  const normalized = normalizeFilterConfig(props.filters)
+  const localized = { ...normalized, match: localizeDefaultMatchTemplates(normalized.match) }
+  draft.value = props.surface === 'httpHistory'
+    ? { ...localized, source: '', pluginName: '' }
+    : localized
   errors.value = []
   activeTab.value = draft.value.advancedMode
 })
@@ -85,8 +132,11 @@ watch(() => props.modelValue, open => {
     <div class="advanced-filter-content">
       <GTabs v-model="activeTab" :tabs="tabs" compact class="advanced-filter-tabs" />
       <div v-show="activeTab === 'settings'" class="settings-panel">
-        <AdvancedMetadataFilterForm v-model="draft" @open-target="openTargetScope" />
+        <AdvancedMetadataFilterForm v-model="draft" :surface="surface" @open-target="openTargetScope" />
         <AdvancedSearchFilterForm :model-value="draft.advancedSearch" @update:model-value="updateSearch" />
+      </div>
+      <div v-show="activeTab === 'match'" class="match-panel">
+        <MatchConfigEditor ref="matchEditorRef" :model-value="draft.match" @update:model-value="updateMatch" />
       </div>
       <div v-show="activeTab === 'script'" class="script-panel">
         <GoScriptFilterEditor ref="goEditorRef" :model-value="draft.script" @update:model-value="updateScript" />
@@ -113,6 +163,7 @@ watch(() => props.modelValue, open => {
 .advanced-filter-tabs { @apply h-auto shrink-0; }
 .advanced-filter-tabs :deep(.g-tabs__content) { @apply hidden; }
 .settings-panel { @apply flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pt-1; }
+.match-panel { @apply flex min-h-0 flex-1 flex-col overflow-hidden pt-1; }
 .script-panel { @apply min-h-0 flex-1 overflow-hidden pt-1; }
 .validation-errors { @apply max-h-24 shrink-0 overflow-y-auto rounded-lg border border-red-200 bg-red-50 p-3 text-xs leading-5 text-red-700; }
 .validation-errors ul { @apply ml-5 list-disc; }

@@ -181,9 +181,27 @@ export interface AdvancedSearchConfig {
   fields: AdvancedSearchFields
 }
 
+export interface MatchFilterPayload {
+  enabled: boolean
+  mode: string
+  simple: string
+  yaml: string
+}
+
+export interface FilterMatchIssue {
+  line?: number | null
+  message: string
+}
+
+export interface FilterMatchValidation {
+  ruleCount: number
+  errors: FilterMatchIssue[]
+}
+
 export interface RequestFilterOperationConfig {
   advancedSearch: AdvancedSearchConfig
   inScopeOnly: boolean
+  match: MatchFilterPayload
   script: { enabled: boolean; source: string }
 }
 

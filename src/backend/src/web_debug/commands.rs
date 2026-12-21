@@ -1,6 +1,7 @@
 use serde_json::Value;
 use tauri::{AppHandle, Manager};
 
+use crate::commands::filter::validate_filter_match_config as validate_match;
 use crate::{commands, state::AppState};
 
 use super::commands_authz as authz_ext;
@@ -171,6 +172,7 @@ pub async fn dispatch(app: AppHandle, name: &str, args: Value) -> Result<Value, 
             commands::filter::cancel_request_filter(state, parse(&args, "operation_id")?)?;
             Ok(Value::Null)
         }
+        "validate_filter_match_config" => serialize(validate_match(parse(&args, "match_config")?)),
         "intruder_run" => {
             commands::intruder::intruder_run(state, parse(&args, "config")?).await?;
             Ok(Value::Null)

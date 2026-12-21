@@ -139,6 +139,7 @@ pub fn run() {
             commands::project::save_repeater_state,
             commands::filter::filter_requests,
             commands::filter::cancel_request_filter,
+            commands::filter::validate_filter_match_config,
             commands::scope::get_scope,
             commands::scope::save_scope,
             commands::scope::scope_parse_rules_yaml,

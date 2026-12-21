@@ -207,6 +207,7 @@ const handleOverlayClick = () => {
 
 // ESC key handling
 const handleEscape = (event: KeyboardEvent) => {
+  if (event.defaultPrevented) return
   if (event.key === 'Escape' && props.modelValue && props.closeOnEscape) {
     handleClose()
   }

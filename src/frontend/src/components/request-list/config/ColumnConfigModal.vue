@@ -68,7 +68,7 @@
         <button class="btn btn-secondary" @click="resetToDefault">
           {{ t('request.columnConfig.resetDefault') }}
         </button>
-        <button class="btn btn-warning" @click="clearStoredConfig">
+        <button class="btn btn-warning" @click="handleClearConfig">
           {{ t('request.columnConfig.clearConfig') }}
         </button>
         <button class="btn btn-primary" @click="save">
@@ -96,6 +96,7 @@ interface Props {
 interface Emits {
   (e: 'close'): void
   (e: 'update:visible-columns', value: Record<string, boolean>): void
+  (e: 'reset-columns'): void
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -179,6 +180,12 @@ const activePreset = computed(() => {
 // 保存配置并关闭
 const save = () => {
   emit('update:visible-columns', { ...localVisibleColumns.value })
+  close()
+}
+
+const handleClearConfig = () => {
+  clearStoredConfig()
+  emit('reset-columns')
   close()
 }
 

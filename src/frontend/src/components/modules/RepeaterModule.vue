@@ -38,6 +38,15 @@
               </button>
             </div>
             <div class="section-actions">
+              <button
+                type="button"
+                class="action-btn"
+                :title="t('repeater.history.columnConfigTitle')"
+                :aria-label="t('repeater.history.columnConfigTitle')"
+                @click="historyListRef?.openColumnConfig()"
+              >
+                <DdSettings size="16" />
+              </button>
               <button class="action-btn" @click="clearHistory">
                 <DdDelete size="16" />
               </button>
@@ -45,6 +54,7 @@
           </div>
           <div class="section-content">
             <ReplayHistoryList
+              ref="historyListRef"
               :history="scopedReplayHistory"
               :selected-id="selectedHistoryId"
               :has-original-selection="hasOriginalSelection"
@@ -103,7 +113,7 @@ import DiffViewer from '@/components/common/DiffViewer.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
 import type { RequestItem } from '@/services/api'
 import { computed, nextTick, ref, watch } from 'vue'
-import { DdChevronDown, DdChevronUp, DdDelete } from '@/components/ui/icon/ddCompatIcons'
+import { DdChevronDown, DdChevronUp, DdDelete, DdSettings } from '@/components/ui/icon/ddCompatIcons'
 import { getReplayOriginalRequestId, scopeReplayHistory } from '@/components/repeater/composables/replayHistoryUtils'
 import { repeaterEntry } from '@/stores/repeaterEntry'
 import { useRepeaterModuleState } from './composables/useRepeaterModuleState'
@@ -193,6 +203,7 @@ const {
 })
 
 const contentPanelRef = ref<{ replay: () => Promise<void> } | null>(null)
+const historyListRef = ref<{ openColumnConfig: () => void } | null>(null)
 const handleReplayAgain = async (item: any) => {
   const originalId = getReplayOriginalRequestId(item)
   const originalRequest = originalRequests.value.find(request => String(request.id) === originalId)

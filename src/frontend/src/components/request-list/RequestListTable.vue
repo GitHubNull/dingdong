@@ -15,6 +15,7 @@
     :column-widths="currentColumnWidths"
     :show-resize-handle="true"
     :show-border="true"
+    :active-row-key="currentSelectedId"
     fill-height
     :empty-text="t('request.table.empty')" :empty-hint="t('request.table.emptyHint')"
     table-layout="fixed"
@@ -349,9 +350,8 @@ const tableColumns = computed(() => {
 // 分页计算 - 简化版本，因为GTable有内置分页支持
 
 // 行点击 - 适配GTable的事件处理
-const handleRowClick = (record: RequestItem, _index: number) => {
-  // 模拟原有的MouseEvent
-  const mouseEvent = new MouseEvent('click', {
+const handleRowClick = (record: RequestItem, _index: number, event?: MouseEvent) => {
+  const mouseEvent = event ?? new MouseEvent('click', {
     bubbles: true,
     cancelable: true,
     view: window

@@ -118,7 +118,8 @@
             :style="{ width: column.width + 'px' }"
             :title="getCellTooltip(request, column.key)"
           >
-            <span v-if="column.key === 'dataSequence'">{{ request.sequence_number || index + 1 }}</span>
+            <span v-if="column.key === 'displayIndex'">{{ index + 1 }}</span>
+            <span v-else-if="column.key === 'dataSequence'">{{ request.sequence_number || index + 1 }}</span>
             <span v-else-if="column.key === 'method'" class="method-badge" :class="getMethodClass(request.method)">
               {{ request.method }}
             </span>
@@ -162,6 +163,7 @@
       @close="showColumnConfig = false"
       @update:visible-columns="updateVisibleColumns"
       @update:display-mode="updateDisplayMode"
+      @reset-columns="resetColumnConfiguration"
     />
   </div>
 </template>
@@ -253,7 +255,8 @@ const {
   handleColumnDragEnter,
   handleColumnDrop,
   updateVisibleColumns,
-  updateDisplayMode
+  updateDisplayMode,
+  resetColumnConfiguration
 } = useOriginalRequestColumns()
 
 const sourceRequests = computed(() => filterRepeaterRequests(props.requests, filters))

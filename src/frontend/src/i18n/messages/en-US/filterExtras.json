@@ -1,0 +1,61 @@
+{
+  "filter": {
+    "modal": {
+      "tabMatch": "Match Config"
+    },
+    "meta": {
+      "allInOne": "All conditions below are combined with AND: list-row conditions apply instantly; conditions marked \"server-side\" are evaluated per request in the backend.",
+      "quickSection": "Quick filters",
+      "quickSectionHint": "Match list-row fields (URL, method, host, path, status, type) instantly",
+      "messageHint": "Filter by response state, parameters, time and size",
+      "mimeHint": "Filter by request/response MIME category and URL file extension",
+      "noteHint": "Filter by note, color mark and listener port"
+    },
+    "search": {
+      "title": "Message Content Search",
+      "backgroundBadge": "Server-side",
+      "hint": "Quick filters only match list-row fields such as URL, method, host and path; this searches full message content (request/response headers and bodies, notes) per request in the backend. See the status bar for progress and cancel."
+    },
+    "chips": {
+      "advancedSearch": "Message content search: {term}{options} · {fields}",
+      "match": "Match config: {mode} ({count} rules)",
+      "matchSimple": "Simple mode",
+      "matchYaml": "YAML mode"
+    },
+    "match": {
+      "title": "Match Config",
+      "backgroundBadge": "Server-side",
+      "hint": "Match candidate requests rule by rule; keep a request when any rule matches. Mutually exclusive with Go script.",
+      "subSimple": "Simple mode",
+      "subYaml": "YAML mode",
+      "editorLabel": "Match rule text",
+      "simpleHint": "One rule per line with 6 comma-separated columns; # comments run to line end; a single-element line is a path shortcut.",
+      "yamlHint": "Define rules in a rules list; YAML comments are supported and unknown fields are rejected.",
+      "syntaxTitle": "Syntax cheat sheet",
+      "syntaxColumns": "Simple 6 columns: protocol, host, port, location, expression type, expression",
+      "syntaxWildcard": "Leave a column empty or * for any; expression type and expression are required",
+      "syntaxQuick": "Single-element line (no comma) = keyword contains on URL path, e.g. /admin",
+      "syntaxComment": "# at line start or after whitespace starts a comment; blank lines ignored",
+      "syntaxLocation": "Location: path | query[:key] | header[:name] | json[:path] | xml[:path] | form[:key] | body | *",
+      "syntaxExpr": "Expression type: keyword[/i][/full] or regex[/i]; when both keyword and regex appear, only the first counts",
+      "syntaxLogic": "Rules are OR-combined, conditions within a rule are AND-combined; rules are normalized and deduplicated before matching",
+      "syntaxYaml": "YAML fields: protocol / host / port / location / type / value / ignoreCase / fullMatch",
+      "import": "Import",
+      "export": "Export",
+      "exportTemplate": "Export template",
+      "imported": "Match config imported",
+      "exported": "Match config exported",
+      "templateExported": "Template exported",
+      "importFailed": "Failed to import match config: {message}",
+      "exportFailed": "Failed to export match config: {message}",
+      "parsed": "{count} match rules parsed",
+      "lineError": "Line {line}: {message}",
+      "validating": "Validating match config…",
+      "applyHint": "Takes effect after clicking \"Apply\" below; matched per request in the backend",
+      "fileSimple": "Simple mode config",
+      "fileYaml": "YAML config",
+      "allFiles": "All files",
+      "noRules": "Match config requires at least one valid rule"
+    }
+  }
+}

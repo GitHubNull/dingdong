@@ -3,10 +3,31 @@
 本项目的所有显著变更记录在此文件。格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [1.47.0] - 2026-12-21
+## [1.47.0] - 2026-12-22
+
+### Added
+
+- **高级过滤「匹配配置」模式**：高级过滤弹窗新增第三个互斥页签「匹配配置」，支持简洁 6 列文本规则
+  （协议、主机、端口、位置类型、表达式类型、表达式；`#` 注释、空/`*` 通配、`type:field` 精确定位
+  query/header/json/xml/form、keyword/regex 修饰符、单元素行按 path 包含）与 YAML 规则；
+  规则间 OR、条件间 AND，编译前归一化去重，非法规则返回带行号错误；编辑器支持导入、导出当前文本、
+  导出模板与语言切换模板本地化，应用前显示规则数并以后端预校验为准。新增
+  `validate_filter_match_config` IPC（`filter_requests` 接受 `match` 配置，与 Go 脚本模式互斥，
+  仅正文相关位置读取请求 body）。
+- **筛选条件多选**：新增通用 `GMultiSelect` 组件，HTTP 历史与流量日志的快速过滤及高级过滤支持
+  方法、状态码分组多选；重放页原请求列表与重放历史同样支持方法多选，筛选 chips 与计数同步。
+- **重放序号与历史列配置**：重放页原请求列表显示按行递增的「显示序号」，「数据序号」独立展示发送序号；
+  重放历史补全成功、响应大小、错误信息列，并新增「列显示配置」弹窗（显隐/顺序/显示模式/重置）
+  且刷新后保留。
 
 ### Changed
 
+- 高级过滤弹窗「过滤设置」重排为快速筛选、请求与响应、MIME 与扩展名、备注/颜色/监听分组，
+  并突出「高级报文内容搜索」的后台计算与进度说明；「来源」过滤仅保留在流量日志，HTTP 历史打开
+  弹窗时清空遗留来源值。
+- 请求列表选中行改为持久高亮：`GTable` 新增 `activeRowKey` 与主题变量
+  `--c-selected-row-bg`/`--c-selected-row-fg`（亮色深琥珀、暗色墨夜金钟），鼠标移开或悬停其他行
+  仍保持当前行高亮，行内按钮/输入/链接点击不误触发选中。
 - **升级自研依赖库并全量迁移第三方图标**：`dingdong-ui` 0.8.0 → 0.9.1、`dingdong-icons` 0.1.0 → 0.5.0（365 个 `dd-*` 图标 / 10 组；`DdIcon` 新增 `accent` prop，新增 `ddIconComponent` 选项与 `ddMonoIconComponent`）。主应用前端 198 个文件 / 159 个 `Ri*` 图标全部迁移为 `dd-*`（兼容目录 `components/ui/icon/ddCompatIcons.ts`：混合图标保留品牌点缀，16 个纯点缀图标与语义状态图标单色跟随 `currentColor`，默认 24px 对齐 RemixIcon）；`dingdong-icons` 内部 `feedbackIconMap` 全改 `dd-*`、`fasIconMap` 83/91 改 `dd-*`；`dingdong-ui` 组件/测试/展示站与主应用业务代码不再直接导入 `@remixicon/vue`。
 - 设置侧栏 `ri-*` 图标键迁移为 `dd-*`；删除死代码 `src/frontend/src/utils/iconUtils.ts`；`scripts/check-icons.mjs` 名称清单扩展为 10 组并重新生成 `src/frontend/icon-preview.html`。
 - 文档同步：重写 [`doc/ai/图标体系.md`](doc/ai/图标体系.md)，新增 [`doc/ai/图标缺口清单.md`](doc/ai/图标缺口清单.md)（主应用生产/测试零缺口；登记 `fasIconMap` 8 条 RemixIcon 兜底与展示站 18 个无等价图标）。

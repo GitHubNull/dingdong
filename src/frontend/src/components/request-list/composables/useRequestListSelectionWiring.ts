@@ -31,6 +31,7 @@ export function useRequestListSelectionWiring(options: RequestListSelectionWirin
 
   const handleRowClick = (request: RequestItem, event: MouseEvent) => {
     if (!event.ctrlKey && !event.shiftKey) {
+      selection.setCurrent(String(request.id))
       options.onRequestSelect(request)
     }
   }
@@ -108,6 +109,7 @@ export function useRequestListSelectionWiring(options: RequestListSelectionWirin
     selectAllState: selection.selectAllState,
     handleSelectAll: selection.handleSelectAll,
     clearSelection: selection.clearSelection,
+    setCurrent: selection.setCurrent,
     syncSelection: selection.syncSelection,
     handleRowSelect,
     handleRowClick,

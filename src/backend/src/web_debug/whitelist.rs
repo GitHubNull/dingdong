@@ -35,6 +35,7 @@ pub fn is_supported(name: &str) -> bool {
             | "read_text_file"
             | "filter_requests"
             | "cancel_request_filter"
+            | "validate_filter_match_config"
             | "intruder_run"
             | "intruder_pause"
             | "intruder_resume"

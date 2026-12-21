@@ -29,7 +29,7 @@ function makeRequest(patch: Partial<RequestItem>): RequestItem {
 
 const emptyFilters: RepeaterListFilters = {
   search: '',
-  method: '',
+  method: [],
   host: '',
   statusCode: ''
 }
@@ -57,12 +57,16 @@ describe('repeater local filters', () => {
   })
 
   it('combines method, host and status conditions', () => {
-    expect(filterIds({ method: 'GET', host: 'api.example' })).toEqual(['a'])
+    expect(filterIds({ method: ['GET'], host: 'api.example' })).toEqual(['a'])
     expect(filterIds({ statusCode: '200-299' })).toEqual(['a', 'b'])
-    expect(filterIds({ method: 'DELETE', statusCode: '503' })).toEqual(['d'])
+    expect(filterIds({ method: ['DELETE'], statusCode: '503' })).toEqual(['d'])
+  })
+
+  it('matches any selected method', () => {
+    expect(filterIds({ method: ['GET', 'POST'] })).toEqual(['a', 'b', 'c'])
   })
 
   it('returns an empty list when no rows match', () => {
-    expect(filterIds({ search: 'missing', method: 'POST' })).toEqual([])
+    expect(filterIds({ search: 'missing', method: ['POST'] })).toEqual([])
   })
 })

@@ -85,6 +85,32 @@ describe('replay history association', () => {
     expect(getReplayOriginalRequestId(state.replayHistory.value[0])).toBe('12')
   })
 
+  it('records replay response size, success and error message for new history rows', () => {
+    const state = createHistoryState()
+    state.handleReplayCompleted({
+      record: { id: 100, seq: 5, original_request_id: 12, response_size: 321 },
+      success: false,
+      error: 'timeout',
+      response: { statusCode: 504 }
+    })
+    expect(state.replayHistory.value[0]).toMatchObject({
+      statusCode: 504,
+      success: false,
+      responseSize: 321,
+      errorMessage: 'timeout'
+    })
+
+    state.handleReplayCompleted({
+      record: { id: 101, seq: 6, original_request_id: 12, error_message: 'upstream refused' },
+      response: { statusCode: 200 }
+    })
+    expect(state.replayHistory.value[0]).toMatchObject({
+      statusCode: 200,
+      success: true,
+      errorMessage: 'upstream refused'
+    })
+  })
+
   it('deletes only the requested history record', async () => {
     const state = createHistoryState()
     state.replayHistory.value = [{ id: 'a' }, { id: 'b' }]
@@ -132,5 +158,32 @@ describe('replay history normalization', () => {
 
   it('falls back to display position for legacy records without seq', () => {
     expect(normalizeReplayHistoryItem({ id: 'legacy' }, 1).index).toBe(2)
+  })
+
+  it('normalizes success, response size and error messages for history columns', () => {
+    expect(normalizeReplayHistoryItem({
+      id: 'ok',
+      statusCode: 302,
+      response_size: 128,
+      error_message: ''
+    })).toMatchObject({ success: true, responseSize: 128, errorMessage: '' })
+
+    expect(normalizeReplayHistoryItem({
+      id: 'err',
+      statusCode: 500,
+      responseSize: 64,
+      error: { code: 'timeout' }
+    })).toMatchObject({
+      success: false,
+      responseSize: 64,
+      errorMessage: '{"code":"timeout"}'
+    })
+
+    expect(normalizeReplayHistoryItem({
+      id: 'explicit',
+      statusCode: 500,
+      success: true,
+      errorMessage: 'kept'
+    })).toMatchObject({ success: true, errorMessage: 'kept' })
   })
 })

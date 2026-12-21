@@ -85,13 +85,18 @@
       "confirmClear": "Clear replay history? This cannot be undone.",
       "replayAgainTitle": "Replay again",
       "compareTitle": "Compare",
-      "deleteRecordTitle": "Delete record"
+      "deleteRecordTitle": "Delete record",
+      "columnConfigTitle": "Column display config",
+      "columnConfig": "Columns",
+      "resultOk": "OK",
+      "resultFail": "Failed"
     },
     "colConfig": {
       "title": "{type} column display config",
       "fieldsTitle": "Field display config",
       "fieldsHint": "(reorder by dragging table headers)",
       "requiredSuffix": "are required and cannot be hidden",
+      "requiredSeparator": ", ",
       "quickTitle": "Quick config",
       "modeTitle": "Display mode",
       "resetDefault": "Reset defaults",
@@ -145,6 +150,40 @@
       "full": {
         "label": "Full",
         "description": "All fields (+content type, etc.)"
+      }
+    },
+    "historyCols": {
+      "index": "#",
+      "method": "Method",
+      "url": "URL",
+      "statusCode": "Status",
+      "duration": "Duration",
+      "replayTime": "Replay time",
+      "success": "Success",
+      "responseSize": "Resp size",
+      "errorMessage": "Error",
+      "actions": "Actions"
+    },
+    "historyWidthModes": {
+      "minimal": {
+        "label": "Minimal",
+        "description": "Core fields only (#, method, URL, status, duration, actions)"
+      },
+      "compact": {
+        "label": "Compact",
+        "description": "Common fields (+replay time)"
+      },
+      "standard": {
+        "label": "Standard",
+        "description": "Standard fields (+success)"
+      },
+      "extended": {
+        "label": "Extended",
+        "description": "Extended fields (+response size)"
+      },
+      "full": {
+        "label": "Full",
+        "description": "All fields (+error message)"
       }
     },
     "fmt": {
