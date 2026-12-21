@@ -1,6 +1,7 @@
 import { computed } from 'vue'
-import { isRenderableMediaType, tryDecompressContent } from '../../../../utils/httpRawFormatter'
+import { isRenderableMediaType } from '../../../../utils/httpRawFormatter'
 import { escapeHtml } from './renderUtils'
+import { processResponseBodyDecoding } from './responseBodyDecoding'
 import {
   BODY_SYNTAX_MAX_BYTES,
   detectBodyLanguage,
@@ -21,56 +22,13 @@ export interface RenderInfo {
   size: number
 }
 
-// 响应体解码处理函数 - 集成 gzip 解压缩
-function processResponseBodyDecoding(body: string, contentType?: string): string {
-  if (!body || typeof body !== 'string') return body
+const SCRIPT_BLOCK_RE = /<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi
 
-  console.log('🔧 开始处理响应体解码:', {
-    bodyLength: body.length,
-    contentType,
-    firstChars: body.substring(0, 50)
-  })
-
-  const type = contentType?.toLowerCase() || ''
-
-  // 使用增强的 gzip 解压缩功能
-  try {
-    const decodedBody = tryDecompressContent(body, type, '')
-    if (decodedBody !== body) {
-      console.log('✅ 内容解压缩成功')
-      return decodedBody
-    }
-  } catch (error) {
-    console.warn('⚠️ 内容解压缩失败:', error)
-  }
-
-  // 如果内容还是看起来像乱码，尝试其他解码方式
-  if (body.includes('♦') || body.includes('►') || /[^\x20-\x7E\r\n\t]/.test(body.substring(0, 100))) {
-    console.log('🔍 检测到乱码字符，尝试其他解码方式')
-
-    try {
-      // 尝试 Base64 解码
-      if (/^[A-Za-z0-9+/]*={0,2}$/.test(body.trim())) {
-        const decoded = atob(body)
-        console.log('✅ Base64解码成功')
-        return decoded
-      }
-
-      // 尝试 URL 解码
-      const decoded = decodeURIComponent(body)
-      console.log('✅ URL解码成功')
-      return decoded
-    } catch (e) {
-      console.warn('⚠️ 其他解码方式失败:', e)
-
-      // 如果是 JavaScript 或 CSS 文件，提供友好提示
-      if (type.includes('javascript') || type.includes('css')) {
-        return `/* 内容可能被gzip压缩，无法直接显示 */\n/* 原始内容长度: ${body.length} 字符 */\n/* Content-Type: ${contentType} */\n\n/* 如需查看原始内容，请使用二进制编辑器或专用工具 */\n\n${body.substring(0, 200)}...`
-      }
-    }
-  }
-
-  return body
+function isPlainTextContentType(contentType: string): boolean {
+  return !contentType.includes('text/html') &&
+    !contentType.includes('application/xhtml') &&
+    !contentType.includes('text/xml') &&
+    !contentType.includes('application/xml')
 }
 
 /**
@@ -236,10 +194,7 @@ export function useHttpRenderData(props: HttpRenderProps) {
 
     // 检查是否是纯文本内容（如 HTTP 报文）
     const contentType = renderInfo.value?.contentType?.toLowerCase() || ''
-    const isPlainText = !contentType.includes('text/html') &&
-      !contentType.includes('application/xhtml') &&
-      !contentType.includes('text/xml') &&
-      !contentType.includes('application/xml')
+    const isPlainText = isPlainTextContentType(contentType)
 
     if (isPlainText) {
       // 对于纯文本内容（如 HTTP 请求报文），包装在 <pre> 标签中保持格式
@@ -263,11 +218,18 @@ export function useHttpRenderData(props: HttpRenderProps) {
     }
 
     // 对于 HTML 内容，进行基本的 XSS 防护
-    content = content.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+    content = content.replace(SCRIPT_BLOCK_RE, '')
     content = content.replace(/javascript:/gi, '')
     content = content.replace(/on\w+\s*=/gi, '')
 
     return content
+  })
+
+  const removedScriptCount = computed(() => {
+    if (!isRenderableContent.value || !responseBody.value) return 0
+    const contentType = renderInfo.value?.contentType?.toLowerCase() || ''
+    if (isPlainTextContentType(contentType)) return 0
+    return responseBody.value.match(SCRIPT_BLOCK_RE)?.length ?? 0
   })
 
   const lineCount = computed(() => responseBody.value.split('\n').length)
@@ -334,6 +296,7 @@ export function useHttpRenderData(props: HttpRenderProps) {
     isHtmlContent,
     responseBody,
     sanitizedContent,
+    removedScriptCount,
     lineCount,
     charCount,
     highlightedSource,

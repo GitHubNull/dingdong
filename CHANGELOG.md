@@ -32,6 +32,12 @@
 - 设置侧栏 `ri-*` 图标键迁移为 `dd-*`；删除死代码 `src/frontend/src/utils/iconUtils.ts`；`scripts/check-icons.mjs` 名称清单扩展为 10 组并重新生成 `src/frontend/icon-preview.html`。
 - 文档同步：重写 [`doc/ai/图标体系.md`](doc/ai/图标体系.md)，新增 [`doc/ai/图标缺口清单.md`](doc/ai/图标缺口清单.md)（主应用生产/测试零缺口；登记 `fasIconMap` 8 条 RemixIcon 兜底与展示站 18 个无等价图标）。
 
+### Fixed
+
+- 修复报文「渲染」标签页把含中文等非 ASCII 字符的合法 UTF-8 响应（如 `text/html; charset=utf-8`）误判为二进制并显示 `[JavaScript/ASPX文件显示异常]` 错误块的问题；「美化」与复制原始报文复用同一解压判定，一并修复（二进制判定改为仅统计控制字符与 U+FFFD 替换符占比，非 ASCII 可打印文本不再计入）。
+- HTML 渲染预览移除 `<script>` 脚本块（安全清理）时在预览区显示提示条（如「已移除 5 个脚本（安全清理），脚本驱动或默认隐藏的页面可能显示空白」），让脚本驱动页面的空白预览可解释。
+- 修复设置页下拉选择在 WebKitGTK 下点击即收的问题：`GSelect` 改为自绘下拉弹层并支持键盘导航。
+
 ## [1.46.0] - 2026-12-20
 
 ### Added

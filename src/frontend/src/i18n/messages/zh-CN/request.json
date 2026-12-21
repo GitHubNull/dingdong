@@ -197,6 +197,7 @@
       "preview": "预览",
       "source": "源代码",
       "sourceShort": "源码",
+      "scriptsRemovedNotice": "已移除 {count} 个脚本（安全清理），脚本驱动或默认隐藏的页面可能显示空白",
       "openInNewTab": "在新标签页中打开",
       "saveAsFile": "保存为文件",
       "requestContent": "请求内容",

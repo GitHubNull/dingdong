@@ -142,14 +142,21 @@
         </div>
         
         <!-- HTML渲染 -->
-        <iframe 
-          v-else-if="isHtmlContent"
-          ref="previewFrame"
-          class="preview-frame"
-          :srcdoc="sanitizedContent"
-          sandbox="allow-same-origin allow-scripts allow-forms"
-          @load="onFrameLoad"
-        ></iframe>
+        <div v-else-if="isHtmlContent" class="h-full flex flex-col">
+          <div v-if="removedScriptCount > 0" class="render-notice" role="status">
+            <DdWarning size="14" class="shrink-0" />
+            <span>{{ t('request.viewer.scriptsRemovedNotice', { count: removedScriptCount }) }}</span>
+          </div>
+          <div class="flex-1 min-h-0">
+            <iframe 
+              ref="previewFrame"
+              class="preview-frame"
+              :srcdoc="sanitizedContent"
+              sandbox="allow-same-origin allow-scripts allow-forms"
+              @load="onFrameLoad"
+            ></iframe>
+          </div>
+        </div>
       </div>
 
       <!-- 源代码模式 -->
@@ -254,6 +261,7 @@ const {
   isHtmlContent,
   responseBody,
   sanitizedContent,
+  removedScriptCount,
   lineCount,
   charCount,
   highlightedSource,

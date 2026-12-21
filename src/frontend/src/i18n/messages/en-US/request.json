@@ -197,6 +197,7 @@
       "preview": "Preview",
       "source": "Source",
       "sourceShort": "Source",
+      "scriptsRemovedNotice": "Removed {count} script(s) for safety; script-driven or hidden pages may appear blank",
       "openInNewTab": "Open in new tab",
       "saveAsFile": "Save as file",
       "requestContent": "Request content",
