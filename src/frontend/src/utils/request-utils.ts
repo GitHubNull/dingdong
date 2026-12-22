@@ -253,36 +253,3 @@ export function sanitizeRequest(request: RequestItem): RequestItem {
   
   return cleaned
 }
-
-/**
- * 生成cURL命令
- * @param request 请求对象
- * @returns cURL命令字符串
- */
-export function generateCurlCommand(request: RequestItem): string {
-  const parts = ['curl']
-  
-  // Method
-  if (request.method && request.method !== 'GET') {
-    parts.push(`-X ${request.method}`)
-  }
-  
-  // Headers
-  if (request.headers) {
-    Object.entries(request.headers).forEach(([key, value]) => {
-      const headerValue = Array.isArray(value) ? value.join(',') : String(value)
-      parts.push(`-H "${key}: ${headerValue}"`)
-    })
-  }
-  
-  // Body
-  if (request.requestBody && typeof request.requestBody === 'string') {
-    parts.push(`-d '${request.requestBody.replace(/'/g, "\\'")}'`)
-  }
-  
-  // URL
-  const url = getFullUrl(request)
-  parts.push(`"${url}"`)
-  
-  return parts.join(' ')
-}
