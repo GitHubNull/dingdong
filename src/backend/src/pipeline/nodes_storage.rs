@@ -84,6 +84,11 @@ async fn write_file_atomic(path: &Path, content: &[u8], append: bool) -> Result<
         file.write_all(content)
             .await
             .map_err(|error| format!("写入文件失败 {}: {error}", path.display()))?;
+        // tokio::fs::File 的 write_all 只把数据交给后台阻塞写，flush 才等待落盘完成；
+        // 不等待则紧随其后的读取/下一次追加可能先于本次写入完成（并发读旧内容）。
+        file.flush()
+            .await
+            .map_err(|error| format!("写入文件失败 {}: {error}", path.display()))?;
         return Ok(());
     }
     let temp = temp_sibling(path);
