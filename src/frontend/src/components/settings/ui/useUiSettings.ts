@@ -14,6 +14,7 @@ import { applyLoadedCodeFont } from '@/stores/codeFont'
 import { sanitizeCodeFont } from '@/stores/codeFontModel'
 import { setSessionEntryVisible, setAuthzEntryVisible,
   setPipelineEntryVisible } from '@/stores/moduleVisibility'
+import { applyNativeContextMenu } from '@/stores/nativeContextMenu'
 import { repeaterEntry } from '@/stores/repeaterEntry'
 import { startupSoundStore } from '@/stores/startupSound'
 import {
@@ -46,7 +47,8 @@ export function useUiSettings() {
     syntaxHighlight: true,
     methodHighlight: true,
     statusCodeHighlight: true,
-    trafficMonitor: { enabled: true, intervalMs: 5000 }
+    trafficMonitor: { enabled: true, intervalMs: 5000 },
+    nativeContextMenu: false
   })
   const loading = ref(true)
   const saving = ref(false)
@@ -64,7 +66,7 @@ export function useUiSettings() {
   }
 
   async function save(
-    patch: Partial<Pick<UiSettings, 'language' | 'codeFont' | 'showSessionEntry' | 'showAuthzEntry' | 'showPipelineEntry' | 'repeaterAutoJump' | 'startupSound' | 'theme' | 'toolbarAlignment' | 'syntaxHighlight' | 'methodHighlight' | 'statusCodeHighlight' | 'trafficMonitor'>>
+    patch: Partial<Pick<UiSettings, 'language' | 'codeFont' | 'showSessionEntry' | 'showAuthzEntry' | 'showPipelineEntry' | 'repeaterAutoJump' | 'startupSound' | 'theme' | 'toolbarAlignment' | 'syntaxHighlight' | 'methodHighlight' | 'statusCodeHighlight' | 'trafficMonitor' | 'nativeContextMenu'>>
   ): Promise<boolean> {
     if (saving.value) return false
     saving.value = true
@@ -93,6 +95,7 @@ export function useUiSettings() {
       applyMethodHighlight(settings.value.methodHighlight)
       applyStatusCodeHighlight(settings.value.statusCodeHighlight)
       applyTrafficMonitor(settings.value.trafficMonitor)
+      applyNativeContextMenu(settings.value.nativeContextMenu)
       toast.success(t('settings.page.saved'))
       return true
     } catch (cause) {

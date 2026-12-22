@@ -57,7 +57,8 @@ const settings = {
   syntaxHighlight: true,
   methodHighlight: true,
   statusCodeHighlight: true,
-  trafficMonitor: { enabled: true, intervalMs: 5000 }
+  trafficMonitor: { enabled: true, intervalMs: 5000 },
+  nativeContextMenu: false
 }
 
 async function mountPage() {
@@ -221,7 +222,7 @@ describe('DisplaySettings startup sound', () => {
     const { trafficMonitorEnabled, trafficMonitorIntervalMs } = await import('@/stores/trafficMonitor')
     const wrapper = await mountPage()
     const switches = wrapper.findAll('input[type="checkbox"]')
-    const ecgSwitch = switches[switches.length - 1]
+    const ecgSwitch = switches[switches.length - 2]
     const numberInput = wrapper.find('input[type="number"]')
     const upButton = wrapper.get('.g-number-input__control--up')
     const downButton = wrapper.get('.g-number-input__control--down')
@@ -270,6 +271,27 @@ describe('DisplaySettings startup sound', () => {
 
     trafficMonitorEnabled.value = true
     trafficMonitorIntervalMs.value = 5000
+    wrapper.unmount()
+  })
+
+  it('saves the native context menu switch and applies it at runtime', async () => {
+    const { nativeContextMenuEnabled, applyNativeContextMenu } = await import('@/stores/nativeContextMenu')
+    const wrapper = await mountPage()
+    const switches = wrapper.findAll('input[type="checkbox"]')
+    const nativeSwitch = switches[switches.length - 1]
+    expect((nativeSwitch.element as HTMLInputElement).checked).toBe(false)
+
+    await nativeSwitch.setValue(true)
+    const saveButton = wrapper.findAll('button').find((button) => button.text() === 'settings.scope.save')
+    expect(saveButton?.attributes('disabled')).toBeUndefined()
+    await saveButton!.trigger('click')
+    await flushPromises()
+
+    expect(api.saveUiSettings).toHaveBeenCalledWith(expect.objectContaining({
+      nativeContextMenu: true
+    }))
+    expect(nativeContextMenuEnabled.value).toBe(true)
+    applyNativeContextMenu(false)
     wrapper.unmount()
   })
 })

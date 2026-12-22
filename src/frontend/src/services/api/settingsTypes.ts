@@ -49,6 +49,8 @@ export interface UiSettings {
   statusCodeHighlight: boolean
   /** 状态栏流量心电图；后端旧文件缺字段时按默认开启、5000ms 采样加载。 */
   trafficMonitor: TrafficMonitorSettings
+  /** 系统 WebView 原生右键菜单开关；后端旧文件缺字段时按默认 false（禁用）加载。 */
+  nativeContextMenu: boolean
 }
 
 export interface ShortcutBindingData {

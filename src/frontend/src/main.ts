@@ -7,6 +7,7 @@ import { DEFAULT_LOCALE, normalizeLocale } from './i18n/locale'
 import { ipcApiService } from './services/api/ipcApiService'
 import { applyLoadedCodeFont } from './stores/codeFont'
 import { setSessionEntryVisible, setAuthzEntryVisible, setPipelineEntryVisible } from './stores/moduleVisibility'
+import { applyNativeContextMenu, installNativeContextMenuGuard } from './stores/nativeContextMenu'
 import { repeaterEntry } from './stores/repeaterEntry'
 import { onboardingStore } from './stores/onboarding'
 import { startupSoundStore } from './stores/startupSound'
@@ -26,6 +27,9 @@ import './assets/styles/tailwind.css'
 // 主题令牌须在 Tailwind 之后加载
 import './styles/theme.css'
 import './styles/theme-dark.css'
+
+// 界面设置读取完成前即按默认（禁用）拦住 WebView 原生右键菜单
+installNativeContextMenuGuard()
 
 // Icon plugin removed - now using RemixIcon directly
 
@@ -63,6 +67,7 @@ async function loadUiBootstrap(): Promise<void> {
     applyMethodHighlight(settings.methodHighlight)
     applyStatusCodeHighlight(settings.statusCodeHighlight)
     applyTrafficMonitor(settings.trafficMonitor)
+    applyNativeContextMenu(settings.nativeContextMenu)
     setLocale(settings.language)
   } catch (error) {
     console.warn('Failed to load UI settings, using defaults:', error)

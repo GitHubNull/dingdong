@@ -124,6 +124,13 @@
         </div>
         <span class="field-hint">{{ t('settings.ui.trafficMonitorIntervalHelp') }}</span>
       </div>
+      <div class="form-field">
+        <div class="switch-row">
+          <span class="field-label">{{ t('settings.ui.nativeContextMenu') }}</span>
+          <GSwitch v-model="nativeContextMenu" size="small" />
+        </div>
+        <span class="field-hint">{{ t('settings.ui.nativeContextMenuHelp') }}</span>
+      </div>
     </section>
 
     <!-- 手动流水线：与流水线模块「手动执行」分组共享同一份 pipeline.yaml 配置 -->
@@ -180,6 +187,7 @@ const startupSoundEnabled = ref(true)
 const startupSoundPreset = ref<StartupSoundPreset>('moyeBell')
 const trafficMonitorEnabled = ref(true)
 const trafficMonitorIntervalSeconds = ref(5)
+const nativeContextMenu = ref(false)
 const previewing = ref(false)
 const manualMode = ref<ManualActivationMode>('multi')
 const savedManualMode = ref<ManualActivationMode>('multi')
@@ -214,6 +222,7 @@ watch(
     startupSoundPreset.value = value.startupSound.preset
     trafficMonitorEnabled.value = value.trafficMonitor?.enabled !== false
     trafficMonitorIntervalSeconds.value = normalizeTrafficMonitorInterval(value.trafficMonitor?.intervalMs) / 1000
+    nativeContextMenu.value = value.nativeContextMenu === true
   },
   { immediate: true }
 )
@@ -272,6 +281,7 @@ const dirty = computed(
     trafficMonitorEnabled.value !== (settings.value.trafficMonitor?.enabled !== false) ||
     normalizeTrafficMonitorInterval(trafficMonitorIntervalSeconds.value * 1000) !==
       normalizeTrafficMonitorInterval(settings.value.trafficMonitor?.intervalMs) ||
+    nativeContextMenu.value !== (settings.value.nativeContextMenu === true) ||
     manualMode.value !== savedManualMode.value
 )
 
@@ -289,6 +299,7 @@ function resetDraft(): void {
   startupSoundPreset.value = settings.value.startupSound.preset
   trafficMonitorEnabled.value = settings.value.trafficMonitor?.enabled !== false
   trafficMonitorIntervalSeconds.value = normalizeTrafficMonitorInterval(settings.value.trafficMonitor?.intervalMs) / 1000
+  nativeContextMenu.value = settings.value.nativeContextMenu === true
   manualMode.value = savedManualMode.value
 }
 
@@ -310,7 +321,8 @@ async function handleSave(): Promise<void> {
     trafficMonitor: {
       enabled: trafficMonitorEnabled.value,
       intervalMs: normalizeTrafficMonitorInterval(trafficMonitorIntervalSeconds.value * 1000)
-    }
+    },
+    nativeContextMenu: nativeContextMenu.value
   })
   // 手动激活模式与界面设置同页保存、写同一份 pipeline.yaml；失败只提示，保持草稿可重试
   if (!uiSaved || manualMode.value === savedManualMode.value) return
