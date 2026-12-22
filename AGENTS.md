@@ -247,8 +247,13 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   avgMs/maxMs/minMs/rps）。
 - 前端请求事件 50ms 批量合并；响应事件可能早于批次到达，store 会暂存并在入表时合并。
   初始加载 1000 条，内存上限 2000 条，表格分页 50/100/200/500。
-- WebSocket 历史为 Burp 风格跨会话扁平帧表（`list_websocket_frame_feed`，10 列 + 方向/类型/会话/URL
-  过滤 + 分页），默认上下布局、可切左右/标签页；实时帧经事件在首页置顶追加。
+- WebSocket 历史为重放式三区布局（左栏上=会话列表、下=所选会话的消息帧、右=帧详情）：
+  会话列表支持 URL/主机/路径搜索、刷新与清空，帧列表按会话经 `list_websocket_frame_feed(session_id)`
+  分页（方向/类型过滤，50/100/200/500）；两表表头均支持点击三态排序（升→降→默认顺序，
+  会话 `#/URL/状态/帧数/开始时间` 前端排序，帧 `#/方向/类型/长度/时间/标记` 经 SQL 白名单
+  `sort/order` 字段整会话排序、默认 id 倒序），状态分别持久化 `websocket.sessions.sort` /
+  `websocket.frames.sort`；自定义帧排序激活时实时帧不向首页前插。实时帧经事件仅在所选会话首页
+  置顶追加（去重）；无选中会话不请求帧（后端 `session_id=0` 表示全量），切换会话清空帧详情并重载首页。
   详情按内容自动判定视图（可打印文本→原始/美化/十六进制，不可打印→仅十六进制），
   内置查找：文本高亮跳转，十六进制支持字节序列搜索（`48 65` / `4865` / `0x48 0x65`，
   不跨行）。
@@ -571,7 +576,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.47.0**（2026-12-22）。Rust 测试 **1262** 项（另 1 项 ignored）；前端 vitest **1386** 个有效用例（207 个 spec 文件）；靶站 cargo test **15** 项。
+- 版本 **1.48.0**（2026-12-22）。Rust 测试 **1263** 项（另 1 项 ignored）；前端 vitest **1426** 个有效用例（214 个 spec 文件）；靶站 cargo test **15** 项。
 - 已实现：项目工程文件（`.ddproj`，ZIP + YAML 配置/SQLite/Repeater 状态；新建/打开/保存/另存为、
   临时工程、目录与文件名模板、SHA-256/`.bak`/锁/崩溃恢复、项目/用户配置分层；打开/新建为
   进程内热切换 + 前端刷新，带阶段/百分比进度遮罩）、
@@ -853,6 +858,13 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   流式响应不解压/不加 Connection 头、WS 握手请求不走 Misc 请求侧（扩展头选项除外）、
   keep-alive 不重复建模（见网络设置 HTTP 节）。
 - 重放：发送/历史/三种视图编辑（原始/美化文本编辑 + Hex 字节编辑）/二进制正文/响应对比真实；
+  重放目标（原始请求列表）与重放历史均支持表头点击三态排序（升序→降序→恢复默认顺序，按列类型
+  比较，分别持久化 `repeater.original.sort` / `repeater.history.sort`；排序列隐藏或列配置重置时
+  自动清除排序；拖拽列不误触排序；历史排序受控于 GTable `sortKey/sortOrder` + 列 `sortValue`）；
+  重放目标默认按显示序号降序（最大/最新加入的目标置顶），显示序号为按条目创建时间（发送到重放
+  时刻，`repeater-<ms>-…` 单调时间戳）分配的稳定编号（不随筛选、其他列排序或持久化数组顺序变化）
+  且本身可排序；重放目标合并/inbox 消费按创建时间归一排序（旧状态乱序加载时自动修正），
+  inbox 消费后清空防已删除目标重挂复活；
   「发送到重放」每次发送都新建条目（允许重复）：发送链路补全正文后换发前端唯一 id
   （`utils/repeaterEntryId.ts`，原始后端 id 存 `sourceRequestId` 供重放 DTO 的
   `original_request_id`），成功发送后底部工具栏目标入口闪烁 3 次（`stores/moduleFlash.ts`，

@@ -96,7 +96,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 - 快捷键：应用内分发与系统全局热键均由前端完成（官方 `global-shortcut` 插件 JS API +
   capability 权限）；绑定经 `get_shortcuts` / `save_shortcuts` 持久化在用户级
   `config/shortcuts.yaml`（不再使用 localStorage）。
-- WebSocket：`list_websocket_frame_feed` 跨会话扁平帧列表（JOIN 会话取 url/host/TLS/端口，支持方向/类型/会话/URL 搜索与分页，返回 `{rows,total}`）；两处列表都不读 payload，详情才经 `get_websocket_frame`
+- WebSocket：`list_websocket_frame_feed` 跨会话扁平帧列表（JOIN 会话取 url/host/TLS/端口，支持方向/类型/会话/URL 搜索与分页，返回 `{rows,total}`；可选 `sort`（`id`/`direction`/`type`/`size`/`timestamp`/`flags`）与 `order`（`asc`/`desc`）白名单排序，默认 `id DESC`，用于单会话帧表整会话排序）；两处列表都不读 payload，详情才经 `get_websocket_frame`
   取回（text 为明文、binary 为 Base64）；WS 会话/帧入库有 1 MiB 截断标记 `truncated`。
 - 流量日志：`get_traffic_requests(before_id?, limit?)` 用 keyset 分页（按 id 倒序，默认 200、
   最大 500），返回 `{items, total, hasMore}`（camelCase）；`save_traffic_config` 校验失败返回

@@ -1355,7 +1355,7 @@ dependencies = [
 
 [[package]]
 name = "dingdong"
-version = "1.47.0"
+version = "1.48.0"
 dependencies = [
  "ab_glyph",
  "aes",

@@ -124,7 +124,7 @@
 
 <p align="center"><img src="doc/assets/screenshots/hammer.png" alt="并发测试 Hammer" width="100%"></p>
 
-**WebSocket 历史** —— 跨会话扁平帧表，文本/二进制帧详情与内置查找
+**WebSocket 历史** —— 上层会话列表 + 所选会话消息帧 + 帧详情三区布局，方向/类型过滤与内置查找
 
 <p align="center"><img src="doc/assets/screenshots/websocket.png" alt="WebSocket 历史" width="100%"></p>
 
