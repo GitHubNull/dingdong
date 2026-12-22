@@ -206,10 +206,11 @@ async function prefillFromRequests(requests: RequestItem[]): Promise<number> {
 }
 
 async function enrich(request: RequestItem): Promise<RequestItem> {
-  const needsDetail = !request.responseHeaders
-    && request.responseBodyBase64 === undefined
-    && request.responseBody === undefined
-  if (!needsDetail) return request
+  // 列表 DTO 的 responseHeaders 恒为空对象、responseBody 恒为空串；详情才带响应正文/头。
+  const hasResponsePayload = Object.keys(request.responseHeaders ?? {}).length > 0
+    || Boolean(request.responseBody)
+    || Boolean(request.responseBodyBase64)
+  if (hasResponsePayload) return request
   try {
     const detail = await apiService.getRequestDetail(request.id)
     return detail ? { ...request, ...detail } : request

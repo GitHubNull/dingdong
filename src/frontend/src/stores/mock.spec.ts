@@ -225,6 +225,21 @@ describe('mockStore prefillFromRequests', () => {
     expect(rule.response.bodyBase64).toBe('eA==')
   })
 
+  it('fetches details for list rows whose responseHeaders is an empty object', async () => {
+    mocks.getRequestDetail.mockResolvedValueOnce(request({ statusCode: 202, responseHeaders: { 'X-A': '1' }, responseBodyBase64: 'eA==' }))
+    await mockStore.prefillFromRequests([request({
+      id: 5,
+      responseHeaders: {},
+      responseBody: '',
+      responseBodyBase64: undefined
+    })])
+    expect(mocks.getRequestDetail).toHaveBeenCalledWith(5)
+    const rule = mockStore.config.value.rules[2]
+    if (rule.response.type !== 'static') throw new Error('unreachable')
+    expect(rule.response.status).toBe(202)
+    expect(rule.response.bodyBase64).toBe('eA==')
+  })
+
   it('caps prefills at 20 and reports the truncation', async () => {
     const many = Array.from({ length: 25 }, (_, index) => request({ id: index + 1 }))
     const added = await mockStore.prefillFromRequests(many)
