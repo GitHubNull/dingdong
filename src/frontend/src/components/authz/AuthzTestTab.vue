@@ -4,7 +4,7 @@
 -->
 <template>
   <div class="authz-test-tab" @keydown.ctrl.enter.prevent="send">
-    <ResizableRepeaterLayout storage-key="dingdong_authz_layout">
+    <RepeaterSplitLayout storage-key="dingdong_authz_layout">
       <template #original-requests>
         <AuthzBaselineTable />
       </template>
@@ -39,7 +39,7 @@
           </div>
         </div>
       </template>
-    </ResizableRepeaterLayout>
+    </RepeaterSplitLayout>
   </div>
 </template>
 
@@ -47,7 +47,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import ResizableRepeaterLayout from '@/components/layout/ResizableRepeaterLayout.vue'
+import RepeaterSplitLayout from '@/components/layout/RepeaterSplitLayout.vue'
 import HttpMessageViewer from '@/components/repeater/HttpMessageViewer.vue'
 import AuthzBaselineTable from '@/components/authz/AuthzBaselineTable.vue'
 import AuthzResultFlatTable from '@/components/authz/AuthzResultFlatTable.vue'

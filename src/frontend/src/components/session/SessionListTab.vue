@@ -17,16 +17,20 @@
       >
         .*
       </button>
-      <select v-model="query.group" class="filter-select" :aria-label="t('session.list.groupAll')">
-        <option value="">{{ t('session.list.groupAll') }}</option>
-        <option v-for="group in groups" :key="group" :value="group">{{ group }}</option>
-      </select>
-      <select v-model="query.status" class="filter-select" :aria-label="t('session.list.statusAll')">
-        <option value="all">{{ t('session.list.statusAll') }}</option>
-        <option value="enabled">{{ t('session.list.statusEnabled') }}</option>
-        <option value="disabled">{{ t('session.list.statusDisabled') }}</option>
-        <option value="active">{{ t('session.list.statusActive') }}</option>
-      </select>
+      <GSelect
+        class="filter-select"
+        :model-value="query.group"
+        :options="groupOptions"
+        :aria-label="t('session.list.groupAll')"
+        @update:model-value="query.group = String($event)"
+      />
+      <GSelect
+        class="filter-select"
+        :model-value="query.status"
+        :options="statusOptions"
+        :aria-label="t('session.list.statusAll')"
+        @update:model-value="setStatusFilter"
+      />
       <GButton variant="primary" size="sm" @click="addSession">
         <template #icon><DdPlus size="14" /></template>
         {{ t('session.list.add') }}
@@ -109,6 +113,7 @@ import { useI18n } from 'vue-i18n'
 import { DdDownload, DdFileText, DdPlus, DdRefresh, DdUpload } from '@/components/ui/icon/ddCompatIcons'
 import GButton from 'dingdong-ui/components/basic/GButton.vue'
 import GConfirm from 'dingdong-ui/components/feedback/GConfirm.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
 import GSearchInput from 'dingdong-ui/components/form/GSearchInput.vue'
 import SessionEditorDialog from '@/components/session/SessionEditorDialog.vue'
 import SessionParseDialog from '@/components/session/SessionParseDialog.vue'
@@ -147,8 +152,22 @@ const importing = ref(false)
 const exporting = ref(false)
 
 const groups = computed(() => collectGroups(config.value.sessions))
+const groupOptions = computed(() => [
+  { value: '', label: t('session.list.groupAll') },
+  ...groups.value.map(group => ({ value: group, label: group }))
+])
+const statusOptions = computed(() => [
+  { value: 'all', label: t('session.list.statusAll') },
+  { value: 'enabled', label: t('session.list.statusEnabled') },
+  { value: 'disabled', label: t('session.list.statusDisabled') },
+  { value: 'active', label: t('session.list.statusActive') }
+])
 const filtered = computed(() => filterSessions(config.value.sessions, query))
 const regexInvalid = computed(() => query.regex && !isValidRegex(query.keyword))
+
+function setStatusFilter(value: string | number): void {
+  query.status = value as SessionSearchQuery['status']
+}
 
 function addSession(): void {
   editingSession.value = null
@@ -265,7 +284,16 @@ function messageOf(cause: unknown): string {
 }
 
 .filter-select {
-  @apply h-7 shrink-0 rounded border border-gray-300 bg-white px-1.5 text-xs text-gray-600;
+  @apply shrink-0;
+}
+
+.filter-select :deep(.g-select) {
+  @apply h-7 items-center rounded border border-gray-300 bg-white text-xs text-gray-600;
+  padding: 0 1.5rem 0 0.375rem;
+}
+
+.filter-select :deep(.g-select__arrow) {
+  right: 0.25rem;
 }
 
 .toolbar-actions {

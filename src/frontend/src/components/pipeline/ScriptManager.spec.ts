@@ -68,6 +68,14 @@ function mountManager() {
   })
 }
 
+async function pickSortField(wrapper: ReturnType<typeof mountManager>, labelKey: string): Promise<void> {
+  await wrapper.find('.script-sort-select .g-select').trigger('click')
+  const label = i18n.global.t(labelKey)
+  const option = wrapper.findAll('.g-select__option').find(el => el.text() === label)
+  expect(option).toBeTruthy()
+  await option!.trigger('click')
+}
+
 describe('ScriptManager', () => {
   beforeEach(() => {
     resetStore(fixtures.map((item) => ({ ...item })))
@@ -100,11 +108,11 @@ describe('ScriptManager', () => {
     await wrapper.find('.script-filter input').setValue('')
     expect(names()).toEqual(['alpha', 'beta', 'gamma token'])
 
-    await wrapper.find('.script-sort-select').setValue('name')
+    await pickSortField(wrapper, 'pipeline.script.sortName')
     await wrapper.find('.script-sort-dir').trigger('click')
     expect(names()).toEqual(['gamma token', 'beta', 'alpha'])
 
-    await wrapper.find('.script-sort-select').setValue('updatedAt')
+    await pickSortField(wrapper, 'pipeline.script.sortUpdatedAt')
     await wrapper.find('.script-sort-dir').trigger('click')
     expect(names()).toEqual(['gamma token', 'beta', 'alpha'])
     wrapper.unmount()

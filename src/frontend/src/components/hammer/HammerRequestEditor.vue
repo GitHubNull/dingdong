@@ -4,7 +4,7 @@ import { basicSetup, EditorView } from 'codemirror'
 import { Compartment } from '@codemirror/state'
 import { i18n } from '@/i18n'
 import { syntaxHighlightEnabled } from '@/stores/syntaxHighlight'
-import { httpSyntaxHighlight } from '@/components/views/http/editor/syntaxHighlight'
+import { httpSyntaxHighlight } from '@/utils/httpEditor/syntaxHighlight'
 
 const props = defineProps<{ modelValue: string }>()
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()

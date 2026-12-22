@@ -18,40 +18,43 @@
         <button class="action-btn-sm" @click="loadFromFile">{{ t('settings.network.http.streaming.loadFromFile') }}</button>
       </div>
       <div class="table-wrap">
-        <table class="rule-table">
-          <thead>
-            <tr>
-              <th class="check-cell">{{ t('settings.network.common.enabled') }}</th>
-              <th>{{ t('settings.network.http.streaming.prefix') }}</th>
-              <th class="check-cell">{{ t('settings.network.http.streaming.includeSubdomains') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="streaming.rules.length === 0">
-              <td class="empty-cell" colspan="3">
-                <GEmpty size="small" :description="t('settings.network.http.streaming.empty')">
-                  <template #actions>
-                    <GEmptyAction
-                      :icon="DdPlus"
-                      :label="t('settings.network.common.add')"
-                      @click="addRule"
-                    />
-                  </template>
-                </GEmpty>
-              </td>
-            </tr>
-            <tr
-              v-for="(rule, index) in streaming.rules"
-              :key="index"
-              :class="{ 'bg-blue-50': index === selectedIndex }"
-              @click="selectedIndex = index"
-            >
-              <td class="check-cell"><GCheckbox v-model="rule.enabled" /></td>
-              <td>{{ rule.prefix }}</td>
-              <td class="check-cell"><GCheckbox v-model="rule.includeSubdomains" /></td>
-            </tr>
-          </tbody>
-        </table>
+        <GDataTable
+          class="rule-datatable"
+          :value="streaming.rules"
+          :row-class="rowClass"
+          @row-click="onRowClick"
+        >
+          <GColumn
+            field="enabled"
+            :header="t('settings.network.common.enabled')"
+            :style="{ width: '64px', textAlign: 'center' }"
+          >
+            <template #body="{ data }">
+              <GCheckbox v-model="data.enabled" />
+            </template>
+          </GColumn>
+          <GColumn field="prefix" :header="t('settings.network.http.streaming.prefix')" />
+          <GColumn
+            field="includeSubdomains"
+            :header="t('settings.network.http.streaming.includeSubdomains')"
+            :style="{ width: '88px', textAlign: 'center' }"
+          >
+            <template #body="{ data }">
+              <GCheckbox v-model="data.includeSubdomains" />
+            </template>
+          </GColumn>
+          <template #empty>
+            <GEmpty size="small" :description="t('settings.network.http.streaming.empty')">
+              <template #actions>
+                <GEmptyAction
+                  :icon="DdPlus"
+                  :label="t('settings.network.common.add')"
+                  @click="addRule"
+                />
+              </template>
+            </GEmpty>
+          </template>
+        </GDataTable>
       </div>
     </template>
     <div class="flex flex-col gap-1.5 mt-2">
@@ -68,6 +71,8 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DdPlus } from '@/components/ui/icon/ddCompatIcons'
 import GCheckbox from 'dingdong-ui/components/basic/GCheckbox.vue'
+import GColumn from 'dingdong-ui/components/display/GColumn.vue'
+import GDataTable from 'dingdong-ui/components/display/GDataTable.vue'
 import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 import GEmptyAction from '@/components/common/ui/GEmptyAction.vue'
 import { toast } from '@/composables/useToast'
@@ -88,6 +93,14 @@ const editingRule = ref<StreamingRule>(createEmptyRule())
 
 function createEmptyRule(): StreamingRule {
   return { enabled: true, prefix: '', includeSubdomains: false }
+}
+
+function rowClass(_rule: StreamingRule, index: number): string {
+  return index === selectedIndex.value ? 'rule-row--selected' : ''
+}
+
+function onRowClick(event: { index: number }): void {
+  selectedIndex.value = event.index
 }
 
 function addRule(): void {

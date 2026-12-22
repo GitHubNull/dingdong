@@ -34,18 +34,21 @@
 .script-sort-select {
   flex: 1;
   min-width: 0;
+}
+
+.script-sort-select :deep(.g-select) {
   height: 28px;
-  padding: 0 6px;
-  border: 1px solid rgb(var(--c-gray-200));
+  min-height: 0;
+  padding: 0 24px 0 6px;
+  border-color: rgb(var(--c-gray-200));
   border-radius: 5px;
   background: rgb(var(--c-white));
   color: rgb(var(--c-gray-700));
   font-size: 12px;
-  outline: none;
 }
 
-.script-sort-select:focus {
-  border-color: rgb(var(--c-blue-500));
+.script-sort-select :deep(.g-select__arrow) {
+  right: 6px;
 }
 
 .script-sort-dir {

@@ -21,11 +21,12 @@
         </label>
         <label class="field">
           <span class="field-label">{{ t('session.fieldDefs.position') }}</span>
-          <select v-model="draft.position" class="g-input">
-            <option v-for="location in SESSION_LOCATIONS" :key="location" :value="location">
-              {{ t(`session.locations.${location}`) }}
-            </option>
-          </select>
+          <GSelect
+            class="field-select"
+            :model-value="draft.position"
+            :options="locationOptions"
+            @update:model-value="setDraftPosition"
+          />
         </label>
         <label class="field row-enabled">
           <span class="field-label">{{ t('session.fieldDefs.enabled') }}</span>
@@ -74,6 +75,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
 import GSwitch from 'dingdong-ui/components/basic/GSwitch.vue'
 import GModal from 'dingdong-ui/components/feedback/GModal.vue'
 import {
@@ -107,6 +109,13 @@ const expressionHint = computed(() => {
     ? t('session.fieldDefs.expressionHeaderHint')
     : t('session.fieldDefs.expressionBodyHint')
 })
+const locationOptions = computed(() =>
+  SESSION_LOCATIONS.map(location => ({ value: location, label: t(`session.locations.${location}`) }))
+)
+
+function setDraftPosition(value: string | number): void {
+  if (draft.value) draft.value.position = value as SessionLocation
+}
 
 watch(
   () => props.modelValue,
@@ -175,6 +184,15 @@ function handleSave(): void {
 
 .g-input.invalid {
   @apply border-red-400;
+}
+
+.field-select :deep(.g-select) {
+  @apply w-full rounded border border-gray-300 bg-white text-xs text-gray-800 focus:border-blue-400 focus:outline-none;
+  padding: 0.25rem 1.5rem 0.25rem 0.5rem;
+}
+
+.field-select :deep(.g-select__arrow) {
+  right: 0.375rem;
 }
 
 .form-error {

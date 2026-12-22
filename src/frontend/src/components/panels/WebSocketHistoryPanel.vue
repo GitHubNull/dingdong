@@ -1,6 +1,6 @@
 <template>
   <div class="websocket-history-panel">
-    <ResizableRepeaterLayout storage-key="dingdong_websocket_layout">
+    <RepeaterSplitLayout storage-key="dingdong_websocket_layout">
       <template #original-requests>
         <div class="pane-section">
           <WebSocketSessionList />
@@ -21,13 +21,13 @@
           />
         </div>
       </template>
-    </ResizableRepeaterLayout>
+    </RepeaterSplitLayout>
   </div>
 </template>
 
 <script setup lang="ts">
 import { onMounted } from 'vue'
-import ResizableRepeaterLayout from '@/components/layout/ResizableRepeaterLayout.vue'
+import RepeaterSplitLayout from '@/components/layout/RepeaterSplitLayout.vue'
 import WebSocketSessionList from '@/components/websocket/WebSocketSessionList.vue'
 import WebSocketFrameList from '@/components/websocket/WebSocketFrameList.vue'
 import WebSocketMessageDetail from '@/components/common/WebSocketMessageDetail.vue'

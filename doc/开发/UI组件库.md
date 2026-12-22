@@ -4,7 +4,7 @@
 复用同一套组件、图标与主题。本文件是消费方接入说明；组件代码与发布流程见该仓库 README。
 
 - 仓库：`GitHubNull/dingdong-ui`（图标子系统独立为 `GitHubNull/dingdong-icons`）
-- 版本：`0.9.1`（npm 固定版本依赖；图标库 `dingdong-icons@0.5.0` 随 dependencies 自动安装，365 个 `dd-*` / 10 组）
+- 版本：`0.10.0`（npm 固定版本依赖；图标库 `dingdong-icons@0.5.0` 随 dependencies 自动安装，365 个 `dd-*` / 10 组）
 - 许可：MIT
 
 ## 1. 包结构
@@ -26,7 +26,7 @@ styles.css                Tailwind 入口（@import 组件层样式）
 
 ```bash
 # 在消费方工程（固定版本，不跨 minor 漂移）
-pnpm add dingdong-ui@0.9.1 dingdong-icons@0.5.0 vue vue-i18n @remixicon/vue
+pnpm add dingdong-ui@0.10.0 dingdong-icons@0.5.0 vue vue-i18n @remixicon/vue
 ```
 
 Vite：
@@ -70,7 +70,7 @@ import { GModal, GToast } from 'dingdong-ui/components/feedback'
 
 当前 `exports` 不支持省略 `index.ts` 的目录导入，请使用完整路径（如
 `dingdong-ui/components/basic/index.ts`）或具体文件路径，避免根 barrel 拉入全部组件。
-图标推荐新代码直接从 `dingdong-icons` 导入；组件内部通用图标统一使用 `src/components/ui/icon/ddCompatIcons.ts`（基于 `ddMonoIconComponent`/`ddIconComponent`，默认 24px；混合图标保留品牌点缀，纯点缀与语义状态图标单色跟随 `currentColor`）。
+图标推荐新代码直接从 `dingdong-icons` 导入；库内通用图标使用库内 `src/components/ui/icon/ddCompatIcons.ts`（主应用对应 `src/frontend/src/components/ui/icon/ddCompatIcons.ts`）（基于 `ddMonoIconComponent`/`ddIconComponent`，默认 24px；混合图标保留品牌点缀，纯点缀与语义状态图标单色跟随 `currentColor`）。
 
 ## 4. 词条（i18n）
 
@@ -91,13 +91,13 @@ const i18n = createI18n({ legacy: false, locale: 'zh-CN', fallbackLocale: 'en-US
 - 发布流程：仓库 CI 在 `v*` tag 上通过 npm Trusted Publishing（OIDC）执行 `npm publish --access public`，
   无需 `NPM_TOKEN`；发布后消费方改用固定版本依赖，不回滚已发布版本。
 
-## 6. 主应用接入状态
+## 6. 主应用接入状态（0.10.0）
 
-- 主应用已从本地 vendor tgz 切换为 npm 固定版本 `dingdong-ui@0.9.1` + `dingdong-icons@0.5.0`。
-- 已消费点：i18n 基底词条、`tailwind.preset.js`、`HttpMessageToolsPanel`（`GButton`/`GDropdownItem`）、
-  `PlanEditorDialog`（`GPickList`），以及全部 DdIcon / `resolveFasIcon` 图标链路。
-- 存量本地 `src/frontend/src/components/ui` 其余基础控件暂未整体迁移；图标子系统已单点收敛至
-  `dingdong-icons`，本地 `components/ui/icon/*`（含 `ddCompatIcons.ts` 迁移目录）与 `utils/fasIconMap.ts` 保留兼容转发；业务组件与测试不再直接导入 `@remixicon/vue`，无等价 `dd-*` 的展示站示例图标保留并登记于 `dingdong-icons/docs/icon-gap-list.md`。
+- 主应用以固定版本依赖 `dingdong-ui@0.10.0` + `dingdong-icons@0.5.0`：全部业务组件（基础/反馈/导航/表单/布局/展示）统一深路径导入 `dingdong-ui/components/<域>/<组件>.vue`；旧本地组件 fork `src/frontend/src/components/ui` 已删除（仅保留 `components/ui/icon/*` 图标兼容转发层）；应用专属 `GEmptyAction`/`GMultiSelect` 位于 `components/common/ui/`。
+- 报文查看器全面换库：`components/repeater/HttpMessageViewer.vue` / `HttpMessageSection.vue` 为薄适配层，内核为 `GHttpMessageViewer / GHttpMessagePanel / GHttpMessageToolbar`（按侧视图/编辑、keepAlive、extraViews 动态页签、contextMenu 策略、fontSettings、徽标、banner slot）；hex/render 套件（`GHttpHexView`/`GHttpRenderView`）与 hex 编辑/小地图、媒体/源码/解压能力已入库。应用保留 `utils/httpEditor/`（共享 CodeMirror 语法高亮，供并发测试编辑器与完整长图截图）与 `styles/theme.css` 的 `--g-http-tok-* → --dd-tok-*` 映射。
+- 0.10.0 同时回迁 `GSelect` 自绘弹层（WebKitGTK 修复）、`GModal` draggable/resizable/maximizable/zIndex、`GTable` activeRowKey/受控排序/sortValue/row-click 第三参+守卫、`GNumberInput stepOnly`、`GCodeEditor fill`，并导出 `GToast`/`GButtonGroup`/`GSimpleColorPicker`；库内样式不再写死主题 hex，统一走 `--c-*` 变量与浅色 fallback（详见库 CHANGELOG）。
+- 其它替换：原生 select→GSelect、`PipelineGraphSearch`→GSearchInput、`ProxyModule/TargetModule`→GViewStack、分栏→`AppSplitter`（库 GSplitter，旧 `dingdong_*_layout` 自动迁移为 `dingdong_split:<module>:left|top`）、简单配置表→GDataTable、虚拟列表→库 GVirtualList、Toast→库 `useToast`/GToast、确认框→GConfirm。
+- 图标子系统单点收敛：本地 `components/ui/icon/*`（含 134 个 `ddCompatIcons.ts` 兼容组件）与 `utils/fasIconMap.ts` 保留兼容转发；业务与测试不再直接导入 `@remixicon/vue`，无等价 `dd-*` 的展示站示例图标登记于 `dingdong-icons/docs/icon-gap-list.md`。
 
 ## 7. 约束
 

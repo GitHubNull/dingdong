@@ -8,19 +8,13 @@
         :disabled="running"
         @change="toggleEnabled(ruleIndex, $event)"
       />
-      <select
-        class="field-input"
-        :value="rule.type"
+      <GSelect
+        class="field-select"
+        :model-value="rule.type"
+        :options="typeOptions"
         :disabled="running"
-        @change="updateRule(ruleIndex, { ...rule, type: ($event.target as HTMLSelectElement).value as ProcessingRuleType })"
-      >
-        <option value="prefix">{{ t('intruder.processing.prefix') }}</option>
-        <option value="suffix">{{ t('intruder.processing.suffix') }}</option>
-        <option value="replace">{{ t('intruder.processing.replace') }}</option>
-        <option value="urlencode">{{ t('intruder.processing.urlencode') }}</option>
-        <option value="base64encode">{{ t('intruder.processing.base64encode') }}</option>
-        <option value="base64decode">{{ t('intruder.processing.base64decode') }}</option>
-      </select>
+        @update:model-value="updateRule(ruleIndex, { ...rule, type: String($event) as ProcessingRuleType })"
+      />
       <input
         v-if="rule.type === 'prefix' || rule.type === 'suffix'"
         class="field-input arg-input"
@@ -52,11 +46,13 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 import { DdArrowDown, DdArrowUp, DdDelete, DdPlus } from '@/components/ui/icon/ddCompatIcons'
 import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
 import GEmptyAction from '@/components/common/ui/GEmptyAction.vue'
 import type { ProcessingRule, ProcessingRuleType } from '@/services/api'
 
@@ -71,6 +67,15 @@ const emit = defineEmits<{
   'update:rules': [value: ProcessingRule[]]
   add: []
 }>()
+
+const typeOptions = computed(() => [
+  { value: 'prefix', label: t('intruder.processing.prefix') },
+  { value: 'suffix', label: t('intruder.processing.suffix') },
+  { value: 'replace', label: t('intruder.processing.replace') },
+  { value: 'urlencode', label: t('intruder.processing.urlencode') },
+  { value: 'base64encode', label: t('intruder.processing.base64encode') },
+  { value: 'base64decode', label: t('intruder.processing.base64decode') }
+])
 
 function replaceRules(processing: ProcessingRule[]) {
   emit('update:rules', processing)
@@ -123,6 +128,15 @@ function removeRule(ruleIndex: number) {
 
 .field-input {
   @apply text-xs border border-gray-300 rounded px-1.5 py-1 bg-white text-gray-700;
+}
+
+.field-select :deep(.g-select) {
+  @apply text-xs border border-gray-300 rounded px-1.5 py-1 bg-white text-gray-700;
+  padding-right: 1.25rem;
+}
+
+.field-select :deep(.g-select__arrow) {
+  right: 0.25rem;
 }
 
 .arg-input {

@@ -40,7 +40,7 @@
 | `src/` | 全部源码根：`frontend/`（Vue 前端）、`backend/`（Rust/Tauri 后端）、`mobile/`（移动端子模块） |
 | `src/frontend/` | Vue 3 前端项目根（package.json、vite.config.ts、tsconfig、index.html、public） |
 | `src/frontend/src/` | Vue 业务实现 |
-| `src/frontend/src/components/` | 布局、请求列表、详情、拦截、重放、设置、目标域、日志、插件、流量日志、WebSocket 帧表、环境变量、流水线（`pipeline/`，vue-flow 画布 + 导航器 + 可折叠侧栏 + 分类节点面板 + 底部状态栏（搜索/统计/缩放）+ 右键菜单/快捷键 + 三页签右栏 配置·调试·帮助 + 注入/调试/便签节点 + YAML 导入导出 + 手动执行弹窗/动态流水线结果页签/绑定重放加密/手动激活模式（组内分段控件，互斥激活/多选激活））、新手引导（`onboarding/`）与 `ui/` 基础控件 |
+| `src/frontend/src/components/` | 布局、请求列表、详情、拦截、重放、设置、目标域、日志、插件、流量日志、WebSocket 帧表、环境变量、流水线（`pipeline/`，vue-flow 画布 + 导航器 + 可折叠侧栏 + 分类节点面板 + 底部状态栏（搜索/统计/缩放）+ 右键菜单/快捷键 + 三页签右栏 配置·调试·帮助 + 注入/调试/便签节点 + YAML 导入导出 + 手动执行弹窗/动态流水线结果页签/绑定重放加密/手动激活模式（组内分段控件，互斥激活/多选激活））、新手引导（`onboarding/`）、公共层（`common/`：筛选/字体设置弹窗、`ui/{GEmptyAction,GMultiSelect}.vue` 应用专属组件、WebSocket 帧详情）与 `ui/icon/` 图标兼容转发层（旧 `components/ui` 组件 fork 已删除，通用控件统一来自 dingdong-ui）；报文查看器适配层在 `components/repeater/composables/{viewerAdapters,useViewerAdapter,useSectionAdapter,useViewerExport}.ts`（内核为库 `GHttpMessageViewer/GHttpMessagePanel/GHttpMessageToolbar`），分栏统一 `components/layout/AppSplitter.vue`（库 GSplitter；旧 `dingdong_*_layout` 首次迁移到 `dingdong_split:<module>:left|top`，`RepeaterSplitLayout.vue` 为双轴三栏），共享 CodeMirror 语法高亮位于 `utils/httpEditor/`（并发测试编辑器与长图截图用） |
 | `src/frontend/src/components/layout/AppTitleBar.vue` | 32px 自绘标题栏（仅 Tauri 运行时渲染）：图标 +「叮咚 - 当前模块/插件名」+ 拖动区 + 最小化/最大化/关闭；窗口无边框（macOS Overlay 红绿灯），由 `lib.rs` setup 运行时创建（label 恒 `main`） |
 | `src/frontend/src/components/traffic/` | 流量日志工具条、只读列表、捕获过滤器表单与分发目标注册表 |
 | `src/frontend/src/components/intruder/` | 攻击工作台：紧凑目标过滤条与目标表、攻击记录（每次攻击配置 run 列表 + 模板/类型/载荷摘要快照）、行号 § 模板编辑器（任意选区）、攻击报文全屏弹窗（结果表 + 报文详情）、配置弹窗（载荷：配置目标下拉 + 条目列表/增改弹窗 + 逐条预览；资源池：预设表格 + 启用开关 + 双击编辑弹窗；设置） |
@@ -101,8 +101,8 @@
 本地联调路径 `/home/wgh/dev/vue_dev/sqlmapWebUIDDClient`），不再作为本仓库子模块；
 在叮咚插件页导入其 `plugin.yaml` 使用。公共 UI 组件库 `dingdong-ui`（`GitHubNull/dingdong-ui`）
 与图标库 `dingdong-icons`（`GitHubNull/dingdong-icons`）均已发布 npm；主应用以固定版本依赖
-`dingdong-ui@0.9.1` 与 `dingdong-icons@0.5.0`（i18n/preset + 报文工具面板 + 图标体系），
-存量本地 `src/frontend/src/components/ui` 其余基础控件暂未整体迁移。
+`dingdong-ui@0.10.0` 与 `dingdong-icons@0.5.0`（i18n/preset + 全量通用组件 + 报文查看器 hex/render 套件 + 图标体系），
+旧本地 `src/frontend/src/components/ui` 组件 fork 已删除：业务统一深路径导入 `dingdong-ui/components/<域>/<组件>.vue`（避免根 barrel 拉入全部组件），仅保留 `components/ui/icon/*` 图标兼容转发层。
 
 前端分层（单向依赖）：
 
@@ -724,7 +724,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   UAC 静默不弹——Windows 11 实机踩坑）。调试桥只桥接只读 `get_firewall_status`。
 - 编解码器：中间态为 文本/字节 二态（`utils/codec/types.ts`），字节按 UTF-8 解释失败
   时保留字节态走 Hex 视图；算法全部 throw 由 store 逐步捕获显示；输入计算 300ms 防抖；
-  历史仅存内存（上限 50）；「发送到编解码器」按钮在 `HttpMessageSection.vue` 工具栏
+  历史仅存内存（上限 50）；「发送到编解码器」按钮在报文查看器库工具条（`GHttpMessageToolbar` 经适配层发送目标）
   （流量详情与重放器共用组件），经 `decoderStore.sendToDecoder` 切页。
 - 攻击：三级模型「攻击目标 → 每次攻击配置（run）→ 该次报文」。左上目标表（紧凑单行过滤条、
   无复选框；删除目标级联删除其内存 runs/rows，有记录时确认），左下攻击记录 = 每次攻击配置
@@ -827,7 +827,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   流式响应不进响应拦截；`InterceptConfig.startup`（disable/enable/restore，默认 disable）
   决定应用启动时的拦截开关（对标 Burp Proxy settings，设置-拦截规则页三选一），
   工程切换仍恢复切换前运行态，不受 startup 影响。交互为 Burp 式内联编辑：选中条目后右侧报文查看器直接可编辑
-  （复用重放器 `HttpMessageSection` raw/pretty/hex），底部「恢复原状/丢弃/转发」，
+  （复用报文查看器适配层 `HttpMessageSection` raw/pretty/hex），底部「恢复原状/丢弃/转发」，
   编辑后转发提交 `modified_request`/`modified_response`（body 走 bodyBase64 无损链路），
   无修改弹窗。
 - 代理自动化（对标 Burp Proxy settings，`src/backend/src/proxy_auto/`）：① 响应修改规则

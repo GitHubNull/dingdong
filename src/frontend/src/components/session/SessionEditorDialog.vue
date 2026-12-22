@@ -73,11 +73,12 @@
                 <input v-model="field.name" type="text" class="cell-input" :placeholder="t('session.editor.fieldName')" />
               </td>
               <td>
-                <select v-model="field.location" class="cell-input">
-                  <option v-for="location in SESSION_LOCATIONS" :key="location" :value="location">
-                    {{ t(`session.locations.${location}`) }}
-                  </option>
-                </select>
+                <GSelect
+                  class="cell-select"
+                  :model-value="field.location"
+                  :options="locationOptions"
+                  @update:model-value="setFieldLocation(index, $event)"
+                />
               </td>
               <td>
                 <input
@@ -131,6 +132,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DdDelete, DdPlus } from '@/components/ui/icon/ddCompatIcons'
 import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
 import GSwitch from 'dingdong-ui/components/basic/GSwitch.vue'
 import GModal from 'dingdong-ui/components/feedback/GModal.vue'
 import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
@@ -163,6 +165,14 @@ const groupOptions = computed(() => {
   }
   return Array.from(groups)
 })
+const locationOptions = computed(() =>
+  SESSION_LOCATIONS.map(location => ({ value: location, label: t(`session.locations.${location}`) }))
+)
+
+function setFieldLocation(index: number, value: string | number): void {
+  const field = draft.value?.fields[index]
+  if (field) field.location = value as SessionLocation
+}
 
 watch(
   () => props.modelValue,
@@ -273,6 +283,19 @@ function handleSave(): void {
 
 .cell-input {
   @apply w-full rounded border border-transparent px-1 py-0.5 text-xs text-gray-800 hover:border-gray-200 focus:border-blue-400 focus:outline-none;
+}
+
+.cell-select {
+  @apply w-full;
+}
+
+.cell-select :deep(.g-select) {
+  @apply h-6 rounded border-transparent px-1 py-0 text-xs text-gray-800 hover:border-gray-200 focus:border-blue-400 focus:outline-none;
+  padding-right: 1.25rem;
+}
+
+.cell-select :deep(.g-select__arrow) {
+  right: 0.125rem;
 }
 
 .col-field-name {

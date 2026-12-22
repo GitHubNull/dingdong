@@ -10,19 +10,12 @@
       <div class="rule-fields">
         <label class="field">
           <span>{{ t('proxyAuto.ws.editor.direction') }}</span>
-          <select v-model="form.direction">
-            <option v-for="option in WS_DIRECTION_OPTIONS" :key="option.value" :value="option.value">
-              {{ t(option.labelKey) }}
-            </option>
-          </select>
+          <GSelect v-model="form.direction" class="field-select" :options="directionOptions" />
         </label>
 
         <label class="field">
           <span>{{ t('proxyAuto.ws.editor.matchType') }}</span>
-          <select v-model="form.matchType">
-            <option value="literal">{{ t('proxyAuto.common.typeLiteral') }}</option>
-            <option value="regex">{{ t('proxyAuto.common.typeRegex') }}</option>
-          </select>
+          <GSelect v-model="form.matchType" class="field-select" :options="matchTypeOptions" />
         </label>
 
         <label class="field full">
@@ -68,9 +61,10 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import GModal from 'dingdong-ui/components/feedback/GModal.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
 import ProxyAutoTestPanel from './ProxyAutoTestPanel.vue'
 import { useNestedModalGuard } from '@/components/intruder/useNestedModalGuard'
 import type { ProxyAutoWsRule } from '@/services/api'
@@ -102,6 +96,14 @@ const form = reactive<ProxyAutoWsRule>({
   comment: ''
 })
 const error = ref('')
+
+const directionOptions = computed(() =>
+  WS_DIRECTION_OPTIONS.map(option => ({ value: option.value, label: t(option.labelKey) }))
+)
+const matchTypeOptions = computed(() => [
+  { value: 'literal', label: t('proxyAuto.common.typeLiteral') },
+  { value: 'regex', label: t('proxyAuto.common.typeRegex') }
+])
 
 watch(
   () => props.modelValue,

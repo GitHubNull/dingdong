@@ -2,6 +2,7 @@
 
 import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 
 vi.mock('vue', async () => {
   const { createRequire } = await import('node:module')
@@ -25,18 +26,24 @@ import type { RequestItem } from '@/services/api'
 
 const stubs = {
   teleport: true,
-  HttpRawView: {
-    props: ['content', 'editable'],
-    template: '<div class="raw-stub" :data-editable="String(editable)">{{ content }}</div>'
+  GHttpMessagePanel: {
+    name: 'GHttpMessagePanel',
+    props: [
+      'kind', 'message', 'meta', 'view', 'editable', 'extraViews', 'contextMenu',
+      'fontSettings', 'emptyTitle', 'emptyHint', 'renderServices', 'wordWrap',
+      'showWhitespace', 'showLineNumbers', 'maxUndoSteps'
+    ],
+    emits: ['view-change', 'update:message', 'context-menu'],
+    template:
+      '<div class="panel-stub" :data-kind="kind" :data-view="view" :data-editable="String(editable)" :data-context="contextMenu" :data-extra="(extraViews || []).map(v => v.id).join(\',\')" :data-content="message ? message.content : \'\'" :data-bytes="message && message.bytes ? message.bytes.length : 0"><slot name="toolbar" /><slot name="banner" /></div>'
   },
-  HttpPrettyView: {
-    props: ['rawContent', 'editable'],
-    template: '<div class="pretty-stub" :data-editable="String(editable)">{{ rawContent }}</div>'
-  },
-  HttpHexView: { props: ['content', 'bytes', 'editable'], template: '<div class="hex-stub" />' },
-  HttpRenderView: { props: ['content'], template: '<div class="render-stub">{{ content }}</div>' },
-  HttpMessageFindBar: { props: ['modelValue'], template: '<div class="find-stub" />' },
-  HttpMessageSectionHeader: { template: '<div class="header-stub" />' }
+  GHttpMessageToolbar: {
+    name: 'GHttpMessageToolbar',
+    props: ['sendTargets', 'fontSettings'],
+    emits: ['send-to', 'export', 'open-font-settings'],
+    template:
+      '<div class="toolbar-stub" :data-targets="(sendTargets || []).map(t => t.id).join(\',\')" :data-has-font="String(!!fontSettings)" />'
+  }
 }
 
 function jsonMessage(): RequestItem {
@@ -66,18 +73,23 @@ function mountSection(displayMode: 'raw' | 'pretty') {
   })
 }
 
-describe('HttpMessageSection 文本模式编辑器复用', () => {
-  it('原始与美化模式复用同一个文本编辑器并切换为格式化内容', async () => {
+describe('HttpMessageSection 适配层：视图与内容透传', () => {
+  it('raw/pretty 切换透传视图并保持可编辑与完整报文载荷', async () => {
     const wrapper = mountSection('raw')
-    expect(wrapper.find('.raw-stub').exists()).toBe(true)
-    expect(wrapper.find('.pretty-stub').exists()).toBe(false)
-    expect(wrapper.find('.raw-stub').text()).toContain('{"a":1}')
+    const panel = () => wrapper.get('.panel-stub')
+    expect(panel().attributes('data-kind')).toBe('request')
+    expect(panel().attributes('data-view')).toBe('raw')
+    expect(panel().attributes('data-editable')).toBe('true')
+    expect(panel().attributes('data-content')).toContain('{"a":1}')
+    expect(Number(panel().attributes('data-bytes'))).toBeGreaterThan(0)
+    expect(panel().attributes('data-context')).toBe('library')
 
     await wrapper.setProps({ displayMode: 'pretty' })
+    await nextTick()
+    expect(panel().attributes('data-view')).toBe('pretty')
+    expect(panel().attributes('data-editable')).toBe('true')
 
-    expect(wrapper.find('.raw-stub').exists()).toBe(true)
-    expect(wrapper.find('.pretty-stub').exists()).toBe(false)
-    expect(wrapper.find('.raw-stub').text()).toContain('"a": 1')
-    expect(wrapper.find('.raw-stub').attributes('data-editable')).toBe('true')
+    wrapper.findComponent({ name: 'GHttpMessagePanel' }).vm.$emit('view-change', 'hex', 'request')
+    expect(wrapper.emitted('update:displayMode')?.slice(-1)[0]).toEqual(['hex'])
   })
 })

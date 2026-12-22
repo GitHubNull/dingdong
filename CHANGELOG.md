@@ -3,6 +3,17 @@
 本项目的所有显著变更记录在此文件。格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.49.0] - 2026-12-23
+
+### Changed
+
+- **前端 UI 全量迁移到 dingdong-ui 0.10.0**：业务组件统一深路径导入 `dingdong-ui/components/<域>/<组件>.vue`；删除旧本地组件 fork `src/frontend/src/components/ui`（仅保留 `ui/icon/*` 图标兼容转发层），应用专属 `GEmptyAction`/`GMultiSelect` 移至 `components/common/ui/`。
+- **报文查看器换库**：`HttpMessageViewer`/`HttpMessageSection` 改为库 `GHttpMessageViewer`/`GHttpMessagePanel`/`GHttpMessageToolbar` 的应用适配层（`components/repeater/composables/{viewerAdapters,useViewerAdapter,useSectionAdapter,useViewerExport}.ts`），提供按侧视图/编辑回写、keepAlive、手动流水线动态页签与横幅、contextMenu 策略、字体设置、解码徽标、发送目标与导出截图；WebSocket 帧详情改用库 `GHttpRawView`/`GHttpHexView`/`GHttpMessageSearchBar` 与本地搜索辅助；删除自研 `views/http/`（原始/美化/十六进制/渲染视图与 CodeMirror 编辑器），仅保留共享语法高亮 `utils/httpEditor/`（并发测试编辑器与完整长图截图）并在 `styles/theme.css` 映射 `--g-http-tok-*` 到 `--dd-tok-*`。
+- **重复 UI 收拢**：原生 `<select>`→`GSelect`（12 处，自绘弹层修 WebKitGTK）；`PipelineGraphSearch`→`GSearchInput`；`ProxyModule`/`TargetModule` v-show→`GViewStack/GViewStackItem`；分栏统一 `AppSplitter`/`RepeaterSplitLayout`（库 GSplitter，旧 `dingdong_*_layout` 首次自动迁移为 `dingdong_split:<module>:left|top`）；简单配置表迁 `GDataTable`（settings/network 4 卡、proxyAuto 3 表、InterceptRuleTable、DefaultFieldsTable，复杂表保留）；`useToast`/GToast 改用库；虚拟列表/确认框统一库组件；移除未使用依赖 `split.js`。
+- 库 0.10.0 回迁主应用生产能力：`GSelect` 自绘弹层、`GModal` draggable/resizable/maximizable/zIndex、`GTable` activeRowKey/受控排序/sortValue/row-click 事件与守卫、`GNumberInput stepOnly`、`GCodeEditor fill`；新增 `GHttpHexView`（列头/选区/单字节编辑/字节搜索/小地图/虚拟行）与 `GHttpRenderView`（HTML 清理预览/媒体/源码/缩放/gzip 解压）与查看器扩展 API；库样式主题变量化（不再写死主题 hex/移除局部暗块）。
+- 清理死代码：`PositionedConfirmDialog`/`ColorMarkDialog`/`NoteEditDialog`/`NoteEditPopup`/`DraggablePanel`/`SimplePanel`/`usePanelDrag`/`useLayoutResize`/`useVirtualRows`(×2)/`ConfirmDialog`/`components/views/http/`/`HttpMessageSectionHeader`/`HttpMessageToolsPanel`/`HttpMessageFindBar`/`useMessageTools`/`messageHeaderTargets`/`usePaneSplit` 等。
+- 构建：Vite `chunkSizeWarningLimit` 调至 4200（桌面单 chunk 全内嵌，实际约 3.9MB，原 2600 阈值在 1.48.0 已持续告警）。
+
 ## [1.48.0] - 2026-12-22
 
 ### Added

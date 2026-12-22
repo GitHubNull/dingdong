@@ -196,6 +196,30 @@
   --dd-tok-property: 14 116 144; /* cyan-700 */
   --dd-tok-meta: 107 33 168; /* purple-800 */
   --dd-tok-invalid: 220 38 38; /* red-600 */
+
+  /* dingdong-ui 报文视图语法令牌 → 应用语法高亮令牌（随 [data-theme=dark] 自动换肤） */
+  --g-http-tok-method: var(--dd-tok-function);
+  --g-http-tok-url: var(--dd-tok-property);
+  --g-http-tok-protocol: var(--dd-tok-comment);
+  --g-http-tok-status: var(--dd-tok-type);
+  --g-http-tok-status-text: var(--dd-tok-type);
+  --g-http-tok-header-name: var(--dd-tok-keyword);
+  --g-http-tok-header-sep: var(--dd-tok-comment);
+  --g-http-tok-header-value: var(--dd-tok-variable);
+  --g-http-tok-json-key: var(--dd-tok-property);
+  --g-http-tok-json-string: var(--dd-tok-string);
+  --g-http-tok-json-number: var(--dd-tok-number);
+  --g-http-tok-json-literal: var(--dd-tok-keyword);
+  --g-http-tok-json-punct: var(--dd-tok-punctuation);
+  --g-http-tok-xml-decl: var(--dd-tok-meta);
+  --g-http-tok-xml-comment: var(--dd-tok-comment);
+  --g-http-tok-xml-cdata: var(--dd-tok-string);
+  --g-http-tok-xml-tag: var(--dd-tok-keyword);
+  --g-http-tok-xml-attr-name: var(--dd-tok-property);
+  --g-http-tok-xml-attr-value: var(--dd-tok-string);
+  --g-http-tok-xml-text: var(--dd-tok-variable);
+  --g-http-tok-body-text: var(--dd-tok-variable);
+  --g-http-tok-text: var(--dd-tok-variable);
 }
 
 /* 报文语法高亮：CodeMirror 装饰 / Render 源码 tab / 完整长图截图三处共用，

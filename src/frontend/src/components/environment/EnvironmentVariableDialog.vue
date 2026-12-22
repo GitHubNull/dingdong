@@ -25,22 +25,26 @@
         </label>
         <label class="field">
           <span class="field-label">{{ t('environment.editor.type') }}</span>
-          <select v-model="draft.type" class="field-input">
-            <option v-for="type in ENV_VAR_TYPES" :key="type" :value="type">
-              {{ t(`environment.varType.${type}`) }}
-            </option>
-          </select>
+          <GSelect
+            class="field-select"
+            :model-value="draft.type"
+            :options="typeOptions"
+            :aria-label="t('environment.editor.type')"
+            @update:model-value="setType"
+          />
         </label>
       </div>
 
       <div class="form-row" :class="needsLength ? 'cols-2' : 'cols-1'">
         <label class="field">
           <span class="field-label">{{ t('environment.editor.autoUpdateType') }}</span>
-          <select class="field-input" :value="draft.autoUpdateType" @change="onAutoUpdateChange">
-            <option v-for="kind in ENV_AUTO_UPDATE_TYPES" :key="kind" :value="kind">
-              {{ t(`environment.autoUpdate.${kind}`) }}
-            </option>
-          </select>
+          <GSelect
+            class="field-select"
+            :model-value="draft.autoUpdateType"
+            :options="autoUpdateOptions"
+            :aria-label="t('environment.editor.autoUpdateType')"
+            @update:model-value="onAutoUpdateChange"
+          />
           <span class="field-hint">{{ t(`environment.autoUpdateHint.${draft.autoUpdateType}`) }}</span>
         </label>
         <label v-if="needsLength" class="field">
@@ -146,6 +150,7 @@ import { useI18n } from 'vue-i18n'
 
 import GButton from 'dingdong-ui/components/basic/GButton.vue'
 import GModal from 'dingdong-ui/components/feedback/GModal.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
 import GSwitch from 'dingdong-ui/components/basic/GSwitch.vue'
 import EnvironmentScriptSection from '@/components/environment/EnvironmentScriptSection.vue'
 import {
@@ -156,6 +161,7 @@ import {
   MAX_DESCRIPTION_LEN,
   MAX_RANDOM_LENGTH,
   type EnvAutoUpdate,
+  type EnvVarType,
   type EnvVariable
 } from '@/services/api/environmentTypes'
 import {
@@ -182,6 +188,12 @@ const originalName = ref('')
 const submitted = ref(false)
 
 const isNew = computed(() => props.variable === null)
+const typeOptions = computed(() =>
+  ENV_VAR_TYPES.map(type => ({ value: type, label: t(`environment.varType.${type}`) }))
+)
+const autoUpdateOptions = computed(() =>
+  ENV_AUTO_UPDATE_TYPES.map(kind => ({ value: kind, label: t(`environment.autoUpdate.${kind}`) }))
+)
 const needsLength = computed(() => autoUpdateNeedsLength(draft.value.autoUpdateType))
 const validation = computed(() =>
   validateEnvVariableDraft(draft.value, props.existingNames, originalName.value || undefined)
@@ -217,8 +229,12 @@ watch(
   { immediate: true }
 )
 
-function onAutoUpdateChange(event: Event): void {
-  const next = (event.target as HTMLSelectElement).value as EnvAutoUpdate
+function setType(value: string | number): void {
+  draft.value.type = value as EnvVarType
+}
+
+function onAutoUpdateChange(value: string | number): void {
+  const next = value as EnvAutoUpdate
   draft.value.autoUpdateType = next
   if (next === 'goScript' && !draft.value.script.trim()) {
     draft.value.script = DEFAULT_GO_SCRIPT
@@ -272,6 +288,15 @@ function submit(): void {
 
 .field-input.invalid {
   @apply border-red-400 focus:border-red-400 focus:ring-red-100;
+}
+
+.field-select :deep(.g-select) {
+  @apply rounded-lg border border-gray-300 bg-white text-sm text-gray-800;
+  padding: 0.375rem 2rem 0.375rem 0.625rem;
+}
+
+.field-select :deep(.g-select__arrow) {
+  right: 0.5rem;
 }
 
 .field-hint {

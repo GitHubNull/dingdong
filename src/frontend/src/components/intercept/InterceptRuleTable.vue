@@ -37,55 +37,75 @@
     </div>
 
     <div class="table-scroll">
-      <table class="rule-table">
-        <thead>
-          <tr>
-            <th class="col-enabled">{{ t('proxy.intercept.rules.table.enabled') }}</th>
-            <th class="col-operator">{{ t('proxy.intercept.rules.table.operator') }}</th>
-            <th class="col-match">{{ t('proxy.intercept.rules.table.matchType') }}</th>
-            <th class="col-relation">{{ t('proxy.intercept.rules.table.relationship') }}</th>
-            <th>{{ t('proxy.intercept.rules.table.condition') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="rule in section.rules"
-            :key="rule.id"
-            :class="['rule-row', { selected: rule.id === selectedId, disabled: !rule.enabled }]"
-            @click="emit('select', rule.id)"
-            @dblclick="emit('edit', rule.id)"
-          >
-            <td class="cell-enabled" @click.stop>
+      <GDataTable
+        class="rule-datatable"
+        :value="section.rules"
+        data-key="id"
+        :row-class="rowClass"
+        @row-click="onRowClick"
+        @row-dblclick="onRowDblClick"
+      >
+        <template #empty>
+          <div class="empty-rules">
+            <GEmpty :description="t('proxy.intercept.rules.empty')">
+              <template #actions>
+                <GEmptyAction
+                  :icon="DdPlus"
+                  :label="t('proxy.intercept.rules.toolbar.add')"
+                  @click="emit('add')"
+                />
+              </template>
+            </GEmpty>
+          </div>
+        </template>
+        <GColumn
+          field="enabled"
+          :header="t('proxy.intercept.rules.table.enabled')"
+          :style="{ width: '64px' }"
+          body-class="cell-enabled"
+        >
+          <template #body="{ data }">
+            <span class="cell-enabled-wrap" @click.stop>
               <GSwitch
-                :model-value="rule.enabled"
+                :model-value="data.enabled"
                 size="small"
-                @update:model-value="emit('toggle', rule.id, $event)"
+                @update:model-value="emit('toggle', data.id, $event)"
               />
-            </td>
-            <td class="cell-operator">
-              <span v-if="rule.id === firstEnabledId" class="muted">—</span>
-              <span v-else>{{ operatorLabel(rule.operator) }}</span>
-            </td>
-            <td>{{ matchTypeLabel(rule.matchType) }}</td>
-            <td>{{ relationshipLabel(rule) }}</td>
-            <td class="cell-condition" :title="rule.condition">
-              <code v-if="rule.condition">{{ rule.condition }}</code>
-              <span v-else class="muted">—</span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <div v-if="section.rules.length === 0" class="empty-rules">
-        <GEmpty :description="t('proxy.intercept.rules.empty')">
-          <template #actions>
-            <GEmptyAction
-              :icon="DdPlus"
-              :label="t('proxy.intercept.rules.toolbar.add')"
-              @click="emit('add')"
-            />
+            </span>
           </template>
-        </GEmpty>
-      </div>
+        </GColumn>
+        <GColumn
+          field="operator"
+          :header="t('proxy.intercept.rules.table.operator')"
+          :style="{ width: '72px' }"
+          body-class="cell-operator"
+        >
+          <template #body="{ data }">
+            <span v-if="data.id === firstEnabledId" class="muted">—</span>
+            <span v-else>{{ operatorLabel(data.operator) }}</span>
+          </template>
+        </GColumn>
+        <GColumn
+          field="matchType"
+          :header="t('proxy.intercept.rules.table.matchType')"
+          :style="{ width: '150px' }"
+        >
+          <template #body="{ data }">{{ matchTypeLabel(data.matchType) }}</template>
+        </GColumn>
+        <GColumn
+          field="relationship"
+          :header="t('proxy.intercept.rules.table.relationship')"
+          :style="{ width: '150px' }"
+        >
+          <template #body="{ data }">{{ relationshipLabel(data) }}</template>
+        </GColumn>
+        <GColumn field="condition" :header="t('proxy.intercept.rules.table.condition')" body-class="cell-condition">
+          <template #body="{ data }">
+            <code v-if="data.condition" :title="data.condition">{{ data.condition }}</code>
+            <span v-else class="muted">—</span>
+          </template>
+        </GColumn>
+      </GDataTable>
     </div>
     <p class="table-hint">{{ t('proxy.intercept.rules.table.hint') }}</p>
   </div>
@@ -94,6 +114,8 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import GSwitch from 'dingdong-ui/components/basic/GSwitch.vue'
+import GColumn from 'dingdong-ui/components/display/GColumn.vue'
+import GDataTable from 'dingdong-ui/components/display/GDataTable.vue'
 import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 import GEmptyAction from '@/components/common/ui/GEmptyAction.vue'
 import { DdArrowDown, DdArrowUp, DdDelete, DdEdit, DdPlus } from '@/components/ui/icon/ddCompatIcons'
@@ -127,6 +149,24 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+
+function rowClass(rule: InterceptHttpRule): string {
+  return [
+    'rule-row',
+    rule.id === props.selectedId ? 'selected' : '',
+    rule.enabled ? '' : 'disabled'
+  ]
+    .filter(Boolean)
+    .join(' ')
+}
+
+function onRowClick(event: { data: InterceptHttpRule }): void {
+  emit('select', event.data.id)
+}
+
+function onRowDblClick(event: { data: InterceptHttpRule }): void {
+  emit('edit', event.data.id)
+}
 
 const operatorLabel = (operator: BooleanOperator): string =>
   t(operator === 'and' ? 'proxy.intercept.rules.operations.and' : 'proxy.intercept.rules.operations.or')

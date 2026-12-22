@@ -71,22 +71,30 @@
       <span>{{ t('mock.panel.loading') }}</span>
     </div>
 
-    <div v-else ref="containerRef" class="mock-body">
-      <div class="list-pane" :style="{ width: leftWidth + '%' }">
-        <MockRuleList @add="addRule" @import="importFile" />
-      </div>
+    <AppSplitter
+      v-else
+      class="mock-body"
+      layout="horizontal"
+      :default-split="38"
+      :min-percent="24"
+      :max-percent="60"
+      :min-size="260"
+      persistent-key="dingdong_split:mock:left"
+      legacy-key="dingdong_mock_layout"
+      legacy-field="leftWidth"
+    >
+      <template #first>
+        <div class="list-pane">
+          <MockRuleList @add="addRule" @import="importFile" />
+        </div>
+      </template>
 
-      <ResizableSplitter
-        direction="horizontal"
-        @resize-start="horizontalStart"
-        @resize="horizontalResize"
-        @resize-end="horizontalEnd"
-      />
-
-      <div class="editor-pane" :style="{ width: 100 - leftWidth + '%' }">
-        <MockRuleEditor />
-      </div>
-    </div>
+      <template #second>
+        <div class="editor-pane">
+          <MockRuleEditor />
+        </div>
+      </template>
+    </AppSplitter>
 
     <GConfirm
       v-model="importConfirmOpen"
@@ -142,8 +150,7 @@ import GModal from 'dingdong-ui/components/feedback/GModal.vue'
 import GSearchInput from 'dingdong-ui/components/form/GSearchInput.vue'
 import MockRuleEditor from '@/components/mock/MockRuleEditor.vue'
 import MockRuleList from '@/components/mock/MockRuleList.vue'
-import ResizableSplitter from '@/components/layout/ResizableSplitter.vue'
-import { useResizableLayout } from '@/components/layout/composables/useResizableLayout'
+import AppSplitter from '@/components/layout/AppSplitter.vue'
 import { ipcApiService } from '@/services/api/ipcApiService'
 import { useToast } from '@/composables/useToast'
 import { mockStore } from '@/stores/mock'
@@ -157,19 +164,6 @@ const dirty = mockStore.dirty
 const saving = mockStore.saving
 
 const timeoutSeconds = computed(() => Math.max(1, Math.round(config.value.scriptTimeoutMs / 1000)))
-
-const containerRef = ref<HTMLElement>()
-const {
-  leftWidth,
-  horizontalStart,
-  horizontalResize,
-  horizontalEnd
-} = useResizableLayout(containerRef, {
-  storageKey: 'dingdong_mock_layout',
-  defaultLeftWidth: 38,
-  minLeftWidth: 24,
-  maxLeftWidth: 60
-})
 
 const importing = ref(false)
 const exporting = ref(false)
@@ -331,17 +325,15 @@ function messageOf(cause: unknown): string {
 }
 
 .mock-body {
-  @apply flex min-h-0 flex-1;
+  @apply min-h-0 flex-1;
 }
 
 .list-pane {
-  @apply flex min-h-0 flex-col overflow-hidden;
-  min-width: 260px;
+  @apply flex h-full min-h-0 flex-col overflow-hidden;
 }
 
 .editor-pane {
-  @apply min-h-0 flex-1 overflow-hidden;
-  min-width: 320px;
+  @apply h-full min-h-0 overflow-hidden;
 }
 
 .settings-body {

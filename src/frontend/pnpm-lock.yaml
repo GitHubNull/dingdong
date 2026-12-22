@@ -98,9 +98,6 @@ importers:
       qrcode:
         specifier: ^1.5.4
         version: 1.5.4
-      split.js:
-        specifier: ^1.6.5
-        version: 1.6.5
       vue:
         specifier: ^3.3.4
         version: 3.5.44(typescript@5.1.6)
@@ -1168,7 +1165,7 @@ packages:
       vue: ^3.3.4
 
   dingdong-ui@file:../../../../vue_dev/dingdong-ui/tmp/dingdong-ui-0.10.0.tgz:
-    resolution: {integrity: sha512-foMbKsLlcPSlHFbhgexdG9C5e7FggA0gXj71N/9ri/WtIa98KkVguoDwRrGJNYhWT2kDQgar3G44K52t1PtddQ==, tarball: file:../../../../vue_dev/dingdong-ui/tmp/dingdong-ui-0.10.0.tgz}
+    resolution: {integrity: sha512-OmWaeAX0oIS8YxqKKEprUKvt41ciQPabpYlLYw5paWNhR1I1MapoB4KyeJ9n+mFf6l9mIx+saK3x4VW7p6Xy3w==, tarball: file:../../../../vue_dev/dingdong-ui/tmp/dingdong-ui-0.10.0.tgz}
     version: 0.10.0
     engines: {node: '>=18'}
     peerDependencies:
@@ -1852,9 +1849,6 @@ packages:
   source-map-js@1.2.2:
     resolution: {integrity: sha512-KGj/8Y43x35aZVDtt+J4mK1hoLGHULMYfSkODJNQjNDC3oW1PqPoxMwo0pLUsWM/UEGzON/NxeHywEfNXNP3Vw==}
     engines: {node: '>=0.10.0'}
-
-  split.js@1.6.5:
-    resolution: {integrity: sha512-mPTnGCiS/RiuTNsVhCm9De9cCAUsrNFFviRbADdKiiV+Kk8HKp/0fWu7Kr8pi3/yBmsqLFHuXGT9UUZ+CNLwFw==}
 
   ssf@0.11.2:
     resolution: {integrity: sha512-+idbmIXoYET47hH+d7dfm2epdOMUDjqcB4648sTZ+t2JwoyBFL/insLfB/racrDmsKB3diwsDA696pZMieAC5g==}
@@ -3909,8 +3903,6 @@ snapshots:
   sortablejs@1.14.0: {}
 
   source-map-js@1.2.2: {}
-
-  split.js@1.6.5: {}
 
   ssf@0.11.2:
     dependencies:

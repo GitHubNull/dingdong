@@ -10,19 +10,12 @@
       <div class="rule-fields">
         <label class="field">
           <span>{{ t('proxyAuto.http.editor.item') }}</span>
-          <select v-model="form.item">
-            <option v-for="option in HTTP_RULE_ITEM_OPTIONS" :key="option.value" :value="option.value">
-              {{ t(option.labelKey) }}
-            </option>
-          </select>
+          <GSelect v-model="form.item" class="field-select" :options="itemOptions" />
         </label>
 
         <label class="field">
           <span>{{ t('proxyAuto.http.editor.matchType') }}</span>
-          <select v-model="form.matchType">
-            <option value="literal">{{ t('proxyAuto.common.typeLiteral') }}</option>
-            <option value="regex">{{ t('proxyAuto.common.typeRegex') }}</option>
-          </select>
+          <GSelect v-model="form.matchType" class="field-select" :options="matchTypeOptions" />
         </label>
 
         <label class="field full">
@@ -77,6 +70,7 @@
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import GModal from 'dingdong-ui/components/feedback/GModal.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
 import ProxyAutoTestPanel from './ProxyAutoTestPanel.vue'
 import { useNestedModalGuard } from '@/components/intruder/useNestedModalGuard'
 import type { ProxyAutoHttpRule, ProxyAutoTestKind } from '@/services/api'
@@ -109,6 +103,14 @@ const form = reactive<ProxyAutoHttpRule>({
   comment: ''
 })
 const error = ref('')
+
+const itemOptions = computed(() =>
+  HTTP_RULE_ITEM_OPTIONS.map(option => ({ value: option.value, label: t(option.labelKey) }))
+)
+const matchTypeOptions = computed(() => [
+  { value: 'literal', label: t('proxyAuto.common.typeLiteral') },
+  { value: 'regex', label: t('proxyAuto.common.typeRegex') }
+])
 
 const testKind = computed<ProxyAutoTestKind>(() =>
   form.item === 'responseHeader' || form.item === 'responseBody'

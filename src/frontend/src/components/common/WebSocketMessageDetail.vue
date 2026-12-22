@@ -40,19 +40,20 @@
 
       <div class="detail-body">
         <div v-if="!frameLoaded" class="loading-hint">{{ t('common.loading') }}</div>
-        <HttpRawView
+        <GHttpRawView
           v-else-if="effectiveView !== 'hex'"
           ref="textViewRef"
           :content="effectiveView === 'pretty' ? prettyContent : rawContent"
-          :font-settings="codeFontSettings"
-          :soft-wrap="rawSoftWrap"
-          :search-query="findQuery"
-          :search-options="findOptions"
-          @search-results="onSearchResults"
+          :word-wrap="rawSoftWrap"
+          :show-whitespace="false"
+          :show-line-numbers="true"
+          :search-matches="textSearchState.matches"
+          :active-match="textActiveMatch"
+          :style="textStyle"
         />
         <div v-else class="hex-wrapper">
           <p v-if="hexBytes === null" class="binary-error">{{ t('request.wsDetail.decodeFailed') }}</p>
-          <HttpHexView
+          <GHttpHexView
             v-else
             ref="hexViewRef"
             :content="''"
@@ -61,21 +62,18 @@
             :font-settings="codeFontSettings"
             :search-query="findQuery"
             :search-options="findOptions"
-            @search-results="onSearchResults"
+            @search-results="onHexSearchResults"
           />
         </div>
       </div>
 
-      <HttpMessageFindBar
-        v-model="findQuery"
-        :options="findOptions"
-        :result-count="resultCount"
-        :current-index="currentIndex"
-        :disabled="findDisabled"
-        :placeholder="t('request.wsDetail.searchPlaceholder')"
-        @update:options="findOptions = $event"
+      <GHttpMessageSearchBar
+        :match-count="matchCount"
+        :active-index="activeIndex"
+        @search="onSearch"
         @prev="handleFindPrev"
         @next="handleFindNext"
+        @update:auto-scroll="autoScroll = $event"
       />
     </div>
   </div>
@@ -83,187 +81,30 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { computed, ref, watch } from 'vue'
 import { DdArrowDown, DdArrowUp, DdDownload } from '@/components/ui/icon/ddCompatIcons'
 import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
-import HttpHexView from '@/components/views/http/HttpHexView.vue'
-import HttpRawView from '@/components/views/http/HttpRawView.vue'
-import HttpMessageFindBar from '@/components/repeater/HttpMessageFindBar.vue'
+import GHttpHexView from 'dingdong-ui/components/display/GHttpHexView.vue'
+import GHttpRawView from 'dingdong-ui/components/display/GHttpRawView.vue'
+import GHttpMessageSearchBar from 'dingdong-ui/components/display/GHttpMessageSearchBar.vue'
 import { codeFontSettings } from '@/stores/codeFont'
-import type { WebSocketMessage, WsFrameType } from '@/services/api'
-import { base64ToBytes } from '@/utils/encoding'
-import { useMessageTransfer } from '@/composables/useMessageTransfer'
-import {
-  decodeUtf8Strict,
-  isPrintableText
-} from '@/utils/wsPrintable'
+import type { WebSocketMessage } from '@/services/api'
+import { useWsFrameDetail } from './composables/useWsFrameDetail'
 
 interface Props {
   selectedMessage?: WebSocketMessage | null
 }
 
-const { t } = useI18n()
-const { downloadBytes } = useMessageTransfer()
-
 const props = defineProps<Props>()
+const { t } = useI18n()
 
-const typeLabel = (type: WsFrameType): string => {
-  const labels: Record<WsFrameType, string> = {
-    text: 'TEXT',
-    binary: 'BINARY',
-    ping: 'PING',
-    pong: 'PONG',
-    close: 'CLOSE'
-  }
-  return labels[type]
-}
-
-const formatTime = (timestamp: string): string => {
-  const date = new Date(timestamp)
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleTimeString()
-}
-
-type ViewName = 'raw' | 'pretty' | 'hex'
-
-const activeView = ref<ViewName>('raw')
-const userPicked = ref(false)
-const findQuery = ref('')
-const findOptions = ref({ regex: false, caseSensitive: false, autoScroll: true })
-const resultCount = ref(0)
-const currentIndex = ref(0)
-const textViewRef = ref<{ findNext: () => void; findPrevious: () => void } | null>(null)
-const hexViewRef = ref<{ findNext: () => void; findPrevious: () => void } | null>(null)
-
-const payloadBytes = computed<Uint8Array | null>(() => {
-  const message = props.selectedMessage
-  if (!message) return null
-  if (message.type === 'text') {
-    return message.text === undefined ? null : new TextEncoder().encode(message.text)
-  }
-  if (message.dataBase64 === undefined) return null
-  return base64ToBytes(message.dataBase64)
-})
-const frameLoaded = computed(() => {
-  const message = props.selectedMessage
-  if (!message) return false
-  return message.type === 'text' ? message.text !== undefined : message.dataBase64 !== undefined
-})
-const isPrintable = computed(() => {
-  const message = props.selectedMessage
-  if (!message) return false
-  if (message.type === 'text') return isPrintableText(message.text ?? '')
-  const bytes = payloadBytes.value
-  if (!bytes) return false
-  const text = decodeUtf8Strict(bytes)
-  return text !== null && isPrintableText(text)
-})
-const availableViews = computed<{ name: ViewName; label: string }[]>(() => {
-  if (!props.selectedMessage) return []
-  return isPrintable.value
-    ? [
-        { name: 'raw', label: t('request.wsDetail.raw') },
-        { name: 'pretty', label: t('request.wsDetail.pretty') },
-        { name: 'hex', label: t('request.wsDetail.hex') }
-      ]
-    : [{ name: 'hex', label: t('request.wsDetail.hex') }]
-})
-const effectiveView = computed<ViewName>(() =>
-  availableViews.value.some((view) => view.name === activeView.value)
-    ? activeView.value
-    : isPrintable.value
-      ? 'raw'
-      : 'hex'
-)
-const findDisabled = computed(() => !frameLoaded.value)
-// 超大单行文本关闭软换行，避免 CodeMirror 对百万字符单行折行造成长时间卡顿
-const rawSoftWrap = computed(() => {
-  const text = props.selectedMessage?.text
-  if (!text) return true
-  return text.length <= 200_000 || text.includes('\n')
-})
-
-watch(
-  () => props.selectedMessage?.id,
-  () => {
-    userPicked.value = false
-  }
-)
-
-watch(
-  () => [props.selectedMessage?.id, props.selectedMessage?.text, props.selectedMessage?.dataBase64],
-  () => {
-    if (!props.selectedMessage || !frameLoaded.value || userPicked.value) return
-    activeView.value = isPrintable.value ? 'raw' : 'hex'
-  },
-  { immediate: true }
-)
-
-const pickView = (view: ViewName) => {
-  userPicked.value = true
-  activeView.value = view
-}
-
-const payloadText = computed(() => {
-  const message = props.selectedMessage
-  if (!message) return null
-  if (message.type === 'text') return message.text ?? null
-  const bytes = payloadBytes.value
-  return bytes ? decodeUtf8Strict(bytes) : null
-})
-
-const rawContent = computed(() => {
-  const message = props.selectedMessage
-  if (!message) return ''
-  if (message.type === 'text') return message.text ?? ''
-  if (message.type === 'close') {
-    const reason = payloadText.value
-    return t('request.wsDetail.closeFrame', { reason: reason ? t('request.wsDetail.closeReason', { reason }) : '', size: message.size })
-  }
-  const line = t('request.wsDetail.controlFrame', { type: message.type.toUpperCase(), size: message.size })
-  const text = payloadText.value
-  return text && isPrintableText(text) ? `${line}\n${text}` : line
-})
-
-const prettyContent = computed(() => {
-  const message = props.selectedMessage
-  if (!message || message.type === 'close') return rawContent.value
-  const text = payloadText.value
-  if (text === null || text.length === 0) return rawContent.value
-  try {
-    return JSON.stringify(JSON.parse(text), null, 2)
-  } catch {
-    return rawContent.value
-  }
-})
-
-const hexBytes = computed(() => {
-  const message = props.selectedMessage
-  if (!message) return null
-  return payloadBytes.value
-})
-
-const onSearchResults = (payload: { count: number; currentIndex: number }) => {
-  resultCount.value = payload.count
-  currentIndex.value = payload.currentIndex
-}
-
-const activeViewRef = () => (effectiveView.value === 'hex' ? hexViewRef.value : textViewRef.value)
-
-const handleFindNext = () => {
-  activeViewRef()?.findNext()
-}
-
-const handleFindPrev = () => {
-  activeViewRef()?.findPrevious()
-}
-
-const downloadBinary = async () => {
-  const message = props.selectedMessage
-  if (!message) return
-  const bytes = payloadBytes.value
-  if (!bytes) return
-  await downloadBytes({ data: bytes, filename: `ws-frame-${message.id}.bin` })
-}
+const {
+  textViewRef, hexViewRef,
+  findQuery, findOptions, autoScroll, textSearchState,
+  availableViews, effectiveView, frameLoaded, rawSoftWrap,
+  rawContent, prettyContent, hexBytes, textActiveMatch, matchCount, activeIndex, textStyle,
+  onSearch, onHexSearchResults, handleFindNext, handleFindPrev, pickView, downloadBinary,
+  typeLabel, formatTime
+} = useWsFrameDetail(() => props.selectedMessage)
 </script>
 
 <style scoped>
@@ -276,7 +117,7 @@ const downloadBinary = async () => {
 }
 
 .message-detail-content {
-  @apply h-full flex flex-col;
+  @apply h-full flex flex-col min-h-0;
 }
 
 .detail-header {

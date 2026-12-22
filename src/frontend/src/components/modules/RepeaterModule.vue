@@ -1,7 +1,7 @@
 <template>
   <div class="repeater-module">
     <!-- 使用可拖拽重放器布局 -->
-    <ResizableRepeaterLayout>
+    <RepeaterSplitLayout>
       <!-- 左上：原始请求列表（无标题行，折叠/清空控件在列表工具行内） -->
       <template #original-requests>
         <div class="manager-section original-section">
@@ -83,7 +83,7 @@
           </div>
         </div>
       </template>
-    </ResizableRepeaterLayout>
+    </RepeaterSplitLayout>
 
     <!-- 对比差异弹窗 -->
     <GModal 
@@ -103,7 +103,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import ResizableRepeaterLayout from '@/components/layout/ResizableRepeaterLayout.vue'
+import RepeaterSplitLayout from '@/components/layout/RepeaterSplitLayout.vue'
 
 const { t } = useI18n()
 import OriginalRequestList from '@/components/repeater/OriginalRequestList.vue'

@@ -90,11 +90,12 @@
         </label>
         <label class="field">
           <span class="field-label">{{ t('session.defaults.position') }}</span>
-          <select v-model="draft.location" class="g-input">
-            <option v-for="location in SESSION_LOCATIONS" :key="location" :value="location">
-              {{ t(`session.locations.${location}`) }}
-            </option>
-          </select>
+          <GSelect
+            class="field-select"
+            :model-value="draft.location"
+            :options="locationOptions"
+            @update:model-value="setDraftLocation"
+          />
         </label>
         <label class="field">
           <span class="field-label">{{ t('session.defaults.expression') }}</span>
@@ -140,6 +141,7 @@ import { DdDownload, DdPlus, DdUpload } from '@/components/ui/icon/ddCompatIcons
 import GButton from 'dingdong-ui/components/basic/GButton.vue'
 import GConfirm from 'dingdong-ui/components/feedback/GConfirm.vue'
 import GModal from 'dingdong-ui/components/feedback/GModal.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
 import GSearchInput from 'dingdong-ui/components/form/GSearchInput.vue'
 import DefaultFieldsTable from '@/components/session/DefaultFieldsTable.vue'
 import { useSessionTabIo } from '@/components/session/useSessionTabIo'
@@ -198,6 +200,13 @@ const expressionHint = computed(() =>
     ? t('session.defaults.expressionHeaderHint')
     : t('session.defaults.expressionBodyHint')
 )
+const locationOptions = computed(() =>
+  SESSION_LOCATIONS.map(location => ({ value: location, label: t(`session.locations.${location}`) }))
+)
+
+function setDraftLocation(value: string | number): void {
+  if (draft.value) draft.value.location = value as SessionLocation
+}
 
 function nextSortOrder(): number {
   const max = config.value.defaultFields.reduce((acc, field) => Math.max(acc, field.sortOrder), 0)
@@ -328,6 +337,15 @@ function confirmDelete(): void {
 
 .g-input.invalid {
   @apply border-red-400;
+}
+
+.field-select :deep(.g-select) {
+  @apply w-full rounded border border-gray-300 bg-white text-xs text-gray-800 focus:border-blue-400 focus:outline-none;
+  padding: 0.25rem 1.5rem 0.25rem 0.5rem;
+}
+
+.field-select :deep(.g-select__arrow) {
+  right: 0.375rem;
 }
 
 .form-error {

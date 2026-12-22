@@ -26,7 +26,7 @@
         @keydown="onFrameKeydown"
       />
       <div v-else class="hex-editor-wrap">
-        <HttpHexView
+        <GHttpHexView
           :content="''"
           :bytes="frameBytes"
           :editable="true"
@@ -64,7 +64,7 @@ import { deleteLineAt, isDeleteLineShortcut } from '@/utils/deleteLine'
 const { t } = useI18n()
 import { ipcApiService } from '@/services/api/ipcApiService'
 import { base64ToBytes, bytesToBase64 } from '@/utils/encoding'
-import HttpHexView from '@/components/views/http/HttpHexView.vue'
+import GHttpHexView from 'dingdong-ui/components/display/GHttpHexView.vue'
 import { DdClose, DdRefresh, DdSend } from '@/components/ui/icon/ddCompatIcons'
 interface WsQueueFrame {
   id: string
