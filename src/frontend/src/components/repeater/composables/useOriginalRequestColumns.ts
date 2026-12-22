@@ -144,6 +144,25 @@ export function useOriginalRequestColumns() {
     saveDisplayMode()
   }
 
+  const resetColumnConfiguration = () => {
+    try {
+      Object.values(STORAGE_KEYS).forEach(key => localStorage.removeItem(key))
+    } catch (error) {
+      console.warn('清空原始请求列配置失败:', error)
+    }
+    ORIGINAL_REQUEST_COLUMNS.forEach(col => {
+      localColumnWidths.value[col.key] = col.width
+      localVisibleColumns.value[col.key] = true
+    })
+    REQUIRED_ORIGINAL_COLUMNS.forEach(key => {
+      localVisibleColumns.value[key] = true
+    })
+    columnOrder.value = ORIGINAL_REQUEST_COLUMNS.map(col => col.key)
+    currentWidthMode.value = 'standard'
+    draggingColumnIndex.value = null
+    dropTargetIndex.value = null
+  }
+
   // 本地存储
   const saveColumnOrder = () => {
     try {
@@ -235,6 +254,7 @@ export function useOriginalRequestColumns() {
     handleColumnDragEnter,
     handleColumnDrop,
     updateVisibleColumns,
-    updateDisplayMode
+    updateDisplayMode,
+    resetColumnConfiguration
   }
 }

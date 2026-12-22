@@ -1,15 +1,5 @@
 import type { Component } from 'vue'
-import {
-  RiFontSize,
-  RiGlobalLine,
-  RiKeyboardLine,
-  RiLinksLine,
-  RiLockLine,
-  RiPaletteLine,
-  RiServerLine,
-  RiSettings3Line
-} from '@remixicon/vue'
-
+import { DdFontSize, DdGlobe, DdKeyboard, DdLink, DdLock, DdPalette, DdServer, DdSettings } from '@/components/ui/icon/ddCompatIcons'
 import CertificateSettings from '@/components/settings/CertificateSettings.vue'
 import DisplaySettings from '@/components/settings/DisplaySettings.vue'
 import InterceptSettings from '@/components/settings/InterceptSettings.vue'
@@ -30,7 +20,7 @@ import TrafficSettings from '@/components/settings/TrafficSettings.vue'
 import ShortcutSettings from '@/components/settings/shortcuts/ShortcutSettings.vue'
 import { ddIconComponent } from '@/components/ui/icon/ddIconComponent'
 
-/** 目录图标键 → 组件；DdIcon 自制图标与 remixicon 通用控件图标混用。 */
+/** 目录图标键 → 组件；品牌 DdIcon 与 dd-* 单色兼容组件混用。 */
 const iconComponents: Record<string, Component> = {
   'dd-listener': ddIconComponent('dd-listener'),
   'dd-intercept-rules': ddIconComponent('dd-intercept-rules'),
@@ -43,17 +33,17 @@ const iconComponents: Record<string, Component> = {
   'dd-history': ddIconComponent('dd-history'),
   'dd-certificate': ddIconComponent('dd-certificate'),
   'dd-project': ddIconComponent('dd-project'),
-  'ri-links': RiLinksLine,
-  'ri-global': RiGlobalLine,
-  'ri-lock': RiLockLine,
-  'ri-server': RiServerLine,
-  'ri-palette': RiPaletteLine,
-  'ri-font-size': RiFontSize,
-  'ri-keyboard': RiKeyboardLine
+  'dd-link': DdLink,
+  'dd-globe': DdGlobe,
+  'dd-lock': DdLock,
+  'dd-server': DdServer,
+  'dd-palette': DdPalette,
+  'dd-font-size': DdFontSize,
+  'dd-keyboard': DdKeyboard
 }
 
 export const getIconComponent = (iconName: string): Component => {
-  return iconComponents[iconName] ?? RiSettings3Line
+  return iconComponents[iconName] ?? DdSettings
 }
 
 /** 组件名字符串 → 导入的组件对象（:is 直接给字符串无法解析 script setup 导入的组件）。 */

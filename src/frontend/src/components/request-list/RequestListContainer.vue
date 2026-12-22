@@ -167,6 +167,7 @@
       :column-order="columnOrder"
       @close="showColumnConfig = false"
       @update:visible-columns="updateVisibleColumns"
+      @reset-columns="resetColumnConfiguration"
     />
 
     <!-- 表格概览弹窗 -->
@@ -177,7 +178,7 @@
       :column-widths="localColumnWidths"
       :column-order="columnOrder"
       :current-selected-id="currentSelectedId"
-      @request-select="emit('request-select', $event)"
+      @request-select="handleOverviewRequestSelect"
       @open-column-config="showColumnConfig = true"
     />
   </div>
@@ -273,7 +274,7 @@ const {
 // 选择与发送到重放器
 const {
   selectedIds, currentSelectedId, selectedItems, isIndeterminate, selectAllState, handleSelectAll,
-  clearSelection, syncSelection, handleRowClick, sendToRepeater, handleSendToRepeater,
+  clearSelection, setCurrent, syncSelection, handleRowClick, sendToRepeater, handleSendToRepeater,
   handleBatchSendToRepeater, handleSendToIntruder, handleBatchSendToIntruder, handleSendToMock,
   handleBatchSendToMock, handleSendToHammer, handleSendToAuthz, handleSendToComparer,
   handleBatchSendToComparer
@@ -295,9 +296,7 @@ const {
   columnOrder,
   tableRefreshKey,
   refreshTable,
-  handleColumnResize,
-  updateVisibleColumns,
-  handleColumnReorder
+  handleColumnResize, updateVisibleColumns, handleColumnReorder, resetColumnConfiguration
 } = useRequestListColumns()
 
 // 页脚导出/截图与表格概览
@@ -378,6 +377,11 @@ const { handleResetSequence, handleClearHistory } = useRequestListStoreActions(c
 function handleManualPipeline(request: RequestItem): void {
   emit('request-select', request)
   pipelineManual.openRunDialog(request, 'request')
+}
+
+function handleOverviewRequestSelect(request: RequestItem): void {
+  setCurrent(String(request.id))
+  emit('request-select', request)
 }
 </script>
 

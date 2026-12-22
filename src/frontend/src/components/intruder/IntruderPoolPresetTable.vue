@@ -38,7 +38,7 @@
         </div>
         <div class="cell actions" @click.stop @dblclick.stop>
           <button type="button" class="row-btn" :title="t('intruder.poolTable.edit')" :disabled="running" @click="emit('edit', preset)">
-            <RiEditLine size="13" />
+            <DdEdit size="13" />
           </button>
           <button
             type="button"
@@ -47,14 +47,14 @@
             :disabled="running"
             @click="emit('remove', preset)"
           >
-            <RiDeleteBinLine size="13" />
+            <DdDelete size="13" />
           </button>
         </div>
       </div>
 
       <GEmpty v-if="!presets.length" size="small" :description="t('intruder.poolTable.empty')">
         <template #actions>
-          <GEmptyAction :icon="RiAddLine" :label="t('intruder.poolPanel.addNew')" @click="!running && emit('add')" />
+          <GEmptyAction :icon="DdPlus" :label="t('intruder.poolPanel.addNew')" @click="!running && emit('add')" />
         </template>
       </GEmpty>
     </div>
@@ -65,8 +65,7 @@
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
-import { RiAddLine, RiDeleteBinLine, RiEditLine } from '@remixicon/vue'
-
+import { DdDelete, DdEdit, DdPlus } from '@/components/ui/icon/ddCompatIcons'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'

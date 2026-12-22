@@ -27,7 +27,7 @@
     </span>
     
     <!-- Default user icon -->
-    <RiUserLine
+    <DdUser
       v-else
       size="16"
       class="g-avatar__icon"
@@ -37,7 +37,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { RiUserLine } from '@remixicon/vue'
+import { DdUser } from '@/components/ui/icon/ddCompatIcons'
 import { resolveFasIcon } from '../../../utils/fasIconMap'
 import type { Component } from 'vue'
 

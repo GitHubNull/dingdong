@@ -34,7 +34,7 @@
         :disabled="clearing"
         @click="emit('clear')"
       >
-        <RiDeleteBack2Line size="14" />
+        <DdEraser size="14" />
         {{ clearing ? t('settings.scope.clearing') : t('settings.scope.clearProject') }}
       </button>
     </template>
@@ -43,7 +43,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { RiDeleteBack2Line } from '@remixicon/vue'
+import { DdEraser } from '@/components/ui/icon/ddCompatIcons'
 import type { SettingsScope } from '@/services/api'
 
 defineProps<{

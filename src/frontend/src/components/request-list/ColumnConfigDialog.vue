@@ -48,7 +48,7 @@
           >
             <div class="flex items-center gap-3">
               <!-- 拖拽手柄 -->
-              <RiDraggable size="16" class="drag-handle text-gray-400" />
+              <DdDrag size="16" class="drag-handle text-gray-400" />
               
               <!-- 字段选择 -->
               <GCheckbox 
@@ -122,7 +122,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue'
-import { RiDraggable } from '@remixicon/vue'
+import { DdDrag } from '@/components/ui/icon/ddCompatIcons'
 import { REQUEST_COLUMNS, getVisibleColumns, type WidthMode } from './config/columnDefinitions'
 import GModal from '../ui/feedback/GModal.vue'
 import GSelect from '../ui/basic/GSelect.vue'

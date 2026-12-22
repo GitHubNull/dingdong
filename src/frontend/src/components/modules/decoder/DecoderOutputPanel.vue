@@ -20,17 +20,17 @@
           >{{ t('decoder.output.hex') }}</button>
         </div>
         <button type="button" class="icon-btn" :title="t('decoder.output.copy')" :aria-label="t('decoder.output.copy')" @click="copyOutput">
-          <RiFileCopyLine size="14" />
+          <DdCopy size="14" />
         </button>
         <button type="button" class="icon-btn" :title="t('decoder.output.export')" :aria-label="t('decoder.output.export')" @click="exportOutput">
-          <RiDownloadLine size="14" />
+          <DdDownload size="14" />
         </button>
       </template>
     </GPanelHeader>
 
     <div class="output-body">
       <div v-if="inputError" class="error-box" role="alert">
-        <RiErrorWarningLine size="16" />
+        <DdWarning size="16" />
         <div>
           <p class="error-title">{{ t('decoder.output.parseFailTitle') }}</p>
           <p class="error-detail">{{ inputError }}</p>
@@ -49,7 +49,7 @@
       </template>
 
       <div v-else-if="finalError" class="error-box" role="alert">
-        <RiErrorWarningLine size="16" />
+        <DdWarning size="16" />
         <div>
           <p class="error-title">{{ t('decoder.output.convertFailTitle') }}</p>
           <p class="error-detail">{{ finalError }}</p>
@@ -66,7 +66,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
-import { RiFileCopyLine, RiDownloadLine, RiErrorWarningLine } from '@remixicon/vue'
+import { DdCopy, DdDownload, DdWarning } from '@/components/ui/icon/ddCompatIcons'
 import JwtView from './JwtView.vue'
 import GPanelHeader from '@/components/ui/display/GPanelHeader.vue'
 import GEmpty from '@/components/ui/display/GEmpty.vue'

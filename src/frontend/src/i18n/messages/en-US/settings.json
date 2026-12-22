@@ -214,6 +214,8 @@
       "trafficMonitorInterval": "ECG sampling interval (s)",
       "trafficMonitorIntervalHelp": "How often traffic is sampled to trigger a heartbeat; adjustable only in 0.5s steps via the buttons, range 1.5–15.0s, default 5.0s.",
       "trafficMonitorIntervalUnit": "s",
+      "nativeContextMenu": "System WebView context menu",
+      "nativeContextMenuHelp": "Allows the WebView native context menu (Reload, Save as, Print, etc.). When off, native context menus are disabled across the app and only custom in-app menus appear; applied on save.",
       "manualPipeline": "Manual pipeline",
       "manualActivation": "Activation mode",
       "manualActivationHelp": "Shared with the Pipeline module “Manual” group as one config (pipeline.yaml). Exclusive: only one manual graph can be enabled at a time and enabling another takes over; the message context menu runs it directly. Multi-select: several manual graphs can be enabled and the context menu opens the graph picker (a single enabled graph also runs directly).",

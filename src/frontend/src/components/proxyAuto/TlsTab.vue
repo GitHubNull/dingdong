@@ -40,15 +40,15 @@
 
     <div class="rule-toolbar">
       <button class="tool-btn" type="button" @click="openAdd">
-        <RiAddLine size="14" />
+        <DdPlus size="14" />
         {{ t('proxyAuto.common.add') }}
       </button>
       <button class="tool-btn" type="button" :disabled="!selectedId" @click="openEdit">
-        <RiEditLine size="14" />
+        <DdEdit size="14" />
         {{ t('proxyAuto.common.edit') }}
       </button>
       <button class="tool-btn" type="button" :disabled="!selectedId" @click="removeSelected">
-        <RiDeleteBinLine size="14" />
+        <DdDelete size="14" />
         {{ t('proxyAuto.common.remove') }}
       </button>
     </div>
@@ -89,7 +89,7 @@
       <div v-if="entries.length === 0" class="empty-rules">
         <GEmpty :description="t('proxyAuto.tls.table.empty')">
           <template #actions>
-            <GEmptyAction :icon="RiAddLine" :label="t('proxyAuto.common.add')" @click="openAdd" />
+            <GEmptyAction :icon="DdPlus" :label="t('proxyAuto.common.add')" @click="openAdd" />
           </template>
         </GEmpty>
       </div>
@@ -110,7 +110,7 @@ import { useI18n } from 'vue-i18n'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
-import { RiAddLine, RiDeleteBinLine, RiEditLine } from '@remixicon/vue'
+import { DdDelete, DdEdit, DdPlus } from '@/components/ui/icon/ddCompatIcons'
 import TlsEntryModal from './TlsEntryModal.vue'
 import type { ProxyAutoTlsEntry } from '@/services/api'
 import { newTlsEntry, tlsEntryFromUrl } from './proxyAutoFormats'

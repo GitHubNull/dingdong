@@ -10,10 +10,10 @@
       :disabled="disabled"
     >
       <div class="color-preview" :style="{ backgroundColor: displayColor }">
-        <RiPaintLine size="12" />
+        <DdPalette size="12" />
       </div>
       <span v-if="showLabel" class="color-label">{{ getColorLabel() }}</span>
-      <RiArrowDownLine size="14" />
+      <DdArrowDown size="14" />
     </button>
 
     <!-- 颜色选择器弹窗 -->
@@ -36,7 +36,7 @@
           :style="{ backgroundColor: color.value || 'transparent' }"
           :title="color.name"
         >
-          <RiCheckLine v-if="modelValue === color.value" size="14" />
+          <DdCheck v-if="modelValue === color.value" size="14" />
         </button>
       </div>
       
@@ -44,7 +44,7 @@
         <div class="current-color" :style="{ backgroundColor: modelValue }"></div>
         <span class="current-name">{{ getCurrentColorName() }}</span>
         <button @click="selectColor({ name: t('ui.colorPicker.noColor'), value: null })" class="clear-btn" :title="t('ui.colorPicker.clear')" :aria-label="t('ui.colorPicker.clear')">
-          <RiCloseLine size="14" />
+          <DdClose size="14" />
         </button>
       </div>
     </div>
@@ -54,7 +54,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { ref, computed } from 'vue'
-import { RiArrowDownLine, RiCheckLine, RiCloseLine, RiPaintLine } from '@remixicon/vue'
+import { DdArrowDown, DdCheck, DdClose, DdPalette } from '@/components/ui/icon/ddCompatIcons'
 import type { Directive } from 'vue'
 
 interface ColorOption {

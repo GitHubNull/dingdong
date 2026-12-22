@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 
 import DdIcon from './DdIcon.vue'
-import { ddIconComponent } from './ddIconComponent'
+import { ddIconComponent, ddMonoIconComponent } from './ddIconComponent'
 import {
   DD_ICON_INNER,
   DD_ICON_NAMES,
@@ -15,6 +15,12 @@ import { DD_ICON_NAMES_NAV } from './ddIconNamesNav'
 import { DD_ICON_NAMES_PLUGIN } from './ddIconNamesPlugin'
 import { DD_ICON_NAMES_DOMAIN } from './ddIconNamesDomain'
 import { DD_ICON_NAMES_STATE } from './ddIconNamesState'
+import { DD_ICON_NAMES_UI } from './ddIconNamesUi'
+import { DD_ICON_NAMES_SECURITY } from './ddIconNamesSecurity'
+import { DD_ICON_NAMES_NETWORK } from './ddIconNamesNetwork'
+import { DD_ICON_NAMES_CODEC } from './ddIconNamesCodec'
+import { DD_ICON_NAMES_WIDGET } from './ddIconNamesWidget'
+import { DD_ICON_NAMES_PLATFORM } from './ddIconNamesPlatform'
 
 // 兼容旧版 Vitest 在 Node 24 + happy-dom 下对 Vue CJS 命名导出的加载。
 vi.mock('vue', async () => {
@@ -23,13 +29,20 @@ vi.mock('vue', async () => {
 })
 
 describe('DdIcon 注册表', () => {
-  it('联合类型由四类清单组装且全局唯一', () => {
+  it('联合类型由十类清单组装且全局唯一（365 个）', () => {
     const all = [
       ...DD_ICON_NAMES_NAV,
       ...DD_ICON_NAMES_PLUGIN,
       ...DD_ICON_NAMES_DOMAIN,
-      ...DD_ICON_NAMES_STATE
+      ...DD_ICON_NAMES_STATE,
+      ...DD_ICON_NAMES_UI,
+      ...DD_ICON_NAMES_SECURITY,
+      ...DD_ICON_NAMES_NETWORK,
+      ...DD_ICON_NAMES_CODEC,
+      ...DD_ICON_NAMES_WIDGET,
+      ...DD_ICON_NAMES_PLATFORM
     ]
+    expect(DD_ICON_NAMES).toHaveLength(365)
     expect([...DD_ICON_NAMES]).toEqual(all)
     expect(new Set(all).size).toBe(all.length)
   })
@@ -120,12 +133,21 @@ describe('ddIconComponent 包装组件', () => {
   it('同一名称返回缓存组件实例', () => {
     expect(ddIconComponent('dd-shield')).toBe(ddIconComponent('dd-shield'))
   })
+
+  it('单色兼容包装跟随 currentColor 且可覆盖尺寸', () => {
+    const Mono = ddMonoIconComponent('dd-close')
+    expect(ddMonoIconComponent('dd-close')).toBe(Mono)
+    const svg = mount(Mono, { attrs: { size: '14', class: 'x' } }).find('svg.dd-icon')
+    expect(svg.attributes('width')).toBe('14')
+    expect(svg.classes()).toContain('x')
+    expect(svg.attributes('style')).toContain('--dd-icon-accent: currentColor')
+  })
 })
 
 describe('dingdong-icons 兼容转发', () => {
-  it('覆盖两仓并集 66 个图标，含主仓导航补入项', () => {
-    expect(DD_ICON_NAMES).toHaveLength(66)
-    for (const name of ['dd-authz', 'dd-environment', 'dd-pipeline', 'dd-empty-search', 'dd-empty-error']) {
+  it('覆盖十组 365 个图标，含主仓导航补入项与通用 UI 图标', () => {
+    expect(DD_ICON_NAMES).toHaveLength(365)
+    for (const name of ['dd-authz', 'dd-environment', 'dd-pipeline', 'dd-empty-search', 'dd-empty-error', 'dd-search', 'dd-close', 'dd-folder']) {
       expect(isDdIconName(name), name).toBe(true)
       expect(DD_ICON_INNER[name as keyof typeof DD_ICON_INNER], name).toBeTruthy()
       expect(DD_ICON_SOLID_INNER[name as keyof typeof DD_ICON_INNER], name).toBeTruthy()

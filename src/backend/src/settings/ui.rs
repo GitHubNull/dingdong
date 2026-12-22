@@ -155,6 +155,8 @@ pub struct UiSettings {
     pub status_code_highlight: bool,
     /// 状态栏流量心电图；容器级 `default` 保证旧文件缺字段时默认开启、5 秒采样。
     pub traffic_monitor: TrafficMonitorSettings,
+    /// 系统 WebView 原生右键菜单开关；容器级 `default` 保证旧文件缺字段时为 false（默认禁用）。
+    pub native_context_menu: bool,
 }
 
 impl Default for UiSettings {
@@ -175,6 +177,7 @@ impl Default for UiSettings {
             method_highlight: true,
             status_code_highlight: true,
             traffic_monitor: TrafficMonitorSettings::default(),
+            native_context_menu: false,
         }
     }
 }

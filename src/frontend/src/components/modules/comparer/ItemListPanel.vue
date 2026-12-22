@@ -11,15 +11,15 @@
       <span class="item-panel-title">{{ sideTitle }}</span>
       <div class="item-panel-actions">
         <button type="button" class="item-btn" :title="t('comparer.actions.paste')" @click="paste">
-          <RiClipboardLine size="13" />
+          <DdClipboard size="13" />
           <span>{{ t('comparer.actions.paste') }}</span>
         </button>
         <button type="button" class="item-btn" :title="t('comparer.actions.load')" @click="loadFile">
-          <RiFolderOpenLine size="13" />
+          <DdFolderOpen size="13" />
           <span>{{ t('comparer.actions.load') }}</span>
         </button>
         <button type="button" class="item-btn" :disabled="!items.length" @click="comparerStore.clearSide(side)">
-          <RiDeleteBinLine size="13" />
+          <DdDelete size="13" />
           <span>{{ t('comparer.actions.clear') }}</span>
         </button>
       </div>
@@ -31,8 +31,8 @@
           <div v-if="dropTarget?.side === side" class="drop-line empty-drop-line" />
           <GEmpty size="small" :description="t('comparer.empty')">
             <template #actions>
-              <GEmptyAction :icon="RiClipboardLine" :label="t('comparer.actions.paste')" @click="paste" />
-              <GEmptyAction :icon="RiFolderOpenLine" :label="t('comparer.actions.load')" @click="loadFile" />
+              <GEmptyAction :icon="DdClipboard" :label="t('comparer.actions.paste')" @click="paste" />
+              <GEmptyAction :icon="DdFolderOpen" :label="t('comparer.actions.load')" @click="loadFile" />
             </template>
           </GEmpty>
         </div>
@@ -69,7 +69,7 @@
           </span>
           <span class="item-meta">{{ formatSize(item.byteLength) }} · {{ t(`comparer.source.${item.source}`) }}</span>
           <button type="button" class="item-remove" :title="t('comparer.actions.remove')" @click.stop="comparerStore.removeItem(side, item.id)">
-            <RiCloseLine size="12" />
+            <DdClose size="12" />
           </button>
         </div>
       </TransitionGroup>
@@ -84,7 +84,7 @@
       >
         <div class="drag-ghost-card">
           <div class="drag-ghost-icon">
-            <RiFileTextLine size="16" />
+            <DdFileText size="16" />
             <span v-if="dragState.items.length > 1" class="drag-ghost-count">{{ dragState.items.length }}</span>
           </div>
           <div class="drag-ghost-text">
@@ -107,7 +107,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
-import { RiClipboardLine, RiFolderOpenLine, RiDeleteBinLine, RiCloseLine, RiFileTextLine } from '@remixicon/vue'
+import { DdClipboard, DdClose, DdDelete, DdFileText, DdFolderOpen } from '@/components/ui/icon/ddCompatIcons'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
 import { toast } from '@/composables/useToast'

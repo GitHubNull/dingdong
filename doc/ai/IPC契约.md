@@ -2,7 +2,7 @@
 
 本文件是 Tauri 命令、事件与浏览器调试桥白名单的**唯一完整表**。其他文档只引用计数。
 
-## 1. 命令（200 个）
+## 1. 命令（201 个）
 
 Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 camelCase 互转。
 注册位置：`src/backend/src/lib.rs` 的 `invoke_handler`。
@@ -17,7 +17,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | 拦截（9） | `enable_intercept`、`disable_intercept`、`get_intercept_status`、`get_intercept_queue`、`forward_intercepted_request`、`drop_intercepted_request`、`modify_intercepted_request`、`get_intercept_config`、`set_intercept_config` |
 | 重放（2） | `replay_request`、`get_replay_history` |
 | 攻击（4） | `intruder_run`、`intruder_pause`、`intruder_resume`、`intruder_stop` |
-| 过滤（2） | `filter_requests`、`cancel_request_filter` |
+| 过滤（3） | `filter_requests`、`cancel_request_filter`、`validate_filter_match_config` |
 | 脚本库（5） | `get_filter_script_library`、`upsert_filter_script`、`set_filter_script_enabled`、`delete_filter_script`、`load_filter_script_file` |
 | 目标域（3） | `get_scope`、`save_scope`、`scope_parse_rules_yaml` |
 | 站点地图（2） | `list_site_map`、`list_site_map_requests` |
@@ -44,6 +44,9 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 - 文本读盘：`read_text_file(path)` 返回 Base64（上限 4 MiB），供 payload 列表 /
   表达式编辑器的 Load… 使用；不在 `open_file_dialog` 内自动联动。
 - 列表查询只返回元数据，不读 body；详情才读 body。
+- `filter_requests` 的配置含 `match?: {enabled,mode,simple,yaml}`（与 `script.enabled` 互斥）；
+  `validate_filter_match_config(matchConfig)` 预校验匹配规则，返回
+  `{ruleCount, errors:[{line?, message}]}`（行号 1 起始，无行号问题省略），不读写数据库。
 - 跨 IPC body 一律 Base64；响应按 `Content-Encoding` 解压后再 Base64。
 - `get_system_info` 的 memory/runtime/capture 指标是占位零值；状态栏统计来自前端缓存。
 - 拦截配置 `set_intercept_config` 整体保存到项目级 `config/intercept.yaml` v2（缺失时继承
@@ -346,7 +349,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | token | 32 字节随机 URL-safe Base64，写入 gitignore 的 `src/backend/target/dingdong-web-debug.json`（0600）；`DINGDONG_WEB_DEBUG_CONFIG` 可覆盖路径（`make ws-e2e` 用于隔离，避免覆盖 dev 实例）；Vite dev server 经 `/__dingdong_debug__/config` 同源提供 |
 | 校验 | 严格校验 loopback Host 与 Vite Origin（`http://localhost:1420` / `http://127.0.0.1:1420`）；不使用通配 CORS 或 cookie |
 | WS 首帧 | 鉴权成功后发送 `debug:ready` 与代理/拦截状态快照 |
-| 白名单 | **128** 个命令 |
+| 白名单 | **129** 个命令 |
 | 事件转发 | **仅 21 个**：`request:captured`、`response:captured`、`proxy:statusChanged`、`intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、`websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、`intruder:progress`、`intruder:finished`、权限测试 3 个（`authz:progress`/`authz:finished`/`authz:targetsChanged`）、并发测试 5 个（`hammer:statusChanged`/`hammer:progress`/`hammer:log`/`hammer:issue`/`hammer:finished`）与流水线 2 个（`pipeline:debug`、`pipeline:trace`） |
 | 前端 | `webDebugAdapter` 映射 25 个事件名，但桥只推送上述 21 个；断线重连后请求 store 重新加载历史，修改类命令不自动重试 |
 

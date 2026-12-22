@@ -4,14 +4,14 @@
 复用同一套组件、图标与主题。本文件是消费方接入说明；组件代码与发布流程见该仓库 README。
 
 - 仓库：`GitHubNull/dingdong-ui`（图标子系统独立为 `GitHubNull/dingdong-icons`）
-- 版本：`0.8.0`（npm 固定版本依赖；图标库 `dingdong-icons@0.1.0` 随 dependencies 自动安装）
+- 版本：`0.9.1`（npm 固定版本依赖；图标库 `dingdong-icons@0.5.0` 随 dependencies 自动安装，365 个 `dd-*` / 10 组）
 - 许可：MIT
 
 ## 1. 包结构
 
 ```
 src/components/ui/        组件分包：basic/form/display/feedback/navigation/layout/icon
-src/components/ui/icon/   兼容转发 dingdong-icons（DdIcon、清单、注册表、ddIconComponent）
+src/components/ui/icon/   兼容转发 dingdong-icons（DdIcon、十组清单、注册表、ddIconComponent、ddMonoIconComponent、ddCompatIcons）
 src/assets/styles/        Tailwind 组件层样式
 src/composables/          useVirtualRows、useDensity（共享 Symbol.for('dingdong.density')）
 src/i18n/messages/        zh-CN / en-US 的 ui、common 词条
@@ -26,7 +26,7 @@ styles.css                Tailwind 入口（@import 组件层样式）
 
 ```bash
 # 在消费方工程（固定版本，不跨 minor 漂移）
-pnpm add dingdong-ui@0.8.0 dingdong-icons@0.1.0 vue vue-i18n @remixicon/vue
+pnpm add dingdong-ui@0.9.1 dingdong-icons@0.5.0 vue vue-i18n @remixicon/vue
 ```
 
 Vite：
@@ -70,7 +70,7 @@ import { GModal, GToast } from 'dingdong-ui/components/feedback'
 
 当前 `exports` 不支持省略 `index.ts` 的目录导入，请使用完整路径（如
 `dingdong-ui/components/basic/index.ts`）或具体文件路径，避免根 barrel 拉入全部组件。
-图标推荐新代码直接从 `dingdong-icons` 导入。
+图标推荐新代码直接从 `dingdong-icons` 导入；组件内部通用图标统一使用 `src/components/ui/icon/ddCompatIcons.ts`（基于 `ddMonoIconComponent`/`ddIconComponent`，默认 24px；混合图标保留品牌点缀，纯点缀与语义状态图标单色跟随 `currentColor`）。
 
 ## 4. 词条（i18n）
 
@@ -93,11 +93,11 @@ const i18n = createI18n({ legacy: false, locale: 'zh-CN', fallbackLocale: 'en-US
 
 ## 6. 主应用接入状态
 
-- 主应用已从本地 vendor tgz 切换为 npm 固定版本 `dingdong-ui@0.8.0` + `dingdong-icons@0.1.0`。
+- 主应用已从本地 vendor tgz 切换为 npm 固定版本 `dingdong-ui@0.9.1` + `dingdong-icons@0.5.0`。
 - 已消费点：i18n 基底词条、`tailwind.preset.js`、`HttpMessageToolsPanel`（`GButton`/`GDropdownItem`）、
   `PlanEditorDialog`（`GPickList`），以及全部 DdIcon / `resolveFasIcon` 图标链路。
 - 存量本地 `src/frontend/src/components/ui` 其余基础控件暂未整体迁移；图标子系统已单点收敛至
-  `dingdong-icons`，本地 `components/ui/icon/*` 与 `utils/fasIconMap.ts` 仅保留兼容转发。
+  `dingdong-icons`，本地 `components/ui/icon/*`（含 `ddCompatIcons.ts` 迁移目录）与 `utils/fasIconMap.ts` 保留兼容转发；业务组件与测试不再直接导入 `@remixicon/vue`，无等价 `dd-*` 的展示站示例图标保留并登记于 `dingdong-icons/docs/icon-gap-list.md`。
 
 ## 7. 约束
 

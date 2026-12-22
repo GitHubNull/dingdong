@@ -85,22 +85,22 @@
     <template #footer>
       <div class="flex items-center gap-6 px-4 py-3 bg-gray-50 border-t border-gray-200 text-sm">
         <div class="flex items-center gap-2 text-green-600">
-          <RiAddLine size="16" />
+          <DdPlus size="16" />
           <span>+{{ stats.added }}</span>
           <span class="text-gray-600 text-xs">{{ t('ui.diff.added') }}</span>
         </div>
         <div class="flex items-center gap-2 text-red-600">
-          <RiSubtractLine size="16" />
+          <DdMinus size="16" />
           <span>-{{ stats.removed }}</span>
           <span class="text-gray-600 text-xs">{{ t('ui.diff.removed') }}</span>
         </div>
         <div class="flex items-center gap-2 text-yellow-600">
-          <RiEditLine size="16" />
+          <DdEdit size="16" />
           <span>{{ stats.modified }}</span>
           <span class="text-gray-600 text-xs">{{ t('ui.diff.modified') }}</span>
         </div>
         <div class="flex items-center gap-2 text-blue-600">
-          <RiPercentLine size="16" />
+          <DdPercent size="16" />
           <span>{{ stats.similarity.toFixed(1) }}%</span>
           <span class="text-gray-600 text-xs">{{ t('ui.diff.similarity') }}</span>
         </div>
@@ -114,7 +114,7 @@ import { useI18n } from 'vue-i18n'
 import { ref, computed } from 'vue'
 import GCard from '@/components/ui/display/GCard.vue'
 import GButton from '@/components/ui/basic/GButton.vue'
-import { RiAddLine, RiSubtractLine, RiEditLine, RiPercentLine } from '@remixicon/vue'
+import { DdEdit, DdMinus, DdPercent, DdPlus } from '@/components/ui/icon/ddCompatIcons'
 import { lcsDiff } from '@/utils/compare/lcs'
 
 // Props

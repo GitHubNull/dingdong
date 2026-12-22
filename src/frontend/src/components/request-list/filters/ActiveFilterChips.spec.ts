@@ -13,7 +13,7 @@ describe('ActiveFilterChips summaries', () => {
 
   it('summarizes every active metadata, search, scope and script condition', () => {
     const filters = normalizeFilterConfig({
-      search: 'api', method: 'POST', host: 'example.test', statusCode: '200-299', contentType: 'json',
+      search: 'api', method: ['POST'], host: 'example.test', statusCode: ['200-299'], contentType: 'json',
       timeRange: { start: new Date(2026, 0, 1), end: new Date(2026, 0, 2) },
       sizeRange: { min: 10, max: 200 }, response: 'present', parameterized: 'yes', urlParams: 'no',
       bodyParams: 'yes', mimeSource: 'response', mimeTypes: ['xml'], customMime: 'json',
@@ -50,6 +50,27 @@ describe('ActiveFilterChips summaries', () => {
     expect(getActiveFilterChips(plugin)[0]?.label).toBe('来源：插件（scanner）')
     const anyPlugin = normalizeFilterConfig({ source: 'plugin' })
     expect(getActiveFilterChips(anyPlugin)[0]?.label).toBe('来源：插件')
+  })
+
+  it('deduplicates identical simple match rules and prefers backend ruleCount', () => {
+    const duplicate = normalizeFilterConfig({
+      advancedMode: 'match',
+      match: {
+        enabled: true,
+        mode: 'simple',
+        simple: '*, *, *, path, keyword, /api/login\n*, *, *, path, keyword, /api/login'
+      }
+    })
+    const dedupChip = getActiveFilterChips(duplicate).find(chip => chip.key === 'match')
+    expect(dedupChip?.label).toContain('简洁模式（1 条规则）')
+
+    const validated = normalizeFilterConfig({
+      ...duplicate,
+      match: { ...duplicate.match, ruleCount: 1 }
+    })
+    expect(validated.match.ruleCount).toBe(1)
+    expect(getActiveFilterChips(validated).find(chip => chip.key === 'match')?.label)
+      .toContain('简洁模式（1 条规则）')
   })
 
   it('clears each summarized condition without mutating the active configuration', () => {

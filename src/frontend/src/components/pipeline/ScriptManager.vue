@@ -11,7 +11,7 @@
     <div class="script-manager">
       <div class="script-list">
         <GButton variant="primary" size="sm" class="new-btn" @click="addScript">
-          <template #icon><RiAddLine size="14" /></template>
+          <template #icon><DdPlus size="14" /></template>
           {{ t('pipeline.script.new') }}
         </GButton>
         <GAlert v-if="goMissing" type="warning" :title="t('pipeline.script.goMissing')" />
@@ -39,8 +39,8 @@
               :aria-label="sortDir === 'asc' ? t('pipeline.script.sortAsc') : t('pipeline.script.sortDesc')"
               @click="toggleSortDir"
             >
-              <RiSortAsc v-if="sortDir === 'asc'" size="13" />
-              <RiSortDesc v-else size="13" />
+              <DdSortAsc v-if="sortDir === 'asc'" size="13" />
+              <DdSortDesc v-else size="13" />
             </button>
           </div>
         </div>
@@ -71,7 +71,7 @@
               :aria-label="`${t('pipeline.script.delete')} ${script.name || script.id}`"
               @click.stop="requestDelete(script)"
             >
-              <RiDeleteBinLine size="13" />
+              <DdDelete size="13" />
             </button>
           </div>
           <div v-if="scripts.length === 0" class="script-empty">
@@ -96,7 +96,7 @@
             <span class="field-label">{{ t('pipeline.script.source') }}</span>
             <div class="script-actions">
               <GButton variant="action" size="sm" :loading="compiling" @click="compile">
-                <template #icon><RiFlaskLine size="14" /></template>
+                <template #icon><DdFlask size="14" /></template>
                 {{ t('pipeline.script.compile') }}
               </GButton>
               <GButton variant="toolbar" size="sm" @click="requestDelete(current)">
@@ -144,8 +144,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiAddLine, RiDeleteBinLine, RiFlaskLine, RiSortAsc, RiSortDesc } from '@remixicon/vue'
-
+import { DdDelete, DdFlask, DdPlus, DdSortAsc, DdSortDesc } from '@/components/ui/icon/ddCompatIcons'
 import GAlert from '@/components/ui/feedback/GAlert.vue'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GConfirm from '@/components/ui/feedback/GConfirm.vue'

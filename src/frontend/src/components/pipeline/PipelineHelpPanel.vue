@@ -9,7 +9,7 @@
         :aria-label="t('pipeline.help.clearSearch')"
         @click="search = ''"
       >
-        <RiCloseLine size="14" />
+        <DdClose size="14" />
       </button>
     </div>
     <div class="help-nav">
@@ -51,8 +51,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiCloseLine } from '@remixicon/vue'
-
+import { DdClose } from '@/components/ui/icon/ddCompatIcons'
 import GInput from '@/components/ui/basic/GInput.vue'
 import { pipelineStore } from '@/stores/pipeline'
 import { HELP_CATEGORIES, helpDocsFor, parseHelpBody } from './helpDocs'

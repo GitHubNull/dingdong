@@ -31,8 +31,8 @@
         :aria-label="isFullscreen ? t('common.fullscreenExit') : t('common.fullscreenEnter')"
         @click="isFullscreen = !isFullscreen"
       >
-        <RiFullscreenExitLine v-if="isFullscreen" size="16" />
-        <RiFullscreenLine v-else size="16" />
+        <DdFullscreenExit v-if="isFullscreen" size="16" />
+        <DdFullscreen v-else size="16" />
       </button>
     </template>
 
@@ -57,7 +57,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiFullscreenLine, RiFullscreenExitLine } from '@remixicon/vue'
+import { DdFullscreen, DdFullscreenExit } from '@/components/ui/icon/ddCompatIcons'
 import type { RequestItem } from '@/services/api'
 import { apiService } from '@/services/api'
 import { toast } from '@/composables/useToast'
@@ -103,19 +103,21 @@ const loadDetail = async () => {
   if (!props.modelValue || !props.request) return
   const row = props.request
   const token = ++loadToken
-  detail.value = { ...row }
-  if (loadedId === row.id) return
+  if (loadedId === row.id) {
+    detail.value = { ...row }
+    return
+  }
 
+  // 等详情一次性就位再赋给查看器：避免同一条报文先以行数据整篇渲染、拉详情返回后又整篇替换（两次重绘）
   loading.value = true
   try {
     const full = await apiService.getRequestDetail(row.id)
     if (token !== loadToken || !props.modelValue) return
-    if (full) {
-      detail.value = { ...row, ...full }
-      loadedId = row.id
-    }
+    detail.value = full ? { ...row, ...full } : { ...row }
+    if (full) loadedId = row.id
   } catch (error) {
     if (token === loadToken) {
+      detail.value = { ...row }
       toast.error(t('request.detail.loadFailed', { message: messageOf(error) }))
     }
   } finally {

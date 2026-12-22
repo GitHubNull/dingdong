@@ -85,13 +85,18 @@
       "confirmClear": "确定要清空重放历史吗？此操作无法撤销。",
       "replayAgainTitle": "重新重放",
       "compareTitle": "对比差异",
-      "deleteRecordTitle": "删除记录"
+      "deleteRecordTitle": "删除记录",
+      "columnConfigTitle": "列显示配置",
+      "columnConfig": "列配置",
+      "resultOk": "成功",
+      "resultFail": "失败"
     },
     "colConfig": {
       "title": "{type}列显示配置",
       "fieldsTitle": "字段显示配置",
       "fieldsHint": "(顺序调整请直接在表头拖拽)",
       "requiredSuffix": "为必选字段，不可隐藏",
+      "requiredSeparator": "、",
       "quickTitle": "快速配置",
       "modeTitle": "显示模式",
       "resetDefault": "重置默认",
@@ -145,6 +150,40 @@
       "full": {
         "label": "完整",
         "description": "显示所有字段（+内容类型等）"
+      }
+    },
+    "historyCols": {
+      "index": "序号",
+      "method": "方法",
+      "url": "URL",
+      "statusCode": "状态",
+      "duration": "耗时",
+      "replayTime": "重放时间",
+      "success": "成功",
+      "responseSize": "响应大小",
+      "errorMessage": "错误信息",
+      "actions": "操作"
+    },
+    "historyWidthModes": {
+      "minimal": {
+        "label": "最小",
+        "description": "仅显示核心字段（序号、方法、URL、状态、耗时、操作）"
+      },
+      "compact": {
+        "label": "紧凑",
+        "description": "显示常用字段（+重放时间）"
+      },
+      "standard": {
+        "label": "标准",
+        "description": "显示标准字段（+成功状态）"
+      },
+      "extended": {
+        "label": "扩展",
+        "description": "显示扩展字段（+响应大小）"
+      },
+      "full": {
+        "label": "完整",
+        "description": "显示所有字段（+错误信息）"
       }
     },
     "fmt": {

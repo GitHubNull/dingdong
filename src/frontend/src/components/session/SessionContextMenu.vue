@@ -33,7 +33,7 @@
               <span v-if="activeName" class="max-w-[80px] truncate text-[10px] text-emerald-600">
                 {{ activeName }}
               </span>
-              <RiArrowRightSLine size="14" />
+              <DdChevronRight size="14" />
             </span>
           </div>
 
@@ -47,7 +47,7 @@
             @mouseenter="openPick('replace', $event)"
           >
             <span class="min-w-0 truncate">{{ t('session.menu.replace') }}</span>
-            <RiArrowRightSLine size="14" class="shrink-0" />
+            <DdChevronRight size="14" class="shrink-0" />
           </div>
 
           <div class="my-1 h-px bg-gray-200"></div>
@@ -71,7 +71,7 @@
           @mouseenter="openPick('update', $event)"
         >
           <span class="min-w-0 truncate">{{ t('session.menu.updateMessage') }}</span>
-          <RiArrowRightSLine size="14" class="shrink-0" />
+          <DdChevronRight size="14" class="shrink-0" />
         </div>
 
         <button
@@ -101,7 +101,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiArrowRightSLine } from '@remixicon/vue'
+import { DdChevronRight } from '@/components/ui/icon/ddCompatIcons'
 import type { SessionMenuEntry } from '@/components/request-list/sessionSendMenuModel'
 import SessionPickPanel from '@/components/request-list/SessionPickPanel.vue'
 import { clampMenuPosition } from '@/components/request-list/utils/contextMenuPosition'

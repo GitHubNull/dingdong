@@ -25,7 +25,7 @@
           :aria-label="t('mock.panel.settings')"
           @click="openSettings"
         >
-          <RiSettings3Line size="15" />
+          <DdSettings size="15" />
         </button>
         <span v-if="dirty" class="dirty-note">{{ t('mock.panel.saveHint') }}</span>
         <GButton
@@ -49,16 +49,16 @@
       />
       <div class="subtoolbar-actions">
         <GButton variant="primary" size="sm" class="subtoolbar-btn" @click="addRule">
-          <template #icon><RiAddLine size="14" /></template>
+          <template #icon><DdPlus size="14" /></template>
           {{ t('mock.panel.add') }}
         </GButton>
         <span class="action-divider" aria-hidden="true" />
         <GButton variant="action" size="sm" class="subtoolbar-btn" :disabled="importing" @click="importFile">
-          <template #icon><RiUploadLine size="14" /></template>
+          <template #icon><DdUpload size="14" /></template>
           {{ t('mock.panel.import') }}
         </GButton>
         <GButton variant="action" size="sm" class="subtoolbar-btn" :disabled="exporting" @click="exportFile">
-          <template #icon><RiDownloadLine size="14" /></template>
+          <template #icon><DdDownload size="14" /></template>
           {{ t('mock.panel.export') }}
         </GButton>
       </div>
@@ -132,8 +132,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiAddLine, RiDownloadLine, RiSettings3Line, RiUploadLine } from '@remixicon/vue'
-
+import { DdDownload, DdPlus, DdSettings, DdUpload } from '@/components/ui/icon/ddCompatIcons'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GNumberInput from '@/components/ui/basic/GNumberInput.vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'

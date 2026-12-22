@@ -1,0 +1,61 @@
+{
+  "filter": {
+    "modal": {
+      "tabMatch": "匹配配置"
+    },
+    "meta": {
+      "allInOne": "以下所有条件同时生效（AND）：列表行条件即时生效，带“后台计算”标记的条件由后台逐条计算。",
+      "quickSection": "快速筛选",
+      "quickSectionHint": "匹配列表行字段（URL、方法、主机、路径、状态码、类型），即时生效",
+      "messageHint": "按响应状态、参数、时间与大小等列表行特征筛选",
+      "mimeHint": "按请求/响应 MIME 类别与 URL 文件扩展名筛选",
+      "noteHint": "按备注、颜色标记与监听端口筛选"
+    },
+    "search": {
+      "title": "报文内容搜索",
+      "backgroundBadge": "后台计算",
+      "hint": "快速筛选只匹配列表行上的 URL、方法、主机、路径等信息；这里搜索完整报文内容（请求头、响应头、请求正文、响应正文、备注），由后台逐条计算，进度与取消见底部状态栏。"
+    },
+    "chips": {
+      "advancedSearch": "报文内容搜索：{term}{options} · {fields}",
+      "match": "匹配配置：{mode}（{count} 条规则）",
+      "matchSimple": "简洁模式",
+      "matchYaml": "YAML 模式"
+    },
+    "match": {
+      "title": "匹配配置",
+      "backgroundBadge": "后台计算",
+      "hint": "按自定义规则逐条匹配候选请求，命中任一规则即保留；与 Go 脚本互斥。",
+      "subSimple": "简洁模式",
+      "subYaml": "YAML 模式",
+      "editorLabel": "匹配规则文本",
+      "simpleHint": "一行一条规则，英文逗号分隔 6 列；# 起至行尾为注释；单元素行为 path 快捷规则。",
+      "yamlHint": "使用 rules 列表定义规则；支持 YAML 注释，未知字段会报错。",
+      "syntaxTitle": "语法速查",
+      "syntaxColumns": "简洁模式 6 列：协议, 主机, 端口, 位置类型, 表达式类型, 表达式",
+      "syntaxWildcard": "任意列留空或写 * 表示任意；表达式类型与表达式必填",
+      "syntaxQuick": "单元素行（无逗号）= 仅匹配 URL path 的关键字包含，如 /admin",
+      "syntaxComment": "# 开头或空白后的 # 为注释，空行忽略",
+      "syntaxLocation": "位置类型：path | query[:key] | header[:name] | json[:path] | xml[:path] | form[:key] | body | *",
+      "syntaxExpr": "表达式类型：keyword[/i][/full] 或 regex[/i]，同时写只认第一个出现的模式",
+      "syntaxLogic": "规则之间 OR，规则内外条件 AND；编译前先归一化去重",
+      "syntaxYaml": "YAML 字段：protocol / host / port / location / type / value / ignoreCase / fullMatch",
+      "import": "导入",
+      "export": "导出",
+      "exportTemplate": "导出模板",
+      "imported": "已导入匹配配置",
+      "exported": "已导出匹配配置",
+      "templateExported": "已导出模板",
+      "importFailed": "导入匹配配置失败：{message}",
+      "exportFailed": "导出匹配配置失败：{message}",
+      "parsed": "已解析 {count} 条匹配项",
+      "lineError": "第 {line} 行：{message}",
+      "validating": "正在校验匹配配置…",
+      "applyHint": "点击底部“应用”后由后台逐条匹配",
+      "fileSimple": "简洁模式配置",
+      "fileYaml": "YAML 配置",
+      "allFiles": "所有文件",
+      "noRules": "匹配配置至少需要一条有效规则"
+    }
+  }
+}

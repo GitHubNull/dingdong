@@ -20,7 +20,7 @@
           {{ t('authz.rule.export') }}
         </GButton>
         <button class="info-btn" :title="t('authz.test.infoTitle')" @click="helpOpen = true">
-          <RiInformationLine size="14" />
+          <DdInfo size="14" />
         </button>
       </div>
     </div>
@@ -94,8 +94,8 @@
     <div v-else class="empty-area">
       <GEmpty :description="t('authz.run.empty')">
         <template #actions>
-          <GEmptyAction :icon="RiAddLine" :label="t('authz.rule.add')" @click="addRule" />
-          <GEmptyAction :icon="RiUploadLine" :label="t('authz.rule.import')" @click="importFile" />
+          <GEmptyAction :icon="DdPlus" :label="t('authz.rule.add')" @click="addRule" />
+          <GEmptyAction :icon="DdUpload" :label="t('authz.rule.import')" @click="importFile" />
         </template>
       </GEmpty>
     </div>
@@ -151,8 +151,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiAddLine, RiInformationLine, RiUploadLine } from '@remixicon/vue'
-
+import { DdInfo, DdPlus, DdUpload } from '@/components/ui/icon/ddCompatIcons'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'

@@ -62,7 +62,10 @@ onUnmounted(() => {
 }
 
 .stat-number {
-  @apply font-mono text-sm font-medium leading-none;
+  @apply font-mono text-sm font-medium leading-none tabular-nums;
+  /* 固定最小列宽，防止每 2s 刷新时位数变化推动居中状态栏横向位移 */
+  min-width: 3ch;
+  text-align: center;
 }
 
 .stat-number--total {

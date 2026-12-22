@@ -83,7 +83,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
-import { RiInformationLine, RiListUnordered } from '@remixicon/vue'
+import { DdInfo, DdList } from '@/components/ui/icon/ddCompatIcons'
 import TrafficToolbar from '@/components/traffic/TrafficToolbar.vue'
 import TrafficListPanel from '@/components/traffic/TrafficListPanel.vue'
 import TrafficCaptureFilterDialog from '@/components/traffic/TrafficCaptureFilterDialog.vue'
@@ -123,8 +123,8 @@ watch(
 )
 
 const trafficTabs = computed(() => [
-  { name: 'list', label: t('traffic.tabs.list'), icon: RiListUnordered },
-  { name: 'detail', label: t('traffic.tabs.detail'), icon: RiInformationLine }
+  { name: 'list', label: t('traffic.tabs.list'), icon: DdList },
+  { name: 'detail', label: t('traffic.tabs.detail'), icon: DdInfo }
 ])
 
 const { pluginTargets } = usePluginSendTargets()

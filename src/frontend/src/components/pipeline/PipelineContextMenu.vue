@@ -17,16 +17,16 @@
       >
         <template v-if="target === 'node'">
           <button type="button" role="menuitem" class="menu-item" @click.stop="leaf('edit')">
-            <RiEditLine size="14" />{{ t('pipeline.menu.editConfig') }}
+            <DdEdit size="14" />{{ t('pipeline.menu.editConfig') }}
           </button>
           <button type="button" role="menuitem" class="menu-item" @click.stop="leaf('toggle')">
-            <RiPauseLine v-if="nodeEnabled" size="14" />
-            <RiPlayLine v-else size="14" />
+            <DdPause v-if="nodeEnabled" size="14" />
+            <DdPlay v-else size="14" />
             {{ nodeEnabled ? t('pipeline.menu.disable') : t('pipeline.menu.enable') }}
           </button>
           <div class="menu-divider"></div>
           <button type="button" role="menuitem" class="menu-item" @click.stop="leaf('copy')">
-            <RiFileCopyLine size="14" />{{ t('pipeline.menu.copy') }}
+            <DdCopy size="14" />{{ t('pipeline.menu.copy') }}
           </button>
           <button
             type="button"
@@ -36,7 +36,7 @@
             :disabled="isBoundary"
             @click.stop="leaf('cut')"
           >
-            <RiScissorsLine size="14" />{{ t('pipeline.menu.cut') }}
+            <DdCut size="14" />{{ t('pipeline.menu.cut') }}
           </button>
           <button
             type="button"
@@ -46,7 +46,7 @@
             :disabled="isBoundary"
             @click.stop="leaf('duplicate')"
           >
-            <RiFileCopyLine size="14" />{{ t('pipeline.menu.duplicate') }}
+            <DdCopy size="14" />{{ t('pipeline.menu.duplicate') }}
           </button>
           <button
             type="button"
@@ -56,17 +56,17 @@
             :disabled="isBoundary"
             @click.stop="leaf('delete-node')"
           >
-            <RiDeleteBinLine size="14" />{{ t('pipeline.menu.delete') }}
+            <DdDelete size="14" />{{ t('pipeline.menu.delete') }}
           </button>
           <div class="menu-divider"></div>
           <button type="button" role="menuitem" class="menu-item" @click.stop="leaf('help')">
-            <RiQuestionLine size="14" />{{ t('pipeline.menu.help') }}
+            <DdQuestion size="14" />{{ t('pipeline.menu.help') }}
           </button>
         </template>
 
         <template v-else-if="target === 'edge'">
           <button type="button" role="menuitem" class="menu-item menu-item--danger" @click.stop="leaf('delete-edge')">
-            <RiDeleteBinLine size="14" />{{ t('pipeline.menu.deleteEdge') }}
+            <DdDelete size="14" />{{ t('pipeline.menu.deleteEdge') }}
           </button>
         </template>
 
@@ -79,9 +79,9 @@
             @mouseleave="scheduleCloseSubmenu"
             @click.stop="openSubmenu"
           >
-            <RiAddLine size="14" />
+            <DdPlus size="14" />
             <span class="menu-item__grow">{{ t('pipeline.menu.addNode') }}</span>
-            <RiArrowRightSLine size="14" />
+            <DdChevronRight size="14" />
           </div>
           <button
             type="button"
@@ -91,14 +91,14 @@
             :disabled="!canPaste"
             @click.stop="leaf('paste')"
           >
-            <RiClipboardLine size="14" />{{ t('pipeline.menu.paste') }}
+            <DdClipboard size="14" />{{ t('pipeline.menu.paste') }}
           </button>
           <div class="menu-divider"></div>
           <button type="button" role="menuitem" class="menu-item" @click.stop="leaf('select-all')">
-            <RiMouseLine size="14" />{{ t('pipeline.menu.selectAll') }}
+            <DdMouse size="14" />{{ t('pipeline.menu.selectAll') }}
           </button>
           <button type="button" role="menuitem" class="menu-item" @click.stop="leaf('fit-view')">
-            <RiFullscreenLine size="14" />{{ t('pipeline.menu.fitView') }}
+            <DdFullscreen size="14" />{{ t('pipeline.menu.fitView') }}
           </button>
         </template>
       </div>
@@ -137,21 +137,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-  RiAddLine,
-  RiArrowRightSLine,
-  RiClipboardLine,
-  RiDeleteBinLine,
-  RiEditLine,
-  RiFileCopyLine,
-  RiFullscreenLine,
-  RiMouseLine,
-  RiPauseLine,
-  RiPlayLine,
-  RiQuestionLine,
-  RiScissorsLine
-} from '@remixicon/vue'
-
+import { DdChevronRight, DdClipboard, DdCopy, DdCut, DdDelete, DdEdit, DdFullscreen, DdMouse, DdPause, DdPlay, DdPlus, DdQuestion } from '@/components/ui/icon/ddCompatIcons'
 import { clampMenuPosition } from '@/components/request-list/utils/contextMenuPosition'
 import type { PipelineNodeKind } from '@/services/api/pipelineTypes'
 import { NODE_CATEGORIES, NODE_KIND_META, isBoundaryKind } from './nodeCatalog'

@@ -3,7 +3,7 @@ import type { RequestItem } from '../services/api'
 export type ResponseFilter = 'any' | 'present' | 'missing'
 export type TriStateFilter = 'any' | 'yes' | 'no'
 export type MimeSource = 'either' | 'request' | 'response'
-export type AdvancedFilterMode = 'settings' | 'script'
+export type AdvancedFilterMode = 'settings' | 'match' | 'script'
 export type RequestSourceFilter = '' | 'proxy' | 'replay' | 'plugin'
 
 export interface AdvancedSearchFields {
@@ -29,16 +29,25 @@ export interface ScriptFilterConfig {
   source: string
 }
 
+export interface MatchFilterConfig {
+  enabled: boolean
+  mode: 'simple' | 'yaml'
+  simple: string
+  yaml: string
+  /** 后端预校验去重后的规则数，仅用于前端展示 */
+  ruleCount?: number
+}
+
 export interface FilterConfig {
   advancedMode: AdvancedFilterMode
   /** 搜索关键字 */
   search: string
-  /** HTTP方法过滤 */
-  method: string
+  /** HTTP 方法过滤（多选） */
+  method: string[]
   /** 主机名过滤 */
   host: string
-  /** 状态码过滤 */
-  statusCode: string
+  /** 状态码过滤（多选，精确码或 min-max 范围） */
+  statusCode: string[]
   /** 来源过滤（代理 / 重放 / 插件） */
   source: RequestSourceFilter
   /** 来源为 plugin 时的插件名称精确匹配（留空匹配全部插件流量） */
@@ -71,6 +80,7 @@ export interface FilterConfig {
   listenerPorts: string
   inScopeOnly: boolean
   advancedSearch: AdvancedSearchConfig
+  match: MatchFilterConfig
   script: ScriptFilterConfig
 }
 

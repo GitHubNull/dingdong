@@ -1,6 +1,6 @@
 <template>
   <div class="ws-stats" :title="tooltip">
-    <RiArrowLeftRightLine size="14" class="ws-icon" />
+    <DdSwap size="14" class="ws-icon" />
     <span class="ws-total">{{ totalFrames }}</span>
     <span class="ws-direction c2s" :title="t('layout.status.wsStats.c2sTitle')">↑{{ c2sFrames }}</span>
     <span class="ws-direction s2c" :title="t('layout.status.wsStats.s2cTitle')">↓{{ s2cFrames }}</span>
@@ -13,7 +13,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
-import { RiArrowLeftRightLine } from '@remixicon/vue'
+import { DdSwap } from '@/components/ui/icon/ddCompatIcons'
 import { wsStore } from '@/stores/websocket'
 
 const { t } = useI18n()

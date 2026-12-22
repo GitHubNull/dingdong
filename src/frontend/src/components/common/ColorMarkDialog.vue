@@ -7,11 +7,11 @@
     <div class="dialog-container" @click.stop>
       <div class="dialog-header">
         <h3 class="dialog-title">
-          <RiPaletteLine size="18" class="dialog-title-icon" />
+          <DdPalette size="18" class="dialog-title-icon" />
           {{ t('ui.colorMark.title') }}
         </h3>
         <button class="close-btn" @click="$emit('close')" :title="t('ui.close')" :aria-label="t('ui.close')">
-          <RiCloseLine size="16" />
+          <DdClose size="16" />
         </button>
       </div>
       
@@ -58,11 +58,11 @@
       
       <div class="dialog-footer">
         <button class="btn btn-secondary" @click="$emit('close')">
-          <RiCloseLine size="14" />
+          <DdClose size="14" />
           {{ t('common.cancel') }}
         </button>
         <button class="btn btn-primary" @click="handleSave">
-          <RiCheckLine size="14" />
+          <DdCheck size="14" />
           {{ t('common.apply') }}
         </button>
       </div>
@@ -75,7 +75,7 @@ import { useI18n } from 'vue-i18n'
 import { ref, watch } from 'vue'
 
 const { t } = useI18n()
-import { RiPaletteLine, RiCloseLine, RiCheckLine } from '@remixicon/vue'
+import { DdCheck, DdClose, DdPalette } from '@/components/ui/icon/ddCompatIcons'
 import type { RequestItem } from '../../services/api'
 import { COLOR_MARK_OPTIONS, colorMarkLabel } from '@/utils/colorMarks'
 import { requestTarget } from '@/utils/requestTarget'

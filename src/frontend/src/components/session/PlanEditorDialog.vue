@@ -37,7 +37,7 @@
       <div class="section-head">
         <span class="section-title">{{ t('session.plans.domainPatterns') }}</span>
         <GButton variant="secondary" size="sm" @click="draft.domainPatterns.push('')">
-          <template #icon><RiAddLine size="14" /></template>
+          <template #icon><DdPlus size="14" /></template>
           {{ t('session.plans.addPattern') }}
         </GButton>
       </div>
@@ -60,14 +60,14 @@
             :aria-label="t('session.list.delete')"
             @click="draft.domainPatterns.splice(index, 1)"
           >
-            <RiDeleteBin6Line size="14" />
+            <DdDelete size="14" />
           </button>
         </div>
         <div v-if="!draft.domainPatterns.length" class="section-empty">
           <GEmpty size="small" :description="t('session.plans.patternPlaceholder')">
             <template #actions>
               <GEmptyAction
-                :icon="RiAddLine"
+                :icon="DdPlus"
                 :label="t('session.plans.addPattern')"
                 @click="draft.domainPatterns.push('')"
               />
@@ -123,7 +123,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiAddLine, RiDeleteBin6Line } from '@remixicon/vue'
+import { DdDelete, DdPlus } from '@/components/ui/icon/ddCompatIcons'
 import GPickList from 'dingdong-ui/components/display/GPickList.vue'
 
 import GButton from '@/components/ui/basic/GButton.vue'

@@ -7,13 +7,13 @@
       :disabled="running"
       @click="emit('add')"
     >
-      <RiAddLine size="12" />{{ t('intruder.payloadOps.add') }}
+      <DdPlus size="12" />{{ t('intruder.payloadOps.add') }}
     </button>
     <button type="button" class="mini-btn" :title="t('intruder.payloadOps.pasteTitle')" :disabled="running" @click="paste">
-      <RiClipboardLine size="12" />{{ t('intruder.payloadOps.paste') }}
+      <DdClipboard size="12" />{{ t('intruder.payloadOps.paste') }}
     </button>
     <button type="button" class="mini-btn" :title="t('intruder.payloadOps.loadTitle')" :disabled="running" @click="load">
-      <RiFolderOpenLine size="12" />{{ t('intruder.payloadOps.load') }}
+      <DdFolderOpen size="12" />{{ t('intruder.payloadOps.load') }}
     </button>
     <button
       type="button"
@@ -22,7 +22,7 @@
       :disabled="running || items.length === 0"
       @click="dedup"
     >
-      <RiFilterLine size="12" />{{ t('intruder.payloadOps.dedup') }}
+      <DdFilter size="12" />{{ t('intruder.payloadOps.dedup') }}
     </button>
     <button
       type="button"
@@ -31,7 +31,7 @@
       :disabled="running || items.length === 0"
       @click="emit('update:items', [])"
     >
-      <RiDeleteBinLine size="12" />{{ t('intruder.payloadOps.clear') }}
+      <DdDelete size="12" />{{ t('intruder.payloadOps.clear') }}
     </button>
     <span v-if="hint" class="ops-hint">{{ hint }}</span>
   </div>
@@ -42,14 +42,7 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 import { ref } from 'vue'
-import {
-  RiAddLine,
-  RiClipboardLine,
-  RiDeleteBinLine,
-  RiFilterLine,
-  RiFolderOpenLine
-} from '@remixicon/vue'
-
+import { DdClipboard, DdDelete, DdFilter, DdFolderOpen, DdPlus } from '@/components/ui/icon/ddCompatIcons'
 import { ipcApiService } from '@/services/api'
 
 import { dedupeStrings } from './payloadGenerators'

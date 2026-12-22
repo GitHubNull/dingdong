@@ -2,15 +2,15 @@
   <div class="rule-table-wrap">
     <div class="rule-toolbar">
       <button class="tool-btn" type="button" @click="emit('add')">
-        <RiAddLine size="14" />
+        <DdPlus size="14" />
         {{ t('proxyAuto.common.add') }}
       </button>
       <button class="tool-btn" type="button" :disabled="!selectedId" @click="emit('edit')">
-        <RiEditLine size="14" />
+        <DdEdit size="14" />
         {{ t('proxyAuto.common.edit') }}
       </button>
       <button class="tool-btn" type="button" :disabled="!selectedId" @click="emit('remove')">
-        <RiDeleteBinLine size="14" />
+        <DdDelete size="14" />
         {{ t('proxyAuto.common.remove') }}
       </button>
       <span class="toolbar-divider"></span>
@@ -22,7 +22,7 @@
         :aria-label="t('proxyAuto.common.up')"
         @click="emit('up')"
       >
-        <RiArrowUpLine size="14" />
+        <DdArrowUp size="14" />
       </button>
       <button
         class="tool-btn icon-only"
@@ -32,7 +32,7 @@
         :aria-label="t('proxyAuto.common.down')"
         @click="emit('down')"
       >
-        <RiArrowDownLine size="14" />
+        <DdArrowDown size="14" />
       </button>
     </div>
 
@@ -82,8 +82,8 @@
       <div v-if="rules.length === 0" class="empty-rules">
         <GEmpty :description="t('proxyAuto.common.empty')">
           <template #actions>
-            <GEmptyAction :icon="RiAddLine" :label="t('proxyAuto.common.add')" @click="emit('add')" />
-            <GEmptyAction :icon="RiUploadLine" :label="t('proxyAuto.gear.load')" @click="emit('import')" />
+            <GEmptyAction :icon="DdPlus" :label="t('proxyAuto.common.add')" @click="emit('add')" />
+            <GEmptyAction :icon="DdUpload" :label="t('proxyAuto.gear.load')" @click="emit('import')" />
           </template>
         </GEmpty>
       </div>
@@ -97,14 +97,7 @@ import { useI18n } from 'vue-i18n'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
-import {
-  RiAddLine,
-  RiArrowDownLine,
-  RiArrowUpLine,
-  RiDeleteBinLine,
-  RiEditLine,
-  RiUploadLine
-} from '@remixicon/vue'
+import { DdArrowDown, DdArrowUp, DdDelete, DdEdit, DdPlus, DdUpload } from '@/components/ui/icon/ddCompatIcons'
 import type { ProxyAutoHttpRule, ProxyAutoHttpRuleItem } from '@/services/api'
 import { HTTP_RULE_ITEM_OPTIONS, MATCH_TYPE_LABEL_KEYS } from './proxyAutoFormats'
 

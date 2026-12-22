@@ -25,7 +25,7 @@
         :aria-label="t('mobile.qr.copyConnStr')"
         @click="copyText(qrUrl, 'mobile.qr.copied')"
       >
-        <RiFileCopyLine size="14" aria-hidden="true" />
+        <DdCopy size="14" aria-hidden="true" />
       </button>
     </div>
     <div class="qr-details__row">
@@ -38,7 +38,7 @@
         :aria-label="t('mobile.qr.copyFp')"
         @click="copyText(payload.fp, 'mobile.qr.fpCopied')"
       >
-        <RiFileCopyLine size="14" aria-hidden="true" />
+        <DdCopy size="14" aria-hidden="true" />
       </button>
     </div>
     <p v-if="!payload.caUrl" class="qr-details__warning">{{ t('mobile.qr.caOff') }}</p>
@@ -48,7 +48,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiFileCopyLine } from '@remixicon/vue'
+import { DdCopy } from '@/components/ui/icon/ddCompatIcons'
 import { toast } from '@/composables/useToast'
 import type { ProxyQrPayload } from '@/services/api/mobileTypes'
 

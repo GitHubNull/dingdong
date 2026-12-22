@@ -36,7 +36,7 @@
         </div>
         <div class="test-actions">
           <GButton variant="primary" size="sm" :loading="running" :disabled="!graph" @click="run">
-            <template #icon><RiFlaskLine size="14" /></template>
+            <template #icon><DdFlask size="14" /></template>
             {{ t('pipeline.test.run') }}
           </GButton>
           <span v-if="!graph" class="field-hint">{{ t('pipeline.test.noGraph') }}</span>
@@ -91,8 +91,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiFlaskLine } from '@remixicon/vue'
-
+import { DdFlask } from '@/components/ui/icon/ddCompatIcons'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GInput from '@/components/ui/basic/GInput.vue'
 import GSelect from '@/components/ui/basic/GSelect.vue'

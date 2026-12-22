@@ -1,12 +1,7 @@
 import type { CommunicationAdapter } from './communicationAdapter'
 import type {
-  FileFilter,
-  FilterResult,
-  FilterScript,
-  ProxyListenerConfig,
-  RequestFilterOperationConfig,
-  RequestItem,
-  TextShotRenderRequest
+  FileFilter, FilterMatchValidation, FilterResult, FilterScript, MatchFilterPayload,
+  ProxyListenerConfig, RequestFilterOperationConfig, RequestItem, TextShotRenderRequest
 } from './apiTypes'
 import type { SiteMapHost, SiteMapRequest } from './sitemapTypes'
 import { tauriApi } from './tauriApi'
@@ -104,6 +99,10 @@ export class TauriAdapter extends PipelineAdapterBase implements CommunicationAd
 
   async cancelRequestFilter(operationId: string): Promise<void> {
     return filterTauriApi.cancelRequestFilter(operationId)
+  }
+
+  async validateFilterMatchConfig(matchConfig: MatchFilterPayload): Promise<FilterMatchValidation> {
+    return filterTauriApi.validateFilterMatchConfig(matchConfig)
   }
 
   async getFilterScriptLibrary(): Promise<FilterScript[]> {

@@ -9,7 +9,7 @@
       @click="emit('toggle-collapse', hook)"
       @keydown.enter.space.prevent="emit('toggle-collapse', hook)"
     >
-      <component :is="expanded ? RiArrowDownSLine : RiArrowRightSLine" size="12" class="hook-chevron" />
+      <component :is="expanded ? DdChevronDown : DdChevronRight" size="12" class="hook-chevron" />
       <span class="hook-dot" :style="{ background: HOOK_COLORS[hook] }" />
       <span class="hook-name">{{ t(`pipeline.hooks.${hook}`) }}</span>
       <span class="hook-count">{{ countLabel }}</span>
@@ -40,7 +40,7 @@
           :aria-label="t('pipeline.hooks.addGraph', { hook: t(`pipeline.hooks.${hook}`) })"
           @click.stop="emit('add-graph', hook)"
         >
-          <RiAddLine size="13" />
+          <DdPlus size="13" />
         </button>
       </GTooltip>
     </div>
@@ -83,7 +83,7 @@
       <template v-if="graphs.length === 0 && !searching">
         <p class="hook-desc">{{ t(`pipeline.hooks.desc.${hook}`) }}</p>
         <button type="button" class="hook-create" @click="emit('add-graph', hook)">
-          <RiAddLine size="12" />
+          <DdPlus size="12" />
           <span>{{ t('pipeline.graph.create') }}</span>
         </button>
       </template>
@@ -144,7 +144,7 @@
                   :aria-label="`${t('pipeline.graph.delete')} ${graph.name || graph.id}`"
                   @click.stop="emit('remove-graph', graph)"
                 >
-                  <RiDeleteBinLine size="12" />
+                  <DdDelete size="12" />
                 </button>
               </GTooltip>
             </div>
@@ -161,13 +161,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, type ComponentPublicInstance } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-  RiAddLine,
-  RiArrowDownSLine,
-  RiArrowRightSLine,
-  RiDeleteBinLine
-} from '@remixicon/vue'
-
+import { DdChevronDown, DdChevronRight, DdDelete, DdPlus } from '@/components/ui/icon/ddCompatIcons'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
 import GTooltip from '@/components/ui/feedback/GTooltip.vue'
 import { toast } from '@/composables/useToast'

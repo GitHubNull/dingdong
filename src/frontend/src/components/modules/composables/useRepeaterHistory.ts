@@ -122,6 +122,8 @@ export function useRepeaterHistory(options: UseRepeaterHistoryOptions) {
       duration: result?.responseTime || 0,
       success: result?.success !== false,
       error: result?.error || null,
+      errorMessage: result?.record?.error_message ?? result?.errorMessage ?? (typeof result?.error === 'string' ? result.error : ''),
+      responseSize: Number(result?.record?.response_size ?? result?.responseSize ?? 0) || 0,
       response: result?.response || null
     }
 

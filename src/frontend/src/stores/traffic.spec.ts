@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import type { RequestItem } from '@/services/api'
 
 const mocks = vi.hoisted(() => {
@@ -29,7 +29,7 @@ const mocks = vi.hoisted(() => {
 vi.mock('@/services/api/ipcApiService', () => ({ ipcApiService: mocks }))
 
 import { defaultTrafficConfig } from '@/services/api/trafficTypes'
-import { mergeTrafficEntries, TRAFFIC_PAGE_SIZE, trafficStore } from './traffic'
+import { mergeTrafficEntries, TRAFFIC_FLUSH_DELAY_MS, TRAFFIC_MAX_ENTRIES, TRAFFIC_PAGE_SIZE, trafficStore } from './traffic'
 
 function makeItem(id: number, overrides: Partial<RequestItem> = {}): RequestItem {
   return {
@@ -85,6 +85,7 @@ describe('mergeTrafficEntries', () => {
 
 describe('trafficStore', () => {
   beforeEach(() => {
+    vi.useFakeTimers()
     trafficStore.items.value = []
     trafficStore.total.value = 0
     trafficStore.hasMore.value = false
@@ -100,6 +101,14 @@ describe('trafficStore', () => {
     mocks.removeTrafficEntries.mockReset()
     mocks.clearTraffic.mockReset()
   })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  const flushCaptureEvents = () => {
+    vi.advanceTimersByTime(TRAFFIC_FLUSH_DELAY_MS)
+  }
 
   it('init loads config and the first page', async () => {
     mocks.getTrafficConfig.mockResolvedValue({
@@ -184,28 +193,74 @@ describe('trafficStore', () => {
     expect(trafficStore.total.value).toBe(2)
   })
 
+  it('upsert fast path prepends newer ids and falls back for out-of-order ids', () => {
+    trafficStore.items.value = [makeItem(20), makeItem(10)]
+    trafficStore.total.value = 2
+
+    trafficStore.upsert(makeItem(30))
+    expect(trafficStore.items.value.map((item) => item.id)).toEqual(['30', '20', '10'])
+    expect(trafficStore.total.value).toBe(3)
+
+    trafficStore.upsert(makeItem(15))
+    expect(trafficStore.items.value.map((item) => item.id)).toEqual(['30', '20', '15', '10'])
+    expect(trafficStore.total.value).toBe(4)
+  })
+
+  it('upsert truncates to max entries when prepending newer ids', () => {
+    trafficStore.items.value = Array.from({ length: TRAFFIC_MAX_ENTRIES }, (_, index) =>
+      makeItem(TRAFFIC_MAX_ENTRIES - index)
+    )
+    trafficStore.total.value = TRAFFIC_MAX_ENTRIES
+
+    trafficStore.upsert(makeItem(TRAFFIC_MAX_ENTRIES + 1))
+
+    expect(trafficStore.items.value).toHaveLength(TRAFFIC_MAX_ENTRIES)
+    expect(trafficStore.items.value[0].id).toBe(String(TRAFFIC_MAX_ENTRIES + 1))
+    expect(trafficStore.total.value).toBe(TRAFFIC_MAX_ENTRIES + 1)
+  })
+
   it('captured requests only enter when logger captured', async () => {
     await trafficStore.init()
 
     mocks.handlers.requestCaptured({ id: 15, logger_captured: false })
+    flushCaptureEvents()
     expect(trafficStore.find('15')).toBeUndefined()
 
     mocks.handlers.requestCaptured({ id: 16, logger_captured: true })
+    flushCaptureEvents()
     expect(trafficStore.find('16')?.loggerCaptured).toBe(true)
     expect(trafficStore.find('16')?.source).toBe('proxy')
     expect(trafficStore.total.value).toBe(1)
+  })
+
+  it('capture bursts coalesce and clear discards pending events', async () => {
+    await trafficStore.init()
+
+    mocks.handlers.requestCaptured({ id: 21, logger_captured: true })
+    mocks.handlers.requestCaptured({ id: 22, logger_captured: true })
+    expect(trafficStore.items.value).toHaveLength(0)
+    flushCaptureEvents()
+    expect(trafficStore.items.value.map((item) => item.id)).toEqual(['22', '21'])
+
+    mocks.handlers.requestCaptured({ id: 23, logger_captured: true })
+    mocks.clearTraffic.mockResolvedValue(0)
+    await trafficStore.clear()
+    flushCaptureEvents()
+    expect(trafficStore.items.value).toHaveLength(0)
   })
 
   it('promotion events upsert the full dto', async () => {
     await trafficStore.init()
 
     mocks.handlers.promoted({ id: 12, logger_captured: true, status_code: 201, response_length: 99 })
+    flushCaptureEvents()
     const item = trafficStore.find('12')
     expect(item?.statusCode).toBe(201)
     expect(item?.responseLength).toBe(99)
     expect(item?.loggerCaptured).toBe(true)
 
     mocks.handlers.promoted({})
+    flushCaptureEvents()
     expect(trafficStore.items.value).toHaveLength(1)
   })
 
@@ -213,12 +268,14 @@ describe('trafficStore', () => {
     trafficStore.upsert(makeItem(10))
 
     mocks.handlers.response({ request_id: '10', status_code: 200, size: 321 })
+    flushCaptureEvents()
     expect(trafficStore.find('10')?.statusCode).toBe(200)
     expect(trafficStore.find('10')?.responseLength).toBe(321)
     expect(trafficStore.find('10')?.hasResponse).toBe(true)
 
     mocks.handlers.response({ request_id: '999', status_code: 500 })
     mocks.handlers.updated({ id: '10', note: '重点', color: 'red' })
+    flushCaptureEvents()
     expect(trafficStore.find('10')?.note).toBe('重点')
     expect(trafficStore.find('10')?.color).toBe('red')
   })

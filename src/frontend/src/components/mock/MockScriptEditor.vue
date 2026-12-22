@@ -2,15 +2,15 @@
   <div class="mock-script-editor">
     <div class="script-toolbar">
       <button type="button" class="tool-btn" @click="insertTemplate">
-        <RiCodeLine size="14" />
+        <DdCode size="14" />
         {{ t('mock.script.insertTemplate') }}
       </button>
       <button type="button" class="tool-btn" :disabled="importing" @click="importFile">
-        <RiUploadLine size="14" />
+        <DdUpload size="14" />
         {{ t('mock.script.import') }}
       </button>
       <button type="button" class="tool-btn" :disabled="!source.trim()" @click="showTest = true">
-        <RiPlayLine size="14" />
+        <DdPlay size="14" />
         {{ t('mock.script.test') }}
       </button>
       <span class="timeout-hint">{{ t('mock.script.timeout', { seconds: timeoutSeconds }) }}</span>
@@ -34,8 +34,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiCodeLine, RiPlayLine, RiUploadLine } from '@remixicon/vue'
-
+import { DdCode, DdPlay, DdUpload } from '@/components/ui/icon/ddCompatIcons'
 import GoCodeEditor from '@/components/request-list/filters/GoCodeEditor.vue'
 import MockTestDialog from '@/components/mock/MockTestDialog.vue'
 import { MOCK_SCRIPT_TEMPLATE } from '@/components/mock/scriptTemplate'

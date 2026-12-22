@@ -197,6 +197,7 @@
       "preview": "Preview",
       "source": "Source",
       "sourceShort": "Source",
+      "scriptsRemovedNotice": "Removed {count} script(s) for safety; script-driven or hidden pages may appear blank",
       "openInNewTab": "Open in new tab",
       "saveAsFile": "Save as file",
       "requestContent": "Request content",
@@ -266,7 +267,7 @@
       "workbookPage": "Current page",
       "xlsxFilter": "Excel workbook",
       "pngFilter": "PNG image",
-      "colConfigCleared": "Configuration cleared; takes effect after refresh",
+      "colConfigCleared": "Configuration cleared and reset to defaults",
       "scriptBusy": "A script library operation is in progress, please retry later"
     },
     "replayCols": {

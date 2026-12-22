@@ -6,7 +6,7 @@
   <div class="test-toolbar">
     <div class="toolbar-left">
       <button class="tool-btn" :title="t('authz.test.newRequest')" @click="authzTestStore.newRequest()">
-        <RiAddLine size="14" />
+        <DdPlus size="14" />
         <span>{{ t('authz.test.newRequest') }}</span>
       </button>
       <button
@@ -15,7 +15,7 @@
         :title="t('authz.test.clearEditor')"
         @click="authzTestStore.clearEditor()"
       >
-        <RiEraserLine size="14" />
+        <DdEraser size="14" />
         <span>{{ t('authz.test.clearEditor') }}</span>
       </button>
       <label class="timeout-field">
@@ -35,11 +35,11 @@
         :title="t('authz.test.sendHint')"
         @click="send"
       >
-        <RiSendPlaneLine size="14" />
+        <DdSend size="14" />
         <span>{{ t('authz.test.send') }}</span>
       </button>
       <button v-else class="tool-btn" @click="cancel">
-        <RiCloseLine size="14" />
+        <DdClose size="14" />
         <span>{{ t('authz.test.cancel') }}</span>
       </button>
       <span v-if="running && progress" class="progress-text">
@@ -60,13 +60,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-  RiAddLine,
-  RiCloseLine,
-  RiEraserLine,
-  RiSendPlaneLine
-} from '@remixicon/vue'
-
+import { DdClose, DdEraser, DdPlus, DdSend } from '@/components/ui/icon/ddCompatIcons'
 import ViewModeToggle from '@/components/common/ViewModeToggle.vue'
 import { authzStore } from '@/stores/authz'
 import { authzTestStore, type AuthzViewMode } from '@/stores/authzTest'

@@ -31,7 +31,7 @@
         <span v-if="item.active" class="picker-active-label">
           {{ t('session.menu.activeSuffix') }}
         </span>
-        <RiCheckLine v-if="item.active" size="14" class="picker-active" />
+        <DdCheck v-if="item.active" size="14" class="picker-active" />
       </button>
     </div>
   </GModal>
@@ -39,7 +39,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { RiCheckLine } from '@remixicon/vue'
+import { DdCheck } from '@/components/ui/icon/ddCompatIcons'
 import GModal from '@/components/ui/feedback/GModal.vue'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import type { SessionMenuEntry } from '@/components/request-list/sessionSendMenuModel'

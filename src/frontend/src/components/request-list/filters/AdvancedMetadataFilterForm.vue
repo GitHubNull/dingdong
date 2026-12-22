@@ -19,26 +19,28 @@ import { COLOR_MARK_OPTIONS, colorMarkLabel } from '@/utils/colorMarks'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GCheckbox from '@/components/ui/basic/GCheckbox.vue'
 import GInput from '@/components/ui/basic/GInput.vue'
+import GMultiSelect from '@/components/ui/basic/GMultiSelect.vue'
 import GNumberInput from '@/components/ui/basic/GNumberInput.vue'
 import GSelect from '@/components/ui/basic/GSelect.vue'
-import { RiArrowRightLine, RiFocus3Line } from '@remixicon/vue'
+import { DdArrowRight, DdEdit, DdFileText, DdList, DdScope, DdSearch } from '@/components/ui/icon/ddCompatIcons'
 import { normalizeFilterConfig, type FilterConfigInput } from './filterFormUtils'
 
 const { t } = useI18n()
 
-const props = defineProps<{ modelValue: FilterConfig }>()
+const props = withDefaults(
+  defineProps<{ modelValue: FilterConfig; surface?: 'httpHistory' | 'traffic' }>(),
+  { surface: 'httpHistory' }
+)
 const emit = defineEmits<{
   'update:modelValue': [value: FilterConfig]
   'open-target': []
 }>()
 
+const showSource = computed(() => props.surface === 'traffic')
 const methodOptions = computed(() =>
-  ['', 'GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS'].map(value => ({
-    value, label: value || t('filter.meta.allMethods')
-  }))
+  ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS'].map(value => ({ value, label: value }))
 )
 const statusOptions = computed(() => [
-  { value: '', label: t('filter.meta.allStatus') },
   { value: '200-299', label: t('filter.meta.status2xx') },
   { value: '300-399', label: t('filter.meta.status3xx') },
   { value: '400-499', label: t('filter.meta.status4xx') },
@@ -102,30 +104,47 @@ function toggleValue(key: 'mimeTypes' | 'colors', value: string, checked: boolea
 
 <template>
   <div class="metadata-form">
+    <p class="and-hint">{{ t('filter.meta.allInOne') }}</p>
+
     <section class="filter-section">
-      <h4 class="section-title">{{ t('filter.meta.basic') }}</h4>
+      <header class="section-heading">
+        <span class="section-icon"><DdSearch size="16" /></span>
+        <div>
+          <h4 class="section-title">{{ t('filter.meta.quickSection') }}</h4>
+          <p class="section-subtitle">{{ t('filter.meta.quickSectionHint') }}</p>
+        </div>
+      </header>
       <div class="form-grid three-columns">
-        <GInput :model-value="modelValue.search" :label="t('filter.meta.quickSearch')" :placeholder="t('filter.meta.quickSearchPlaceholder')"
-          @update:model-value="update({ search: $event })" />
-        <GSelect :model-value="modelValue.method" :label="t('filter.meta.method')" :options="methodOptions"
-          @update:model-value="update({ method: String($event) })" />
-        <GSelect :model-value="modelValue.source" :label="t('filter.meta.source')" :options="sourceOptions"
-          @update:model-value="update({ source: $event as FilterConfig['source'] })" />
-        <GInput v-if="modelValue.source === 'plugin'" :model-value="modelValue.pluginName" :label="t('filter.meta.pluginName')"
-          :placeholder="t('filter.meta.pluginNamePlaceholder')" @update:model-value="update({ pluginName: $event })" />
+        <GInput class="span-two" :model-value="modelValue.search" :label="t('filter.meta.quickSearch')"
+          :placeholder="t('filter.meta.quickSearchPlaceholder')" @update:model-value="update({ search: $event })" />
+        <GMultiSelect :model-value="modelValue.method" :options="methodOptions" :label="t('filter.meta.method')"
+          :placeholder="t('filter.meta.allMethods')" @update:model-value="update({ method: $event })" />
+        <GMultiSelect :model-value="modelValue.statusCode" :options="statusOptions" :label="t('filter.meta.statusGroup')"
+          :placeholder="t('filter.meta.allStatus')" @update:model-value="update({ statusCode: $event })" />
         <GInput :model-value="modelValue.host" :label="t('filter.meta.host')" placeholder="example.com"
           @update:model-value="update({ host: $event })" />
-        <GSelect :model-value="modelValue.statusCode" :label="t('filter.meta.statusGroup')" :options="statusOptions"
-          @update:model-value="update({ statusCode: String($event) })" />
+        <GInput :model-value="modelValue.statusExpression" :label="t('filter.meta.statusExpression')"
+          :placeholder="t('filter.meta.statusExpressionPlaceholder')" @update:model-value="update({ statusExpression: $event })" />
         <GInput :model-value="modelValue.contentType" :label="t('filter.meta.contentType')" placeholder="application/json"
           @update:model-value="update({ contentType: $event })" />
-        <GInput :model-value="modelValue.statusExpression" :label="t('filter.meta.statusExpression')" placeholder="200, 201-299, 404"
-          @update:model-value="update({ statusExpression: $event })" />
+        <template v-if="showSource">
+          <GSelect :model-value="modelValue.source" :label="t('filter.meta.source')" :options="sourceOptions"
+            @update:model-value="update({ source: $event as FilterConfig['source'] })" />
+          <GInput v-if="modelValue.source === 'plugin'" :model-value="modelValue.pluginName"
+            :label="t('filter.meta.pluginName')" :placeholder="t('filter.meta.pluginNamePlaceholder')"
+            @update:model-value="update({ pluginName: $event })" />
+        </template>
       </div>
     </section>
 
     <section class="filter-section">
-      <h4 class="section-title">{{ t('filter.meta.message') }}</h4>
+      <header class="section-heading">
+        <span class="section-icon"><DdList size="16" /></span>
+        <div>
+          <h4 class="section-title">{{ t('filter.meta.message') }}</h4>
+          <p class="section-subtitle">{{ t('filter.meta.messageHint') }}</p>
+        </div>
+      </header>
       <div class="form-grid four-columns">
         <GSelect :model-value="modelValue.response" :label="t('filter.meta.response')" :options="responseOptions"
           @update:model-value="update({ response: $event as ResponseFilter })" />
@@ -149,7 +168,13 @@ function toggleValue(key: 'mimeTypes' | 'colors', value: string, checked: boolea
     </section>
 
     <section class="filter-section">
-      <h4 class="section-title">{{ t('filter.meta.mime') }}</h4>
+      <header class="section-heading">
+        <span class="section-icon"><DdFileText size="16" /></span>
+        <div>
+          <h4 class="section-title">{{ t('filter.meta.mime') }}</h4>
+          <p class="section-subtitle">{{ t('filter.meta.mimeHint') }}</p>
+        </div>
+      </header>
       <div class="form-grid two-columns">
         <GSelect :model-value="modelValue.mimeSource" :label="t('filter.meta.mimeSource')" :options="mimeSourceOptions"
           @update:model-value="update({ mimeSource: $event as MimeSource })" />
@@ -169,13 +194,19 @@ function toggleValue(key: 'mimeTypes' | 'colors', value: string, checked: boolea
     </section>
 
     <section class="filter-section">
-      <h4 class="section-title">{{ t('filter.meta.noteSection') }}</h4>
+      <header class="section-heading">
+        <span class="section-icon"><DdEdit size="16" /></span>
+        <div>
+          <h4 class="section-title">{{ t('filter.meta.noteSection') }}</h4>
+          <p class="section-subtitle">{{ t('filter.meta.noteHint') }}</p>
+        </div>
+      </header>
       <div class="form-grid three-columns">
         <GSelect :model-value="modelValue.noteCondition" :label="t('filter.meta.noteCondition')" :options="noteOptions"
           @update:model-value="update({ noteCondition: $event as FilterConfig['noteCondition'] })" />
         <GInput :model-value="modelValue.noteSearch" :label="t('filter.meta.noteSearch')" :placeholder="t('filter.meta.noteSearchPlaceholder')"
           @update:model-value="update({ noteSearch: $event })" />
-        <GInput :model-value="modelValue.listenerPorts" :label="t('filter.meta.listenerPorts')" placeholder="8888, 9000-9003, unknown"
+        <GInput :model-value="modelValue.listenerPorts" :label="t('filter.meta.listenerPorts')" :placeholder="t('filter.meta.listenerPortsPlaceholder')"
           @update:model-value="update({ listenerPorts: $event })" />
       </div>
       <div class="color-filter-row" :aria-label="t('filter.meta.colors')">
@@ -192,12 +223,12 @@ function toggleValue(key: 'mimeTypes' | 'colors', value: string, checked: boolea
     </section>
 
     <section class="scope-card">
-      <div class="scope-heading"><RiFocus3Line size="18" /><strong>{{ t('filter.meta.scopeTitle') }}</strong></div>
+      <div class="scope-heading"><DdScope size="18" /><strong>{{ t('filter.meta.scopeTitle') }}</strong></div>
       <GCheckbox :model-value="modelValue.inScopeOnly" :label="t('filter.meta.inScopeOnly')"
         @update:model-value="update({ inScopeOnly: $event })" />
       <p>{{ scopeSummary }}{{ t('filter.meta.scopeHint') }}</p>
       <GButton variant="toolbar" size="sm" @click="emit('open-target')">
-        {{ t('filter.meta.manageScope') }}<template #icon><RiArrowRightLine size="14" /></template>
+        {{ t('filter.meta.manageScope') }}<template #icon><DdArrowRight size="14" /></template>
       </GButton>
     </section>
   </div>
@@ -205,12 +236,17 @@ function toggleValue(key: 'mimeTypes' | 'colors', value: string, checked: boolea
 
 <style scoped>
 .metadata-form { @apply flex flex-col gap-4; }
+.and-hint { @apply rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-xs leading-5 text-blue-700; }
 .filter-section { @apply rounded-lg border border-gray-200 bg-white p-4; }
-.section-title { @apply mb-3 text-sm font-semibold text-gray-800; }
+.section-heading { @apply mb-3 flex items-start gap-2.5; }
+.section-icon { @apply flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-blue-50 text-blue-600; }
+.section-title { @apply text-sm font-semibold text-gray-800; }
+.section-subtitle { @apply mt-0.5 text-xs text-gray-500; }
 .form-grid { @apply grid grid-cols-1 gap-3 md:grid-cols-2; }
 .three-columns { @apply lg:grid-cols-3; }
 .four-columns { @apply lg:grid-cols-4; }
 .two-columns { @apply mb-3; }
+.span-two { @apply md:col-span-2; }
 .range-grid { @apply mt-3 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4; }
 .native-field { @apply flex flex-col gap-1 text-sm font-medium text-gray-700; }
 .native-field input { @apply h-9 rounded-lg border border-gray-300 px-2 text-xs font-normal focus:border-blue-500 focus:outline-none; }

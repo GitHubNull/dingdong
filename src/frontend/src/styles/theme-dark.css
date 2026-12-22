@@ -15,6 +15,8 @@
   --c-black: 0 0 0;
   --c-page: 10 12 16; /* ink0：页面井底 */
   --c-on-accent: 10 12 16; /* 金底上的墨字 */
+  --c-selected-row-bg: 122 91 33; /* 深琥珀选中行底 */
+  --c-selected-row-fg: 250 248 242; /* textPrimary */
 
   --c-gray-50: 10 12 16;
   --c-gray-100: 26 32 41;

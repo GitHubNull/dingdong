@@ -36,7 +36,7 @@
         @mouseup="stopRepeat"
         @mouseleave="stopRepeat"
       >
-        <RiAddLine size="12" />
+        <DdPlus size="12" />
       </button>
       <button
         type="button"
@@ -47,7 +47,7 @@
         @mouseup="stopRepeat"
         @mouseleave="stopRepeat"
       >
-        <RiSubtractLine size="12" />
+        <DdMinus size="12" />
       </button>
     </div>
   </div>
@@ -55,7 +55,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, nextTick, useSlots } from 'vue'
-import { RiAddLine, RiSubtractLine } from '@remixicon/vue'
+import { DdMinus, DdPlus } from '@/components/ui/icon/ddCompatIcons'
 import {
   buildNumberInputClasses,
   buildNumberInputFieldClasses,

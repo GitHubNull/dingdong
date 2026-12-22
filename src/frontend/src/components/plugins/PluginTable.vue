@@ -51,7 +51,7 @@
       <template #empty>
         <GEmpty :description="t('plugins.table.empty')">
           <template #actions>
-            <GEmptyAction :icon="RiAddLine" :label="t('plugins.toolbar.add')" @click="emit('import')" />
+            <GEmptyAction :icon="DdPlus" :label="t('plugins.toolbar.add')" @click="emit('import')" />
           </template>
         </GEmpty>
       </template>
@@ -62,7 +62,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiAddLine } from '@remixicon/vue'
+import { DdPlus } from '@/components/ui/icon/ddCompatIcons'
 import type { PluginInfo } from '@/services/api'
 import { GTable, GBadge, GEmpty, GEmptyAction } from '@/components/ui/display'
 import { GSwitch, GNumberInput } from '@/components/ui/basic'

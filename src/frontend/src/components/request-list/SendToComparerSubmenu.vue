@@ -5,10 +5,10 @@
   <div ref="rootRef" class="relative group" @pointerenter="updateFlip">
     <div class="flex items-center justify-between gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100">
       <div class="flex items-center gap-3">
-        <RiScalesLine size="14" />
+        <DdScales size="14" />
         {{ label }}
       </div>
-      <RiArrowRightSLine size="14" />
+      <DdChevronRight size="14" />
     </div>
 
     <div
@@ -31,7 +31,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiArrowRightSLine, RiScalesLine } from '@remixicon/vue'
+import { DdChevronRight, DdScales } from '@/components/ui/icon/ddCompatIcons'
 import type { MessageType } from '@/components/repeater/composables/messageBytes'
 import type { ComparerSide } from '@/stores/comparer'
 

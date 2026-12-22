@@ -14,7 +14,7 @@
       :aria-label="t('request.table.sequenceColumn')"
     >
       <template #icon>
-        <RiHashtag size="14" />
+        <DdHashtag size="14" />
       </template>
     </GButton>
 
@@ -28,8 +28,8 @@
       :aria-label="t('request.table.multiSelect')"
     >
       <template #icon>
-        <RiCheckboxMultipleFill v-if="multiSelect" size="14" />
-        <RiCheckboxMultipleBlankLine v-else size="14" />
+        <DdCheckboxMultipleSolid v-if="multiSelect" size="14" />
+        <DdCheckboxMultiple v-else size="14" />
       </template>
     </GButton>
 
@@ -42,7 +42,7 @@
       :aria-label="t('request.header.clearHistory')"
     >
       <template #icon>
-        <RiEraserLine size="14" />
+        <DdEraser size="14" />
       </template>
     </GButton>
 
@@ -55,7 +55,7 @@
       :aria-label="t('request.header.resetSequence')"
     >
       <template #icon>
-        <RiRefreshLine size="14" />
+        <DdRefresh size="14" />
       </template>
     </GButton>
 
@@ -68,7 +68,7 @@
       :aria-label="t('request.header.debugMetadata')"
     >
       <template #icon>
-        <RiInformationLine size="14" />
+        <DdInfo size="14" />
       </template>
     </GButton>
 
@@ -81,7 +81,7 @@
       :aria-label="t('request.header.openOverview')"
     >
       <template #icon>
-        <RiTableLine size="14" />
+        <DdTable size="14" />
       </template>
     </GButton>
   </div>
@@ -89,15 +89,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import {
-  RiHashtag,
-  RiEraserLine,
-  RiRefreshLine,
-  RiInformationLine,
-  RiTableLine,
-  RiCheckboxMultipleBlankLine,
-  RiCheckboxMultipleFill
-} from '@remixicon/vue'
+import { DdCheckboxMultiple, DdCheckboxMultipleSolid, DdEraser, DdHashtag, DdInfo, DdRefresh, DdTable } from '@/components/ui/icon/ddCompatIcons'
 import GButton from '../ui/basic/GButton.vue'
 
 const { t } = useI18n()

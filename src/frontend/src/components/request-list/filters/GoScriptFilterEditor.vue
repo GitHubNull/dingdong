@@ -17,8 +17,7 @@ import GoCodeEditor from './GoCodeEditor.vue'
 import GConfirm from '@/components/ui/feedback/GConfirm.vue'
 import GInput from '@/components/ui/basic/GInput.vue'
 import FilterScriptLibrary from './FilterScriptLibrary.vue'
-import { RiAddLine, RiFolderOpenLine, RiSaveLine } from '@remixicon/vue'
-
+import { DdFolderOpen, DdPlus, DdSave } from '@/components/ui/icon/ddCompatIcons'
 const { t } = useI18n()
 
 const props = defineProps<{ modelValue: ScriptFilterConfig }>()
@@ -210,13 +209,13 @@ defineExpose({ prepareForApply })
       </details>
       <div class="editor-toolbar">
         <GButton variant="toolbar" size="sm" :disabled="busy" @click="requestNew">
-          <template #icon><RiAddLine size="14" /></template>{{ t('filter.script.new') }}
+          <template #icon><DdPlus size="14" /></template>{{ t('filter.script.new') }}
         </GButton>
         <GButton variant="toolbar" size="sm" :disabled="busy" @click="loadFile">
-          <template #icon><RiFolderOpenLine size="14" /></template>{{ t('filter.script.openGo') }}
+          <template #icon><DdFolderOpen size="14" /></template>{{ t('filter.script.openGo') }}
         </GButton>
         <GButton variant="toolbar" size="sm" :disabled="busy" @click="saveToLibrary">
-          <template #icon><RiSaveLine size="14" /></template>{{ t('filter.script.saveToLibrary') }}
+          <template #icon><DdSave size="14" /></template>{{ t('filter.script.saveToLibrary') }}
         </GButton>
         <span v-if="dirty" class="unsaved-badge">{{ t('filter.script.unsaved') }}</span>
       </div>

@@ -245,24 +245,22 @@ onUnmounted(() => {
   stroke-linejoin: round;
 }
 
+/* 逐帧动画路径不加 CSS filter（drop-shadow 每帧滤镜重栅格化在 WebKitGTK 下代价高）；
+   光晕由容器 --active 的 box-shadow 承担 */
 .ecg-monitor__trace--sent {
   stroke: rgb(var(--ecg-sent));
-  filter: drop-shadow(0 0 1.5px rgb(var(--ecg-sent) / 0.75));
 }
 
 .ecg-monitor__trace--received {
   stroke: rgb(var(--ecg-received));
-  filter: drop-shadow(0 0 1.5px rgb(var(--ecg-received) / 0.75));
 }
 
 .ecg-monitor__pen--sent {
   fill: rgb(var(--ecg-sent));
-  filter: drop-shadow(0 0 3px rgb(var(--ecg-sent)));
 }
 
 .ecg-monitor__pen--received {
   fill: rgb(var(--ecg-received));
-  filter: drop-shadow(0 0 3px rgb(var(--ecg-received)));
 }
 
 .ecg-tooltip {

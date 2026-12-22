@@ -143,7 +143,6 @@
       "inScope": "Within Target Scope only",
       "source": "Source: {value}",
       "pluginSuffix": " ({name})",
-      "advancedSearch": "Advanced search: {term}{options} · {fields}",
       "optRegex": "regex",
       "optCaseSensitive": "case sensitive",
       "optWholeWord": "whole word",

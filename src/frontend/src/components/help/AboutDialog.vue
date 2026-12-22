@@ -23,7 +23,7 @@
           @click="openDoc('disclaimer')"
         >
           <span>{{ t('help.about.viewDisclaimer') }}</span>
-          <RiArrowRightSLine size="14" />
+          <DdChevronRight size="14" />
         </button>
       </div>
 
@@ -36,7 +36,7 @@
           @click="openDoc('license')"
         >
           <span>{{ t('help.about.viewLicense') }}</span>
-          <RiArrowRightSLine size="14" />
+          <DdChevronRight size="14" />
         </button>
       </div>
 
@@ -48,7 +48,7 @@
           :title="t('help.about.repoOpen')"
           @click="openRepo"
         >
-          <RiExternalLinkLine size="14" />
+          <DdExternalLink size="14" />
           <span>github.com/GitHubNull/dingdong</span>
         </button>
       </div>
@@ -60,7 +60,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiArrowRightSLine, RiExternalLinkLine } from '@remixicon/vue'
+import { DdChevronRight, DdExternalLink } from '@/components/ui/icon/ddCompatIcons'
 import GModal from '@/components/ui/feedback/GModal.vue'
 import LegalDocDialog from './LegalDocDialog.vue'
 import { useNestedModalGuard } from '@/components/intruder/useNestedModalGuard'

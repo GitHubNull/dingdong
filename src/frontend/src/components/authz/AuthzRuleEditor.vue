@@ -94,7 +94,7 @@
           @update:model-value="patchCondition(index, { enabled: $event })"
         />
         <GButton variant="icon" size="xs" class="delete-btn" @click="removeCondition(index)">
-          <RiDeleteBinLine size="12" />
+          <DdDelete size="12" />
         </GButton>
       </div>
       <GEmpty
@@ -103,7 +103,7 @@
         :description="t('authz.rule.conditionCount', { count: 0 })"
       >
         <template #actions>
-          <GEmptyAction :icon="RiAddLine" :label="t('authz.rule.addCondition')" @click="addCondition" />
+          <GEmptyAction :icon="DdPlus" :label="t('authz.rule.addCondition')" @click="addCondition" />
         </template>
       </GEmpty>
     </div>
@@ -120,7 +120,7 @@ import GSelect from '@/components/ui/basic/GSelect.vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
-import { RiAddLine, RiDeleteBinLine } from '@remixicon/vue'
+import { DdDelete, DdPlus } from '@/components/ui/icon/ddCompatIcons'
 import type { AuthzRule, AuthzRuleCondition, AuthzRuleMethod, AuthzRuleTarget } from '@/services/api'
 
 const props = defineProps<{ modelValue: AuthzRule }>()

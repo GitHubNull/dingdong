@@ -4,7 +4,7 @@
     <div class="rules-head">
       <span class="field-label">{{ t('pipeline.nodeParams.switch.rules') }}</span>
       <GButton variant="toolbar" size="sm" @click="addRule">
-        <template #icon><RiAddLine size="13" /></template>
+        <template #icon><DdPlus size="13" /></template>
         {{ t('pipeline.nodeParams.switch.addRule') }}
       </GButton>
     </div>
@@ -17,7 +17,7 @@
         :aria-label="t('common.delete')"
         @click="removeRule(index)"
       >
-        <template #icon><RiDeleteBinLine size="13" /></template>
+        <template #icon><DdDelete size="13" /></template>
       </GButton>
     </div>
     <span class="field-hint">{{ t('pipeline.nodeParams.switch.rulesHint') }}</span>
@@ -34,8 +34,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { RiAddLine, RiDeleteBinLine } from '@remixicon/vue'
-
+import { DdDelete, DdPlus } from '@/components/ui/icon/ddCompatIcons'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
 import NodeConditionEditor from './NodeConditionEditor.vue'

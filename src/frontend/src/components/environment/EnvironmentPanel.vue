@@ -10,16 +10,16 @@
         class="search-field"
       />
       <GButton variant="primary" size="sm" class="subtoolbar-btn" @click="addVariable">
-        <template #icon><RiAddLine size="14" /></template>
+        <template #icon><DdPlus size="14" /></template>
         {{ t('environment.panel.addVariable') }}
       </GButton>
       <div class="subtoolbar-right">
         <GButton variant="action" size="sm" class="subtoolbar-btn" :disabled="importing" @click="importFile">
-          <template #icon><RiUploadLine size="14" /></template>
+          <template #icon><DdUpload size="14" /></template>
           {{ t('environment.panel.import') }}
         </GButton>
         <GButton variant="action" size="sm" class="subtoolbar-btn" :disabled="exporting" @click="exportFile">
-          <template #icon><RiDownloadLine size="14" /></template>
+          <template #icon><DdDownload size="14" /></template>
           {{ t('environment.panel.export') }}
         </GButton>
         <button
@@ -29,7 +29,7 @@
           :aria-label="t('environment.panel.info')"
           @click="infoOpen = true"
         >
-          <RiInformationLine size="16" />
+          <DdInfo size="16" />
         </button>
       </div>
     </div>
@@ -58,12 +58,12 @@
         <p class="empty-hint">{{ t('environment.panel.emptyAdvancedHint') }}</p>
         <div class="empty-actions">
           <GEmptyAction
-            :icon="RiAddLine"
+            :icon="DdPlus"
             :label="t('environment.panel.addEnvironment')"
             @click="openAddEnvironment"
           />
           <GEmptyAction
-            :icon="RiUploadLine"
+            :icon="DdUpload"
             :label="t('environment.panel.import')"
             @click="importFile"
           />
@@ -132,13 +132,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-  RiAddLine,
-  RiDownloadLine,
-  RiInformationLine,
-  RiUploadLine
-} from '@remixicon/vue'
-
+import { DdDownload, DdInfo, DdPlus, DdUpload } from '@/components/ui/icon/ddCompatIcons'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'

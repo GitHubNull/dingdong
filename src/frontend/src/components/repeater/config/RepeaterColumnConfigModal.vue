@@ -8,7 +8,7 @@
       <div class="modal-header">
         <h3>{{ t('repeater.colConfig.title', { type: title }) }}</h3>
         <button class="close-btn" @click="close" :title="t('common.dialog.close')" :aria-label="t('common.dialog.close')">
-          <RiCloseLine size="16" />
+          <DdClose size="16" />
         </button>
       </div>
       
@@ -17,7 +17,7 @@
         <div class="config-section">
           <h4>{{ t('repeater.colConfig.fieldsTitle') }} <span class="hint">{{ t('repeater.colConfig.fieldsHint') }}</span></h4>
           <div class="info-notice">
-            <RiInformationLine size="14" />
+            <DdInfo size="14" />
             <span>{{ requiredFieldsText }}{{ t('repeater.colConfig.requiredSuffix') }}</span>
           </div>
           <GColumnConfigEditor
@@ -70,7 +70,7 @@
         <button class="btn btn-secondary" @click="resetToDefault">
           {{ t('repeater.colConfig.resetDefault') }}
         </button>
-        <button class="btn btn-warning" @click="clearStoredConfig">
+        <button class="btn btn-warning" @click="handleClearConfig">
           {{ t('repeater.colConfig.clearConfig') }}
         </button>
         <button class="btn btn-primary" @click="save">
@@ -86,7 +86,7 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 import { computed } from 'vue'
-import { RiCloseLine, RiInformationLine } from '@remixicon/vue'
+import { DdClose, DdInfo } from '@/components/ui/icon/ddCompatIcons'
 import GColumnConfigEditor from '@/components/ui/form/GColumnConfigEditor.vue'
 import { useColumnConfigState } from '../../request-list/config/useColumnConfigState'
 
@@ -119,6 +119,7 @@ interface Emits {
   (e: 'close'): void
   (e: 'update:visible-columns', value: Record<string, boolean>): void
   (e: 'update:display-mode', value: string): void
+  (e: 'reset-columns'): void
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -134,10 +135,11 @@ const title = computed(() => {
 })
 
 const requiredFieldsText = computed(() => {
+  const separator = t('repeater.colConfig.requiredSeparator')
   const requiredLabels = props.requiredColumns
     .map(key => props.columns.find(col => col.key === key)?.label)
     .filter(Boolean)
-    .join('、')
+    .join(separator)
   return requiredLabels
 })
 
@@ -152,6 +154,7 @@ const displayModes = computed(() => {
 const presets = computed(() => [
   {
     name: t('repeater.colConfig.presetMinimal'),
+    mode: 'minimal',
     visibleColumns: props.columns.reduce((acc, col) => {
       acc[col.key] = col.visibility === 'minimal'
       return acc
@@ -159,6 +162,7 @@ const presets = computed(() => [
   },
   {
     name: t('repeater.colConfig.presetStandard'),
+    mode: 'standard',
     visibleColumns: props.columns.reduce((acc, col) => {
       acc[col.key] = ['minimal', 'compact', 'standard'].includes(col.visibility)
       return acc
@@ -166,6 +170,7 @@ const presets = computed(() => [
   },
   {
     name: t('repeater.colConfig.presetFull'),
+    mode: 'full',
     visibleColumns: props.columns.reduce((acc, col) => {
       acc[col.key] = true
       return acc
@@ -206,6 +211,12 @@ const save = () => {
   
   emit('update:visible-columns', { ...localVisibleColumns.value })
   emit('update:display-mode', currentMode.value)
+  close()
+}
+
+const handleClearConfig = () => {
+  clearStoredConfig()
+  emit('reset-columns')
   close()
 }
 

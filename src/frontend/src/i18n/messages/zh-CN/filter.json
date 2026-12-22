@@ -143,7 +143,6 @@
       "inScope": "仅目标域内",
       "source": "来源：{value}",
       "pluginSuffix": "（{name}）",
-      "advancedSearch": "高级搜索：{term}{options} · {fields}",
       "optRegex": "正则",
       "optCaseSensitive": "区分大小写",
       "optWholeWord": "全词",

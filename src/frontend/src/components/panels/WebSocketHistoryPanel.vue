@@ -82,7 +82,7 @@ import ResizableSplitter from '@/components/layout/ResizableSplitter.vue'
 import GTabs from '@/components/ui/navigation/GTabs.vue'
 import WebSocketFrameTable from '@/components/websocket/WebSocketFrameTable.vue'
 import WebSocketMessageDetail from '@/components/common/WebSocketMessageDetail.vue'
-import { RiListUnordered, RiInformationLine } from '@remixicon/vue'
+import { DdInfo, DdList } from '@/components/ui/icon/ddCompatIcons'
 import { wsStore } from '@/stores/websocket'
 import { viewLayoutStore } from '@/stores/viewLayout'
 import type { WebSocketMessage } from '@/services/api'
@@ -101,8 +101,8 @@ const { t } = useI18n()
 
 // 标签页配置（仅在标签页模式下使用）
 const historyTabs = computed(() => [
-  { name: 'list', label: t('request.websocket.listTab'), icon: RiListUnordered },
-  { name: 'detail', label: t('request.websocket.detailTab'), icon: RiInformationLine }
+  { name: 'list', label: t('request.websocket.listTab'), icon: DdList },
+  { name: 'detail', label: t('request.websocket.detailTab'), icon: DdInfo }
 ])
 
 // 切换到标签页模式时，已有选中消息则自动跳到详情子标签

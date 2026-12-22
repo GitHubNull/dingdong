@@ -29,7 +29,7 @@
             <component :is="item.icon" v-if="item.icon" size="14" class="msg-tools-item-icon" />
             <DdIcon v-else-if="item.ddIcon" :name="item.ddIcon" size="14" class="msg-tools-item-icon" />
             <span class="msg-tools-item-label">{{ item.label }}</span>
-            <RiCheckLine v-if="item.checked" size="14" class="msg-tools-check" />
+            <DdCheck v-if="item.checked" size="14" class="msg-tools-check" />
           </span>
         </GDropdownItem>
       </div>
@@ -40,21 +40,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-  RiBracesLine,
-  RiCheckLine,
-  RiDownloadLine,
-  RiEyeLine,
-  RiFileCopyLine,
-  RiListOrdered,
-  RiParagraph,
-  RiQuillPenLine,
-  RiScalesLine,
-  RiScreenshotLine,
-  RiSendPlaneLine,
-  RiShareForwardLine,
-  RiTextWrap
-} from '@remixicon/vue'
+import { DdBraces, DdCheck, DdCopy, DdDownload, DdEye, DdListOrdered, DdParagraph, DdQuill, DdScales, DdScreenshot, DdSend, DdShare, DdTextWrap } from '@/components/ui/icon/ddCompatIcons'
 import GButton from 'dingdong-ui/components/basic/GButton.vue'
 import GDropdownItem from 'dingdong-ui/components/feedback/GDropdownItem.vue'
 import { DdIcon } from '@/components/ui/icon'
@@ -110,38 +96,38 @@ const groups = computed<ToolGroup[]>(() => [
   {
     key: 'send',
     title: t('repeater.msgTools.groupSend'),
-    icon: RiShareForwardLine,
+    icon: DdShare,
     items: [
-      { key: 'sendToRepeater', icon: RiSendPlaneLine, label: t('repeater.msgSection.sendToRepeater'), visible: props.showSendToRepeater && props.type === 'request', disabled: !props.hasMessage },
+      { key: 'sendToRepeater', icon: DdSend, label: t('repeater.msgSection.sendToRepeater'), visible: props.showSendToRepeater && props.type === 'request', disabled: !props.hasMessage },
       { key: 'sendToIntruder', ddIcon: 'dd-intruder', label: t('repeater.msgSection.sendToIntruder'), visible: props.showSendToIntruder && props.type === 'request', disabled: !props.hasMessage },
       { key: 'applySession', ddIcon: 'dd-session', label: t('session.apply.label'), visible: props.showSessionApply && props.type === 'request', disabled: !props.hasMessage },
-      { key: 'sendToDecoder', icon: RiBracesLine, label: t('repeater.msgSection.sendToDecoder'), disabled: !props.hasMessage },
-      { key: 'sendToComparerLeft', icon: RiScalesLine, label: t('comparer.send.toLeft'), disabled: !props.hasMessage },
-      { key: 'sendToComparerRight', icon: RiScalesLine, label: t('comparer.send.toRight'), disabled: !props.hasMessage }
+      { key: 'sendToDecoder', icon: DdBraces, label: t('repeater.msgSection.sendToDecoder'), disabled: !props.hasMessage },
+      { key: 'sendToComparerLeft', icon: DdScales, label: t('comparer.send.toLeft'), disabled: !props.hasMessage },
+      { key: 'sendToComparerRight', icon: DdScales, label: t('comparer.send.toRight'), disabled: !props.hasMessage }
     ]
   },
   {
     key: 'view',
     title: t('repeater.msgTools.groupView'),
-    icon: RiEyeLine,
+    icon: DdEye,
     items: [
-      { key: 'toggleEol', icon: RiParagraph, label: t('repeater.msgSection.toggleEol'), disabled: props.textTogglesDisabled, checked: props.showEol },
-      { key: 'toggleSoftWrap', icon: RiTextWrap, label: t('repeater.msgSection.toggleSoftWrap'), disabled: props.textTogglesDisabled, checked: props.softWrap },
-      { key: 'toggleLineNumbers', icon: RiListOrdered, label: t('repeater.msgSection.toggleLineNumbers'), disabled: props.lineNumbersDisabled, checked: props.showLineNumbers },
-      { key: 'openFontSettings', icon: RiQuillPenLine, label: t('repeater.msgSection.fontSettings') }
+      { key: 'toggleEol', icon: DdParagraph, label: t('repeater.msgSection.toggleEol'), disabled: props.textTogglesDisabled, checked: props.showEol },
+      { key: 'toggleSoftWrap', icon: DdTextWrap, label: t('repeater.msgSection.toggleSoftWrap'), disabled: props.textTogglesDisabled, checked: props.softWrap },
+      { key: 'toggleLineNumbers', icon: DdListOrdered, label: t('repeater.msgSection.toggleLineNumbers'), disabled: props.lineNumbersDisabled, checked: props.showLineNumbers },
+      { key: 'openFontSettings', icon: DdQuill, label: t('repeater.msgSection.fontSettings') }
     ]
   },
   {
     key: 'export',
     title: t('repeater.msgTools.groupExport'),
-    icon: RiDownloadLine,
+    icon: DdDownload,
     items: [
-      { key: 'shotVisibleSave', icon: RiScreenshotLine, label: t('repeater.msgSection.shotVisibleSave'), disabled: props.shotDisabled },
-      { key: 'shotVisibleCopy', icon: RiFileCopyLine, label: t('repeater.msgSection.shotVisibleCopy'), disabled: props.shotDisabled },
-      { key: 'shotFullSave', icon: RiScreenshotLine, label: t('repeater.msgSection.shotFullSave'), disabled: props.shotDisabled },
-      { key: 'shotFullCopy', icon: RiFileCopyLine, label: t('repeater.msgSection.shotFullCopy'), disabled: props.shotDisabled },
-      { key: 'copy', icon: RiFileCopyLine, label: t('repeater.msgSection.copy'), disabled: !props.hasMessage },
-      { key: 'download', icon: RiDownloadLine, label: t('repeater.msgSection.download'), disabled: !props.hasMessage }
+      { key: 'shotVisibleSave', icon: DdScreenshot, label: t('repeater.msgSection.shotVisibleSave'), disabled: props.shotDisabled },
+      { key: 'shotVisibleCopy', icon: DdCopy, label: t('repeater.msgSection.shotVisibleCopy'), disabled: props.shotDisabled },
+      { key: 'shotFullSave', icon: DdScreenshot, label: t('repeater.msgSection.shotFullSave'), disabled: props.shotDisabled },
+      { key: 'shotFullCopy', icon: DdCopy, label: t('repeater.msgSection.shotFullCopy'), disabled: props.shotDisabled },
+      { key: 'copy', icon: DdCopy, label: t('repeater.msgSection.copy'), disabled: !props.hasMessage },
+      { key: 'download', icon: DdDownload, label: t('repeater.msgSection.download'), disabled: !props.hasMessage }
     ]
   }
 ])

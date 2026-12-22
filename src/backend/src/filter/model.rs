@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use super::MatchFilterConfig;
+
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FilterRequestConfig {
@@ -9,6 +11,8 @@ pub struct FilterRequestConfig {
     pub in_scope_only: bool,
     #[serde(default)]
     pub script: ScriptFilterConfig,
+    #[serde(rename = "match", default)]
+    pub match_config: MatchFilterConfig,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -116,6 +120,15 @@ mod tests {
         let defaults: FilterRequestConfig = serde_json::from_str("{}").unwrap();
         assert!(defaults.search.fields.url);
         assert!(!defaults.search.fields.response_body);
+        assert!(!defaults.match_config.enabled);
+        assert_eq!(defaults.match_config.mode, "simple");
+
+        let with_match: FilterRequestConfig = serde_json::from_str(
+            r#"{"match":{"enabled":true,"mode":"yaml","simple":"","yaml":"rules: []"}}"#,
+        )
+        .unwrap();
+        assert!(with_match.match_config.enabled);
+        assert_eq!(with_match.match_config.mode, "yaml");
     }
 
     #[test]

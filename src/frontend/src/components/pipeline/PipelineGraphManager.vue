@@ -18,7 +18,7 @@
           :placeholder="t('pipeline.graph.managerSearchPlaceholder')"
         />
         <GButton variant="primary" size="sm" @click="addInActiveHook">
-          <template #icon><RiAddLine size="14" /></template>
+          <template #icon><DdPlus size="14" /></template>
           {{ t('pipeline.graph.create') }}
         </GButton>
       </div>
@@ -68,7 +68,7 @@
         <div v-else class="manager-empty">
           <GEmpty :description="emptyDescription">
             <template #actions>
-              <GEmptyAction :icon="RiAddLine" :label="t('pipeline.graph.create')" @click="addInActiveHook" />
+              <GEmptyAction :icon="DdPlus" :label="t('pipeline.graph.create')" @click="addInActiveHook" />
             </template>
           </GEmpty>
         </div>
@@ -92,8 +92,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiAddLine } from '@remixicon/vue'
-
+import { DdPlus } from '@/components/ui/icon/ddCompatIcons'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GConfirm from '@/components/ui/feedback/GConfirm.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'

@@ -14,7 +14,7 @@
   >
     <template #icon>
       <span class="filter-toggle-icon">
-        <RiFilterLine size="14" />
+        <DdFilter size="14" />
         <span v-if="activeCount" class="filter-toggle-badge">{{ activeCount }}</span>
       </span>
     </template>
@@ -24,7 +24,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiFilterLine } from '@remixicon/vue'
+import { DdFilter } from '@/components/ui/icon/ddCompatIcons'
 import type { FilterConfig } from '../../composables/useRequestFiltering'
 import GButton from '../ui/basic/GButton.vue'
 import { getActiveFilterChips } from './filters/ActiveFilterChips.vue'
@@ -35,7 +35,9 @@ const { t } = useI18n()
 const props = defineProps<{ surface: FilterPanelSurface; filters: FilterConfig }>()
 
 const pref = filterPanelPref(props.surface)
-const activeCount = computed(() => getActiveFilterChips(props.filters).length)
+const activeCount = computed(
+  () => getActiveFilterChips(props.filters, { hideSource: props.surface !== 'traffic' }).length
+)
 
 const title = computed(() => {
   if (pref.state === 'collapsed') return t('filter.panel.expand')

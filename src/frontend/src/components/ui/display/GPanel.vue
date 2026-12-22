@@ -19,7 +19,7 @@
           :aria-label="collapsed ? t('ui.panel.expand') : t('ui.panel.collapse')"
           @click.stop="toggleCollapse"
         >
-          <RiArrowDownLine size="14" :class="{ 'g-panel__toggle-icon--collapsed': collapsed }" />
+          <DdArrowDown size="14" :class="{ 'g-panel__toggle-icon--collapsed': collapsed }" />
         </button>
       </div>
     </div>
@@ -35,8 +35,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { ref } from 'vue'
-import { RiArrowDownLine } from '@remixicon/vue'
-
+import { DdArrowDown } from '@/components/ui/icon/ddCompatIcons'
 interface Props {
   header?: string
   collapsible?: boolean

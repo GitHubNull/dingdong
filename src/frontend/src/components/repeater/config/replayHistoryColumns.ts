@@ -16,11 +16,10 @@ export interface ReplayHistoryColumn {
 
 export type HistoryWidthMode = 'minimal' | 'compact' | 'standard' | 'extended' | 'full'
 
-// 重放历史列表的列定义
 export const REPLAY_HISTORY_COLUMNS: ReplayHistoryColumn[] = [
   {
-    key: 'displayIndex',
-    label: '显示序号',
+    key: 'index',
+    label: '序号',
     width: 70,
     minWidth: 50,
     sortable: false,
@@ -31,8 +30,8 @@ export const REPLAY_HISTORY_COLUMNS: ReplayHistoryColumn[] = [
   {
     key: 'method',
     label: '方法',
-    width: 70,
-    minWidth: 50,
+    width: 80,
+    minWidth: 60,
     sortable: true,
     resizable: true,
     visibility: 'minimal',
@@ -41,7 +40,7 @@ export const REPLAY_HISTORY_COLUMNS: ReplayHistoryColumn[] = [
   {
     key: 'url',
     label: 'URL',
-    width: 200,
+    width: 220,
     minWidth: 150,
     sortable: true,
     resizable: true,
@@ -51,8 +50,8 @@ export const REPLAY_HISTORY_COLUMNS: ReplayHistoryColumn[] = [
   {
     key: 'statusCode',
     label: '状态',
-    width: 70,
-    minWidth: 50,
+    width: 80,
+    minWidth: 60,
     sortable: true,
     resizable: true,
     visibility: 'minimal',
@@ -71,7 +70,7 @@ export const REPLAY_HISTORY_COLUMNS: ReplayHistoryColumn[] = [
   {
     key: 'replayTime',
     label: '重放时间',
-    width: 100,
+    width: 110,
     minWidth: 80,
     sortable: true,
     resizable: true,
@@ -81,22 +80,12 @@ export const REPLAY_HISTORY_COLUMNS: ReplayHistoryColumn[] = [
   {
     key: 'success',
     label: '成功',
-    width: 60,
+    width: 70,
     minWidth: 50,
     sortable: true,
     resizable: true,
     visibility: 'standard',
     className: 'success-cell'
-  },
-  {
-    key: 'requestSize',
-    label: '请求大小',
-    width: 90,
-    minWidth: 70,
-    sortable: true,
-    resizable: true,
-    visibility: 'extended',
-    className: 'request-size-cell'
   },
   {
     key: 'responseSize',
@@ -109,21 +98,11 @@ export const REPLAY_HISTORY_COLUMNS: ReplayHistoryColumn[] = [
     className: 'response-size-cell'
   },
   {
-    key: 'retryCount',
-    label: '重试次数',
-    width: 80,
-    minWidth: 60,
-    sortable: true,
-    resizable: true,
-    visibility: 'full',
-    className: 'retry-cell'
-  },
-  {
     key: 'errorMessage',
     label: '错误信息',
-    width: 150,
+    width: 160,
     minWidth: 100,
-    sortable: true,
+    sortable: false,
     resizable: true,
     visibility: 'full',
     className: 'error-cell'
@@ -131,8 +110,8 @@ export const REPLAY_HISTORY_COLUMNS: ReplayHistoryColumn[] = [
   {
     key: 'actions',
     label: '操作',
-    width: 90,
-    minWidth: 90,
+    width: 150,
+    minWidth: 120,
     sortable: false,
     resizable: false,
     visibility: 'minimal',
@@ -141,17 +120,17 @@ export const REPLAY_HISTORY_COLUMNS: ReplayHistoryColumn[] = [
 ]
 
 // 必选字段（不能隐藏的字段）
-export const REQUIRED_HISTORY_COLUMNS = ['displayIndex', 'method', 'statusCode', 'duration', 'actions']
+export const REQUIRED_HISTORY_COLUMNS = ['index', 'method', 'url', 'statusCode', 'actions']
 
 // 根据显示模式获取可见列
 export const getVisibleHistoryColumns = (mode: HistoryWidthMode, customVisible?: Record<string, boolean>) => {
   if (customVisible) {
     return REPLAY_HISTORY_COLUMNS.filter(col => customVisible[col.key] !== false)
   }
-  
+
   const modeOrder = ['minimal', 'compact', 'standard', 'extended', 'full']
   const currentIndex = modeOrder.indexOf(mode)
-  
+
   return REPLAY_HISTORY_COLUMNS.filter(col => {
     const colIndex = modeOrder.indexOf(col.visibility)
     return colIndex <= currentIndex
@@ -163,6 +142,6 @@ export const HISTORY_WIDTH_MODE_DESCRIPTIONS = {
   minimal: { label: '最小', description: '仅显示核心字段（序号、方法、URL、状态、耗时、操作）' },
   compact: { label: '紧凑', description: '显示常用字段（+重放时间）' },
   standard: { label: '标准', description: '显示标准字段（+成功状态）' },
-  extended: { label: '扩展', description: '显示扩展字段（+请求/响应大小）' },
-  full: { label: '完整', description: '显示所有字段（+重试次数、错误信息）' }
+  extended: { label: '扩展', description: '显示扩展字段（+响应大小）' },
+  full: { label: '完整', description: '显示所有字段（+错误信息）' }
 }

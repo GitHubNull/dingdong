@@ -22,13 +22,22 @@ export function scopeReplayHistory(
   })
 }
 
+const URL_PARTS_CACHE_LIMIT = 256
+const urlPartsCache = new Map<string, { host: string; path: string }>()
+
 function getUrlParts(url: string) {
+  const cached = urlPartsCache.get(url)
+  if (cached) return cached
+  let parts: { host: string; path: string }
   try {
     const parsed = new URL(url)
-    return { host: parsed.host, path: `${parsed.pathname}${parsed.search}` }
+    parts = { host: parsed.host, path: `${parsed.pathname}${parsed.search}` }
   } catch {
-    return { host: '', path: url }
+    parts = { host: '', path: url }
   }
+  if (urlPartsCache.size >= URL_PARTS_CACHE_LIMIT) urlPartsCache.clear()
+  urlPartsCache.set(url, parts)
+  return parts
 }
 
 export function normalizeReplayHistoryItem(item: any, index = 0) {
@@ -38,6 +47,15 @@ export function normalizeReplayHistoryItem(item: any, index = 0) {
   const rawStatus = item.statusCode ?? item.status_code
     ?? item.response?.statusCode ?? item.response?.status_code
   const parsedStatus = Number(rawStatus)
+  const hasStatus = Number.isFinite(parsedStatus) && parsedStatus > 0
+  const rawSuccess = item.success
+  const success = typeof rawSuccess === 'boolean'
+    ? rawSuccess
+    : hasStatus && parsedStatus >= 200 && parsedStatus < 400
+  const rawError = item.errorMessage ?? item.error_message ?? item.error
+  const errorMessage = typeof rawError === 'string'
+    ? rawError
+    : rawError ? JSON.stringify(rawError) : ''
   // 序号取持久化的发送序号（删除留空缺）；旧记录缺失时退回展示位置
   const seq = Number(item.seq)
 
@@ -48,10 +66,13 @@ export function normalizeReplayHistoryItem(item: any, index = 0) {
     url,
     host: item.host || request.host || parts.host,
     path: item.path || request.path || parts.path,
-    statusCode: Number.isFinite(parsedStatus) ? parsedStatus : 0,
-    status: Number.isFinite(parsedStatus) ? parsedStatus : '-',
+    statusCode: hasStatus ? parsedStatus : 0,
+    status: hasStatus ? parsedStatus : '-',
     duration: item.duration ?? item.responseTime ?? 0,
     replayTime: item.replayTime || item.timestamp || item.executed_at,
-    timestamp: item.timestamp || item.replayTime || item.executed_at
+    timestamp: item.timestamp || item.replayTime || item.executed_at,
+    success,
+    responseSize: Number(item.responseSize ?? item.response_size ?? item.response?.size ?? 0) || 0,
+    errorMessage
   }
 }

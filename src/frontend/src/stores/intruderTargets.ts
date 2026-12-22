@@ -47,8 +47,10 @@ function uniqueTargetId(request: RequestItem): string {
 }
 
 async function enrich(request: RequestItem): Promise<RequestItem> {
+  // 列表 DTO 有 headers 但 requestBody 恒为空串且无 requestBodyBase64；详情才带正文。
   const needsDetail = !request.headers
-    || (request.requestBody === undefined && request.requestBodyBase64 === undefined)
+    || request.requestBody === undefined
+    || request.requestBodyBase64 === undefined
   if (!needsDetail || request.id === undefined || request.id === null) return request
   try {
     const detail = await apiService.getRequestDetail(request.id)

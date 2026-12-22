@@ -62,7 +62,7 @@
       </div>
 
       <div v-if="peek.error" class="meta-error">
-        <RiErrorWarningLine size="12" />
+        <DdWarning size="12" />
         <span class="break-all">{{ peek.error }}</span>
       </div>
 
@@ -77,8 +77,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiErrorWarningLine } from '@remixicon/vue'
-
+import { DdWarning } from '@/components/ui/icon/ddCompatIcons'
 import type { ProjectFilePeek } from '@/services/api/projectTypes'
 
 const props = defineProps<{

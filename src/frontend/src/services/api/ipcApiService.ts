@@ -2,8 +2,10 @@ import { createCommunicationAdapter } from './adapterFactory'
 import type { CommunicationAdapter } from './communicationAdapter'
 import type {
   FileFilter,
+  FilterMatchValidation,
   FilterResult,
   FilterScript,
+  MatchFilterPayload,
   ProxyListenerConfig,
   RequestFilterOperationConfig,
   RequestItem
@@ -144,6 +146,10 @@ export class IPCApiService extends PipelineIpcApiBase {
 
   async cancelRequestFilter(operationId: string): Promise<void> {
     return this.call('requests.filter.cancel', () => this.adapter.cancelRequestFilter(operationId))
+  }
+
+  async validateFilterMatchConfig(matchConfig: MatchFilterPayload): Promise<FilterMatchValidation> {
+    return this.call('requests.filter.validateMatch', () => this.adapter.validateFilterMatchConfig(matchConfig))
   }
 
   async getFilterScriptLibrary(): Promise<FilterScript[]> {

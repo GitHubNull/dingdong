@@ -3,7 +3,7 @@
     <div class="pairs-head">
       <span class="field-label">{{ t('intruder.pairsEditor.label') }}</span>
       <button type="button" class="mini-btn" :disabled="running" @click="openAdd">
-        <RiAddLine size="12" />{{ t('intruder.pairsEditor.add') }}
+        <DdPlus size="12" />{{ t('intruder.pairsEditor.add') }}
       </button>
     </div>
 
@@ -17,10 +17,10 @@
         @keydown.enter.prevent="openEdit(index)"
       >
         <span class="pair-from" :title="pair[0]">{{ pair[0] }}</span>
-        <RiArrowRightLine size="12" class="pair-arrow" />
+        <DdArrowRight size="12" class="pair-arrow" />
         <span class="pair-to" :title="pair[1]">{{ pair[1] === '' ? t('intruder.pairsEditor.delPair') : pair[1] }}</span>
         <button type="button" class="row-btn" :title="t('intruder.pairsEditor.edit')" :disabled="running" @click.stop="openEdit(index)">
-          <RiEditLine size="12" />
+          <DdEdit size="12" />
         </button>
         <button
           type="button"
@@ -29,12 +29,12 @@
           :disabled="running"
           @click.stop="emit('update:pairs', removePayloadPair(pairs, index))"
         >
-          <RiDeleteBinLine size="12" />
+          <DdDelete size="12" />
         </button>
       </div>
       <GEmpty v-if="!pairs.length" size="small" :description="t('intruder.pairsEditor.empty')">
         <template #actions>
-          <GEmptyAction :icon="RiAddLine" :label="t('intruder.pairsEditor.add')" @click="openAdd" />
+          <GEmptyAction :icon="DdPlus" :label="t('intruder.pairsEditor.add')" @click="openAdd" />
         </template>
       </GEmpty>
     </div>
@@ -53,8 +53,7 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 import { ref } from 'vue'
-import { RiAddLine, RiArrowRightLine, RiDeleteBinLine, RiEditLine } from '@remixicon/vue'
-
+import { DdArrowRight, DdDelete, DdEdit, DdPlus } from '@/components/ui/icon/ddCompatIcons'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
 import IntruderPayloadPairDialog from './IntruderPayloadPairDialog.vue'

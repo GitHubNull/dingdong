@@ -9,7 +9,7 @@
         :aria-pressed="westOpen"
         @click="emit('toggleWest')"
       >
-        <component :is="westOpen ? RiArrowLeftSLine : RiArrowRightSLine" size="16" />
+        <component :is="westOpen ? DdChevronLeft : DdChevronRight" size="16" />
       </button>
     </div>
 
@@ -40,7 +40,7 @@
         :aria-pressed="eastOpen"
         @click="emit('toggleEast')"
       >
-        <component :is="eastOpen ? RiArrowRightSLine : RiArrowLeftSLine" size="16" />
+        <component :is="eastOpen ? DdChevronRight : DdChevronLeft" size="16" />
       </button>
     </div>
   </div>
@@ -48,7 +48,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { RiArrowLeftSLine, RiArrowRightSLine } from '@remixicon/vue'
+import { DdChevronLeft, DdChevronRight } from '@/components/ui/icon/ddCompatIcons'
 import ProxyListenerControl from '@/components/status/ProxyListenerControl.vue'
 import ProjectStatusDisplay from '@/components/status/ProjectStatusDisplay.vue'
 import MobileQrButton from '@/components/status/MobileQrButton.vue'

@@ -72,13 +72,13 @@
       :aria-label="t('request.footer.close')"
       class="text-gray-300 hover:text-gray-50 ml-2"
     >
-      <RiCloseLine size="14" />
+      <DdClose size="14" />
     </button>
   </div>
 </template>
 
 <script setup lang="ts">
-import { RiCloseLine } from '@remixicon/vue'
+import { DdClose } from '@/components/ui/icon/ddCompatIcons'
 import { useI18n } from 'vue-i18n'
 import type { RequestItem } from '@/services/api'
 import GConfirm from '../ui/feedback/GConfirm.vue'

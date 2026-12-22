@@ -34,18 +34,18 @@
         <input class="field-input arg-input" :placeholder="t('intruder.processing.argReplace')" :value="rule.args[1] ?? ''" :disabled="running" @input="updateRuleArgs(ruleIndex, 1, $event)" />
       </template>
       <button type="button" class="mini-btn" :title="t('intruder.processing.moveUp')" :disabled="running" @click="moveRule(ruleIndex, -1)">
-        <RiArrowUpLine size="12" />
+        <DdArrowUp size="12" />
       </button>
       <button type="button" class="mini-btn" :title="t('intruder.processing.moveDown')" :disabled="running" @click="moveRule(ruleIndex, 1)">
-        <RiArrowDownLine size="12" />
+        <DdArrowDown size="12" />
       </button>
       <button type="button" class="mini-btn" :title="t('intruder.processing.removeRule')" :disabled="running" @click="removeRule(ruleIndex)">
-        <RiDeleteBinLine size="12" />
+        <DdDelete size="12" />
       </button>
     </div>
     <GEmpty v-if="rules.length === 0" size="small" :description="t('intruder.processing.empty')">
       <template #actions>
-        <GEmptyAction :icon="RiAddLine" :label="t('intruder.payloadsPanel.addRule')" @click="!running && emit('add')" />
+        <GEmptyAction :icon="DdPlus" :label="t('intruder.payloadsPanel.addRule')" @click="!running && emit('add')" />
       </template>
     </GEmpty>
   </div>
@@ -55,8 +55,7 @@
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
-import { RiAddLine, RiArrowDownLine, RiArrowUpLine, RiDeleteBinLine } from '@remixicon/vue'
-
+import { DdArrowDown, DdArrowUp, DdDelete, DdPlus } from '@/components/ui/icon/ddCompatIcons'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
 import type { ProcessingRule, ProcessingRuleType } from '@/services/api'

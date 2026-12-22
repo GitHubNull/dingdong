@@ -9,12 +9,13 @@
     :columns="tableColumns"
     :dataSource="requests"
     :row-selection="multiSelect"
-    :selected-row-keys="[...selectedIds]"
+    :selected-row-keys="selectedRowKeyList"
     :show-row-number="showRowNumber"
     :column-draggable="true"
     :column-widths="currentColumnWidths"
     :show-resize-handle="true"
     :show-border="true"
+    :active-row-key="currentSelectedId"
     fill-height
     :empty-text="t('request.table.empty')" :empty-hint="t('request.table.emptyHint')"
     table-layout="fixed"
@@ -84,22 +85,22 @@
 
     <template #cell-hasParams="{ record }">
       <span v-if="record?.hasParams" class="text-center inline-flex justify-center w-full">
-        <RiQuestionLine size="14" />
+        <DdQuestion size="14" />
       </span>
       <span v-else class="block text-center text-gray-300">-</span>
     </template>
 
     <template #cell-isModified="{ record }">
       <span v-if="record?.isModified" class="text-center inline-flex justify-center w-full">
-        <RiEditLine size="14" />
+        <DdEdit size="14" />
       </span>
       <span v-else class="block text-center text-gray-300">-</span>
     </template>
 
     <template #cell-isTLS="{ record }">
       <span v-if="record" class="text-center inline-flex justify-center w-full">
-        <RiLockLine v-if="record?.isTLS" size="14" />
-        <RiLockUnlockLine v-else size="14" />
+        <DdLock v-if="record?.isTLS" size="14" />
+        <DdUnlock v-else size="14" />
       </span>
     </template>
 
@@ -175,7 +176,7 @@
           :aria-label="t('request.table.sequenceColumn')"
         >
           <template #icon>
-            <RiHashtag size="14" />
+            <DdHashtag size="14" />
           </template>
         </GButton>
         <GButton
@@ -188,8 +189,8 @@
           :aria-label="t('request.table.multiSelect')"
         >
           <template #icon>
-            <RiCheckboxMultipleFill v-if="multiSelect" size="14" />
-            <RiCheckboxMultipleBlankLine v-else size="14" />
+            <DdCheckboxMultipleSolid v-if="multiSelect" size="14" />
+            <DdCheckboxMultiple v-else size="14" />
           </template>
         </GButton>
       </div>
@@ -206,7 +207,7 @@
         :aria-label="t('request.table.columnConfig')"
       >
         <template #icon>
-          <RiSettings4Line size="14" />
+          <DdSettings size="14" />
         </template>
       </GButton>
     </template>
@@ -218,16 +219,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import {
-  RiQuestionLine,
-  RiEditLine,
-  RiLockLine,
-  RiLockUnlockLine,
-  RiSettings4Line,
-  RiHashtag,
-  RiCheckboxMultipleBlankLine,
-  RiCheckboxMultipleFill
-} from '@remixicon/vue'
+import { DdCheckboxMultiple, DdCheckboxMultipleSolid, DdEdit, DdHashtag, DdLock, DdQuestion, DdSettings, DdUnlock } from '@/components/ui/icon/ddCompatIcons'
 import type { RequestItem } from '../../services/api'
 import { useI18n } from 'vue-i18n'
 import {
@@ -311,6 +303,9 @@ const multiSelect = ref(false)
 // 序号列开关（默认显示）
 const showRowNumber = ref(true)
 
+// 勾选键数组只在选中集合变化时重建，避免父组件每次渲染都传新数组触发 GTable 更新
+const selectedRowKeyList = computed(() => [...props.selectedIds])
+
 const toggleMultiSelect = () => {
   multiSelect.value = !multiSelect.value
   if (!multiSelect.value) {
@@ -358,9 +353,8 @@ const tableColumns = computed(() => {
 // 分页计算 - 简化版本，因为GTable有内置分页支持
 
 // 行点击 - 适配GTable的事件处理
-const handleRowClick = (record: RequestItem, _index: number) => {
-  // 模拟原有的MouseEvent
-  const mouseEvent = new MouseEvent('click', {
+const handleRowClick = (record: RequestItem, _index: number, event?: MouseEvent) => {
+  const mouseEvent = event ?? new MouseEvent('click', {
     bubbles: true,
     cancelable: true,
     view: window

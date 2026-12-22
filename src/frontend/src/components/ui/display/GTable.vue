@@ -58,9 +58,9 @@
             >
               <div class="g-table__header-content">
                 <span class="min-w-0 truncate" :title="column?.title || 'Unknown'">{{ column?.title || 'Unknown' }}</span>
-                <RiArrowUpDownLine v-if="column?.sortable && (!sortKey || sortKey !== column?.key)" size="12" class="shrink-0 text-gray-300" />
-                <RiSortAsc v-else-if="column?.sortable && sortKey === column?.key && sortOrder === 'asc'" size="12" class="shrink-0 text-blue-500" />
-                <RiSortDesc v-else-if="column?.sortable && sortKey === column?.key && sortOrder === 'desc'" size="12" class="shrink-0 text-blue-500" />
+                <DdSort v-if="column?.sortable && (!sortKey || sortKey !== column?.key)" size="12" class="shrink-0 text-gray-300" />
+                <DdSortAsc v-else-if="column?.sortable && sortKey === column?.key && sortOrder === 'asc'" size="12" class="shrink-0 text-blue-500" />
+                <DdSortDesc v-else-if="column?.sortable && sortKey === column?.key && sortOrder === 'desc'" size="12" class="shrink-0 text-blue-500" />
               </div>
               
               <!-- Column Resize Handle -->
@@ -79,26 +79,25 @@
         <!-- Table Body -->
         <tbody class="g-table__body">
           <tr
-            v-for="(record, index) in sortedData"
-            :key="getRowKey(record, index)"
-            :class="['g-table__row', { 'hover:bg-gray-50 cursor-pointer': true }, getRowColorClass(record)]"
-            :style="getRowColorStyle(record)"
-            @click="handleRowClick(record, index)"
-            @dblclick="handleRowDblclick(record, index, $event)"
-            @contextmenu.prevent="handleRowRightClick(record, index, $event)"
-            :title="t('ui.table.color', { color: record?.color || t('ui.table.noColor'), css: getRowColorClass(record) })"
+            v-for="row in rowModels"
+            :key="row.key"
+            :class="['g-table__row', 'hover:bg-gray-50 cursor-pointer', { 'g-table__row--active': row.active }, row.colorClass]"
+            :style="row.style"
+            @click="handleRowClick(row.record, row.index, $event)"
+            @dblclick="handleRowDblclick(row.record, row.index, $event)"
+            @contextmenu.prevent="handleRowRightClick(row.record, row.index, $event)"
           >
             <!-- Row Number Cell -->
             <td v-if="showRowNumber" class="g-table__cell g-table__cell--row-number">
-              {{ (props.rowNumberStart || 1) + index }}
+              {{ (props.rowNumberStart || 1) + row.index }}
             </td>
             
             <!-- Selection Cell -->
             <td v-if="rowSelection" class="g-table__cell g-table__cell--selection">
               <input 
                 type="checkbox" 
-                :checked="selectedRowKeys.includes(getRowKey(record, index))"
-                @change="handleRowSelection(record, index, $event)"
+                :checked="selectedRowKeys.includes(row.key)"
+                @change="handleRowSelection(row.record, row.index, $event)"
               />
             </td>
 
@@ -106,16 +105,16 @@
             <td
               v-for="column in safeColumns"
               :key="column?.key || 'col'"
-              :class="['g-table__cell', getCellClass(record, column)]"
+              :class="['g-table__cell', getCellClass(row.record, column)]"
             >
               <slot
-                v-if="record && typeof record === 'object'"
+                v-if="row.record && typeof row.record === 'object'"
                 :name="`cell-${column?.key || 'default'}`"
-                :record="record"
-                :value="getColumnValue(record, column)"
-                :index="index"
+                :record="row.record"
+                :value="getColumnValue(row.record, column)"
+                :index="row.index"
               >
-                {{ getColumnValue(record, column) }}
+                {{ getColumnValue(row.record, column) }}
               </slot>
               <span v-else>-</span>
             </td>
@@ -160,7 +159,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
-import { RiArrowUpDownLine, RiSortAsc, RiSortDesc } from '@remixicon/vue'
+import { DdSort, DdSortAsc, DdSortDesc } from '@/components/ui/icon/ddCompatIcons'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import type { TableColumn } from '../types'
 export type { TableColumn } from '../types'
@@ -202,6 +201,8 @@ interface Props {
   emptyText?: string
   /** 空态提示（可选第二行说明） */
   emptyHint?: string
+  /** 当前选中行（持久高亮，匹配 rowKey） */
+  activeRowKey?: string | number | null
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -223,7 +224,8 @@ const props = withDefaults(defineProps<Props>(), {
   resizeHandleIcon: '',
   showBorder: true,
   fillHeight: false,
-  tableLayout: 'auto'
+  tableLayout: 'auto',
+  activeRowKey: null
 })
 
 const tableStyle = computed(() => {
@@ -234,7 +236,7 @@ const tableStyle = computed(() => {
 })
 
 const emit = defineEmits<{
-  'row-click': [record: any, index: number]
+  'row-click': [record: any, index: number, event?: MouseEvent]
   'row-dblclick': [record: any, index: number]
   'row-right-click': [record: any, index: number, event: MouseEvent]
   'selection-change': [selectedRowKeys: (string | number)[], selectedRows: any[]]
@@ -286,23 +288,64 @@ const {
 
 const { getRowColorClass, getRowColorStyle } = useGTableRowColor()
 
-// 行点击事件处理
-const handleRowClick = (record: any, index: number) => {
+const rowClickGuardSelector = 'input, button, a, [contenteditable="true"]'
+
+const EMPTY_ROW_STYLE: Record<string, string> = {}
+
+const getRowStyle = (record: any, active: boolean): Record<string, string> => {
+  const colorStyle = getRowColorStyle(record)
+  if (Object.keys(colorStyle).length === 0) return EMPTY_ROW_STYLE
+  if (!active) return colorStyle
+  // 选中行隐藏自定义背景，但保留左侧色条
+  const { backgroundColor: _backgroundColor, ...rest } = colorStyle
+  return rest
+}
+
+interface GTableRowModel {
+  record: any
+  index: number
+  key: string
+  active: boolean
+  colorClass: string
+  style: Record<string, string>
+}
+
+// 每行只计算一次 key / 高亮 / 颜色，模板不再重复调用 getRowKey、getRowColorClass 等
+const rowModels = computed<GTableRowModel[]>(() => {
+  const activeKey = props.activeRowKey
+  const hasActiveKey = activeKey !== null && activeKey !== undefined && activeKey !== ''
+  return sortedData.value.map((record, index) => {
+    const key = getRowKey(record, index)
+    const active = hasActiveKey && key === String(activeKey)
+    return {
+      record,
+      index,
+      key,
+      active,
+      colorClass: getRowColorClass(record),
+      style: getRowStyle(record, active)
+    }
+  })
+})
+
+// 行点击事件处理：交互控件上的点击不触发行级动作
+const handleRowClick = (record: any, index: number, event?: MouseEvent) => {
   if (!record) return
-  emit('row-click', record, index)
+  const target = event?.target as HTMLElement | null
+  if (target?.closest(rowClickGuardSelector)) return
+  emit('row-click', record, index, event)
 }
 
 // 行双击事件处理：交互控件上的双击不触发行级动作
 const handleRowDblclick = (record: any, index: number, event: MouseEvent) => {
   if (!record) return
   const target = event.target as HTMLElement | null
-  if (target?.closest('input, button, a, [contenteditable="true"]')) return
+  if (target?.closest(rowClickGuardSelector)) return
   emit('row-dblclick', record, index)
 }
 
 // 行右键点击事件处理
 const handleRowRightClick = (record: any, index: number, event: MouseEvent) => {
-  console.log('GTable 右键点击事件触发:', record, index)
   if (!record) return
   emit('row-right-click', record, index, event)
 }

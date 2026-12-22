@@ -12,7 +12,7 @@
     <!-- 工具栏 -->
     <div class="panel-header">
       <div class="panel-header-title">
-        <RiSettings3Line size="16" />
+        <DdSettings size="16" />
         <span>工具面板</span>
       </div>
     </div>
@@ -73,8 +73,7 @@
 <script setup lang="ts">
 import type { RequestItem } from '@/services/api'
 import GCard from '@/components/ui/display/GCard.vue'
-import { RiSettings3Line } from '@remixicon/vue'
-
+import { DdSettings } from '@/components/ui/icon/ddCompatIcons'
 // Props
 defineProps<{
   selectedRequest?: RequestItem | null

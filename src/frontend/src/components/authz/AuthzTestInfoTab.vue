@@ -54,7 +54,7 @@
         <div class="panel-head">
           <span class="card-title">{{ t('authz.testInfo.screenshots') }}</span>
           <GButton variant="secondary" size="sm" @click="addScreenshot">
-            <template #icon><RiAddLine size="14" /></template>
+            <template #icon><DdPlus size="14" /></template>
             {{ t('authz.testInfo.addScreenshot') }}
           </GButton>
         </div>
@@ -62,14 +62,14 @@
           <li v-for="(path, index) in draft.screenshots" :key="path" class="shot-row">
             <span class="shot-path">{{ path }}</span>
             <GButton variant="icon" size="xs" icon-only :title="t('authz.rule.delete')" @click="removeScreenshot(index)">
-              <RiDeleteBinLine size="14" />
+              <DdDelete size="14" />
             </GButton>
           </li>
         </ul>
         <div v-else class="empty-area">
           <GEmpty :description="t('authz.testInfo.noScreenshots')">
             <template #actions>
-              <GEmptyAction :icon="RiAddLine" :label="t('authz.testInfo.addScreenshot')" @click="addScreenshot" />
+              <GEmptyAction :icon="DdPlus" :label="t('authz.testInfo.addScreenshot')" @click="addScreenshot" />
             </template>
           </GEmpty>
         </div>
@@ -100,8 +100,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiAddLine, RiDeleteBinLine } from '@remixicon/vue'
-
+import { DdDelete, DdPlus } from '@/components/ui/icon/ddCompatIcons'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GInput from '@/components/ui/basic/GInput.vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
@@ -249,7 +248,6 @@ onMounted(async () => {
 .empty-area {
   @apply flex min-h-0 flex-1 items-center justify-center;
 }
-
 
 .action-row {
   @apply flex shrink-0 items-center gap-2;

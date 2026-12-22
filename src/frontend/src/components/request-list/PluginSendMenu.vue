@@ -14,10 +14,10 @@
       @click.stop="handleClick"
     >
       <div class="flex items-center gap-3">
-        <RiPlugLine size="14" />
+        <DdPlugins size="14" />
         {{ t('request.contextMenu.sendToPlugin') }}
       </div>
-      <RiArrowRightSLine size="14" />
+      <DdChevronRight size="14" />
     </div>
 
     <PluginMenuPanel
@@ -33,7 +33,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiArrowRightSLine, RiPlugLine } from '@remixicon/vue'
+import { DdChevronRight, DdPlugins } from '@/components/ui/icon/ddCompatIcons'
 import type { PluginSendTarget } from '@/composables/pluginSendTargets'
 import PluginMenuPanel from './PluginMenuPanel.vue'
 import type { PluginSendMenuModel } from './pluginSendMenuModel'

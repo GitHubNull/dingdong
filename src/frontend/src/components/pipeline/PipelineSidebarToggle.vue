@@ -18,8 +18,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiArrowLeftSLine, RiArrowRightSLine } from '@remixicon/vue'
-
+import { DdChevronLeft, DdChevronRight } from '@/components/ui/icon/ddCompatIcons'
 import GTooltip from '@/components/ui/feedback/GTooltip.vue'
 import PipelineShortcutHint from './PipelineShortcutHint.vue'
 
@@ -38,8 +37,8 @@ const label = computed(() => {
 })
 
 const chevron = computed(() => {
-  if (props.side === 'left') return props.collapsed ? RiArrowRightSLine : RiArrowLeftSLine
-  return props.collapsed ? RiArrowLeftSLine : RiArrowRightSLine
+  if (props.side === 'left') return props.collapsed ? DdChevronRight : DdChevronLeft
+  return props.collapsed ? DdChevronLeft : DdChevronRight
 })
 </script>
 

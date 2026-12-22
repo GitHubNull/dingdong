@@ -6,6 +6,7 @@ import { applyResponseUpdate, createCapturedRequest } from './requestEvents'
 
 export const TRAFFIC_PAGE_SIZE = 200
 export const TRAFFIC_MAX_ENTRIES = 5000
+export const TRAFFIC_FLUSH_DELAY_MS = 120
 
 function compareIdDesc(a: RequestItem, b: RequestItem): number {
   return Number(b.id) - Number(a.id)
@@ -50,19 +51,70 @@ const recording = computed(() => config.value.recording)
 let initPromise: Promise<void> | null = null
 let listenersRegistered = false
 
+// 捕获事件合批：高频事件先进暂存区，延迟一次性应用到列表（同 id 只保留最新）
+const pendingUpserts = new Map<string, RequestItem>()
+const pendingResponses = new Map<string, any>()
+const pendingMetadata: any[] = []
+let pendingFlushHandle: ReturnType<typeof setTimeout> | null = null
+
+function schedulePendingFlush(): void {
+  if (pendingFlushHandle !== null) return
+  pendingFlushHandle = setTimeout(() => {
+    pendingFlushHandle = null
+    const upserts = [...pendingUpserts.values()]
+    const responses = [...pendingResponses.values()]
+    const metadata = pendingMetadata.splice(0)
+    pendingUpserts.clear()
+    pendingResponses.clear()
+    for (const item of upserts) trafficStore.upsert(item)
+    for (const response of responses) trafficStore.applyResponse(response)
+    for (const data of metadata) trafficStore.applyMetadata(data)
+  }, TRAFFIC_FLUSH_DELAY_MS)
+}
+
+/** 丢弃尚未应用的暂存事件（清空/整页替换/删除条目后调用，避免过期事件回灌） */
+function cancelPendingFlush(): void {
+  if (pendingFlushHandle !== null) {
+    clearTimeout(pendingFlushHandle)
+    pendingFlushHandle = null
+  }
+  pendingUpserts.clear()
+  pendingResponses.clear()
+  pendingMetadata.length = 0
+}
+
+function queueUpsert(item: RequestItem): void {
+  const id = String(item.id)
+  const previous = pendingUpserts.get(id)
+  pendingUpserts.set(id, previous ? { ...previous, ...item } : item)
+  schedulePendingFlush()
+}
+
+function queueResponse(response: any): void {
+  const id = String(response?.request_id ?? response?.requestId ?? '')
+  if (!id) return
+  pendingResponses.set(id, response)
+  schedulePendingFlush()
+}
+
+function queueMetadata(data: any): void {
+  pendingMetadata.push(data)
+  schedulePendingFlush()
+}
+
 function registerListeners(): void {
   if (listenersRegistered) return
   listenersRegistered = true
   ipcApiService.onRequestCaptured((payload) => {
     const item = createCapturedRequest(payload)
-    if (item?.loggerCaptured) trafficStore.upsert(item)
+    if (item?.loggerCaptured) queueUpsert(item)
   })
   ipcApiService.onTrafficEntryPromoted((payload) => {
     const item = mapTrafficEntry(payload)
-    if (item) trafficStore.upsert(item)
+    if (item) queueUpsert(item)
   })
-  ipcApiService.onResponseCaptured((response) => trafficStore.applyResponse(response))
-  ipcApiService.onRequestUpdated((data) => trafficStore.applyMetadata(data))
+  ipcApiService.onResponseCaptured((response) => queueResponse(response))
+  ipcApiService.onRequestUpdated((data) => queueMetadata(data))
 }
 
 async function applyPage(
@@ -70,6 +122,7 @@ async function applyPage(
   mode: 'replace' | 'append'
 ): Promise<void> {
   if (mode === 'replace') {
+    cancelPendingFlush()
     items.value = page.items
   } else {
     items.value = mergeTrafficEntries(items.value, page.items, Number.POSITIVE_INFINITY)
@@ -147,10 +200,26 @@ export const trafficStore = {
   },
 
   upsert(item: RequestItem): void {
-    const existing = items.value.find((candidate) => String(candidate.id) === String(item.id))
-    const merged: RequestItem = existing ? { ...existing, ...item } : item
-    items.value = mergeTrafficEntries(items.value, [merged])
-    if (!existing) total.value += 1
+    if (!item) return
+    const id = String(item.id)
+    const current = items.value
+    // 已知 id：原地替换，不重建排序
+    const existingIndex = current.findIndex((candidate) => String(candidate.id) === id)
+    if (existingIndex !== -1) {
+      current[existingIndex] = { ...current[existingIndex], ...item }
+      return
+    }
+    // 新 id 且比当前表头更新（常见情况）：直接前置，免排序/去重
+    const head = current[0]
+    if (!head || compareIdDesc(item, head) < 0) {
+      const prepended = [item, ...current]
+      items.value = prepended.length > TRAFFIC_MAX_ENTRIES
+        ? prepended.slice(0, TRAFFIC_MAX_ENTRIES)
+        : prepended
+    } else {
+      items.value = mergeTrafficEntries(current, [item])
+    }
+    total.value += 1
   },
 
   applyResponse(response: any): void {
@@ -191,12 +260,17 @@ export const trafficStore = {
     if (ids.length === 0) return
     const removed = await ipcApiService.removeTrafficEntries(ids)
     const removedSet = new Set(ids.map(String))
+    for (const id of removedSet) {
+      pendingUpserts.delete(id)
+      pendingResponses.delete(id)
+    }
     items.value = items.value.filter((item) => !removedSet.has(String(item.id)))
     total.value = Math.max(0, total.value - (Number.isFinite(removed) ? removed : ids.length))
   },
 
   async clear(): Promise<void> {
     await ipcApiService.clearTraffic()
+    cancelPendingFlush()
     items.value = []
     total.value = 0
     hasMore.value = false

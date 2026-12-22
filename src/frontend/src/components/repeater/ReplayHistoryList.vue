@@ -15,7 +15,7 @@
     <BaseRequestTable
       v-if="filteredHistory.length > 0"
       :data="filteredHistory"
-      :columns="localizedColumns"
+      :columns="visibleColumnList"
       :loading="loading"
       :show-multi-select="false"
       :show-send-to-repeater="false"
@@ -30,8 +30,22 @@
         {{ record.index }}
       </template>
 
-      <template #cell-replayTime="{ record }">
+      <template #replayTime="{ record }">
         {{ formatTime(record.replayTime) }}
+      </template>
+
+      <template #success="{ record }">
+        <span class="status-flag" :class="record.success ? 'is-ok' : 'is-fail'">
+          {{ record.success ? t('repeater.history.resultOk') : t('repeater.history.resultFail') }}
+        </span>
+      </template>
+
+      <template #responseSize="{ record }">
+        {{ record.responseSize ? formatBytes(record.responseSize) : '-' }}
+      </template>
+
+      <template #errorMessage="{ record }">
+        <span class="error-text" :title="record.errorMessage">{{ record.errorMessage || '-' }}</span>
       </template>
 
       <template #actions="{ record }">
@@ -43,7 +57,7 @@
             :title="t('repeater.history.replayAgainTitle')"
             :aria-label="t('repeater.history.replayAgainTitle')"
           >
-            <RiRefreshLine size="16" />
+            <DdRefresh size="16" />
           </GButton>
           <GButton
             variant="toolbar"
@@ -52,7 +66,7 @@
             :title="t('repeater.history.compareTitle')"
             :aria-label="t('repeater.history.compareTitle')"
           >
-            <RiArrowLeftRightLine size="16" />
+            <DdSwap size="16" />
           </GButton>
           <GButton
             v-if="!recordHasBinding(record)"
@@ -82,7 +96,7 @@
             class="delete-btn"
             :aria-label="t('repeater.history.deleteRecordTitle')"
           >
-            <RiDeleteBinLine size="16" />
+            <DdDelete size="16" />
           </GButton>
         </div>
       </template>
@@ -102,6 +116,21 @@
       :y="rowMenu.y.value"
       @close="rowMenu.close"
     />
+
+    <RepeaterColumnConfigModal
+      :show="showColumnConfig"
+      list-type="history"
+      :visible-columns="localVisibleColumns"
+      :column-order="columnOrder"
+      :current-display-mode="currentWidthMode"
+      :columns="localizedColumns"
+      :required-columns="REQUIRED_HISTORY_COLUMNS"
+      :mode-descriptions="localizedModeDescriptions"
+      @close="showColumnConfig = false"
+      @update:visible-columns="updateVisibleColumns"
+      @update:display-mode="updateDisplayMode"
+      @reset-columns="resetColumnConfiguration"
+    />
   </div>
 </template>
 
@@ -111,18 +140,14 @@ import { computed, ref } from 'vue'
 
 const { t } = useI18n()
 
-const localizedColumns = computed(() =>
-  replayHistoryColumns.map(col => ({ ...col, title: t(`request.replayCols.${col.key}`) }))
-)
 import BaseRequestTable from '../request-list/BaseRequestTable.vue'
-import { replayHistoryColumns } from '../request-list/columns/requestColumns'
 import FilterComponent from '../common/FilterComponent.vue'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import { DdIcon } from '@/components/ui/icon'
 import RowContextMenu from '@/components/common/RowContextMenu.vue'
 import { useRowContextMenu, type RowMenuItem } from '@/components/common/useRowContextMenu'
-import { RiRefreshLine, RiArrowLeftRightLine, RiDeleteBinLine } from '@remixicon/vue'
+import { DdDelete, DdRefresh, DdSwap } from '@/components/ui/icon/ddCompatIcons'
 import type { RequestItem } from '@/services/api'
 import { hasManualBinding } from '@/services/api/manualPipeline'
 import { mockStore } from '@/stores/mock'
@@ -131,6 +156,10 @@ import { sendRequestToHammer } from '@/components/hammer/sendToHammer'
 import { buildMessageBytes } from './composables/messageBytes'
 import { filterRepeaterRequests, useRepeaterListFilters } from './composables/useRepeaterListFilters'
 import { normalizeReplayHistoryItem } from './composables/replayHistoryUtils'
+import { useReplayHistoryColumns } from './composables/useReplayHistoryColumns'
+import { formatBytes } from './composables/originalRequestFormatters'
+import { REQUIRED_HISTORY_COLUMNS } from './config/replayHistoryColumns'
+import RepeaterColumnConfigModal from './config/RepeaterColumnConfigModal.vue'
 
 interface Props {
   history: any[]
@@ -155,6 +184,21 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<Emits>()
 const { filterConfig, filters, updateFilters } = useRepeaterListFilters('repeaterHistory')
+const {
+  showColumnConfig,
+  currentWidthMode,
+  localVisibleColumns,
+  columnOrder,
+  visibleColumnList,
+  localizedColumns,
+  localizedModeDescriptions,
+  updateVisibleColumns,
+  updateDisplayMode,
+  resetColumnConfiguration,
+  openColumnConfig
+} = useReplayHistoryColumns()
+
+defineExpose({ openColumnConfig })
 
 const processedHistory = computed(() => props.history.map((item, index) => (
   normalizeReplayHistoryItem(item, index)
@@ -249,6 +293,22 @@ const formatTime = (timestamp: number | string): string => {
 
 .action-buttons {
   @apply flex items-center gap-1;
+}
+
+.status-flag {
+  @apply text-xs font-medium;
+}
+
+.status-flag.is-ok {
+  @apply text-green-600;
+}
+
+.status-flag.is-fail {
+  @apply text-red-600;
+}
+
+.error-text {
+  @apply block truncate text-xs text-red-600;
 }
 
 .empty-state {

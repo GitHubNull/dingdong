@@ -25,7 +25,7 @@
     <!-- 错误信息 -->
     <Transition name="g-validation-error">
       <div v-if="hasError" class="g-validation__error">
-        <RiCloseCircleLine size="14" />
+        <DdCloseCircle size="14" />
         <span>{{ currentErrorMessage }}</span>
       </div>
     </Transition>
@@ -37,7 +37,7 @@
     
     <!-- 成功信息 -->
     <div v-if="showSuccess && isValid" class="g-validation__success">
-      <RiCheckboxCircleLine size="14" />
+      <DdCheckCircle size="14" />
       <span>{{ successMessage || t('ui.validation.success') }}</span>
     </div>
   </div>
@@ -46,8 +46,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch, nextTick } from 'vue'
-import { RiCheckboxCircleLine, RiCloseCircleLine } from '@remixicon/vue'
-
+import { DdCheckCircle, DdCloseCircle } from '@/components/ui/icon/ddCompatIcons'
 export type ValidationRule = {
   required?: boolean
   message?: string

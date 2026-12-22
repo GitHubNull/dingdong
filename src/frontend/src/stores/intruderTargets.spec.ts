@@ -115,6 +115,26 @@ describe('intruderTargetsStore', () => {
     expect(mocks.info).toHaveBeenCalled()
   })
 
+  it('列表行（有 headers、空 requestBody、无 base64）也补全详情正文', async () => {
+    const store = await loadStore()
+    mocks.getRequestDetail.mockResolvedValue({
+      requestBody: 'user=a',
+      requestBodyBase64: 'dXNlcj1h'
+    })
+    await store.addTargets([{
+      id: 11,
+      method: 'POST',
+      host: 'api.test',
+      url: 'https://api.test/login',
+      path: '/login',
+      isTLS: true,
+      headers: { Host: 'api.test' },
+      requestBody: ''
+    } as never])
+    expect(mocks.getRequestDetail).toHaveBeenCalledWith(11)
+    expect(store.selectedTarget.value?.templateText).toContain('user=a')
+  })
+
   it('每个目标独立保存模板与载荷集，切换不串', async () => {
     const store = await loadStore()
     const firstId = store.selectedTargetId.value!

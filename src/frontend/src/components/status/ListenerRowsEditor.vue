@@ -31,7 +31,7 @@
           :aria-label="t('layout.status.listener.delAria')"
           @click="removeRow(index)"
         >
-          <RiDeleteBinLine size="16" />
+          <DdDelete size="16" />
         </button>
       </div>
     </div>
@@ -42,7 +42,7 @@
       :disabled="disabled || modelValue.length >= MAX_LISTENERS"
       @click="addRow"
     >
-      <RiAddLine size="16" class="mr-1" />
+      <DdPlus size="16" class="mr-1" />
       {{ t('layout.status.listener.add') }}
     </button>
   </div>
@@ -50,7 +50,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { RiAddLine, RiDeleteBinLine } from '@remixicon/vue'
+import { DdDelete, DdPlus } from '@/components/ui/icon/ddCompatIcons'
 import { MAX_LISTENERS, type ListenerDraft } from '@/utils/proxyListeners'
 
 const { t } = useI18n()

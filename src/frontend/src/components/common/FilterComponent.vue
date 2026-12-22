@@ -15,13 +15,14 @@
       />
 
       <!-- HTTP方法过滤器 -->
-      <GSelect
+      <GMultiSelect
         v-if="config.showMethodFilter"
-        v-model="localFilters.method"
+        :model-value="localFilters.method"
         :options="methodOptions"
+        :placeholder="t('common.filter.allMethods')"
         size="small"
-        @change="emitChange"
         class="min-w-[120px]"
+        @update:model-value="updateMethod"
       />
     </div>
     
@@ -117,7 +118,7 @@
     <!-- 清空过滤器 -->
     <div v-if="hasActiveFilters" class="flex justify-end">
       <GButton variant="secondary" size="sm" @click="clearFilters">
-        <RiFormatClear size="14" class="mr-1" />
+        <DdFormatClear size="14" class="mr-1" />
         {{ t('common.filter.clear') }}
       </GButton>
     </div>
@@ -128,9 +129,10 @@
 import { useI18n } from 'vue-i18n'
 import { ref, reactive, computed, watch } from 'vue'
 import type { Component } from 'vue'
-import { RiSearchLine, RiFilterLine, RiImageLine, RiCodeLine, RiErrorWarningLine, RiFormatClear } from '@remixicon/vue'
+import { DdCode, DdFilter, DdFormatClear, DdImage, DdSearch, DdWarning } from '@/components/ui/icon/ddCompatIcons'
 import GInput from '../ui/basic/GInput.vue'
 import GSelect from '../ui/basic/GSelect.vue'
+import GMultiSelect from '../ui/basic/GMultiSelect.vue'
 import GNumberInput from '../ui/basic/GNumberInput.vue'
 import GButton from '../ui/basic/GButton.vue'
 
@@ -176,10 +178,15 @@ const emit = defineEmits<{
   filterChange: [filters: Record<string, any>]
 }>()
 
+function normalizeMethod(value: unknown): string[] {
+  if (Array.isArray(value)) return value.map(item => String(item ?? '')).filter(Boolean)
+  if (typeof value === 'string' && value) return [value]
+  return []
+}
+
 // 响应式数据
 const localFilters = reactive({
   search: '',
-  method: '',
   host: '',
   statusCode: '',
   success: '',
@@ -187,37 +194,33 @@ const localFilters = reactive({
   contentType: '',
   minSize: null as number | null,
   maxSize: null as number | null,
-  ...props.modelValue
+  ...props.modelValue,
+  method: normalizeMethod(props.modelValue?.method)
 })
 
 const activeQuickFilter = ref<string | null>(null)
 
 // 快速过滤图标名映射（未知名称回退为通用过滤图标）
 const quickFilterIconMap: Record<string, Component> = {
-  search: RiSearchLine,
-  image: RiImageLine,
-  json: RiCodeLine,
-  code: RiCodeLine,
-  error: RiErrorWarningLine,
-  warning: RiErrorWarningLine
+  search: DdSearch,
+  image: DdImage,
+  json: DdCode,
+  code: DdCode,
+  error: DdWarning,
+  warning: DdWarning
 }
 
 const resolveFilterIcon = (name: string): Component => {
   const key = name.toLowerCase()
-  return quickFilterIconMap[key] ?? RiFilterLine
+  return quickFilterIconMap[key] ?? DdFilter
 }
 
 // 选项数组
-const methodOptions = computed(() => [
-  { label: t('common.filter.allMethods'), value: '' },
-  { label: 'GET', value: 'GET' },
-  { label: 'POST', value: 'POST' },
-  { label: 'PUT', value: 'PUT' },
-  { label: 'DELETE', value: 'DELETE' },
-  { label: 'PATCH', value: 'PATCH' },
-  { label: 'HEAD', value: 'HEAD' },
-  { label: 'OPTIONS', value: 'OPTIONS' }
-])
+const methodOptions = computed(() =>
+  ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS'].map(value => ({
+    label: value, value
+  }))
+)
 
 const successOptions = computed(() => [
   { label: t('common.filter.allStatus'), value: '' },
@@ -244,6 +247,7 @@ const contentTypeOptions = computed(() => [
 // 计算属性
 const hasActiveFilters = computed(() => {
   return Object.values(localFilters).some(value => {
+    if (Array.isArray(value)) return value.length > 0
     if (typeof value === 'string') return value !== ''
     if (typeof value === 'number') return value !== null
     return false
@@ -252,9 +256,14 @@ const hasActiveFilters = computed(() => {
 
 // 方法
 const emitChange = () => {
-  const filters = { ...localFilters }
+  const filters = { ...localFilters, method: [...localFilters.method] }
   emit('update:modelValue', filters)
   emit('filterChange', filters)
+}
+
+const updateMethod = (value: string[]) => {
+  localFilters.method = value
+  emitChange()
 }
 
 const applyQuickFilter = (filter: QuickFilter) => {
@@ -273,9 +282,12 @@ const applyQuickFilter = (filter: QuickFilter) => {
 const clearFilters = () => {
   const filters = localFilters as unknown as Record<string, unknown>
   Object.keys(filters).forEach(key => {
-    if (typeof filters[key] === 'string') {
+    const value = filters[key]
+    if (Array.isArray(value)) {
+      filters[key] = []
+    } else if (typeof value === 'string') {
       filters[key] = ''
-    } else if (typeof filters[key] === 'number') {
+    } else if (typeof value === 'number') {
       filters[key] = null
     }
   })
@@ -285,7 +297,9 @@ const clearFilters = () => {
 
 // 监听外部变化
 watch(() => props.modelValue, (newValue) => {
-  Object.assign(localFilters, newValue)
+  const next = { ...newValue }
+  if ('method' in next) next.method = normalizeMethod(next.method)
+  Object.assign(localFilters, next)
 }, { deep: true })
 </script>
 

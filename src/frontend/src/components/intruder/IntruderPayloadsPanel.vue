@@ -78,7 +78,7 @@
         <div class="block-head">
           <span class="field-label">{{ t('intruder.payloadsPanel.processingLabel') }}</span>
           <button type="button" class="mini-btn" :disabled="running" @click="addRule">
-            <RiAddLine size="12" />{{ t('intruder.payloadsPanel.addRule') }}
+            <DdPlus size="12" />{{ t('intruder.payloadsPanel.addRule') }}
           </button>
         </div>
         <PayloadProcessingList
@@ -132,8 +132,7 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 import { computed, nextTick, ref, watch } from 'vue'
-import { RiAddLine } from '@remixicon/vue'
-
+import { DdPlus } from '@/components/ui/icon/ddCompatIcons'
 import type {
   AttackType,
   PayloadKind,

@@ -6,7 +6,7 @@
     <div class="g-search-input__container">
       <div class="relative">
         <!-- 搜索图标 -->
-        <RiSearchLine :size="size === 'sm' ? '14' : '16'" class="g-search-input__search-icon" />
+        <DdSearch :size="size === 'sm' ? '14' : '16'" class="g-search-input__search-icon" />
         
         <!-- 输入框 -->
         <input
@@ -35,7 +35,7 @@
           @click="clearValue"
           type="button"
         >
-          <RiCloseLine size="14" />
+          <DdClose size="14" />
         </button>
         
         <!-- 设置按钮 -->
@@ -49,7 +49,7 @@
           @click="toggleSettings"
           type="button"
         >
-          <RiSettingsLine size="14" />
+          <DdSettings size="14" />
         </button>
       </div>
       
@@ -78,7 +78,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { ref, computed, reactive, watch } from 'vue'
-import { RiCloseLine, RiSearchLine, RiSettingsLine } from '@remixicon/vue'
+import { DdClose, DdSearch, DdSettings } from '@/components/ui/icon/ddCompatIcons'
 import GCheckbox from '../basic/GCheckbox.vue'
 
 interface SearchOptions {

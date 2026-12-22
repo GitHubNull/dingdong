@@ -12,7 +12,7 @@
           @click="pipelineUi.toggleGraphs()"
         >
           <component
-            :is="uiPrefs.graphsCollapsed ? RiArrowRightSLine : RiArrowDownSLine"
+            :is="uiPrefs.graphsCollapsed ? DdChevronRight : DdChevronDown"
             size="13"
           />
           <span>{{ t('pipeline.graph.listTitle') }}</span>
@@ -29,7 +29,7 @@
               :aria-label="allHooksCollapsed ? t('pipeline.graph.expandAll') : t('pipeline.graph.collapseAll')"
               @click="toggleAllHooks"
             >
-              <component :is="allHooksCollapsed ? RiExpandUpDownLine : RiContractUpDownLine" size="14" />
+              <component :is="allHooksCollapsed ? DdExpand : DdCollapse" size="14" />
             </button>
           </GTooltip>
           <GTooltip placement="bottom" :content="t('pipeline.graph.manage')">
@@ -39,7 +39,7 @@
               :aria-label="t('pipeline.graph.manage')"
               @click="managerOpen = true"
             >
-              <RiListSettingsLine size="14" />
+              <DdSettings size="14" />
             </button>
           </GTooltip>
         </div>
@@ -85,7 +85,7 @@
           :aria-expanded="!collapsed[category.id]"
           @click="toggleCategory(category.id)"
         >
-          <component :is="collapsed[category.id] ? RiArrowRightSLine : RiArrowDownSLine" size="13" />
+          <component :is="collapsed[category.id] ? DdChevronRight : DdChevronDown" size="13" />
           <span class="category-name">{{ t(category.labelKey) }}</span>
           <span class="category-count">{{ category.kinds.length }}</span>
         </button>
@@ -127,14 +127,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-  RiArrowDownSLine,
-  RiArrowRightSLine,
-  RiContractUpDownLine,
-  RiExpandUpDownLine,
-  RiListSettingsLine
-} from '@remixicon/vue'
-
+import { DdChevronDown, DdChevronRight, DdCollapse, DdExpand, DdSettings } from '@/components/ui/icon/ddCompatIcons'
 import GConfirm from '@/components/ui/feedback/GConfirm.vue'
 import GTooltip from '@/components/ui/feedback/GTooltip.vue'
 import { pipelineStore } from '@/stores/pipeline'

@@ -11,7 +11,7 @@
     <div v-if="config.graphs.length === 0" class="pipeline-empty">
       <GEmpty :description="t('pipeline.empty.title')">
         <template #actions>
-          <GEmptyAction :icon="RiAddLine" :label="t('pipeline.empty.action')" @click="addGraph()" />
+          <GEmptyAction :icon="DdPlus" :label="t('pipeline.empty.action')" @click="addGraph()" />
         </template>
       </GEmpty>
     </div>
@@ -81,8 +81,7 @@
 <script setup lang="ts">
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiAddLine } from '@remixicon/vue'
-
+import { DdPlus } from '@/components/ui/icon/ddCompatIcons'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
 import GraphCanvas from '@/components/pipeline/GraphCanvas.vue'

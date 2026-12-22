@@ -159,11 +159,10 @@ export function useRepeaterModuleState(getReceivedRequests: () => RequestItem[] 
       ready = true
       await syncReplayHistoryFromBackend()
       saveRepeaterData()
-      watch(
-        [originalRequests, replayHistory, selectedOriginalId, selectedHistoryId],
-        () => saveRepeaterData(),
-        { deep: true }
-      )
+      // 数据变更（含 push/unshift/splice）才走深度监听；选中项是原始值，浅监听即可，
+      // 避免每次点选都深度遍历整个重放状态（可能含数 MB 正文）。
+      watch([originalRequests, replayHistory], () => saveRepeaterData(), { deep: true })
+      watch([selectedOriginalId, selectedHistoryId], () => saveRepeaterData())
     }
     unregisterFlush = registerProjectFlush(saveNow)
   })

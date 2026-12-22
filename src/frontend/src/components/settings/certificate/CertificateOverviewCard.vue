@@ -3,7 +3,7 @@
     <div class="card-topline">
       <div class="ca-identity">
         <div class="ca-mark">
-          <RiShieldKeyholeLine size="24" />
+          <DdCertificate size="24" />
         </div>
         <div>
           <h3>Dingdong Local CA</h3>
@@ -27,14 +27,14 @@
     </div>
 
     <div v-else-if="loadError" class="document-message error-message">
-      <RiErrorWarningLine size="22" />
+      <DdWarning size="22" />
       <p>{{ t('settings.certOverview.readFailed') }}</p>
       <span>{{ loadError }}</span>
       <GButton variant="secondary" size="sm" @click="emit('retry')">{{ t('settings.certOverview.reload') }}</GButton>
     </div>
 
     <div v-else-if="!certInfo?.exists" class="document-message">
-      <RiFileWarningLine size="22" />
+      <DdFileWarning size="22" />
       <p>{{ t('settings.certOverview.notReady') }}</p>
       <span>{{ t('settings.certOverview.notReadyDesc') }}</span>
       <GButton variant="secondary" size="sm" @click="emit('retry')">{{ t('settings.certOverview.recheck') }}</GButton>
@@ -60,10 +60,10 @@
     </dl>
 
     <div class="document-footer">
-      <span><RiLockLine size="13" /> {{ t('settings.certOverview.privateKey') }}</span>
+      <span><DdLock size="13" /> {{ t('settings.certOverview.privateKey') }}</span>
       <span>BUILT-IN · PEM · X.509</span>
     </div>
-    <RiShieldCheckLine class="document-watermark" size="150" />
+    <DdShield class="document-watermark" size="150" />
   </section>
 </template>
 
@@ -72,10 +72,7 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 import { computed } from 'vue'
-import {
-  RiShieldKeyholeLine, RiShieldCheckLine, RiLockLine,
-  RiErrorWarningLine, RiFileWarningLine
-} from '@remixicon/vue'
+import { DdCertificate, DdFileWarning, DdLock, DdShield, DdWarning } from '@/components/ui/icon/ddCompatIcons'
 import GButton from '@/components/ui/basic/GButton.vue'
 import type { CertInfo } from './certificateTypes'
 

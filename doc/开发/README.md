@@ -41,7 +41,7 @@ make fmt           # cargo fmt
 
 - 后端只写 `src/backend/`；不重新引入 Go 后端（Go 只用于脚本/插件子进程）。
 - 前端不直接 `invoke`，走 `ipcApiService → adapter → tauriApi`；跨组件状态只经 store。
-- 公共类型从 `@/services/api` 导入；图标只用 `@remixicon/vue`。
+- 公共类型从 `@/services/api` 导入；图标统一用 `dingdong-icons`（`DdIcon` / `ddCompatIcons`）。
 - 跨 IPC body 一律 Base64；列表查询不读 body；SQLite 单写线程。
 - 单文件行数：全局 500，Rust 400，TS/JS 350，Vue 400（script 200 / style 250）。
 - 完整约束与陷阱见根 [`AGENTS.md`](../../AGENTS.md) §6、§8。

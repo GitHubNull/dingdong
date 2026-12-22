@@ -37,7 +37,7 @@
           :aria-label="t('request.wsTable.reset')"
           @click="resetFilters"
         >
-          <template #icon><RiFilterOffLine size="14" /></template>
+          <template #icon><DdFilterOff size="14" /></template>
         </GButton>
       </div>
       <div class="toolbar-group">
@@ -55,7 +55,7 @@
           :aria-label="t('request.wsTable.refreshTitle')"
           @click="refreshFeed"
         >
-          <template #icon><RiRefreshLine size="14" /></template>
+          <template #icon><DdRefresh size="14" /></template>
         </GButton>
         <GButton
           variant="icon"
@@ -66,7 +66,7 @@
           class="!text-red-500 hover:!bg-red-50"
           @click="clearHistory"
         >
-          <template #icon><RiDeleteBinLine size="14" /></template>
+          <template #icon><DdDelete size="14" /></template>
         </GButton>
       </div>
     </div>
@@ -165,11 +165,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import {
-  RiDeleteBinLine,
-  RiFilterOffLine,
-  RiRefreshLine
-} from '@remixicon/vue'
+import { DdDelete, DdFilterOff, DdRefresh } from '@/components/ui/icon/ddCompatIcons'
 import type { WsFrameFeedRow } from '@/services/api'
 import { wsStore } from '@/stores/websocket'
 import GButton from '@/components/ui/basic/GButton.vue'

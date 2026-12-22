@@ -4,7 +4,7 @@
  *
  * 图标源文件已迁移至独立包 dingdong-icons（SVG 规范校验在 dingdong-icons 仓库执行）。
  * 本脚本在主仓负责三项消费方契约：
- *  1. 已安装 dingdong-icons 的线性/实心 SVG 与四组名称清单一一对应、无内联颜色；
+ *  1. 已安装 dingdong-icons 的线性/实心 SVG 与十组名称清单一一对应、无内联颜色；
  *  2. 后端 plugin/manifest.rs::UI_ICONS、前端 pluginIcons.ts 与 DD_ICON_NAMES_PLUGIN 三方一致；
  *  3. 前端业务源码中的完整 dd-* 字符串字面量均已注册（防止改名/拼写错误产生空白图标）；
  *  4. 生成 src/frontend/icon-preview.html 评审页（深/浅底、线性/实心并排）。
@@ -27,7 +27,13 @@ const NAME_LIST_FILES = [
   'ddIconNamesNav.ts',
   'ddIconNamesPlugin.ts',
   'ddIconNamesDomain.ts',
-  'ddIconNamesState.ts'
+  'ddIconNamesState.ts',
+  'ddIconNamesUi.ts',
+  'ddIconNamesSecurity.ts',
+  'ddIconNamesNetwork.ts',
+  'ddIconNamesCodec.ts',
+  'ddIconNamesWidget.ts',
+  'ddIconNamesPlatform.ts'
 ]
 
 // 非图标用途的完整 dd-* 字面量（CSS 类名与本地存储键）

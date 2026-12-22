@@ -9,21 +9,21 @@
         @input="updateItem(index, $event)"
       />
       <button type="button" class="intr-mini-btn" :disabled="running" @click="removeItem(index)">
-        <RiDeleteBinLine size="12" />
+        <DdDelete size="12" />
       </button>
     </div>
     <div class="expr-ops">
       <button type="button" class="intr-mini-btn" :disabled="running" @click="paste">
-        <RiClipboardLine size="12" />{{ t('intruder.setExprList.paste') }}
+        <DdClipboard size="12" />{{ t('intruder.setExprList.paste') }}
       </button>
       <button type="button" class="intr-mini-btn" :disabled="running" @click="load">
-        <RiFolderOpenLine size="12" />{{ t('common.import') }}…
+        <DdFolderOpen size="12" />{{ t('common.import') }}…
       </button>
       <button type="button" class="intr-mini-btn" :disabled="running" @click="emit('update:items', [])">
         {{ t('common.clear') }}
       </button>
       <button type="button" class="intr-mini-btn" :disabled="running" @click="addItem">
-        <RiAddLine size="12" />{{ t('common.add') }}
+        <DdPlus size="12" />{{ t('common.add') }}
       </button>
     </div>
     <div class="intr-rule-row">
@@ -65,8 +65,7 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 import { ref } from 'vue'
-import { RiAddLine, RiClipboardLine, RiDeleteBinLine, RiFolderOpenLine } from '@remixicon/vue'
-
+import { DdClipboard, DdDelete, DdFolderOpen, DdPlus } from '@/components/ui/icon/ddCompatIcons'
 import type { MatchKind } from '@/services/api'
 import { ipcApiService } from '@/services/api'
 

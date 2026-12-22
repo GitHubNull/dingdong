@@ -29,7 +29,7 @@
         </div>
 
         <div v-if="!interceptEnabled && showGlobalOff" class="global-off">
-          <RiErrorWarningLine size="16" />
+          <DdWarning size="16" />
           {{ t('proxy.intercept.rules.globalOff') }}
         </div>
 
@@ -107,8 +107,7 @@ import InterceptRuleEditorModal from './InterceptRuleEditorModal.vue'
 import { cloneInterceptConfig } from '@/components/panels/composables/interceptConfigMapper'
 import { useInterceptRulesDraft } from './composables/useInterceptRulesDraft'
 import type { InterceptConfig } from '@/services/api'
-import { RiErrorWarningLine } from '@remixicon/vue'
-
+import { DdWarning } from '@/components/ui/icon/ddCompatIcons'
 const props = withDefaults(defineProps<{
   config: InterceptConfig
   interceptEnabled: boolean

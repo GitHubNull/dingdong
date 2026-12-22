@@ -116,12 +116,13 @@ export function useColumnConfigState<T extends ColumnConfigColumn>(options: Colu
   }
 
   // 应用预设
-  const applyPreset = (preset: { visibleColumns: Record<string, boolean> }) => {
+  const applyPreset = (preset: { visibleColumns: Record<string, boolean>; mode?: string }) => {
     localVisibleColumns.value = { ...preset.visibleColumns }
     // 确保必选字段始终显示
     options.requiredColumns().forEach(key => {
       localVisibleColumns.value[key] = true
     })
+    if (preset.mode) currentMode.value = preset.mode
   }
 
   // 更新显示模式
@@ -157,6 +158,7 @@ export function useColumnConfigState<T extends ColumnConfigColumn>(options: Colu
   const clearStoredConfig = () => {
     try {
       options.storageKeys().forEach(key => localStorage.removeItem(key))
+      resetToDefault()
       alert(i18n.global.t('request.toast.colConfigCleared'))
     } catch (error) {
       console.warn('清空配置失败:', error)

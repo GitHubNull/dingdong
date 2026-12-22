@@ -40,8 +40,6 @@
     },
     "table": {
       "resizeColumn": "Drag to resize column",
-      "color": "Color: {color}, CSS: {css}",
-      "noColor": "None",
       "empty": "No data",
       "selected": "{count} selected",
       "total": "{count} records"

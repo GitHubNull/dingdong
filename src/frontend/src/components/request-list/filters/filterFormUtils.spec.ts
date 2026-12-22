@@ -4,6 +4,7 @@ import {
   hasActiveAdvancedFilter,
   hasRemoteFilter,
   normalizeFilterConfig,
+  projectEffectiveFilterConfig,
   validateFilterConfig,
   type FilterConfigInput
 } from './filterFormUtils'
@@ -59,7 +60,8 @@ describe('normalizeFilterConfig', () => {
     }
     const normalized = normalizeFilterConfig(draft)
     expect(normalized.search).toBe('token')
-    expect(normalized.method).toBe('')
+    expect(normalized.method).toEqual([])
+    expect(normalized.statusCode).toEqual([])
     expect(normalized.response).toBe('any')
     expect(normalized.advancedSearch.term).toBe('secret')
     expect(normalized.advancedSearch.fields).toEqual({
@@ -85,12 +87,59 @@ describe('normalizeFilterConfig', () => {
   it('migrates legacy configs deterministically and keeps inactive drafts out of results', () => {
     expect(config().advancedMode).toBe('settings')
     expect(config({ script: { enabled: true, source: 'return true' } }).advancedMode).toBe('script')
+    expect(config({ match: { enabled: true, mode: 'yaml' } }).advancedMode).toBe('match')
     const settings = config({
       advancedMode: 'settings', inScopeOnly: true,
       script: { enabled: true, source: 'return false' }
     })
     expect(hasRemoteFilter(settings)).toBe(true)
     expect(settings.advancedMode).toBe('settings')
+  })
+
+  it('normalizes legacy string method and status filters into trimmed unique arrays', () => {
+    const normalized = normalizeFilterConfig({
+      method: 'POST',
+      statusCode: [' 200 ', '404', '200', '']
+    })
+    expect(normalized.method).toEqual(['POST'])
+    expect(normalized.statusCode).toEqual(['200', '404'])
+  })
+
+  it('preserves valid match ruleCount and drops invalid values', () => {
+    const kept = normalizeFilterConfig({
+      advancedMode: 'match',
+      match: { enabled: true, mode: 'simple', simple: 'GET,,/api', ruleCount: 2 }
+    })
+    expect(kept.match.ruleCount).toBe(2)
+    const dropped = normalizeFilterConfig({
+      advancedMode: 'match',
+      match: { enabled: true, mode: 'simple', simple: 'GET,,/api', ruleCount: -1 }
+    })
+    expect('ruleCount' in dropped.match).toBe(false)
+  })
+
+  it('keeps only the active mode fields in the effective config', () => {
+    const raw = normalizeFilterConfig({
+      advancedMode: 'match',
+      inScopeOnly: true,
+      advancedSearch: { term: 'secret' },
+      script: { enabled: true, source: 'return true' },
+      match: { enabled: true, mode: 'simple', simple: 'GET,,/api' }
+    })
+    const effective = projectEffectiveFilterConfig(raw)
+    expect(effective.advancedMode).toBe('match')
+    expect(effective.match.enabled).toBe(true)
+    expect(effective.match.simple).toBe('GET,,/api')
+    expect(effective.script).toEqual({ enabled: false, source: '' })
+    expect(effective.inScopeOnly).toBe(false)
+    expect(effective.advancedSearch.term).toBe('')
+
+    const settings = projectEffectiveFilterConfig(normalizeFilterConfig({
+      advancedMode: 'settings',
+      match: { enabled: true, simple: 'GET,,/api' }
+    }))
+    expect(settings.match.enabled).toBe(false)
+    expect(settings.match.simple).toBe('')
   })
 })
 
@@ -111,6 +160,8 @@ describe('remote filter detection', () => {
   it('detects scope, script and advanced remote conditions', () => {
     expect(hasRemoteFilter(config({ inScopeOnly: true }))).toBe(true)
     expect(hasRemoteFilter(config({ script: { enabled: true } }))).toBe(true)
+    expect(hasRemoteFilter(config({ match: { enabled: true } }))).toBe(true)
+    expect(hasRemoteFilter(config({ advancedMode: 'match', match: { enabled: false } }))).toBe(false)
     expect(hasRemoteFilter(config({ advancedSearch: { term: 'x' } }))).toBe(true)
     expect(hasRemoteFilter(config({
       response: 'present',

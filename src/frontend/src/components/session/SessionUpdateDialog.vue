@@ -21,7 +21,7 @@
             <span class="field-label">{{ t('session.update.raw') }}</span>
             <div class="raw-actions">
               <GButton variant="action" size="sm" @click="pasteClipboard">
-                <template #icon><RiClipboardLine size="14" /></template>
+                <template #icon><DdClipboard size="14" /></template>
                 {{ t('session.parse.pasteClipboard') }}
               </GButton>
               <GButton
@@ -31,7 +31,7 @@
                 :disabled="!raw.trim() || !chosenId"
                 @click="runDiff"
               >
-                <template #icon><RiGitMergeLine size="14" /></template>
+                <template #icon><DdMerge size="14" /></template>
                 {{ diffing ? t('session.parse.parsing') : t('session.update.parse') }}
               </GButton>
             </div>
@@ -110,8 +110,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiClipboardLine, RiGitMergeLine } from '@remixicon/vue'
-
+import { DdClipboard, DdMerge } from '@/components/ui/icon/ddCompatIcons'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'
 import type { SessionDiffResult, SessionDiffStatus } from '@/services/api/sessionTypes'

@@ -24,7 +24,7 @@
 | 字体 | 内置 Sarasa Mono SC 1.0.44（SIL OFL 1.1，400/600/700 三档，`src/frontend/src/assets/fonts/sarasa/` + `src/mobile/assets/fonts/sarasa/`；界面与报文默认，经 `styles/fonts.css` 的 `--font-sans`/`--font-mono` 变量与 Flutter `appFontFamily` 统一接入；全局禁连字；许可 `public/licenses/SarasaGothic-OFL.txt` 随包分发） |
 | 状态 | 业务 store 为普通 `reactive` / `ref` 模块；Pinia 2.3.1 仅遗留代码使用 |
 | 多语言 | vue-i18n 11（`legacy: false`）；仅 `zh-CN`（默认）/`en-US`，词典按域分文件（`src/frontend/src/i18n/messages/`），deepMerge 组装 |
-| 图标 | 通用控件用 `@remixicon/vue` 按需导入；品牌/领域图标用独立包 `dingdong-icons`（66 组线性/实心 DdIcon + `resolveFasIcon`），主应用经 `@/components/ui/icon` 与 `@/utils/fasIconMap` 兼容转发消费（规范见 [`doc/ai/图标体系.md`](doc/ai/图标体系.md)） |
+| 图标 | 统一用独立包 `dingdong-icons`（365 个 `dd-*` 线性/实心、10 组 + `DdIcon` / `ddIconComponent` / `ddMonoIconComponent` / `resolveFasIcon`）；主应用经 `@/components/ui/icon`（含迁移目录 `ddCompatIcons.ts`）与 `@/utils/fasIconMap` 消费；`@remixicon/vue` 仅作库内 8 条缺口兜底与 `dingdong-icons/remix` 转出口（规范见 [`doc/ai/图标体系.md`](doc/ai/图标体系.md)） |
 | 存储 | SQLite，`rusqlite` bundled + WAL，单写线程 |
 | TLS | `rustls` + `rcgen`（内置固定根 CA：证书与私钥编译期嵌入 `src/backend/assets/ca/`，启动物化到 `certs/`；ECDSA P-256，按域名签发 ECDSA 叶证书） |
 | 重放 | `reqwest`（rustls，不自动解压，30s 超时） |
@@ -101,7 +101,7 @@
 本地联调路径 `/home/wgh/dev/vue_dev/sqlmapWebUIDDClient`），不再作为本仓库子模块；
 在叮咚插件页导入其 `plugin.yaml` 使用。公共 UI 组件库 `dingdong-ui`（`GitHubNull/dingdong-ui`）
 与图标库 `dingdong-icons`（`GitHubNull/dingdong-icons`）均已发布 npm；主应用以固定版本依赖
-`dingdong-ui@0.8.0` 与 `dingdong-icons@0.1.0`（i18n/preset + 报文工具面板 + 图标体系），
+`dingdong-ui@0.9.1` 与 `dingdong-icons@0.5.0`（i18n/preset + 报文工具面板 + 图标体系），
 存量本地 `src/frontend/src/components/ui` 其余基础控件暂未整体迁移。
 
 前端分层（单向依赖）：
@@ -181,7 +181,7 @@ cd src/backend && cargo test
 | 脚本编译缓存 | `app_data_dir()/config/filter-script-cache/` |
 | 插件 | `app_data_dir()/config/plugins.yaml` 与 `config/plugins/<id>/`（含 `plugin.yaml`、`config.yaml`） |
 | 插件编译缓存 | `app_data_dir()/config/plugin-cache/` |
-| 界面设置 | `app_data_dir()/config/ui.yaml`（界面语言、报文等宽字体、会话入口显隐、重放自动跳转、新手引导完成标记、启动音效、界面主题 `theme`（light/dark）、底栏模块入口对齐 `toolbarAlignment`（left/center/right）、报文语法高亮 `syntaxHighlight`（默认开）、列表方法/状态码高亮 `methodHighlight`/`statusCodeHighlight`（默认开）与状态栏流量心电图 `trafficMonitor`（`{enabled, intervalMs}`，默认开、5000ms，合法 1500–15000ms）；启动 bootstrap 读取，保存即时生效） |
+| 界面设置 | `app_data_dir()/config/ui.yaml`（界面语言、报文等宽字体、会话入口显隐、重放自动跳转、新手引导完成标记、启动音效、界面主题 `theme`（light/dark）、底栏模块入口对齐 `toolbarAlignment`（left/center/right）、报文语法高亮 `syntaxHighlight`（默认开）、列表方法/状态码高亮 `methodHighlight`/`statusCodeHighlight`（默认开）、系统 WebView 原生右键菜单 `nativeContextMenu`（默认关）与状态栏流量心电图 `trafficMonitor`（`{enabled, intervalMs}`，默认开、5000ms，合法 1500–15000ms）；启动 bootstrap 读取，保存即时生效） |
 | 移动端身份 | `app_data_dir()/config/mobile.yaml`（`{version:1, nickname:{style,current,recent:[≤8]}}`：设备昵称风格与最近昵称，二维码 `&n=` 与弹窗展示共用） |
 | 快捷键 | `app_data_dir()/config/shortcuts.yaml`（内置动作与插件动作绑定） |
 | 防火墙放行标记 | `app_data_dir()/config/firewall.yaml`（`autoPromptedExe`：已自动弹过 UAC 的 exe 路径，不区分大小写；规则本身在系统防火墙，名 `Dingdong`） |
@@ -213,7 +213,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
               │             ──▶ 内存队列 ──▶ UI Forward / Drop / Modify（30s 超时）
               │
               └─ Tauri events ──▶ tauriAdapter ──▶ stores ──▶ UI
-                         └─▶ debug-only broadcast ──▶ webDebugAdapter（仅 20 个事件）
+                         └─▶ debug-only broadcast ──▶ webDebugAdapter（仅 21 个事件）
 ```
 
 - 抓包 `request:captured` / `response:captured` 事件**不携带 body**；列表查询也不读 body，
@@ -335,7 +335,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 - 测试靶标：`tools/perf-shop` 0.3.0 提供 `/api/ws/{echo,live,support,large,close,stats}`
   与「实时中心」「WS 实验室」页面；`ws-probe` 支持代理 CONNECT/ws/wss/自定义 CA。
   `make ws-e2e` 用真实靶站 + debug 叮咚 + 调试桥跑 42 项断言（不在 `make verify`）。
-- 当前 IPC 契约共 **200 个命令、30 个事件**；浏览器调试桥白名单 **128 个命令**（排除
+- 当前 IPC 契约共 **201 个命令、30 个事件**；浏览器调试桥白名单 **129 个命令**（排除
   `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
   `get_request_count`、`set_intercept_config`、日志写类命令 `save_log_settings`、
   `set_log_recording`、`clear_logs`，以及流量日志写类命令 `save_traffic_config`、
@@ -358,13 +358,13 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   `authz_start_run`/`authz_cancel_run` 作为测试动作放行）
   ——工程、日志、流量日志、网络、Mock、代理自动化、会话导入、权限测试写操作、设置、环境变量导入与防火墙写操作均不桥接，
   浏览器端只读；流水线 9 个专用命令（校验/试算/注入/编译/探测/YAML 导入导出/手动执行/实时轨迹）全部放行）。
-- 调试桥只转发 **20 个事件**：`request:captured`、`response:captured`、`proxy:statusChanged`、
+- 调试桥只转发 **21 个事件**：`request:captured`、`response:captured`、`proxy:statusChanged`、
   `intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、
   `websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、
   `intruder:progress`、`intruder:finished`、权限测试 3 个（`authz:progress`/`authz:finished`/
   `authz:targetsChanged`）、并发测试 5 个（`hammer:statusChanged`/
   `hammer:progress`/`hammer:log`/`hammer:issue`/`hammer:finished`，只读转发）与流水线
-  `pipeline:debug`；
+  2 个（`pipeline:debug`/`pipeline:trace`）；
   攻击/并发测试 progress 高频且 payload 较大，浏览器端带宽与内存自担；
   插件/日志事件不会到浏览器。
 - 完整命令/事件表见 [`doc/ai/IPC契约.md`](doc/ai/IPC契约.md)。
@@ -374,11 +374,12 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 1. 后端只写 `src/backend/`；仓库不存在 Go 后端，不得重新引入。
 2. 构建只用 Tauri（`pnpm tauri build` / `make build`）。
 3. 前端包管理只用 `pnpm`，不生成 `package-lock.json`、`yarn.lock`。
-4. 通用图标只用 `@remixicon/vue`（或旧 `fas fa-*` 经 `src/frontend/src/utils/fasIconMap.ts` 映射）；
-   品牌/领域图标（模块入口、插件、领域操作、状态/空态）用 DdIcon 体系（`@/components/ui/icon`
-   转发 `dingdong-icons`，SVG 唯一事实源在 `dingdong-icons` 仓库，主仓不保存 SVG 副本，
-   规范见 [`doc/ai/图标体系.md`](doc/ai/图标体系.md)）；
-   `utils/iconUtils.ts` 当前无引用，不要新增依赖。
+4. 图标统一用 `dingdong-icons`（`@/components/ui/icon` 转发；SVG 唯一事实源在 `dingdong-icons`
+   仓库，主仓不保存 SVG 副本）：品牌/领域图标用 `DdIcon` / `ddIconComponent`（保留品牌琥珀点缀）；
+   通用控件图标用 `@/components/ui/icon/ddCompatIcons` 的 `dd-*` 兼容组件（混合图标保留点缀，
+   纯点缀与语义状态图标单色跟随 `currentColor`）。业务组件禁止直接从 `@remixicon/vue` 导入；
+   旧 `fas fa-*` 字符串只经 `utils/fasIconMap.ts` 兼容解析（83/91 已指向 `dd-*`，8 条缺口见
+   [`doc/ai/图标缺口清单.md`](doc/ai/图标缺口清单.md)）；`utils/iconUtils.ts` 已删除。
 5. `RequestItem` 等公共类型从 `@/services/api` 导入；`src/frontend/src/types` 是历史重复定义，
    不要新增引用。
 6. 路径别名 `@` 指向 `src/`，改动同步 `vite.config.ts` 与 `tsconfig.json`。
@@ -423,7 +424,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 |---|---|---|
 | 1 | 新增第二条通信层或直接 `invoke` | 走 `ipcApiService → tauriAdapter → tauriApi` |
 | 2 | 用 npm / yarn 装依赖 | `pnpm` |
-| 3 | 引入 FontAwesome / 图标字体 | `@remixicon/vue` 按需导入 |
+| 3 | 引入 FontAwesome / 图标字体 / 直接引 Remix 图标 | 用 `dingdong-icons` 的 `DdIcon` / `ddCompatIcons` 按需导入 |
 | 4 | 从 `@/types` 或 `services/api/apiTypes` 导入 `RequestItem` | 从 `@/services/api` 导入 |
 | 5 | 把 `base` 改成 `'/'` | 保持 `'./'` |
 | 6 | `catch (e) { e.message }` | 先 `instanceof Error` 收窄 |
@@ -444,7 +445,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 21 | 认为日志始终入库 | 录制关闭期间日志被丢弃，不补写 |
 | 22 | 移动 `doc/` 后忘记门禁配置 | 同步 `scripts/file-length-limits.json` 与所有文档索引 |
 | 23 | 以为根 CA 每次安装/升级都会重新生成，或按 RSA 假设实现证书逻辑 | 1.42 起根 CA 内置固定（ECDSA P-256，私钥随包分发），启动只物化/迁移（旧 CA 备份为 `.bak` 后覆盖）；不要恢复本地生成逻辑 |
-| 24 | 认为调试桥会推送全部事件 | 只转发 20 个事件；插件/日志事件不到浏览器 |
+| 24 | 认为调试桥会推送全部事件 | 只转发 21 个事件；插件/日志事件不到浏览器 |
 | 29 | 以为 WS 101 响应会经过 `handle_response` | hudsucker 分流 WS 后 101 不经过响应处理器，握手捕获时合成 101 入库 |
 | 30 | 想拦截 Ping/Pong/Close 控制帧 | 控制帧硬编码直通（保活设计）；只有文本/二进制数据帧进拦截队列 |
 | 31 | 拦截挂起期间停止读流等待裁决 | 等待裁决时须继续读流：Ping 立即转发、数据帧进 backlog，否则自动 pong 不刷出、连接断开 |
@@ -524,7 +525,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 
 ### 新增前端组件
 1. 按 `components/` 子目录职责放置。
-2. 图标走 `@remixicon/vue` 按需导入；旧 `fas fa-*` 走 `fasIconMap.ts`。
+2. 图标用 `@/components/ui/icon`（`DdIcon` / `ddIconComponent`）或 `@/components/ui/icon/ddCompatIcons`；不再从 `@remixicon/vue` 直接导入，旧 `fas fa-*` 字符串兼容只经 `fasIconMap.ts`。
 3. 类型从 `@/services/api` 取；状态放 store，逻辑抽 composable，样式用 Tailwind。
 4. 新文件立即满足行数门禁。
 5. 更新 [`doc/ai/前端模块.md`](doc/ai/前端模块.md)；占位/mock 在功能状态中标注。
@@ -570,7 +571,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.46.0**（2026-12-20）。Rust 测试 **1248** 项（另 1 项 ignored）；前端 vitest **1274** 个有效用例（184 个 spec 文件）；靶站 cargo test **15** 项。
+- 版本 **1.47.0**（2026-12-22）。Rust 测试 **1262** 项（另 1 项 ignored）；前端 vitest **1369** 个有效用例（206 个 spec 文件）；靶站 cargo test **15** 项。
 - 已实现：项目工程文件（`.ddproj`，ZIP + YAML 配置/SQLite/Repeater 状态；新建/打开/保存/另存为、
   临时工程、目录与文件名模板、SHA-256/`.bak`/锁/崩溃恢复、项目/用户配置分层；打开/新建为
   进程内热切换 + 前端刷新，带阶段/百分比进度遮罩）、
@@ -921,8 +922,9 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 | `doc/ai/架构与数据流.md` | 运行时架构、抓包/拦截/重放/插件/日志数据流 |
 | `doc/ai/后端模块.md` | 后端逐模块职责、关键文件、不变量 |
 | `doc/ai/前端模块.md` | 十四模块、stores、composables、adapter 链、占位组件 |
-| `doc/ai/图标体系.md` | DdIcon 自制图标规范、清单、使用方式、新增流程 |
-| `doc/ai/IPC契约.md` | 200 命令、30 事件、调试桥 128 白名单与 21 转发事件 |
+| `doc/ai/图标体系.md` | DdIcon 图标体系（365 图标 / 10 组）、配色与尺寸约定、使用方式、新增流程 |
+| `doc/ai/图标缺口清单.md` | 迁移后残留 RemixIcon 缺口与动态兼容入口登记 |
+| `doc/ai/IPC契约.md` | 201 命令、30 事件、调试桥 129 白名单与 21 转发事件 |
 | `doc/ai/pipeline.md` | 流水线：节点图模型、双轨语义与挂点矩阵、内置算法/Go 节点、注入调试/帮助/YAML 导入导出 |
 | `doc/ai/数据与配置.md` | 15 表/索引、数据路径、config 文件（含 ui/shortcuts/设置包）、环境变量 |
 | `doc/ai/过滤与目标域.md` | 高级过滤、Scope/DNS、Go 脚本契约与限额 |

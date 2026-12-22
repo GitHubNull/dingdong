@@ -107,28 +107,28 @@ export const SETTING_GROUPS: SettingGroup[] = [
       {
         name: 'networkConnections',
         title: 'settings.items.networkConnections',
-        icon: 'ri-links',
+        icon: 'dd-link',
         component: 'NetworkConnectionsSettings',
         scopes: USER_ONLY
       },
       {
         name: 'networkHttp',
         title: 'settings.items.networkHttp',
-        icon: 'ri-global',
+        icon: 'dd-globe',
         component: 'NetworkHttpSettings',
         scopes: USER_ONLY
       },
       {
         name: 'networkTls',
         title: 'settings.items.networkTls',
-        icon: 'ri-lock',
+        icon: 'dd-lock',
         component: 'NetworkTlsSettings',
         scopes: USER_ONLY
       },
       {
         name: 'networkDns',
         title: 'settings.items.networkDns',
-        icon: 'ri-server',
+        icon: 'dd-server',
         component: 'NetworkDnsSettings',
         scopes: USER_ONLY
       },
@@ -148,21 +148,21 @@ export const SETTING_GROUPS: SettingGroup[] = [
       {
         name: 'display',
         title: 'settings.items.display',
-        icon: 'ri-palette',
+        icon: 'dd-palette',
         component: 'DisplaySettings',
         scopes: USER_ONLY
       },
       {
         name: 'messageEditor',
         title: 'settings.items.messageEditor',
-        icon: 'ri-font-size',
+        icon: 'dd-font-size',
         component: 'MessageEditorSettings',
         scopes: USER_ONLY
       },
       {
         name: 'shortcuts',
         title: 'settings.items.shortcuts',
-        icon: 'ri-keyboard',
+        icon: 'dd-keyboard',
         component: 'ShortcutSettings',
         scopes: USER_ONLY
       }

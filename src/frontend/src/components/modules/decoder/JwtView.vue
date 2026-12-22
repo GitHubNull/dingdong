@@ -4,7 +4,7 @@
 <template>
   <div class="jwt-view">
     <div v-if="parseError" class="jwt-error" role="alert">
-      <RiErrorWarningLine size="16" />
+      <DdWarning size="16" />
       <span>{{ parseError }}</span>
     </div>
 
@@ -41,7 +41,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
-import { RiErrorWarningLine } from '@remixicon/vue'
+import { DdWarning } from '@/components/ui/icon/ddCompatIcons'
 import { parseJwt, type JwtInfo } from '@/utils/codec'
 
 const { t } = useI18n()

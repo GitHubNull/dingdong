@@ -23,7 +23,7 @@
         :title="t('intruder.results.colConfigTitle')"
         @click="showColumnMenu = !showColumnMenu"
       >
-        <RiSettings3Line size="14" />
+        <DdSettings size="14" />
       </button>
       <div v-if="showColumnMenu" class="column-menu" @click.stop>
         <label v-for="column in columns" :key="column.key" class="column-menu-item">
@@ -97,8 +97,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiSettings3Line } from '@remixicon/vue'
-
+import { DdSettings } from '@/components/ui/icon/ddCompatIcons'
 import type { IntruderResultRow } from '@/services/api'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import GVirtualList from '@/components/ui/display/GVirtualList.vue'

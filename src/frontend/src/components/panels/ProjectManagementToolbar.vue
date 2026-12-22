@@ -3,7 +3,7 @@
     <section class="project-summary">
       <div class="panel-header">
         <div class="panel-title">
-          <RiProjectorLine size="16" />
+          <DdProject size="16" />
           <span>{{ t('common.project.title') }}</span>
         </div>
         <div class="header-actions">
@@ -14,7 +14,7 @@
             :aria-label="t('common.project.actions.refresh')"
             @click="refresh"
           >
-            <RiRefreshLine size="15" />
+            <DdRefresh size="15" />
           </button>
           <button
             type="button"
@@ -23,7 +23,7 @@
             :aria-label="t('common.project.actions.settings')"
             @click="openSettingsDialog"
           >
-            <RiSettings3Line size="15" />
+            <DdSettings size="15" />
           </button>
         </div>
       </div>
@@ -61,7 +61,7 @@
           <span v-else class="muted">{{ t('common.project.infoFields.noConfigOverrides') }}</span>
         </div>
         <div v-if="info.warning" class="warning">
-          <RiErrorWarningLine size="14" />
+          <DdWarning size="14" />
           <span class="warning-text">{{ info.warning }}</span>
         </div>
       </div>
@@ -70,19 +70,19 @@
 
       <div class="action-grid">
         <button type="button" class="action-btn primary" :disabled="busy" @click="openNewDialog">
-          <RiAddLine size="15" />
+          <DdPlus size="15" />
           <span>{{ t('common.project.newProject') }}</span>
         </button>
         <button type="button" class="action-btn" :disabled="busy" @click="pickOpenPath">
-          <RiFolderOpenLine size="15" />
+          <DdFolderOpen size="15" />
           <span>{{ t('common.project.openProject') }}</span>
         </button>
         <button type="button" class="action-btn" :disabled="busy" @click="save">
-          <RiSaveLine size="15" />
+          <DdSave size="15" />
           <span>{{ t('common.project.saveProject') }}</span>
         </button>
         <button type="button" class="action-btn" :disabled="busy" @click="saveAs">
-          <RiFileCopyLine size="15" />
+          <DdCopy size="15" />
           <span>{{ t('common.project.saveAs') }}</span>
         </button>
       </div>
@@ -122,17 +122,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-  RiAddLine,
-  RiErrorWarningLine,
-  RiFileCopyLine,
-  RiFolderOpenLine,
-  RiProjectorLine,
-  RiRefreshLine,
-  RiSaveLine,
-  RiSettings3Line
-} from '@remixicon/vue'
-
+import { DdCopy, DdFolderOpen, DdPlus, DdProject, DdRefresh, DdSave, DdSettings, DdWarning } from '@/components/ui/icon/ddCompatIcons'
 import NewProjectDialog from './project/NewProjectDialog.vue'
 import ProjectConfirmDialog from './project/ProjectConfirmDialog.vue'
 import ProjectRecentList from './project/ProjectRecentList.vue'

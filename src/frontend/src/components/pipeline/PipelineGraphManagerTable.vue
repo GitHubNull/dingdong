@@ -79,22 +79,22 @@
         <td class="col-actions" @click.stop>
           <GTooltip placement="top" :content="t('pipeline.graph.open')">
             <button type="button" class="row-btn" :aria-label="t('pipeline.graph.open')" @click="openGraph(graph.id)">
-              <RiFolderOpenLine size="14" />
+              <DdFolderOpen size="14" />
             </button>
           </GTooltip>
           <GTooltip placement="top" :content="t('pipeline.graph.rename')">
             <button type="button" class="row-btn" :aria-label="t('pipeline.graph.rename')" @click="startRename(graph)">
-              <RiPencilLine size="14" />
+              <DdEdit size="14" />
             </button>
           </GTooltip>
           <GTooltip placement="top" :content="t('pipeline.graph.duplicate')">
             <button type="button" class="row-btn" :aria-label="t('pipeline.graph.duplicate')" @click="duplicate(graph.id)">
-              <RiFileCopyLine size="14" />
+              <DdCopy size="14" />
             </button>
           </GTooltip>
           <GTooltip placement="top" :content="t('pipeline.graph.delete')">
             <button type="button" class="row-btn row-btn--danger" :aria-label="t('pipeline.graph.delete')" @click="emit('delete', graph)">
-              <RiDeleteBinLine size="14" />
+              <DdDelete size="14" />
             </button>
           </GTooltip>
         </td>
@@ -106,13 +106,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, type ComponentPublicInstance } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-  RiDeleteBinLine,
-  RiFileCopyLine,
-  RiFolderOpenLine,
-  RiPencilLine
-} from '@remixicon/vue'
-
+import { DdCopy, DdDelete, DdEdit, DdFolderOpen } from '@/components/ui/icon/ddCompatIcons'
 import GSelect from '@/components/ui/basic/GSelect.vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
 import GTooltip from '@/components/ui/feedback/GTooltip.vue'

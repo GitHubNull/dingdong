@@ -9,7 +9,7 @@
             @click="viewMode = 'iframe'"
             :title="t('request.viewer.iframePreview')"
           >
-            <RiEyeLine size="14" />
+            <DdEye size="14" />
             {{ t('request.viewer.preview') }}
           </button>
           <button
@@ -18,7 +18,7 @@
             @click="viewMode = 'source'"
             :title="t('request.viewer.source')"
           >
-            <RiCodeLine size="14" />
+            <DdCode size="14" />
             {{ t('request.viewer.sourceShort') }}
           </button>
         </div>
@@ -33,21 +33,21 @@
           @click="refreshRender"
           :title="t('common.refresh')"
         >
-          <RiRefreshLine size="16" />
+          <DdRefresh size="16" />
         </button>
         <button 
           class="w-8 h-8 bg-white border border-gray-300 text-gray-600 rounded transition-colors hover:bg-gray-50 hover:text-gray-800 flex items-center justify-center"
           @click="openInNewTab"
           :title="t('request.viewer.openInNewTab')"
         >
-          <RiExternalLinkLine size="16" />
+          <DdExternalLink size="16" />
         </button>
         <button 
           class="w-8 h-8 bg-white border border-gray-300 text-gray-600 rounded transition-colors hover:bg-gray-50 hover:text-gray-800 flex items-center justify-center"
           @click="saveAsFile"
           :title="t('request.viewer.saveAsFile')"
         >
-          <RiDownloadLine size="16" />
+          <DdDownload size="16" />
         </button>
       </div>
     </div>
@@ -56,7 +56,7 @@
       <!-- iframe预览模式 -->
       <div v-if="viewMode === 'iframe'" class="h-full">
         <div v-if="!isRenderableContent" class="h-full flex flex-col items-center justify-center text-center p-8">
-          <RiAlertLine size="28" class="text-amber-500 mb-3" />
+          <DdWarning size="28" class="text-amber-500 mb-3" />
           <h3 class="text-lg text-gray-800 mb-2">{{ props.isRequest ? t('request.viewer.requestContent') : t('request.viewer.cannotRender') }}</h3>
           <p class="text-sm text-gray-600 mb-4 max-w-md">{{ props.isRequest ? t('request.viewer.requestAutoSwitched') : t('request.viewer.notRenderable') }}</p>
           <GButton variant="primary" @click="viewMode = 'source'">
@@ -68,13 +68,13 @@
         <div v-else-if="isImageContent" class="h-full flex flex-col">
           <div class="flex items-center gap-2 p-3 border-b border-gray-200 bg-slate-50">
             <GButton variant="secondary" size="sm" @click="zoomIn" :title="t('request.viewer.zoomIn')">
-              <RiAddLine size="16" />
+              <DdPlus size="16" />
             </GButton>
             <GButton variant="secondary" size="sm" @click="zoomOut" :title="t('request.viewer.zoomOut')">
-              <RiSubtractLine size="16" />
+              <DdMinus size="16" />
             </GButton>
             <GButton variant="secondary" size="sm" @click="resetZoom" :title="t('request.viewer.resetZoom')">
-              <RiRefreshLine size="16" />
+              <DdRefresh size="16" />
             </GButton>
             <span class="text-sm text-gray-600 ml-2">{{ Math.round(zoomLevel * 100) }}%</span>
           </div>
@@ -108,7 +108,7 @@
         <div v-else-if="isAudioContent" class="h-full flex flex-col items-center justify-center p-4">
           <div class="w-full max-w-2xl">
             <div class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-6 text-center">
-              <RiMusicLine size="28" class="text-indigo-500 mx-auto mb-2" />
+              <DdMusic size="28" class="text-indigo-500 mx-auto mb-2" />
               <h3 class="text-lg text-gray-800 mb-4">{{ t('request.viewer.audioFile') }}</h3>
               <audio 
                 controls 
@@ -125,11 +125,11 @@
         <!-- PDF渲染 -->
         <div v-else-if="isPdfContent" class="h-full flex flex-col">
           <div v-if="pdfLoadError" class="h-full flex flex-col items-center justify-center p-4">
-            <RiFilePdfLine size="28" class="text-red-500 mb-3" />
+            <DdFilePdf size="28" class="text-red-500 mb-3" />
             <h3 class="text-lg text-gray-800 mb-2">{{ t('request.viewer.pdfDoc') }}</h3>
             <p class="text-gray-600 mb-4">{{ t('request.viewer.pdfPreviewFail') }}</p>
             <GButton variant="primary" @click="saveAsFile">
-              <RiDownloadLine size="16" />
+              <DdDownload size="16" />
               {{ t('request.viewer.downloadPdf') }}
             </GButton>
           </div>
@@ -142,14 +142,21 @@
         </div>
         
         <!-- HTML渲染 -->
-        <iframe 
-          v-else-if="isHtmlContent"
-          ref="previewFrame"
-          class="preview-frame"
-          :srcdoc="sanitizedContent"
-          sandbox="allow-same-origin allow-scripts allow-forms"
-          @load="onFrameLoad"
-        ></iframe>
+        <div v-else-if="isHtmlContent" class="h-full flex flex-col">
+          <div v-if="removedScriptCount > 0" class="render-notice" role="status">
+            <DdWarning size="14" class="shrink-0" />
+            <span>{{ t('request.viewer.scriptsRemovedNotice', { count: removedScriptCount }) }}</span>
+          </div>
+          <div class="flex-1 min-h-0">
+            <iframe 
+              ref="previewFrame"
+              class="preview-frame"
+              :srcdoc="sanitizedContent"
+              sandbox="allow-same-origin allow-scripts allow-forms"
+              @load="onFrameLoad"
+            ></iframe>
+          </div>
+        </div>
       </div>
 
       <!-- 源代码模式 -->
@@ -167,7 +174,7 @@
               :class="{ 'active': showLineNumbers }"
               :title="t('request.viewer.lineNumbers')"
             >
-              <RiListOrdered size="14" />
+              <DdListOrdered size="14" />
             </GButton>
             <GButton 
               variant="toolbar"
@@ -176,7 +183,7 @@
               :class="{ 'active': wordWrap }"
               :title="t('request.viewer.wordWrap')"
             >
-              <RiTextWrap size="14" />
+              <DdTextWrap size="14" />
             </GButton>
             <GButton 
               variant="toolbar"
@@ -184,7 +191,7 @@
               @click="copySource"
               :title="t('request.viewer.copySource')"
             >
-              <RiFileCopyLine size="14" />
+              <DdCopy size="14" />
             </GButton>
           </div>
         </div>
@@ -214,7 +221,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { ref, watch, onMounted } from 'vue'
-import { RiEyeLine, RiCodeLine, RiRefreshLine, RiExternalLinkLine, RiDownloadLine, RiAlertLine, RiAddLine, RiSubtractLine, RiMusicLine, RiFilePdfLine, RiListOrdered, RiTextWrap, RiFileCopyLine } from '@remixicon/vue'
+import { DdCode, DdCopy, DdDownload, DdExternalLink, DdEye, DdFilePdf, DdListOrdered, DdMinus, DdMusic, DdPlus, DdRefresh, DdTextWrap, DdWarning } from '@/components/ui/icon/ddCompatIcons'
 import GButton from '../../ui/basic/GButton.vue'
 import { useHttpRenderData } from './composables/useHttpRenderData'
 import { formatSize } from './composables/renderUtils'
@@ -254,6 +261,7 @@ const {
   isHtmlContent,
   responseBody,
   sanitizedContent,
+  removedScriptCount,
   lineCount,
   charCount,
   highlightedSource,

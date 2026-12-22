@@ -1,7 +1,7 @@
 <!-- 流水线图过滤搜索框：搜索图标 + 输入 + 清除 ×（侧栏全局/分组内与图管理弹窗共用）。 -->
 <template>
   <div class="graph-search" :class="{ 'graph-search--sm': size === 'sm' }">
-    <RiSearchLine class="graph-search__icon" :size="size === 'sm' ? '12' : '13'" />
+    <DdSearch class="graph-search__icon" :size="size === 'sm' ? '12' : '13'" />
     <input
       ref="inputRef"
       :value="modelValue"
@@ -19,7 +19,7 @@
       :aria-label="t('pipeline.graph.clearSearch')"
       @click="clear"
     >
-      <RiCloseLine size="12" />
+      <DdClose size="12" />
     </button>
   </div>
 </template>
@@ -27,8 +27,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiCloseLine, RiSearchLine } from '@remixicon/vue'
-
+import { DdClose, DdSearch } from '@/components/ui/icon/ddCompatIcons'
 withDefaults(
   defineProps<{
     modelValue: string

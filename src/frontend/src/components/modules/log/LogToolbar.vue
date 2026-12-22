@@ -73,13 +73,13 @@
       </div>
 
       <button type="button" class="tool-btn" :title="t('log.toolbar.refresh')" @click="logsStore.refresh()">
-        <RiRefreshLine class="w-3.5 h-3.5" />
+        <DdRefresh class="w-3.5 h-3.5" />
       </button>
 
       <GDropdown placement="bottom-end">
         <template #trigger>
           <button type="button" class="tool-btn" :title="t('log.toolbar.exportTitle')" :disabled="exporting">
-            <RiDownloadLine class="w-3.5 h-3.5" />
+            <DdDownload class="w-3.5 h-3.5" />
             <span class="text-xs">{{ t('log.toolbar.export') }}</span>
           </button>
         </template>
@@ -94,7 +94,7 @@
         :title="clearConfirming ? t('log.toolbar.clearConfirmTitle') : t('log.toolbar.clearTitle')"
         @click="onClear"
       >
-        <RiDeleteBinLine class="w-3.5 h-3.5" />
+        <DdDelete class="w-3.5 h-3.5" />
       </button>
     </div>
   </div>
@@ -103,7 +103,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
-import { RiDeleteBinLine, RiDownloadLine, RiRefreshLine } from '@remixicon/vue'
+import { DdDelete, DdDownload, DdRefresh } from '@/components/ui/icon/ddCompatIcons'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
 import GSelect from '@/components/ui/basic/GSelect.vue'
 

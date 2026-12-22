@@ -21,7 +21,7 @@
         {{ t('pipeline.toolbar.newGraph') }}
       </GButton>
       <GButton variant="action" size="sm" :disabled="!selectedGraph" @click="emit('test-run')">
-        <template #icon><RiFlaskLine size="14" /></template>
+        <template #icon><DdFlask size="14" /></template>
         {{ t('pipeline.toolbar.testRun') }}
       </GButton>
       <GButton variant="toolbar" size="sm" @click="emit('scripts')">
@@ -39,7 +39,7 @@
         :aria-label="t('pipeline.toolbar.undo')"
         @click="pipelineStore.undo()"
       >
-        <template #icon><RiArrowGoBackLine size="14" /></template>
+        <template #icon><DdUndo size="14" /></template>
       </GButton>
       <GButton
         variant="toolbar"
@@ -49,7 +49,7 @@
         :aria-label="t('pipeline.toolbar.redo')"
         @click="pipelineStore.redo()"
       >
-        <template #icon><RiArrowGoForwardLine size="14" /></template>
+        <template #icon><DdRedo size="14" /></template>
       </GButton>
     </div>
     <div class="toolbar-right">
@@ -60,7 +60,7 @@
         :title="t('pipeline.toolbar.importHint')"
         @click="emit('import')"
       >
-        <template #icon><RiUploadLine size="14" /></template>
+        <template #icon><DdUpload size="14" /></template>
         {{ t('pipeline.toolbar.import') }}
       </GButton>
       <GButton
@@ -69,7 +69,7 @@
         :title="t('pipeline.toolbar.exportHint')"
         @click="emit('export')"
       >
-        <template #icon><RiDownloadLine size="14" /></template>
+        <template #icon><DdDownload size="14" /></template>
         {{ t('pipeline.toolbar.export') }}
       </GButton>
       <GButton
@@ -96,14 +96,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-  RiArrowGoBackLine,
-  RiArrowGoForwardLine,
-  RiDownloadLine,
-  RiFlaskLine,
-  RiUploadLine
-} from '@remixicon/vue'
-
+import { DdDownload, DdFlask, DdRedo, DdUndo, DdUpload } from '@/components/ui/icon/ddCompatIcons'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
 import { pipelineStore } from '@/stores/pipeline'

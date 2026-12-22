@@ -2,7 +2,7 @@ import { i18n } from '@/i18n'
 import { ref } from 'vue'
 import { type RequestItem } from '@/services/api'
 import { ipcApiService } from '@/services/api/ipcApiService'
-import { createRequestBatchBuffer, mergeRequestBatch } from './requestBatch'
+import { createRequestBatchBuffer, createResponseUpdateQueue, mergeRequestBatch } from './requestBatch'
 import { applyResponseUpdate, createCapturedRequest } from './requestEvents'
 import {
   computeRequestStats,
@@ -50,7 +50,7 @@ function registerIpcListeners() {
     if (request) requestsStore.queueRequest(request)
   })
   ipcApiService.onResponseCaptured((response) => {
-    requestsStore.updateRequest(response.request_id ?? response.requestId, response)
+    responseQueue.push(response.request_id ?? response.requestId, response)
   })
   ipcApiService.onRequestUpdated((data) => {
     const id = String(data?.id ?? '')
@@ -77,7 +77,6 @@ export const requestsStore = {
   revisions,
   loading: ref(false),
   ipcConnected: ref(false),
-  
   // 从后端加载请求数据
   async loadRequests() {
     try {
@@ -123,7 +122,7 @@ export const requestsStore = {
       bumpRevision(requestId)
       return
     }
-    // 请求事件仍在 50ms 批处理队列中，等入表时合并
+    // 请求事件仍在批处理队列中，等入表时合并
     pendingResponses.set(String(requestId), response)
     if (pendingResponses.size > 2000) {
       const oldest = pendingResponses.keys().next().value
@@ -138,11 +137,11 @@ export const requestsStore = {
       this.requests.value = []
       revisions.value = {}
       pendingResponses.clear()
+      responseQueue.clear()
     } catch (error) {
       console.error('清空请求失败:', error)
     }
   },
-  
   // 清空所有请求（别名方法）
   async clearAllRequests() {
     return this.clearRequests()
@@ -347,3 +346,5 @@ export const requestsStore = {
     return filterSlowRequests(this.requests.value, thresholdMs)
   }
 }
+
+const responseQueue = createResponseUpdateQueue((id, response) => requestsStore.updateRequest(id, response))

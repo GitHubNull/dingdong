@@ -7,11 +7,11 @@
     <div class="dialog-container" @click.stop>
       <div class="dialog-header">
         <h3 class="dialog-title">
-          <RiEditLine size="18" class="dialog-title-icon" />
+          <DdEdit size="18" class="dialog-title-icon" />
           {{ request ? '编辑备注' : '添加备注' }}
         </h3>
         <button class="close-btn" @click="$emit('close')" title="关闭" aria-label="关闭">
-          <RiCloseLine size="16" />
+          <DdClose size="16" />
         </button>
       </div>
       
@@ -47,11 +47,11 @@
       
       <div class="dialog-footer">
         <button class="btn btn-secondary" @click="$emit('close')">
-          <RiCloseLine size="14" />
+          <DdClose size="14" />
           取消
         </button>
         <button class="btn btn-primary" @click="handleSave" :disabled="!noteText.trim()">
-          <RiCheckLine size="14" />
+          <DdCheck size="14" />
           保存
         </button>
       </div>
@@ -61,7 +61,7 @@
 
 <script setup lang="ts">
 import { ref, watch, nextTick } from 'vue'
-import { RiEditLine, RiCloseLine, RiCheckLine } from '@remixicon/vue'
+import { DdCheck, DdClose, DdEdit } from '@/components/ui/icon/ddCompatIcons'
 import type { RequestItem } from '../../services/api'
 import { requestTarget } from '@/utils/requestTarget'
 

@@ -1,7 +1,7 @@
 <template>
   <div v-if="data.kind === 'comment'" class="flow-comment" :title="data.comment || undefined">
     <div class="flow-comment__head">
-      <RiStickyNoteLine size="11" />
+      <DdNotes size="11" />
       <span>{{ data.label }}</span>
     </div>
     <div class="flow-comment__text">{{ data.text || t('pipeline.node.commentEmpty') }}</div>
@@ -25,7 +25,7 @@
         <span class="flow-node__name">{{ data.label }}</span>
         <GTooltip v-if="data.comment" :content="data.comment" placement="top" :width="240">
           <span class="flow-node__comment-mark" :aria-label="t('pipeline.node.commentField')">
-            <RiMessage2Line size="11" />
+            <DdMessage size="11" />
           </span>
         </GTooltip>
       </div>
@@ -41,7 +41,7 @@
       @mousedown.stop
       @click.stop="emit('trigger')"
     >
-      <RiPlayLine size="10" />
+      <DdPlay size="10" />
     </button>
     <button
       v-else-if="data.kind === 'debug'"
@@ -54,8 +54,8 @@
       @mousedown.stop
       @click.stop="emit('toggle-live')"
     >
-      <RiEyeLine v-if="liveOn" size="10" />
-      <RiEyeOffLine v-else size="10" />
+      <DdEye v-if="liveOn" size="10" />
+      <DdEyeOff v-else size="10" />
     </button>
     <span
       v-if="pulse"
@@ -88,14 +88,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Handle, Position } from '@vue-flow/core'
-import {
-  RiPlayLine,
-  RiMessage2Line,
-  RiStickyNoteLine,
-  RiEyeLine,
-  RiEyeOffLine
-} from '@remixicon/vue'
-
+import { DdEye, DdEyeOff, DdMessage, DdNotes, DdPlay } from '@/components/ui/icon/ddCompatIcons'
 import GTooltip from '@/components/ui/feedback/GTooltip.vue'
 import type { PipelineNodeKind } from '@/services/api/pipelineTypes'
 import { pipelineStore } from '@/stores/pipeline'

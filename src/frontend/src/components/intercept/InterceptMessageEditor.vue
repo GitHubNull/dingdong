@@ -30,7 +30,7 @@
           :aria-label="t('repeater.msgSection.fontSettings')"
           @click="showFontSettings = true"
         >
-          <RiQuillPenLine size="14" />
+          <DdQuill size="14" />
         </button>
       </div>
 
@@ -61,7 +61,7 @@
           :title="t('proxy.intercept.inline.reset')"
           @click="resetDraft"
         >
-          <RiRefreshLine size="15" class="mr-1" />
+          <DdRefresh size="15" class="mr-1" />
           {{ t('proxy.intercept.inline.reset') }}
         </button>
         <span class="edit-hint">{{ t('proxy.intercept.inline.editHint') }}</span>
@@ -71,7 +71,7 @@
           :title="t('proxy.intercept.dropRequest')"
           @click="dropEntry"
         >
-          <RiDeleteBinLine size="15" class="mr-1" />
+          <DdDelete size="15" class="mr-1" />
           {{ t('proxy.intercept.dropRequest') }}
         </button>
         <button
@@ -80,7 +80,7 @@
           :title="t('proxy.intercept.forwardRequest')"
           @click="forwardEntry"
         >
-          <RiSendPlaneLine size="15" class="mr-1" />
+          <DdSend size="15" class="mr-1" />
           {{ t('proxy.intercept.forwardRequest') }}
         </button>
       </div>
@@ -99,7 +99,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
-import { RiRefreshLine, RiSendPlaneLine, RiDeleteBinLine, RiQuillPenLine } from '@remixicon/vue'
+import { DdDelete, DdQuill, DdRefresh, DdSend } from '@/components/ui/icon/ddCompatIcons'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import HttpMessageSection from '@/components/repeater/HttpMessageSection.vue'
 import FontSettingsDialog from '@/components/common/FontSettingsDialog.vue'

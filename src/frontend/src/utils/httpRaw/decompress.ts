@@ -39,6 +39,29 @@ export function isGzipCompressed(data: string): boolean {
   }
 }
 
+const BINARY_SAMPLE_LENGTH = 200
+const BINARY_SUSPICIOUS_RATIO = 0.05
+
+/**
+ * 判断文本前段是否像二进制数据：只统计控制字符与 U+FFFD 替换符，
+ * 中文等非 ASCII 可打印字符属于合法文本，不能算作二进制。
+ */
+export function looksLikeBinaryContent(text: string, sampleLength: number = BINARY_SAMPLE_LENGTH): boolean {
+  const sample = text.slice(0, sampleLength)
+  if (!sample) return false
+
+  let suspicious = 0
+  for (let i = 0; i < sample.length; i++) {
+    const code = sample.charCodeAt(i)
+    if (code === 0x00) return true
+    const isControl = code < 0x20 && code !== 0x09 && code !== 0x0a && code !== 0x0d
+    const isC1 = code >= 0x7f && code <= 0x9f
+    if (isControl || isC1 || code === 0xfffd) suspicious++
+  }
+
+  return suspicious / sample.length > BINARY_SUSPICIOUS_RATIO
+}
+
 /**
  * 尝试解压缩内容
  * @param content 原始内容
@@ -90,7 +113,7 @@ return i18n.global.t('request.raw.gzipFailBlock', {
   }
   
   // 对于JavaScript/ASPX等文本文件，如果包含乱码字符，强制尝试解压缩
-  if (isTextFile && /[^\x20-\x7E\r\n\t]/.test(content.substring(0, 200))) {
+  if (isTextFile && looksLikeBinaryContent(content)) {
     console.log('🗗️ 文本文件包含二进制字符，强制尝试gzip解压缩...')
     
     // 检查是否像gzip数据

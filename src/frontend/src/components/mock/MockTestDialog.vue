@@ -45,7 +45,7 @@
 
         <div class="form-actions">
           <GButton variant="primary" size="sm" :loading="running" :disabled="!source.trim()" @click="run">
-            <RiPlayLine size="14" />
+            <DdPlay size="14" />
             {{ running ? t('mock.test.running') : t('mock.test.run') }}
           </GButton>
         </div>
@@ -93,8 +93,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiPlayLine } from '@remixicon/vue'
-
+import { DdPlay } from '@/components/ui/icon/ddCompatIcons'
 import FontSettingsDialog from '@/components/common/FontSettingsDialog.vue'
 import HttpMessageSection from '@/components/repeater/HttpMessageSection.vue'
 import GButton from '@/components/ui/basic/GButton.vue'

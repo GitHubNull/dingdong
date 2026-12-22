@@ -10,8 +10,8 @@
         ]"
         @click="$emit('toggle')"
       >
-        <RiPauseLine v-if="interceptEnabled" size="16" class="mr-2" />
-        <RiPlayLine v-else size="16" class="mr-2" />
+        <DdPause v-if="interceptEnabled" size="16" class="mr-2" />
+        <DdPlay v-else size="16" class="mr-2" />
         {{ t('proxy.intercept.interceptToggle', { state: interceptEnabled ? t('proxy.intercept.stateOn') : t('proxy.intercept.stateOff') }) }}
       </button>
       
@@ -48,7 +48,7 @@
           :aria-label="t('proxy.intercept.layoutLeft')"
           type="button"
         >
-          <RiLayoutColumnLine size="16" />
+          <DdLayoutColumn size="16" />
         </button>
         <button 
           :class="[
@@ -60,7 +60,7 @@
           :aria-label="t('proxy.intercept.layoutTop')"
           type="button"
         >
-          <RiLayoutRowLine size="16" />
+          <DdLayoutRow size="16" />
         </button>
       </div>
       
@@ -75,7 +75,7 @@
           :disabled="!hasSelection"
           :title="t('proxy.intercept.forwardSelectedTitle')"
         >
-          <RiSendPlaneLine size="16" class="mr-1" />
+          <DdSend size="16" class="mr-1" />
           {{ t('proxy.intercept.forwardSelected') }}
         </button>
         
@@ -85,7 +85,7 @@
           :disabled="!hasSelection"
           :title="t('proxy.intercept.dropSelectedTitle')"
         >
-          <RiCloseLine size="16" class="mr-1" />
+          <DdClose size="16" class="mr-1" />
           {{ t('proxy.intercept.dropSelected') }}
         </button>
       </div>
@@ -95,12 +95,12 @@
       
       <!-- 批量操作 -->
       <button class="action-btn" @click="$emit('forward-all')" :disabled="queueLength === 0">
-        <RiArrowRightLine size="16" class="mr-1" />
+        <DdArrowRight size="16" class="mr-1" />
         {{ t('proxy.intercept.forwardAll') }}
       </button>
       
       <button class="action-btn" @click="$emit('drop-all')" :disabled="queueLength === 0">
-        <RiDeleteBinLine size="16" class="mr-1" />
+        <DdDelete size="16" class="mr-1" />
         {{ t('proxy.intercept.dropAll') }}
       </button>
     </div>
@@ -110,17 +110,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { DdIcon } from '@/components/ui/icon'
-import {
-  RiPauseLine,
-  RiPlayLine,
-  RiArrowRightLine,
-  RiDeleteBinLine,
-  RiSendPlaneLine,
-  RiCloseLine,
-  RiLayoutRowLine,
-  RiLayoutColumnLine
-} from '@remixicon/vue'
-
+import { DdArrowRight, DdClose, DdDelete, DdLayoutColumn, DdLayoutRow, DdPause, DdPlay, DdSend } from '@/components/ui/icon/ddCompatIcons'
 interface Props {
   interceptEnabled: boolean
   queueLength: number

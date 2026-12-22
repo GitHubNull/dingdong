@@ -1,7 +1,9 @@
 import type {
   FileFilter,
+  FilterMatchValidation,
   FilterResult,
   FilterScript,
+  MatchFilterPayload,
   ProxyListenerConfig,
   RequestFilterOperationConfig,
   RequestItem,
@@ -78,6 +80,8 @@ export interface CommunicationAdapter {
   clearRequests(): Promise<any>
   filterRequests(operationId: string, ids: string[], config: RequestFilterOperationConfig): Promise<FilterResult>
   cancelRequestFilter(operationId: string): Promise<any>
+
+  validateFilterMatchConfig(matchConfig: MatchFilterPayload): Promise<FilterMatchValidation>
 
   getScope(): Promise<ScopeConfig>
   saveScope(config: ScopeConfig): Promise<ScopeConfig>

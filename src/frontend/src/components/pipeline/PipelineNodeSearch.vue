@@ -1,7 +1,7 @@
 <!-- 流水线状态栏节点搜索：输入过滤 + 上下键选择 + 结果下拉（跨图匹配）。 -->
 <template>
   <div ref="rootRef" class="node-search">
-    <RiSearchLine class="node-search__icon" size="13" />
+    <DdSearch class="node-search__icon" size="13" />
     <input
       ref="inputRef"
       v-model="query"
@@ -22,7 +22,7 @@
       :aria-label="t('pipeline.statusBar.clearSearch')"
       @click="clearQuery"
     >
-      <RiCloseLine size="13" />
+      <DdClose size="13" />
     </button>
 
     <div v-if="showResults" class="search-results" role="listbox">
@@ -53,8 +53,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiCloseLine, RiSearchLine } from '@remixicon/vue'
-
+import { DdClose, DdSearch } from '@/components/ui/icon/ddCompatIcons'
 import { pipelineStore } from '@/stores/pipeline'
 import { NODE_KIND_META } from './nodeCatalog'
 import { searchPipelineNodes, type PipelineNodeHit } from './pipelineSearch'

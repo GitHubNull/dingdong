@@ -174,51 +174,6 @@ export const getAdaptiveColumns = (width: number): TableColumn[] => {
   return fullRequestColumns
 }
 
-// 重放历史专用列配置
-export const replayHistoryColumns: TableColumn[] = [
-  {
-    key: 'index',
-    title: '序号',
-    width: '60px',
-    fixed: 'left'
-  },
-  {
-    key: 'method',
-    title: '方法',
-    width: '80px',
-    sortable: true
-  },
-  {
-    key: 'url',
-    title: 'URL',
-    sortable: true
-  },
-  {
-    key: 'status',
-    title: '状态码',
-    width: '80px',
-    sortable: true
-  },
-  {
-    key: 'duration',
-    title: '耗时',
-    width: '80px',
-    sortable: true
-  },
-  {
-    key: 'replayTime',
-    title: '重放时间',
-    width: '120px',
-    sortable: true
-  },
-  {
-    key: 'actions',
-    title: '操作',
-    width: '120px',
-    fixed: 'right'
-  }
-]
-
 // 原始请求列表专用列配置
 export const originalRequestColumns: TableColumn[] = [
   {

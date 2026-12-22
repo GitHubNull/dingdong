@@ -78,7 +78,7 @@
                   <span v-if="isResponseEntry(request)" class="frame-type-chip">
                     {{ request.responseStatus || t('proxy.intercept.responseChip') }}
                   </span>
-                  <RiEditLine v-if="request.is_modified" size="12" class="text-orange-500 ml-1" :title="t('proxy.intercept.modified')" />
+                  <DdEdit v-if="request.is_modified" size="12" class="text-orange-500 ml-1" :title="t('proxy.intercept.modified')" />
                 </div>
 
                 <div class="item-url" :title="isWsEntry(request) ? (request.body || request.url) : request.url">
@@ -98,14 +98,14 @@
                       @click.stop="forwardRequest(request.id)"
                       :title="t('proxy.intercept.forward')"
                     >
-                      <RiSendPlaneLine size="12" />
+                      <DdSend size="12" />
                     </button>
                     <button
                       class="queue-action-btn drop-btn"
                       @click.stop="dropRequest(request.id)"
                       :title="t('proxy.intercept.drop')"
                     >
-                      <RiCloseLine size="12" />
+                      <DdClose size="12" />
                     </button>
                   </div>
                 </div>
@@ -145,11 +145,7 @@ import InterceptMessageEditor from '../intercept/InterceptMessageEditor.vue'
 import InterceptRulesModal from '../intercept/InterceptRulesModal.vue'
 import InterceptPanelHeader from './InterceptPanelHeader.vue'
 import GSplitter from '../ui/layout/GSplitter.vue'
-import {
-  RiEditLine,
-  RiSendPlaneLine,
-  RiCloseLine
-} from '@remixicon/vue'
+import { DdClose, DdEdit, DdSend } from '@/components/ui/icon/ddCompatIcons'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import { useInterceptQueue } from './composables/useInterceptQueue'
 import { useInterceptLayout } from './composables/useInterceptLayout'

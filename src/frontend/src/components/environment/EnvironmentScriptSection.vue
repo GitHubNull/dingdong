@@ -14,7 +14,7 @@
         :title="t('environment.editor.scriptTest')"
         @click="runTest"
       >
-        <template #icon><RiFlaskLine size="14" /></template>
+        <template #icon><DdFlask size="14" /></template>
         {{ testing ? t('environment.editor.scriptTesting') : t('environment.editor.scriptTest') }}
       </GButton>
     </div>
@@ -51,8 +51,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiFlaskLine } from '@remixicon/vue'
-
+import { DdFlask } from '@/components/ui/icon/ddCompatIcons'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GCodeEditor from '@/components/ui/form/GCodeEditor.vue'
 import type { EnvironmentScriptTestResult, EnvVariable } from '@/services/api/environmentTypes'

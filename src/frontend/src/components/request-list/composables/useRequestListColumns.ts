@@ -12,6 +12,7 @@ export function useRequestListColumns(options: RequestListColumnOptions = {}) {
   const storagePrefix = options.storagePrefix ?? DEFAULT_STORAGE_PREFIX
   const visibleColumnsKey = `${storagePrefix}visibleColumns`
   const columnOrderKey = `${storagePrefix}columnOrder`
+  const displayModeKey = `${storagePrefix}displayMode`
   // 列配置 - 使用新的20字段定义，默认显示所有字段
   const localColumnWidths = ref<Record<string, number>>({})
   const localVisibleColumns = ref<Record<string, boolean>>({})
@@ -99,6 +100,21 @@ export function useRequestListColumns(options: RequestListColumnOptions = {}) {
     }
   }
 
+  const resetColumnConfiguration = () => {
+    try {
+      localStorage.removeItem(visibleColumnsKey)
+      localStorage.removeItem(columnOrderKey)
+      localStorage.removeItem(displayModeKey)
+    } catch (error) {
+      console.warn('清空列配置失败:', error)
+    }
+    columnOrder.value = REQUEST_COLUMNS.map(col => col.key)
+    localVisibleColumns.value = {}
+    localColumnWidths.value = {}
+    loadColumnConfiguration()
+    tableRefreshKey.value++
+  }
+
   return {
     localColumnWidths,
     localVisibleColumns,
@@ -107,6 +123,7 @@ export function useRequestListColumns(options: RequestListColumnOptions = {}) {
     refreshTable,
     handleColumnResize,
     updateVisibleColumns,
-    handleColumnReorder
+    handleColumnReorder,
+    resetColumnConfiguration
   }
 }

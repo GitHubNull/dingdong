@@ -16,6 +16,7 @@ export { default as GInput } from './GInput.vue'
 export { default as GNumberInput } from './GNumberInput.vue'
 export { default as GTextarea } from './GTextarea.vue'
 export { default as GSelect } from './GSelect.vue'
+export { default as GMultiSelect } from './GMultiSelect.vue'
 
 // 选择控件
 export { default as GCheckbox } from './GCheckbox.vue'

@@ -20,13 +20,13 @@
           >{{ t('decoder.input.hex') }}</button>
         </div>
         <button type="button" class="icon-btn" :title="t('decoder.input.importFile')" :aria-label="t('decoder.input.importFile')" @click="fileInput?.click()">
-          <RiUploadLine size="14" />
+          <DdUpload size="14" />
         </button>
         <button type="button" class="icon-btn" :title="t('decoder.input.copy')" :aria-label="t('decoder.input.copy')" @click="copyInput">
-          <RiFileCopyLine size="14" />
+          <DdCopy size="14" />
         </button>
         <button type="button" class="icon-btn" :title="t('decoder.input.clear')" :aria-label="t('decoder.input.clear')" @click="decoderStore.clearInput()">
-          <RiCloseLine size="14" />
+          <DdClose size="14" />
         </button>
       </template>
     </GPanelHeader>
@@ -41,7 +41,7 @@
     </div>
 
     <div v-if="parseError" class="parse-error" role="alert">
-      <RiErrorWarningLine size="14" />
+      <DdWarning size="14" />
       <span>{{ parseError }}</span>
     </div>
 
@@ -57,7 +57,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
-import { RiUploadLine, RiFileCopyLine, RiCloseLine, RiErrorWarningLine } from '@remixicon/vue'
+import { DdClose, DdCopy, DdUpload, DdWarning } from '@/components/ui/icon/ddCompatIcons'
 import MonacoEditor from '@/components/common/MonacoEditor.vue'
 import GPanelHeader from '@/components/ui/display/GPanelHeader.vue'
 

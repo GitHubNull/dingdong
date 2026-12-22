@@ -6,15 +6,15 @@
     <div v-if="!isCollapsed" :class="rootClass" :style="isFloating ? floatStyle : undefined">
       <div v-if="isFloating" class="filter-float-header" @pointerdown="onDragStart">
         <span class="filter-float-title">
-          <RiFilterLine size="14" />
+          <DdFilter size="14" />
           {{ t('filter.panel.title') }}
         </span>
         <div class="filter-float-actions">
           <GButton variant="icon" size="xs" icon-only :title="t('filter.panel.dock')" :aria-label="t('filter.panel.dock')" @click="setState('inline')">
-            <template #icon><RiPictureInPictureExitLine size="14" /></template>
+            <template #icon><DdDock size="14" /></template>
           </GButton>
           <GButton variant="icon" size="xs" icon-only :title="t('filter.panel.collapse')" :aria-label="t('filter.panel.collapse')" @click="setState('collapsed')">
-            <template #icon><RiCloseLine size="14" /></template>
+            <template #icon><DdClose size="14" /></template>
           </GButton>
         </div>
       </div>
@@ -29,13 +29,13 @@
             class="flex-1 min-w-[180px]"
             @search="handleSearch"
           />
-          <GSelect
+          <GMultiSelect
             :model-value="filters.method"
             :options="methodOptions"
             :placeholder="t('filter.meta.allMethods')"
             size="small"
-            class="w-28"
-            @update:model-value="update({ method: String($event) })"
+            class="w-36"
+            @update:model-value="update({ method: $event })"
           />
           <GInput
             :model-value="filters.host"
@@ -44,37 +44,37 @@
             class="w-36"
             @update:model-value="update({ host: $event })"
           />
-          <GSelect
+          <GMultiSelect
             :model-value="filters.statusCode"
             :options="statusOptions"
             :placeholder="t('filter.meta.allStatus')"
             size="small"
-            class="w-32"
-            @update:model-value="update({ statusCode: String($event) })"
+            class="w-40"
+            @update:model-value="update({ statusCode: $event })"
           />
           <GButton variant="secondary" size="sm" @click="showAdvanced = true">
-            <template #icon><RiFilterLine size="14" /></template>
+            <template #icon><DdFilter size="14" /></template>
             {{ advancedLabel }}
             <span v-if="activeCount" class="rounded-full bg-blue-100 px-1.5 text-xs text-blue-700">{{ activeCount }}</span>
           </GButton>
           <GButton variant="icon" size="sm" icon-only :title="t('filter.quick.reset')" :aria-label="t('filter.quick.reset')" @click="emit('reset-filters')">
-            <template #icon><RiRefreshLine size="14" /></template>
+            <template #icon><DdRefresh size="14" /></template>
           </GButton>
           <template v-if="collapsible && !isFloating">
             <GButton variant="icon" size="sm" icon-only :title="t('filter.panel.float')" :aria-label="t('filter.panel.float')" @click="setState('floating')">
-              <template #icon><RiPictureInPicture2Line size="14" /></template>
+              <template #icon><DdFloat size="14" /></template>
             </GButton>
             <GButton variant="icon" size="sm" icon-only :title="t('filter.panel.collapse')" :aria-label="t('filter.panel.collapse')" @click="setState('collapsed')">
-              <template #icon><RiArrowUpSLine size="14" /></template>
+              <template #icon><DdChevronUp size="14" /></template>
             </GButton>
           </template>
           <span class="ml-auto text-xs text-gray-500">{{ t('filter.quick.count', { filtered: filteredCount, total: totalCount }) }}</span>
         </div>
 
-        <ActiveFilterChips v-if="activeCount" :filters="filters" @update:filters="update" />
+        <ActiveFilterChips v-if="activeCount" :filters="filters" :hide-source="hideSource" @update:filters="update" />
       </div>
 
-      <AdvancedFilterModal v-model="showAdvanced" :filters="filters" :title="advancedLabel" @apply="update" />
+      <AdvancedFilterModal v-model="showAdvanced" :filters="filters" :title="advancedLabel" :surface="surface" @apply="update" />
       <div v-if="isFloating" class="filter-float-resize" @pointerdown="onResizeStart" />
     </div>
   </Teleport>
@@ -83,18 +83,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-  RiArrowUpSLine,
-  RiCloseLine,
-  RiFilterLine,
-  RiPictureInPicture2Line,
-  RiPictureInPictureExitLine,
-  RiRefreshLine
-} from '@remixicon/vue'
+import { DdChevronUp, DdClose, DdDock, DdFilter, DdFloat, DdRefresh } from '@/components/ui/icon/ddCompatIcons'
 import type { FilterConfig } from '../../composables/useRequestFiltering'
 import GButton from '../ui/basic/GButton.vue'
 import GInput from '../ui/basic/GInput.vue'
-import GSelect from '../ui/basic/GSelect.vue'
+import GMultiSelect from '../ui/basic/GMultiSelect.vue'
 import GSearchInput from '../ui/form/GSearchInput.vue'
 import AdvancedFilterModal from './filters/AdvancedFilterModal.vue'
 import ActiveFilterChips, { getActiveFilterChips } from './filters/ActiveFilterChips.vue'
@@ -108,12 +101,9 @@ import { startFloatDrag, startFloatResize } from '../ui/feedback/composables/use
 
 const { t } = useI18n()
 const methodOptions = computed(() =>
-  ['', 'GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS'].map(value => ({
-    label: value || t('filter.meta.allMethods'), value
-  }))
+  ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS'].map(value => ({ label: value, value }))
 )
 const statusOptions = computed(() => [
-  { value: '', label: t('filter.meta.allStatus') },
   { value: '200-299', label: t('filter.meta.status2xx') },
   { value: '300-399', label: t('filter.meta.status3xx') },
   { value: '400-499', label: t('filter.meta.status4xx') },
@@ -164,9 +154,12 @@ const onResizeStart = (event: PointerEvent) =>
   startFloatResize(event, pref, { minWidth: 380, minHeight: 160 })
 
 const advancedLabel = computed(() => props.advancedTitle ?? t('filter.modal.title'))
+const hideSource = computed(() => props.surface !== 'traffic')
 const showAdvanced = ref(false)
 const searchValue = ref(props.filters.search)
-const activeCount = computed(() => getActiveFilterChips(props.filters).length)
+const activeCount = computed(
+  () => getActiveFilterChips(props.filters, { hideSource: hideSource.value }).length
+)
 
 function update(filters: Partial<FilterConfig>) {
   emit('update:filters', filters)

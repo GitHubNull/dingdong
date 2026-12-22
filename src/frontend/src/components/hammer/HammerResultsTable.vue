@@ -10,15 +10,15 @@
       <span class="row-chip">{{ hammerStore.rows.value.length }}</span>
       <div class="toolbar-actions">
         <GButton variant="action" size="sm" :disabled="exporting || !rows.length" @click="exportHtml">
-          <template #icon><RiDownloadLine size="14" /></template>
+          <template #icon><DdDownload size="14" /></template>
           {{ t('hammer.panel.exportHtml') }}
         </GButton>
         <GButton variant="action" size="sm" :disabled="exporting || !rows.length" @click="exportMd">
-          <template #icon><RiDownloadLine size="14" /></template>
+          <template #icon><DdDownload size="14" /></template>
           {{ t('hammer.panel.exportMd') }}
         </GButton>
         <GButton variant="action" size="sm" :disabled="!hasExtras" @click="showExtras = true">
-          <template #icon><RiFlagLine size="14" /></template>
+          <template #icon><DdFlag size="14" /></template>
           {{ t('hammer.table.issueTitle') }} ({{ hammerStore.issues.value.length }})
         </GButton>
       </div>
@@ -107,8 +107,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiDownloadLine, RiFlagLine } from '@remixicon/vue'
-
+import { DdDownload, DdFlag } from '@/components/ui/icon/ddCompatIcons'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import GModal from '@/components/ui/feedback/GModal.vue'

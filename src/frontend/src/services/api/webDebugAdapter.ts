@@ -1,8 +1,10 @@
 import type { CommunicationAdapter } from './communicationAdapter'
 import type {
   FileFilter,
+  FilterMatchValidation,
   FilterResult,
   FilterScript,
+  MatchFilterPayload,
   ProxyListenerConfig,
   RequestFilterOperationConfig,
   RequestItem
@@ -118,6 +120,10 @@ export class WebDebugAdapter extends PipelineWebDebugBase implements Communicati
 
   cancelRequestFilter(operationId: string): Promise<void> {
     return this.transport.invoke('cancel_request_filter', { operation_id: operationId })
+  }
+
+  validateFilterMatchConfig(matchConfig: MatchFilterPayload): Promise<FilterMatchValidation> {
+    return this.transport.invoke('validate_filter_match_config', { match_config: matchConfig })
   }
 
   getFilterScriptLibrary(): Promise<FilterScript[]> {

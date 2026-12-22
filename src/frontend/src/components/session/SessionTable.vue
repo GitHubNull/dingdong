@@ -49,7 +49,7 @@
               :aria-label="t('session.list.edit')"
               @click.stop="emit('edit', item)"
             >
-              <RiEditLine size="14" />
+              <DdEdit size="14" />
             </button>
             <button
               type="button"
@@ -58,7 +58,7 @@
               :aria-label="t('session.list.delete')"
               @click.stop="emit('delete', item)"
             >
-              <RiDeleteBin6Line size="14" />
+              <DdDelete size="14" />
             </button>
           </td>
         </tr>
@@ -67,8 +67,8 @@
     <div v-else class="empty-area">
       <GEmpty :description="t('session.list.empty')">
         <template #actions>
-          <GEmptyAction :icon="RiAddLine" :label="t('session.list.add')" @click="emit('add')" />
-          <GEmptyAction :icon="RiUploadLine" :label="t('session.list.import')" @click="emit('import')" />
+          <GEmptyAction :icon="DdPlus" :label="t('session.list.add')" @click="emit('add')" />
+          <GEmptyAction :icon="DdUpload" :label="t('session.list.import')" @click="emit('import')" />
         </template>
       </GEmpty>
     </div>
@@ -77,8 +77,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { RiAddLine, RiDeleteBin6Line, RiEditLine, RiUploadLine } from '@remixicon/vue'
-
+import { DdDelete, DdEdit, DdPlus, DdUpload } from '@/components/ui/icon/ddCompatIcons'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
 import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'

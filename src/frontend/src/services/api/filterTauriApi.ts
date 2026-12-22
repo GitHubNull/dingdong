@@ -1,7 +1,9 @@
 import { invoke } from '@tauri-apps/api/core'
 import type {
+  FilterMatchValidation,
   FilterResult,
   FilterScript,
+  MatchFilterPayload,
   RequestFilterOperationConfig
 } from './apiTypes'
 import { mapFilterResult } from './filterResultMapper'
@@ -22,6 +24,10 @@ export const filterTauriApi = {
 
   async cancelRequestFilter(operationId: string): Promise<void> {
     await invoke('cancel_request_filter', { operationId })
+  },
+
+  async validateFilterMatchConfig(matchConfig: MatchFilterPayload): Promise<FilterMatchValidation> {
+    return invoke('validate_filter_match_config', { matchConfig })
   },
 
   getFilterScriptLibrary(): Promise<FilterScript[]> {

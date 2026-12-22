@@ -13,7 +13,7 @@
           :class="{ active: activeTab === 'request' }"
           @click="setActiveTab('request')"
         >
-          <RiSendPlaneLine size="14" />
+          <DdSend size="14" />
           {{ t('repeater.msgViewer.request') }}
           <span
             v-if="request?.decodedBy?.length"
@@ -26,7 +26,7 @@
           :class="{ active: activeTab === 'response' }"
           @click="setActiveTab('response')"
         >
-          <RiDownloadLine size="14" />
+          <DdDownload size="14" />
           {{ t('repeater.msgViewer.response') }}
           <span v-if="response?.statusCode" class="status-badge" :class="getStatusClass(response.statusCode)">
             {{ response.statusCode }}
@@ -84,7 +84,7 @@
     <div v-else-if="viewMode === 'horizontal'" class="horizontal-layout">
       <div class="pane request-pane" :style="{ width: `${horizontalSplit}%` }">
         <div class="pane-header">
-          <RiSendPlaneLine size="14" />
+          <DdSend size="14" />
           <span>{{ t('repeater.msgViewer.request') }}</span>
           <span
             v-if="request?.decodedBy?.length"
@@ -122,13 +122,13 @@
         @mousedown="startHorizontalDrag"
       >
         <div class="divider-handle">
-          <RiArrowLeftRightLine size="14" />
+          <DdSwap size="14" />
         </div>
       </div>
 
       <div class="pane response-pane" :style="{ width: `${100 - horizontalSplit}%` }">
         <div class="pane-header">
-          <RiDownloadLine size="14" />
+          <DdDownload size="14" />
           <span>{{ t('repeater.msgViewer.response') }}</span>
           <span v-if="response?.statusCode" class="status-badge" :class="getStatusClass(response.statusCode)">
             {{ response.statusCode }}
@@ -158,7 +158,7 @@
     <div v-else-if="viewMode === 'vertical'" class="vertical-layout">
       <div class="pane request-pane" :style="{ height: `${verticalSplit}%` }">
         <div class="pane-header">
-          <RiSendPlaneLine size="14" />
+          <DdSend size="14" />
           <span>{{ t('repeater.msgViewer.request') }}</span>
           <span
             v-if="request?.decodedBy?.length"
@@ -196,13 +196,13 @@
         @mousedown="startVerticalDrag"
       >
         <div class="divider-handle">
-          <RiArrowUpDownLine size="14" />
+          <DdSort size="14" />
         </div>
       </div>
 
       <div class="pane response-pane" :style="{ height: `${100 - verticalSplit}%` }">
         <div class="pane-header">
-          <RiDownloadLine size="14" />
+          <DdDownload size="14" />
           <span>{{ t('repeater.msgViewer.response') }}</span>
           <span v-if="response?.statusCode" class="status-badge" :class="getStatusClass(response.statusCode)">
             {{ response.statusCode }}
@@ -235,7 +235,7 @@ import { useI18n } from 'vue-i18n'
 import { computed, provide, ref, watch } from 'vue'
 
 const { t } = useI18n()
-import { RiSendPlaneLine, RiDownloadLine, RiArrowLeftRightLine, RiArrowUpDownLine } from '@remixicon/vue'
+import { DdDownload, DdSend, DdSort, DdSwap } from '@/components/ui/icon/ddCompatIcons'
 import HttpMessageSection from './HttpMessageSection.vue'
 import { buildMessageContent } from './composables/useMessageContent'
 import { messageHeaderTargetsKey } from './composables/messageHeaderTargets'

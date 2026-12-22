@@ -10,7 +10,7 @@
         class="search-field"
       />
       <GButton variant="primary" size="sm" @click="openEditor(null)">
-        <template #icon><RiAddLine size="14" /></template>
+        <template #icon><DdPlus size="14" /></template>
         {{ t('session.plans.add') }}
       </GButton>
       <div class="toolbar-io">
@@ -20,7 +20,7 @@
           :disabled="importing || exporting"
           @click="exportTab('plans')"
         >
-          <template #icon><RiDownloadLine size="14" /></template>
+          <template #icon><DdDownload size="14" /></template>
           {{ t('session.io.export') }}
         </GButton>
         <GButton
@@ -29,7 +29,7 @@
           :disabled="importing || exporting"
           @click="importTab('plans')"
         >
-          <template #icon><RiUploadLine size="14" /></template>
+          <template #icon><DdUpload size="14" /></template>
           {{ t('session.io.import') }}
         </GButton>
       </div>
@@ -72,7 +72,7 @@
                 :aria-label="t('session.list.edit')"
                 @click="openEditor(plan)"
               >
-                <RiEditLine size="14" />
+                <DdEdit size="14" />
               </button>
               <button
                 type="button"
@@ -81,7 +81,7 @@
                 :aria-label="t('session.list.delete')"
                 @click="deleteTarget = plan"
               >
-                <RiDeleteBin6Line size="14" />
+                <DdDelete size="14" />
               </button>
             </td>
           </tr>
@@ -90,8 +90,8 @@
       <div v-else class="empty-area">
         <GEmpty :description="config.plans.length ? t('session.noMatch') : t('session.plans.empty')">
           <template v-if="!config.plans.length" #actions>
-            <GEmptyAction :icon="RiAddLine" :label="t('session.plans.add')" @click="openEditor(null)" />
-            <GEmptyAction :icon="RiUploadLine" :label="t('session.io.import')" @click="importTab('plans')" />
+            <GEmptyAction :icon="DdPlus" :label="t('session.plans.add')" @click="openEditor(null)" />
+            <GEmptyAction :icon="DdUpload" :label="t('session.io.import')" @click="importTab('plans')" />
           </template>
         </GEmpty>
       </div>
@@ -115,8 +115,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RiAddLine, RiDeleteBin6Line, RiDownloadLine, RiEditLine, RiUploadLine } from '@remixicon/vue'
-
+import { DdDelete, DdDownload, DdEdit, DdPlus, DdUpload } from '@/components/ui/icon/ddCompatIcons'
 import GButton from '@/components/ui/basic/GButton.vue'
 import GSwitch from '@/components/ui/basic/GSwitch.vue'
 import GConfirm from '@/components/ui/feedback/GConfirm.vue'
