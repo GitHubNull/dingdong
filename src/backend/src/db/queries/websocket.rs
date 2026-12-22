@@ -166,8 +166,25 @@ pub struct WsFrameFeedFilter<'a> {
     pub frame_type: Option<&'a str>,
     pub session_id: Option<i64>,
     pub search: Option<&'a str>,
+    pub sort: Option<&'a str>,
+    pub order: Option<&'a str>,
     pub limit: i64,
     pub offset: i64,
+}
+
+/// 帧列表排序子句：字段白名单映射为固定 SQL 表达式，非法/缺失回退默认 id 倒序。
+fn feed_order_clause(sort: Option<&str>, order: Option<&str>) -> String {
+    let expression = match sort {
+        Some("id") => "f.id",
+        Some("direction") => "f.direction",
+        Some("type") | Some("frame_type") => "f.frame_type",
+        Some("size") => "f.size",
+        Some("timestamp") => "COALESCE(julianday(f.timestamp), 0)",
+        Some("flags") => "(f.is_modified + f.is_dropped + f.is_intercepted + f.truncated)",
+        _ => return "f.id DESC".to_string(),
+    };
+    let direction = if order == Some("asc") { "ASC" } else { "DESC" };
+    format!("{expression} {direction}, f.id DESC")
 }
 
 const FRAME_FEED_FROM: &str = r#"
@@ -203,12 +220,13 @@ pub fn list_websocket_frame_feed(
         )
         .map_err(|error| error.to_string())?;
 
+    let order_clause = feed_order_clause(filter.sort, filter.order);
     let sql = format!(
         "SELECT f.id, f.session_id, f.direction, f.frame_type, f.size,
                 f.is_intercepted, f.is_modified, f.is_dropped, f.truncated, f.timestamp,
                 s.url, s.host, s.is_tls, s.listen_port
          {FRAME_FEED_FROM}
-         ORDER BY f.id DESC
+         ORDER BY {order_clause}
          LIMIT ?5 OFFSET ?6"
     );
     let mut statement = connection

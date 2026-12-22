@@ -1,160 +1,40 @@
 <template>
   <div class="websocket-history-panel">
-    <!-- 内容区域 - 根据视图模式动态切换布局 -->
-    <div class="history-content" :class="`layout-${viewMode}`">
-      <!-- 左右布局模式 -->
-      <template v-if="viewMode === 'left-right'">
-        <div class="message-list-container">
-          <WebSocketFrameTable
-            @select="handleMessageSelect"
-            class="message-list-embedded"
-          />
+    <ResizableRepeaterLayout storage-key="dingdong_websocket_layout">
+      <template #original-requests>
+        <div class="pane-section">
+          <WebSocketSessionList />
         </div>
+      </template>
 
-        <ResizableSplitter
-          direction="horizontal"
-          @resize="handleHorizontalResize"
-        />
+      <template #replay-history>
+        <div class="pane-section">
+          <WebSocketFrameList />
+        </div>
+      </template>
 
-        <div class="message-detail-container" :style="{ width: rightPanelWidth }">
+      <template #content>
+        <div class="pane-section detail-pane">
           <WebSocketMessageDetail
             :selected-message="selectedMessage"
             class="message-detail-embedded"
           />
         </div>
       </template>
-
-      <!-- 上下布局模式 -->
-      <template v-else-if="viewMode === 'top-bottom'">
-        <div class="message-list-container top">
-          <WebSocketFrameTable
-            @select="handleMessageSelect"
-            class="message-list-embedded"
-          />
-        </div>
-
-        <ResizableSplitter
-          direction="vertical"
-          @resize="handleVerticalResize"
-        />
-
-        <div class="message-detail-container bottom" :style="{ height: bottomPanelHeight }">
-          <WebSocketMessageDetail
-            :selected-message="selectedMessage"
-            class="message-detail-embedded"
-          />
-        </div>
-      </template>
-
-      <!-- 标签页模式 -->
-      <template v-else-if="viewMode === 'tabs'">
-        <GTabs
-          v-model="activeTabsSubTab"
-          :tabs="historyTabs"
-          @tab-change="handleTabChange"
-          class="history-tabs"
-        >
-          <!-- 消息列表标签 -->
-          <div v-show="activeTabsSubTab === 'list'" class="tab-content">
-            <WebSocketFrameTable
-              @select="handleMessageSelect"
-              class="message-list-embedded"
-            />
-          </div>
-
-          <!-- 消息详情标签 -->
-          <div v-show="activeTabsSubTab === 'detail'" class="tab-content">
-            <WebSocketMessageDetail
-              :selected-message="selectedMessage"
-              class="message-detail-embedded"
-            />
-          </div>
-        </GTabs>
-      </template>
-    </div>
+    </ResizableRepeaterLayout>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue'
-import { useI18n } from 'vue-i18n'
-import ResizableSplitter from '@/components/layout/ResizableSplitter.vue'
-import GTabs from '@/components/ui/navigation/GTabs.vue'
-import WebSocketFrameTable from '@/components/websocket/WebSocketFrameTable.vue'
+import { onMounted } from 'vue'
+import ResizableRepeaterLayout from '@/components/layout/ResizableRepeaterLayout.vue'
+import WebSocketSessionList from '@/components/websocket/WebSocketSessionList.vue'
+import WebSocketFrameList from '@/components/websocket/WebSocketFrameList.vue'
 import WebSocketMessageDetail from '@/components/common/WebSocketMessageDetail.vue'
-import { DdInfo, DdList } from '@/components/ui/icon/ddCompatIcons'
 import { wsStore } from '@/stores/websocket'
-import { viewLayoutStore } from '@/stores/viewLayout'
-import type { WebSocketMessage } from '@/services/api'
-
-// 视图模式状态（切换组在代理页签栏右侧，状态经共享 store）
-const viewMode = viewLayoutStore.websocketViewMode
-const activeTabsSubTab = ref('list')
-
-// 面板尺寸控制
-const rightPanelWidth = ref('45%')
-const bottomPanelHeight = ref('45%')
 
 const selectedMessage = wsStore.selectedMessage
 
-const { t } = useI18n()
-
-// 标签页配置（仅在标签页模式下使用）
-const historyTabs = computed(() => [
-  { name: 'list', label: t('request.websocket.listTab'), icon: DdList },
-  { name: 'detail', label: t('request.websocket.detailTab'), icon: DdInfo }
-])
-
-// 切换到标签页模式时，已有选中消息则自动跳到详情子标签
-watch(viewMode, (mode) => {
-  if (mode === 'tabs' && selectedMessage.value) {
-    activeTabsSubTab.value = 'detail'
-  }
-})
-
-// 可拖拽分割条处理
-const handleHorizontalResize = (delta: number) => {
-  const container = document.querySelector('.history-content')
-  if (!container) return
-
-  const containerWidth = container.clientWidth
-  const currentWidth = parseFloat(rightPanelWidth.value)
-  const deltaPercent = (delta / containerWidth) * 100
-
-  let newWidth = currentWidth - deltaPercent
-  newWidth = Math.max(20, Math.min(80, newWidth))
-
-  rightPanelWidth.value = `${newWidth}%`
-}
-
-const handleVerticalResize = (delta: number) => {
-  const container = document.querySelector('.history-content')
-  if (!container) return
-
-  const containerHeight = container.clientHeight
-  const currentHeight = parseFloat(bottomPanelHeight.value)
-  const deltaPercent = (delta / containerHeight) * 100
-
-  let newHeight = currentHeight - deltaPercent
-  newHeight = Math.max(20, Math.min(80, newHeight))
-
-  bottomPanelHeight.value = `${newHeight}%`
-}
-
-// 消息选择处理
-const handleMessageSelect = (message: WebSocketMessage) => {
-  void wsStore.selectMessage(message)
-  if (viewMode.value === 'tabs') {
-    activeTabsSubTab.value = 'detail'
-  }
-}
-
-// 标签页切换处理
-const handleTabChange = (tabName: string) => {
-  activeTabsSubTab.value = tabName
-}
-
-// 初始化
 onMounted(() => {
   wsStore.init()
 })
@@ -162,61 +42,18 @@ onMounted(() => {
 
 <style scoped>
 .websocket-history-panel {
-  @apply h-full w-full flex flex-col bg-white;
+  @apply h-full w-full bg-white;
 }
 
-.history-content {
-  @apply flex-1 overflow-hidden;
+.pane-section {
+  @apply h-full w-full min-h-0 overflow-hidden;
 }
 
-/* 左右布局 */
-.layout-left-right {
-  @apply flex h-full;
+.detail-pane {
+  @apply border-l border-gray-200;
 }
 
-.layout-left-right .message-list-container {
-  @apply flex-1 min-w-0;
-}
-
-.layout-left-right .message-detail-container {
-  @apply flex-shrink-0 min-w-0;
-}
-
-/* 上下布局 */
-.layout-top-bottom {
-  @apply flex flex-col h-full;
-}
-
-.layout-top-bottom .message-list-container.top {
-  @apply flex-1 min-h-0;
-}
-
-.layout-top-bottom .message-detail-container.bottom {
-  @apply flex-shrink-0 min-h-0;
-}
-
-/* 标签页布局 */
-.layout-tabs {
-  @apply h-full;
-}
-
-.history-tabs {
-  @apply h-full;
-}
-
-.tab-content {
-  @apply h-full;
-}
-
-/* 嵌入式组件样式调整 */
-.message-list-embedded,
 .message-detail-embedded {
   @apply h-full border-0;
-}
-
-/* 确保内容区域正确占满空间 */
-.message-list-container,
-.message-detail-container {
-  @apply h-full overflow-hidden;
 }
 </style>

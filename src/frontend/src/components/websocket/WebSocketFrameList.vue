@@ -1,33 +1,20 @@
 <template>
-  <div class="ws-frame-table">
+  <div class="ws-frame-list">
     <div class="table-toolbar">
       <div class="toolbar-group">
-        <GInput
-          v-model="searchInput"
-          size="sm"
-          class="flex-1 min-w-[130px] max-w-64"
-          :placeholder="t('request.wsTable.searchPlaceholder')"
-        />
         <GSelect
           size="small"
           class="w-24"
-          :model-value="wsStore.feedDirection.value"
+          :model-value="wsStore.frameDirection.value"
           :options="directionOptions"
           @update:model-value="onDirectionChange"
         />
         <GSelect
           size="small"
           class="w-24"
-          :model-value="wsStore.feedFrameType.value"
+          :model-value="wsStore.frameFrameType.value"
           :options="typeOptions"
           @update:model-value="onTypeChange"
-        />
-        <GSelect
-          size="small"
-          class="w-40 max-w-56"
-          :model-value="wsStore.feedSessionId.value ?? ''"
-          :options="sessionOptions"
-          @update:model-value="onSessionChange"
         />
         <GButton
           variant="icon"
@@ -42,32 +29,11 @@
       </div>
       <div class="toolbar-group">
         <span class="count-text">
-          <template v-if="wsStore.feedTotal.value === 0">{{ t('request.wsTable.frames', { count: 0 }) }}</template>
+          <template v-if="wsStore.frameTotal.value === 0">{{ t('request.wsTable.frames', { count: 0 }) }}</template>
           <template v-else>
-            {{ rangeStart }}-{{ rangeEnd }} / {{ t('request.wsTable.framesTotal', { count: wsStore.feedTotal.value }) }}
+            {{ rangeStart }}-{{ rangeEnd }} / {{ t('request.wsTable.framesTotal', { count: wsStore.frameTotal.value }) }}
           </template>
         </span>
-        <GButton
-          variant="icon"
-          size="sm"
-          icon-only
-          :title="t('request.wsTable.refreshTitle')"
-          :aria-label="t('request.wsTable.refreshTitle')"
-          @click="refreshFeed"
-        >
-          <template #icon><DdRefresh size="14" /></template>
-        </GButton>
-        <GButton
-          variant="icon"
-          size="sm"
-          icon-only
-          :title="t('request.wsTable.clearTitle')"
-          :aria-label="t('request.wsTable.clearTitle')"
-          class="!text-red-500 hover:!bg-red-50"
-          @click="clearHistory"
-        >
-          <template #icon><DdDelete size="14" /></template>
-        </GButton>
       </div>
     </div>
 
@@ -75,39 +41,43 @@
       <table class="frame-grid">
         <thead>
           <tr>
-            <th class="col-id">#</th>
-            <th class="col-url">URL</th>
-            <th class="col-direction">{{ t('request.wsTable.colDirection') }}</th>
-            <th class="col-type">{{ t('request.wsTable.colType') }}</th>
-            <th class="col-session">{{ t('request.wsTable.colSession') }}</th>
-            <th class="col-size">{{ t('request.wsTable.colSize') }}</th>
-            <th class="col-time">{{ t('request.wsTable.colTime') }}</th>
-            <th class="col-port">{{ t('request.wsTable.colPort') }}</th>
-            <th class="col-tls">TLS</th>
-            <th class="col-flags">{{ t('request.wsTable.colFlags') }}</th>
+            <th class="col-id sortable" :aria-sort="ariaSort('id')" @click="toggleSort('id')">
+              <span class="th-content">#<component :is="sortIcon('id')" size="11" :class="sortIconClass('id')" /></span>
+            </th>
+            <th class="col-direction sortable" :aria-sort="ariaSort('direction')" @click="toggleSort('direction')">
+              <span class="th-content">{{ t('request.wsTable.colDirection') }}<component :is="sortIcon('direction')" size="11" :class="sortIconClass('direction')" /></span>
+            </th>
+            <th class="col-type sortable" :aria-sort="ariaSort('type')" @click="toggleSort('type')">
+              <span class="th-content">{{ t('request.wsTable.colType') }}<component :is="sortIcon('type')" size="11" :class="sortIconClass('type')" /></span>
+            </th>
+            <th class="col-size sortable" :aria-sort="ariaSort('size')" @click="toggleSort('size')">
+              <span class="th-content">{{ t('request.wsTable.colSize') }}<component :is="sortIcon('size')" size="11" :class="sortIconClass('size')" /></span>
+            </th>
+            <th class="col-time sortable" :aria-sort="ariaSort('timestamp')" @click="toggleSort('timestamp')">
+              <span class="th-content">{{ t('request.wsTable.colTime') }}<component :is="sortIcon('timestamp')" size="11" :class="sortIconClass('timestamp')" /></span>
+            </th>
+            <th class="col-flags sortable" :aria-sort="ariaSort('flags')" @click="toggleSort('flags')">
+              <span class="th-content">{{ t('request.wsTable.colFlags') }}<component :is="sortIcon('flags')" size="11" :class="sortIconClass('flags')" /></span>
+            </th>
           </tr>
         </thead>
         <tbody>
           <tr
-            v-for="row in wsStore.feedRows.value"
+            v-for="row in wsStore.frames.value"
             :key="row.id"
             class="frame-row"
             :class="{ selected: selectedId === row.id, dropped: row.isDropped }"
-            @click="emit('select', row)"
+            @click="selectMessage(row)"
           >
             <td class="col-id">{{ row.id }}</td>
-            <td class="col-url" :title="row.url">{{ row.url }}</td>
             <td class="col-direction">
               <span :class="row.direction === 'outgoing' ? 'dir-out' : 'dir-in'">
                 {{ row.direction === 'outgoing' ? t('request.wsTable.dirOutgoing') : t('request.wsTable.dirIncoming') }}
               </span>
             </td>
             <td class="col-type"><span class="type-chip" :class="`type-${row.type}`">{{ row.type.toUpperCase() }}</span></td>
-            <td class="col-session">#{{ row.sessionId }}</td>
             <td class="col-size">{{ formatSize(row.size) }}</td>
             <td class="col-time">{{ formatTime(row.timestamp) }}</td>
-            <td class="col-port">{{ row.listenPort ?? '-' }}</td>
-            <td class="col-tls">{{ row.isTls ? 'TLS' : '-' }}</td>
             <td class="col-flags">
               <span v-if="row.isModified" class="flag modified" :title="t('request.wsTable.flagModifiedTitle')">{{ t('request.wsTable.flagModified') }}</span>
               <span v-if="row.isDropped" class="flag dropped" :title="t('request.wsTable.flagDroppedTitle')">{{ t('request.wsTable.flagDropped') }}</span>
@@ -115,13 +85,10 @@
               <span v-if="row.truncated" class="flag truncated" :title="t('request.wsTable.flagTruncatedTitle')">{{ t('request.wsTable.flagTruncated') }}</span>
             </td>
           </tr>
-          <tr v-if="wsStore.feedRows.value.length === 0">
-            <td colspan="10">
-              <div class="py-8">
-                <GEmpty
-                  size="small"
-                  :description="wsStore.feedLoading.value ? t('request.wsTable.loading') : t('request.wsTable.empty')"
-                />
+          <tr v-if="wsStore.frames.value.length === 0">
+            <td colspan="6">
+              <div class="py-6">
+                <GEmpty size="small" :description="emptyDescription" />
               </div>
             </td>
           </tr>
@@ -129,12 +96,12 @@
       </table>
     </div>
 
-    <div class="table-footer">
+    <div v-if="wsStore.selectedSessionId.value !== null" class="table-footer">
       <div class="footer-left">
         <GSelect
           size="small"
           class="w-24"
-          :model-value="wsStore.feedPageSize.value"
+          :model-value="wsStore.framePageSize.value"
           :options="pageSizeOptions"
           @update:model-value="onPageSizeChange"
         />
@@ -143,16 +110,16 @@
         <GButton
           variant="secondary"
           size="sm"
-          :disabled="wsStore.feedPage.value === 0"
+          :disabled="wsStore.framePage.value === 0"
           @click="goPage(-1)"
         >
           {{ t('request.wsTable.prevPage') }}
         </GButton>
-        <span class="page-text">{{ t('request.wsTable.pageInfo', { current: wsStore.feedPage.value + 1, total: totalPages }) }}</span>
+        <span class="page-text">{{ t('request.wsTable.pageInfo', { current: wsStore.framePage.value + 1, total: totalPages }) }}</span>
         <GButton
           variant="secondary"
           size="sm"
-          :disabled="wsStore.feedPage.value >= totalPages - 1"
+          :disabled="wsStore.framePage.value >= totalPages - 1"
           @click="goPage(1)"
         >
           {{ t('request.wsTable.nextPage') }}
@@ -164,33 +131,54 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { DdDelete, DdFilterOff, DdRefresh } from '@/components/ui/icon/ddCompatIcons'
-import type { WsFrameFeedRow } from '@/services/api'
+import { computed } from 'vue'
+import {
+  DdFilterOff,
+  DdSort,
+  DdSortAsc,
+  DdSortDesc
+} from '@/components/ui/icon/ddCompatIcons'
+import type { WebSocketMessage } from '@/services/api'
 import { wsStore } from '@/stores/websocket'
 import GButton from '@/components/ui/basic/GButton.vue'
-import GInput from '@/components/ui/basic/GInput.vue'
 import GSelect from '@/components/ui/basic/GSelect.vue'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
+import { nextWsSort } from './wsSort'
 
 const { t } = useI18n()
 
-const emit = defineEmits<{
-  select: [row: WsFrameFeedRow]
-}>()
+const sortField = wsStore.frameSort
+const sortOrder = wsStore.frameSortOrder
 
-const searchInput = ref(wsStore.feedSearch.value)
+const toggleSort = (field: string) => {
+  const next = nextWsSort({ field: sortField.value, order: sortOrder.value }, field)
+  void wsStore.setFrameSort(next.field, next.order)
+}
+
+const sortIcon = (field: string) => {
+  if (sortField.value !== field || !sortOrder.value) return DdSort
+  return sortOrder.value === 'asc' ? DdSortAsc : DdSortDesc
+}
+
+const sortIconClass = (field: string): string =>
+  sortField.value === field && sortOrder.value ? 'text-blue-500' : 'text-gray-300'
+
+const ariaSort = (field: string): 'ascending' | 'descending' | 'none' => {
+  if (sortField.value !== field || !sortOrder.value) return 'none'
+  return sortOrder.value === 'asc' ? 'ascending' : 'descending'
+}
+
 const selectedId = computed(() => wsStore.selectedMessage.value?.id ?? null)
 const totalPages = computed(() =>
-  Math.max(1, Math.ceil(wsStore.feedTotal.value / wsStore.feedPageSize.value))
+  Math.max(1, Math.ceil(wsStore.frameTotal.value / wsStore.framePageSize.value))
 )
 const rangeStart = computed(() =>
-  wsStore.feedTotal.value === 0 ? 0 : wsStore.feedPage.value * wsStore.feedPageSize.value + 1
+  wsStore.frameTotal.value === 0 ? 0 : wsStore.framePage.value * wsStore.framePageSize.value + 1
 )
 const rangeEnd = computed(() =>
   Math.min(
-    (wsStore.feedPage.value + 1) * wsStore.feedPageSize.value,
-    wsStore.feedTotal.value
+    (wsStore.framePage.value + 1) * wsStore.framePageSize.value,
+    wsStore.frameTotal.value
   )
 )
 
@@ -207,64 +195,42 @@ const typeOptions = computed(() => [
   { value: 'pong', label: 'PONG' },
   { value: 'close', label: 'CLOSE' }
 ])
-const sessionOptions = computed(() => [
-  { value: '', label: t('request.wsTable.allSessions') },
-  ...wsStore.sessions.value.map(session => ({
-    value: session.id,
-    label: `#${session.id} · ${session.host}`
-  }))
-])
 const pageSizeOptions = [50, 100, 200, 500].map(n => ({
   value: n,
   label: t('request.wsTable.pageSize', { n })
 }))
 
-let searchTimer: ReturnType<typeof setTimeout> | null = null
-watch(searchInput, (value) => {
-  if (searchTimer !== null) clearTimeout(searchTimer)
-  searchTimer = setTimeout(() => {
-    searchTimer = null
-    void wsStore.setFeedFilters({ search: value })
-  }, 300)
-})
-
-onBeforeUnmount(() => {
-  if (searchTimer !== null) clearTimeout(searchTimer)
+const emptyDescription = computed(() => {
+  if (wsStore.selectedSessionId.value === null) return t('request.wsFrames.emptyNoSession')
+  if (wsStore.frameLoading.value) return t('request.wsTable.loading')
+  if (wsStore.frameDirection.value || wsStore.frameFrameType.value) {
+    return t('request.wsFrames.emptyFiltered')
+  }
+  return t('request.wsFrames.emptySession')
 })
 
 const onDirectionChange = (value: string | number) => {
-  void wsStore.setFeedFilters({ direction: String(value) })
+  void wsStore.setFrameFilters({ direction: String(value) })
 }
 
 const onTypeChange = (value: string | number) => {
-  void wsStore.setFeedFilters({ frameType: String(value) })
-}
-
-const onSessionChange = (value: string | number) => {
-  void wsStore.setFeedFilters({ sessionId: value === '' ? null : Number(value) })
+  void wsStore.setFrameFilters({ frameType: String(value) })
 }
 
 const onPageSizeChange = (value: string | number) => {
-  void wsStore.setFeedPageSize(Number(value))
+  void wsStore.setFramePageSize(Number(value))
 }
 
 const resetFilters = () => {
-  searchInput.value = ''
-  if (searchTimer !== null) clearTimeout(searchTimer)
-  void wsStore.setFeedFilters({ direction: '', frameType: '', sessionId: null, search: '' })
+  void wsStore.setFrameFilters({ direction: '', frameType: '' })
 }
 
-const refreshFeed = () => {
-  void wsStore.refresh()
-}
-
-const clearHistory = () => {
-  if (!window.confirm(t('request.wsTable.confirmClear'))) return
-  void wsStore.clearHistory()
+const selectMessage = (row: WebSocketMessage) => {
+  void wsStore.selectMessage(row)
 }
 
 const goPage = (delta: number) => {
-  void wsStore.setFeedPage(wsStore.feedPage.value + delta)
+  void wsStore.setFramePage(wsStore.framePage.value + delta)
 }
 
 const formatSize = (size: number): string => `${size} B`
@@ -276,7 +242,7 @@ const formatTime = (timestamp: string): string => {
 </script>
 
 <style scoped>
-.ws-frame-table {
+.ws-frame-list {
   @apply h-full flex flex-col bg-white min-w-0;
 }
 
@@ -299,13 +265,6 @@ const formatTime = (timestamp: string): string => {
 
 .count-text {
   @apply text-xs text-gray-500 whitespace-nowrap;
-  flex-shrink: 0;
-}
-
-@media (max-width: 860px) {
-  .toolbar-group:first-child {
-    flex-basis: 100%;
-  }
 }
 
 .table-scroll {
@@ -318,6 +277,18 @@ const formatTime = (timestamp: string): string => {
 
 .frame-grid thead th {
   @apply sticky top-0 z-10 bg-gray-100 text-left font-medium text-gray-600 px-2 py-1 border-b border-gray-200 whitespace-nowrap;
+}
+
+.frame-grid thead th.sortable {
+  @apply cursor-pointer select-none;
+}
+
+.frame-grid thead th.sortable:hover {
+  @apply bg-gray-200;
+}
+
+.th-content {
+  @apply inline-flex items-center gap-1;
 }
 
 .frame-row {
@@ -336,38 +307,78 @@ const formatTime = (timestamp: string): string => {
   @apply px-2 py-1 whitespace-nowrap;
 }
 
-.col-id { @apply w-14 text-gray-500 tabular-nums; }
-.col-url { @apply max-w-0 w-1/3 overflow-hidden text-ellipsis; }
-.col-direction { @apply w-16; }
-.col-type { @apply w-20; }
-.col-session { @apply w-14 text-gray-500 tabular-nums; }
-.col-size { @apply w-16 text-gray-600 tabular-nums; }
-.col-time { @apply w-40 text-gray-600; }
-.col-port { @apply w-14 text-gray-600 tabular-nums; }
-.col-tls { @apply w-12 text-gray-500; }
-.col-flags { @apply w-20; }
+.col-id {
+  @apply w-14 text-gray-500 tabular-nums;
+}
 
-.dir-out { @apply text-blue-600; }
-.dir-in { @apply text-green-600; }
+.col-direction {
+  @apply w-20;
+}
+
+.col-type {
+  @apply w-20;
+}
+
+.col-size {
+  @apply w-16 text-gray-600 tabular-nums;
+}
+
+.col-time {
+  @apply w-40 text-gray-600;
+}
+
+.col-flags {
+  @apply w-20;
+}
+
+.dir-out {
+  @apply text-blue-600;
+}
+
+.dir-in {
+  @apply text-green-600;
+}
 
 .type-chip {
   @apply px-1 rounded text-[10px] font-medium;
 }
 
-.type-text { @apply bg-sky-100 text-sky-700; }
-.type-binary { @apply bg-violet-100 text-violet-700; }
-.type-ping { @apply bg-gray-100 text-gray-600; }
-.type-pong { @apply bg-gray-100 text-gray-600; }
-.type-close { @apply bg-red-100 text-red-600; }
+.type-text {
+  @apply bg-sky-100 text-sky-700;
+}
+
+.type-binary {
+  @apply bg-violet-100 text-violet-700;
+}
+
+.type-ping,
+.type-pong {
+  @apply bg-gray-100 text-gray-600;
+}
+
+.type-close {
+  @apply bg-red-100 text-red-600;
+}
 
 .flag {
   @apply inline-block px-1 mr-0.5 rounded text-[10px];
 }
 
-.flag.modified { @apply bg-amber-100 text-amber-700; }
-.flag.dropped { @apply bg-red-100 text-red-600; }
-.flag.intercepted { @apply bg-purple-100 text-purple-700; }
-.flag.truncated { @apply bg-gray-200 text-gray-600; }
+.flag.modified {
+  @apply bg-amber-100 text-amber-700;
+}
+
+.flag.dropped {
+  @apply bg-red-100 text-red-600;
+}
+
+.flag.intercepted {
+  @apply bg-purple-100 text-purple-700;
+}
+
+.flag.truncated {
+  @apply bg-gray-200 text-gray-600;
+}
 
 .table-footer {
   @apply flex items-center justify-between px-2 py-1.5 border-t border-gray-200 bg-gray-50 flex-shrink-0;

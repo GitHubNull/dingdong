@@ -340,12 +340,15 @@ impl Db {
         .await
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub async fn list_websocket_frame_feed(
         &self,
         direction: Option<String>,
         frame_type: Option<String>,
         session_id: Option<i64>,
         search: Option<String>,
+        sort: Option<String>,
+        order: Option<String>,
         limit: i64,
         offset: i64,
     ) -> Result<crate::dto::WsFrameFeedPageDto, String> {
@@ -357,6 +360,8 @@ impl Db {
                     frame_type: frame_type.as_deref(),
                     session_id,
                     search: search.as_deref(),
+                    sort: sort.as_deref(),
+                    order: order.as_deref(),
                     limit,
                     offset,
                 },

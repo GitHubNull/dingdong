@@ -78,6 +78,8 @@ class WsTauriApiService {
       frameType: query.frameType ?? null,
       sessionId: query.sessionId ?? null,
       search: query.search ?? null,
+      sort: query.sort ?? null,
+      order: query.order ?? null,
       limit: query.limit ?? 100,
       offset: query.offset ?? 0
     })

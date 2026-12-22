@@ -39,21 +39,17 @@
       "dirC2s": "发送 →",
       "dirS2c": "接收 ←",
       "allTypes": "全部类型",
-      "allSessions": "全部会话",
       "reset": "重置过滤",
       "frames": "{count} 帧",
       "framesTotal": "共 {count} 帧",
       "loading": "加载中…",
-      "empty": "暂无 WebSocket 消息帧",
       "confirmClear": "确定清空全部 WebSocket 历史（会话与消息帧）？",
       "refreshTitle": "刷新",
       "clearTitle": "清空 WebSocket 历史",
       "colDirection": "方向",
       "colType": "类型",
-      "colSession": "会话",
       "colSize": "长度",
       "colTime": "时间",
-      "colPort": "端口",
       "colFlags": "标记",
       "dirOutgoing": "→ 发送",
       "dirIncoming": "← 接收",
@@ -69,6 +65,23 @@
       "prevPage": "上一页",
       "nextPage": "下一页",
       "pageInfo": "第 {current} / {total} 页"
+    },
+    "wsSessions": {
+      "count": "{count} 个会话",
+      "colStatus": "状态",
+      "colFrames": "帧数",
+      "colFramesTitle": "发送 / 接收帧数",
+      "colStartedAt": "开始时间",
+      "statusOpen": "进行中",
+      "statusClosed": "已关闭",
+      "statusError": "异常",
+      "empty": "暂无 WebSocket 会话",
+      "emptyFiltered": "没有符合搜索条件的会话"
+    },
+    "wsFrames": {
+      "emptyNoSession": "请选择会话查看消息帧",
+      "emptySession": "该会话暂无消息帧",
+      "emptyFiltered": "没有符合筛选条件的消息帧"
     }
   }
 }

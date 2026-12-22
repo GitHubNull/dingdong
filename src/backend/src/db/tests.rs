@@ -363,3 +363,7 @@ async fn traffic_entries_paginate_promote_and_clear() {
     let detail = db.get_request(pending_id).await.unwrap().unwrap();
     assert!(!detail.request.logger_captured);
 }
+
+#[cfg(test)]
+#[path = "ws_sort_tests.rs"]
+mod ws_sort_tests;

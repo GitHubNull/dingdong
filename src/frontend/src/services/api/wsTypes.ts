@@ -120,6 +120,8 @@ export interface WsFrameFeedQuery {
   frameType?: string
   sessionId?: number | null
   search?: string
+  sort?: string
+  order?: string
   limit?: number
   offset?: number
 }

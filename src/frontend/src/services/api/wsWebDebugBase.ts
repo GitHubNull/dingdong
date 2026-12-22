@@ -36,6 +36,8 @@ export abstract class WsWebDebugBase extends LogWebDebugBase {
       frame_type: query.frameType ?? null,
       session_id: query.sessionId ?? null,
       search: query.search ?? null,
+      sort: query.sort ?? null,
+      order: query.order ?? null,
       limit: query.limit ?? 100,
       offset: query.offset ?? 0
     })

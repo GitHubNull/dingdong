@@ -1,26 +1,37 @@
 import { computed, ref } from 'vue'
 import type {
   WebSocketMessage,
-  WsFrameFeedRow,
   WsSession,
   WsStats
 } from '@/services/api'
 import { mapWsFrame, mapWsSession, mapWsStats } from '@/services/api'
 import { ipcApiService } from '@/services/api/ipcApiService'
+import { frameMatchesFilters, mergeFrameRows } from '@/components/websocket/wsFeed'
+import {
+  WS_FRAME_SORT_FIELDS,
+  WS_FRAME_SORT_STORAGE_KEY,
+  isValidFrameSortField,
+  readWsSort,
+  writeWsSort,
+  type WsSortOrder
+} from '@/components/websocket/wsSort'
 
 const MAX_CACHED_SESSIONS = 500
 const FRAME_BATCH_DELAY_MS = 50
 
 const sessions = ref<WsSession[]>([])
-const feedRows = ref<WsFrameFeedRow[]>([])
-const feedTotal = ref(0)
-const feedPage = ref(0)
-const feedPageSize = ref(100)
-const feedDirection = ref('')
-const feedFrameType = ref('')
-const feedSessionId = ref<number | null>(null)
-const feedSearch = ref('')
-const feedLoading = ref(false)
+const sessionsLoading = ref(false)
+const selectedSessionId = ref<number | null>(null)
+const frames = ref<WebSocketMessage[]>([])
+const frameTotal = ref(0)
+const framePage = ref(0)
+const framePageSize = ref(100)
+const frameDirection = ref('')
+const frameFrameType = ref('')
+const initialFrameSort = readWsSort(WS_FRAME_SORT_STORAGE_KEY, WS_FRAME_SORT_FIELDS)
+const frameSort = ref(initialFrameSort.field)
+const frameSortOrder = ref<WsSortOrder>(initialFrameSort.order)
+const frameLoading = ref(false)
 const selectedMessage = ref<WebSocketMessage | null>(null)
 
 const stats = ref<WsStats>({
@@ -33,11 +44,14 @@ const stats = ref<WsStats>({
 
 let initialized = false
 let batchTimer: ReturnType<typeof setTimeout> | null = null
-let pendingRows: WsFrameFeedRow[] = []
+let pendingFrames: WebSocketMessage[] = []
 let loadToken = 0
 
 const totalFrameCount = computed(() => stats.value.totalFrames)
 const openSessionCount = computed(() => stats.value.openSessions)
+const selectedSession = computed<WsSession | null>(() =>
+  sessions.value.find((session) => session.id === selectedSessionId.value) ?? null
+)
 
 function upsertSession(session: WsSession): void {
   const index = sessions.value.findIndex((item) => item.id === session.id)
@@ -55,29 +69,30 @@ function patchSession(id: number, patch: Partial<WsSession>): void {
   }
 }
 
-function rowMatchesFeed(row: WsFrameFeedRow): boolean {
-  if (feedDirection.value && (row.direction === 'outgoing' ? 'c2s' : 's2c') !== feedDirection.value) {
-    return false
+function clearPendingFrames(): void {
+  pendingFrames = []
+  if (batchTimer !== null) {
+    clearTimeout(batchTimer)
+    batchTimer = null
   }
-  if (feedFrameType.value && row.type !== feedFrameType.value) return false
-  if (feedSessionId.value !== null && row.sessionId !== feedSessionId.value) return false
-  const search = feedSearch.value.trim()
-  if (search && !row.url.includes(search) && !row.host.includes(search)) return false
-  return true
+}
+
+function resetFrameState(): void {
+  frames.value = []
+  frameTotal.value = 0
+  framePage.value = 0
+  frameLoading.value = false
+  selectedMessage.value = null
+  clearPendingFrames()
+  loadToken += 1
 }
 
 function flushFrameBatch(): void {
   batchTimer = null
-  const batch = pendingRows
-  pendingRows = []
-  if (batch.length === 0) return
-  const known = new Set(feedRows.value.map((frame) => frame.id))
-  const fresh = batch.filter((frame) => !known.has(frame.id))
-  if (fresh.length === 0) return
-  if (feedPage.value !== 0) return
-  feedRows.value = [...fresh, ...feedRows.value]
-    .sort((a, b) => b.id - a.id)
-    .slice(0, feedPageSize.value)
+  const batch = pendingFrames
+  pendingFrames = []
+  if (batch.length === 0 || framePage.value !== 0) return
+  frames.value = mergeFrameRows(frames.value, batch, framePageSize.value)
 }
 
 function handleFrameEvent(payload: any): void {
@@ -94,75 +109,113 @@ function handleFrameEvent(payload: any): void {
     const counter = frame.direction === 'outgoing' ? 'frameCountC2s' : 'frameCountS2c'
     patchSession(session.id, { [counter]: session[counter] + 1 })
   }
-  const row: WsFrameFeedRow = {
-    ...frame,
-    url: session?.url ?? '',
-    host: session?.host ?? '',
-    isTls: session?.isTls ?? false,
-    listenPort: session?.listenPort
-  }
-  if (!rowMatchesFeed(row)) return
-  feedTotal.value += 1
-  if (feedPage.value !== 0) return
-  pendingRows.push(row)
+  if (frame.sessionId !== selectedSessionId.value) return
+  if (!frameMatchesFilters(frame, frameDirection.value, frameFrameType.value)) return
+  // 自定义排序下不向首页前插（避免破坏全局排序），刷新/切页时重新按排序加载
+  if (frameSort.value) return
+  const known = frames.value.some((row) => row.id === frame.id) ||
+    pendingFrames.some((row) => row.id === frame.id)
+  if (known) return
+  frameTotal.value += 1
+  if (framePage.value !== 0) return
+  pendingFrames.push(frame)
+  if (frameLoading.value) return
   if (batchTimer === null) {
     batchTimer = setTimeout(flushFrameBatch, FRAME_BATCH_DELAY_MS)
   }
 }
 
-async function loadFeed(): Promise<void> {
+async function loadFrames(): Promise<void> {
+  const sessionId = selectedSessionId.value
+  if (sessionId === null) {
+    resetFrameState()
+    return
+  }
   const token = ++loadToken
-  feedLoading.value = true
+  frameLoading.value = true
+  if (batchTimer !== null) {
+    clearTimeout(batchTimer)
+    batchTimer = null
+  }
   try {
     const page = await ipcApiService.getWebsocketFrameFeed({
-      direction: feedDirection.value || undefined,
-      frameType: feedFrameType.value || undefined,
-      sessionId: feedSessionId.value,
-      search: feedSearch.value.trim() || undefined,
-      limit: feedPageSize.value,
-      offset: feedPage.value * feedPageSize.value
+      direction: frameDirection.value || undefined,
+      frameType: frameFrameType.value || undefined,
+      sessionId,
+      sort: frameSort.value || undefined,
+      order: frameSort.value ? (frameSortOrder.value ?? 'desc') : undefined,
+      limit: framePageSize.value,
+      offset: framePage.value * framePageSize.value
     })
     if (token !== loadToken) return
-    feedRows.value = page.rows
-    feedTotal.value = page.total
+    frameLoading.value = false
+    frames.value = page.rows
+    frameTotal.value = page.total
+    if (framePage.value === 0 && pendingFrames.length > 0) {
+      const batch = pendingFrames
+      pendingFrames = []
+      const known = new Set(frames.value.map((row) => row.id))
+      const fresh = batch.filter((frame) => !known.has(frame.id))
+      frames.value = mergeFrameRows(frames.value, batch, framePageSize.value)
+      frameTotal.value = page.total + fresh.length
+    }
   } catch (error) {
     console.error('加载 WebSocket 帧列表失败:', error)
     if (token === loadToken) {
-      feedRows.value = []
-      feedTotal.value = 0
+      frameLoading.value = false
+      frames.value = []
+      frameTotal.value = 0
+      clearPendingFrames()
     }
-  } finally {
-    if (token === loadToken) feedLoading.value = false
   }
 }
 
-async function setFeedFilters(patch: {
+async function selectSession(id: number | null): Promise<void> {
+  if (id === selectedSessionId.value) return
+  selectedSessionId.value = id
+  resetFrameState()
+  if (id === null) return
+  await loadFrames()
+}
+
+async function setFrameFilters(patch: {
   direction?: string
   frameType?: string
-  sessionId?: number | null
-  search?: string
 }): Promise<void> {
-  if (patch.direction !== undefined) feedDirection.value = patch.direction
-  if (patch.frameType !== undefined) feedFrameType.value = patch.frameType
-  if (patch.sessionId !== undefined) feedSessionId.value = patch.sessionId
-  if (patch.search !== undefined) feedSearch.value = patch.search
-  feedPage.value = 0
-  await loadFeed()
+  if (patch.direction !== undefined) frameDirection.value = patch.direction
+  if (patch.frameType !== undefined) frameFrameType.value = patch.frameType
+  framePage.value = 0
+  clearPendingFrames()
+  await loadFrames()
 }
 
-async function setFeedPage(page: number): Promise<void> {
-  const maxPage = Math.max(0, Math.ceil(feedTotal.value / feedPageSize.value) - 1)
-  feedPage.value = Math.min(Math.max(0, page), maxPage)
-  await loadFeed()
+async function setFramePage(page: number): Promise<void> {
+  const maxPage = Math.max(0, Math.ceil(frameTotal.value / framePageSize.value) - 1)
+  framePage.value = Math.min(Math.max(0, page), maxPage)
+  clearPendingFrames()
+  await loadFrames()
 }
 
-async function setFeedPageSize(size: number): Promise<void> {
-  feedPageSize.value = size
-  feedPage.value = 0
-  await loadFeed()
+async function setFramePageSize(size: number): Promise<void> {
+  framePageSize.value = size
+  framePage.value = 0
+  clearPendingFrames()
+  await loadFrames()
+}
+
+async function setFrameSort(field: string, order: WsSortOrder): Promise<void> {
+  if (field && !isValidFrameSortField(field)) return
+  const activeField = order ? field : ''
+  frameSort.value = activeField
+  frameSortOrder.value = order
+  writeWsSort(WS_FRAME_SORT_STORAGE_KEY, { field: activeField, order })
+  framePage.value = 0
+  clearPendingFrames()
+  await loadFrames()
 }
 
 async function selectMessage(message: WebSocketMessage): Promise<void> {
+  if (message.sessionId !== selectedSessionId.value) return
   selectedMessage.value = message
   const needsDetail =
     (message.type === 'text' && message.text === undefined) ||
@@ -170,11 +223,15 @@ async function selectMessage(message: WebSocketMessage): Promise<void> {
   if (!needsDetail) return
   try {
     const detail = await ipcApiService.getWebsocketFrame(message.id)
-    if (detail && selectedMessage.value?.id === message.id) {
+    if (
+      detail &&
+      selectedMessage.value?.id === message.id &&
+      selectedSessionId.value === message.sessionId
+    ) {
       selectedMessage.value = { ...message, ...detail }
-      const index = feedRows.value.findIndex((frame) => frame.id === message.id)
+      const index = frames.value.findIndex((frame) => frame.id === message.id)
       if (index >= 0) {
-        feedRows.value[index] = { ...feedRows.value[index], ...detail }
+        frames.value[index] = { ...frames.value[index], ...detail }
       }
     }
   } catch (error) {
@@ -183,6 +240,7 @@ async function selectMessage(message: WebSocketMessage): Promise<void> {
 }
 
 async function refreshSessions(): Promise<void> {
+  sessionsLoading.value = true
   try {
     const rows = await ipcApiService.getWebsocketSessions(MAX_CACHED_SESSIONS, 0)
     sessions.value = rows
@@ -190,21 +248,32 @@ async function refreshSessions(): Promise<void> {
     stats.value = mapWsStats(nextStats)
   } catch (error) {
     console.error('加载 WebSocket 会话失败:', error)
+  } finally {
+    sessionsLoading.value = false
   }
 }
 
 async function refresh(): Promise<void> {
-  await Promise.all([refreshSessions(), loadFeed()])
+  await refreshSessions()
+  const exists = selectedSessionId.value !== null &&
+    sessions.value.some((session) => session.id === selectedSessionId.value)
+  if (exists) {
+    await loadFrames()
+  } else if (sessions.value.length > 0) {
+    await selectSession(sessions.value[0].id)
+  } else if (selectedSessionId.value !== null) {
+    selectedSessionId.value = null
+    resetFrameState()
+  } else {
+    resetFrameState()
+  }
 }
 
 async function clearHistory(): Promise<void> {
   await ipcApiService.clearWebsocketHistory()
   sessions.value = []
-  feedRows.value = []
-  feedTotal.value = 0
-  feedPage.value = 0
-  selectedMessage.value = null
-  pendingRows = []
+  selectedSessionId.value = null
+  resetFrameState()
   const nextStats = await ipcApiService.getWebsocketStats().catch(() => null)
   if (nextStats) stats.value = mapWsStats(nextStats)
 }
@@ -222,6 +291,9 @@ function init(): void {
         ...stats.value,
         totalSessions: stats.value.totalSessions + 1,
         openSessions: stats.value.openSessions + 1
+      }
+      if (selectedSessionId.value === null) {
+        void selectSession(session.id)
       }
     }
   })
@@ -244,15 +316,18 @@ function init(): void {
 
 export const wsStore = {
   sessions,
-  feedRows,
-  feedTotal,
-  feedPage,
-  feedPageSize,
-  feedDirection,
-  feedFrameType,
-  feedSessionId,
-  feedSearch,
-  feedLoading,
+  sessionsLoading,
+  selectedSessionId,
+  selectedSession,
+  frames,
+  frameTotal,
+  framePage,
+  framePageSize,
+  frameDirection,
+  frameFrameType,
+  frameSort,
+  frameSortOrder,
+  frameLoading,
   selectedMessage,
   stats,
   totalFrameCount,
@@ -260,10 +335,12 @@ export const wsStore = {
   init,
   refresh,
   refreshSessions,
-  loadFeed,
-  setFeedFilters,
-  setFeedPage,
-  setFeedPageSize,
+  loadFrames,
+  selectSession,
+  setFrameFilters,
+  setFramePage,
+  setFramePageSize,
+  setFrameSort,
   selectMessage,
   clearHistory
 }

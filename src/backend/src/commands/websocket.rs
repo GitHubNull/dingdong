@@ -29,18 +29,23 @@ pub async fn get_websocket_frames(
 }
 
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub async fn list_websocket_frame_feed(
     state: State<'_, AppState>,
     direction: Option<String>,
     frame_type: Option<String>,
     session_id: Option<i64>,
     search: Option<String>,
+    sort: Option<String>,
+    order: Option<String>,
     limit: i64,
     offset: i64,
 ) -> Result<WsFrameFeedPageDto, String> {
     state
         .db
-        .list_websocket_frame_feed(direction, frame_type, session_id, search, limit, offset)
+        .list_websocket_frame_feed(
+            direction, frame_type, session_id, search, sort, order, limit, offset,
+        )
         .await
 }
 

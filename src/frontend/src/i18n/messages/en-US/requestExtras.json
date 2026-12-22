@@ -39,21 +39,17 @@
       "dirC2s": "Send →",
       "dirS2c": "Receive ←",
       "allTypes": "All types",
-      "allSessions": "All sessions",
       "reset": "Reset filters",
       "frames": "{count} frames",
       "framesTotal": "of {count} frames",
       "loading": "Loading…",
-      "empty": "No WebSocket frames",
       "confirmClear": "Clear all WebSocket history (sessions and frames)?",
       "refreshTitle": "Refresh",
       "clearTitle": "Clear WebSocket history",
       "colDirection": "Direction",
       "colType": "Type",
-      "colSession": "Session",
       "colSize": "Size",
       "colTime": "Time",
-      "colPort": "Port",
       "colFlags": "Flags",
       "dirOutgoing": "→ sent",
       "dirIncoming": "← received",
@@ -69,6 +65,23 @@
       "prevPage": "Previous page",
       "nextPage": "Next page",
       "pageInfo": "Page {current} / {total}"
+    },
+    "wsSessions": {
+      "count": "{count} sessions",
+      "colStatus": "Status",
+      "colFrames": "Frames",
+      "colFramesTitle": "Sent / received frames",
+      "colStartedAt": "Started",
+      "statusOpen": "Open",
+      "statusClosed": "Closed",
+      "statusError": "Error",
+      "empty": "No WebSocket sessions",
+      "emptyFiltered": "No sessions match your search"
+    },
+    "wsFrames": {
+      "emptyNoSession": "Select a session to view its frames",
+      "emptySession": "This session has no frames",
+      "emptyFiltered": "No frames match the filters"
     }
   }
 }

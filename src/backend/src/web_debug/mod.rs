@@ -1,6 +1,7 @@
 mod commands;
 pub(crate) mod commands_authz;
 pub(crate) mod commands_pipeline;
+pub(crate) mod commands_ws;
 mod server;
 mod support;
 mod whitelist;
