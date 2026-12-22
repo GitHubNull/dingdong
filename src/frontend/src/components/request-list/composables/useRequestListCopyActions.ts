@@ -1,7 +1,7 @@
 import type { ComputedRef } from 'vue'
 import type { RequestItem } from '@/services/api'
 import { copyHttpRawToClipboard, downloadHttpRaw } from '@/utils/httpRawFormatter'
-import { absoluteUrl, hostWithTarget, requestTarget } from '@/utils/requestTarget'
+import { absoluteUrl, requestTarget } from '@/utils/requestTarget'
 import { toast } from '@/composables/useToast'
 import { useI18n } from 'vue-i18n'
 
@@ -17,7 +17,7 @@ export function useRequestListCopyActions(selectedItems: ComputedRef<RequestItem
   }
 
   const copyUrl = async (request: RequestItem) => {
-    const url = hostWithTarget(request)
+    const url = absoluteUrl(request)
     try {
       await navigator.clipboard.writeText(url)
     } catch (error) {
@@ -26,7 +26,7 @@ export function useRequestListCopyActions(selectedItems: ComputedRef<RequestItem
   }
 
   const copyCurl = async (request: RequestItem) => {
-    const curl = `curl -X ${request.method} "${hostWithTarget(request)}"`
+    const curl = `curl -X ${request.method} "${absoluteUrl(request)}"`
     try {
       await navigator.clipboard.writeText(curl)
     } catch (error) {
