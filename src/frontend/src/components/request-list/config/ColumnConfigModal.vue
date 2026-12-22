@@ -83,7 +83,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DdCheckCircleSolid, DdClose, DdInfo } from '@/components/ui/icon/ddCompatIcons'
-import GColumnConfigEditor from '@/components/ui/form/GColumnConfigEditor.vue'
+import GColumnConfigEditor from 'dingdong-ui/components/form/GColumnConfigEditor.vue'
 import { REQUEST_COLUMNS, REQUIRED_COLUMNS, getLocalizedRequestColumns } from './columnDefinitions'
 import { useColumnConfigState } from './useColumnConfigState'
 

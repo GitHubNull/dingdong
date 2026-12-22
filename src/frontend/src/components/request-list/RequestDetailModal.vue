@@ -62,7 +62,7 @@ import type { RequestItem } from '@/services/api'
 import { apiService } from '@/services/api'
 import { toast } from '@/composables/useToast'
 import { viewLayoutStore } from '@/stores/viewLayout'
-import GModal from '../ui/feedback/GModal.vue'
+import GModal from 'dingdong-ui/components/feedback/GModal.vue'
 import ContentPanel from '../panels/ContentPanel.vue'
 import ViewModeToggle from '../common/ViewModeToggle.vue'
 

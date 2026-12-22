@@ -127,7 +127,7 @@ import NewProjectDialog from './project/NewProjectDialog.vue'
 import ProjectConfirmDialog from './project/ProjectConfirmDialog.vue'
 import ProjectRecentList from './project/ProjectRecentList.vue'
 import ProjectSettingsDialog from './project/ProjectSettingsDialog.vue'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 import { useProjectPanel } from './project/useProjectPanel'
 
 const { t } = useI18n()

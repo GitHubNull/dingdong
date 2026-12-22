@@ -53,7 +53,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, onMounted, ref } from 'vue'
-import GTooltip from '@/components/ui/feedback/GTooltip.vue'
+import GTooltip from 'dingdong-ui/components/feedback/GTooltip.vue'
 import { useLongPress } from '@/composables/useLongPress'
 import { toast } from '@/composables/useToast'
 import { proxyStore } from '@/stores/proxy'

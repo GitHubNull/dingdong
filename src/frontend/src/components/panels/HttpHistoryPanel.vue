@@ -110,7 +110,7 @@ import EnhancedRequestListPanel from '@/components/panels/EnhancedRequestListPan
 import ContentPanel from '@/components/panels/ContentPanel.vue'
 import ResizableSplitter from '@/components/layout/ResizableSplitter.vue'
 import { useResizableLayout } from '@/components/layout/composables/useResizableLayout'
-import GTabs from '@/components/ui/navigation/GTabs.vue'
+import GTabs from 'dingdong-ui/components/navigation/GTabs.vue'
 import type { RequestItem } from '@/services/api'
 import { requestsStore } from '@/stores/requests'
 import { httpHistoryViewStore } from '@/stores/httpHistoryView'

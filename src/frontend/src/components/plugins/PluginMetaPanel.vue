@@ -22,7 +22,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 
-import { GEmpty } from '@/components/ui/display'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 import type { PluginInfo } from '@/services/api'
 
 defineProps<{ plugin: PluginInfo | null }>()

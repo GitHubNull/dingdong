@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   startRun: vi.fn(),
   loadRuns: vi.fn(),
   getResultDetail: vi.fn(),
-  finishedHandlers: [] as Array<(payload: AuthzFinishedPayload) => Promise<void> | void>
+  finishedHandlers: [] as Array<(_payload: AuthzFinishedPayload) => Promise<void> | void>
 }))
 
 vi.mock('@/services/api', () => ({

@@ -77,10 +77,10 @@
 import { watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import GButton from '@/components/ui/basic/GButton.vue'
-import GInput from '@/components/ui/basic/GInput.vue'
-import GNumberInput from '@/components/ui/basic/GNumberInput.vue'
-import GModal from '@/components/ui/feedback/GModal.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GInput from 'dingdong-ui/components/basic/GInput.vue'
+import GNumberInput from 'dingdong-ui/components/basic/GNumberInput.vue'
+import GModal from 'dingdong-ui/components/feedback/GModal.vue'
 import type { ProjectSettings, ProjectSettingsInput } from '@/services/api/projectTypes'
 import {
   RECENT_LIMIT_MAX,

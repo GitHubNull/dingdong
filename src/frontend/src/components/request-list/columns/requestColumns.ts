@@ -1,4 +1,4 @@
-import type { TableColumn } from '@/components/ui/types'
+import type { TableColumn } from 'dingdong-ui'
 
 // 基础列配置
 export const baseRequestColumns: TableColumn[] = [

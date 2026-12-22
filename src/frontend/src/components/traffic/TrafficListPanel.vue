@@ -142,7 +142,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 import type { RequestItem } from '@/services/api'
 import { trafficStore } from '@/stores/traffic'
 import { trafficFilterStore } from '@/stores/trafficFilters'
@@ -160,7 +160,7 @@ import RequestListFooter from '../request-list/RequestListFooter.vue'
 import ColumnConfigModal from '../request-list/config/ColumnConfigModal.vue'
 import type { TrafficSendTarget } from './sendTargets'
 import type { SendToComparerOptions } from '@/components/comparer/sendToComparer'
-import GButton from '@/components/ui/basic/GButton.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
 
 interface Props {
   currentSelectedId?: string | null

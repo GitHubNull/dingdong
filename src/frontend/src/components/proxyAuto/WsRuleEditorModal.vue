@@ -70,7 +70,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import GModal from '@/components/ui/feedback/GModal.vue'
+import GModal from 'dingdong-ui/components/feedback/GModal.vue'
 import ProxyAutoTestPanel from './ProxyAutoTestPanel.vue'
 import { useNestedModalGuard } from '@/components/intruder/useNestedModalGuard'
 import type { ProxyAutoWsRule } from '@/services/api'

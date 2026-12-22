@@ -13,7 +13,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 
-import GTextarea from '@/components/ui/basic/GTextarea.vue'
+import GTextarea from 'dingdong-ui/components/basic/GTextarea.vue'
 import { useNodeParams } from './useNodeParams'
 
 const { t } = useI18n()

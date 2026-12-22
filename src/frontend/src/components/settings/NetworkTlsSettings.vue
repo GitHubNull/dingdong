@@ -15,7 +15,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import GButton from '@/components/ui/basic/GButton.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
 import TlsNegotiationCard from './network/TlsNegotiationCard.vue'
 import ClientCertCard from './network/ClientCertCard.vue'
 import ServerCertsCard from './network/ServerCertsCard.vue'

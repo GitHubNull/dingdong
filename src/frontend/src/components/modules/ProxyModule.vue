@@ -69,7 +69,7 @@
 import { computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DdWand } from '@/components/ui/icon/ddCompatIcons'
-import GTabs from '@/components/ui/navigation/GTabs.vue'
+import GTabs from 'dingdong-ui/components/navigation/GTabs.vue'
 import ViewModeToggle from '@/components/common/ViewModeToggle.vue'
 import { ddIconComponent } from '@/components/ui/icon/ddIconComponent'
 import type { DdIconName } from '@/components/ui/icon'

@@ -130,11 +130,11 @@ import { useI18n } from 'vue-i18n'
 import { ref, reactive, computed, watch } from 'vue'
 import type { Component } from 'vue'
 import { DdCode, DdFilter, DdFormatClear, DdImage, DdSearch, DdWarning } from '@/components/ui/icon/ddCompatIcons'
-import GInput from '../ui/basic/GInput.vue'
-import GSelect from '../ui/basic/GSelect.vue'
-import GMultiSelect from '../ui/basic/GMultiSelect.vue'
-import GNumberInput from '../ui/basic/GNumberInput.vue'
-import GButton from '../ui/basic/GButton.vue'
+import GInput from 'dingdong-ui/components/basic/GInput.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
+import GMultiSelect from '@/components/common/ui/GMultiSelect.vue'
+import GNumberInput from 'dingdong-ui/components/basic/GNumberInput.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
 
 // 过滤器配置接口
 interface FilterConfig {

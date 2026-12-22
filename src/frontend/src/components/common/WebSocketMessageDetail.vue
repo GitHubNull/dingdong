@@ -85,7 +85,7 @@
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { DdArrowDown, DdArrowUp, DdDownload } from '@/components/ui/icon/ddCompatIcons'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 import HttpHexView from '@/components/views/http/HttpHexView.vue'
 import HttpRawView from '@/components/views/http/HttpRawView.vue'
 import HttpMessageFindBar from '@/components/repeater/HttpMessageFindBar.vue'

@@ -68,8 +68,8 @@ import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { DdCopy, DdDownload, DdWarning } from '@/components/ui/icon/ddCompatIcons'
 import JwtView from './JwtView.vue'
-import GPanelHeader from '@/components/ui/display/GPanelHeader.vue'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GPanelHeader from 'dingdong-ui/components/display/GPanelHeader.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 
 const { t } = useI18n()
 import { decoderStore } from '@/stores/decoder'

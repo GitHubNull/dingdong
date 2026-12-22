@@ -112,7 +112,7 @@ import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 import { computed, ref, watch } from 'vue'
 import { DdClose, DdPause, DdPlay, DdStop } from '@/components/ui/icon/ddCompatIcons'
-import GModal from '@/components/ui/feedback/GModal.vue'
+import GModal from 'dingdong-ui/components/feedback/GModal.vue'
 import ViewModeToggle from '@/components/common/ViewModeToggle.vue'
 import FontSettingsDialog from '@/components/common/FontSettingsDialog.vue'
 import ResizableSplitter from '@/components/layout/ResizableSplitter.vue'

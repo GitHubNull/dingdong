@@ -38,8 +38,8 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import GModal from '@/components/ui/feedback/GModal.vue'
-import GConfirm from '@/components/ui/feedback/GConfirm.vue'
+import GModal from 'dingdong-ui/components/feedback/GModal.vue'
+import GConfirm from 'dingdong-ui/components/feedback/GConfirm.vue'
 import ProxyAutoEditor from './ProxyAutoEditor.vue'
 import ProxyAutoGearMenu from './ProxyAutoGearMenu.vue'
 import { useNestedModalGuard } from '@/components/intruder/useNestedModalGuard'

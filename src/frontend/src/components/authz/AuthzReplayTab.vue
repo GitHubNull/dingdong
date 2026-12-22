@@ -108,8 +108,8 @@
 import { onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import GButton from '@/components/ui/basic/GButton.vue'
-import GInput from '@/components/ui/basic/GInput.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GInput from 'dingdong-ui/components/basic/GInput.vue'
 import { useToast } from '@/composables/useToast'
 import { authzStore } from '@/stores/authz'
 

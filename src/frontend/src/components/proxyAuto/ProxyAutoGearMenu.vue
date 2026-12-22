@@ -24,8 +24,8 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import GDropdown from '@/components/ui/feedback/GDropdown.vue'
-import GDropdownItem from '@/components/ui/feedback/GDropdownItem.vue'
+import GDropdown from 'dingdong-ui/components/feedback/GDropdown.vue'
+import GDropdownItem from 'dingdong-ui/components/feedback/GDropdownItem.vue'
 import { DdSettings } from '@/components/ui/icon/ddCompatIcons'
 const emit = defineEmits<{
   restore: []

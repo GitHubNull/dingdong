@@ -8,8 +8,8 @@ import {
   getDefaultMatchSimpleTemplate,
   getDefaultMatchYamlTemplate
 } from '@/composables/matchConfigDefaults'
-import GButton from '@/components/ui/basic/GButton.vue'
-import GTabs from '@/components/ui/navigation/GTabs.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GTabs from 'dingdong-ui/components/navigation/GTabs.vue'
 import { DdDownload, DdFileCode, DdFileText, DdFolderOpen, DdList } from '@/components/ui/icon/ddCompatIcons'
 
 const props = defineProps<{ modelValue: MatchFilterConfig }>()

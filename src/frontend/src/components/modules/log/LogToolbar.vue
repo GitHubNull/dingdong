@@ -104,13 +104,13 @@
 import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import { DdDelete, DdDownload, DdRefresh } from '@/components/ui/icon/ddCompatIcons'
-import GSwitch from '@/components/ui/basic/GSwitch.vue'
-import GSelect from '@/components/ui/basic/GSelect.vue'
+import GSwitch from 'dingdong-ui/components/basic/GSwitch.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
 
 const { t } = useI18n()
-import GSearchInput from '@/components/ui/form/GSearchInput.vue'
-import GDropdown from '@/components/ui/feedback/GDropdown.vue'
-import GDropdownItem from '@/components/ui/feedback/GDropdownItem.vue'
+import GSearchInput from 'dingdong-ui/components/form/GSearchInput.vue'
+import GDropdown from 'dingdong-ui/components/feedback/GDropdown.vue'
+import GDropdownItem from 'dingdong-ui/components/feedback/GDropdownItem.vue'
 import { logsStore } from '@/stores/logs'
 import { useLogExport } from './composables/useLogExport'
 import LogTimeRangePopover from './LogTimeRangePopover.vue'

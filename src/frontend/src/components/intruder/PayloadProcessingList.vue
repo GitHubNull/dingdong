@@ -56,8 +56,8 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 import { DdArrowDown, DdArrowUp, DdDelete, DdPlus } from '@/components/ui/icon/ddCompatIcons'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
-import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
+import GEmptyAction from '@/components/common/ui/GEmptyAction.vue'
 import type { ProcessingRule, ProcessingRuleType } from '@/services/api'
 
 interface Props {

@@ -42,7 +42,7 @@
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { GEmpty } from '@/components/ui/display'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 import { DdIcon } from '@/components/ui/icon'
 import type { PluginInfo } from '@/services/api'
 import { navigationStore } from '@/stores/navigation'

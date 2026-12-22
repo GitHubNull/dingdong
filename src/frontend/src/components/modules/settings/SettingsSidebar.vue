@@ -110,9 +110,9 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DdChevronDoubleDown, DdChevronDoubleUp, DdChevronDown, DdChevronRight } from '@/components/ui/icon/ddCompatIcons'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 
-import GSearchInput from '@/components/ui/form/GSearchInput.vue'
+import GSearchInput from 'dingdong-ui/components/form/GSearchInput.vue'
 import { getIconComponent } from '../settingsRegistry'
 import { highlightSegments } from '../settingsSearch'
 import type { ScopeFilter } from '../settingsConfig'

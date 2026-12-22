@@ -16,7 +16,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import GButton from '@/components/ui/basic/GButton.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
 import PlatformAuthCard from './network/PlatformAuthCard.vue'
 import TimeoutCard from './network/TimeoutCard.vue'
 import UpstreamProxyCard from './network/UpstreamProxyCard.vue'

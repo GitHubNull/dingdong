@@ -11,8 +11,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import GInput from '@/components/ui/basic/GInput.vue'
-import GSelect from '@/components/ui/basic/GSelect.vue'
+import GInput from 'dingdong-ui/components/basic/GInput.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
 import { conditionOpOptions } from './nodeParamsHelpers'
 
 /** 条件行编辑器：{op, value, value2} 三键对象的双向绑定。 */

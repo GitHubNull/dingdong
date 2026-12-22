@@ -76,13 +76,13 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
-import GButton from '@/components/ui/basic/GButton.vue'
-import GInput from '@/components/ui/basic/GInput.vue'
-import GNumberInput from '@/components/ui/basic/GNumberInput.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GInput from 'dingdong-ui/components/basic/GInput.vue'
+import GNumberInput from 'dingdong-ui/components/basic/GNumberInput.vue'
 
 const { t } = useI18n()
-import GSelect from '@/components/ui/basic/GSelect.vue'
-import GSwitch from '@/components/ui/basic/GSwitch.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
+import GSwitch from 'dingdong-ui/components/basic/GSwitch.vue'
 import {
   rotationOptions,
   sampleTimeFormat,

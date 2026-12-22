@@ -13,7 +13,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import GTabs from '@/components/ui/navigation/GTabs.vue'
+import GTabs from 'dingdong-ui/components/navigation/GTabs.vue'
 import { ddIconComponent } from '@/components/ui/icon/ddIconComponent'
 import { targetViewStore } from '@/stores/targetView'
 

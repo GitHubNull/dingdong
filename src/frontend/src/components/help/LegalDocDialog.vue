@@ -40,7 +40,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import GModal from '@/components/ui/feedback/GModal.vue'
+import GModal from 'dingdong-ui/components/feedback/GModal.vue'
 import LegalInlines from './LegalInlines.vue'
 import { useNestedModalGuard } from '@/components/intruder/useNestedModalGuard'
 import { getLegalDocs } from '@/utils/legalDocs'

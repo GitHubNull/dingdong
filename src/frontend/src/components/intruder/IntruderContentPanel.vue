@@ -29,7 +29,7 @@
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
-import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 
 import { intruderStore } from '@/stores/intruder'
 import { intruderTargetsStore } from '@/stores/intruderTargets'

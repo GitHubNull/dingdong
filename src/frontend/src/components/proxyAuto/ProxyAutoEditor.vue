@@ -51,7 +51,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import GTabs from '@/components/ui/navigation/GTabs.vue'
+import GTabs from 'dingdong-ui/components/navigation/GTabs.vue'
 import ResponseModsTab from './ResponseModsTab.vue'
 import HttpRulesTab from './HttpRulesTab.vue'
 import WsRulesTab from './WsRulesTab.vue'

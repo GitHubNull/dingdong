@@ -24,7 +24,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 import { bytesToHexRows, type ByteRange } from '@/utils/compare/byteDiff'
 
 const props = defineProps<{

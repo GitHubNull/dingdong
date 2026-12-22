@@ -41,7 +41,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import GSwitch from '@/components/ui/basic/GSwitch.vue'
+import GSwitch from 'dingdong-ui/components/basic/GSwitch.vue'
 import HttpRuleTable from './HttpRuleTable.vue'
 import HttpRuleEditorModal from './HttpRuleEditorModal.vue'
 import type { ProxyAutoHttpRule } from '@/services/api'

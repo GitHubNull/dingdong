@@ -49,7 +49,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 import { toast } from '@/composables/useToast'
 import { ipcApiService } from '@/services/api/ipcApiService'
 import type { SeenCertDetail, SeenCertSummary } from '@/services/api/networkTypes'

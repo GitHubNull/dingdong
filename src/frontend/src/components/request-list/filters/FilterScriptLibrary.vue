@@ -2,9 +2,9 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { FilterScript } from '@/services/api'
-import GButton from '@/components/ui/basic/GButton.vue'
-import GInput from '@/components/ui/basic/GInput.vue'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GInput from 'dingdong-ui/components/basic/GInput.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 import { DdDelete, DdFileCode, DdPlay, DdRefresh, DdStop } from '@/components/ui/icon/ddCompatIcons'
 const props = withDefaults(defineProps<{
   scripts: FilterScript[]

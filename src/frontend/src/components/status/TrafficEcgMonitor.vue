@@ -74,7 +74,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, onMounted, onUnmounted, ref, useId, watch } from 'vue'
-import GTooltip from '@/components/ui/feedback/GTooltip.vue'
+import GTooltip from 'dingdong-ui/components/feedback/GTooltip.vue'
 import {
   ensureTrafficMonitorSubscription,
   sampleTrafficWindow,

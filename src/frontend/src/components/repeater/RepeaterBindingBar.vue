@@ -31,8 +31,8 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DdLock } from '@/components/ui/icon/ddCompatIcons'
-import GButton from '@/components/ui/basic/GButton.vue'
-import GConfirm from '@/components/ui/feedback/GConfirm.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GConfirm from 'dingdong-ui/components/feedback/GConfirm.vue'
 import type { ManualPipelineBinding } from '@/services/api'
 
 const props = defineProps<{ binding: ManualPipelineBinding }>()

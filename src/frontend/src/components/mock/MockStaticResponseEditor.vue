@@ -50,7 +50,7 @@ import { useI18n } from 'vue-i18n'
 
 import FontSettingsDialog from '@/components/common/FontSettingsDialog.vue'
 import HttpMessageSection from '@/components/repeater/HttpMessageSection.vue'
-import GNumberInput from '@/components/ui/basic/GNumberInput.vue'
+import GNumberInput from 'dingdong-ui/components/basic/GNumberInput.vue'
 import type { MockRule } from '@/services/api'
 import { useMessageTransfer } from '@/composables/useMessageTransfer'
 import { snapshotCodeFont } from '@/stores/codeFont'

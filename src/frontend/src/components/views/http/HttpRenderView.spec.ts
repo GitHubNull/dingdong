@@ -49,7 +49,7 @@ vi.mock('@/components/ui/icon/ddCompatIcons', () => {
   return Object.fromEntries(names.map((name) => [name, stub]))
 })
 
-vi.mock('@/components/ui/basic/GButton.vue', () => ({
+vi.mock('dingdong-ui/components/basic/GButton.vue', () => ({
   default: { template: '<button type="button"><slot /></button>' }
 }))
 

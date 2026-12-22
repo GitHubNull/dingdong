@@ -54,8 +54,8 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import GButton from '@/components/ui/basic/GButton.vue'
-import GConfirm from '@/components/ui/feedback/GConfirm.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GConfirm from 'dingdong-ui/components/feedback/GConfirm.vue'
 import { messageOf } from '@/components/authz/authzYaml'
 import { useToast } from '@/composables/useToast'
 import { apiService } from '@/services/api'

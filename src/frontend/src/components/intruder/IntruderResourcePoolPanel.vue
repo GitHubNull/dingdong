@@ -63,7 +63,7 @@ import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 import { computed, ref, watch } from 'vue'
 import { DdPlus } from '@/components/ui/icon/ddCompatIcons'
-import GConfirm from '@/components/ui/feedback/GConfirm.vue'
+import GConfirm from 'dingdong-ui/components/feedback/GConfirm.vue'
 import { useIntruderResourcePools } from '@/components/modules/composables/useIntruderResourcePools'
 import { useIntruderState } from '@/components/modules/composables/useIntruderState'
 

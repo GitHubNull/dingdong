@@ -25,7 +25,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import GTooltip from '@/components/ui/feedback/GTooltip.vue'
+import GTooltip from 'dingdong-ui/components/feedback/GTooltip.vue'
 import { computeRequestStats, type RequestStats } from '@/stores/requestStats'
 import { requestsStore } from '@/stores/requests'
 

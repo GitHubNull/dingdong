@@ -73,7 +73,7 @@ import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 import { computed } from 'vue'
 import { DdCertificate, DdFileWarning, DdLock, DdShield, DdWarning } from '@/components/ui/icon/ddCompatIcons'
-import GButton from '@/components/ui/basic/GButton.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
 import type { CertInfo } from './certificateTypes'
 
 const props = defineProps<{

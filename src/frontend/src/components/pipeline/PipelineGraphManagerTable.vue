@@ -107,9 +107,9 @@
 import { computed, nextTick, ref, type ComponentPublicInstance } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DdCopy, DdDelete, DdEdit, DdFolderOpen } from '@/components/ui/icon/ddCompatIcons'
-import GSelect from '@/components/ui/basic/GSelect.vue'
-import GSwitch from '@/components/ui/basic/GSwitch.vue'
-import GTooltip from '@/components/ui/feedback/GTooltip.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
+import GSwitch from 'dingdong-ui/components/basic/GSwitch.vue'
+import GTooltip from 'dingdong-ui/components/feedback/GTooltip.vue'
 import { pipelineStore } from '@/stores/pipeline'
 import {
   HOOK_POINTS,

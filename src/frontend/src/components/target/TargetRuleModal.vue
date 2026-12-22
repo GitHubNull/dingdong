@@ -64,7 +64,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
-import GModal from '@/components/ui/feedback/GModal.vue'
+import GModal from 'dingdong-ui/components/feedback/GModal.vue'
 import type { ScopeRule } from '@/services/api'
 import { cloneScopeRule, createScopeRule, validateScopeRule, type ScopeRuleKind } from './scopeRules'
 

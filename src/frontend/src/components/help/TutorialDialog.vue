@@ -48,8 +48,8 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import GButton from '@/components/ui/basic/GButton.vue'
-import GModal from '@/components/ui/feedback/GModal.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GModal from 'dingdong-ui/components/feedback/GModal.vue'
 import imgQuickstart from '@/assets/help/tutorial-quickstart.png'
 import imgCapture from '@/assets/help/tutorial-capture.png'
 import imgIntercept from '@/assets/help/tutorial-intercept.png'

@@ -100,7 +100,7 @@ import TrafficCaptureFilterDialog from '@/components/traffic/TrafficCaptureFilte
 import ContentPanel from '@/components/panels/ContentPanel.vue'
 import ResizableSplitter from '@/components/layout/ResizableSplitter.vue'
 import { useResizableLayout } from '@/components/layout/composables/useResizableLayout'
-import GTabs from '@/components/ui/navigation/GTabs.vue'
+import GTabs from 'dingdong-ui/components/navigation/GTabs.vue'
 import { trafficSendTargets } from '@/components/traffic/sendTargets'
 import { sendRequestToHammer } from '@/components/hammer/sendToHammer'
 import { sendRequestsToComparer } from '@/components/comparer/sendToComparer'

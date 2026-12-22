@@ -40,8 +40,8 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { DdCheck } from '@/components/ui/icon/ddCompatIcons'
-import GModal from '@/components/ui/feedback/GModal.vue'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GModal from 'dingdong-ui/components/feedback/GModal.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 import type { SessionMenuEntry } from '@/components/request-list/sessionSendMenuModel'
 
 defineProps<{

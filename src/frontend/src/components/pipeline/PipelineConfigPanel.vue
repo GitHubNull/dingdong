@@ -34,9 +34,9 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import GButton from '@/components/ui/basic/GButton.vue'
-import GInput from '@/components/ui/basic/GInput.vue'
-import GSelect from '@/components/ui/basic/GSelect.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GInput from 'dingdong-ui/components/basic/GInput.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
 import NodeInspector from './NodeInspector.vue'
 import { pipelineStore } from '@/stores/pipeline'
 import { HOOK_POINTS, LIVE_HOOKS, type HookPoint } from '@/services/api/pipelineTypes'

@@ -87,7 +87,7 @@ import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 import { computed } from 'vue'
 import { DdClose, DdInfo } from '@/components/ui/icon/ddCompatIcons'
-import GColumnConfigEditor from '@/components/ui/form/GColumnConfigEditor.vue'
+import GColumnConfigEditor from 'dingdong-ui/components/form/GColumnConfigEditor.vue'
 import { useColumnConfigState } from '../../request-list/config/useColumnConfigState'
 
 // 支持的列表类型

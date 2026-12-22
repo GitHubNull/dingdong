@@ -11,7 +11,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import GCheckbox from '@/components/ui/basic/GCheckbox.vue'
+import GCheckbox from 'dingdong-ui/components/basic/GCheckbox.vue'
 import type { HttpSection } from '@/services/api/networkTypes'
 import { injectNetworkSection } from './networkContext'
 

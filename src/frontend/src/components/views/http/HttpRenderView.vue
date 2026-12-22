@@ -222,7 +222,7 @@
 import { useI18n } from 'vue-i18n'
 import { ref, watch, onMounted } from 'vue'
 import { DdCode, DdCopy, DdDownload, DdExternalLink, DdEye, DdFilePdf, DdListOrdered, DdMinus, DdMusic, DdPlus, DdRefresh, DdTextWrap, DdWarning } from '@/components/ui/icon/ddCompatIcons'
-import GButton from '../../ui/basic/GButton.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
 import { useHttpRenderData } from './composables/useHttpRenderData'
 import { formatSize } from './composables/renderUtils'
 import { useMessageTransfer } from '@/composables/useMessageTransfer'

@@ -59,7 +59,7 @@ import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import { DdClose, DdCopy, DdUpload, DdWarning } from '@/components/ui/icon/ddCompatIcons'
 import MonacoEditor from '@/components/common/MonacoEditor.vue'
-import GPanelHeader from '@/components/ui/display/GPanelHeader.vue'
+import GPanelHeader from 'dingdong-ui/components/display/GPanelHeader.vue'
 
 const { t } = useI18n()
 import { decoderStore } from '@/stores/decoder'

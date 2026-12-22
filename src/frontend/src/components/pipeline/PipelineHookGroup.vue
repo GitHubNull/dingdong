@@ -162,8 +162,8 @@
 import { computed, nextTick, ref, type ComponentPublicInstance } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DdChevronDown, DdChevronRight, DdDelete, DdPlus } from '@/components/ui/icon/ddCompatIcons'
-import GSwitch from '@/components/ui/basic/GSwitch.vue'
-import GTooltip from '@/components/ui/feedback/GTooltip.vue'
+import GSwitch from 'dingdong-ui/components/basic/GSwitch.vue'
+import GTooltip from 'dingdong-ui/components/feedback/GTooltip.vue'
 import { toast } from '@/composables/useToast'
 import { pipelineStore } from '@/stores/pipeline'
 import {

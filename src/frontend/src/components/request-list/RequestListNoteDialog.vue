@@ -75,8 +75,8 @@
 import { useI18n } from 'vue-i18n'
 import { DdEdit, DdInfo } from '@/components/ui/icon/ddCompatIcons'
 import type { RequestItem } from '@/services/api'
-import GConfirm from '../ui/feedback/GConfirm.vue'
-import GInput from '../ui/basic/GInput.vue'
+import GConfirm from 'dingdong-ui/components/feedback/GConfirm.vue'
+import GInput from 'dingdong-ui/components/basic/GInput.vue'
 
 interface Props {
   show: boolean

@@ -33,7 +33,7 @@ const { t } = useI18n()
 import { computed } from 'vue'
 
 import type { PayloadSetConfig } from '@/services/api'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 
 import { applyProcessing, applyUrlEncoding, previewSet } from './payloadGenerators'
 

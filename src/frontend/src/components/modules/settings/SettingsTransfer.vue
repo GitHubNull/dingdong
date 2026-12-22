@@ -59,8 +59,8 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import GButton from '@/components/ui/basic/GButton.vue'
-import GModal from '@/components/ui/feedback/GModal.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GModal from 'dingdong-ui/components/feedback/GModal.vue'
 import { toast } from '@/composables/useToast'
 import type { SettingsExportScope, SettingsImportResult } from '@/services/api'
 import { ipcApiService } from '@/services/api/ipcApiService'

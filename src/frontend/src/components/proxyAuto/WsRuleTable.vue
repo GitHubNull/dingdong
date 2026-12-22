@@ -92,9 +92,9 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import GSwitch from '@/components/ui/basic/GSwitch.vue'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
-import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
+import GSwitch from 'dingdong-ui/components/basic/GSwitch.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
+import GEmptyAction from '@/components/common/ui/GEmptyAction.vue'
 import { DdArrowDown, DdArrowUp, DdDelete, DdEdit, DdPlus, DdUpload } from '@/components/ui/icon/ddCompatIcons'
 import type { ProxyAutoWsDirection, ProxyAutoWsRule } from '@/services/api'
 import { MATCH_TYPE_LABEL_KEYS, WS_DIRECTION_OPTIONS } from './proxyAutoFormats'

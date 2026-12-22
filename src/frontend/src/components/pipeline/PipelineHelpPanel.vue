@@ -52,7 +52,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DdClose } from '@/components/ui/icon/ddCompatIcons'
-import GInput from '@/components/ui/basic/GInput.vue'
+import GInput from 'dingdong-ui/components/basic/GInput.vue'
 import { pipelineStore } from '@/stores/pipeline'
 import { HELP_CATEGORIES, helpDocsFor, parseHelpBody } from './helpDocs'
 

@@ -38,7 +38,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { DdPipeline } from '@/components/ui/icon/ddCompatIcons'
-import GButton from '@/components/ui/basic/GButton.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
 import type { RequestItem } from '@/services/api'
 import { pipelineManual, type ManualResultEntry } from '@/stores/pipelineManual'
 

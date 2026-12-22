@@ -100,7 +100,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DdFullscreen, DdMap, DdMinus, DdPlus, DdRefresh, DdScan } from '@/components/ui/icon/ddCompatIcons'
-import GTooltip from '@/components/ui/feedback/GTooltip.vue'
+import GTooltip from 'dingdong-ui/components/feedback/GTooltip.vue'
 import { pipelineStore } from '@/stores/pipeline'
 import { pipelineTrace } from '@/stores/pipelineTrace'
 import { pipelineUi } from '@/stores/pipelineUi'

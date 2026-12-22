@@ -127,9 +127,9 @@
 import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import { DdArrowDown, DdArrowUp, DdClose, DdFlash, DdHistory, DdPlus, DdWarning } from '@/components/ui/icon/ddCompatIcons'
-import GDropdown from '@/components/ui/feedback/GDropdown.vue'
-import GDropdownItem from '@/components/ui/feedback/GDropdownItem.vue'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GDropdown from 'dingdong-ui/components/feedback/GDropdown.vue'
+import GDropdownItem from 'dingdong-ui/components/feedback/GDropdownItem.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 
 const { t } = useI18n()
 import { decoderStore } from '@/stores/decoder'

@@ -59,8 +59,8 @@ import { computed } from 'vue'
 
 import type { PayloadKind } from '@/services/api'
 import { MAX_PAYLOAD_SET_SIZE } from '@/services/api'
-import GInput from '@/components/ui/basic/GInput.vue'
-import GSelect from '@/components/ui/basic/GSelect.vue'
+import GInput from 'dingdong-ui/components/basic/GInput.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
 
 const props = withDefaults(
   defineProps<{

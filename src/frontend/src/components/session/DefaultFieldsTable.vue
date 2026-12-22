@@ -69,8 +69,8 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DdDelete, DdEdit, DdPlus, DdSort, DdSortAsc, DdSortDesc, DdUpload } from '@/components/ui/icon/ddCompatIcons'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
-import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
+import GEmptyAction from '@/components/common/ui/GEmptyAction.vue'
 import type { SessionDefaultField } from '@/services/api/sessionTypes'
 import {
   cycleDefaultFieldSort,

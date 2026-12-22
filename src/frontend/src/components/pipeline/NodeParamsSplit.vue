@@ -20,8 +20,8 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 
-import GInput from '@/components/ui/basic/GInput.vue'
-import GSelect from '@/components/ui/basic/GSelect.vue'
+import GInput from 'dingdong-ui/components/basic/GInput.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
 import { optionsOf } from './nodeParamsHelpers'
 import { useNodeParams } from './useNodeParams'
 

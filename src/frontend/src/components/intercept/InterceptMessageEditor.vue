@@ -100,7 +100,7 @@
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { DdDelete, DdQuill, DdRefresh, DdSend } from '@/components/ui/icon/ddCompatIcons'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 import HttpMessageSection from '@/components/repeater/HttpMessageSection.vue'
 import FontSettingsDialog from '@/components/common/FontSettingsDialog.vue'
 import WsFrameEditor from './WsFrameEditor.vue'

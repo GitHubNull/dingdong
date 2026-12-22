@@ -40,8 +40,8 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DdDelete, DdEdit, DdPlus } from '@/components/ui/icon/ddCompatIcons'
-import GButton from '@/components/ui/basic/GButton.vue'
-import GSelect from '@/components/ui/basic/GSelect.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
 import type { EnvEnvironment } from '@/services/api/environmentTypes'
 
 const props = defineProps<{

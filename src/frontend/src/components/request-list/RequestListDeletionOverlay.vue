@@ -81,7 +81,7 @@
 import { DdClose } from '@/components/ui/icon/ddCompatIcons'
 import { useI18n } from 'vue-i18n'
 import type { RequestItem } from '@/services/api'
-import GConfirm from '../ui/feedback/GConfirm.vue'
+import GConfirm from 'dingdong-ui/components/feedback/GConfirm.vue'
 
 interface Props {
   confirmShow: boolean

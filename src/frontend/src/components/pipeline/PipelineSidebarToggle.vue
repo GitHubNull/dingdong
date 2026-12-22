@@ -19,7 +19,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DdChevronLeft, DdChevronRight } from '@/components/ui/icon/ddCompatIcons'
-import GTooltip from '@/components/ui/feedback/GTooltip.vue'
+import GTooltip from 'dingdong-ui/components/feedback/GTooltip.vue'
 import PipelineShortcutHint from './PipelineShortcutHint.vue'
 
 const props = defineProps<{

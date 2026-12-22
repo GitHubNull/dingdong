@@ -139,7 +139,7 @@ import { useI18n } from 'vue-i18n'
 import { computed, inject, ref, watch } from 'vue'
 
 const { t } = useI18n()
-import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 import type { RequestItem } from '../../services/api'
 import { isBinaryContentType } from '../../utils/encoding'
 import { useMessageContent } from './composables/useMessageContent'

@@ -47,7 +47,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import GConfirm from '../ui/feedback/GConfirm.vue'
+import GConfirm from 'dingdong-ui/components/feedback/GConfirm.vue'
 
 interface Props {
   show: boolean

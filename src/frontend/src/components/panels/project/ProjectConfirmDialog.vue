@@ -29,8 +29,8 @@
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import GButton from '@/components/ui/basic/GButton.vue'
-import GModal from '@/components/ui/feedback/GModal.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GModal from 'dingdong-ui/components/feedback/GModal.vue'
 import { apiService } from '@/services/api'
 import type { ProjectFilePeek } from '@/services/api/projectTypes'
 

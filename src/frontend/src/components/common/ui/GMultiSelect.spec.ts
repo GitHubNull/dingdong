@@ -14,7 +14,7 @@ vi.mock('vue-i18n', () => ({
 }))
 
 import GMultiSelect from './GMultiSelect.vue'
-import GModal from '@/components/ui/feedback/GModal.vue'
+import GModal from 'dingdong-ui/components/feedback/GModal.vue'
 
 const options = [
   { label: 'GET', value: 'GET' },

@@ -98,7 +98,7 @@ import { computed, ref, watch } from 'vue'
 import { DdLink, DdRefresh } from '@/components/ui/icon/ddCompatIcons'
 import { type RequestItem, type SiteMapRequest } from '@/services/api'
 import { formatFileSize, formatTime, getMethodClass, getStatusClass } from '@/utils/request-utils'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 
 const { t } = useI18n()
 import RequestDetailModal from '@/components/request-list/RequestDetailModal.vue'

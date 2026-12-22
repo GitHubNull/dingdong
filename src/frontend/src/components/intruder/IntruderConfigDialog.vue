@@ -42,9 +42,9 @@ import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 import { computed, ref } from 'vue'
 
-import GModal from '@/components/ui/feedback/GModal.vue'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
-import GTabs from '@/components/ui/navigation/GTabs.vue'
+import GModal from 'dingdong-ui/components/feedback/GModal.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
+import GTabs from 'dingdong-ui/components/navigation/GTabs.vue'
 import IntruderPayloadsPanel from './IntruderPayloadsPanel.vue'
 import IntruderResourcePoolPanel from './IntruderResourcePoolPanel.vue'
 import IntruderSettingsPanel from './IntruderSettingsPanel.vue'

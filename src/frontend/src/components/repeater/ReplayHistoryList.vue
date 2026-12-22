@@ -145,8 +145,8 @@ const { t } = useI18n()
 
 import BaseRequestTable from '../request-list/BaseRequestTable.vue'
 import FilterComponent from '../common/FilterComponent.vue'
-import GButton from '@/components/ui/basic/GButton.vue'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 import { DdIcon } from '@/components/ui/icon'
 import RowContextMenu from '@/components/common/RowContextMenu.vue'
 import { useRowContextMenu, type RowMenuItem } from '@/components/common/useRowContextMenu'

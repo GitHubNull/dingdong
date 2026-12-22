@@ -54,8 +54,9 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { GButton } from '@/components/ui/basic'
-import { GEmpty, GBadge } from '@/components/ui/display'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
+import GBadge from 'dingdong-ui/components/display/GBadge.vue'
 import { toast } from '@/composables/useToast'
 import PluginConfigForm from '@/components/plugins/PluginConfigForm.vue'
 import PluginUiFrame from '@/components/plugins/PluginUiFrame.vue'
