@@ -25,6 +25,7 @@
             </template>
           </div>
         </div>
+        <div v-if="topSpacerHeight > 0" class="hex-spacer" :style="{ height: `${topSpacerHeight}px` }"></div>
         <div v-for="row in renderedLines" :key="row.line.offset" class="hex-row hex-data-row">
           <div v-if="showLineNumbers" class="hex-offset">{{ row.line.address }}</div>
           <div
@@ -70,6 +71,7 @@
             <span class="cell-text" v-html="row.asciiHtml"></span>
           </div>
         </div>
+        <div v-if="bottomSpacerHeight > 0" class="hex-spacer" :style="{ height: `${bottomSpacerHeight}px` }"></div>
       </div>
     </div>
     <HexMinimap :lines="hexModel.lines" :scroll-element="contentElement" />
@@ -78,17 +80,21 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import HexMinimap from './HexMinimap.vue'
 import { DEFAULT_CODE_FONT_FAMILY } from '@/stores/codeFontModel'
-import { buildHexModelFromBytes, type HexLine } from './composables/useHexDump'
-import {
-  byteIndexFromColumn, hexCharacterForByte, normalizeByteRange, selectionForLine, type HexRegion
-} from './composables/hexSelection'
-import { hexByteCustomSearch, highlightHexRegion } from './composables/hexSearch'
-import { ASCII_HEADER, indexAtPosition, measureHexColumns, metricSpan, type CellMetric } from './composables/hexMetrics'
+import { buildHexModelFromBytes } from './composables/useHexDump'
+import { hexByteCustomSearch } from './composables/hexSearch'
+import { ASCII_HEADER, measureHexColumns, type CellMetric } from './composables/hexMetrics'
 import { useHexByteEditor } from './composables/useHexByteEditor'
-import { normalizeSearchOptions, useTextSearch, type TextSearchOptions } from './composables/useTextSearch'
+import { useHexSelection } from './composables/useHexSelection'
+import { useHexVirtualRows } from './composables/useHexVirtualRows'
+import {
+  normalizeSearchOptions,
+  useTextSearch,
+  type TextSearchOptions,
+  type TextSearchResult
+} from './composables/useTextSearch'
 
 interface FontSettings { family: string; size: number; lineHeight: number }
 
@@ -116,11 +122,18 @@ const emit = defineEmits<{
   'update-bytes': [bytes: Uint8Array]
 }>()
 
+const fontSize = computed(() => props.fontSettings?.size ?? 13)
+const lineHeight = computed(() => props.fontSettings?.lineHeight ?? 1.4)
+const rowHeight = computed(() => fontSize.value * lineHeight.value)
 const viewStyle = computed(() => ({
-  fontSize: `${props.fontSettings?.size ?? 13}px`,
+  fontSize: `${fontSize.value}px`,
   fontFamily: props.fontSettings?.family ?? DEFAULT_CODE_FONT_FAMILY,
-  '--hex-line-height': String(props.fontSettings?.lineHeight ?? 1.4)
+  '--hex-line-height': String(lineHeight.value),
+  '--hex-row-height': `${rowHeight.value}px`
 }))
+const hexModel = computed(() => buildHexModelFromBytes(
+  props.bytes ?? new TextEncoder().encode(props.content)
+))
 const gridStyle = computed(() => ({
   '--hex-columns': `${props.showLineNumbers ? `${hexModel.value.addressWidth}ch` : '0px'} 49ch 16ch`
 }))
@@ -135,10 +148,8 @@ const asciiColumns = computed(() => asciiMetrics.value.map((metric, column) => (
   left: metric.left
 })))
 
-const hexModel = computed(() => buildHexModelFromBytes(
-  props.bytes ?? new TextEncoder().encode(props.content)
-))
 const optionsRef = ref<TextSearchOptions>(normalizeSearchOptions(props.searchOptions))
+let scrollToMatchImpl: ((result: TextSearchResult) => void) | null = null
 const {
   searchQuery: query,
   searchResults,
@@ -147,16 +158,43 @@ const {
   handleSearch,
   findNext,
   findPrevious
-} = useTextSearch(() => hexModel.value.searchText, optionsRef, { advanceOnEmptyRegexMatch: true, customSearch: (query) => hexByteCustomSearch(hexModel.value, query) })
+} = useTextSearch(() => hexModel.value.searchText, optionsRef, {
+  advanceOnEmptyRegexMatch: true,
+  customSearch: (search) => hexByteCustomSearch(hexModel.value, search),
+  scrollToMatch: (result) => scrollToMatchImpl?.(result)
+})
 
-const renderedLines = computed(() => hexModel.value.lines.map(line => ({
-  line,
-  hexHtml: highlightHexRegion(line, 'hex', searchResults.value, currentMatch.value),
-  asciiHtml: highlightHexRegion(line, 'ascii', searchResults.value, currentMatch.value)
-})))
+const {
+  topSpacerHeight,
+  bottomSpacerHeight,
+  renderedLines,
+  scrollToMatch,
+  readViewport,
+  scheduleViewport,
+  attachViewport
+} = useHexVirtualRows({
+  lines: computed(() => hexModel.value.lines),
+  rowHeight,
+  contentElement,
+  searchResults,
+  currentMatch
+})
+scrollToMatchImpl = scrollToMatch
 
-const selectionAnchor = ref<number | null>(null)
-const selectionFocus = ref<number | null>(null)
+let triggerByteEdit: ((event: MouseEvent) => void) | null = null
+const {
+  beginSelection,
+  selectionStyle,
+  currentByteStyle,
+  byteAtPointer,
+  resetSelection
+} = useHexSelection({
+  hexModel,
+  columnMetrics,
+  asciiMetrics,
+  editable: () => props.editable,
+  beginByteEdit: (event) => triggerByteEdit?.(event)
+})
 const {
   editingByte,
   beginByteEdit,
@@ -172,80 +210,12 @@ const {
   byteAtPointer,
   onUpdate: bytes => emit('update-bytes', bytes)
 })
-const selectedRange = computed(() => selectionAnchor.value === null || selectionFocus.value === null
-  ? null
-  : normalizeByteRange(selectionAnchor.value, selectionFocus.value, hexModel.value.bytes.length))
-let dragging = false
+triggerByteEdit = (event) => { void beginByteEdit(event) }
+
 function measureColumns() {
   const metrics = measureHexColumns(contentElement.value)
   if (metrics.columns.length) columnMetrics.value = metrics.columns
   if (metrics.ascii.length) asciiMetrics.value = metrics.ascii
-}
-
-function metricsFor(region: HexRegion) {
-  return region === 'hex' ? columnMetrics.value : asciiMetrics.value
-}
-
-function selectionStyle(line: HexLine, region: HexRegion) {
-  const selected = selectionForLine(line, selectedRange.value)
-  if (!selected) return null
-  const span = metricSpan(metricsFor(region), selected.start, selected.end)
-  return span ? { left: `${span.left}px`, width: `${span.width}px` } : null
-}
-
-function currentByteStyle(line: HexLine, region: HexRegion) {
-  const focus = selectionFocus.value
-  if (focus === null || focus < line.offset || focus >= line.offset + line.byteCount) return null
-  const span = metricSpan(metricsFor(region), focus - line.offset, focus - line.offset)
-  return span ? { left: `${span.left}px`, width: `${span.width}px` } : null
-}
-
-function byteAtPointer(event: MouseEvent | PointerEvent, element: HTMLElement): number | null {
-  const line = hexModel.value.lines[Number(element.dataset.offset) / 16]
-  const region = element.dataset.byteRegion as HexRegion
-  const metrics = metricsFor(region)
-  if (!line || !region || !metrics.length) return null
-  const index = indexAtPosition(event.clientX - element.getBoundingClientRect().left, metrics)
-  if (index === null) return null
-  const column = region === 'hex' ? hexCharacterForByte(index) : index
-  return byteIndexFromColumn(line, region, column)
-}
-
-function moveSelection(event: PointerEvent) {
-  if (!dragging) return
-  const element = document.elementFromPoint(event.clientX, event.clientY)
-    ?.closest<HTMLElement>('[data-byte-region]')
-  if (!element) return
-  const index = byteAtPointer(event, element)
-  if (index !== null) selectionFocus.value = index
-}
-
-function endSelection() {
-  dragging = false
-  window.removeEventListener('pointermove', moveSelection)
-  window.removeEventListener('pointerup', endSelection)
-}
-
-let lastByteDown = { offset: -1, time: 0 }
-
-function beginSelection(event: PointerEvent) {
-  if (event.button !== 0) return
-  const resolved = byteAtPointer(event, event.currentTarget as HTMLElement)
-  if (resolved === null) return
-  const now = performance.now()
-  const repeatedByte = resolved === lastByteDown.offset && now - lastByteDown.time < 500
-  const clickedSelectedByte = selectionAnchor.value === resolved && selectionFocus.value === resolved
-  if (props.editable && (repeatedByte || clickedSelectedByte)) {
-    lastByteDown = { offset: -1, time: 0 }
-    void beginByteEdit(event)
-    return
-  }
-  lastByteDown = { offset: resolved, time: now }
-  selectionAnchor.value = resolved
-  selectionFocus.value = resolved
-  dragging = true
-  window.addEventListener('pointermove', moveSelection)
-  window.addEventListener('pointerup', endSelection, { once: true })
 }
 
 watch(() => props.searchOptions, options => {
@@ -258,21 +228,26 @@ watch(() => props.searchQuery, value => {
   handleSearch()
 }, { immediate: true })
 watch(hexModel, () => {
-  selectionAnchor.value = null
-  selectionFocus.value = null
+  resetSelection()
   resetEditingByte()
   if (query.value) handleSearch()
-  nextTick(measureColumns)
+  nextTick(() => {
+    measureColumns()
+    readViewport()
+  })
 })
-watch(() => props.fontSettings, () => nextTick(measureColumns), { deep: true })
+watch(() => props.fontSettings, () => nextTick(() => {
+  measureColumns()
+  scheduleViewport()
+}), { deep: true })
 watch([searchResults, currentMatch], () => {
   emit('search-results', { count: searchResults.value.length, currentIndex: currentMatch.value })
 }, { immediate: true })
 onMounted(() => {
+  attachViewport(contentElement.value)
   nextTick(measureColumns)
   document.fonts?.ready.then(() => nextTick(measureColumns))
 })
-onBeforeUnmount(endSelection)
 defineExpose({ findNext, findPrevious })
 </script>
 

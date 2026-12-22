@@ -46,9 +46,13 @@ export function scrollTopFromMinimapPointer(
   return ratio * maximumScroll
 }
 
+/** 每个画布像素行对应的报文行下标：总是铺满整条轨道（行少于像素时一行占多像素，反之多行合并）。 */
 export function sampledLineIndices(lineCount: number, pixelHeight: number): number[] {
-  const sampleCount = Math.min(Math.max(0, lineCount), Math.max(0, Math.floor(pixelHeight)))
-  return Array.from({ length: sampleCount }, (_, index) => sampleCount === 1
-    ? 0
-    : Math.round(index * (lineCount - 1) / (sampleCount - 1)))
+  const lines = Math.max(0, Math.floor(lineCount))
+  const rows = Math.max(0, Math.floor(pixelHeight))
+  if (lines === 0 || rows === 0) return []
+  if (rows === 1) return [0]
+  return Array.from({ length: rows }, (_, row) => (
+    Math.min(lines - 1, Math.round(row * (lines - 1) / (rows - 1)))
+  ))
 }

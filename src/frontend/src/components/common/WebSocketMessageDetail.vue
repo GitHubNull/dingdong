@@ -45,6 +45,7 @@
           ref="textViewRef"
           :content="effectiveView === 'pretty' ? prettyContent : rawContent"
           :font-settings="codeFontSettings"
+          :soft-wrap="rawSoftWrap"
           :search-query="findQuery"
           :search-options="findOptions"
           @search-results="onSearchResults"
@@ -93,9 +94,7 @@ import type { WebSocketMessage, WsFrameType } from '@/services/api'
 import { base64ToBytes } from '@/utils/encoding'
 import { useMessageTransfer } from '@/composables/useMessageTransfer'
 import {
-  framePayloadBytes,
-  framePayloadText,
-  isPrintableFrame,
+  decodeUtf8Strict,
   isPrintableText
 } from '@/utils/wsPrintable'
 
@@ -135,12 +134,29 @@ const currentIndex = ref(0)
 const textViewRef = ref<{ findNext: () => void; findPrevious: () => void } | null>(null)
 const hexViewRef = ref<{ findNext: () => void; findPrevious: () => void } | null>(null)
 
-const frameLoaded = computed(
-  () => !!props.selectedMessage && framePayloadBytes(props.selectedMessage) !== null
-)
-const isPrintable = computed(() =>
-  props.selectedMessage ? isPrintableFrame(props.selectedMessage) : false
-)
+const payloadBytes = computed<Uint8Array | null>(() => {
+  const message = props.selectedMessage
+  if (!message) return null
+  if (message.type === 'text') {
+    return message.text === undefined ? null : new TextEncoder().encode(message.text)
+  }
+  if (message.dataBase64 === undefined) return null
+  return base64ToBytes(message.dataBase64)
+})
+const frameLoaded = computed(() => {
+  const message = props.selectedMessage
+  if (!message) return false
+  return message.type === 'text' ? message.text !== undefined : message.dataBase64 !== undefined
+})
+const isPrintable = computed(() => {
+  const message = props.selectedMessage
+  if (!message) return false
+  if (message.type === 'text') return isPrintableText(message.text ?? '')
+  const bytes = payloadBytes.value
+  if (!bytes) return false
+  const text = decodeUtf8Strict(bytes)
+  return text !== null && isPrintableText(text)
+})
 const availableViews = computed<{ name: ViewName; label: string }[]>(() => {
   if (!props.selectedMessage) return []
   return isPrintable.value
@@ -159,6 +175,12 @@ const effectiveView = computed<ViewName>(() =>
       : 'hex'
 )
 const findDisabled = computed(() => !frameLoaded.value)
+// 超大单行文本关闭软换行，避免 CodeMirror 对百万字符单行折行造成长时间卡顿
+const rawSoftWrap = computed(() => {
+  const text = props.selectedMessage?.text
+  if (!text) return true
+  return text.length <= 200_000 || text.includes('\n')
+})
 
 watch(
   () => props.selectedMessage?.id,
@@ -183,7 +205,10 @@ const pickView = (view: ViewName) => {
 
 const payloadText = computed(() => {
   const message = props.selectedMessage
-  return message ? framePayloadText(message) : null
+  if (!message) return null
+  if (message.type === 'text') return message.text ?? null
+  const bytes = payloadBytes.value
+  return bytes ? decodeUtf8Strict(bytes) : null
 })
 
 const rawContent = computed(() => {
@@ -214,11 +239,7 @@ const prettyContent = computed(() => {
 const hexBytes = computed(() => {
   const message = props.selectedMessage
   if (!message) return null
-  if (message.type === 'text') {
-    return message.text === undefined ? null : new TextEncoder().encode(message.text)
-  }
-  if (message.dataBase64 === undefined) return null
-  return base64ToBytes(message.dataBase64)
+  return payloadBytes.value
 })
 
 const onSearchResults = (payload: { count: number; currentIndex: number }) => {
@@ -238,8 +259,8 @@ const handleFindPrev = () => {
 
 const downloadBinary = async () => {
   const message = props.selectedMessage
-  if (!message || message.dataBase64 === undefined) return
-  const bytes = base64ToBytes(message.dataBase64)
+  if (!message) return
+  const bytes = payloadBytes.value
   if (!bytes) return
   await downloadBytes({ data: bytes, filename: `ws-frame-${message.id}.bin` })
 }

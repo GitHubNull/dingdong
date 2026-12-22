@@ -10,9 +10,8 @@ export function decodeUtf8Strict(bytes: Uint8Array): string | null {
 }
 
 export function isPrintableText(text: string): boolean {
-  if (text.length === 0) return true
-  for (const char of text) {
-    const code = char.codePointAt(0) ?? 0
+  for (let index = 0; index < text.length; index++) {
+    const code = text.charCodeAt(index)
     if (code === 0x09 || code === 0x0a || code === 0x0d) continue
     if (code < 0x20) return false
     if (code >= 0x7f && code <= 0x9f) return false

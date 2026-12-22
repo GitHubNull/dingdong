@@ -19,6 +19,8 @@ export interface TextSearchConfig {
   advanceOnEmptyRegexMatch?: boolean
   /** 自定义匹配（如十六进制字节模式）：返回 null 表示回退默认字面搜索 */
   customSearch?: (query: string) => TextSearchResult[] | null
+  /** 自定义命中项滚动定位（虚拟列表用）：提供后不再查询 DOM 高亮节点 */
+  scrollToMatch?: (result: TextSearchResult, index: number) => void
 }
 
 export function escapeHtml(text: string): string {
@@ -100,6 +102,11 @@ export function useTextSearch(
   const shouldAutoScroll = (options: TextSearchOptions): boolean => options.autoScroll !== false
 
   function scrollToMatch(): void {
+    if (config.scrollToMatch) {
+      const result = searchResults.value[currentMatch.value]
+      if (result) config.scrollToMatch(result, currentMatch.value)
+      return
+    }
     nextTick(() => {
       const element = contentElement.value
       if (!element) return

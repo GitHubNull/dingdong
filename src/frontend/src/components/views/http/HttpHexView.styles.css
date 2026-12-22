@@ -23,8 +23,13 @@
   display: grid;
   grid-template-columns: var(--hex-columns);
   column-gap: 12px;
-  line-height: var(--hex-line-height);
+  height: var(--hex-row-height, 1.4em);
+  line-height: var(--hex-row-height, 1.4em);
   white-space: pre;
+}
+
+.hex-spacer {
+  width: 1px;
 }
 
 .hex-header {

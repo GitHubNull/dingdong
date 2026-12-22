@@ -28,12 +28,26 @@ describe('Hex minimap navigation', () => {
     expect(scrollTopFromMinimapPointer(500, 200, metrics)).toBe(800)
   })
 
-  it('samples long content to the available pixels', () => {
-    const indices = sampledLineIndices(1000, 100)
-    expect(indices).toHaveLength(100)
-    expect(indices[0]).toBe(0)
-    expect(indices.at(-1)).toBe(999)
+  it('samples every canvas pixel row across all lines, filling short and long content', () => {
+    const dense = sampledLineIndices(1000, 100)
+    expect(dense).toHaveLength(100)
+    expect(dense[0]).toBe(0)
+    expect(dense.at(-1)).toBe(999)
+
+    const sparse = sampledLineIndices(256, 600)
+    expect(sparse).toHaveLength(600)
+    expect(sparse[0]).toBe(0)
+    expect(sparse.at(-1)).toBe(255)
+    expect(sparse.every((value, index) => index === 0 || value >= sparse[index - 1])).toBe(true)
+
+    const tiny = sampledLineIndices(10, 100)
+    expect(tiny).toHaveLength(100)
+    expect(tiny[0]).toBe(0)
+    expect(tiny.at(-1)).toBe(9)
+    expect(new Set(tiny).size).toBe(10)
+
     expect(sampledLineIndices(0, 100)).toEqual([])
-    expect(sampledLineIndices(10, 100)).toHaveLength(10)
+    expect(sampledLineIndices(10, 0)).toEqual([])
+    expect(sampledLineIndices(10, 1)).toEqual([0])
   })
 })

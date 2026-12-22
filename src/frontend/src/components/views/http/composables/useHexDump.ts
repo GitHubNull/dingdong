@@ -66,11 +66,15 @@ export function buildHexModelFromBytes(bytes: Uint8Array): HexModel {
     })
   }
 
+  let cachedSearchText: string | null = null
   return {
     bytes,
     lines,
-    searchText: lines.map(hexLineText).join('\n'),
-    addressWidth
+    addressWidth,
+    get searchText() {
+      if (cachedSearchText === null) cachedSearchText = lines.map(hexLineText).join('\n')
+      return cachedSearchText
+    }
   }
 }
 
