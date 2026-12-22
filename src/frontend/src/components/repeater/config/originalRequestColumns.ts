@@ -23,7 +23,7 @@ export const ORIGINAL_REQUEST_COLUMNS: OriginalRequestColumn[] = [
     label: '显示序号',
     width: 80,
     minWidth: 60,
-    sortable: false,
+    sortable: true,
     resizable: true,
     visibility: 'minimal',
     className: 'index-cell'

@@ -20,8 +20,11 @@
       :show-multi-select="false"
       :show-send-to-repeater="false"
       :show-pagination="false"
+      :sort-key="sortState.field"
+      :sort-order="sortState.order"
       fill-height
       row-key="id"
+      @sort-change="handleSortChange"
       @row-click="handleRowClick"
       @row-right-click="handleRowRightClick"
       @delete="handleDelete"
@@ -129,14 +132,14 @@
       @close="showColumnConfig = false"
       @update:visible-columns="updateVisibleColumns"
       @update:display-mode="updateDisplayMode"
-      @reset-columns="resetColumnConfiguration"
+      @reset-columns="handleResetColumns"
     />
   </div>
 </template>
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 const { t } = useI18n()
 
@@ -157,6 +160,7 @@ import { buildMessageBytes } from './composables/messageBytes'
 import { filterRepeaterRequests, useRepeaterListFilters } from './composables/useRepeaterListFilters'
 import { normalizeReplayHistoryItem } from './composables/replayHistoryUtils'
 import { useReplayHistoryColumns } from './composables/useReplayHistoryColumns'
+import { useReplayHistorySorting } from './composables/useReplayHistorySorting'
 import { formatBytes } from './composables/originalRequestFormatters'
 import { REQUIRED_HISTORY_COLUMNS } from './config/replayHistoryColumns'
 import RepeaterColumnConfigModal from './config/RepeaterColumnConfigModal.vue'
@@ -199,6 +203,16 @@ const {
 } = useReplayHistoryColumns()
 
 defineExpose({ openColumnConfig })
+
+const { sortState, handleSortChange, clearSort, validateSortableFields } = useReplayHistorySorting()
+const sortableFields = computed(() =>
+  visibleColumnList.value.filter(column => column.sortable).map(column => column.key)
+)
+watch(sortableFields, fields => validateSortableFields(fields), { immediate: true })
+const handleResetColumns = () => {
+  resetColumnConfiguration()
+  clearSort()
+}
 
 const processedHistory = computed(() => props.history.map((item, index) => (
   normalizeReplayHistoryItem(item, index)

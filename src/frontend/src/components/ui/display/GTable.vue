@@ -161,7 +161,7 @@ import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import { DdSort, DdSortAsc, DdSortDesc } from '@/components/ui/icon/ddCompatIcons'
 import GEmpty from '@/components/ui/display/GEmpty.vue'
-import type { TableColumn } from '../types'
+import type { GTableProps } from './tableProps'
 export type { TableColumn } from '../types'
 import { useGTableColumns } from './composables/useGTableColumns'
 import { useGTableSort } from './composables/useGTableSort'
@@ -172,40 +172,7 @@ import { useGTableRowColor } from './composables/useGTableRowColor'
 
 const { t } = useI18n()
 
-interface Props {
-  columns: TableColumn[]
-  dataSource: any[]
-  title?: string
-  size?: 'small' | 'medium' | 'large'
-  bordered?: boolean
-  striped?: boolean
-  hoverable?: boolean
-  loading?: boolean
-  rowKey?: string | ((record: any) => string)
-  rowSelection?: boolean
-  selectedRowKeys?: string[]
-  pagination?: boolean
-  showHeader?: boolean
-  sticky?: boolean
-  showRowNumber?: boolean
-  rowNumberStart?: number
-  columnDraggable?: boolean
-  columnWidths?: Record<string, number>
-  showResizeHandle?: boolean
-  resizeHandleIcon?: string
-  showBorder?: boolean
-  maxHeight?: string
-  fillHeight?: boolean
-  tableLayout?: 'auto' | 'fixed'
-  /** 空态标题（默认 ui.table.empty） */
-  emptyText?: string
-  /** 空态提示（可选第二行说明） */
-  emptyHint?: string
-  /** 当前选中行（持久高亮，匹配 rowKey） */
-  activeRowKey?: string | number | null
-}
-
-const props = withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<GTableProps>(), {
   maxHeight: '50vh',
   size: 'medium',
   bordered: true,
@@ -261,7 +228,8 @@ const { sortKey, sortOrder, sortedData, handleHeaderClick } = useGTableSort(
   safeData,
   safeColumns,
   getColumnValue,
-  (key, order) => emit('sort-change', key, order)
+  (key, order) => emit('sort-change', key, order),
+  { sortKey: () => props.sortKey, sortOrder: () => props.sortOrder }
 )
 
 const { selectedRowKeys, allSelected, indeterminate, handleRowSelection, handleSelectAll } = useGTableSelection(

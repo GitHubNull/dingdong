@@ -116,6 +116,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { DdChevronDown, DdChevronUp, DdDelete, DdSettings } from '@/components/ui/icon/ddCompatIcons'
 import { getReplayOriginalRequestId, scopeReplayHistory } from '@/components/repeater/composables/replayHistoryUtils'
 import { repeaterEntry } from '@/stores/repeaterEntry'
+import { repeaterViewStore } from '@/stores/repeaterView'
 import { useRepeaterModuleState } from './composables/useRepeaterModuleState'
 import { useRepeaterSelection } from './composables/useRepeaterSelection'
 import { useRepeaterHistory } from './composables/useRepeaterHistory'
@@ -141,22 +142,23 @@ const {
   saveRepeaterData
 } = useRepeaterModuleState(() => props.receivedRequests)
 
-const selectedOriginalIds = ref<string[]>([])
+const selectedOriginalIds = repeaterViewStore.selectedOriginalIds
 // 两个列表的过滤区默认收缩，省出空间显示数据
 const originalFiltersCollapsed = ref(true)
 const historyFiltersCollapsed = ref(true)
-const hasOriginalSelection = computed(() => selectedOriginalIds.value.length > 0)
+const hasOriginalSelection = computed(() => selectedOriginalIds.value.size > 0)
 const scopedReplayHistory = computed(() => scopeReplayHistory(
   replayHistory.value,
   selectedOriginalIds.value
 ))
 const handleOriginalMultiSelect = (requestIds: string[]) => {
-  selectedOriginalIds.value = requestIds.map(String)
+  selectedOriginalIds.value = new Set(requestIds.map(String))
 }
 
 watch(originalRequests, requests => {
   const availableIds = new Set(requests.map(request => String(request.id)))
-  selectedOriginalIds.value = selectedOriginalIds.value.filter(id => availableIds.has(id))
+  const next = new Set([...selectedOriginalIds.value].filter(id => availableIds.has(id)))
+  if (next.size !== selectedOriginalIds.value.size) selectedOriginalIds.value = next
 })
 
 const {
@@ -174,17 +176,51 @@ const {
 })
 
 // 自动跳转定位：消费「发送到重放」登记的待定位条目，选中并滚动到可见
+// 同时监听目标 id 列表：模块首次挂载时持久化/ inbox 加载是异步的，目标出现后需再次尝试定位
 const focusRequestId = ref<string | null>(null)
-watch(() => repeaterEntry.pendingFocusId.value, async (id) => {
-  if (!id) return
-  // receivedRequests 的 immediate watch 已同步推入新条目
-  await nextTick()
-  const target = originalRequests.value.find(request => String(request.id) === id)
-  if (!target) return
-  handleSelectOriginal(target)
-  focusRequestId.value = id
-  repeaterEntry.consumeFocus(id)
-}, { immediate: true })
+const originalIdSignature = computed(() => originalRequests.value.map(request => String(request.id)).join('\u0000'))
+watch(
+  [() => repeaterEntry.pendingFocusId.value, originalIdSignature],
+  async ([id]) => {
+    if (!id) return
+    await nextTick()
+    const target = originalRequests.value.find(request => String(request.id) === id)
+    if (!target) return
+    handleSelectOriginal(target)
+    focusRequestId.value = id
+    repeaterEntry.consumeFocus(id)
+  },
+  { immediate: true }
+)
+
+// 模块重挂后按持久化的选中 id 重建右侧详情（选中目标或历史记录）
+const historyIdSignature = computed(() => replayHistory.value.map((item: any) => String(item.id)).join('\u0000'))
+watch(
+  [selectedOriginalId, selectedHistoryId, originalIdSignature, historyIdSignature],
+  () => {
+    if (selectedRepeaterRequest.value) return
+    // 应用重启恢复单个选中目标时同步补回勾选高亮（会话内多选仍由 store 保留）
+    if (selectedOriginalId.value !== null && selectedOriginalIds.value.size === 0) {
+      selectedOriginalIds.value = new Set([String(selectedOriginalId.value)])
+    }
+    if (selectedHistoryId.value !== null) {
+      const item = replayHistory.value.find(
+        (record: any) => String(record.id) === String(selectedHistoryId.value)
+      )
+      if (item) {
+        handleSelectHistory(item)
+        return
+      }
+    }
+    if (selectedOriginalId.value !== null) {
+      const target = originalRequests.value.find(
+        request => String(request.id) === String(selectedOriginalId.value)
+      )
+      if (target) handleSelectOriginal(target)
+    }
+  },
+  { immediate: true }
+)
 
 const {
   showDiffDialog,

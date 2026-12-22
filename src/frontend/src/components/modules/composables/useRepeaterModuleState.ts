@@ -2,6 +2,8 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { RequestItem } from '@/services/api'
 import { ipcApiService } from '@/services/api/ipcApiService'
 import { registerProjectFlush } from '@/stores/project'
+import { consumeRepeaterRequests } from '@/stores/repeaterInbox'
+import { mergeRepeaterTargets } from '@/utils/repeaterEntryId'
 
 const SAVE_DEBOUNCE_MS = 1000
 
@@ -59,11 +61,8 @@ export function useRepeaterModuleState(getReceivedRequests: () => RequestItem[] 
       const storedRequests = Array.isArray(data.originalRequests)
         ? (data.originalRequests as RequestItem[])
         : []
-      const currentIds = new Set(originalRequests.value.map((item) => String(item.id)))
-      originalRequests.value = [
-        ...originalRequests.value,
-        ...storedRequests.filter((item) => !currentIds.has(String(item.id)))
-      ]
+      // 历史状态可能因旧合并逻辑乱序：按条目创建时间归一排序（旧格式条目保持原相对顺序）
+      originalRequests.value = mergeRepeaterTargets(originalRequests.value, storedRequests)
       replayHistory.value = Array.isArray(data.replayHistory) ? data.replayHistory : []
       // 仅当尚无选中（未被自动跳转定位抢先）时恢复持久化的选中，避免异步加载覆盖新选择
       if (selectedOriginalId.value === null) {
@@ -132,21 +131,15 @@ export function useRepeaterModuleState(getReceivedRequests: () => RequestItem[] 
     }
   }
 
-  watch(
-    getReceivedRequests,
-    (newRequests) => {
-      if (newRequests && newRequests.length > 0) {
-        newRequests.forEach((request) => {
-          const exists = originalRequests.value.find((r) => String(r.id) === String(request.id))
-          if (!exists) {
-            originalRequests.value.push({ ...request })
-          }
-        })
-        saveRepeaterData()
-      }
-    },
-    { deep: true, immediate: true }
-  )
+  /** 消费 inbox 并追加到重放目标（按条目创建时间归一排序、按 id 去重）。 */
+  const drainReceivedRequests = () => {
+    const pending = consumeRepeaterRequests()
+    if (!pending.length) return
+    const merged = mergeRepeaterTargets(originalRequests.value, pending)
+    if (merged === originalRequests.value) return
+    originalRequests.value = merged
+    saveRepeaterData()
+  }
 
   onMounted(async () => {
     let loadFailed = false
@@ -164,6 +157,9 @@ export function useRepeaterModuleState(getReceivedRequests: () => RequestItem[] 
       watch([originalRequests, replayHistory], () => saveRepeaterData(), { deep: true })
       watch([selectedOriginalId, selectedHistoryId], () => saveRepeaterData())
     }
+    // 持久化状态先恢复；inbox 中待合并条目（模块未挂载期间或加载期间发来的）随后按发送顺序追加
+    drainReceivedRequests()
+    watch(getReceivedRequests, () => drainReceivedRequests())
     unregisterFlush = registerProjectFlush(saveNow)
   })
 

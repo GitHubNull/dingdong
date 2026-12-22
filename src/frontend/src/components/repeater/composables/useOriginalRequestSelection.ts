@@ -2,6 +2,7 @@ import type { Ref } from 'vue'
 import type { RequestItem } from '@/services/api'
 import { useRequestSelection } from '@/composables/useRequestSelection'
 import { useI18n } from 'vue-i18n'
+import { repeaterViewStore } from '@/stores/repeaterView'
 
 interface UseOriginalRequestSelectionOptions {
   requests: Ref<RequestItem[]>
@@ -28,6 +29,7 @@ export function useOriginalRequestSelection(options: UseOriginalRequestSelection
     clearSelection,
     selectItems
   } = useRequestSelection(requests, {
+    selectedIds: repeaterViewStore.selectedOriginalIds,
     onSelectionChange: (ids, items) => {
       onMultiSelect([...ids])
       if (ids.size === 1 && items.length === 1) {

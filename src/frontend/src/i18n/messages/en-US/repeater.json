@@ -130,6 +130,10 @@
       "responseSize": "Resp size",
       "contentType": "Content type"
     },
+    "origColsShort": {
+      "displayIndex": "#",
+      "dataSequence": "Seq"
+    },
     "widthModes": {
       "minimal": {
         "label": "Minimal",

@@ -64,19 +64,22 @@
         <div 
           v-for="(column, index) in visibleColumnList" 
           :key="column.key"
-          class="header-cell sortable"
+          class="header-cell"
           :class="[
             column.className,
             {
+              'sortable': column.sortable,
               'dragging': draggingColumnIndex === index,
               'drop-target': dropTargetIndex === index && dropTargetIndex !== draggingColumnIndex
             }
           ]"
           :style="{ width: column.width + 'px' }"
+          :title="headerTitle(column.key)"
+          :aria-sort="column.sortable ? ariaSort(column.key) : undefined"
           draggable="true"
           @click="column.sortable ? handleSort(column.key) : null"
           @dragstart="startColumnDrag(index, $event)"
-          @dragend="endColumnDrag"
+          @dragend="handleColumnDragEnd"
           @dragover="handleColumnDragOver($event)"
           @dragenter="handleColumnDragEnter(index)"
           @drop="handleColumnDrop(index, $event)"
@@ -85,8 +88,8 @@
             <div class="drag-handle">
               <DdDrag size="14" />
             </div>
-            <span class="header-text">{{ column.label }}</span>
-            <component :is="getSortIcon(column.key)" size="12" class="sort-icon" />
+            <span class="header-text">{{ headerLabel(column) }}</span>
+            <component v-if="column.sortable" :is="getSortIcon(column.key)" size="12" class="sort-icon" />
           </div>
           <div class="column-resizer" @mousedown="startColumnResize(column.key, $event)"></div>
         </div>
@@ -94,7 +97,7 @@
       
       <div class="list-body" ref="listRef" @scroll="handleListScroll">
         <div
-          v-for="(request, index) in sortedRequests"
+          v-for="request in sortedRequests"
           :key="request.id"
           class="request-row"
           :class="{ 'selected': isSelected(String(request.id)) }"
@@ -118,8 +121,8 @@
             :style="{ width: column.width + 'px' }"
             :title="getCellTooltip(request, column.key)"
           >
-            <span v-if="column.key === 'displayIndex'">{{ index + 1 }}</span>
-            <span v-else-if="column.key === 'dataSequence'">{{ request.sequence_number || index + 1 }}</span>
+            <span v-if="column.key === 'displayIndex'">{{ displayIndexFor(request) }}</span>
+            <span v-else-if="column.key === 'dataSequence'">{{ request.sequence_number || displayIndexFor(request) }}</span>
             <span v-else-if="column.key === 'method'" class="method-badge" :class="getMethodClass(request.method)">
               {{ request.method }}
             </span>
@@ -174,6 +177,18 @@ import { computed, nextTick, ref, watch } from 'vue'
 
 const { t } = useI18n()
 
+const SHORT_HEADER_KEY_BY_COLUMN: Record<string, string> = {
+  displayIndex: 'repeater.origColsShort.displayIndex',
+  dataSequence: 'repeater.origColsShort.dataSequence'
+}
+const headerLabel = (column: { key: string; label: string }): string => {
+  const shortKey = SHORT_HEADER_KEY_BY_COLUMN[column.key]
+  return shortKey ? t(shortKey) : column.label
+}
+const headerTitle = (columnKey: string): string | undefined => (
+  columnKey in SHORT_HEADER_KEY_BY_COLUMN ? t(`repeater.origCols.${columnKey}`) : undefined
+)
+
 const localizedColumns = computed(() =>
   ORIGINAL_REQUEST_COLUMNS.map(col => ({ ...col, label: t(`repeater.origCols.${col.key}`) }))
 )
@@ -213,6 +228,7 @@ import {
   getStatusClass
 } from './composables/originalRequestFormatters'
 import { requestTarget } from '@/utils/requestTarget'
+import { sortRepeaterTargets } from '@/utils/repeaterEntryId'
 
 // Refs for scroll synchronization
 const headerRef = ref<HTMLElement>()
@@ -259,8 +275,30 @@ const {
   resetColumnConfiguration
 } = useOriginalRequestColumns()
 
+const displayIndexMap = computed(() => {
+  const map = new Map<string, number>()
+  // 显示序号按条目创建时间（发送到重放时刻）稳定编号，不依赖持久化数组顺序或当前排序
+  sortRepeaterTargets(props.requests).forEach((request, index) => {
+    map.set(String(request.id), index + 1)
+  })
+  return map
+})
+const displayIndexFor = (request: RequestItem): number =>
+  displayIndexMap.value.get(String(request.id)) ?? 0
+
 const sourceRequests = computed(() => filterRepeaterRequests(props.requests, filters))
-const { sortedRequests, updateSort, getSortIcon } = useOriginalRequestSorting(sourceRequests)
+const sortableColumns = computed(() =>
+  visibleColumnList.value.filter(column => column.sortable).map(column => column.key)
+)
+const { sortConfig, sortedRequests, updateSort, getSortIcon } = useOriginalRequestSorting(sourceRequests, {
+  sortableColumns,
+  getDisplayIndex: displayIndexFor
+})
+
+const ariaSort = (column: string): 'ascending' | 'descending' | 'none' => {
+  if (sortConfig.value.field !== column || !sortConfig.value.order) return 'none'
+  return sortConfig.value.order === 'asc' ? 'ascending' : 'descending'
+}
 
 const {
   selectedIds,
@@ -278,8 +316,15 @@ const {
   onDeleteSelected: (requestIds) => emit('deleteSelected', requestIds)
 })
 
+let suppressSortClick = false
+const handleColumnDragEnd = () => {
+  endColumnDrag()
+  suppressSortClick = true
+  setTimeout(() => { suppressSortClick = false }, 0)
+}
+
 const handleSort = (column: string) => {
-  if (draggingColumnIndex.value === null) {
+  if (!suppressSortClick && draggingColumnIndex.value === null) {
     updateSort(column)
   }
 }

@@ -26,6 +26,14 @@ export function appendPreparedRepeaterRequests(items: RequestItem[]): string | n
   return focusId
 }
 
+/** 取出并清空待合并条目：重放模块消费后即从 inbox 移除，避免已删除目标在重挂后复活或重复排序。 */
+export function consumeRepeaterRequests(): RequestItem[] {
+  if (repeaterRequests.value.length === 0) return []
+  const pending = repeaterRequests.value
+  repeaterRequests.value = []
+  return pending
+}
+
 export function resetRepeaterInboxForTests(): void {
   repeaterRequests.value = []
 }

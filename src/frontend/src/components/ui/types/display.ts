@@ -9,6 +9,8 @@ export interface TableColumn {
   width?: string
   align?: 'left' | 'center' | 'right'
   sortable?: boolean
+  /** 排序取值器（仅排序用，不影响单元格渲染） */
+  sortValue?: (record: any) => unknown
   fixed?: 'left' | 'right'
   formatter?: (value: any, record: any) => string
 }

@@ -130,6 +130,10 @@
       "responseSize": "响应大小",
       "contentType": "内容类型"
     },
+    "origColsShort": {
+      "displayIndex": "#",
+      "dataSequence": "数序"
+    },
     "widthModes": {
       "minimal": {
         "label": "最小",

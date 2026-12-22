@@ -43,10 +43,10 @@
       :columns="computedColumns"
       :dataSource="data"
       :loading="loading"
-      :sortable="sortable"
       :row-key="rowKey"
+      :sort-key="sortKey"
+      :sort-order="sortOrder"
       :max-height="maxHeight"
-      :scroll-y="scrollY"
       :fill-height="fillHeight"
       @row-click="handleRowClick"
       @row-dblclick="handleRowDblClick"
@@ -197,13 +197,13 @@ interface Props {
   data: RequestItem[]
   columns: TableColumn[]
   loading?: boolean
-  sortable?: boolean
+  sortKey?: string
+  sortOrder?: 'asc' | 'desc' | null
   showMultiSelect?: boolean
   showSendToRepeater?: boolean
   showPagination?: boolean
   rowKey?: string
   maxHeight?: string
-  scrollY?: boolean
   fillHeight?: boolean
   currentPage?: number
   pageSize?: number
@@ -227,12 +227,10 @@ interface Emits {
 
 const props = withDefaults(defineProps<Props>(), {
   loading: false,
-  sortable: true,
   showMultiSelect: true,
   showSendToRepeater: true,
   showPagination: true,
   rowKey: 'id',
-  scrollY: true,
   fillHeight: false,
   currentPage: 1,
   pageSize: 50,

@@ -59,6 +59,76 @@ describe('GTable active row highlight', () => {
   })
 })
 
+describe('GTable sorting', () => {
+  const sortableColumns = [
+    { key: 'name', title: 'Name', width: '120px', sortable: true },
+    { key: 'rank', title: 'Rank', width: '80px', sortable: true, sortValue: (record: any) => Number(record.rank) },
+    { key: 'actions', title: 'Actions', width: '80px' }
+  ]
+  const dataSource = [
+    { id: 'a', name: 'Beta', rank: '100' },
+    { id: 'b', name: 'Gamma', rank: '9' },
+    { id: 'c', name: 'Alpha', rank: '20' }
+  ]
+  // happy-dom 在键控行重排后 querySelectorAll 会返回陈旧节点，这里按渲染出的 HTML 读取行名
+  const names = (wrapper: ReturnType<typeof mount>) =>
+    [...wrapper.html().matchAll(/<tr[^>]*class="[^"]*g-table__row[^"]*"[^>]*>[\s\S]*?<td[^>]*>([^<]*)<\/td>/g)]
+      .map(match => match[1])
+
+  it('cycles uncontrolled sorting asc → desc → default and ignores non-sortable columns', async () => {
+    const wrapper = mount(GTable, {
+      props: { columns: sortableColumns, dataSource, maxHeight: '200px' }
+    })
+    const header = wrapper.get('th[data-column="name"]')
+    await header.trigger('click')
+    expect(wrapper.emitted('sort-change')?.[0]).toEqual(['name', 'asc'])
+    expect(names(wrapper)).toEqual(['Alpha', 'Beta', 'Gamma'])
+
+    await header.trigger('click')
+    expect(wrapper.emitted('sort-change')?.[1]).toEqual(['name', 'desc'])
+    expect(names(wrapper)).toEqual(['Gamma', 'Beta', 'Alpha'])
+
+    await header.trigger('click')
+    expect(wrapper.emitted('sort-change')?.[2]).toEqual(['', null])
+    expect(names(wrapper)).toEqual(['Beta', 'Gamma', 'Alpha'])
+
+    const before = wrapper.emitted('sort-change')?.length
+    await wrapper.get('th[data-column="actions"]').trigger('click')
+    expect(wrapper.emitted('sort-change')?.length).toBe(before)
+  })
+
+  it('sorts by column sortValue instead of raw cell text', async () => {
+    const wrapper = mount(GTable, {
+      props: { columns: sortableColumns, dataSource, maxHeight: '200px' }
+    })
+    await wrapper.get('th[data-column="rank"]').trigger('click')
+    expect(names(wrapper)).toEqual(['Gamma', 'Alpha', 'Beta'])
+  })
+
+  it('emits sort-change only and waits for props in controlled mode', async () => {
+    const wrapper = mount(GTable, {
+      props: {
+        columns: sortableColumns,
+        dataSource,
+        maxHeight: '200px',
+        sortKey: '',
+        sortOrder: null
+      }
+    })
+    await wrapper.get('th[data-column="name"]').trigger('click')
+    expect(wrapper.emitted('sort-change')?.[0]).toEqual(['name', 'asc'])
+    expect(names(wrapper)).toEqual(['Beta', 'Gamma', 'Alpha'])
+
+    await wrapper.setProps({ sortKey: 'name', sortOrder: 'asc' })
+    expect(names(wrapper)).toEqual(['Alpha', 'Beta', 'Gamma'])
+
+    await wrapper.get('th[data-column="name"]').trigger('click')
+    expect(wrapper.emitted('sort-change')?.[1]).toEqual(['name', 'desc'])
+    await wrapper.setProps({ sortKey: '', sortOrder: null })
+    expect(names(wrapper)).toEqual(['Beta', 'Gamma', 'Alpha'])
+  })
+})
+
 describe('GTable row tooltip cleanup', () => {
   it('does not attach the color debug title to rows', () => {
     const wrapper = mountTable([

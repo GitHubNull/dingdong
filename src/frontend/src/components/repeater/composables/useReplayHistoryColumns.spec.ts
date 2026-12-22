@@ -48,9 +48,22 @@ describe('useReplayHistoryColumns persistence and reset', () => {
     expect(vm.currentWidthMode).toBe('minimal')
     expect(vm.localVisibleColumns.replayTime).toBe(false)
     expect(vm.columnOrder).toEqual(keys)
-    const list = vm.visibleColumnList as Array<{ key: string; width: string }>
+    const list = vm.visibleColumnList as Array<{
+      key: string
+      width: string
+      sortValue?: (_record: any) => unknown
+    }>
     expect(list.map(col => col.key)).toEqual(keys.filter(key => key !== 'replayTime'))
     expect(list.find(col => col.key === 'url')?.width).toBe('220px')
+
+    const byKey = new Map(list.map(col => [col.key, col.sortValue]))
+    expect(byKey.get('statusCode')?.({ statusCode: 404 })).toBe(404)
+    expect(byKey.get('duration')?.({ duration: 35 })).toBe(35)
+    expect(byKey.get('responseSize')?.({ responseSize: 128 })).toBe(128)
+    expect(byKey.get('success')?.({ success: true })).toBe(1)
+    expect(byKey.get('success')?.({ success: false })).toBe(0)
+    expect(byKey.get('method')?.({ method: 'POST' })).toBe('POST')
+    expect(byKey.get('url')?.({ url: 'ws://a.test/ws' })).toBe('ws://a.test/ws')
   })
 
   it('resetColumnConfiguration clears all stored keys and restores defaults', () => {

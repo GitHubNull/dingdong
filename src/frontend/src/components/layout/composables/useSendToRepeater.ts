@@ -16,7 +16,9 @@ export function useSendToRepeater() {
     if (!requests.length) return
 
     // 列表 DTO 不含正文，先用原始后端 id 补全详情，再换发前端条目 id
+    // 条目 id 在等待详情前同步生成，确保批量发送时 id 时间戳顺序与列表顺序一致
     const enriched = await Promise.all(requests.map(async (request) => {
+      const entryId = newRepeaterEntryId()
       let detail: RequestItem | null = null
       try {
         detail = await apiService.getRequestDetail(request.id)
@@ -27,7 +29,7 @@ export function useSendToRepeater() {
         ...request,
         ...(detail ?? {}),
         sourceRequestId: request.sourceRequestId ?? request.id,
-        id: newRepeaterEntryId()
+        id: entryId
       }
     }))
 

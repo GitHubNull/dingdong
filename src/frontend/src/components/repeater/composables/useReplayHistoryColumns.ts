@@ -18,6 +18,26 @@ const STORAGE_KEYS = {
 const WIDTH_MODES: HistoryWidthMode[] = ['minimal', 'compact', 'standard', 'extended', 'full']
 const COLUMN_KEYS = REPLAY_HISTORY_COLUMNS.map(col => col.key)
 
+function toSortTime(value: unknown): number {
+  if (typeof value === 'number' && Number.isFinite(value)) return value
+  if (typeof value === 'string' && value.trim() !== '' && !Number.isNaN(Number(value))) {
+    return Number(value)
+  }
+  const parsed = Date.parse(String(value ?? ''))
+  return Number.isNaN(parsed) ? 0 : parsed
+}
+
+/** 仅排序用的归一化取值（时间→epoch、数值/布尔→数字、文本→字符串）。 */
+const SORT_VALUES: Record<string, (_record: any) => unknown> = {
+  method: (record) => String(record.method ?? ''),
+  url: (record) => String(record.url ?? ''),
+  statusCode: (record) => Number(record.statusCode ?? 0),
+  duration: (record) => Number(record.duration ?? 0),
+  replayTime: (record) => toSortTime(record.replayTime),
+  success: (record) => (record.success ? 1 : 0),
+  responseSize: (record) => Number(record.responseSize ?? 0)
+}
+
 function defaultVisibleColumns(): Record<string, boolean> {
   const visible: Record<string, boolean> = {}
   REPLAY_HISTORY_COLUMNS.forEach(col => {
@@ -62,7 +82,8 @@ export function useReplayHistoryColumns() {
         key: col.key,
         title: t(`repeater.historyCols.${col.key}`),
         width: `${col.width}px`,
-        sortable: col.sortable
+        sortable: col.sortable,
+        sortValue: SORT_VALUES[col.key]
       }))
   })
 
