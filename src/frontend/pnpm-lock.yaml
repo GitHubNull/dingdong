@@ -84,8 +84,8 @@ importers:
         specifier: 0.5.0
         version: 0.5.0(@remixicon/vue@4.9.0(vue@3.5.44(typescript@5.1.6)))(vue@3.5.44(typescript@5.1.6))
       dingdong-ui:
-        specifier: file:../../../../vue_dev/dingdong-ui/tmp/dingdong-ui-0.10.0.tgz
-        version: file:../../../../vue_dev/dingdong-ui/tmp/dingdong-ui-0.10.0.tgz(@remixicon/vue@4.9.0(vue@3.5.44(typescript@5.1.6)))(vue-i18n@11.4.16(vue@3.5.44(typescript@5.1.6)))(vue@3.5.44(typescript@5.1.6))
+        specifier: 0.10.0
+        version: 0.10.0(@remixicon/vue@4.9.0(vue@3.5.44(typescript@5.1.6)))(vue-i18n@11.4.16(vue@3.5.44(typescript@5.1.6)))(vue@3.5.44(typescript@5.1.6))
       html-to-image:
         specifier: ^1.11.13
         version: 1.11.13
@@ -1164,9 +1164,8 @@ packages:
       '@remixicon/vue': ^4.6.0
       vue: ^3.3.4
 
-  dingdong-ui@file:../../../../vue_dev/dingdong-ui/tmp/dingdong-ui-0.10.0.tgz:
-    resolution: {integrity: sha512-OmWaeAX0oIS8YxqKKEprUKvt41ciQPabpYlLYw5paWNhR1I1MapoB4KyeJ9n+mFf6l9mIx+saK3x4VW7p6Xy3w==, tarball: file:../../../../vue_dev/dingdong-ui/tmp/dingdong-ui-0.10.0.tgz}
-    version: 0.10.0
+  dingdong-ui@0.10.0:
+    resolution: {integrity: sha512-fsRUH23TRoADTaoiOcR6wLCTHkp/lNwamdetwg5JlcMTRh47lRAUox5IcchURIHZ1GeuPqasUuONC+VoBA02GQ==}
     engines: {node: '>=18'}
     peerDependencies:
       '@remixicon/vue': ^4.6.0
@@ -3238,7 +3237,7 @@ snapshots:
       '@remixicon/vue': 4.9.0(vue@3.5.44(typescript@5.1.6))
       vue: 3.5.44(typescript@5.1.6)
 
-  dingdong-ui@file:../../../../vue_dev/dingdong-ui/tmp/dingdong-ui-0.10.0.tgz(@remixicon/vue@4.9.0(vue@3.5.44(typescript@5.1.6)))(vue-i18n@11.4.16(vue@3.5.44(typescript@5.1.6)))(vue@3.5.44(typescript@5.1.6)):
+  dingdong-ui@0.10.0(@remixicon/vue@4.9.0(vue@3.5.44(typescript@5.1.6)))(vue-i18n@11.4.16(vue@3.5.44(typescript@5.1.6)))(vue@3.5.44(typescript@5.1.6)):
     dependencies:
       '@remixicon/vue': 4.9.0(vue@3.5.44(typescript@5.1.6))
       dingdong-icons: 0.5.0(@remixicon/vue@4.9.0(vue@3.5.44(typescript@5.1.6)))(vue@3.5.44(typescript@5.1.6))
