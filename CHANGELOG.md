@@ -7,7 +7,7 @@
 
 ### Changed
 
-- **前端 UI 全量迁移到 dingdong-ui 0.10.3**：业务组件统一深路径导入 `dingdong-ui/components/<域>/<组件>.vue`；删除旧本地组件 fork `src/frontend/src/components/ui`（仅保留 `ui/icon/*` 图标兼容转发层），应用专属 `GEmptyAction`/`GMultiSelect` 移至 `components/common/ui/`。
+- **前端 UI 全量迁移到 dingdong-ui 0.10.5**：业务组件统一深路径导入 `dingdong-ui/components/<域>/<组件>.vue`；删除旧本地组件 fork `src/frontend/src/components/ui`（仅保留 `ui/icon/*` 图标兼容转发层），应用专属 `GEmptyAction`/`GMultiSelect` 移至 `components/common/ui/`。
 - **报文查看器换库**：`HttpMessageViewer`/`HttpMessageSection` 改为库 `GHttpMessageViewer`/`GHttpMessagePanel`/`GHttpMessageToolbar` 的应用适配层（`components/repeater/composables/{viewerAdapters,useViewerAdapter,useSectionAdapter,useViewerExport}.ts`），提供按侧视图/编辑回写、keepAlive、手动流水线动态页签与横幅、contextMenu 策略、字体设置、解码徽标、发送目标与导出截图；WebSocket 帧详情改用库 `GHttpRawView`/`GHttpHexView`/`GHttpMessageSearchBar` 与本地搜索辅助；删除自研 `views/http/`（原始/美化/十六进制/渲染视图与 CodeMirror 编辑器），仅保留共享语法高亮 `utils/httpEditor/`（并发测试编辑器与完整长图截图）并在 `styles/theme.css` 映射 `--g-http-tok-*` 到 `--dd-tok-*`。
 - **重复 UI 收拢**：原生 `<select>`→`GSelect`（12 处，自绘弹层修 WebKitGTK）；`PipelineGraphSearch`→`GSearchInput`；`ProxyModule`/`TargetModule` v-show→`GViewStack/GViewStackItem`；分栏统一 `AppSplitter`/`RepeaterSplitLayout`（库 GSplitter，旧 `dingdong_*_layout` 首次自动迁移为 `dingdong_split:<module>:left|top`）；简单配置表迁 `GDataTable`（settings/network 4 卡、proxyAuto 3 表、InterceptRuleTable、DefaultFieldsTable，复杂表保留）；`useToast`/GToast 改用库；虚拟列表/确认框统一库组件；移除未使用依赖 `split.js`。
 - 库 0.10.0 回迁主应用生产能力：`GSelect` 自绘弹层、`GModal` draggable/resizable/maximizable/zIndex、`GTable` activeRowKey/受控排序/sortValue/row-click 事件与守卫、`GNumberInput stepOnly`、`GCodeEditor fill`；新增 `GHttpHexView`（列头/选区/单字节编辑/字节搜索/小地图/虚拟行）与 `GHttpRenderView`（HTML 清理预览/媒体/源码/缩放/gzip 解压）与查看器扩展 API；库样式主题变量化（不再写死主题 hex/移除局部暗块）。
@@ -20,6 +20,8 @@
 - 美化（dingdong-ui 0.10.2）：HTML/宽松标记严格 XML 解析失败时按标签边界换行降级，不再「美化无效果」；编辑态同样展示格式化文本。
 - 软换行（dingdong-ui 0.10.2）：`wordWrap` 在编辑态同样生效（高亮层与透明 textarea 同格叠放对齐换行），非编辑态修复行容器 `max-content` 导致的不换行。
 - 视图菜单去重（dingdong-ui 0.10.3）：宿主提供字体设置弹窗入口时隐藏内置 12–18px 字号档位，避免与「字体设置」弹窗重复。
+- 美化头/体间隔（dingdong-ui 0.10.4）：美化视图（原始/美化切换后的美化页签）在报文头与 body 之间保留一个空行（与原始报文及旧实现一致），编辑态同步带空行。
+- 十六进制列头（dingdong-ui 0.10.5）：列头序号改为两位十六进制 `00`–`0F`，与下方字节列对齐。
 
 ## [1.48.0] - 2026-12-22
 
