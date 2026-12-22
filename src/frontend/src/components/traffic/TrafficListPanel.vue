@@ -146,6 +146,7 @@ import GEmpty from '@/components/ui/display/GEmpty.vue'
 import type { RequestItem } from '@/services/api'
 import { trafficStore } from '@/stores/traffic'
 import { trafficFilterStore } from '@/stores/trafficFilters'
+import { trafficViewStore } from '@/stores/trafficView'
 
 const { t } = useI18n()
 import { useRequestFiltering } from '@/composables/useRequestFiltering'
@@ -184,10 +185,14 @@ const {
   remoteFilter,
   resetFilters
 } = useRequestFiltering(requestsData, {
-  initialFilters: trafficFilterStore.takeInitial()
+  initialFilters: trafficFilterStore.takeInitial(),
+  initialSort: trafficViewStore.sortConfig.value ?? undefined
 })
 
 watch(filters, (value) => trafficFilterStore.remember(value), { deep: true })
+watch(sortConfig, (value) => {
+  trafficViewStore.sortConfig.value = { column: value.column, direction: value.direction }
+}, { deep: true })
 
 const {
   pageSize,
@@ -196,7 +201,10 @@ const {
   updateFilters,
   handlePageChange,
   handlePageSizeChange
-} = useRequestListPaging(sortedAndFilteredRequests, filters, 100)
+} = useRequestListPaging(sortedAndFilteredRequests, filters, 100, {
+  pageSize: trafficViewStore.pageSize,
+  currentPage: trafficViewStore.currentPage
+})
 
 const {
   localColumnWidths,
@@ -211,7 +219,7 @@ const {
   defaultVisible: { source: true }
 })
 
-const selectedIds = ref<Set<string>>(new Set())
+const selectedIds = trafficViewStore.selectedIds
 const showColumnConfig = ref(false)
 const comparerMenuOpen = ref(false)
 
@@ -253,7 +261,7 @@ function sendSelected(target: TrafficSendTarget, opts?: SendToComparerOptions): 
 async function removeSelected(): Promise<void> {
   if (selectedIds.value.size === 0) return
   const ids = [...selectedIds.value]
-  selectedIds.value = new Set()
+  trafficViewStore.selectedIds.value = new Set()
   await trafficStore.removeEntries(ids)
 }
 

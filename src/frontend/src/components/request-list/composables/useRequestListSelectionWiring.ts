@@ -1,4 +1,4 @@
-import type { ComputedRef } from 'vue'
+import type { ComputedRef, Ref } from 'vue'
 import type { RequestItem } from '@/services/api'
 import { useRequestSelection } from '@/composables/useRequestSelection'
 import type { SendToComparerOptions } from '@/components/comparer/sendToComparer'
@@ -12,11 +12,17 @@ interface RequestListSelectionWiringOptions {
   onSendToHammer: (requests: RequestItem[]) => void
   onSendToAuthz: (requests: RequestItem[]) => void
   onSendToComparer: (requests: RequestItem[], opts?: SendToComparerOptions) => void
+  /** 外部选择状态（跨模块挂载保留） */
+  selectedIds?: Ref<Set<string>>
+  currentSelectedId?: Ref<string | null>
+  onClearSelection?: () => void
 }
 
 export function useRequestListSelectionWiring(options: RequestListSelectionWiringOptions) {
   // 使用组合式函数 - 基于过滤后的请求
   const selection = useRequestSelection(options.requests, {
+    selectedIds: options.selectedIds,
+    currentSelectedId: options.currentSelectedId,
     onSelectionChange: (_ids, items) => {
       // 选择变化时的回调处理
       if (items.length === 1) {
@@ -24,6 +30,11 @@ export function useRequestListSelectionWiring(options: RequestListSelectionWirin
       }
     }
   })
+
+  const clearSelection = () => {
+    selection.clearSelection()
+    options.onClearSelection?.()
+  }
 
   const handleRowSelect = (request: RequestItem, event: MouseEvent) => {
     selection.toggleSelection(String(request.id), event)
@@ -108,7 +119,7 @@ export function useRequestListSelectionWiring(options: RequestListSelectionWirin
     isIndeterminate: selection.isIndeterminate,
     selectAllState: selection.selectAllState,
     handleSelectAll: selection.handleSelectAll,
-    clearSelection: selection.clearSelection,
+    clearSelection,
     setCurrent: selection.setCurrent,
     syncSelection: selection.syncSelection,
     handleRowSelect,

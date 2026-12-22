@@ -140,8 +140,8 @@ const {
   maxTopHeight: 70
 })
 
-const selectedTemplate = ref('')
-const portText = ref('')
+const selectedTemplate = hammerStore.selectedTemplateId
+const portText = ref(hammerStore.port.value != null ? String(hammerStore.port.value) : '')
 const starting = ref(false)
 const stopping = ref(false)
 const validating = ref(false)

@@ -35,7 +35,7 @@ const emit = defineEmits<{
 const isResizing = ref(false)
 
 const startResize = (event: MouseEvent | TouchEvent) => {
-  if (props.disabled) return
+  if (props.disabled || isResizing.value) return
 
   event.preventDefault()
   isResizing.value = true
@@ -45,6 +45,7 @@ const startResize = (event: MouseEvent | TouchEvent) => {
   const startY = 'touches' in event ? event.touches[0].clientY : event.clientY
 
   const handleMove = (moveEvent: MouseEvent | TouchEvent) => {
+    if ('touches' in moveEvent && moveEvent.cancelable) moveEvent.preventDefault()
     const currentX = 'touches' in moveEvent ? moveEvent.touches[0].clientX : moveEvent.clientX
     const currentY = 'touches' in moveEvent ? moveEvent.touches[0].clientY : moveEvent.clientY
 
@@ -61,6 +62,8 @@ const startResize = (event: MouseEvent | TouchEvent) => {
     document.removeEventListener('mouseup', handleEnd)
     document.removeEventListener('touchmove', handleMove)
     document.removeEventListener('touchend', handleEnd)
+    document.removeEventListener('touchcancel', handleEnd)
+    window.removeEventListener('blur', handleEnd)
     document.body.style.cursor = ''
     document.body.style.userSelect = ''
     emit('resize-end')
@@ -68,8 +71,10 @@ const startResize = (event: MouseEvent | TouchEvent) => {
 
   document.addEventListener('mousemove', handleMove)
   document.addEventListener('mouseup', handleEnd)
-  document.addEventListener('touchmove', handleMove)
+  document.addEventListener('touchmove', handleMove, { passive: false })
   document.addEventListener('touchend', handleEnd)
+  document.addEventListener('touchcancel', handleEnd)
+  window.addEventListener('blur', handleEnd)
   
   document.body.style.cursor = props.direction === 'horizontal' ? 'col-resize' : 'row-resize'
   document.body.style.userSelect = 'none'

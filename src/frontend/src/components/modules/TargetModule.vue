@@ -13,15 +13,15 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { ref } from 'vue'
 import GTabs from '@/components/ui/navigation/GTabs.vue'
 import { ddIconComponent } from '@/components/ui/icon/ddIconComponent'
+import { targetViewStore } from '@/stores/targetView'
 
 const { t } = useI18n()
 import TargetScopePanel from '@/components/target/TargetScopePanel.vue'
 import SiteMapPanel from '@/components/target/sitemap/SiteMapPanel.vue'
 
-const activeTab = ref('scope')
+const activeTab = targetViewStore.activeTab
 const targetTabs = [
   { name: 'scope', label: t('target.module.scope'), icon: ddIconComponent('dd-scope') },
   { name: 'sitemap', label: t('target.module.sitemap'), icon: ddIconComponent('dd-sitemap') }

@@ -189,6 +189,7 @@ import { computed, ref, watch } from 'vue'
 import type { RequestItem } from '../../services/api'
 import { requestsStore } from '../../stores/requests'
 import { requestListFilterStore } from '../../stores/requestListFilters'
+import { httpHistoryViewStore } from '../../stores/httpHistoryView'
 import { intruderTargetsStore } from '../../stores/intruderTargets'
 import { mockStore } from '../../stores/mock'
 import { sendRequestToHammer } from '../hammer/sendToHammer'
@@ -196,8 +197,7 @@ import { sendRequestsToAuthz } from '../authz/sendToAuthz'
 import { sendRequestsToComparer, hasResponseData } from '../comparer/sendToComparer'
 import { useRequestPluginSend } from './composables/useRequestPluginSend'
 import { useRequestFiltering } from '../../composables/useRequestFiltering'
-import { useRequestListSelectionWiring } from './composables/useRequestListSelectionWiring'
-import { useRequestListPaging } from './composables/useRequestListPaging'
+import { rememberHttpHistorySort, useHttpHistoryPaging, useHttpHistorySelectionWiring } from './composables/useHttpHistoryListState'
 import { useRequestListStoreActions } from './composables/useRequestListStoreActions'
 import { useRequestListColumns } from './composables/useRequestListColumns'
 import { useRequestListCopyActions } from './composables/useRequestListCopyActions'
@@ -256,12 +256,14 @@ const {
   resetFilters
 } = useRequestFiltering(requestsData, {
   initialFilters: requestListFilterStore.takeInitial(),
+  initialSort: httpHistoryViewStore.sortConfig.value ?? undefined,
   getItemRevision: item => requestsStore.revisions.value[String(item.id)] || 0
 })
 
 watch(filters, value => requestListFilterStore.remember(value), { deep: true })
+rememberHttpHistorySort(sortConfig)
 
-// 分页与过滤更新
+// 分页与过滤更新（页码/页大小跨模块切换保留）
 const {
   pageSize,
   currentPage,
@@ -269,7 +271,7 @@ const {
   updateFilters,
   handlePageChange,
   handlePageSizeChange
-} = useRequestListPaging(sortedAndFilteredRequests, filters, props.initialPageSize)
+} = useHttpHistoryPaging(sortedAndFilteredRequests, filters, props.initialPageSize)
 
 // 选择与发送到重放器
 const {
@@ -278,7 +280,7 @@ const {
   handleBatchSendToRepeater, handleSendToIntruder, handleBatchSendToIntruder, handleSendToMock,
   handleBatchSendToMock, handleSendToHammer, handleSendToAuthz, handleSendToComparer,
   handleBatchSendToComparer
-} = useRequestListSelectionWiring({
+} = useHttpHistorySelectionWiring({
   requests: sortedAndFilteredRequests,
   onRequestSelect: request => emit('request-select', request),
   onSendToRepeater: requests => emit('send-to-repeater', requests),

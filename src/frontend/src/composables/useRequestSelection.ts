@@ -11,6 +11,10 @@ export interface UseRequestSelectionOptions {
   multiSelect?: boolean
   /** 选择变化回调 */
   onSelectionChange?: (selectedIds: Set<string>, selectedItems: RequestItem[]) => void
+  /** 外部提供的勾选集合（用于跨组件挂载保留选择状态） */
+  selectedIds?: Ref<Set<string>>
+  /** 外部提供的当前单选行 id */
+  currentSelectedId?: Ref<string | null>
 }
 
 export function useRequestSelection(
@@ -20,10 +24,10 @@ export function useRequestSelection(
   const { multiSelect = true, onSelectionChange } = options
   
   // 选中的ID集合
-  const selectedIds = ref<Set<string>>(new Set())
+  const selectedIds = options.selectedIds ?? ref<Set<string>>(new Set())
   
   // 当前单选的ID
-  const currentSelectedId = ref<string | null>(null)
+  const currentSelectedId = options.currentSelectedId ?? ref<string | null>(null)
   
   // 计算属性：选中的请求项
   const selectedItems = computed(() => {

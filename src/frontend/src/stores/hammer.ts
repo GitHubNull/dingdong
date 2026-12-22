@@ -18,7 +18,17 @@ import type {
 const ROW_CAP = 100_000
 const LOG_CAP = 500
 
+export type HammerSortKey =
+  | 'id' | 'vu' | 'statusCode' | 'length' | 'durationMs' | 'requestTime' | 'responseTime' | 'note'
+
 const running = ref(false)
+const selectedTemplateId = ref('')
+const filter = ref('')
+const sortKey = ref<HammerSortKey>('id')
+const sortDir = ref<'asc' | 'desc'>('asc')
+const detailRowId = ref<number | null>(null)
+const detailOpen = ref(false)
+const showExtras = ref(false)
 const requestText = ref('')
 const scriptText = ref('')
 const protocol = ref<'http' | 'https'>('http')
@@ -152,6 +162,8 @@ function clearResults(): void {
   issues.value = []
   finishedStats.value = null
   rowIndexById.clear()
+  detailRowId.value = null
+  detailOpen.value = false
   total.value = 0
   success.value = 0
   failed.value = 0
@@ -167,6 +179,13 @@ function loadRequest(request: string): void {
 
 export const hammerStore = {
   running,
+  selectedTemplateId,
+  filter,
+  sortKey,
+  sortDir,
+  detailRowId,
+  detailOpen,
+  showExtras,
   requestText,
   scriptText,
   protocol,

@@ -4,6 +4,7 @@ import { useLogger } from '@/utils/logger'
 import { SCOPED_SETTINGS_CHANGED_EVENT } from '@/utils/settingsEvents'
 import { i18n } from '@/i18n'
 import { methodHighlightEnabled, statusCodeHighlightEnabled } from '@/stores/syntaxHighlight'
+import { interceptViewStore } from '@/stores/interceptView'
 import { normalizeInterceptConfig } from './interceptConfigMapper'
 
 export type InterceptEntryKind = 'http' | 'websocket' | 'response'
@@ -37,7 +38,7 @@ export function useInterceptQueue() {
   const logger = useLogger()
 
   const interceptEnabled = ref(false)
-  const selectedRequestId = ref<string | null>(null)
+  const selectedRequestId = interceptViewStore.selectedRequestId
   const showRulesModal = ref(false)
   const rulesSaveError = ref('')
   const interceptConfig = ref<InterceptConfig>(defaultInterceptConfig())

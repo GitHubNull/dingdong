@@ -20,7 +20,7 @@
           <DdWand size="16" />
         </button>
         <ViewModeToggle
-          v-if="activeTab !== 'intercept'"
+          v-if="activeTab === 'http-history'"
           v-model="pageLayout"
           :group-label="t('proxy.layoutGroups.page.label')"
           :group-description="t('proxy.layoutGroups.page.description')"
@@ -66,7 +66,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DdWand } from '@/components/ui/icon/ddCompatIcons'
 import GTabs from '@/components/ui/navigation/GTabs.vue'
@@ -80,6 +80,7 @@ import ProxyAutoModal from '@/components/proxyAuto/ProxyAutoModal.vue'
 import { useProxyAutoModal } from '@/components/proxyAuto/useProxyAutoModal'
 import type { RequestItem } from '@/services/api'
 import { requestsStore } from '@/stores/requests'
+import { httpHistoryViewStore } from '@/stores/httpHistoryView'
 import { wsStore } from '@/stores/websocket'
 import { viewLayoutStore, type ViewMode } from '@/stores/viewLayout'
 import { navigationStore, type ProxyTab } from '@/stores/navigation'
@@ -102,15 +103,10 @@ const activeTab = computed<string>({
   set: (value) => navigationStore.openProxyTab(value as ProxyTab)
 })
 
-// 页签栏布局切换组（HTTP/WS 历史共用「页面布局」组，按当前页签写入各自状态）
+// 页签栏布局切换组（页面布局仅 HTTP 历史；WS 历史为固定会话/帧/详情三区布局）
 const pageLayout = computed<ViewMode>({
-  get: () => activeTab.value === 'websocket-history'
-    ? viewLayoutStore.websocketViewMode.value
-    : viewLayoutStore.historyViewMode.value,
-  set: (value) => {
-    if (activeTab.value === 'websocket-history') viewLayoutStore.websocketViewMode.value = value
-    else viewLayoutStore.historyViewMode.value = value
-  }
+  get: () => viewLayoutStore.historyViewMode.value,
+  set: (value) => { viewLayoutStore.historyViewMode.value = value }
 })
 
 const messageLayout = computed<ViewMode>({
@@ -118,8 +114,9 @@ const messageLayout = computed<ViewMode>({
   set: (value) => { viewLayoutStore.messageViewMode.value = value }
 })
 
-// 选中的请求
-const selectedRequest = ref<RequestItem | null>(null)
+// 选中的请求（跨模块切换保留：行高亮、勾选与详情对象由会话内 store 持有）
+httpHistoryViewStore.pruneSelection(requestsStore.requests.value)
+const selectedRequest = httpHistoryViewStore.selectedRequest
 
 // 标签页配置（GTabs 用 <component :is> 渲染，dd-* 品牌图标经包装组件传入）
 const ddTabIcon = (name: DdIconName) => ddIconComponent(name)
@@ -175,6 +172,7 @@ onMounted(async () => {
   try {
     await requestsStore.initializeIPC()
     wsStore.init()
+    httpHistoryViewStore.pruneSelection(requestsStore.requests.value)
     console.log('代理模块 - IPC连接初始化完成')
   } catch (error) {
     console.error('代理模块 - IPC连接初始化失败:', error)

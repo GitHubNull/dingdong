@@ -78,6 +78,7 @@ import ScopeImportModeDialog from './ScopeImportModeDialog.vue'
 import TargetRuleModal from './TargetRuleModal.vue'
 import TargetRuleTable from './TargetRuleTable.vue'
 import { useScopeSectionIo } from './useScopeSectionIo'
+import { targetViewStore } from '@/stores/targetView'
 
 const { t } = useI18n()
 
@@ -91,8 +92,8 @@ const emit = defineEmits<{
   notice: [message: string]
 }>()
 
-const selectedKind = ref<ScopeRuleKind>('includes')
-const selectedId = ref<string | null>(null)
+const selectedKind = targetViewStore.scopeSelectedKind
+const selectedId = targetViewStore.scopeSelectedId
 const editingKind = ref<ScopeRuleKind>('includes')
 const editingRule = ref<ScopeRule | null>(null)
 const modalOpen = ref(false)

@@ -3,6 +3,7 @@ import { apiService, type SiteMapRequest } from '@/services/api'
 import { toast } from '@/composables/useToast'
 import { buildSiteMapTree, type SiteMapNode } from './siteMapTree'
 import { useI18n } from 'vue-i18n'
+import { targetViewStore } from '@/stores/targetView'
 
 export function useSiteMap(
 ) {
@@ -20,9 +21,15 @@ export function useSiteMap(
     try {
       const hosts = await apiService.listSiteMap()
       tree.value = buildSiteMapTree(hosts)
-      if (selectedNode.value && !findNode(tree.value, selectedNode.value.key)) {
+      // 恢复上次选中的节点（跨模块切换/刷新后按 key 重新定位并重载请求列表）
+      const key = selectedNode.value?.key ?? targetViewStore.siteMapSelectedKey.value
+      const node = key ? findNode(tree.value, key) : null
+      if (node) {
+        await selectNode(node)
+      } else {
         selectedNode.value = null
         nodeRequests.value = []
+        targetViewStore.siteMapSelectedKey.value = null
       }
     } catch (error) {
       toast.error(t('target.siteMap.loadFail', { msg: messageOf(error) }))
@@ -33,6 +40,7 @@ export function useSiteMap(
 
   async function selectNode(node: SiteMapNode) {
     selectedNode.value = node
+    targetViewStore.siteMapSelectedKey.value = node.key
     nodeRequestsLoading.value = true
     nodeRequests.value = []
     try {

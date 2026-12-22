@@ -21,7 +21,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import GLoading from '@/components/ui/feedback/GLoading.vue'
@@ -37,12 +37,13 @@ import AuthzTestInfoTab from '@/components/authz/AuthzTestInfoTab.vue'
 import AuthzReportTab from '@/components/authz/AuthzReportTab.vue'
 import { authzStore } from '@/stores/authz'
 import { authzExtStore } from '@/stores/authzExt'
+import { authzViewStore } from '@/stores/authzView'
 
 const { t } = useI18n()
 
 const loading = authzStore.loading
 const loaded = authzStore.loaded
-const tab = ref('test')
+const tab = authzViewStore.activeTab
 
 const tabs = computed(() => [
   { name: 'test', label: t('authz.tabs.test') },

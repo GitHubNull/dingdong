@@ -125,6 +125,7 @@ import { ipcApiService } from '@/services/api/ipcApiService'
 import type { UserSession } from '@/services/api/sessionTypes'
 import { useToast } from '@/composables/useToast'
 import { sessionStore } from '@/stores/session'
+import { sessionViewStore } from '@/stores/sessionView'
 
 const { t } = useI18n()
 const { success, error: toastError } = useToast()
@@ -133,7 +134,7 @@ const config = sessionStore.config
 const scope = sessionStore.scope
 
 const query = reactive<SessionSearchQuery>({ ...DEFAULT_SESSION_SEARCH })
-const selectedId = ref<string | null>(null)
+const selectedId = sessionViewStore.selectedSessionId
 const editorOpen = ref(false)
 const editingSession = ref<UserSession | null>(null)
 const parseOpen = ref(false)

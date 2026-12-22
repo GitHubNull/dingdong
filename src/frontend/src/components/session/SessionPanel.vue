@@ -77,6 +77,7 @@ import DefaultFieldsTab from '@/components/session/DefaultFieldsTab.vue'
 import SessionConfigTab from '@/components/session/SessionConfigTab.vue'
 import type { SettingsScope } from '@/services/api'
 import { sessionStore } from '@/stores/session'
+import { sessionViewStore } from '@/stores/sessionView'
 
 const { t } = useI18n()
 
@@ -89,7 +90,7 @@ const loaded = sessionStore.loaded
 const projectOverride = sessionStore.projectOverride
 const activeSession = sessionStore.activeSession
 
-const tab = ref('sessions')
+const tab = sessionViewStore.activeTab
 const pendingScope = ref<SettingsScope | null>(null)
 
 const tabs = computed(() => [

@@ -1,7 +1,7 @@
 <template>
   <div class="http-history-panel">
     <!-- 内容区域 - 根据视图模式动态切换布局 -->
-    <div class="history-content" :class="`layout-${viewMode}`">
+    <div ref="contentRef" class="history-content" :class="`layout-${viewMode}`">
       <!-- 左右布局模式 -->
       <template v-if="viewMode === 'left-right'">
         <div class="request-list-container" data-tour="http-history-list">
@@ -17,10 +17,12 @@
         
         <ResizableSplitter 
           direction="horizontal"
-          @resize="handleHorizontalResize"
+          @resize-start="horizontalStart"
+          @resize="horizontalResize"
+          @resize-end="horizontalEnd"
         />
         
-        <div class="request-detail-container" :style="{ width: rightPanelWidth }">
+        <div class="request-detail-container" :style="{ width: (100 - leftWidth) + '%' }">
           <ContentPanel
             :selected-request="selectedRequest"
             :allow-manual-pipeline="true"
@@ -47,10 +49,12 @@
         
         <ResizableSplitter 
           direction="vertical"
-          @resize="handleVerticalResize"
+          @resize-start="verticalStart"
+          @resize="verticalResize"
+          @resize-end="verticalEnd"
         />
         
-        <div class="request-detail-container bottom" :style="{ height: bottomPanelHeight }">
+        <div class="request-detail-container bottom" :style="{ height: (100 - topHeight) + '%' }">
           <ContentPanel
             :selected-request="selectedRequest"
             :allow-manual-pipeline="true"
@@ -105,9 +109,11 @@ import { useI18n } from 'vue-i18n'
 import EnhancedRequestListPanel from '@/components/panels/EnhancedRequestListPanel.vue'
 import ContentPanel from '@/components/panels/ContentPanel.vue'
 import ResizableSplitter from '@/components/layout/ResizableSplitter.vue'
+import { useResizableLayout } from '@/components/layout/composables/useResizableLayout'
 import GTabs from '@/components/ui/navigation/GTabs.vue'
 import type { RequestItem } from '@/services/api'
 import { requestsStore } from '@/stores/requests'
+import { httpHistoryViewStore } from '@/stores/httpHistoryView'
 import { viewLayoutStore } from '@/stores/viewLayout'
 import { DdInfo, DdList } from '@/components/ui/icon/ddCompatIcons'
 interface Props {
@@ -126,9 +132,25 @@ const emit = defineEmits<{
 const viewMode = viewLayoutStore.historyViewMode
 const activeTabsSubTab = ref('list')
 
-// 面板尺寸控制
-const rightPanelWidth = ref('45%')
-const bottomPanelHeight = ref('45%')
+// 面板尺寸控制（列表侧占 leftWidth/topHeight，详情侧取剩余比例；不持久化）
+const contentRef = ref<HTMLElement>()
+const {
+  leftWidth,
+  topHeight,
+  horizontalStart,
+  horizontalResize,
+  horizontalEnd,
+  verticalStart,
+  verticalResize,
+  verticalEnd
+} = useResizableLayout(contentRef, {
+  defaultLeftWidth: 55,
+  defaultTopHeight: 55,
+  minLeftWidth: 20,
+  maxLeftWidth: 80,
+  minTopHeight: 20,
+  maxTopHeight: 80
+})
 
 // 内部选中的请求
 const selectedRequest = ref<RequestItem | null>(props.selectedRequest || null)
@@ -152,35 +174,6 @@ watch(viewMode, (mode) => {
   }
 })
 
-// 可拖拽分割条处理
-const handleHorizontalResize = (delta: number) => {
-  const container = document.querySelector('.history-content')
-  if (!container) return
-  
-  const containerWidth = container.clientWidth
-  const currentWidth = parseFloat(rightPanelWidth.value)
-  const deltaPercent = (delta / containerWidth) * 100
-  
-  let newWidth = currentWidth - deltaPercent
-  newWidth = Math.max(20, Math.min(80, newWidth)) // 限制在20%-80%之间
-  
-  rightPanelWidth.value = `${newWidth}%`
-}
-
-const handleVerticalResize = (delta: number) => {
-  const container = document.querySelector('.history-content')
-  if (!container) return
-  
-  const containerHeight = container.clientHeight
-  const currentHeight = parseFloat(bottomPanelHeight.value)
-  const deltaPercent = (delta / containerHeight) * 100
-  
-  let newHeight = currentHeight - deltaPercent
-  newHeight = Math.max(20, Math.min(80, newHeight)) // 限制在20%-80%之间
-  
-  bottomPanelHeight.value = `${newHeight}%`
-}
-
 // 请求选择处理：先通知父级拉取完整详情，拿到后经 props.selectedRequest 统一写入，
 // 避免先把行数据（无响应体）整篇渲染一次、详情返回后又整篇替换（二次重绘 + 默认美化模式判定失真）
 const handleRequestSelect = (request: RequestItem) => {
@@ -199,6 +192,7 @@ const handleSendToRepeater = (requests: RequestItem[]) => {
 
 const handleRequestUpdate = (request: RequestItem) => {
   selectedRequest.value = request
+  httpHistoryViewStore.selectedRequest.value = request
 }
 
 // 标签页切换处理
@@ -207,15 +201,11 @@ const handleTabChange = (tabName: string) => {
   activeTabsSubTab.value = tabName
 }
 
-// 监听外部传入的选中请求
+// 监听外部传入的选中请求（store 清除选择时同步清空本地详情）
 watch(() => props.selectedRequest, (newRequest) => {
-  if (newRequest) {
-    selectedRequest.value = newRequest
-    
-    // 在标签页模式下，如果有新的选中请求，切换到详情标签
-    if (viewMode.value === 'tabs') {
-      activeTabsSubTab.value = 'detail'
-    }
+  selectedRequest.value = newRequest ?? null
+  if (newRequest && viewMode.value === 'tabs') {
+    activeTabsSubTab.value = 'detail'
   }
 }, { immediate: true })
 

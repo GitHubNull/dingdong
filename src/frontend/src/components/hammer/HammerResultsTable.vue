@@ -118,7 +118,7 @@ import { useRowContextMenu, type RowMenuItem } from '@/components/common/useRowC
 import { ipcApiService } from '@/services/api/ipcApiService'
 import type { HammerResultRow } from '@/services/api'
 import { useToast } from '@/composables/useToast'
-import { hammerStore } from '@/stores/hammer'
+import { hammerStore, type HammerSortKey } from '@/stores/hammer'
 import { comparerStore } from '@/stores/comparer'
 
 import { buildHtmlReport, buildMarkdownReport, markColorClass } from './hammerExport'
@@ -126,7 +126,7 @@ import { buildHtmlReport, buildMarkdownReport, markColorClass } from './hammerEx
 const { t } = useI18n()
 const { success, error: toastError } = useToast()
 
-type SortKey = 'id' | 'vu' | 'statusCode' | 'length' | 'durationMs' | 'requestTime' | 'responseTime' | 'note'
+type SortKey = HammerSortKey
 
 const columns: Array<{ key: SortKey; label: string }> = [
   { key: 'id', label: t('hammer.table.id') },
@@ -139,12 +139,15 @@ const columns: Array<{ key: SortKey; label: string }> = [
   { key: 'note', label: t('hammer.table.note') }
 ]
 
-const filter = ref('')
-const sortKey = ref<SortKey>('id')
-const sortDir = ref<'asc' | 'desc'>('asc')
-const detailOpen = ref(false)
-const detailRow = ref<HammerResultRow | null>(null)
-const showExtras = ref(false)
+const filter = hammerStore.filter
+const sortKey = hammerStore.sortKey
+const sortDir = hammerStore.sortDir
+const detailOpen = hammerStore.detailOpen
+const showExtras = hammerStore.showExtras
+const detailRow = computed<HammerResultRow | null>(() => {
+  if (!detailOpen.value || hammerStore.detailRowId.value === null) return null
+  return hammerStore.rows.value.find((row) => row.id === hammerStore.detailRowId.value) ?? null
+})
 const exporting = ref(false)
 interface VirtualListHandle {
   scrollToBottom: () => void
@@ -198,7 +201,7 @@ function statusClass(status: number): string {
 }
 
 function openDetail(row: HammerResultRow): void {
-  detailRow.value = row
+  hammerStore.detailRowId.value = row.id
   detailOpen.value = true
 }
 

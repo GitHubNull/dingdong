@@ -40,3 +40,26 @@ describe('useRequestSelection setCurrent', () => {
     expect([...selection.selectedIds.value].sort()).toEqual(['1', '2'])
   })
 })
+
+describe('useRequestSelection external state', () => {
+  it('shares persisted selection refs across remounts and restores the active row', () => {
+    const selectedIds = ref<Set<string>>(new Set())
+    const currentSelectedId = ref<string | null>(null)
+
+    const first = useRequestSelection(requests, { selectedIds, currentSelectedId })
+    first.selectItems(['2'])
+    expect([...selectedIds.value]).toEqual(['2'])
+    expect(currentSelectedId.value).toBe('2')
+
+    const restored = useRequestSelection(requests, { selectedIds, currentSelectedId })
+    expect(restored.currentSelectedId.value).toBe('2')
+    expect(restored.isCurrent('2')).toBe(true)
+    expect(restored.selectedItems.value.map(item => item.id)).toEqual(['2'])
+
+    restored.setCurrent('1')
+    expect(currentSelectedId.value).toBe('1')
+    restored.clearSelection()
+    expect(selectedIds.value.size).toBe(0)
+    expect(currentSelectedId.value).toBeNull()
+  })
+})

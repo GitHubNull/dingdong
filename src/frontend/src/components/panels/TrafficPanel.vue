@@ -6,7 +6,7 @@
       @open-capture-filter="showCaptureFilter = true"
     />
 
-    <div class="traffic-content" :class="`layout-${viewMode}`">
+    <div ref="contentRef" class="traffic-content" :class="`layout-${viewMode}`">
       <template v-if="viewMode === 'left-right'">
         <div class="list-container">
           <TrafficListPanel
@@ -16,9 +16,14 @@
           />
         </div>
 
-        <ResizableSplitter direction="horizontal" @resize="handleHorizontalResize" />
+        <ResizableSplitter
+          direction="horizontal"
+          @resize-start="horizontalStart"
+          @resize="horizontalResize"
+          @resize-end="horizontalEnd"
+        />
 
-        <div class="detail-container" :style="{ width: rightPanelWidth }">
+        <div class="detail-container" :style="{ width: (100 - leftWidth) + '%' }">
           <ContentPanel
             :selected-request="selectedRequest"
             :readonly="true"
@@ -38,9 +43,14 @@
           />
         </div>
 
-        <ResizableSplitter direction="vertical" @resize="handleVerticalResize" />
+        <ResizableSplitter
+          direction="vertical"
+          @resize-start="verticalStart"
+          @resize="verticalResize"
+          @resize-end="verticalEnd"
+        />
 
-        <div class="detail-container bottom" :style="{ height: bottomPanelHeight }">
+        <div class="detail-container bottom" :style="{ height: (100 - topHeight) + '%' }">
           <ContentPanel
             :selected-request="selectedRequest"
             :readonly="true"
@@ -89,36 +99,53 @@ import TrafficListPanel from '@/components/traffic/TrafficListPanel.vue'
 import TrafficCaptureFilterDialog from '@/components/traffic/TrafficCaptureFilterDialog.vue'
 import ContentPanel from '@/components/panels/ContentPanel.vue'
 import ResizableSplitter from '@/components/layout/ResizableSplitter.vue'
+import { useResizableLayout } from '@/components/layout/composables/useResizableLayout'
 import GTabs from '@/components/ui/navigation/GTabs.vue'
 import { trafficSendTargets } from '@/components/traffic/sendTargets'
 import { sendRequestToHammer } from '@/components/hammer/sendToHammer'
 import { sendRequestsToComparer } from '@/components/comparer/sendToComparer'
 import { sendRequestsToPlugin, usePluginSendTargets } from '@/composables/pluginSendTargets'
 import { trafficStore } from '@/stores/traffic'
+import { trafficViewStore, type TrafficPanelViewMode } from '@/stores/trafficView'
 import { intruderTargetsStore } from '@/stores/intruderTargets'
 import { mockStore } from '@/stores/mock'
 import { apiService, type RequestItem } from '@/services/api'
 
 const { t } = useI18n()
 
-type ViewMode = 'left-right' | 'top-bottom' | 'tabs'
+type ViewMode = TrafficPanelViewMode
 
 const emit = defineEmits<{
   'send-to-repeater': [requests: RequestItem[]]
 }>()
 
-const viewMode = ref<ViewMode>('left-right')
-const activeTabsSubTab = ref('list')
-const rightPanelWidth = ref('45%')
-const bottomPanelHeight = ref('45%')
-const selectedRequest = ref<RequestItem | null>(null)
+const viewMode = trafficViewStore.viewMode
+const activeTabsSubTab = trafficViewStore.activeTabsSubTab
 const showCaptureFilter = ref(false)
+const contentRef = ref<HTMLElement>()
+const {
+  leftWidth,
+  topHeight,
+  horizontalStart,
+  horizontalResize,
+  horizontalEnd,
+  verticalStart,
+  verticalResize,
+  verticalEnd
+} = useResizableLayout(contentRef, {
+  defaultLeftWidth: 55,
+  defaultTopHeight: 55,
+  minLeftWidth: 20,
+  maxLeftWidth: 80,
+  minTopHeight: 20,
+  maxTopHeight: 80
+})
+const selectedRequest = trafficViewStore.selectedRequest
 
 watch(
   () => trafficStore.items.value,
   () => {
-    if (!selectedRequest.value) return
-    if (!trafficStore.find(selectedRequest.value.id)) selectedRequest.value = null
+    trafficViewStore.pruneSelection(trafficStore.items.value)
   }
 )
 
@@ -179,21 +206,6 @@ function handleViewModeChange(mode: ViewMode): void {
   if (mode === 'tabs' && selectedRequest.value) activeTabsSubTab.value = 'detail'
 }
 
-function handleHorizontalResize(delta: number): void {
-  const container = document.querySelector('.traffic-content')
-  if (!(container instanceof HTMLElement)) return
-  const current = parseFloat(rightPanelWidth.value)
-  const next = current - (delta / container.clientWidth) * 100
-  rightPanelWidth.value = `${Math.max(20, Math.min(80, next))}%`
-}
-
-function handleVerticalResize(delta: number): void {
-  const container = document.querySelector('.traffic-content')
-  if (!(container instanceof HTMLElement)) return
-  const current = parseFloat(bottomPanelHeight.value)
-  const next = current - (delta / container.clientHeight) * 100
-  bottomPanelHeight.value = `${Math.max(20, Math.min(80, next))}%`
-}
 </script>
 
 <style scoped>

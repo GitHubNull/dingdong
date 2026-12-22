@@ -1,13 +1,19 @@
-import { computed, ref, type ComputedRef } from 'vue'
+import { computed, ref, type ComputedRef, type Ref } from 'vue'
 import type { RequestItem } from '@/services/api'
+
+interface PagingState {
+  pageSize: Ref<number>
+  currentPage: Ref<number>
+}
 
 export function useRequestListPaging(
   sortedAndFilteredRequests: ComputedRef<RequestItem[]>,
   filters: object,
-  initialPageSize: number | undefined
+  initialPageSize: number | undefined,
+  state?: PagingState
 ) {
-  const pageSize = ref(initialPageSize ?? 100)
-  const currentPage = ref(1)
+  const pageSize = state?.pageSize ?? ref(initialPageSize ?? 100)
+  const currentPage = state?.currentPage ?? ref(1)
 
   // 根据列顺序和过滤排序的请求
   const orderedAndPaginatedRequests = computed(() => {

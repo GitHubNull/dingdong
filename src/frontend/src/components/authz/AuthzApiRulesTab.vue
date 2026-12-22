@@ -58,7 +58,7 @@
           v-for="(rule, index) in filteredRules"
           :key="rule.id ?? index"
           :class="{ selected: selected === rule }"
-          @click="selected = rule"
+          @click="selectRule(rule)"
         >
           <td>{{ rule.priority ?? 0 }}</td>
           <td>{{ rule.name || '-' }}</td>
@@ -172,6 +172,7 @@ import { useToast } from '@/composables/useToast'
 import { apiService } from '@/services/api'
 import type { AuthzApiRule } from '@/services/api'
 import { authzExtStore } from '@/stores/authzExt'
+import { authzViewStore } from '@/stores/authzView'
 
 const { t } = useI18n()
 const { success, error: toastError } = useToast()
@@ -191,7 +192,11 @@ const filteredRules = computed(() => {
   )
 })
 const pendingDelete = ref<AuthzApiRule | null>(null)
-const selected = ref<AuthzApiRule | null>(null)
+const selected = computed<AuthzApiRule | null>(() => {
+  const key = authzViewStore.selectedApiRuleKey.value
+  if (!key) return null
+  return rules.value.find((rule) => apiRuleKey(rule) === key) ?? null
+})
 const reextractOpen = ref(false)
 const testOpen = ref(false)
 const importModeOpen = ref(false)
@@ -200,6 +205,16 @@ const importing = ref(false)
 const exporting = ref(false)
 
 const testRule = computed(() => selected.value ?? rules.value[0] ?? null)
+
+function apiRuleKey(rule: AuthzApiRule): string {
+  return rule.id !== undefined
+    ? `id:${rule.id}`
+    : `${rule.source}|${rule.method}|${rule.expression}|${rule.name ?? ''}`
+}
+
+function selectRule(rule: AuthzApiRule): void {
+  authzViewStore.selectedApiRuleKey.value = apiRuleKey(rule)
+}
 
 function addRule(): void {
   const nextPriority = Math.max(0, ...rules.value.map((rule) => rule.priority ?? 0)) + 1
@@ -216,7 +231,7 @@ function addRule(): void {
 }
 
 function editRule(rule: AuthzApiRule): void {
-  selected.value = rule
+  selectRule(rule)
   editing.value = JSON.parse(JSON.stringify(rule)) as AuthzApiRule
 }
 
