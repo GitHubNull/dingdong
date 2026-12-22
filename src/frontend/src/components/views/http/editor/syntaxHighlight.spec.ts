@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EditorView } from '@codemirror/view'
-import { httpSyntaxHighlight } from './syntaxHighlight'
+import { httpSyntaxHighlight, programmaticDocSync } from './syntaxHighlight'
 import { SYNTAX_TOKENS } from './httpSyntax'
 
 const JSON_MESSAGE = [
@@ -64,6 +64,25 @@ describe('httpSyntaxHighlight CodeMirror 扩展', () => {
     expect(highlightedClasses(view)).toContain(SYNTAX_TOKENS.number)
     // 150ms 后重算：text/plain body 不再产出 number
     vi.advanceTimersByTime(1)
+    const classes = highlightedClasses(view)
+    expect(classes).not.toContain(SYNTAX_TOKENS.number)
+    expect(classes).toContain(SYNTAX_TOKENS.meta)
+    view.destroy()
+  })
+
+  it('带程序化同步注解的整篇替换在同一次更新内立即重算装饰', () => {
+    const view = mountEditor(JSON_MESSAGE)
+    expect(highlightedClasses(view)).toContain(SYNTAX_TOKENS.number)
+
+    view.dispatch({
+      changes: {
+        from: 0,
+        to: view.state.doc.length,
+        insert: 'HTTP/1.1 200 OK\nContent-Type: text/plain; charset=utf-8\n\nplain body without any json tokens here'
+      },
+      annotations: programmaticDocSync.of(true)
+    })
+    // 不推进定时器：带注解的整篇同步应立即产出新装饰
     const classes = highlightedClasses(view)
     expect(classes).not.toContain(SYNTAX_TOKENS.number)
     expect(classes).toContain(SYNTAX_TOKENS.meta)

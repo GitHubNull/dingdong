@@ -22,13 +22,22 @@ export function scopeReplayHistory(
   })
 }
 
+const URL_PARTS_CACHE_LIMIT = 256
+const urlPartsCache = new Map<string, { host: string; path: string }>()
+
 function getUrlParts(url: string) {
+  const cached = urlPartsCache.get(url)
+  if (cached) return cached
+  let parts: { host: string; path: string }
   try {
     const parsed = new URL(url)
-    return { host: parsed.host, path: `${parsed.pathname}${parsed.search}` }
+    parts = { host: parsed.host, path: `${parsed.pathname}${parsed.search}` }
   } catch {
-    return { host: '', path: url }
+    parts = { host: '', path: url }
   }
+  if (urlPartsCache.size >= URL_PARTS_CACHE_LIMIT) urlPartsCache.clear()
+  urlPartsCache.set(url, parts)
+  return parts
 }
 
 export function normalizeReplayHistoryItem(item: any, index = 0) {

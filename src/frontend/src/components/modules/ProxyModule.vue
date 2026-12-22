@@ -136,21 +136,18 @@ const handleTabChange = (tabName: string) => {
   navigationStore.openProxyTab(tabName as ProxyTab)
 }
 
-// 事件处理
+// 事件处理：快速连选时只采纳最后一次选择的详情，避免过期响应把内容回跳
+let selectToken = 0
 const onRequestSelect = async (request: RequestItem) => {
+  const token = ++selectToken
   try {
     // 详情走唯一链路：apiService → tauriAdapter → tauriApi（单次转换，含响应头/响应体/状态码）
     const fullData = await apiService.getRequestDetail(request.id)
-
-    if (fullData) {
-      // 详情字段覆盖列表行，保证响应面板拿到完整数据
-      selectedRequest.value = { ...request, ...fullData }
-      console.log('代理模块 - 选中请求:', selectedRequest.value)
-    } else {
-      selectedRequest.value = request
-      console.log('代理模块 - 选中请求（fallback）:', request)
-    }
+    if (token !== selectToken) return
+    // 详情字段覆盖列表行，保证响应面板拿到完整数据
+    selectedRequest.value = fullData ? { ...request, ...fullData } : request
   } catch (error) {
+    if (token !== selectToken) return
     console.error('获取完整请求数据失败:', error)
     selectedRequest.value = request
   }

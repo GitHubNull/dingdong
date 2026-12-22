@@ -181,11 +181,11 @@ const handleVerticalResize = (delta: number) => {
   bottomPanelHeight.value = `${newHeight}%`
 }
 
-// 请求选择处理
+// 请求选择处理：先通知父级拉取完整详情，拿到后经 props.selectedRequest 统一写入，
+// 避免先把行数据（无响应体）整篇渲染一次、详情返回后又整篇替换（二次重绘 + 默认美化模式判定失真）
 const handleRequestSelect = (request: RequestItem) => {
-  selectedRequest.value = request
   emit('request-select', request)
-  
+
   // 在标签页模式下，选中请求后自动切换到详情标签
   if (viewMode.value === 'tabs') {
     activeTabsSubTab.value = 'detail'

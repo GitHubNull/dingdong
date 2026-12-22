@@ -6,6 +6,15 @@ import type { TextSearchResult } from '../composables/useTextSearch'
 const matchDecoration = Decoration.mark({ class: 'cm-search-match' })
 const currentDecoration = Decoration.mark({ class: 'cm-search-match cm-search-current' })
 
+function sameMatches(a: TextSearchResult[], b: TextSearchResult[]): boolean {
+  if (a === b) return true
+  if (a.length !== b.length) return false
+  for (let index = 0; index < a.length; index += 1) {
+    if (a[index].start !== b[index].start || a[index].end !== b[index].end) return false
+  }
+  return true
+}
+
 class SearchHighlightPlugin {
   decorations: DecorationSet = Decoration.none
   private matches: TextSearchResult[] = []
@@ -22,6 +31,8 @@ class SearchHighlightPlugin {
   }
 
   setMatches(matches: TextSearchResult[], current: number) {
+    // 无变化时不重建也不 dispatch，避免每次文档同步都多触发一次编辑器更新
+    if (this.current === current && sameMatches(this.matches, matches)) return
     this.matches = matches
     this.current = current
     this.rebuild()

@@ -97,6 +97,8 @@ export function useMessageContent(
   const statusText = computed(() => getStatusText(getMessage()?.statusCode ?? 0))
 
   const generateContent = (): string => buildMessageContent(getMessage(), getType())
+  // 模板绑定用缓存版本：仅在报文变化时重新拼接，避免每次组件重渲染都整篇重建
+  const rawContent = computed(() => generateContent())
 
   const requestLineTarget = computed(() => {
     const message = getMessage()
@@ -121,6 +123,7 @@ export function useMessageContent(
     }
     return lines.join('\r\n')
   }
+  const renderContent = computed(() => generateRenderContent())
 
   return {
     headers,
@@ -132,6 +135,8 @@ export function useMessageContent(
     statusText,
     requestLineTarget,
     generateContent,
-    generateRenderContent
+    generateRenderContent,
+    rawContent,
+    renderContent
   }
 }

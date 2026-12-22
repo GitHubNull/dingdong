@@ -4,8 +4,7 @@
  * 主题切换无需重算。结构仿同目录 searchHighlight.ts 先例：
  * ViewPlugin + decorations facet + dispatch({}) 触发重绘。
  */
-
-import { RangeSetBuilder, type Extension } from '@codemirror/state'
+import { Annotation, RangeSetBuilder, type Extension } from '@codemirror/state'
 import {
   Decoration,
   ViewPlugin,
@@ -17,6 +16,16 @@ import { tokenizeMessage } from './httpSyntax'
 
 /** 可编辑场景的重算防抖：避免每次击键全量解析。 */
 const REBUILD_DEBOUNCE_MS = 150
+
+/**
+ * 程序化整篇同步（选中另一条报文）标记：带此注解的事务立即重算装饰，
+ * 不再延后 150ms 二次 dispatch（避免选中后的第二帧全篇重绘）。
+ */
+export const programmaticDocSync = Annotation.define<boolean>()
+
+function isProgrammaticSync(update: ViewUpdate): boolean {
+  return update.transactions.some(transaction => transaction.annotation(programmaticDocSync) === true)
+}
 
 class SyntaxHighlightPlugin {
   decorations: DecorationSet = Decoration.none
@@ -30,16 +39,26 @@ class SyntaxHighlightPlugin {
 
   update(update: ViewUpdate) {
     this.editor = update.view
-    if (update.docChanged) this.schedule()
+    if (!update.docChanged) return
+    if (isProgrammaticSync(update)) {
+      this.clearTimer()
+      this.rebuild()
+      return
+    }
+    this.schedule()
   }
 
   destroy() {
+    this.clearTimer()
+  }
+
+  private clearTimer() {
     if (this.timer) clearTimeout(this.timer)
     this.timer = null
   }
 
   private schedule() {
-    if (this.timer) clearTimeout(this.timer)
+    this.clearTimer()
     this.timer = setTimeout(() => {
       this.timer = null
       this.rebuild()

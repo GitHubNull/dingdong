@@ -70,29 +70,16 @@
     <!-- 报文体 -->
     <div ref="messageBodyRef" class="message-body" @contextmenu="onBodyContextMenu">
       <template v-if="message">
+        <!-- 原始 / 美化 / 手动流水线共用同一编辑器实例，切换模式只做文档同步，不销毁重建 CodeMirror -->
         <HttpRawView
-          v-if="viewMode === 'raw'"
+          v-if="viewMode === 'raw' || viewMode === 'pretty' || viewMode === 'pipeline'"
           ref="textViewRef"
-          :content="generateContent()"
+          :content="editorContent"
           :font-settings="fontSettings"
           :show-line-numbers="showLineNumbers"
           :soft-wrap="softWrap"
           :show-eol="showEol"
-          :editable="canEditText"
-          :search-query="searchQuery"
-          :search-options="searchOptions"
-          @search-results="onSearchResults"
-          @update-text="handleTextEdited"
-        />
-        <HttpPrettyView
-          v-else-if="viewMode === 'pretty'"
-          ref="textViewRef"
-          :raw-content="generateContent()"
-          :font-settings="fontSettings"
-          :show-line-numbers="showLineNumbers"
-          :soft-wrap="softWrap"
-          :show-eol="showEol"
-          :editable="canEditText"
+          :editable="editorEditable"
           :search-query="searchQuery"
           :search-options="searchOptions"
           @search-results="onSearchResults"
@@ -101,7 +88,7 @@
         <HttpHexView
           v-else-if="viewMode === 'hex'"
           ref="textViewRef"
-          :content="generateContent()"
+          :content="rawContent"
           :bytes="rawMessage.bytes"
           :editable="!effectiveReadonly"
           :font-settings="fontSettings"
@@ -111,23 +98,9 @@
           @search-results="onSearchResults"
           @update-bytes="emit('update-bytes', $event, { textEncoded: false })"
         />
-        <!-- 手动流水线页签：显式只读文本分支（复用原始文本视图，展示合成报文） -->
-        <HttpRawView
-          v-else-if="viewMode === 'pipeline'"
-          ref="textViewRef"
-          :content="generateContent()"
-          :font-settings="fontSettings"
-          :show-line-numbers="showLineNumbers"
-          :soft-wrap="softWrap"
-          :show-eol="showEol"
-          :editable="false"
-          :search-query="searchQuery"
-          :search-options="searchOptions"
-          @search-results="onSearchResults"
-        />
         <HttpRenderView
           v-else
-          :content="generateRenderContent()"
+          :content="renderContent"
           :raw-body="bodyContent"
           :content-type="contentType"
           :headers="renderHeaders"
@@ -180,9 +153,9 @@ import {
 import type { ManualResultEntry } from '@/stores/pipelineManual'
 import PipelineResultBanner from '@/components/pipeline/manual/PipelineResultBanner.vue'
 import HttpHexView from '../views/http/HttpHexView.vue'
-import HttpPrettyView from '../views/http/HttpPrettyView.vue'
 import HttpRawView from '../views/http/HttpRawView.vue'
 import HttpRenderView from '../views/http/HttpRenderView.vue'
+import { usePrettyContent } from '../views/http/composables/usePrettyContent'
 import HttpMessageFindBar from './HttpMessageFindBar.vue'
 import HttpMessageSectionHeader from './HttpMessageSectionHeader.vue'
 
@@ -265,9 +238,12 @@ const {
   statusText,
   requestLineTarget,
   generateContent,
-  generateRenderContent
+  rawContent,
+  renderContent
 } = useMessageContent(() => activeMessage.value, () => props.type)
-
+// 原始/美化/流水线共用同一编辑器：美化文本按需（仅 pretty 模式）计算
+const { formattedContent: prettyContent } = usePrettyContent(() => rawContent.value)
+const editorContent = computed(() => viewMode.value === 'pretty' ? prettyContent.value : rawContent.value)
 const headerTargets = inject(messageHeaderTargetsKey, null)
 const headerTarget = computed(() => headerTargets?.[props.type].value ?? null)
 
@@ -301,6 +277,7 @@ const editBlockReason = computed<'binary' | 'encoded' | null>(() => {
 })
 
 const canEditText = computed(() => !effectiveReadonly.value && !editBlockReason.value)
+const editorEditable = computed(() => viewMode.value === 'pipeline' ? false : canEditText.value)
 
 const editNotice = computed(() => {
   if (effectiveReadonly.value || !activeMessage.value) return ''

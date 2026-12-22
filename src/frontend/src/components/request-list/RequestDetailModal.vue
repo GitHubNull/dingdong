@@ -103,19 +103,21 @@ const loadDetail = async () => {
   if (!props.modelValue || !props.request) return
   const row = props.request
   const token = ++loadToken
-  detail.value = { ...row }
-  if (loadedId === row.id) return
+  if (loadedId === row.id) {
+    detail.value = { ...row }
+    return
+  }
 
+  // 等详情一次性就位再赋给查看器：避免同一条报文先以行数据整篇渲染、拉详情返回后又整篇替换（两次重绘）
   loading.value = true
   try {
     const full = await apiService.getRequestDetail(row.id)
     if (token !== loadToken || !props.modelValue) return
-    if (full) {
-      detail.value = { ...row, ...full }
-      loadedId = row.id
-    }
+    detail.value = full ? { ...row, ...full } : { ...row }
+    if (full) loadedId = row.id
   } catch (error) {
     if (token === loadToken) {
+      detail.value = { ...row }
       toast.error(t('request.detail.loadFailed', { message: messageOf(error) }))
     }
   } finally {

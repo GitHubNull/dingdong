@@ -40,8 +40,6 @@
     },
     "table": {
       "resizeColumn": "拖拽调整列宽",
-      "color": "颜色: {color}, CSS: {css}",
-      "noColor": "无",
       "empty": "暂无数据",
       "selected": "已选择 {count} 项",
       "total": "共 {count} 条记录"

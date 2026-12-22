@@ -13,7 +13,7 @@ import {
 import { copyLineGutter } from '../editor/lineNumberGutter'
 import { eolMarkersExtension } from '../editor/eolWidget'
 import { searchHighlightPlugin, updateSearchHighlights } from '../editor/searchHighlight'
-import { httpSyntaxHighlight } from '../editor/syntaxHighlight'
+import { httpSyntaxHighlight, programmaticDocSync } from '../editor/syntaxHighlight'
 
 export interface SearchResultsPayload {
   count: number
@@ -145,7 +145,7 @@ export function useHttpMessageEditor(options: UseHttpMessageEditorOptions) {
     syncing = true
     editor.dispatch({
       changes: { from: 0, to: editor.state.doc.length, insert: text },
-      annotations: Transaction.addToHistory.of(false)
+      annotations: [Transaction.addToHistory.of(false), programmaticDocSync.of(true)]
     })
     syncing = false
     docText.value = editor.state.doc.toString()

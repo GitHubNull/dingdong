@@ -9,7 +9,7 @@
     :columns="tableColumns"
     :dataSource="requests"
     :row-selection="multiSelect"
-    :selected-row-keys="[...selectedIds]"
+    :selected-row-keys="selectedRowKeyList"
     :show-row-number="showRowNumber"
     :column-draggable="true"
     :column-widths="currentColumnWidths"
@@ -302,6 +302,9 @@ const multiSelect = ref(false)
 
 // 序号列开关（默认显示）
 const showRowNumber = ref(true)
+
+// 勾选键数组只在选中集合变化时重建，避免父组件每次渲染都传新数组触发 GTable 更新
+const selectedRowKeyList = computed(() => [...props.selectedIds])
 
 const toggleMultiSelect = () => {
   multiSelect.value = !multiSelect.value

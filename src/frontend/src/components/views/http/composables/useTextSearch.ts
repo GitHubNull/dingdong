@@ -117,8 +117,11 @@ export function useTextSearch(
   function handleSearch(query?: unknown, options?: TextSearchOptions): void {
     const searchText = (typeof query === 'string' && query) || searchQuery.value
     if (!searchText) {
-      searchResults.value = []
-      currentMatch.value = 0
+      // 已经是空结果时不重复赋新数组，避免触发搜索 watch 造成多余的红点刷新/滚屏
+      if (searchResults.value.length > 0 || currentMatch.value !== 0) {
+        searchResults.value = []
+        currentMatch.value = 0
+      }
       return
     }
 

@@ -59,6 +59,18 @@ describe('GTable active row highlight', () => {
   })
 })
 
+describe('GTable row tooltip cleanup', () => {
+  it('does not attach the color debug title to rows', () => {
+    const wrapper = mountTable([
+      { id: 'a', name: 'Alpha', color: '#123456' },
+      { id: 'b', name: 'Beta' }
+    ])
+    for (const row of wrapper.findAll('tbody .g-table__row')) {
+      expect(row.attributes('title')).toBeUndefined()
+    }
+  })
+})
+
 describe('GTable row click guard', () => {
   it('emits row-click for plain cells but ignores interactive controls', async () => {
     const wrapper = mountTable([{ id: 'a', name: 'Alpha' }])
