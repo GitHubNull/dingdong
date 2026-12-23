@@ -12,6 +12,7 @@ import type {
   TextShotRenderRequest
 } from './apiTypes'
 import type { SiteMapHost, SiteMapRequest } from './sitemapTypes'
+import type { StartupCompletion, StartupInitProgress, StartupSnapshot } from './startupTypes'
 import type { InterceptConfig } from './interceptTypes'
 import type { LogPage, LogQueryParams, LogRecordingStatus, LogSettings } from './logTypes'
 import type { WebSocketMessage, WsFrameFeedPage, WsFrameFeedQuery, WsSession, WsStats } from './wsTypes'
@@ -194,6 +195,11 @@ export interface CommunicationAdapter {
   proxyAutoSaveFile?(path: string, config: ProxyAutoConfig): Promise<void>
 
   // 设置（可选实现；调试桥仅只读三项，写操作被适配器拒绝）
+  getStartupInitState?(): Promise<StartupSnapshot>
+  notifyStartupInitState?(payload: StartupInitProgress): Promise<void>
+  finishStartupSplash?(payload: StartupCompletion): Promise<void>
+  listenStartupInit?(callback: (payload: StartupInitProgress) => void): Promise<() => void>
+  listenStartupFinished?(callback: (payload: StartupCompletion) => void): Promise<() => void>
   getUiSettings?(): Promise<UiSettings>
   saveUiSettings?(settings: UiSettings): Promise<UiSettings>
   getShortcuts?(): Promise<ShortcutsData>

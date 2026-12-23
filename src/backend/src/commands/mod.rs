@@ -25,6 +25,7 @@ pub mod scope;
 pub mod session;
 pub mod settings;
 pub mod sitemap;
+pub mod splash;
 pub mod system;
 pub mod traffic;
 pub mod websocket;

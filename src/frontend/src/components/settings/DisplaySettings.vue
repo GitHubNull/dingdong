@@ -72,32 +72,12 @@
         </div>
         <span class="field-hint">{{ t('settings.ui.statusCodeHighlightHelp') }}</span>
       </div>
-      <div class="form-field">
-        <div class="switch-row">
-          <span class="field-label">{{ t('settings.ui.startupSound') }}</span>
-          <GSwitch v-model="startupSoundEnabled" size="small" />
-        </div>
-        <span class="field-hint">{{ t('settings.ui.startupSoundHelp') }}</span>
-      </div>
-      <div class="form-field">
-        <span class="field-label">{{ t('settings.ui.startupSoundPreset') }}</span>
-        <div class="sound-row">
-          <GSelect
-            v-model="startupSoundPreset"
-            :options="startupSoundOptions"
-            :disabled="!startupSoundEnabled"
-          />
-          <GButton
-            size="sm"
-            variant="toolbar"
-            :loading="previewing"
-            @click="previewStartupSound"
-          >
-            {{ t('settings.ui.previewStartupSound') }}
-          </GButton>
-        </div>
-        <span class="field-hint">{{ t('settings.ui.startupSoundPresetHelp') }}</span>
-      </div>
+      <StartupExperienceField
+        v-model:animation-enabled="startupAnimationEnabled"
+        v-model:animation-style="startupAnimationStyle"
+        v-model:sound-enabled="startupSoundEnabled"
+        v-model:sound-preset="startupSoundPreset"
+      />
       <div class="form-field">
         <div class="switch-row">
           <span class="field-label">{{ t('settings.ui.trafficMonitor') }}</span>
@@ -157,15 +137,21 @@ import GNumberInput from 'dingdong-ui/components/basic/GNumberInput.vue'
 import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
 import GSwitch from 'dingdong-ui/components/basic/GSwitch.vue'
 import { toast } from '@/composables/useToast'
-import type { StartupSoundPreset, ThemeMode, ToolbarAlignment, UiLanguage } from '@/services/api'
+import type {
+  StartupAnimationStyle,
+  StartupSoundPreset,
+  ThemeMode,
+  ToolbarAlignment,
+  UiLanguage
+} from '@/services/api'
 import type { ManualActivationMode } from '@/services/api/pipelineTypes'
-import { startupSoundStore } from '@/stores/startupSound'
 import { theme } from '@/stores/theme'
 import { toolbarAlignment } from '@/stores/toolbarAlignment'
 import {
   normalizeTrafficMonitorInterval,
   trafficMonitorEnabled as runtimeTrafficMonitorEnabled
 } from '@/stores/trafficMonitor'
+import StartupExperienceField from './ui/StartupExperienceField.vue'
 import { useManualActivationSettings } from './ui/useManualActivationSettings'
 import { useUiSettings } from './ui/useUiSettings'
 
@@ -183,12 +169,13 @@ const showPipelineEntry = ref(false)
 const syntaxHighlight = ref(true)
 const methodHighlight = ref(true)
 const statusCodeHighlight = ref(true)
-const startupSoundEnabled = ref(true)
+const startupAnimationEnabled = ref(true)
+const startupAnimationStyle = ref<StartupAnimationStyle>('modern')
+const startupSoundEnabled = ref(false)
 const startupSoundPreset = ref<StartupSoundPreset>('moyeBell')
 const trafficMonitorEnabled = ref(true)
 const trafficMonitorIntervalSeconds = ref(5)
 const nativeContextMenu = ref(false)
-const previewing = ref(false)
 const manualMode = ref<ManualActivationMode>('multi')
 const savedManualMode = ref<ManualActivationMode>('multi')
 
@@ -218,6 +205,8 @@ watch(
     syntaxHighlight.value = value.syntaxHighlight
     methodHighlight.value = value.methodHighlight
     statusCodeHighlight.value = value.statusCodeHighlight
+    startupAnimationEnabled.value = value.startupAnimation?.enabled !== false
+    startupAnimationStyle.value = value.startupAnimation?.style ?? 'modern'
     startupSoundEnabled.value = value.startupSound.enabled
     startupSoundPreset.value = value.startupSound.preset
     trafficMonitorEnabled.value = value.trafficMonitor?.enabled !== false
@@ -254,12 +243,6 @@ const alignmentOptions = computed(() => [
   { value: 'right', label: t('settings.ui.toolbarAlignRight') }
 ])
 
-const startupSoundOptions = computed(() => [
-  { value: 'moyeBell', label: t('settings.ui.startupSoundMoyeBell') },
-  { value: 'clearDingdong', label: t('settings.ui.startupSoundClearDingdong') },
-  { value: 'nightChime', label: t('settings.ui.startupSoundNightChime') }
-])
-
 const manualActivationOptions = computed(() => [
   { value: 'exclusive', label: t('pipeline.manual.mode.exclusive') },
   { value: 'multi', label: t('pipeline.manual.mode.multi') }
@@ -276,6 +259,8 @@ const dirty = computed(
     syntaxHighlight.value !== settings.value.syntaxHighlight ||
     methodHighlight.value !== settings.value.methodHighlight ||
     statusCodeHighlight.value !== settings.value.statusCodeHighlight ||
+    startupAnimationEnabled.value !== (settings.value.startupAnimation?.enabled !== false) ||
+    startupAnimationStyle.value !== (settings.value.startupAnimation?.style ?? 'modern') ||
     startupSoundEnabled.value !== settings.value.startupSound.enabled ||
     startupSoundPreset.value !== settings.value.startupSound.preset ||
     trafficMonitorEnabled.value !== (settings.value.trafficMonitor?.enabled !== false) ||
@@ -295,6 +280,8 @@ function resetDraft(): void {
   syntaxHighlight.value = settings.value.syntaxHighlight
   methodHighlight.value = settings.value.methodHighlight
   statusCodeHighlight.value = settings.value.statusCodeHighlight
+  startupAnimationEnabled.value = settings.value.startupAnimation?.enabled !== false
+  startupAnimationStyle.value = settings.value.startupAnimation?.style ?? 'modern'
   startupSoundEnabled.value = settings.value.startupSound.enabled
   startupSoundPreset.value = settings.value.startupSound.preset
   trafficMonitorEnabled.value = settings.value.trafficMonitor?.enabled !== false
@@ -314,6 +301,10 @@ async function handleSave(): Promise<void> {
     syntaxHighlight: syntaxHighlight.value,
     methodHighlight: methodHighlight.value,
     statusCodeHighlight: statusCodeHighlight.value,
+    startupAnimation: {
+      enabled: startupAnimationEnabled.value,
+      style: startupAnimationStyle.value
+    },
     startupSound: {
       enabled: startupSoundEnabled.value,
       preset: startupSoundPreset.value
@@ -335,18 +326,6 @@ async function handleSave(): Promise<void> {
   } catch (cause) {
     const message = cause instanceof Error ? cause.message : String(cause)
     toast.error(t('settings.page.saveFailed', { message }))
-  }
-}
-
-async function previewStartupSound(): Promise<void> {
-  previewing.value = true
-  try {
-    await startupSoundStore.preview(startupSoundPreset.value)
-  } catch (error) {
-    console.warn('Failed to preview startup sound:', error)
-    toast.error(t('settings.ui.previewStartupSoundFailed'))
-  } finally {
-    previewing.value = false
   }
 }
 </script>
@@ -381,9 +360,6 @@ async function previewStartupSound(): Promise<void> {
 }
 .field-row {
   @apply flex items-center justify-between gap-3;
-}
-.sound-row {
-  @apply grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2;
 }
 .field-label {
   @apply text-sm font-medium text-gray-700;

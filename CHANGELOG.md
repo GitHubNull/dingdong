@@ -5,6 +5,10 @@
 
 ## [1.49.0] - 2026-12-23
 
+### Added
+
+- **启动动画（含匹配 BGM 与专属启动成功单音）**：应用冷启动时播放约 14.5–15.5 秒过场动画（硬上限 30 秒），期间并行完成后台初始化（快捷键/工程/代理/目标域/插件）；三套成套风格——现代酷炫（默认）/ 优雅气质 / 可爱调皮——视觉动效、纯 Web Audio 实时合成 BGM（116/76/132 BPM）与启动成功单音一一匹配；默认开启，设置 → 用户界面 → 显示与语言可关闭、切风格、预览动画与试听成功音；与「启动成功提示音」互斥（开启其一自动关闭另一，ui.yaml v4 迁移旧文件同开态）；点击或 Esc 随时跳过，支持静音。冷启动走真正透明无边框独立启动窗（`splash`，960×580，跳过任务栏/置顶/无阴影），主窗后台隐藏初始化、经 `startup:init-progress` 事件同步真实任务进度，完成/跳过后播专属单音并揭示主窗（31 秒看门狗兜底）；设置页预览同款透明悬浮舞台直接浮于界面上方；三套破界异形 SVG 插画（机械探针扫描 / 墨夜金钟悬摆 / 潮玩铃铛蹦跳）+ 透明 Canvas 60fps 粒子特效层，随节奏阶段推进；IPC +3 命令（`finish_startup_splash`/`get_startup_init_state`/`notify_startup_init_state`）+2 事件（`startup:init-progress`/`startup:splash-finished`），调试桥只读放行 `get_startup_init_state`。
+
 ### Changed
 
 - **前端 UI 全量迁移到 dingdong-ui 0.10.6**：业务组件统一深路径导入 `dingdong-ui/components/<域>/<组件>.vue`；删除旧本地组件 fork `src/frontend/src/components/ui`（仅保留 `ui/icon/*` 图标兼容转发层），应用专属 `GEmptyAction`/`GMultiSelect` 移至 `components/common/ui/`。

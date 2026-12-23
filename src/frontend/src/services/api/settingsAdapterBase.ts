@@ -9,9 +9,25 @@ import type {
   UiSettings
 } from './settingsTypes'
 import { settingsTauriApi } from './settingsTauriApi'
+import type { StartupCompletion, StartupInitProgress, StartupSnapshot } from './startupTypes'
 import { ProxyAutoAdapterBase } from './proxyAutoAdapterBase'
 
 export class SettingsAdapterBase extends ProxyAutoAdapterBase {
+  getStartupInitState(): Promise<StartupSnapshot> {
+    return settingsTauriApi.getStartupInitState()
+  }
+  notifyStartupInitState(payload: StartupInitProgress): Promise<void> {
+    return settingsTauriApi.notifyStartupInitState(payload)
+  }
+  finishStartupSplash(payload: StartupCompletion): Promise<void> {
+    return settingsTauriApi.finishStartupSplash(payload)
+  }
+  listenStartupInit(callback: (payload: StartupInitProgress) => void): Promise<() => void> {
+    return settingsTauriApi.listenStartupInit(callback)
+  }
+  listenStartupFinished(callback: (payload: StartupCompletion) => void): Promise<() => void> {
+    return settingsTauriApi.listenStartupFinished(callback)
+  }
   getUiSettings(): Promise<UiSettings> {
     return settingsTauriApi.getUiSettings()
   }

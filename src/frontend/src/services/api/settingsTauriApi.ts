@@ -1,4 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
+import { listen } from '@tauri-apps/api/event'
+import type { StartupCompletion, StartupInitProgress, StartupSnapshot } from './startupTypes'
 
 import type {
   ScopedKind,
@@ -13,6 +15,21 @@ import type {
 
 /** 设置通信层（仿 filterTauriApi 先例独立成文件，避免 tauriApi.ts 触及行数上限）。 */
 export const settingsTauriApi = {
+  getStartupInitState(): Promise<StartupSnapshot> {
+    return invoke('get_startup_init_state')
+  },
+  notifyStartupInitState(payload: StartupInitProgress): Promise<void> {
+    return invoke('notify_startup_init_state', { payload })
+  },
+  finishStartupSplash(payload: StartupCompletion): Promise<void> {
+    return invoke('finish_startup_splash', { style: payload.style, muted: payload.muted })
+  },
+  listenStartupInit(callback: (payload: StartupInitProgress) => void): Promise<() => void> {
+    return listen<StartupInitProgress>('startup:init-progress', (event) => callback(event.payload))
+  },
+  listenStartupFinished(callback: (payload: StartupCompletion) => void): Promise<() => void> {
+    return listen<StartupCompletion>('startup:splash-finished', (event) => callback(event.payload))
+  },
   getUiSettings(): Promise<UiSettings> {
     return invoke<UiSettings>('get_ui_settings')
   },

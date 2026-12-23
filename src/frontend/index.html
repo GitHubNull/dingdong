@@ -9,12 +9,20 @@
     <script>
       // 主题提示位：IPC 读取 ui.yaml 前先按上次主题着色，消除暗夜模式首帧亮闪；
       // 权威值由 main.ts 的 loadUiBootstrap 经 IPC 读取后纠正。
+      if (new URLSearchParams(location.search).get('splash') === '1') {
+        document.documentElement.dataset.splashWindow = 'true'
+      }
       try {
         if (localStorage.getItem('dingdong.theme-hint.v1') === 'dark') {
           document.documentElement.dataset.theme = 'dark'
         }
       } catch (e) {}
     </script>
+    <style>
+      html[data-splash-window], html[data-splash-window] body, html[data-splash-window] #app {
+        background: transparent !important; margin: 0; overflow: hidden;
+      }
+    </style>
   </head>
   <body>
     <div id="app"></div>

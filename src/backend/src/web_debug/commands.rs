@@ -313,6 +313,9 @@ pub async fn dispatch(app: AppHandle, name: &str, args: Value) -> Result<Value, 
         }
         "get_repeater_state" => serialize(commands::project::get_repeater_state(state)?),
         "get_ui_settings" => serialize(commands::settings::get_ui_settings(state)),
+        "get_startup_init_state" => {
+            serialize(commands::splash::get_startup_init_state(app.state()))
+        }
         "get_shortcuts" => serialize(commands::settings::get_shortcuts(state)),
         "get_scoped_settings" => serialize(commands::settings::get_scoped_settings(
             state,

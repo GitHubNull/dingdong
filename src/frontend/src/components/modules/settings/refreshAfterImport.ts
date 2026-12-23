@@ -13,6 +13,7 @@ import { pipelineStore } from '@/stores/pipeline'
 import { proxyStore } from '@/stores/proxy'
 import { scopeStore } from '@/stores/scope'
 import { shortcutsStore } from '@/stores/shortcuts'
+import { startupAnimationStore } from '@/stores/startupAnimation'
 import { startupSoundStore } from '@/stores/startupSound'
 import {
   applyMethodHighlight,
@@ -30,6 +31,7 @@ export async function refreshAfterSettingsImport(): Promise<void> {
       applyLoadedCodeFont(ui.codeFont)
       setSessionEntryVisible(ui.showSessionEntry)
       setPipelineEntryVisible(ui.showPipelineEntry)
+      startupAnimationStore.configure(ui.startupAnimation)
       startupSoundStore.configure(ui.startupSound)
       applySyntaxHighlight(ui.syntaxHighlight)
       applyMethodHighlight(ui.methodHighlight)

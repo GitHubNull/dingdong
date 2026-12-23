@@ -9,9 +9,25 @@ import type {
   UiSettings
 } from './settingsTypes'
 import { ProxyAutoIpcApiBase } from './proxyAutoIpcBase'
+import type { StartupCompletion, StartupInitProgress, StartupSnapshot } from './startupTypes'
 import { i18n } from '@/i18n'
 
 export abstract class SettingsIpcApiBase extends ProxyAutoIpcApiBase {
+  getStartupInitState(): Promise<StartupSnapshot> {
+    return this.settingsCall('startup.getState', 'getStartupInitState')
+  }
+  notifyStartupInitState(payload: StartupInitProgress): Promise<void> {
+    return this.settingsCall('startup.notifyInit', 'notifyStartupInitState', payload)
+  }
+  finishStartupSplash(payload: StartupCompletion): Promise<void> {
+    return this.settingsCall('startup.finish', 'finishStartupSplash', payload)
+  }
+  listenStartupInit(callback: (payload: StartupInitProgress) => void): Promise<() => void> {
+    return this.settingsCall('startup.listenInit', 'listenStartupInit', callback)
+  }
+  listenStartupFinished(callback: (payload: StartupCompletion) => void): Promise<() => void> {
+    return this.settingsCall('startup.listenFinished', 'listenStartupFinished', callback)
+  }
   getUiSettings(): Promise<UiSettings> {
     return this.settingsCall('settings.getUi', 'getUiSettings')
   }

@@ -79,7 +79,7 @@
 | `src/backend/src/network/` | 网络设置（Burp Network 四页）：配置仓/校验/运行时快照、自定义连接器（SOCKS/链式代理/DNS 覆盖/超时）、TLS 工厂（版本/套件/客户端证书/证书记录）、认证引擎（Basic/Digest/NTLM）、HTTP 行为判定（流式/100/重定向类型） |
 | `src/backend/src/text_shot/` | 文本报文长图渲染：内置 Sarasa 等宽字体 + `ab_glyph` 栅格化、语法高亮 token 配色、行号/软换行/EOL 标记、`png` 分带流式输出（`render_text_shot_file` / `render_text_shot_clipboard`），2 万行 / 1.2 亿像素预算自动降采样 |
 | `src/backend/src/db/` | schema（含 `websocket_sessions`/`websocket_frames`）、单写线程、`queries/`、数据库文件复制 |
-| `src/backend/src/settings/` | 设置域：`ui.yaml`（语言/报文等宽字体/会话入口显隐/重放自动跳转/新手引导完成标记/启动音效/界面主题/底栏模块入口对齐）、`shortcuts.yaml`、7 类分层配置统一读写（`scoped.rs`：scope/intercept/traffic/mock/proxyAuto/session/environment）与 YAML 设置包导出/导入/预校验/逆序回滚（`bundle.rs`、`import/`） |
+| `src/backend/src/settings/` | 设置域：`ui.yaml`（语言/报文等宽字体/会话入口显隐/重放自动跳转/新手引导完成标记/启动音效与启动动画（互斥）/界面主题/底栏模块入口对齐）、`shortcuts.yaml`、7 类分层配置统一读写（`scoped.rs`：scope/intercept/traffic/mock/proxyAuto/session/environment）与 YAML 设置包导出/导入/预校验/逆序回滚（`bundle.rs`、`import/`） |
 | `src/backend/src/project/` | 工程文件格式（`.ddproj` ZIP）、manifest/校验和/锁/备份、工作目录与会话、临时工程、保存/另存为/打开/崩溃恢复、`state/repeater.yaml` |
 | `src/backend/src/cert/` | CA 加载/生成、信息、Linux/macOS/Windows 安装 |
 | `src/backend/src/dto/`、`utils/` | IPC 返回结构与内部工具 |
@@ -181,7 +181,7 @@ cd src/backend && cargo test
 | 脚本编译缓存 | `app_data_dir()/config/filter-script-cache/` |
 | 插件 | `app_data_dir()/config/plugins.yaml` 与 `config/plugins/<id>/`（含 `plugin.yaml`、`config.yaml`） |
 | 插件编译缓存 | `app_data_dir()/config/plugin-cache/` |
-| 界面设置 | `app_data_dir()/config/ui.yaml`（界面语言、报文等宽字体、会话入口显隐、重放自动跳转、新手引导完成标记、启动音效、界面主题 `theme`（light/dark）、底栏模块入口对齐 `toolbarAlignment`（left/center/right）、报文语法高亮 `syntaxHighlight`（默认开）、列表方法/状态码高亮 `methodHighlight`/`statusCodeHighlight`（默认开）、系统 WebView 原生右键菜单 `nativeContextMenu`（默认关）与状态栏流量心电图 `trafficMonitor`（`{enabled, intervalMs}`，默认开、5000ms，合法 1500–15000ms）；启动 bootstrap 读取，保存即时生效） |
+| 界面设置 | `app_data_dir()/config/ui.yaml`（界面语言、报文等宽字体、会话入口显隐、重放自动跳转、新手引导完成标记、启动音效、界面主题 `theme`（light/dark）、底栏模块入口对齐 `toolbarAlignment`（left/center/right）、报文语法高亮 `syntaxHighlight`（默认开）、列表方法/状态码高亮 `methodHighlight`/`statusCodeHighlight`（默认开）、系统 WebView 原生右键菜单 `nativeContextMenu`（默认关）与状态栏流量心电图 `trafficMonitor`（`{enabled, intervalMs}`，默认开、5000ms，合法 1500–15000ms）；启动动画 `startupAnimation`（`{enabled, style}`，默认开、`modern`，三风格 modern/elegant/playful，与 `startupSound` 互斥）；启动 bootstrap 读取，保存即时生效） |
 | 移动端身份 | `app_data_dir()/config/mobile.yaml`（`{version:1, nickname:{style,current,recent:[≤8]}}`：设备昵称风格与最近昵称，二维码 `&n=` 与弹窗展示共用） |
 | 快捷键 | `app_data_dir()/config/shortcuts.yaml`（内置动作与插件动作绑定） |
 | 防火墙放行标记 | `app_data_dir()/config/firewall.yaml`（`autoPromptedExe`：已自动弹过 UAC 的 exe 路径，不区分大小写；规则本身在系统防火墙，名 `Dingdong`） |
@@ -340,7 +340,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 - 测试靶标：`tools/perf-shop` 0.3.0 提供 `/api/ws/{echo,live,support,large,close,stats}`
   与「实时中心」「WS 实验室」页面；`ws-probe` 支持代理 CONNECT/ws/wss/自定义 CA。
   `make ws-e2e` 用真实靶站 + debug 叮咚 + 调试桥跑 42 项断言（不在 `make verify`）。
-- 当前 IPC 契约共 **201 个命令、30 个事件**；浏览器调试桥白名单 **129 个命令**（排除
+- 当前 IPC 契约共 **204 个命令、32 个事件**；浏览器调试桥白名单 **130 个命令**（排除
   `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
   `get_request_count`、`set_intercept_config`、日志写类命令 `save_log_settings`、
   `set_log_recording`、`clear_logs`，以及流量日志写类命令 `save_traffic_config`、
@@ -360,7 +360,9 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   以及防火墙提权命令 `ensure_firewall_rule`（UAC 弹窗写操作），以及权限测试写类/
   导入导出/报告命令（`authz_save_*`/`authz_delete_*`/`authz_clear_*`/`authz_import_*`/
   `authz_export_*`/`authz_reextract_targets`/`authz_create_targets`；只读放行 6+6 个 list/get/test，
-  `authz_start_run`/`authz_cancel_run` 作为测试动作放行）
+  `authz_start_run`/`authz_cancel_run` 作为测试动作放行），以及启动窗写类命令
+  `finish_startup_splash`/`notify_startup_init_state`（只读放行 `get_startup_init_state`；
+  `startup:init-progress`/`startup:splash-finished` 两事件仅原生窗内监听，不转发浏览器）
   ——工程、日志、流量日志、网络、Mock、代理自动化、会话导入、权限测试写操作、设置、环境变量导入与防火墙写操作均不桥接，
   浏览器端只读；流水线 9 个专用命令（校验/试算/注入/编译/探测/YAML 导入导出/手动执行/实时轨迹）全部放行）。
 - 调试桥只转发 **21 个事件**：`request:captured`、`response:captured`、`proxy:statusChanged`、
@@ -817,7 +819,9 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   `Sarasa Mono SC Web, Sarasa Mono SC, JetBrains Mono, Monaco, Consolas, monospace`，
   `ui.yaml` `version=3`——v1 旧默认栈与 v2 落盘的 `toolbarAlignment: left`（旧默认）
   仅在 load 与设置包导入时迁移（`migrate_legacy`），
-  `replace` 不迁移（v3 下显式选回 JetBrains Mono 或左对齐保留）；OFL 全文随包分发
+  `replace` 不迁移（v3 下显式选回 JetBrains Mono 或左对齐保留）；
+  v4：若 `startupAnimation.enabled` 与 `startupSound.enabled` 同开（旧文件），自动关
+  `startupSound`（两特性互斥，UI 开关联动保证新配置不落入该态）；OFL 全文随包分发
   （桌面 `public/licenses/`、移动 assets）并在中英免责声明第三方段归属；
   截图导出（skipFonts）与渲染/插件 iframe 不用内置字体；包体 deb +约 29MB、APK 106→150MB（+44MB 实测）。
 - 拦截：HTTP 请求、缓冲响应与 WS 数据帧共用内存队列/编辑/30s 自动放行；请求/响应两张

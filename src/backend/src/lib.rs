@@ -47,26 +47,10 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .setup(|app| {
-            let window_builder = tauri::WebviewWindowBuilder::new(
-                app,
-                "main",
-                tauri::WebviewUrl::App("index.html".into()),
-            )
-            .title("叮咚")
-            .inner_size(1400.0, 1000.0)
-            .min_inner_size(1200.0, 900.0)
-            .resizable(true)
-            .fullscreen(false);
-            #[cfg(not(target_os = "macos"))]
-            let window_builder = window_builder.decorations(false);
-            #[cfg(target_os = "macos")]
-            let window_builder = window_builder
-                .title_bar_style(tauri::TitleBarStyle::Overlay)
-                .hidden_title(true);
-            window_builder.center().build()?;
-
             let app_state =
                 state::AppState::initialize(app.handle()).map_err(std::io::Error::other)?;
+            commands::splash::create_windows(app, &app_state.ui_settings.snapshot())?;
+
             let proxy = app_state.proxy.clone();
             let intercept = app_state.intercept.clone();
             let logging = app_state.logging.clone();
@@ -113,6 +97,9 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::system::get_app_version,
+            commands::splash::finish_startup_splash,
+            commands::splash::get_startup_init_state,
+            commands::splash::notify_startup_init_state,
             commands::system::get_system_info,
             commands::system::open_url,
             commands::system::open_file_dialog,

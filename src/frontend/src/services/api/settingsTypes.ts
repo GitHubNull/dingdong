@@ -19,6 +19,13 @@ export interface StartupSoundSettings {
   preset: StartupSoundPreset
 }
 
+export type StartupAnimationStyle = 'modern' | 'elegant' | 'playful'
+
+export interface StartupAnimationSettings {
+  enabled: boolean
+  style: StartupAnimationStyle
+}
+
 export type ThemeMode = 'light' | 'dark'
 export type ToolbarAlignment = 'left' | 'center' | 'right'
 
@@ -39,6 +46,7 @@ export interface UiSettings {
   repeaterAutoJump: boolean
   onboardingCompleted: boolean
   startupSound: StartupSoundSettings
+  startupAnimation: StartupAnimationSettings
   theme: ThemeMode
   toolbarAlignment: ToolbarAlignment
   /** 报文语法高亮开关；后端旧文件缺字段时按默认 true 加载。 */
