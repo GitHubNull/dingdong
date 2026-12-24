@@ -26,7 +26,7 @@ styles.css                Tailwind 入口（@import 组件层样式）
 
 ```bash
 # 在消费方工程（固定版本，不跨 minor 漂移）
-pnpm add dingdong-ui@0.14.1 dingdong-icons@0.6.0 vue vue-i18n @remixicon/vue
+pnpm add dingdong-ui@0.15.0 dingdong-icons@0.6.0 vue vue-i18n @remixicon/vue
 ```
 
 Vite：
@@ -93,7 +93,7 @@ const i18n = createI18n({ legacy: false, locale: 'zh-CN', fallbackLocale: 'en-US
 
 ## 6. 主应用接入状态（0.10.6）
 
-- 主应用以固定版本依赖 `dingdong-ui@0.14.1` + `dingdong-icons@0.6.0`：全部业务组件（基础/反馈/导航/表单/布局/展示）统一深路径导入 `dingdong-ui/components/<域>/<组件>.vue`；旧本地组件 fork `src/frontend/src/components/ui` 已删除（仅保留 `components/ui/icon/*` 图标兼容转发层）；应用专属 `GEmptyAction`/`GMultiSelect` 位于 `components/common/ui/`。
+- 主应用以固定版本依赖 `dingdong-ui@0.15.0` + `dingdong-icons@0.6.0`：全部业务组件（基础/反馈/导航/表单/布局/展示）统一深路径导入 `dingdong-ui/components/<域>/<组件>.vue`；旧本地组件 fork `src/frontend/src/components/ui` 已删除（仅保留 `components/ui/icon/*` 图标兼容转发层）；应用专属 `GEmptyAction`/`GMultiSelect` 位于 `components/common/ui/`。
 - 报文查看器全面换库：`components/repeater/HttpMessageViewer.vue` / `HttpMessageSection.vue` 为薄适配层，内核为 `GHttpMessageViewer / GHttpMessagePanel / GHttpMessageToolbar`（按侧视图/编辑、keepAlive、extraViews 动态页签、contextMenu 策略、fontSettings、徽标、banner slot）；hex/render 套件（`GHttpHexView`/`GHttpRenderView`）与 hex 编辑/小地图、媒体/源码/解压能力已入库。应用保留 `utils/httpEditor/`（共享 CodeMirror 语法高亮，供并发测试编辑器与完整长图截图）与 `styles/theme.css` 的 `--g-http-tok-* → --dd-tok-*` 映射。
 - 0.10.0 同时回迁 `GSelect` 自绘弹层（WebKitGTK 修复）、`GModal` draggable/resizable/maximizable/zIndex、`GTable` activeRowKey/受控排序/sortValue/row-click 第三参+守卫、`GNumberInput stepOnly`、`GCodeEditor fill`，并导出 `GToast`/`GButtonGroup`/`GSimpleColorPicker`；库内样式不再写死主题 hex，统一走 `--c-*` 变量与浅色 fallback（详见库 CHANGELOG）。
 - 其它替换：原生 select→GSelect、`PipelineGraphSearch`→GSearchInput、`ProxyModule/TargetModule`→GViewStack、分栏→`AppSplitter`（库 GSplitter，旧 `dingdong_*_layout` 自动迁移为 `dingdong_split:<module>:left|top`）、简单配置表→GDataTable、虚拟列表→库 GVirtualList、Toast→库 `useToast`/GToast、确认框→GConfirm。

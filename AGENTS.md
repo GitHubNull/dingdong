@@ -101,7 +101,7 @@
 本地联调路径 `/home/wgh/dev/vue_dev/sqlmapWebUIDDClient`），不再作为本仓库子模块；
 在叮咚插件页导入其 `plugin.yaml` 使用。公共 UI 组件库 `dingdong-ui`（`GitHubNull/dingdong-ui`）
 与图标库 `dingdong-icons`（`GitHubNull/dingdong-icons`）均已发布 npm；主应用以固定版本依赖
-`dingdong-ui@0.14.1` 与 `dingdong-icons@0.6.0`（i18n/preset + 全量通用组件 + 报文查看器 hex/render 套件 + 图标体系），
+`dingdong-ui@0.15.0` 与 `dingdong-icons@0.6.0`（i18n/preset + 全量通用组件 + 报文查看器 hex/render 套件 + 图标体系），
 旧本地 `src/frontend/src/components/ui` 组件 fork 已删除：业务统一深路径导入 `dingdong-ui/components/<域>/<组件>.vue`（避免根 barrel 拉入全部组件），仅保留 `components/ui/icon/*` 图标兼容转发层。
 
 前端分层（单向依赖）：
