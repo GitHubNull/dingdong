@@ -15,6 +15,7 @@ import { useViewerExport } from './useViewerExport'
 import { parseMessageBytes, textToMessageBytes } from './messageBytes'
 import {
   buildSendTargets,
+  contentTypeOf,
   editBlockReasonOf,
   messageContentOf,
   messageMetaOf,
@@ -150,12 +151,24 @@ export function useViewerAdapter(props: ViewerAdapterProps, emit: LooseEmit) {
   const baseMessageOf = (kind: MessageKind): RequestItem | null =>
     kind === 'request' ? props.request : props.response ?? null
 
-  const requestPayload = computed<HttpMessagePayload | null>(() =>
-    messagePayloadOf(activeRequestMessage.value, 'request')
-  )
-  const responsePayload = computed<HttpMessagePayload | null>(() =>
-    messagePayloadOf(activeResponseMessage.value, 'response')
-  )
+  // 编辑草稿：中间态报文格式非法（如行内尚无冒号）时不回滚显示内容，
+  // 草稿优先于存储内容展示，用户可继续输入；合法后落库并清除草稿。
+  const editDrafts = ref<Partial<Record<MessageKind, string>>>({})
+
+  const requestPayload = computed<HttpMessagePayload | null>(() => {
+    const draft = editDrafts.value.request
+    if (draft !== undefined && props.request) {
+      return { content: draft, contentType: contentTypeOf(props.request, 'request') }
+    }
+    return messagePayloadOf(activeRequestMessage.value, 'request')
+  })
+  const responsePayload = computed<HttpMessagePayload | null>(() => {
+    const draft = editDrafts.value.response
+    if (draft !== undefined && props.response) {
+      return { content: draft, contentType: contentTypeOf(props.response, 'response') }
+    }
+    return messagePayloadOf(activeResponseMessage.value, 'response')
+  })
 
   const decodedLabel = computed(() => t('repeater.msgViewer.decoded'))
   const requestMeta = computed<HttpMessageMeta | undefined>(() => {
@@ -281,14 +294,19 @@ export function useViewerAdapter(props: ViewerAdapterProps, emit: LooseEmit) {
       : payload.content as Uint8Array
     const updated = parseMessageBytes(base, kind, bytes, { textEncoded })
     if (!updated) {
+      if (textEncoded) editDrafts.value[kind] = payload.content as string
       if (kind === 'request') requestError.value = true
       else responseError.value = true
       return
     }
+    delete editDrafts.value[kind]
     if (kind === 'request') requestError.value = false
     else responseError.value = false
     emit(kind === 'request' ? 'update-request-bytes' : 'update-response-bytes', bytes, { textEncoded })
   }
+
+  // 切换报文条目/手动流水线结果时丢弃未落库草稿
+  watch(() => [props.request?.id, props.response?.id], () => (editDrafts.value = {}))
 
   function onViewerContextMenu(pos: { x: number; y: number; kind: MessageKind }): void {
     if (props.showSessionApply && pos.kind === 'request' && props.request) {
