@@ -29,7 +29,7 @@ vi.mock('vue', async () => {
 })
 
 describe('DdIcon 注册表', () => {
-  it('联合类型由十类清单组装且全局唯一（365 个）', () => {
+  it('联合类型由十类清单组装且全局唯一（367 个）', () => {
     const all = [
       ...DD_ICON_NAMES_NAV,
       ...DD_ICON_NAMES_PLUGIN,
@@ -42,7 +42,7 @@ describe('DdIcon 注册表', () => {
       ...DD_ICON_NAMES_WIDGET,
       ...DD_ICON_NAMES_PLATFORM
     ]
-    expect(DD_ICON_NAMES).toHaveLength(365)
+    expect(DD_ICON_NAMES).toHaveLength(367)
     expect([...DD_ICON_NAMES]).toEqual(all)
     expect(new Set(all).size).toBe(all.length)
   })
@@ -145,8 +145,8 @@ describe('ddIconComponent 包装组件', () => {
 })
 
 describe('dingdong-icons 兼容转发', () => {
-  it('覆盖十组 365 个图标，含主仓导航补入项与通用 UI 图标', () => {
-    expect(DD_ICON_NAMES).toHaveLength(365)
+  it('覆盖十组 367 个图标，含主仓导航补入项与通用 UI 图标', () => {
+    expect(DD_ICON_NAMES).toHaveLength(367)
     for (const name of ['dd-authz', 'dd-environment', 'dd-pipeline', 'dd-empty-search', 'dd-empty-error', 'dd-search', 'dd-close', 'dd-folder']) {
       expect(isDdIconName(name), name).toBe(true)
       expect(DD_ICON_INNER[name as keyof typeof DD_ICON_INNER], name).toBeTruthy()
