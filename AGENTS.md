@@ -95,7 +95,7 @@
 | `doc/legacy/` | 迁移前历史资料，冻结，不作为实现依据 |
 | `doc/img/` | 历史截图/设计图，仅服务 legacy 文档；不参与扫描 |
 | `tools/perf-shop/` | 性能测试电商靶站（独立 git 子模块，0.3.0 含 WebSocket 场景/实验室/`ws-probe`） |
-| `src/mobile/` | 叮咚移动端 Flutter 客户端（独立 git 子模块，仓库 `GitHubNull/dingdong-mobile`）：扫码代理配置（扫码/相册/手输、扫码历史、CA 指纹级复用：已装跳过）、局域网自动发现配对（桌面端 UDP 17892 广播 6 位码 + POST /pair，手机自动发现输入配对码）、历史主机统一与一键复用（扫码/配对统一入历史、最近使用置顶）、诊断日志中心（应用事件 + 内核日志归档、搜索/级别/来源/时间过滤、AI 友好 Markdown 导出）、CA 下载/指纹校验/安装引导、VPN 隧道（已验收）；墨夜金钟深色主题，业务逻辑在 `lib/core`（平台无关），平台适配在 `lib/platform`；隧道核心 mihomo 经 gomobile AAR（`tools/core-aar/`，产物 `android/app/libs/mobilecore.aar`）同进程嵌入，VpnService tun fd 直传 `sing_tun` gVisor 栈转发到桌面代理 |
+| `src/mobile/` | 叮咚移动端 Flutter 客户端（独立 git 子模块，仓库 `GitHubNull/dingdong-mobile`）：扫码代理配置（扫码/相册/手输、扫码历史、CA 指纹级复用：已装跳过）、局域网自动发现配对（桌面端 UDP 17892 广播 6 位码 + POST /pair，手机自动发现输入配对码）、历史主机统一与一键复用（扫码/配对统一入历史、最近使用置顶、手动添加/编辑桌面与设为当前配置）、按 App 分流（全部/仅所选/排除所选，VpnService allow/disallow + 启动器应用列表）、断线自动重连（退避重试，通知栏断开不重连）与通知增强（host:port/时长/流量/断开动作）、证书缓存管理、诊断日志中心（应用事件 + 内核日志归档、搜索/级别/来源/时间过滤、AI 友好 Markdown 导出）、CA 下载/指纹校验/安装引导、VPN 隧道（已验收）；墨夜金钟深色主题，业务逻辑在 `lib/core`（平台无关），平台适配在 `lib/platform`；隧道核心 mihomo 经 gomobile AAR（`tools/core-aar/`，产物 `android/app/libs/mobilecore.aar`）同进程嵌入，VpnService tun fd 直传 `sing_tun` gVisor 栈转发到桌面代理 |
 
 官方 SQLMap 插件 `sqlmapWebUIDDClient` 是**独立仓库**（`GitHubNull/sqlmapWebUIDDClient`，
 本地联调路径 `/home/wgh/dev/vue_dev/sqlmapWebUIDDClient`），不再作为本仓库子模块；
