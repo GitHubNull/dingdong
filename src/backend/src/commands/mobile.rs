@@ -1,6 +1,6 @@
 use tauri::State;
 
-use crate::dto::ProxyQrPayload;
+use crate::dto::{MobilePairingInfo, MobilePairingStatus, ProxyQrPayload};
 use crate::mobile::nickname::NickStyle;
 use crate::state::AppState;
 
@@ -38,4 +38,25 @@ pub async fn mobile_adb_install_ca(
     state: State<'_, AppState>,
 ) -> Result<crate::mobile::adb_install::AdbInstallResult, String> {
     Ok(state.mobile.adb_install_ca().await)
+}
+
+/// 启动局域网配对（生成 6 位随机码并开始 UDP 广播）。
+#[tauri::command]
+pub async fn mobile_pairing_start(state: State<'_, AppState>) -> Result<MobilePairingInfo, String> {
+    state.mobile.start_pairing(&state.proxy).await
+}
+
+/// 查询局域网配对状态（手机输入配对码进度/结果）。
+#[tauri::command]
+pub async fn mobile_pairing_status(
+    state: State<'_, AppState>,
+) -> Result<MobilePairingStatus, String> {
+    Ok(state.mobile.pairing_status().await)
+}
+
+/// 停止局域网配对（关闭广播与配对端点，弹窗关闭时调用）。
+#[tauri::command]
+pub async fn mobile_pairing_stop(state: State<'_, AppState>) -> Result<(), String> {
+    state.mobile.stop_pairing();
+    Ok(())
 }

@@ -81,3 +81,72 @@ export function normalizeAdbInstallResult(raw: any): AdbInstallResult {
     }))
   }
 }
+
+export type MobilePairingState = 'idle' | 'advertising' | 'paired' | 'expired' | 'locked'
+
+export interface MobilePairingInfo {
+  code: string
+  port: number
+  expiresAt: number
+  ttlSec: number
+  hostname: string
+  nickname: string
+}
+
+export interface MobilePairingStatus {
+  state: MobilePairingState
+  active: boolean
+  code: string
+  port: number
+  expiresAt: number
+  remainingSec: number
+  remainingAttempts: number
+  failures: number
+  pairedDevice: string | null
+  pairedAt: number | null
+  hostname: string
+  nickname: string
+  proxyPort: number
+}
+
+const PAIRING_STATES: MobilePairingState[] = ['idle', 'advertising', 'paired', 'expired', 'locked']
+
+function normalizePairingState(raw: unknown): MobilePairingState {
+  return typeof raw === 'string' && (PAIRING_STATES as string[]).includes(raw)
+    ? (raw as MobilePairingState)
+    : 'idle'
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function normalizeMobilePairingInfo(raw: any): MobilePairingInfo {
+  const value = raw ?? {}
+  return {
+    code: typeof value.code === 'string' ? value.code : '',
+    port: typeof value.port === 'number' ? value.port : 0,
+    expiresAt: typeof value.expiresAt === 'number' ? value.expiresAt : 0,
+    ttlSec: typeof value.ttlSec === 'number' ? value.ttlSec : 0,
+    hostname: typeof value.hostname === 'string' ? value.hostname : '',
+    nickname: typeof value.nickname === 'string' ? value.nickname : ''
+  }
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function normalizeMobilePairingStatus(raw: any): MobilePairingStatus {
+  const value = raw ?? {}
+  const num = (input: unknown): number => (typeof input === 'number' ? input : 0)
+  return {
+    state: normalizePairingState(value.state),
+    active: Boolean(value.active),
+    code: typeof value.code === 'string' ? value.code : '',
+    port: num(value.port),
+    expiresAt: num(value.expiresAt),
+    remainingSec: num(value.remainingSec),
+    remainingAttempts: num(value.remainingAttempts),
+    failures: num(value.failures),
+    pairedDevice: typeof value.pairedDevice === 'string' ? value.pairedDevice : null,
+    pairedAt: typeof value.pairedAt === 'number' ? value.pairedAt : null,
+    hostname: typeof value.hostname === 'string' ? value.hostname : '',
+    nickname: typeof value.nickname === 'string' ? value.nickname : '',
+    proxyPort: num(value.proxyPort)
+  }
+}

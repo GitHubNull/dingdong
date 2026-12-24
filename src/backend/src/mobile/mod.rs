@@ -5,17 +5,21 @@ pub mod host;
 pub mod identity;
 pub mod nickname;
 mod nickname_words;
+pub mod pairing;
+mod pairing_http;
+mod pairing_state;
 
 use std::net::IpAddr;
 use std::path::Path;
 use std::sync::Arc;
 
 use crate::cert::CertManager;
-use crate::dto::{ProxyQrPayload, QrLink};
+use crate::dto::{MobilePairingInfo, MobilePairingStatus, ProxyQrPayload, QrLink};
 use crate::proxy::{ListenerStatus, ProxyManager};
 
 use identity::MobileIdentityStore;
 use nickname::NickStyle;
+use pairing::{PairServer, PairingConfig};
 
 /// 移动端连接二维码的自定义协议 scheme。
 pub const QR_SCHEME: &str = "dingdong-proxy";
@@ -24,6 +28,7 @@ pub struct MobileService {
     cert: Arc<CertManager>,
     ca_server: ca_server::CaServer,
     identity: MobileIdentityStore,
+    pairing: PairServer,
 }
 
 impl MobileService {
@@ -32,7 +37,35 @@ impl MobileService {
             cert,
             ca_server: ca_server::CaServer::new(),
             identity: MobileIdentityStore::load(config_dir.join("mobile.yaml")),
+            pairing: PairServer::new(),
         }
+    }
+
+    /// 启动局域网配对会话：基于当前二维码负载（端口/CA 端点/指纹/昵称）广播。
+    pub async fn start_pairing(&self, proxy: &ProxyManager) -> Result<MobilePairingInfo, String> {
+        let payload = self.qr_payload(proxy).await;
+        let config = PairingConfig {
+            nickname: payload.nickname,
+            hostname: payload.hostname,
+            proxy_port: payload.port,
+            ca_port: payload.ca_port,
+            fingerprint: payload.fp,
+            ips: payload.ips,
+        };
+        self.pairing.start(config, pairing::PAIRING_TTL).await
+    }
+
+    /// 查询配对状态；仍在广播时顺带续期 CA 下发端点，避免手机配对成功后取不到证书。
+    pub async fn pairing_status(&self) -> MobilePairingStatus {
+        let status = self.pairing.status();
+        if status.active {
+            let _ = self.ca_server.ensure_started(self.cert.ca_pem()).await;
+        }
+        status
+    }
+
+    pub fn stop_pairing(&self) {
+        self.pairing.stop();
     }
 
     /// 本机局域网地址（回环/未指定/链路本地已过滤，IPv4 私网优先）。
