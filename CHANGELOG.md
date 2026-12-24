@@ -3,19 +3,26 @@
 本项目的所有显著变更记录在此文件。格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [1.50.0] - 2026-12-25
+## [1.49.0] - 2026-12-25
 
 ### Added
 
 - **全局日期时间格式设置**（ui.yaml v5 新增 `datetime`）：`auto`（默认）按系统时区与地区自动切换当地惯用格式，`manual` 固定自定义模板（占位符 `YYYY YY MM DD HH hh mm ss SSS SSSS A a`，支持中文格式）；全站日期时间显示与全部导出/另存为默认文件名统一走本机时区与该格式（`stores/datetimeFormat` 统一内核，`dingdong-<名>-<时间戳>.<扩展名>` 文件名约定）；设置 → 用户界面 → 显示与语言提供 6 国预设 + 自定义模板 + 实时预览 + 非法模板即时校验。
 - **报文查看器扩展能力**：正文右键菜单新增编解码（编码/解码 × Base64/URL/HTML 实体/Unicode/Hex，作用于选区文本）与 JSON/XML 路径筛选弹窗（JSONPath/XPath 表达式求值复制），覆盖代理正文面板与重放器请求报文；Pretty 视图 Header「时间本地化」的格式跟随全局日期时间设置。
 - **美化树形视图解锁**（dingdong-ui `prettyReadonly` prop）：美化页签在可编辑面板同样渲染只读树形视图（Header/Body 整体折叠、低价值头隐藏、时间本地化、JSON 折叠树），编辑走原始视图。
+- **启动动画（含匹配 BGM 与专属启动成功单音）**：应用冷启动时播放约 14.5–15.5 秒过场动画（硬上限 30 秒），期间并行完成后台初始化（快捷键/工程/代理/目标域/插件）；三套成套风格——现代酷炫（默认）/ 优雅气质 / 可爱调皮——视觉动效、纯 Web Audio 实时合成 BGM（116/76/132 BPM）与启动成功单音一一匹配；默认开启，设置 → 用户界面 → 显示与语言可关闭、切风格、预览动画与试听成功音；与「启动成功提示音」互斥（开启其一自动关闭另一，ui.yaml v4 迁移旧文件同开态）；点击或 Esc 随时跳过，支持静音。冷启动走真正透明无边框独立启动窗（`splash`，960×580，跳过任务栏/置顶/无阴影），主窗后台隐藏初始化、经 `startup:init-progress` 事件同步真实任务进度，完成/跳过后播专属单音并揭示主窗（31 秒看门狗兜底）；设置页预览同款透明悬浮舞台直接浮于界面上方；三套破界异形 SVG 插画（机械探针扫描 / 墨夜金钟悬摆 / 潮玩铃铛蹦跳）+ 透明 Canvas 60fps 粒子特效层，随节奏阶段推进；IPC +3 命令（`finish_startup_splash`/`get_startup_init_state`/`notify_startup_init_state`）+2 事件（`startup:init-progress`/`startup:splash-finished`），调试桥只读放行 `get_startup_init_state`。
 
 ### Changed
 
 - **并发测试（hammer）换装库组件**：请求报文编辑器与 Go 脚本编辑器改为库 `GCodeEditor`（http/go 高亮、查找替换、撤销重做、折叠、编码），结果详情弹窗改为库 `GHttpMessageViewer`（双页签、原始/美化/hex/渲染、搜索、复制/下载带时间戳、PNG 截图标注，弹窗升 xlarge）。
 - **全模块自写组件清退**：Mock/过滤脚本 Go 编辑器、编解码输入与输出（hexdump 文本→库 `GHttpHexView`、JWT→JSON 高亮编辑）、代理自动化试算样本与对照、流水线试算结果（查看器单栏）与 debug 探针 body（只读高亮）、会话报文解析/更新弹窗、拦截 WS 文本帧编辑器、权限测试载荷与 API 试算输入框，全部换装库组件。
 - **Linux 文本渲染统一**：启动时设置 `WEBKIT_DISABLE_COMPOSITING_MODE=1`（仅 Linux、外部未显式设置时不覆盖），消除 WebKitGTK GPU 合成路径下滚动层/透明背景文本加粗类渲染跳变。
+- **前端 UI 全量迁移到 dingdong-ui 0.10.6**：业务组件统一深路径导入 `dingdong-ui/components/<域>/<组件>.vue`；删除旧本地组件 fork `src/frontend/src/components/ui`（仅保留 `ui/icon/*` 图标兼容转发层），应用专属 `GEmptyAction`/`GMultiSelect` 移至 `components/common/ui/`。
+- **报文查看器换库**：`HttpMessageViewer`/`HttpMessageSection` 改为库 `GHttpMessageViewer`/`GHttpMessagePanel`/`GHttpMessageToolbar` 的应用适配层（`components/repeater/composables/{viewerAdapters,useViewerAdapter,useSectionAdapter,useViewerExport}.ts`），提供按侧视图/编辑回写、keepAlive、手动流水线动态页签与横幅、contextMenu 策略、字体设置、解码徽标、发送目标与导出截图；WebSocket 帧详情改用库 `GHttpRawView`/`GHttpHexView`/`GHttpMessageSearchBar` 与本地搜索辅助；删除自研 `views/http/`（原始/美化/十六进制/渲染视图与 CodeMirror 编辑器），仅保留共享语法高亮 `utils/httpEditor/`（并发测试编辑器与完整长图截图）并在 `styles/theme.css` 映射 `--g-http-tok-*` 到 `--dd-tok-*`。
+- **重复 UI 收拢**：原生 `<select>`→`GSelect`（12 处，自绘弹层修 WebKitGTK）；`PipelineGraphSearch`→`GSearchInput`；`ProxyModule`/`TargetModule` v-show→`GViewStack/GViewStackItem`；分栏统一 `AppSplitter`/`RepeaterSplitLayout`（库 GSplitter，旧 `dingdong_*_layout` 首次自动迁移为 `dingdong_split:<module>:left|top`）；简单配置表迁 `GDataTable`（settings/network 4 卡、proxyAuto 3 表、InterceptRuleTable、DefaultFieldsTable，复杂表保留）；`useToast`/GToast 改用库；虚拟列表/确认框统一库组件；移除未使用依赖 `split.js`。
+- 库 0.10.0 回迁主应用生产能力：`GSelect` 自绘弹层、`GModal` draggable/resizable/maximizable/zIndex、`GTable` activeRowKey/受控排序/sortValue/row-click 事件与守卫、`GNumberInput stepOnly`、`GCodeEditor fill`；新增 `GHttpHexView`（列头/选区/单字节编辑/字节搜索/小地图/虚拟行）与 `GHttpRenderView`（HTML 清理预览/媒体/源码/缩放/gzip 解压）与查看器扩展 API；库样式主题变量化（不再写死主题 hex/移除局部暗块）。
+- 清理死代码：`PositionedConfirmDialog`/`ColorMarkDialog`/`NoteEditDialog`/`NoteEditPopup`/`DraggablePanel`/`SimplePanel`/`usePanelDrag`/`useLayoutResize`/`useVirtualRows`(×2)/`ConfirmDialog`/`components/views/http/`/`HttpMessageSectionHeader`/`HttpMessageToolsPanel`/`HttpMessageFindBar`/`useMessageTools`/`messageHeaderTargets`/`usePaneSplit` 等。
+- 构建：Vite `chunkSizeWarningLimit` 调至 4200（桌面单 chunk 全内嵌，实际约 3.9MB，原 2600 阈值在 1.48.0 已持续告警）。
 
 ### Fixed
 
@@ -26,29 +33,6 @@
 - 代理自动化试算左右对照框不等高（GCodeEditor 默认 autoResize 顶掉固定高度，改 `fill` + 关闭 autoResize）。
 - 重放报文编辑器无法输入请求头字段：逐键校验遇中间态非法（行内尚无冒号/分隔空行未就绪）时高亮层回滚渲染存储内容，与透明编辑层错位致输入不可见且告警不断；新增编辑草稿机制——非法中间态草稿顶替展示（输入不丢、横幅照常提示），合法后清草稿落库，切换报文条目丢弃草稿。
 - 报文逐行复制按钮从行号槽迁移到行尾右缘（短行贴行尾、长行钉横向滚动视口右缘，不再遮挡行号与书签图标）；软换行折行时书签旗标对齐首行行号（dingdong-ui 0.16.0）。
-
-### Removed
-
-- 自写 `GoCodeEditor.vue` 与 `goCompletion.ts`（Go 自动补全随之一并移除，库编辑器暂无补全能力）。
-- 假 `MonacoEditor.vue`（名义 Monaco、实为裸 textarea 封装，编解码输入已换库编辑器）。
-
-## [1.49.0] - 2026-12-23
-
-### Added
-
-- **启动动画（含匹配 BGM 与专属启动成功单音）**：应用冷启动时播放约 14.5–15.5 秒过场动画（硬上限 30 秒），期间并行完成后台初始化（快捷键/工程/代理/目标域/插件）；三套成套风格——现代酷炫（默认）/ 优雅气质 / 可爱调皮——视觉动效、纯 Web Audio 实时合成 BGM（116/76/132 BPM）与启动成功单音一一匹配；默认开启，设置 → 用户界面 → 显示与语言可关闭、切风格、预览动画与试听成功音；与「启动成功提示音」互斥（开启其一自动关闭另一，ui.yaml v4 迁移旧文件同开态）；点击或 Esc 随时跳过，支持静音。冷启动走真正透明无边框独立启动窗（`splash`，960×580，跳过任务栏/置顶/无阴影），主窗后台隐藏初始化、经 `startup:init-progress` 事件同步真实任务进度，完成/跳过后播专属单音并揭示主窗（31 秒看门狗兜底）；设置页预览同款透明悬浮舞台直接浮于界面上方；三套破界异形 SVG 插画（机械探针扫描 / 墨夜金钟悬摆 / 潮玩铃铛蹦跳）+ 透明 Canvas 60fps 粒子特效层，随节奏阶段推进；IPC +3 命令（`finish_startup_splash`/`get_startup_init_state`/`notify_startup_init_state`）+2 事件（`startup:init-progress`/`startup:splash-finished`），调试桥只读放行 `get_startup_init_state`。
-
-### Changed
-
-- **前端 UI 全量迁移到 dingdong-ui 0.10.6**：业务组件统一深路径导入 `dingdong-ui/components/<域>/<组件>.vue`；删除旧本地组件 fork `src/frontend/src/components/ui`（仅保留 `ui/icon/*` 图标兼容转发层），应用专属 `GEmptyAction`/`GMultiSelect` 移至 `components/common/ui/`。
-- **报文查看器换库**：`HttpMessageViewer`/`HttpMessageSection` 改为库 `GHttpMessageViewer`/`GHttpMessagePanel`/`GHttpMessageToolbar` 的应用适配层（`components/repeater/composables/{viewerAdapters,useViewerAdapter,useSectionAdapter,useViewerExport}.ts`），提供按侧视图/编辑回写、keepAlive、手动流水线动态页签与横幅、contextMenu 策略、字体设置、解码徽标、发送目标与导出截图；WebSocket 帧详情改用库 `GHttpRawView`/`GHttpHexView`/`GHttpMessageSearchBar` 与本地搜索辅助；删除自研 `views/http/`（原始/美化/十六进制/渲染视图与 CodeMirror 编辑器），仅保留共享语法高亮 `utils/httpEditor/`（并发测试编辑器与完整长图截图）并在 `styles/theme.css` 映射 `--g-http-tok-*` 到 `--dd-tok-*`。
-- **重复 UI 收拢**：原生 `<select>`→`GSelect`（12 处，自绘弹层修 WebKitGTK）；`PipelineGraphSearch`→`GSearchInput`；`ProxyModule`/`TargetModule` v-show→`GViewStack/GViewStackItem`；分栏统一 `AppSplitter`/`RepeaterSplitLayout`（库 GSplitter，旧 `dingdong_*_layout` 首次自动迁移为 `dingdong_split:<module>:left|top`）；简单配置表迁 `GDataTable`（settings/network 4 卡、proxyAuto 3 表、InterceptRuleTable、DefaultFieldsTable，复杂表保留）；`useToast`/GToast 改用库；虚拟列表/确认框统一库组件；移除未使用依赖 `split.js`。
-- 库 0.10.0 回迁主应用生产能力：`GSelect` 自绘弹层、`GModal` draggable/resizable/maximizable/zIndex、`GTable` activeRowKey/受控排序/sortValue/row-click 事件与守卫、`GNumberInput stepOnly`、`GCodeEditor fill`；新增 `GHttpHexView`（列头/选区/单字节编辑/字节搜索/小地图/虚拟行）与 `GHttpRenderView`（HTML 清理预览/媒体/源码/缩放/gzip 解压）与查看器扩展 API；库样式主题变量化（不再写死主题 hex/移除局部暗块）。
-- 清理死代码：`PositionedConfirmDialog`/`ColorMarkDialog`/`NoteEditDialog`/`NoteEditPopup`/`DraggablePanel`/`SimplePanel`/`usePanelDrag`/`useLayoutResize`/`useVirtualRows`(×2)/`ConfirmDialog`/`components/views/http/`/`HttpMessageSectionHeader`/`HttpMessageToolsPanel`/`HttpMessageFindBar`/`useMessageTools`/`messageHeaderTargets`/`usePaneSplit` 等。
-- 构建：Vite `chunkSizeWarningLimit` 调至 4200（桌面单 chunk 全内嵌，实际约 3.9MB，原 2600 阈值在 1.48.0 已持续告警）。
-
-### Fixed
-
 - 十六进制小地图（dingdong-ui 0.10.1）：内容块按真实行数等比占高（每行 1px、下限 24px，长报文才压缩铺满），短报文不再拉伸成整列密集条纹；视口滑块改为在内容块内按可见比例显示与拖拽，定位与滚动区一致。
 - 美化（dingdong-ui 0.10.2）：HTML/宽松标记严格 XML 解析失败时按标签边界换行降级，不再「美化无效果」；编辑态同样展示格式化文本。
 - 软换行（dingdong-ui 0.10.2）：`wordWrap` 在编辑态同样生效（高亮层与透明 textarea 同格叠放对齐换行），非编辑态修复行容器 `max-content` 导致的不换行。
@@ -56,6 +40,11 @@
 - 美化头/体间隔（dingdong-ui 0.10.4）：美化视图（原始/美化切换后的美化页签）在报文头与 body 之间保留一个空行（与原始报文及旧实现一致），编辑态同步带空行。
 - 十六进制列头（dingdong-ui 0.10.5）：列头序号改为两位十六进制 `00`–`0F`，与下方字节列对齐。
 - 行号悬停复制（dingdong-ui 0.10.6）：原始/美化编辑态（含软换行）同样支持行号悬停复制当前行；十六进制视图行号槽新增悬停复制当前行（地址 + hex + ASCII）。
+
+### Removed
+
+- 自写 `GoCodeEditor.vue` 与 `goCompletion.ts`（Go 自动补全随之一并移除，库编辑器暂无补全能力）。
+- 假 `MonacoEditor.vue`（名义 Monaco、实为裸 textarea 封装，编解码输入已换库编辑器）。
 
 ## [1.48.0] - 2026-12-22
 

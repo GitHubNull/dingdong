@@ -1,6 +1,6 @@
 [package]
 name = "dingdong"
-version = "1.50.0"
+version = "1.49.0"
 description = "Dingdong HTTP(S) proxy capture and replay security testing tool"
 authors = ["Dingdong Team"]
 license = "AGPL-3.0-only"
