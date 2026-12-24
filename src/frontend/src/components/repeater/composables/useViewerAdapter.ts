@@ -7,7 +7,7 @@ import { useI18n } from 'vue-i18n'
 import type { RequestItem } from '@/services/api'
 import { ipcApiService } from '@/services/api/ipcApiService'
 import { toast } from '@/composables/useToast'
-import { useViewerHighlights } from './useViewerHighlights'
+import { useViewerAnnotations } from './useViewerAnnotations'
 import { useMessageTransfer } from '@/composables/useMessageTransfer'
 import { resultToSyntheticMessage } from '@/components/pipeline/manual/manualPipelineUtils'
 import { useManualViewerIntegration } from './useManualViewerIntegration'
@@ -213,7 +213,8 @@ export function useViewerAdapter(props: ViewerAdapterProps, emit: LooseEmit) {
 
   const hasManualBinding = computed(() => Boolean(props.request?.manualPipeline))
 
-  const { viewerHighlights, onHighlightsUpdate } = useViewerHighlights(() => props.highlightKey ?? null)
+  const { viewerHighlights, viewerBookmarks, onHighlightsUpdate, onBookmarksUpdate } =
+    useViewerAnnotations(() => props.highlightKey ?? null)
   const sendTargetsByKind = computed<Partial<Record<MessageKind, SendTarget[]>>>(() => ({
     request: buildSendTargets({
       kind: 'request',
@@ -342,7 +343,7 @@ export function useViewerAdapter(props: ViewerAdapterProps, emit: LooseEmit) {
     requestEditable, responseEditable, requestNotice, responseNotice,
     extraViewsByKind, sendTargetsByKind, contextMenuMode,
     emptyRequest, emptyResponse, renderServices, screenshotServices,
-    viewerHighlights, onHighlightsUpdate,
+    viewerHighlights, viewerBookmarks, onHighlightsUpdate, onBookmarksUpdate,
     onRequestViewUpdate, onResponseViewUpdate, onPayloadUpdate, onViewerContextMenu,
     onSendTo, onExport
   }

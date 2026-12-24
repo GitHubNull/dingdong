@@ -40,6 +40,10 @@ export abstract class ProjectWebDebugBase extends IntruderWebDebugBase {
     return this.wsTransport().invoke('get_highlights_state')
   }
 
+  async getBookmarksState(): Promise<unknown | null> {
+    return this.wsTransport().invoke('get_bookmarks_state')
+  }
+
   async getInterceptConfig(): Promise<InterceptConfig> {
     return this.wsTransport().invoke('get_intercept_config')
   }
@@ -81,6 +85,10 @@ export abstract class ProjectWebDebugBase extends IntruderWebDebugBase {
   }
 
   saveHighlightsState(_data: unknown): Promise<void> {
+    return Promise.reject(new Error(WRITE_OPS))
+  }
+
+  saveBookmarksState(_data: unknown): Promise<void> {
     return Promise.reject(new Error(WRITE_OPS))
   }
 

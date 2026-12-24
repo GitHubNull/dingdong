@@ -93,6 +93,16 @@ export abstract class ProjectIpcApiBase extends MobileIpcApiBase {
     )
   }
 
+  getBookmarksState(): Promise<unknown | null> {
+    return this.ipcCall('project.bookmarksState', () => this.projectCall('getBookmarksState'))
+  }
+
+  saveBookmarksState(data: unknown): Promise<void> {
+    return this.ipcCall('project.saveBookmarksState', () =>
+      this.projectCall('saveBookmarksState', data)
+    )
+  }
+
   pickDirectory(): Promise<string> {
     return this.ipcCall('project.pickDirectory', () => this.projectCall('pickDirectory'))
   }

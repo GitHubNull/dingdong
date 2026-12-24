@@ -126,6 +126,8 @@ pub fn run() {
             commands::project::save_repeater_state,
             commands::project::get_highlights_state,
             commands::project::save_highlights_state,
+            commands::project::get_bookmarks_state,
+            commands::project::save_bookmarks_state,
             commands::filter::filter_requests,
             commands::filter::cancel_request_filter,
             commands::filter::validate_filter_match_config,

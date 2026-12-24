@@ -2,7 +2,7 @@
 
 本文件是 Tauri 命令、事件与浏览器调试桥白名单的**唯一完整表**。其他文档只引用计数。
 
-## 1. 命令（206 个）
+## 1. 命令（208 个）
 
 Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 camelCase 互转。
 注册位置：`src/backend/src/lib.rs` 的 `invoke_handler`。
@@ -10,7 +10,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | 领域 | 命令 |
 |---|---|
 | 系统/文件（10） | `get_app_version`、`get_system_info`、`open_url`、`open_file_dialog`、`save_file_dialog`、`pick_directory`、`write_binary_file`、`read_clipboard_text`、`read_text_file`、`stitch_png_chunks` |
-| 工程（15） | `get_project_info`、`get_project_settings`、`save_project_settings`、`clear_recent_projects`、`preview_temp_project_name`、`peek_project_file`、`open_project`、`create_project`、`save_project`、`save_project_as`、`pin_project_configs`、`get_repeater_state`、`save_repeater_state`、`get_highlights_state`、`save_highlights_state` |
+| 工程（17） | `get_project_info`、`get_project_settings`、`save_project_settings`、`clear_recent_projects`、`preview_temp_project_name`、`peek_project_file`、`open_project`、`create_project`、`save_project`、`save_project_as`、`pin_project_configs`、`get_repeater_state`、`save_repeater_state`、`get_highlights_state`、`save_highlights_state`、`get_bookmarks_state`、`save_bookmarks_state` |
 | 请求（8） | `get_requests`、`get_request`、`delete_request`、`delete_requests`、`clear_requests`、`get_request_count`、`update_request_metadata`、`get_statistics` |
 | 代理（6） | `start_proxy`、`stop_proxy`、`get_proxy_status`、`restart_proxy`、`get_proxy_config`、`save_proxy_listeners` |
 | 代理自动化（5） | `get_proxy_auto_config`、`set_proxy_auto_config`、`proxy_auto_test_rule`、`proxy_auto_load_file`、`proxy_auto_save_file` |
@@ -71,7 +71,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
   仅应用启动时生效；工程切换仍恢复切换前运行态）。
 - 工程命令：`open_project`/`create_project` 成功时保存当前工程，进程内切换 SQLite/项目配置/
   锁并返回 `ProjectInfoDto`，前端随后刷新页面；不重启应用。`save_project` 原地保存，
-  `save_project_as` 切换当前路径；`get_repeater_state`/`save_repeater_state` 读写当前工程 `state/repeater.yaml`；`get_highlights_state`/`save_highlights_state` 读写 `state/highlights.yaml`（选区高亮永久标记）
+  `save_project_as` 切换当前路径；`get_repeater_state`/`save_repeater_state` 读写当前工程 `state/repeater.yaml`；`get_highlights_state`/`save_highlights_state` 读写 `state/highlights.yaml`（选区高亮永久标记）；`get_bookmarks_state`/`save_bookmarks_state` 读写 `state/bookmarks.yaml`（行号书签注释永久标记）
   `state/repeater.yaml`。
 - `list_plugins` 返回的 `PluginInfo` 含
   `actions: [{id,title,description,group,sendTarget,singleSelectionOnly,openWorkspace}]`（manifest
@@ -359,7 +359,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | token | 32 字节随机 URL-safe Base64，写入 gitignore 的 `src/backend/target/dingdong-web-debug.json`（0600）；`DINGDONG_WEB_DEBUG_CONFIG` 可覆盖路径（`make ws-e2e` 用于隔离，避免覆盖 dev 实例）；Vite dev server 经 `/__dingdong_debug__/config` 同源提供 |
 | 校验 | 严格校验 loopback Host 与 Vite Origin（`http://localhost:1420` / `http://127.0.0.1:1420`）；不使用通配 CORS 或 cookie |
 | WS 首帧 | 鉴权成功后发送 `debug:ready` 与代理/拦截状态快照 |
-| 白名单 | **131** 个命令 |
+| 白名单 | **132** 个命令 |
 | 事件转发 | **仅 21 个**：`request:captured`、`response:captured`、`proxy:statusChanged`、`intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、`websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、`intruder:progress`、`intruder:finished`、权限测试 3 个（`authz:progress`/`authz:finished`/`authz:targetsChanged`）、并发测试 5 个（`hammer:statusChanged`/`hammer:progress`/`hammer:log`/`hammer:issue`/`hammer:finished`）与流水线 2 个（`pipeline:debug`、`pipeline:trace`） |
 | 前端 | `webDebugAdapter` 映射 25 个事件名，但桥只推送上述 21 个；断线重连后请求 store 重新加载历史，修改类命令不自动重试 |
 
@@ -370,7 +370,7 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 `open_file_dialog`、`read_clipboard_text`、`read_text_file`）；
 请求：`delete_request`、`get_request_count`；
 工程：`save_project`、`save_project_as`、`open_project`、`create_project`、
-`save_project_settings`、`clear_recent_projects`、`pin_project_configs`、`save_repeater_state`、`save_highlights_state`；
+`save_project_settings`、`clear_recent_projects`、`pin_project_configs`、`save_repeater_state`、`save_highlights_state`、`save_bookmarks_state`；
 拦截：`set_intercept_config`；代理自动化：`set_proxy_auto_config`、`proxy_auto_save_file`；
 Mock：`save_mock_config`、`test_mock_script`（只读放行 `get_mock_config`、
 `load_mock_script_file`）；
@@ -410,7 +410,7 @@ Mock：`save_mock_config`、`test_mock_script`（只读放行 `get_mock_config`�
 `authz_list_api_rules`、`authz_test_api_rule`、`authz_get_test_info`）。
 
 工程只读放行 `get_project_info`、`get_project_settings`、`preview_temp_project_name`、
-`peek_project_file`、`get_repeater_state`、`get_highlights_state`；写类命令与 `pick_directory` 不桥接。
+`peek_project_file`、`get_repeater_state`、`get_highlights_state`、`get_bookmarks_state`；写类命令与 `pick_directory` 不桥接。
 `get_project_settings` / `save_project_settings` 的工程用户设置含
 `recentProjectsDisplayLimit`（最近工程展示数量，1–50，默认 9；最近工程最多保留 50 条）、
 `backupEnabled`（自动备份开关，默认 `true`）与 `backupIntervalSeconds`（备份间隔，

@@ -12,6 +12,7 @@ pub const STATE_VERSION: u32 = 1;
 pub const MAX_REPEATER_STATE_BYTES: u64 = 64 * 1024 * 1024;
 pub const REPEATER_STATE_FILE: &str = "state/repeater.yaml";
 pub const HIGHLIGHTS_STATE_FILE: &str = "state/highlights.yaml";
+pub const BOOKMARKS_STATE_FILE: &str = "state/bookmarks.yaml";
 
 fn read_state(path: &Path, label: &str) -> Result<Option<VersionedState>, String> {
     let Some(state) = read_yaml_file::<VersionedState>(path, MAX_REPEATER_STATE_BYTES)? else {
@@ -118,6 +119,19 @@ impl HighlightsStateFile {
     }
 }
 
+/** 书签注释状态（state/bookmarks.yaml）：data 为 键 → { request: [...], response: [...] } 映射 */
+pub struct BookmarksStateFile;
+
+impl BookmarksStateFile {
+    pub fn read(path: &Path) -> Result<Option<VersionedState>, String> {
+        read_state(path, "书签注释状态")
+    }
+
+    pub fn write(path: &Path, data: Value) -> Result<VersionedState, String> {
+        write_state(path, data, "书签注释状态")
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -163,5 +177,22 @@ mod tests {
         assert_eq!(loaded.data, data);
         assert_eq!(loaded.version, STATE_VERSION);
         assert!(HighlightsStateFile::write(&path, serde_json::json!([])).is_err());
+    }
+
+    #[test]
+    fn bookmarks_state_round_trip() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join(BOOKMARKS_STATE_FILE);
+        let data = serde_json::json!({
+            "history:2": {
+                "response": [
+                    { "line": 8, "note": "关键安全响应头", "view": "pretty" }
+                ]
+            }
+        });
+        BookmarksStateFile::write(&path, data.clone()).unwrap();
+        let loaded = BookmarksStateFile::read(&path).unwrap().unwrap();
+        assert_eq!(loaded.data, data);
+        assert!(BookmarksStateFile::write(&path, serde_json::json!([])).is_err());
     }
 }

@@ -9,13 +9,17 @@ vi.mock('vue', async () => {
 const mocks = vi.hoisted(() => ({
   getHighlightsState: vi.fn<[], Promise<unknown | null>>(() => Promise.resolve(null)),
   saveHighlightsState: vi.fn<[unknown], Promise<void>>(() => Promise.resolve()),
+  getBookmarksState: vi.fn<[], Promise<unknown | null>>(() => Promise.resolve(null)),
+  saveBookmarksState: vi.fn<[unknown], Promise<void>>(() => Promise.resolve()),
   flushHandlers: [] as Array<() => Promise<void> | void>
 }))
 
 vi.mock('@/services/api/ipcApiService', () => ({
   ipcApiService: {
     getHighlightsState: mocks.getHighlightsState,
-    saveHighlightsState: mocks.saveHighlightsState
+    saveHighlightsState: mocks.saveHighlightsState,
+    getBookmarksState: mocks.getBookmarksState,
+    saveBookmarksState: mocks.saveBookmarksState
   }
 }))
 
@@ -28,18 +32,22 @@ vi.mock('@/stores/project', () => ({
 }))
 
 import {
+  getBookmarkMarks,
   getHighlightMarks,
-  initMessageHighlights,
-  loadHighlightMarks,
-  resetMessageHighlightsForTest,
+  initMessageAnnotations,
+  loadAnnotationMarks,
+  resetMessageAnnotationsForTest,
+  setBookmarkSideMarks,
   setHighlightSideMarks
-} from '@/stores/messageHighlights'
+} from '@/stores/messageAnnotations'
 
-describe('messageHighlights store', () => {
+describe('messageAnnotations store', () => {
   beforeEach(() => {
-    resetMessageHighlightsForTest()
+    resetMessageAnnotationsForTest()
     mocks.getHighlightsState.mockClear()
     mocks.saveHighlightsState.mockClear()
+    mocks.getBookmarksState.mockClear()
+    mocks.saveBookmarksState.mockClear()
     mocks.flushHandlers.length = 0
   })
 
@@ -54,7 +62,7 @@ describe('messageHighlights store', () => {
     expect(getHighlightMarks('history:9').response).toEqual([])
   })
 
-  it('persists only persist-tagged marks (debounced), stripped of the persist flag but keeping view', async () => {
+  it('persists only persist-tagged highlights (debounced), stripped of the persist flag but keeping view', async () => {
     vi.useFakeTimers()
     try {
       await initAndLoad()
@@ -64,7 +72,7 @@ describe('messageHighlights store', () => {
       ])
       await vi.advanceTimersByTimeAsync(1000)
       expect(mocks.saveHighlightsState).toHaveBeenCalledTimes(1)
-      expect(lastSavedPayload()).toEqual({
+      expect(lastSavedHighlights()).toEqual({
         'history:2': { response: [{ start: 10, end: 20, color: 'red', view: 'raw' }] }
       })
     } finally {
@@ -72,23 +80,51 @@ describe('messageHighlights store', () => {
     }
   })
 
-  it('restores persisted marks with persist=true and merges with session marks without duplicates', async () => {
+  it('restores persisted highlights with persist=true and merges with session marks without duplicates', async () => {
     mocks.getHighlightsState.mockResolvedValueOnce({
       'history:2': { response: [{ start: 10, end: 20, color: 'red', view: 'raw' }] }
     })
     await initAndLoad()
-    // 已恢复的永久标记
     expect(getHighlightMarks('history:2').response).toEqual([
       { start: 10, end: 20, color: 'red', view: 'raw', persist: true }
     ])
-    // 用户再加一条一次性标记后整侧回写（含永久标记），重新加载不重复
     setHighlightSideMarks('history:2', 'response', [
       { start: 10, end: 20, color: 'red', view: 'raw', persist: true },
       { start: 50, end: 60, color: 'blue', view: 'raw' }
     ])
-    await loadHighlightMarks()
-    // 二次加载数据源相同（mock 只 resolve 了一次，此后为 null）→ 不重复
+    await loadAnnotationMarks()
     expect(getHighlightMarks('history:2').response).toHaveLength(2)
+  })
+
+  it('persists and restores permanent bookmarks (view + note kept, persist stripped in payload)', async () => {
+    vi.useFakeTimers()
+    try {
+      mocks.getBookmarksState.mockResolvedValueOnce({
+        'history:2': { response: [{ line: 8, note: '旧标记', view: 'pretty' }] }
+      })
+      await initAndLoad()
+      // 恢复的永久书签
+      expect(getBookmarkMarks('history:2').response).toEqual([
+        { line: 8, note: '旧标记', view: 'pretty', persist: true }
+      ])
+      // 新增一条永久书签 + 一条一次性书签
+      setBookmarkSideMarks('history:2', 'response', [
+        { line: 8, note: '旧标记', view: 'pretty', persist: true },
+        { line: 15, note: '新标记', view: 'pretty', persist: true },
+        { line: 20, note: '临时', view: 'raw' }
+      ])
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(lastSavedBookmarks()).toEqual({
+        'history:2': {
+          response: [
+            { line: 8, note: '旧标记', view: 'pretty' },
+            { line: 15, note: '新标记', view: 'pretty' }
+          ]
+        }
+      })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('flushes permanent marks through the project flush hook', async () => {
@@ -98,21 +134,24 @@ describe('messageHighlights store', () => {
     ])
     expect(mocks.flushHandlers).toHaveLength(1)
     await mocks.flushHandlers[0]()
-    expect(lastSavedPayload()).toEqual({
+    expect(lastSavedHighlights()).toEqual({
       'repeater:3': { request: [{ start: 0, end: 4, color: 'green' }] }
     })
   })
 
-  function lastSavedPayload(): unknown {
+  function lastSavedHighlights(): unknown {
     const calls = mocks.saveHighlightsState.mock.calls as unknown as unknown[][]
     return calls[calls.length - 1]?.[0]
   }
 
+  function lastSavedBookmarks(): unknown {
+    const calls = mocks.saveBookmarksState.mock.calls as unknown as unknown[][]
+    return calls[calls.length - 1]?.[0]
+  }
+
   async function initAndLoad(): Promise<void> {
-    initMessageHighlights()
-    // init 内部异步加载，直接再 await 一次显式加载确保 loaded 置位
-    await loadHighlightMarks()
-    // init 的 loading  promise 结束后 loaded=true；模拟其完成
+    initMessageAnnotations()
+    await loadAnnotationMarks()
     await Promise.resolve()
     await Promise.resolve()
   }

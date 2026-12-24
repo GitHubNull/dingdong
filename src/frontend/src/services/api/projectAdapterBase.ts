@@ -79,6 +79,14 @@ export class ProjectAdapterBase extends IntruderAdapterBase {
     return projectTauriApi.saveHighlightsState(data)
   }
 
+  getBookmarksState(): Promise<unknown | null> {
+    return projectTauriApi.getBookmarksState()
+  }
+
+  saveBookmarksState(data: unknown): Promise<void> {
+    return projectTauriApi.saveBookmarksState(data)
+  }
+
   pickDirectory(): Promise<string> {
     return projectTauriApi.pickDirectory()
   }

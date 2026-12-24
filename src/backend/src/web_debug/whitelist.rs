@@ -97,6 +97,7 @@ pub fn is_supported(name: &str) -> bool {
             | "peek_project_file"
             | "get_repeater_state"
             | "get_highlights_state"
+            | "get_bookmarks_state"
             | "get_ui_settings"
             | "get_startup_init_state"
             | "get_shortcuts"

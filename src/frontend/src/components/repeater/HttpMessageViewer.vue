@@ -28,7 +28,9 @@
       :export-download="false"
       :max-undo-steps="100"
       :highlights="viewerHighlights"
+      :bookmarks="viewerBookmarks"
       @update:highlights="onHighlightsUpdate"
+      @update:bookmarks="onBookmarksUpdate"
       @update:requestView="onRequestViewUpdate"
       @update:responseView="onResponseViewUpdate"
       @update:activeTab="setActiveTab"
@@ -87,7 +89,7 @@ const {
   requestEditable, responseEditable, requestNotice, responseNotice,
   extraViewsByKind, sendTargetsByKind, contextMenuMode,
   emptyRequest, emptyResponse, renderServices, screenshotServices,
-  viewerHighlights, onHighlightsUpdate,
+  viewerHighlights, viewerBookmarks, onHighlightsUpdate, onBookmarksUpdate,
   onRequestViewUpdate, onResponseViewUpdate, onPayloadUpdate, onViewerContextMenu,
   onSendTo, onExport
 } = useViewerAdapter(props, emit)

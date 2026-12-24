@@ -282,6 +282,8 @@ export interface CommunicationAdapter {
   saveRepeaterState?(data: unknown): Promise<void>
   getHighlightsState?(): Promise<unknown | null>
   saveHighlightsState?(data: unknown): Promise<void>
+  getBookmarksState?(): Promise<unknown | null>
+  saveBookmarksState?(data: unknown): Promise<void>
   pickDirectory?(): Promise<string>
   onProjectStatusChanged?(callback: (data: import('./projectTypes').ProjectStatusEvent) => void): void
   setInterceptConfig?(config: InterceptConfig): Promise<InterceptConfig>
