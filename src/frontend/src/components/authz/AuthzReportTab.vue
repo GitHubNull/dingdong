@@ -59,6 +59,7 @@ import GConfirm from 'dingdong-ui/components/feedback/GConfirm.vue'
 import { messageOf } from '@/components/authz/authzYaml'
 import { useToast } from '@/composables/useToast'
 import { apiService } from '@/services/api'
+import { buildTimestampedFileName } from '@/stores/datetimeFormat'
 import { authzStore } from '@/stores/authz'
 import { authzExtStore } from '@/stores/authzExt'
 
@@ -81,14 +82,16 @@ async function generate(): Promise<void> {
   try {
     const runId = scope.value === 'run' ? authzStore.selectedRunId.value : null
     const output = await apiService.authzExportReport(format.value, runId)
+    const extension = format.value === 'html' ? 'html' : 'md'
+    const fileName = buildTimestampedFileName('dingdong-privilege-test-report', extension)
     const path = await apiService.saveBinaryFile(new TextEncoder().encode(output.content), {
-      defaultPath: output.suggestedName,
-      filters: [{ name: format.value.toUpperCase(), extensions: [format.value === 'html' ? 'html' : 'md'] }]
+      defaultPath: fileName,
+      filters: [{ name: format.value.toUpperCase(), extensions: [extension] }]
     })
     if (path) {
       success(
         t('authz.report.success', {
-          name: output.suggestedName,
+          name: fileName,
           endpoints: output.endpoints,
           tests: output.tests,
           escalated: output.escalated

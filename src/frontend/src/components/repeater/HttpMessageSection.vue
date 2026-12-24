@@ -11,6 +11,7 @@
       :meta="meta"
       :view="viewMode"
       :editable="editable"
+      pretty-readonly
       :word-wrap="true"
       :show-whitespace="false"
       :show-line-numbers="true"
@@ -20,6 +21,7 @@
       :font-settings="fontSettings"
       :empty-title="emptyTitle"
       :empty-hint="emptyHint"
+      :header-view-options="headerViewOptions"
       :render-services="renderServices"
       @view-change="onViewChange"
       @update:message="onPayloadUpdate"
@@ -82,7 +84,7 @@ const emit = defineEmits<{
 
 const {
   rootRef, panelRef, activePayload, meta, viewMode, editable, editNotice, textEditError,
-  extraViews, contextMenuMode, sendTargets, renderServices, emptyTitle, emptyHint,
+  extraViews, contextMenuMode, sendTargets, renderServices, emptyTitle, emptyHint, headerViewOptions,
   onViewChange, onPayloadUpdate, onContextMenu, onSendTo, onExport
 } = useSectionAdapter(props, emit)
 </script>

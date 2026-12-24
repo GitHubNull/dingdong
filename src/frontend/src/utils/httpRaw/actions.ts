@@ -1,5 +1,6 @@
 import type { RequestItem } from '../../services/api'
 import { ipcApiService } from '../../services/api/ipcApiService'
+import { filenameStamp } from '@/stores/datetimeFormat'
 import { formatFullHttpTransaction, formatHttpRequest } from './format'
 import { i18n } from '@/i18n'
 
@@ -36,8 +37,8 @@ export function downloadHttpRaw(request: RequestItem, includeResponse: boolean =
     ? formatFullHttpTransaction(request)
     : formatHttpRequest(request)
 
-  // 生成文件名
-  const defaultFilename = `http_${request.method}_${request.host.replace(/[^a-zA-Z0-9]/g, '_')}_${Date.now()}.txt`
+  // 生成文件名（本机时区时间戳，格式随全局日期时间设置）
+  const defaultFilename = `http_${request.method}_${request.host.replace(/[^a-zA-Z0-9]/g, '_')}_${filenameStamp()}.txt`
   const finalFilename = filename || defaultFilename
 
   return ipcApiService.saveBinaryFile(new TextEncoder().encode(content), {

@@ -58,6 +58,9 @@ const switchItems: Array<{ key: keyof ProxyAutoResponseMods; titleKey: string; h
 </script>
 
 <style scoped>
+.response-mods-tab {
+  @apply h-full min-h-0 overflow-y-auto;
+}
 .section-header {
   @apply flex items-start justify-between gap-4 px-4 py-3 border-b border-gray-200;
 }

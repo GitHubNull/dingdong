@@ -21,13 +21,15 @@
           </GButton>
         </div>
       </div>
-      <textarea
+      <GCodeEditor
         v-model="raw"
-        class="raw-input"
-        rows="7"
-        spellcheck="false"
+        language="http"
+        :show-toolbar="false"
+        :show-minimap="false"
         :placeholder="t('session.parse.rawPlaceholder')"
-      ></textarea>
+        min-height="140px"
+        class="raw-input"
+      />
 
       <template v-if="result">
         <p class="match-hint">{{ matchHint }}</p>
@@ -108,6 +110,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DdClipboard, DdFlash } from '@/components/ui/icon/ddCompatIcons'
 import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GCodeEditor from 'dingdong-ui/components/form/GCodeEditor.vue'
 import GModal from 'dingdong-ui/components/feedback/GModal.vue'
 import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 import type { SessionParseResult, UserSession } from '@/services/api/sessionTypes'

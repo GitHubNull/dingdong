@@ -40,7 +40,7 @@
 | `src/` | 全部源码根：`frontend/`（Vue 前端）、`backend/`（Rust/Tauri 后端）、`mobile/`（移动端子模块） |
 | `src/frontend/` | Vue 3 前端项目根（package.json、vite.config.ts、tsconfig、index.html、public） |
 | `src/frontend/src/` | Vue 业务实现 |
-| `src/frontend/src/components/` | 布局、请求列表、详情、拦截、重放、设置、目标域、日志、插件、流量日志、WebSocket 帧表、环境变量、流水线（`pipeline/`，vue-flow 画布 + 导航器 + 可折叠侧栏 + 分类节点面板 + 底部状态栏（搜索/统计/缩放）+ 右键菜单/快捷键 + 三页签右栏 配置·调试·帮助 + 注入/调试/便签节点 + YAML 导入导出 + 手动执行弹窗/动态流水线结果页签/绑定重放加密/手动激活模式（组内分段控件，互斥激活/多选激活））、新手引导（`onboarding/`）、公共层（`common/`：筛选/字体设置弹窗、`ui/{GEmptyAction,GMultiSelect}.vue` 应用专属组件、WebSocket 帧详情）与 `ui/icon/` 图标兼容转发层（旧 `components/ui` 组件 fork 已删除，通用控件统一来自 dingdong-ui）；报文查看器适配层在 `components/repeater/composables/{viewerAdapters,useViewerAdapter,useSectionAdapter,useViewerExport}.ts`（内核为库 `GHttpMessageViewer/GHttpMessagePanel/GHttpMessageToolbar`），分栏统一 `components/layout/AppSplitter.vue`（库 GSplitter；旧 `dingdong_*_layout` 首次迁移到 `dingdong_split:<module>:left|top`，`RepeaterSplitLayout.vue` 为双轴三栏），共享 CodeMirror 语法高亮位于 `utils/httpEditor/`（并发测试编辑器与长图截图用） |
+| `src/frontend/src/components/` | 布局、请求列表、详情、拦截、重放、设置、目标域、日志、插件、流量日志、WebSocket 帧表、环境变量、流水线（`pipeline/`，vue-flow 画布 + 导航器 + 可折叠侧栏 + 分类节点面板 + 底部状态栏（搜索/统计/缩放）+ 右键菜单/快捷键 + 三页签右栏 配置·调试·帮助 + 注入/调试/便签节点 + YAML 导入导出 + 手动执行弹窗/动态流水线结果页签/绑定重放加密/手动激活模式（组内分段控件，互斥激活/多选激活））、新手引导（`onboarding/`）、公共层（`common/`：筛选/字体设置弹窗、`ui/{GEmptyAction,GMultiSelect}.vue` 应用专属组件、WebSocket 帧详情）与 `ui/icon/` 图标兼容转发层（旧 `components/ui` 组件 fork 已删除，通用控件统一来自 dingdong-ui）；报文查看器适配层在 `components/repeater/composables/{viewerAdapters,useViewerAdapter,useSectionAdapter,useViewerExport}.ts`（内核为库 `GHttpMessageViewer/GHttpMessagePanel/GHttpMessageToolbar`），分栏统一 `components/layout/AppSplitter.vue`（库 GSplitter；旧 `dingdong_*_layout` 首次迁移到 `dingdong_split:<module>:left|top`，`RepeaterSplitLayout.vue` 为双轴三栏），共享 CodeMirror 语法高亮位于 `utils/httpEditor/`（仅长图截图调试桥兜底用；业务编辑器统一库 `GCodeEditor`） |
 | `src/frontend/src/components/layout/AppTitleBar.vue` | 32px 自绘标题栏（仅 Tauri 运行时渲染）：图标 +「叮咚 - 当前模块/插件名」+ 拖动区 + 最小化/最大化/关闭；窗口无边框（macOS Overlay 红绿灯），由 `lib.rs` setup 运行时创建（label 恒 `main`） |
 | `src/frontend/src/components/traffic/` | 流量日志工具条、只读列表、捕获过滤器表单与分发目标注册表 |
 | `src/frontend/src/components/intruder/` | 攻击工作台：紧凑目标过滤条与目标表、攻击记录（每次攻击配置 run 列表 + 模板/类型/载荷摘要快照）、行号 § 模板编辑器（任意选区）、攻击报文全屏弹窗（结果表 + 报文详情）、配置弹窗（载荷：配置目标下拉 + 条目列表/增改弹窗 + 逐条预览；资源池：预设表格 + 启用开关 + 双击编辑弹窗；设置） |
@@ -181,7 +181,7 @@ cd src/backend && cargo test
 | 脚本编译缓存 | `app_data_dir()/config/filter-script-cache/` |
 | 插件 | `app_data_dir()/config/plugins.yaml` 与 `config/plugins/<id>/`（含 `plugin.yaml`、`config.yaml`） |
 | 插件编译缓存 | `app_data_dir()/config/plugin-cache/` |
-| 界面设置 | `app_data_dir()/config/ui.yaml`（界面语言、报文等宽字体、会话入口显隐、重放自动跳转、新手引导完成标记、启动音效、界面主题 `theme`（light/dark）、底栏模块入口对齐 `toolbarAlignment`（left/center/right）、报文语法高亮 `syntaxHighlight`（默认开）、列表方法/状态码高亮 `methodHighlight`/`statusCodeHighlight`（默认开）、系统 WebView 原生右键菜单 `nativeContextMenu`（默认关）与状态栏流量心电图 `trafficMonitor`（`{enabled, intervalMs}`，默认开、5000ms，合法 1500–15000ms）；启动动画 `startupAnimation`（`{enabled, style}`，默认开、`modern`，三风格 modern/elegant/playful，与 `startupSound` 互斥）；启动 bootstrap 读取，保存即时生效） |
+| 界面设置 | `app_data_dir()/config/ui.yaml`（界面语言、报文等宽字体、会话入口显隐、重放自动跳转、新手引导完成标记、启动音效、界面主题 `theme`（light/dark）、底栏模块入口对齐 `toolbarAlignment`（left/center/right）、报文语法高亮 `syntaxHighlight`（默认开）、列表方法/状态码高亮 `methodHighlight`/`statusCodeHighlight`（默认开）、系统 WebView 原生右键菜单 `nativeContextMenu`（默认关）与状态栏流量心电图 `trafficMonitor`（`{enabled, intervalMs}`，默认开、5000ms，合法 1500–15000ms）、日期时间格式 `datetime`（`{mode, pattern}`，v5 起：auto=按系统时区与地区自动选格式（默认）/manual=固定模板，占位符 YYYY MM DD HH hh mm ss SSS SSSS A a，全站显示与导出文件名统一走 `stores/datetimeFormat`）；启动动画 `startupAnimation`（`{enabled, style}`，默认开、`modern`，三风格 modern/elegant/playful，与 `startupSound` 互斥）；启动 bootstrap 读取，保存即时生效） |
 | 移动端身份 | `app_data_dir()/config/mobile.yaml`（`{version:1, nickname:{style,current,recent:[≤8]}}`：设备昵称风格与最近昵称，二维码 `&n=` 与弹窗展示共用） |
 | 快捷键 | `app_data_dir()/config/shortcuts.yaml`（内置动作与插件动作绑定） |
 | 防火墙放行标记 | `app_data_dir()/config/firewall.yaml`（`autoPromptedExe`：已自动弹过 UAC 的 exe 路径，不区分大小写；规则本身在系统防火墙，名 `Dingdong`） |
@@ -232,7 +232,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   `InScope`，以及拦截规则 URL `Is in target scope` 与 WS「仅拦截 Scope 内消息」；Scope
   匹配只建模 http/https，WS 会话 URL 按安全等级归一化（ws→http、wss→https）后比对。
   Go 是受信任本地脚本而非沙箱，按源码哈希缓存并分批执行，不引入 Go 应用后端。
-  编辑器使用 CodeMirror 6，脚本库最多一条 enabled、允许全停；瞬态/未保存脚本 Apply 时清空库启用选择。
+  编辑器使用库 `GCodeEditor`（Go 高亮），脚本库最多一条 enabled、允许全停；瞬态/未保存脚本 Apply 时清空库启用选择。
 - 事件（30 个）：`request:captured`、`response:captured`、`proxy:statusChanged`
   （`{running, port, listeners:[{host,port,running}]}`）、`intercept:statusChanged`、
   `intercept:queueUpdated`、`request:updated`、`plugin:statusChanged`、`plugin:output`、

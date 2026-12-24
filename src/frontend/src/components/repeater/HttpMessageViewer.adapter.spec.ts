@@ -197,6 +197,6 @@ describe('HttpMessageViewer 适配层契约', () => {
     const dl = wrapper.emitted('download')?.[0]?.[0] as { type: string; content: string; filename: string }
     expect(dl.type).toBe('request')
     expect(dl.content).toBe('REQ')
-    expect(dl.filename).toMatch(/^request-.*\.txt$/)
+    expect(dl.filename).toBe('request.txt')
   })
 })

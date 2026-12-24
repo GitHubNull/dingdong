@@ -64,6 +64,7 @@ import GModal from 'dingdong-ui/components/feedback/GModal.vue'
 import { toast } from '@/composables/useToast'
 import type { SettingsExportScope, SettingsImportResult } from '@/services/api'
 import { ipcApiService } from '@/services/api/ipcApiService'
+import { buildTimestampedFileName } from '@/stores/datetimeFormat'
 
 const props = defineProps<{ modelValue: 'export' | 'import' | null }>()
 
@@ -117,8 +118,7 @@ async function handleExport(): Promise<void> {
   if (busy.value) return
   busy.value = true
   try {
-    const stamp = new Date().toISOString().slice(0, 10)
-    const path = await ipcApiService.pickSettingsSavePath(`dingdong-settings-${stamp}.yaml`)
+    const path = await ipcApiService.pickSettingsSavePath(buildTimestampedFileName('dingdong-settings', 'yaml'))
     if (!path) return
     const result = await ipcApiService.exportSettings(path, exportScope.value)
     if (result.warnings.length) toast.warning(result.warnings.join('；'))

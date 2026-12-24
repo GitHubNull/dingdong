@@ -113,6 +113,12 @@
       </div>
     </section>
 
+    <!-- 日期时间格式：全站显示与导出文件名统一走这套（ui.yaml datetime） -->
+    <section v-if="!loading" class="card">
+      <header class="card-title">{{ t('settings.ui.datetimeSection') }}</header>
+      <DatetimeFormatField v-model:mode="datetimeMode" v-model:pattern="datetimePattern" />
+    </section>
+
     <!-- 手动流水线：与流水线模块「手动执行」分组共享同一份 pipeline.yaml 配置 -->
     <section v-if="!loading" class="card">
       <header class="card-title">{{ t('settings.ui.manualPipeline') }}</header>
@@ -138,8 +144,6 @@ import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
 import GSwitch from 'dingdong-ui/components/basic/GSwitch.vue'
 import { toast } from '@/composables/useToast'
 import type {
-  StartupAnimationStyle,
-  StartupSoundPreset,
   ThemeMode,
   ToolbarAlignment,
   UiLanguage
@@ -151,7 +155,10 @@ import {
   normalizeTrafficMonitorInterval,
   trafficMonitorEnabled as runtimeTrafficMonitorEnabled
 } from '@/stores/trafficMonitor'
+import DatetimeFormatField from './ui/DatetimeFormatField.vue'
 import StartupExperienceField from './ui/StartupExperienceField.vue'
+import { useDatetimeDraft } from './ui/useDatetimeDraft'
+import { useStartupExperienceDraft } from './ui/useStartupExperienceDraft'
 import { useManualActivationSettings } from './ui/useManualActivationSettings'
 import { useUiSettings } from './ui/useUiSettings'
 
@@ -169,13 +176,25 @@ const showPipelineEntry = ref(false)
 const syntaxHighlight = ref(true)
 const methodHighlight = ref(true)
 const statusCodeHighlight = ref(true)
-const startupAnimationEnabled = ref(true)
-const startupAnimationStyle = ref<StartupAnimationStyle>('modern')
-const startupSoundEnabled = ref(false)
-const startupSoundPreset = ref<StartupSoundPreset>('moyeBell')
+const {
+  animationEnabled: startupAnimationEnabled,
+  animationStyle: startupAnimationStyle,
+  soundEnabled: startupSoundEnabled,
+  soundPreset: startupSoundPreset,
+  dirty: startupExperienceDirty,
+  reset: resetStartupExperience,
+  patch: startupExperiencePatch
+} = useStartupExperienceDraft(settings)
 const trafficMonitorEnabled = ref(true)
 const trafficMonitorIntervalSeconds = ref(5)
 const nativeContextMenu = ref(false)
+const {
+  mode: datetimeMode,
+  pattern: datetimePattern,
+  dirty: datetimeDirty,
+  reset: resetDatetime,
+  patch: datetimePatch
+} = useDatetimeDraft(settings)
 const manualMode = ref<ManualActivationMode>('multi')
 const savedManualMode = ref<ManualActivationMode>('multi')
 
@@ -205,10 +224,6 @@ watch(
     syntaxHighlight.value = value.syntaxHighlight
     methodHighlight.value = value.methodHighlight
     statusCodeHighlight.value = value.statusCodeHighlight
-    startupAnimationEnabled.value = value.startupAnimation?.enabled !== false
-    startupAnimationStyle.value = value.startupAnimation?.style ?? 'modern'
-    startupSoundEnabled.value = value.startupSound.enabled
-    startupSoundPreset.value = value.startupSound.preset
     trafficMonitorEnabled.value = value.trafficMonitor?.enabled !== false
     trafficMonitorIntervalSeconds.value = normalizeTrafficMonitorInterval(value.trafficMonitor?.intervalMs) / 1000
     nativeContextMenu.value = value.nativeContextMenu === true
@@ -259,14 +274,12 @@ const dirty = computed(
     syntaxHighlight.value !== settings.value.syntaxHighlight ||
     methodHighlight.value !== settings.value.methodHighlight ||
     statusCodeHighlight.value !== settings.value.statusCodeHighlight ||
-    startupAnimationEnabled.value !== (settings.value.startupAnimation?.enabled !== false) ||
-    startupAnimationStyle.value !== (settings.value.startupAnimation?.style ?? 'modern') ||
-    startupSoundEnabled.value !== settings.value.startupSound.enabled ||
-    startupSoundPreset.value !== settings.value.startupSound.preset ||
+    startupExperienceDirty.value ||
     trafficMonitorEnabled.value !== (settings.value.trafficMonitor?.enabled !== false) ||
     normalizeTrafficMonitorInterval(trafficMonitorIntervalSeconds.value * 1000) !==
       normalizeTrafficMonitorInterval(settings.value.trafficMonitor?.intervalMs) ||
     nativeContextMenu.value !== (settings.value.nativeContextMenu === true) ||
+    datetimeDirty.value ||
     manualMode.value !== savedManualMode.value
 )
 
@@ -280,13 +293,11 @@ function resetDraft(): void {
   syntaxHighlight.value = settings.value.syntaxHighlight
   methodHighlight.value = settings.value.methodHighlight
   statusCodeHighlight.value = settings.value.statusCodeHighlight
-  startupAnimationEnabled.value = settings.value.startupAnimation?.enabled !== false
-  startupAnimationStyle.value = settings.value.startupAnimation?.style ?? 'modern'
-  startupSoundEnabled.value = settings.value.startupSound.enabled
-  startupSoundPreset.value = settings.value.startupSound.preset
+  resetStartupExperience()
   trafficMonitorEnabled.value = settings.value.trafficMonitor?.enabled !== false
   trafficMonitorIntervalSeconds.value = normalizeTrafficMonitorInterval(settings.value.trafficMonitor?.intervalMs) / 1000
   nativeContextMenu.value = settings.value.nativeContextMenu === true
+  resetDatetime()
   manualMode.value = savedManualMode.value
 }
 
@@ -301,19 +312,13 @@ async function handleSave(): Promise<void> {
     syntaxHighlight: syntaxHighlight.value,
     methodHighlight: methodHighlight.value,
     statusCodeHighlight: statusCodeHighlight.value,
-    startupAnimation: {
-      enabled: startupAnimationEnabled.value,
-      style: startupAnimationStyle.value
-    },
-    startupSound: {
-      enabled: startupSoundEnabled.value,
-      preset: startupSoundPreset.value
-    },
+    ...startupExperiencePatch(),
     trafficMonitor: {
       enabled: trafficMonitorEnabled.value,
       intervalMs: normalizeTrafficMonitorInterval(trafficMonitorIntervalSeconds.value * 1000)
     },
-    nativeContextMenu: nativeContextMenu.value
+    nativeContextMenu: nativeContextMenu.value,
+    ...datetimePatch()
   })
   // 手动激活模式与界面设置同页保存、写同一份 pipeline.yaml；失败只提示，保持草稿可重试
   if (!uiSaved || manualMode.value === savedManualMode.value) return

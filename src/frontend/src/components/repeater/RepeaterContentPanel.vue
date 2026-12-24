@@ -67,8 +67,13 @@
       @import="openSessionImport"
       @update="openSessionUpdate"
       @collect="collectSessionFields"
+      @codec="handleCodecMenu"
+      @path-filter="handlePathFilterMenu"
       @close="closeSessionMenu"
     />
+
+    <!-- 编解码结果与 JSON/XML 路径筛选弹窗（库组件，自定义菜单模式下的查看器扩展） -->
+    <HttpViewerExtras ref="viewerExtrasRef" />
     <SessionParseDialog v-model="sessionParseOpen" :initial-raw="sessionMenuRaw" />
     <SessionUpdateDialog
       v-model="sessionUpdateOpen"
@@ -97,6 +102,12 @@ import GButton from 'dingdong-ui/components/basic/GButton.vue'
 import FontSettingsDialog from '../common/FontSettingsDialog.vue'
 import SessionPickerDialog from '../session/SessionPickerDialog.vue'
 import SessionContextMenu from '../session/SessionContextMenu.vue'
+import HttpViewerExtras from '@/components/repeater/HttpViewerExtras.vue'
+import { buildMessageContent } from '@/components/repeater/composables/useMessageContent'
+import { contentTypeOf } from '@/components/repeater/composables/viewerAdapters'
+import { toast } from '@/composables/useToast'
+import { sniffContentType } from 'dingdong-ui/components/display/httpUtils/httpSniff.ts'
+import { splitHeadBody } from 'dingdong-ui/components/display/httpUtils/httpTokenizer.ts'
 import SessionParseDialog from '../session/SessionParseDialog.vue'
 import SessionUpdateDialog from '../session/SessionUpdateDialog.vue'
 import { useSessionReplace } from './composables/useSessionReplace'
@@ -185,6 +196,27 @@ const handleViewModeChange = (mode: 'tabs' | 'vertical' | 'horizontal') => {
 
 const handleFontUpdate = (settings: typeof fontSettings.value) => {
   fontSettings.value = { ...settings }
+}
+
+// 编解码/路径筛选：自定义菜单模式下库径向菜单禁用，改由应用菜单驱动同一套库弹窗
+const viewerExtrasRef = ref<InstanceType<typeof HttpViewerExtras>>()
+
+function handleCodecMenu(payload: { kind: string; direction: 'encode' | 'decode' }): void {
+  viewerExtrasRef.value?.openCodec(
+    payload.kind as Parameters<NonNullable<typeof viewerExtrasRef.value>['openCodec']>[0],
+    payload.direction
+  )
+}
+
+function handlePathFilterMenu(): void {
+  if (!props.selectedRequest) return
+  const full = buildMessageContent(props.selectedRequest, 'request')
+  const sniffed = sniffContentType(full, contentTypeOf(props.selectedRequest, 'request'))
+  if (sniffed.type !== 'json' && sniffed.type !== 'xml') {
+    toast.warning(t('request.contextMenu.pathFilterUnsupported'))
+    return
+  }
+  viewerExtrasRef.value?.openPathFilter(sniffed.type, splitHeadBody(full).body)
 }
 
 const handleRequestBytes = (bytes: Uint8Array, meta?: { textEncoded?: boolean }) => {

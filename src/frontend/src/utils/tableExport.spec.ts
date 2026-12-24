@@ -1,7 +1,13 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import * as XLSX from 'xlsx'
 import type { RequestItem } from '../services/api'
+import { applyDatetimeSettings, formatDateTimeMs } from '@/stores/datetimeFormat'
 import { buildExportFileName, buildTableSheet, buildTableWorkbook, formatExportCell } from './tableExport'
+
+beforeEach(() => {
+  // 固定手动格式，避免随机器 locale 漂移
+  applyDatetimeSettings({ mode: 'manual', pattern: 'YYYY-MM-DD HH:mm:ss' })
+})
 import { resolveExportColumns } from '../components/request-list/config/exportColumns'
 
 const row = {
@@ -44,7 +50,8 @@ describe('formatExportCell', () => {
   it('formats booleans, times and empty values', () => {
     expect(formatExportCell('hasParams', row)).toBe('是')
     expect(formatExportCell('isModified', row)).toBe('否')
-    expect(formatExportCell('dateTime', row)).toBe('2026-01-02T03:04:05.000Z')
+    expect(formatExportCell('dateTime', row)).toBe(formatDateTimeMs(new Date('2026-01-02T03:04:05Z')))
+    expect(formatExportCell('dateTime', row)).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}$/)
     expect(formatExportCell('note', row)).toBe('')
     expect(formatExportCell('statusCode', row)).toBe(200)
   })
@@ -65,6 +72,6 @@ describe('buildTableWorkbook', () => {
 describe('buildExportFileName', () => {
   it('uses a timestamped filename', () => {
     const name = buildExportFileName('page-data', 'xlsx', new Date(2026, 0, 2, 3, 4, 5))
-    expect(name).toBe('dingdong-page-data-20260102-030405.xlsx')
+    expect(name).toBe('dingdong-page-data-2026-01-02_03-04-05.xlsx')
   })
 })

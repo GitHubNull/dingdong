@@ -14,6 +14,7 @@ import { applyLoadedCodeFont } from '@/stores/codeFont'
 import { sanitizeCodeFont } from '@/stores/codeFontModel'
 import { setSessionEntryVisible, setAuthzEntryVisible,
   setPipelineEntryVisible } from '@/stores/moduleVisibility'
+import { applyDatetimeSettings } from '@/stores/datetimeFormat'
 import { applyNativeContextMenu } from '@/stores/nativeContextMenu'
 import { repeaterEntry } from '@/stores/repeaterEntry'
 import { startupAnimationStore } from '@/stores/startupAnimation'
@@ -34,7 +35,7 @@ function messageOf(error: unknown): string {
 export function useUiSettings() {
   const { t } = useI18n()
   const settings = ref<UiSettings>({
-    version: 4,
+    version: 5,
     language: 'zh-CN',
     codeFont: sanitizeCodeFont(null),
     showSessionEntry: true,
@@ -50,7 +51,8 @@ export function useUiSettings() {
     methodHighlight: true,
     statusCodeHighlight: true,
     trafficMonitor: { enabled: true, intervalMs: 5000 },
-    nativeContextMenu: false
+    nativeContextMenu: false,
+    datetime: { mode: 'auto', pattern: 'YYYY-MM-DD HH:mm:ss' }
   })
   const loading = ref(true)
   const saving = ref(false)
@@ -69,7 +71,7 @@ export function useUiSettings() {
   }
 
   async function save(
-    patch: Partial<Pick<UiSettings, 'language' | 'codeFont' | 'showSessionEntry' | 'showAuthzEntry' | 'showPipelineEntry' | 'repeaterAutoJump' | 'startupSound' | 'startupAnimation' | 'theme' | 'toolbarAlignment' | 'syntaxHighlight' | 'methodHighlight' | 'statusCodeHighlight' | 'trafficMonitor' | 'nativeContextMenu'>>
+    patch: Partial<Pick<UiSettings, 'language' | 'codeFont' | 'showSessionEntry' | 'showAuthzEntry' | 'showPipelineEntry' | 'repeaterAutoJump' | 'startupSound' | 'startupAnimation' | 'theme' | 'toolbarAlignment' | 'syntaxHighlight' | 'methodHighlight' | 'statusCodeHighlight' | 'trafficMonitor' | 'nativeContextMenu' | 'datetime'>>
   ): Promise<boolean> {
     if (saving.value) return false
     saving.value = true
@@ -81,7 +83,7 @@ export function useUiSettings() {
         theme: theme.value,
         toolbarAlignment: toolbarAlignment.value,
         ...patch,
-        version: 4,
+        version: 5,
         codeFont: sanitizeCodeFont(patch.codeFont ?? settings.value.codeFont)
       }
       settings.value = await ipcApiService.saveUiSettings(next)
@@ -100,6 +102,7 @@ export function useUiSettings() {
       applyStatusCodeHighlight(settings.value.statusCodeHighlight)
       applyTrafficMonitor(settings.value.trafficMonitor)
       applyNativeContextMenu(settings.value.nativeContextMenu)
+      applyDatetimeSettings(settings.value.datetime)
       toast.success(t('settings.page.saved'))
       return true
     } catch (cause) {

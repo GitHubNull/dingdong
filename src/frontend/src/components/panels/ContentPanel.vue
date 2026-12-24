@@ -60,8 +60,13 @@
       @copy-python="copyPython"
       @copy-raw-http="copyRawHttp"
       @download-raw-http="downloadRawHttp"
+      @codec="handleCodecMenu"
+      @path-filter="handlePathFilterMenu"
       @close="closeBodyMenu"
     />
+
+    <!-- 编解码结果与 JSON/XML 路径筛选弹窗（库组件，自定义菜单模式下的查看器扩展） -->
+    <HttpViewerExtras ref="viewerExtrasRef" />
 
     <!-- 字体设置弹窗 -->
     <FontSettingsDialog
@@ -75,7 +80,14 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import HttpMessageViewer from '../repeater/HttpMessageViewer.vue'
+import HttpViewerExtras from '@/components/repeater/HttpViewerExtras.vue'
+import { buildMessageContent } from '@/components/repeater/composables/useMessageContent'
+import { contentTypeOf } from '@/components/repeater/composables/viewerAdapters'
+import { resolveRequestDetail } from '@/components/request-list/composables/useRequestListCopyActions'
+import { sniffContentType } from 'dingdong-ui/components/display/httpUtils/httpSniff.ts'
+import { splitHeadBody } from 'dingdong-ui/components/display/httpUtils/httpTokenizer.ts'
 import FontSettingsDialog from '../common/FontSettingsDialog.vue'
 import ViewModeToggle from '../common/ViewModeToggle.vue'
 import GToolbar from 'dingdong-ui/components/display/GToolbar.vue'
@@ -89,7 +101,9 @@ import { snapshotCodeFont } from '@/stores/codeFont'
 import { viewLayoutStore } from '@/stores/viewLayout'
 import { intruderTargetsStore } from '@/stores/intruderTargets'
 import { pipelineManual } from '@/stores/pipelineManual'
+import { toast } from '@/composables/useToast'
 
+const { t } = useI18n()
 const { copyText, downloadText } = useMessageTransfer()
 
 // Props
@@ -167,6 +181,28 @@ function openBodyMenu(pos: { x: number; y: number; side: PipelineManualSide }): 
   if (!props.allowManualPipeline || !props.selectedRequest) return
   bodyMenuSide.value = pos.side
   rawBodyMenu.value = { show: true, x: pos.x, y: pos.y, request: props.selectedRequest }
+}
+
+// 编解码/路径筛选：自定义菜单模式下库径向菜单禁用，改由应用菜单驱动同一套库弹窗
+const viewerExtrasRef = ref<InstanceType<typeof HttpViewerExtras>>()
+
+function handleCodecMenu(payload: { kind: string; direction: 'encode' | 'decode' }): void {
+  viewerExtrasRef.value?.openCodec(
+    payload.kind as Parameters<NonNullable<typeof viewerExtrasRef.value>['openCodec']>[0],
+    payload.direction
+  )
+}
+
+async function handlePathFilterMenu(): Promise<void> {
+  if (!props.selectedRequest) return
+  const detail = await resolveRequestDetail(props.selectedRequest)
+  const full = buildMessageContent(detail, bodyMenuSide.value)
+  const sniffed = sniffContentType(full, contentTypeOf(detail, bodyMenuSide.value))
+  if (sniffed.type !== 'json' && sniffed.type !== 'xml') {
+    toast.warning(t('request.contextMenu.pathFilterUnsupported'))
+    return
+  }
+  viewerExtrasRef.value?.openPathFilter(sniffed.type, splitHeadBody(full).body)
 }
 
 function handleSendToIntruder(request: RequestItem): void {

@@ -16,12 +16,14 @@
       :active-tab="activeTab"
       :editable-request="requestEditable"
       :editable-response="responseEditable"
+      pretty-readonly
       :extra-views-by-kind="extraViewsByKind"
       :font-settings="fontSettings"
       :send-targets-by-kind="sendTargetsByKind"
       :context-menu="contextMenuMode"
       :empty-request="emptyRequest"
       :empty-response="emptyResponse"
+      :header-view-options="headerViewOptions"
       :render-services="renderServices"
       :screenshot-services="screenshotServices"
       :keep-alive="true"
@@ -88,7 +90,7 @@ const {
   requestDisplayMode, responseDisplayMode,
   requestEditable, responseEditable, requestNotice, responseNotice,
   extraViewsByKind, sendTargetsByKind, contextMenuMode,
-  emptyRequest, emptyResponse, renderServices, screenshotServices,
+  emptyRequest, emptyResponse, renderServices, screenshotServices, headerViewOptions,
   viewerHighlights, viewerBookmarks, onHighlightsUpdate, onBookmarksUpdate,
   onRequestViewUpdate, onResponseViewUpdate, onPayloadUpdate, onViewerContextMenu,
   onSendTo, onExport

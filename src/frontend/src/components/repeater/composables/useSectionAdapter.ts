@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n'
 import type { RequestItem } from '@/services/api'
 import type { ManualResultEntry } from '@/stores/pipelineManual'
 import { useMessageTransfer } from '@/composables/useMessageTransfer'
+import { useHeaderViewOptions } from './headerViewOptions'
 import { useManualSectionView } from './useManualSectionView'
 import { useViewerExport } from './useViewerExport'
 import { parseMessageBytes, textToMessageBytes } from './messageBytes'
@@ -108,6 +109,8 @@ export function useSectionAdapter(props: SectionAdapterProps, emit: LooseEmit) {
     props.showSessionApply || props.allowManualPipeline ? 'custom' : 'library'
   )
 
+  const headerViewOptions = useHeaderViewOptions()
+
   const emptyTitle = computed(() =>
     props.type === 'request'
       ? t('repeater.msgSection.emptyRequest')
@@ -182,7 +185,7 @@ export function useSectionAdapter(props: SectionAdapterProps, emit: LooseEmit) {
 
   return {
     rootRef, panelRef, activePayload, meta, viewMode, editable, editNotice, textEditError,
-    extraViews, contextMenuMode, sendTargets, renderServices, emptyTitle, emptyHint,
+    extraViews, contextMenuMode, sendTargets, renderServices, emptyTitle, emptyHint, headerViewOptions,
     onViewChange, onPayloadUpdate, onContextMenu, onSendTo, onExport
   }
 }

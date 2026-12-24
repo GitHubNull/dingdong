@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { formatDateTime } from '@/stores/datetimeFormat'
 import { useI18n } from 'vue-i18n'
 import type { FilterScript } from '@/services/api'
 import GButton from 'dingdong-ui/components/basic/GButton.vue'
@@ -28,7 +29,7 @@ const filteredScripts = computed(() => {
 })
 function formatUpdatedAt(value: string): string {
   const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleString('zh-CN', { hour12: false })
+  return Number.isNaN(date.getTime()) ? '' : formatDateTime(date)
 }
 </script>
 

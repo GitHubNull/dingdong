@@ -7,6 +7,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { ipcApiService } from '@/services/api/ipcApiService'
+import { buildTimestampedFileName } from '@/stores/datetimeFormat'
 import { pipelineStore } from '@/stores/pipeline'
 import { toast } from '@/composables/useToast'
 
@@ -95,7 +96,9 @@ export function usePipelineTransfer() {
       const yaml = await pipelineStore.exportYaml(kind, graphId)
       const path = await ipcApiService.saveBinaryFile(new TextEncoder().encode(yaml), {
         defaultPath:
-          kind === 'graph' ? 'dingdong-pipeline-graph.yaml' : 'dingdong-pipeline-config.yaml',
+          kind === 'graph'
+            ? buildTimestampedFileName('dingdong-pipeline-graph', 'yaml')
+            : buildTimestampedFileName('dingdong-pipeline-config', 'yaml'),
         filters: YAML_FILTERS
       })
       if (!path) return

@@ -70,7 +70,7 @@
     </template>
 
     <template #cell-dateTime="{ record }">
-      <span v-if="record" class="text-xs text-gray-500">{{ new Date(record?.timestamp).toLocaleString() }}</span>
+      <span v-if="record" class="text-xs text-gray-500">{{ formatDateTime(record?.timestamp) }}</span>
     </template>
 
     <template #cell-responseLength="{ record }">
@@ -127,13 +127,13 @@
 
     <template #cell-startTime="{ record }">
       <span v-if="record" class="text-xs text-gray-500">
-        {{ record?.startTime ? new Date(record?.startTime).toLocaleTimeString() : '-' }}
+        {{ record?.startTime ? formatTimeOnly(record?.startTime) : '-' }}
       </span>
     </template>
 
     <template #cell-endTime="{ record }">
       <span v-if="record" class="text-xs text-gray-500">
-        {{ record?.endTime ? new Date(record?.endTime).toLocaleTimeString() : '-' }}
+        {{ record?.endTime ? formatTimeOnly(record?.endTime) : '-' }}
       </span>
     </template>
 
@@ -219,6 +219,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import { formatDateTime, formatTimeOnly } from '@/stores/datetimeFormat'
 import { DdCheckboxMultiple, DdCheckboxMultipleSolid, DdEdit, DdHashtag, DdLock, DdQuestion, DdSettings, DdUnlock } from '@/components/ui/icon/ddCompatIcons'
 import type { RequestItem } from '../../services/api'
 import { useI18n } from 'vue-i18n'

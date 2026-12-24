@@ -10,10 +10,11 @@ import { useI18n } from 'vue-i18n'
 import type { FilterScript } from '@/services/api'
 import type { ScriptFilterConfig } from '@/composables/requestFilterTypes'
 import { ipcApiService } from '@/services/api'
+import { codeFontSettings } from '@/stores/codeFont'
 import { useFilterScriptLibrary } from './useFilterScriptLibrary'
 import GButton from 'dingdong-ui/components/basic/GButton.vue'
 import GCheckbox from 'dingdong-ui/components/basic/GCheckbox.vue'
-import GoCodeEditor from './GoCodeEditor.vue'
+import GCodeEditor from 'dingdong-ui/components/form/GCodeEditor.vue'
 import GConfirm from 'dingdong-ui/components/feedback/GConfirm.vue'
 import GInput from 'dingdong-ui/components/basic/GInput.vue'
 import FilterScriptLibrary from './FilterScriptLibrary.vue'
@@ -35,6 +36,10 @@ const { scripts, busy, refreshLibrary: refresh, saveScript, setScriptEnabled,
   deleteScript, prepareLibraryForApply } = useFilterScriptLibrary()
 const errorText = ref('')
 const notice = ref('')
+// GCodeEditor 行高是 px；应用报文字体设置的 lineHeight 是倍率
+const editorLineHeight = computed(() =>
+  Math.round(codeFontSettings.size * codeFontSettings.lineHeight)
+)
 const confirmOpen = ref(false)
 const pendingAction = ref<'new' | 'enable' | 'delete'>('new')
 const pendingScript = ref<FilterScript | null>(null)
@@ -221,7 +226,20 @@ defineExpose({ prepareForApply })
       </div>
       <GInput v-model="name" size="sm" :label="t('filter.script.nameLabel')" :placeholder="t('filter.script.namePlaceholder')" :disabled="busy" />
       <div class="source-label"><span>{{ t('filter.script.sourceLabel') }}</span><small>{{ t('filter.script.sourceHint') }}</small></div>
-      <GoCodeEditor v-model="source" class="source-editor" :disabled="busy" />
+      <GCodeEditor
+        v-model="source"
+        language="go"
+        :tab-size="4"
+        :font-family="codeFontSettings.family"
+        :font-size="codeFontSettings.size"
+        :line-height="editorLineHeight"
+        :show-minimap="false"
+        fill
+        min-height="0"
+        :auto-resize="false"
+        :disabled="busy"
+        class="source-editor"
+      />
       <div class="apply-row">
         <GCheckbox v-model="enabled" :label="t('filter.script.enableCurrent')" />
         <span class="apply-hint">{{ t('filter.script.applyHint') }}</span>

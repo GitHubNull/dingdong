@@ -222,6 +222,25 @@
   --g-http-tok-text: var(--dd-tok-variable);
 }
 
+/*
+ * 报文显示字重统一 400：库视图的 method/status 令牌是 600（SemiBold），
+ * 会让状态行/请求行看起来「突然加粗」，与正文 400 形成忽轻忽重的观感。
+ * 此处归一（Sarasa 500 已由 fonts.css 别名到 Regular，无需再管）。
+ */
+.g-http-view .g-http-view__tok--method,
+.g-http-view .g-http-view__tok--status {
+  font-weight: 400;
+}
+
+/*
+ * 文本抗锯齿统一子像素：WebKitGTK 硬件加速路径下 overflow 滚动层内文本退化为灰度抗锯齿，
+ * 笔干明显加粗（软换行关闭产生横向滚动层 → 整屏「加重黑体」；透明背景行同理比不透明选中行粗）。
+ * 全应用统一定钉子像素抗锯齿，消除滚动/背景状态造成的渲染跳变。
+ */
+#app {
+  -webkit-font-smoothing: subpixel-antialiased;
+}
+
 /* 报文语法高亮：CodeMirror 装饰 / Render 源码 tab / 完整长图截图三处共用，
    必须全局样式（三处 DOM 都不经 scoped 属性选择器）。 */
 .dd-tok-keyword { color: rgb(var(--dd-tok-keyword)); }

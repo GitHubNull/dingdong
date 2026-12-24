@@ -4,13 +4,14 @@ import { i18n } from '@/i18n'
 import { toast } from '@/composables/useToast'
 import { ipcApiService } from '@/services/api'
 import { dataUrlToBytes } from '@/utils/tableScreenshot'
+import { filenameStamp } from '@/stores/datetimeFormat'
 
 const INVALID_FILENAME = /[\\/:*?"<>|\s]+/g
 
 export function qrExportFileName(nickname: string, ip: string | null): string {
   const name = nickname.replace(INVALID_FILENAME, '-').replace(/^-+|-+$/g, '').slice(0, 40)
   const host = (ip ?? 'lan').replace(INVALID_FILENAME, '-')
-  return `dingdong-qr-${name || 'dingdong'}-${host}.png`
+  return `dingdong-qr-${name || 'dingdong'}-${host}-${filenameStamp()}.png`
 }
 
 export function useQrExport() {

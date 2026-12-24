@@ -1,5 +1,6 @@
 <script lang="ts">
 import { i18n } from '@/i18n'
+import { formatDateTime } from '@/stores/datetimeFormat'
 import { countMatchRules } from '@/composables/matchConfigDefaults'
 import type { FilterConfig } from '@/composables/requestFilterTypes'
 import { createDefaultFilterConfig, hasActiveAdvancedFilter, normalizeFilterConfig, projectEffectiveFilterConfig, type FilterConfigInput } from './filterFormUtils'
@@ -33,7 +34,7 @@ const fieldLabelKeys: Record<string, string> = {
 }
 
 function formatTime(value?: Date): string {
-  return value && !Number.isNaN(value.getTime()) ? value.toLocaleString(String(i18n.global.locale.value), { hour12: false }) : gt('filter.meta.triAny')
+  return value && !Number.isNaN(value.getTime()) ? formatDateTime(value) : gt('filter.meta.triAny')
 }
 
 function formatSourceChip(filters: FilterConfig): string {

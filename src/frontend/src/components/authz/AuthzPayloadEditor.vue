@@ -19,13 +19,13 @@
     </div>
     <div class="row column">
       <label class="field-label">{{ t('authz.payload.values') }}</label>
-      <textarea
+      <GTextarea
         class="values-input"
-        rows="4"
+        :rows="4"
         :placeholder="t('authz.payload.valuesPlaceholder')"
-        :value="valuesText"
-        @input="updateValues(($event.target as HTMLTextAreaElement).value)"
-      ></textarea>
+        :model-value="valuesText"
+        @update:model-value="updateValues"
+      />
     </div>
   </div>
 </template>
@@ -36,6 +36,7 @@ import { useI18n } from 'vue-i18n'
 
 import GInput from 'dingdong-ui/components/basic/GInput.vue'
 import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
+import GTextarea from 'dingdong-ui/components/basic/GTextarea.vue'
 import type { AuthzIdPayload } from '@/services/api'
 
 const props = defineProps<{ payload: AuthzIdPayload }>()

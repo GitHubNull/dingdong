@@ -3,6 +3,33 @@
 本项目的所有显著变更记录在此文件。格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.50.0] - 2026-12-25
+
+### Added
+
+- **全局日期时间格式设置**（ui.yaml v5 新增 `datetime`）：`auto`（默认）按系统时区与地区自动切换当地惯用格式，`manual` 固定自定义模板（占位符 `YYYY YY MM DD HH hh mm ss SSS SSSS A a`，支持中文格式）；全站日期时间显示与全部导出/另存为默认文件名统一走本机时区与该格式（`stores/datetimeFormat` 统一内核，`dingdong-<名>-<时间戳>.<扩展名>` 文件名约定）；设置 → 用户界面 → 显示与语言提供 6 国预设 + 自定义模板 + 实时预览 + 非法模板即时校验。
+- **报文查看器扩展能力**：正文右键菜单新增编解码（编码/解码 × Base64/URL/HTML 实体/Unicode/Hex，作用于选区文本）与 JSON/XML 路径筛选弹窗（JSONPath/XPath 表达式求值复制），覆盖代理正文面板与重放器请求报文；Pretty 视图 Header「时间本地化」的格式跟随全局日期时间设置。
+- **美化树形视图解锁**（dingdong-ui `prettyReadonly` prop）：美化页签在可编辑面板同样渲染只读树形视图（Header/Body 整体折叠、低价值头隐藏、时间本地化、JSON 折叠树），编辑走原始视图。
+
+### Changed
+
+- **并发测试（hammer）换装库组件**：请求报文编辑器与 Go 脚本编辑器改为库 `GCodeEditor`（http/go 高亮、查找替换、撤销重做、折叠、编码），结果详情弹窗改为库 `GHttpMessageViewer`（双页签、原始/美化/hex/渲染、搜索、复制/下载带时间戳、PNG 截图标注，弹窗升 xlarge）。
+- **全模块自写组件清退**：Mock/过滤脚本 Go 编辑器、编解码输入与输出（hexdump 文本→库 `GHttpHexView`、JWT→JSON 高亮编辑）、代理自动化试算样本与对照、流水线试算结果（查看器单栏）与 debug 探针 body（只读高亮）、会话报文解析/更新弹窗、拦截 WS 文本帧编辑器、权限测试载荷与 API 试算输入框，全部换装库组件。
+- **Linux 文本渲染统一**：启动时设置 `WEBKIT_DISABLE_COMPOSITING_MODE=1`（仅 Linux、外部未显式设置时不覆盖），消除 WebKitGTK GPU 合成路径下滚动层/透明背景文本加粗类渲染跳变。
+
+### Fixed
+
+- 日期时间显示全部改本机时区与中文惯用格式（修复 UTC 0 时区显示问题，表格导出时间列补毫秒）。
+- 报文 method/status 语法令牌字重归一 400（修复库默认 600 在 WebKitGTK 下状态行「突然加粗」）。
+- 代理自动化「响应修改」页签开关列表末行被裁切（页签根容器补滚动约束）。
+- 行号书签标记图标与行号基线对齐（图标 11→10px 并对齐数字光学中心）。
+- 代理自动化试算左右对照框不等高（GCodeEditor 默认 autoResize 顶掉固定高度，改 `fill` + 关闭 autoResize）。
+
+### Removed
+
+- 自写 `GoCodeEditor.vue` 与 `goCompletion.ts`（Go 自动补全随之一并移除，库编辑器暂无补全能力）。
+- 假 `MonacoEditor.vue`（名义 Monaco、实为裸 textarea 封装，编解码输入已换库编辑器）。
+
 ## [1.49.0] - 2026-12-23
 
 ### Added

@@ -36,6 +36,15 @@ export interface TrafficMonitorSettings {
   intervalMs: number
 }
 
+export type DatetimeFormatMode = 'auto' | 'manual'
+
+export interface DatetimeSettings {
+  /** auto=按系统地区自动选格式（默认）；manual=固定使用 pattern。 */
+  mode: DatetimeFormatMode
+  /** manual 模式的格式模板（YYYY MM DD HH hh mm ss SSS SSSS A a 占位符）。 */
+  pattern: string
+}
+
 export interface UiSettings {
   version: number
   language: UiLanguage
@@ -59,6 +68,8 @@ export interface UiSettings {
   trafficMonitor: TrafficMonitorSettings
   /** 系统 WebView 原生右键菜单开关；后端旧文件缺字段时按默认 false（禁用）加载。 */
   nativeContextMenu: boolean
+  /** 日期时间显示与导出文件名格式；后端旧文件缺字段时按 auto + 中国标准格式加载。 */
+  datetime: DatetimeSettings
 }
 
 export interface ShortcutBindingData {

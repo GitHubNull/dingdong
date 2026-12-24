@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::utils::config_io::{load_yaml, write_yaml_atomic, MAX_CONFIG_BYTES};
 
-pub const UI_SETTINGS_VERSION: u32 = 4;
+pub const UI_SETTINGS_VERSION: u32 = 5;
 /// 1.x 的默认报文字体栈；v1 配置/设置包加载时迁移为新内置默认。
 pub const LEGACY_DEFAULT_CODE_FONT_FAMILY: &str = "JetBrains Mono, Monaco, Consolas, monospace";
 pub const DEFAULT_CODE_FONT_FAMILY: &str =
@@ -151,6 +151,10 @@ impl TrafficMonitorSettings {
     }
 }
 
+#[path = "ui_datetime.rs"]
+mod ui_datetime;
+pub use ui_datetime::DatetimeSettings;
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct UiSettings {
@@ -186,6 +190,8 @@ pub struct UiSettings {
     pub traffic_monitor: TrafficMonitorSettings,
     /// 系统 WebView 原生右键菜单开关；容器级 `default` 保证旧文件缺字段时为 false（默认禁用）。
     pub native_context_menu: bool,
+    /// 日期时间显示与导出文件名格式；容器级 `default` 保证旧文件缺字段时为 auto + 中国标准格式。
+    pub datetime: DatetimeSettings,
 }
 
 impl Default for UiSettings {
@@ -208,6 +214,7 @@ impl Default for UiSettings {
             status_code_highlight: true,
             traffic_monitor: TrafficMonitorSettings::default(),
             native_context_menu: false,
+            datetime: DatetimeSettings::default(),
         }
     }
 }
@@ -235,7 +242,8 @@ impl UiSettings {
         if self.startup_animation.enabled && self.startup_sound.enabled {
             return Err("启动动画与启动提示音互斥，不能同时开启".to_string());
         }
-        self.traffic_monitor.validate()
+        self.traffic_monitor.validate()?;
+        self.datetime.validate()
     }
 
     pub fn normalized(mut self) -> Result<Self, String> {

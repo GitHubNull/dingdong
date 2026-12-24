@@ -40,13 +40,15 @@
               </GButton>
             </div>
           </div>
-          <textarea
+          <GCodeEditor
             v-model="raw"
-            class="raw-input"
-            rows="6"
-            spellcheck="false"
+            language="http"
+            :show-toolbar="false"
+            :show-minimap="false"
             :placeholder="t('session.update.rawPlaceholder')"
-          ></textarea>
+            min-height="140px"
+            class="raw-input"
+          />
         </div>
       </div>
 
@@ -116,6 +118,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DdClipboard, DdMerge } from '@/components/ui/icon/ddCompatIcons'
 import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GCodeEditor from 'dingdong-ui/components/form/GCodeEditor.vue'
 import GModal from 'dingdong-ui/components/feedback/GModal.vue'
 import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
 import type { SessionDiffResult, SessionDiffStatus } from '@/services/api/sessionTypes'

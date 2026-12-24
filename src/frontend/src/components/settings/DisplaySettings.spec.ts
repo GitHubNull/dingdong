@@ -114,7 +114,7 @@ describe('DisplaySettings startup sound', () => {
 
   it('手动流水线区块：修改激活模式后随页面保存写入共享配置，未修改不重复写', async () => {
     const wrapper = await mountPage()
-    expect(selectLabel(wrapper, 5)).toBe('pipeline.manual.mode.multi')
+    expect(selectLabel(wrapper, 6)).toBe('pipeline.manual.mode.multi')
 
     const saveButton = () =>
       wrapper.findAll('button').find((button) => button.text() === 'settings.scope.save')!
@@ -127,7 +127,7 @@ describe('DisplaySettings startup sound', () => {
     expect(manualActivationMock.save).not.toHaveBeenCalled()
 
     // 改为互斥激活：随页面保存写入共享配置
-    await pickOption(wrapper, 5, 'pipeline.manual.mode.exclusive')
+    await pickOption(wrapper, 6, 'pipeline.manual.mode.exclusive')
     await saveButton().trigger('click')
     await flushPromises()
     expect(manualActivationMock.save).toHaveBeenCalledWith('exclusive')

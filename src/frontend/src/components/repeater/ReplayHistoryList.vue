@@ -139,6 +139,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { formatTimeOnly } from '@/stores/datetimeFormat'
 import { computed, ref, watch } from 'vue'
 
 const { t } = useI18n()
@@ -292,7 +293,7 @@ const formatTime = (timestamp: number | string): string => {
   if (!timestamp) return '-'
   const date = new Date(timestamp)
   if (Number.isNaN(date.getTime())) return String(timestamp)
-  return date.toLocaleTimeString()
+  return formatTimeOnly(date)
 }
 </script>
 

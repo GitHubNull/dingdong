@@ -83,6 +83,19 @@
           {{ t('session.menu.collect') }}
         </button>
 
+        <div class="my-1 h-px bg-gray-200"></div>
+
+        <ContextCodecSubmenu @pick="onCodecPick" />
+        <button
+          type="button"
+          role="menuitem"
+          class="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm text-gray-700 transition-colors hover:bg-gray-100"
+          @click.stop="onPathFilter"
+        >
+          <DdSearch size="14" />
+          {{ t('ui.httpViewer.pathFilter.title') }}
+        </button>
+
         <SessionPickPanel
           v-if="pickMode && pickAnchor"
           :sessions="sessions"
@@ -101,7 +114,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { DdChevronRight } from '@/components/ui/icon/ddCompatIcons'
+import { DdChevronRight, DdSearch } from '@/components/ui/icon/ddCompatIcons'
+import ContextCodecSubmenu from '@/components/request-list/ContextCodecSubmenu.vue'
 import type { SessionMenuEntry } from '@/components/request-list/sessionSendMenuModel'
 import SessionPickPanel from '@/components/request-list/SessionPickPanel.vue'
 import { clampMenuPosition } from '@/components/request-list/utils/contextMenuPosition'
@@ -122,6 +136,8 @@ const emit = defineEmits<{
   import: []
   update: [sessionId: string]
   collect: []
+  codec: [payload: { kind: string; direction: 'encode' | 'decode' }]
+  pathFilter: []
   close: []
 }>()
 
@@ -158,6 +174,16 @@ function onPick(sessionId: string): void {
 
 function onDeactivate(): void {
   emit('deactivate')
+  emit('close')
+}
+
+function onCodecPick(payload: { kind: string; direction: 'encode' | 'decode' }): void {
+  emit('codec', payload)
+  emit('close')
+}
+
+function onPathFilter(): void {
+  emit('pathFilter')
   emit('close')
 }
 

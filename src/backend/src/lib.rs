@@ -39,6 +39,13 @@ use std::sync::atomic::{AtomicBool, Ordering};
 static EXIT_SAVE_STARTED: AtomicBool = AtomicBool::new(false);
 
 pub fn run() {
+    // WebKitGTK 硬件加速路径会把 overflow 滚动层/透明背景上的文本光栅化为灰度抗锯齿
+    //（笔干明显加粗），与普通层（子像素抗锯齿）观感不一致——软换行开/关、列表选中/未选中
+    // 都会触发字重跳变。强制非合成渲染路径，全应用文本光栅化路径统一。
+    // 外部显式设置同名变量时不覆盖（用户逃生通道）。
+    if cfg!(target_os = "linux") && std::env::var_os("WEBKIT_DISABLE_COMPOSITING_MODE").is_none() {
+        std::env::set_var("WEBKIT_DISABLE_COMPOSITING_MODE", "1");
+    }
     logging::register_subscriber();
 
     let app = tauri::Builder::default()

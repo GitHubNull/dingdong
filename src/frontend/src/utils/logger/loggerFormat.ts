@@ -1,5 +1,6 @@
 import { LogLevel } from './types'
 import type { LogField } from './types'
+import { formatByPattern } from '@/utils/datetime'
 
 /**
  * 获取调用者信息。
@@ -44,11 +45,8 @@ export function getCaller(): string {
  * 最终格式: timestamp level caller - message
  */
 export function formatMessage(level: LogLevel, message: string, fields?: LogField): string {
-  // 时间格式: 2025-07-20 14:35:22.458
-  const timestamp = new Date().toISOString()
-    .replace('T', ' ')
-    .replace('Z', '')
-    .substring(0, 23)
+  // 时间格式（本机时区）: 2025-07-20 14:35:22.458
+  const timestamp = formatByPattern(new Date(), 'YYYY-MM-DD HH:mm:ss.SSS')
 
   // 级别格式: [INFO]
   const levelStr = `[${level}]`

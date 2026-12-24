@@ -4,12 +4,17 @@
     <div class="test-inputs">
       <label class="field full">
         <span>{{ t(sampleLabelKey) }}</span>
-        <textarea
+        <GCodeEditor
           v-model="sample"
-          rows="5"
-          spellcheck="false"
+          :language="editorLanguage"
+          :font-family="codeFontSettings.family"
+          :font-size="codeFontSettings.size"
+          :line-height="editorLineHeight"
+          :show-toolbar="false"
+          :show-minimap="false"
           :placeholder="t(samplePlaceholderKey)"
-        ></textarea>
+          min-height="110px"
+        />
       </label>
       <label v-if="kind !== 'ws'" class="field full">
         <span>{{ t('proxyAuto.http.editor.test.url') }}</span>
@@ -32,11 +37,37 @@
     <div v-if="tested" class="test-compare">
       <div class="compare-col">
         <div class="compare-label">{{ t('proxyAuto.http.editor.test.original') }}</div>
-        <pre class="compare-pre">{{ originalText }}</pre>
+        <GCodeEditor
+          :model-value="originalText"
+          :language="editorLanguage"
+          :font-family="codeFontSettings.family"
+          :font-size="codeFontSettings.size"
+          :line-height="editorLineHeight"
+          :show-toolbar="false"
+          :show-minimap="false"
+          readonly
+          fill
+          min-height="0"
+          :auto-resize="false"
+          class="compare-editor"
+        />
       </div>
       <div class="compare-col">
         <div class="compare-label">{{ t('proxyAuto.http.editor.test.result') }}</div>
-        <pre class="compare-pre">{{ resultText }}</pre>
+        <GCodeEditor
+          :model-value="resultText"
+          :language="editorLanguage"
+          :font-family="codeFontSettings.family"
+          :font-size="codeFontSettings.size"
+          :line-height="editorLineHeight"
+          :show-toolbar="false"
+          :show-minimap="false"
+          readonly
+          fill
+          min-height="0"
+          :auto-resize="false"
+          class="compare-editor"
+        />
       </div>
     </div>
     <p v-if="tested && !error && !changed" class="test-unchanged">
@@ -49,12 +80,14 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import GCheckbox from 'dingdong-ui/components/basic/GCheckbox.vue'
+import GCodeEditor from 'dingdong-ui/components/form/GCodeEditor.vue'
 import type {
   ProxyAutoHttpRule,
   ProxyAutoTestKind,
   ProxyAutoWsRule
 } from '@/services/api'
 import { ipcApiService } from '@/services/api/ipcApiService'
+import { codeFontSettings } from '@/stores/codeFont'
 import { base64ToBytes, bytesToBase64 } from '@/utils/encoding'
 
 const props = defineProps<{
@@ -86,6 +119,12 @@ const samplePlaceholderKey = computed(() =>
 const errorKey = computed(() =>
   props.kind === 'ws' ? 'proxyAuto.ws.editor.test.error' : 'proxyAuto.http.editor.test.error'
 )
+
+// GCodeEditor 行高是 px；应用报文字体设置的 lineHeight 是倍率
+const editorLineHeight = computed(() =>
+  Math.round(codeFontSettings.size * codeFontSettings.lineHeight)
+)
+const editorLanguage = computed(() => (props.kind === 'ws' ? 'text' : 'http'))
 
 const toText = (base64: string): string => {
   const bytes = base64ToBytes(base64)
@@ -143,9 +182,12 @@ const run = async () => {
 .test-inputs .field span {
   @apply text-xs text-gray-500;
 }
-.test-inputs textarea,
 .test-inputs input {
-  @apply w-full px-2 py-1.5 text-xs font-mono border border-gray-300 rounded bg-white resize-y;
+  @apply w-full px-2 py-1.5 text-xs font-mono border border-gray-300 rounded bg-white;
+}
+
+.compare-editor {
+  @apply h-40 overflow-hidden rounded border border-gray-200;
 }
 .test-flags {
   @apply flex items-center gap-4;
@@ -161,9 +203,6 @@ const run = async () => {
 }
 .compare-label {
   @apply text-xs text-gray-500 mb-1;
-}
-.compare-pre {
-  @apply h-40 overflow-auto whitespace-pre-wrap break-all text-xs font-mono bg-gray-50 border border-gray-200 rounded p-2;
 }
 .test-unchanged {
   @apply mt-1 text-xs text-gray-400;

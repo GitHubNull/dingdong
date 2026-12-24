@@ -7,6 +7,7 @@ import { DEFAULT_LOCALE, normalizeLocale } from './i18n/locale'
 import { ipcApiService } from './services/api/ipcApiService'
 import { applyLoadedCodeFont } from './stores/codeFont'
 import { setSessionEntryVisible, setAuthzEntryVisible, setPipelineEntryVisible } from './stores/moduleVisibility'
+import { applyDatetimeSettings } from './stores/datetimeFormat'
 import { applyNativeContextMenu, installNativeContextMenuGuard } from './stores/nativeContextMenu'
 import { repeaterEntry } from './stores/repeaterEntry'
 import { onboardingStore } from './stores/onboarding'
@@ -70,6 +71,7 @@ async function loadUiBootstrap(): Promise<void> {
     applyStatusCodeHighlight(settings.statusCodeHighlight)
     applyTrafficMonitor(settings.trafficMonitor)
     applyNativeContextMenu(settings.nativeContextMenu)
+    applyDatetimeSettings(settings.datetime)
     setLocale(settings.language)
   } catch (error) {
     console.warn('Failed to load UI settings, using defaults:', error)

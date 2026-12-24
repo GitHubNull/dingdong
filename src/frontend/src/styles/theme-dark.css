@@ -184,7 +184,7 @@
   --c-pink-800: 242 191 214;
   --c-pink-900: 248 220 233;
 
-  /* 报文语法高亮 token（暗色 = 墨夜金钟调色板，与 GoCodeEditor 对齐） */
+  /* 报文语法高亮 token（暗色 = 墨夜金钟调色板，与库代码编辑器对齐） */
   --dd-tok-keyword: 232 201 122; /* goldBright #E8C97A */
   --dd-tok-string: 127 207 169; /* #7FCFA9 */
   --dd-tok-number: 226 163 59; /* warn #E2A33B */

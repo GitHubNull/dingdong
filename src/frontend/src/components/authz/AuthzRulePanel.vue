@@ -159,6 +159,7 @@ import GConfirm from 'dingdong-ui/components/feedback/GConfirm.vue'
 import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 import GEmptyAction from '@/components/common/ui/GEmptyAction.vue'
 import GSearchInput from 'dingdong-ui/components/form/GSearchInput.vue'
+import { buildTimestampedFileName } from '@/stores/datetimeFormat'
 import AuthzRuleEditor from '@/components/authz/AuthzRuleEditor.vue'
 import { useToast } from '@/composables/useToast'
 import { apiService } from '@/services/api'
@@ -254,7 +255,7 @@ async function exportFile(): Promise<void> {
   try {
     const yaml = await apiService.authzExportRulesYaml()
     const path = await ipcApiService.saveBinaryFile(new TextEncoder().encode(yaml), {
-      defaultPath: 'judgment_rules.yml',
+      defaultPath: buildTimestampedFileName('dingdong-judgment-rules', 'yml'),
       filters: [{ name: 'YAML', extensions: ['yml', 'yaml'] }]
     })
     if (path) success(t('authz.rule.exported'))

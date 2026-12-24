@@ -59,6 +59,7 @@ import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { apiService } from '@/services/api'
+import { filenameStamp } from '@/stores/datetimeFormat'
 import GButton from 'dingdong-ui/components/basic/GButton.vue'
 import GInput from 'dingdong-ui/components/basic/GInput.vue'
 import GTextarea from 'dingdong-ui/components/basic/GTextarea.vue'
@@ -114,7 +115,7 @@ function safeBaseName(): string {
 async function choosePath(): Promise<void> {
   choosing.value = true
   try {
-    path.value = await apiService.chooseSavePath(`${safeBaseName()}.ddproj`, [
+    path.value = await apiService.chooseSavePath(`${safeBaseName()}-${filenameStamp()}.ddproj`, [
       { name: '叮咚工程', extensions: ['ddproj'] }
     ])
   } catch (cause) {

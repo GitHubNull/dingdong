@@ -5,9 +5,9 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { RequestItem } from '@/services/api'
-import { ipcApiService } from '@/services/api/ipcApiService'
-import { toast } from '@/composables/useToast'
 import { useViewerAnnotations } from './useViewerAnnotations'
+import { useHeaderViewOptions } from './headerViewOptions'
+import { createViewerScreenshotServices } from './viewerScreenshotServices'
 import { useMessageTransfer } from '@/composables/useMessageTransfer'
 import { resultToSyntheticMessage } from '@/components/pipeline/manual/manualPipelineUtils'
 import { useManualViewerIntegration } from './useManualViewerIntegration'
@@ -248,27 +248,7 @@ export function useViewerAdapter(props: ViewerAdapterProps, emit: LooseEmit) {
   }
 
   // 库内置截图+标注的宿主接管：保存走系统对话框，复制走 Tauri 剪贴板（WebView 无 PNG 剪贴板）
-  const screenshotServices = {
-    saveBlob: async (blob: Blob, filename: string) => {
-      const bytes = new Uint8Array(await blob.arrayBuffer())
-      const path = await ipcApiService.saveBinaryFile(bytes, {
-        defaultPath: filename,
-        filters: [{ name: t('repeater.shot.pngFilter'), extensions: ['png'] }]
-      })
-      if (path) toast.success(t('repeater.shot.saved', { path }))
-    },
-    copyBlob: async (blob: Blob) => {
-      try {
-        const bytes = new Uint8Array(await blob.arrayBuffer())
-        await ipcApiService.copyImageToClipboard(bytes)
-        toast.success(t('repeater.shot.copied'))
-        return true
-      } catch (err) {
-        toast.error(t('repeater.shot.copyFailed', { msg: err instanceof Error ? err.message : String(err) }))
-        return false
-      }
-    }
-  }
+  const screenshotServices = createViewerScreenshotServices()
 
   const { runExport } = useViewerExport({
     getRoot: () => rootRef.value,
@@ -343,6 +323,7 @@ export function useViewerAdapter(props: ViewerAdapterProps, emit: LooseEmit) {
     requestEditable, responseEditable, requestNotice, responseNotice,
     extraViewsByKind, sendTargetsByKind, contextMenuMode,
     emptyRequest, emptyResponse, renderServices, screenshotServices,
+    headerViewOptions: useHeaderViewOptions(),
     viewerHighlights, viewerBookmarks, onHighlightsUpdate, onBookmarksUpdate,
     onRequestViewUpdate, onResponseViewUpdate, onPayloadUpdate, onViewerContextMenu,
     onSendTo, onExport

@@ -76,6 +76,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { formatDateTime } from '@/stores/datetimeFormat'
 import { useI18n } from 'vue-i18n'
 import { DdWarning } from '@/components/ui/icon/ddCompatIcons'
 import type { ProjectFilePeek } from '@/services/api/projectTypes'
@@ -100,7 +101,7 @@ const displayName = computed(() => {
 
 function formatTime(value: string): string {
   const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
+  return Number.isNaN(date.getTime()) ? value : formatDateTime(date)
 }
 
 function formatSize(bytes: number): string {

@@ -4,12 +4,13 @@ import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
 import { apiService } from '@/services/api'
 import type { SessionTabKey } from '@/services/api/sessionTypes'
+import { buildTimestampedFileName } from '@/stores/datetimeFormat'
 import { sessionStore } from '@/stores/session'
 
-const DEFAULT_PATHS: Record<SessionTabKey, string> = {
-  fieldDefs: 'dingdong-session-fields.yaml',
-  plans: 'dingdong-session-plans.yaml',
-  defaultFields: 'dingdong-session-default-fields.yaml'
+const EXPORT_PREFIXES: Record<SessionTabKey, string> = {
+  fieldDefs: 'dingdong-session-fields',
+  plans: 'dingdong-session-plans',
+  defaultFields: 'dingdong-session-default-fields'
 }
 
 function decodeBase64Text(base64: string): string {
@@ -40,7 +41,7 @@ export function useSessionTabIo() {
       if (!(await ensureSaved())) return
       const yaml = await sessionStore.exportTabYaml(tab)
       const path = await apiService.saveBinaryFile(new TextEncoder().encode(yaml), {
-        defaultPath: DEFAULT_PATHS[tab],
+        defaultPath: buildTimestampedFileName(EXPORT_PREFIXES[tab], 'yaml'),
         filters: [{ name: 'YAML', extensions: ['yaml', 'yml'] }]
       })
       if (path) success(t('session.io.exported'))

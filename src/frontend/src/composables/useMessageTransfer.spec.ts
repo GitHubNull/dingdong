@@ -1,6 +1,13 @@
 // @vitest-environment happy-dom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('vue', async () => {
+  const { createRequire } = await import('node:module')
+  return createRequire(import.meta.url)('vue') as typeof import('vue')
+})
+
+import { applyDatetimeSettings } from '@/stores/datetimeFormat'
 import { useMessageTransfer } from './useMessageTransfer'
 
 const mocks = vi.hoisted(() => ({
@@ -35,6 +42,7 @@ const writeText = vi.fn()
 
 describe('useMessageTransfer', () => {
   beforeEach(() => {
+    applyDatetimeSettings({ mode: 'manual', pattern: 'YYYY-MM-DD HH:mm:ss' })
     vi.stubGlobal('navigator', { clipboard: { writeText } })
   })
 
@@ -69,7 +77,7 @@ describe('useMessageTransfer', () => {
     expect(path).toBe('/tmp/message.txt')
     const [data, options] = mocks.saveBinaryFile.mock.calls[0] as [Uint8Array, SaveBinaryOptions]
     expect(new TextDecoder().decode(data)).toBe('请求内容')
-    expect(options.defaultPath).toBe('message.txt')
+    expect(options.defaultPath).toMatch(/^message-\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.txt$/)
     expect(options.filters).toEqual([{ name: 'common.saveFile.txtFilter', extensions: ['txt'] }])
     expect(mocks.toastSuccess).toHaveBeenCalledWith('common.saveFile.saved|{"path":"/tmp/message.txt"}')
     expect(mocks.toastError).not.toHaveBeenCalled()
@@ -114,7 +122,7 @@ describe('useMessageTransfer', () => {
     expect(path).toBe('/tmp/frame.bin')
     const [savedData, options] = mocks.saveBinaryFile.mock.calls[0] as [Uint8Array, SaveBinaryOptions]
     expect(savedData).toBe(data)
-    expect(options.defaultPath).toBe('frame.bin')
+    expect(options.defaultPath).toMatch(/^frame-\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.bin$/)
     expect(options.filters).toEqual([{ name: 'common.saveFile.binFilter', extensions: ['bin'] }])
     expect(mocks.toastSuccess).toHaveBeenCalledWith('common.saveFile.saved|{"path":"/tmp/frame.bin"}')
   })

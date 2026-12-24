@@ -103,6 +103,7 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
+import { formatDateTime } from '@/stores/datetimeFormat'
 import { useI18n } from 'vue-i18n'
 import { DdFile, DdFolderOpen, DdHistory, DdPlus } from '@/components/ui/icon/ddCompatIcons'
 import GSearchInput from 'dingdong-ui/components/form/GSearchInput.vue'
@@ -179,7 +180,7 @@ function segmentsOf(name: string): Array<HighlightSegment & { key: number }> {
 
 function formatDate(value: string): string {
   const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
+  return Number.isNaN(date.getTime()) ? value : formatDateTime(date)
 }
 </script>
 

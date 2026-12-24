@@ -85,7 +85,19 @@
           <template #first>
             <section class="editor-block">
               <h4 class="block-title">{{ t('hammer.panel.requestTitle') }}</h4>
-              <HammerRequestEditor v-model="hammerStore.requestText.value" class="block-body" />
+              <GCodeEditor
+                :model-value="hammerStore.requestText.value"
+                :language="syntaxHighlightEnabled ? 'http' : 'text'"
+                :font-family="codeFontSettings.family"
+                :font-size="codeFontSettings.size"
+                :line-height="editorLineHeight"
+                :show-minimap="false"
+                fill
+                min-height="0"
+                :auto-resize="false"
+                class="block-body"
+                @update:model-value="hammerStore.requestText.value = $event"
+              />
             </section>
           </template>
 
@@ -96,7 +108,19 @@
                 <p class="block-hint">{{ t('hammer.panel.scriptHint') }}</p>
               </div>
               <div class="block-body">
-                <GoCodeEditor v-model="hammerStore.scriptText.value" />
+                <GCodeEditor
+                  :model-value="hammerStore.scriptText.value"
+                  language="go"
+                  :tab-size="4"
+                  :font-family="codeFontSettings.family"
+                  :font-size="codeFontSettings.size"
+                  :line-height="editorLineHeight"
+                  :show-minimap="false"
+                  fill
+                  min-height="0"
+                  :auto-resize="false"
+                  @update:model-value="hammerStore.scriptText.value = $event"
+                />
               </div>
             </section>
           </template>
@@ -120,13 +144,14 @@ import { useI18n } from 'vue-i18n'
 import GButton from 'dingdong-ui/components/basic/GButton.vue'
 import GInput from 'dingdong-ui/components/basic/GInput.vue'
 import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
-import GoCodeEditor from '@/components/request-list/filters/GoCodeEditor.vue'
+import GCodeEditor from 'dingdong-ui/components/form/GCodeEditor.vue'
 import AppSplitter from '@/components/layout/AppSplitter.vue'
 import { ipcApiService } from '@/services/api/ipcApiService'
 import { useToast } from '@/composables/useToast'
+import { codeFontSettings } from '@/stores/codeFont'
 import { hammerStore } from '@/stores/hammer'
+import { syntaxHighlightEnabled } from '@/stores/syntaxHighlight'
 
-import HammerRequestEditor from './HammerRequestEditor.vue'
 import HammerResultsTable from './HammerResultsTable.vue'
 import HammerStatsBar from './HammerStatsBar.vue'
 import { parsePastedRequest } from './smartParse'
@@ -148,6 +173,11 @@ const protocolOptions = computed(() => [
   { value: 'http', label: 'HTTP' },
   { value: 'https', label: 'HTTPS' }
 ])
+
+// GCodeEditor 行高是 px；应用报文字体设置的 lineHeight 是倍率
+const editorLineHeight = computed(() =>
+  Math.round(codeFontSettings.size * codeFontSettings.lineHeight)
+)
 
 onMounted(() => {
   void hammerStore.loadTemplates().catch(() => undefined)

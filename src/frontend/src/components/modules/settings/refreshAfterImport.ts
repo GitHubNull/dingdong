@@ -6,6 +6,7 @@
 import { setLocale } from '@/i18n'
 import { ipcApiService } from '@/services/api/ipcApiService'
 import { applyLoadedCodeFont } from '@/stores/codeFont'
+import { applyDatetimeSettings } from '@/stores/datetimeFormat'
 import { setPipelineEntryVisible, setSessionEntryVisible } from '@/stores/moduleVisibility'
 import { applyNativeContextMenu } from '@/stores/nativeContextMenu'
 import { mockStore } from '@/stores/mock'
@@ -38,6 +39,7 @@ export async function refreshAfterSettingsImport(): Promise<void> {
       applyStatusCodeHighlight(ui.statusCodeHighlight)
       applyTrafficMonitor(ui.trafficMonitor)
       applyNativeContextMenu(ui.nativeContextMenu)
+      applyDatetimeSettings(ui.datetime)
     }),
     shortcutsStore.reloadFromBackend(),
     scopeStore.reload(),

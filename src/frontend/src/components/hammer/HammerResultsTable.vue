@@ -66,16 +66,21 @@
       </GVirtualList>
     </template>
 
-    <GModal v-model="detailOpen" :title="t('hammer.table.detailTitle')" size="large">
+    <GModal v-model="detailOpen" :title="t('hammer.table.detailTitle')" size="xlarge">
       <div v-if="detailRow" class="detail-body">
-        <section class="detail-section">
-          <h4 class="detail-heading">{{ t('hammer.table.request') }}</h4>
-          <pre class="detail-pre">{{ detailRow.request }}</pre>
-        </section>
-        <section class="detail-section">
-          <h4 class="detail-heading">{{ t('hammer.table.response') }}</h4>
-          <pre class="detail-pre">{{ detailRow.response || detailRow.note }}</pre>
-        </section>
+        <GHttpMessageViewer
+          :request="{ content: detailRow.request }"
+          :response="{ content: detailRow.response || detailRow.note }"
+          :response-meta="{ status: detailRow.statusCode }"
+          :editable="false"
+          :export-download="false"
+          :font-settings="codeFontSettings"
+          :header-view-options="headerViewOptions"
+          :screenshot-services="screenshotServices"
+          screenshot-filename="hammer-message"
+          class="detail-viewer"
+          @export="onViewerExport"
+        />
       </div>
     </GModal>
 
@@ -113,18 +118,20 @@ import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 import GModal from 'dingdong-ui/components/feedback/GModal.vue'
 import GSearchInput from 'dingdong-ui/components/form/GSearchInput.vue'
 import GVirtualList from 'dingdong-ui/components/display/GVirtualList.vue'
+import GHttpMessageViewer from 'dingdong-ui/components/display/GHttpMessageViewer.vue'
 import RowContextMenu from '@/components/common/RowContextMenu.vue'
 import { useRowContextMenu, type RowMenuItem } from '@/components/common/useRowContextMenu'
-import { ipcApiService } from '@/services/api/ipcApiService'
 import type { HammerResultRow } from '@/services/api'
-import { useToast } from '@/composables/useToast'
+import { codeFontSettings } from '@/stores/codeFont'
 import { hammerStore, type HammerSortKey } from '@/stores/hammer'
 import { comparerStore } from '@/stores/comparer'
 
-import { buildHtmlReport, buildMarkdownReport, markColorClass } from './hammerExport'
+import { markColorClass } from './hammerExport'
+import { useHeaderViewOptions } from '@/components/repeater/composables/headerViewOptions'
+import { useDetailViewer } from './useDetailViewer'
+import { useHammerExport } from './useHammerExport'
 
 const { t } = useI18n()
-const { success, error: toastError } = useToast()
 
 type SortKey = HammerSortKey
 
@@ -148,7 +155,10 @@ const detailRow = computed<HammerResultRow | null>(() => {
   if (!detailOpen.value || hammerStore.detailRowId.value === null) return null
   return hammerStore.rows.value.find((row) => row.id === hammerStore.detailRowId.value) ?? null
 })
-const exporting = ref(false)
+const { screenshotServices, onViewerExport } = useDetailViewer()
+const headerViewOptions = useHeaderViewOptions()
+const { exporting, exportHtml, exportMd } = useHammerExport()
+
 interface VirtualListHandle {
   scrollToBottom: () => void
   measure: () => void
@@ -246,40 +256,6 @@ watch(
   }
 )
 
-async function exportHtml(): Promise<void> {
-  await saveExport('dingdong-hammer-report.html', buildHtmlReport(hammerStore.rows.value), [
-    { name: 'HTML', extensions: ['html'] }
-  ])
-}
-
-async function exportMd(): Promise<void> {
-  await saveExport('dingdong-hammer-report.md', buildMarkdownReport(hammerStore.rows.value), [
-    { name: 'Markdown', extensions: ['md'] }
-  ])
-}
-
-async function saveExport(
-  defaultPath: string,
-  content: string,
-  filters: Array<{ name: string; extensions: string[] }>
-): Promise<void> {
-  exporting.value = true
-  try {
-    const path = await ipcApiService.saveBinaryFile(new TextEncoder().encode(content), {
-      defaultPath,
-      filters
-    })
-    if (path) success(t('hammer.panel.exported', { path }))
-  } catch (cause) {
-    toastError(t('hammer.panel.exportFailed', { msg: messageOf(cause) }))
-  } finally {
-    exporting.value = false
-  }
-}
-
-function messageOf(cause: unknown): string {
-  return cause instanceof Error ? cause.message : String(cause)
-}
 </script>
 
 <style scoped>
@@ -355,11 +331,11 @@ function messageOf(cause: unknown): string {
 }
 
 .detail-body {
-  @apply flex max-h-[60vh] flex-col gap-3 overflow-auto;
+  @apply flex h-[62vh] flex-col;
 }
 
-.detail-section {
-  @apply min-h-0;
+.detail-viewer {
+  @apply min-h-0 flex-1;
 }
 
 .detail-heading {

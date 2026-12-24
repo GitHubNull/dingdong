@@ -5,6 +5,7 @@
 
 import type { RequestItem } from '../services/api'
 import { i18n } from '@/i18n'
+import { formatDateTime, formatTimeOnly } from '@/stores/datetimeFormat'
 import { absoluteUrl, hostWithTarget } from './requestTarget'
 
 /**
@@ -153,55 +154,36 @@ export function getSimplifiedContentType(contentType: string): string {
 }
 
 /**
- * 格式化时间戳显示
+ * 格式化时间戳显示（本机时区，格式随全局日期时间设置）
  * @param timestamp 时间戳
  * @param format 格式类型: 'time' | 'datetime' | 'relative'
  * @returns 格式化后的时间字符串
  */
 export function formatTime(timestamp: Date | string, format: 'time' | 'datetime' | 'relative' = 'time'): string {
   if (!timestamp) return '-'
-  
+
+  if (format === 'time') return formatTimeOnly(timestamp)
+  if (format === 'datetime') return formatDateTime(timestamp)
+
   const date = new Date(timestamp)
   if (isNaN(date.getTime())) return '-'
-  
-  switch (format) {
-    case 'time':
-      return date.toLocaleTimeString('zh-CN', { 
-        hour12: false,
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit'
-      })
-    
-    case 'datetime':
-      return date.toLocaleString('zh-CN', {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: false
-      })
-    
-    case 'relative': {
-      const now = new Date()
-      const diff = now.getTime() - date.getTime()
-      const seconds = Math.floor(diff / 1000)
-      const minutes = Math.floor(seconds / 60)
-      const hours = Math.floor(minutes / 60)
-      const days = Math.floor(hours / 24)
-      
-      if (days > 0) return i18n.global.t('common.timeAgo.days', { n: days })
-      if (hours > 0) return i18n.global.t('common.timeAgo.hours', { n: hours })
-      if (minutes > 0) return i18n.global.t('common.timeAgo.minutes', { n: minutes })
-      if (seconds > 0) return i18n.global.t('common.timeAgo.seconds', { n: seconds })
-      return i18n.global.t('common.timeAgo.justNow')
-    }
-    
-    default:
-      return date.toISOString()
+
+  if (format === 'relative') {
+    const now = new Date()
+    const diff = now.getTime() - date.getTime()
+    const seconds = Math.floor(diff / 1000)
+    const minutes = Math.floor(seconds / 60)
+    const hours = Math.floor(minutes / 60)
+    const days = Math.floor(hours / 24)
+
+    if (days > 0) return i18n.global.t('common.timeAgo.days', { n: days })
+    if (hours > 0) return i18n.global.t('common.timeAgo.hours', { n: hours })
+    if (minutes > 0) return i18n.global.t('common.timeAgo.minutes', { n: minutes })
+    if (seconds > 0) return i18n.global.t('common.timeAgo.seconds', { n: seconds })
+    return i18n.global.t('common.timeAgo.justNow')
   }
+
+  return formatDateTime(timestamp)
 }
 
 /**

@@ -153,6 +153,7 @@ import MockRuleList from '@/components/mock/MockRuleList.vue'
 import AppSplitter from '@/components/layout/AppSplitter.vue'
 import { ipcApiService } from '@/services/api/ipcApiService'
 import { useToast } from '@/composables/useToast'
+import { buildTimestampedFileName } from '@/stores/datetimeFormat'
 import { mockStore } from '@/stores/mock'
 
 const { t } = useI18n()
@@ -214,7 +215,7 @@ async function exportFile(): Promise<void> {
     const path = await ipcApiService.saveBinaryFile(
       new TextEncoder().encode(mockStore.exportJson()),
       {
-        defaultPath: 'dingdong-mock-rules.json',
+        defaultPath: buildTimestampedFileName('dingdong-mock-rules', 'json'),
         filters: [{ name: 'JSON', extensions: ['json'] }]
       }
     )

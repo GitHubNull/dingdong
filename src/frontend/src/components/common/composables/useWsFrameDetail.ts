@@ -3,6 +3,7 @@
  * 从 WebSocketMessageDetail.vue 拆出以满足组件 script 行数门禁。
  */
 import { computed, ref, watch, type Ref } from 'vue'
+import { formatDateTimeMs } from '@/stores/datetimeFormat'
 import type { WebSocketMessage, WsFrameType } from '@/services/api'
 import { base64ToBytes } from '@/utils/encoding'
 import { useMessageTransfer } from '@/composables/useMessageTransfer'
@@ -254,7 +255,7 @@ export function useWsFrameDetail(selectedMessage: () => WebSocketMessage | null 
 
   const formatTime = (timestamp: string): string => {
     const date = new Date(timestamp)
-    return Number.isNaN(date.getTime()) ? '' : date.toLocaleTimeString()
+    return Number.isNaN(date.getTime()) ? '' : formatDateTimeMs(date)
   }
 
   const refs = { textViewRef, hexViewRef } as {

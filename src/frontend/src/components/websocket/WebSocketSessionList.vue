@@ -100,6 +100,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { formatDateTime } from '@/stores/datetimeFormat'
 import { useI18n } from 'vue-i18n'
 import {
   DdDelete,
@@ -175,7 +176,7 @@ const statusTitle = (session: WsSession): string => {
 const formatTime = (value: string): string => {
   if (!value) return '-'
   const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
+  return Number.isNaN(date.getTime()) ? value : formatDateTime(date)
 }
 
 const emptyDescription = computed(() => {

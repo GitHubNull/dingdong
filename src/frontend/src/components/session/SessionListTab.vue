@@ -129,6 +129,7 @@ import {
 import { ipcApiService } from '@/services/api/ipcApiService'
 import type { UserSession } from '@/services/api/sessionTypes'
 import { useToast } from '@/composables/useToast'
+import { buildTimestampedFileName } from '@/stores/datetimeFormat'
 import { sessionStore } from '@/stores/session'
 import { sessionViewStore } from '@/stores/sessionView'
 
@@ -211,7 +212,7 @@ async function exportFile(): Promise<void> {
   try {
     const yaml = await sessionStore.exportYaml()
     const path = await ipcApiService.saveBinaryFile(new TextEncoder().encode(yaml), {
-      defaultPath: 'dingdong-sessions.yaml',
+      defaultPath: buildTimestampedFileName('dingdong-sessions', 'yaml'),
       filters: [{ name: 'YAML', extensions: ['yaml', 'yml'] }]
     })
     if (path) success(t('session.list.exported'))

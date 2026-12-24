@@ -77,7 +77,19 @@
           </div>
           <div class="result-section">
             <div class="result-title">{{ t('pipeline.test.resultBody') }}</div>
-            <pre class="result-body">{{ resultBody }}</pre>
+            <GHttpMessageViewer
+              :request="result.direction === 'request' ? { content: resultMessage } : null"
+              :response="result.direction === 'request' ? null : { content: resultMessage }"
+              :panels="result.direction === 'request' ? 'request' : 'response'"
+              :editable="false"
+              :export-download="false"
+              :font-settings="codeFontSettings"
+              :header-view-options="headerViewOptions"
+              :screenshot-services="screenshotServices"
+              screenshot-filename="pipeline-test-message"
+              class="result-viewer"
+              @export="onViewerExport"
+            />
           </div>
         </template>
         <div v-else class="result-empty">
@@ -97,6 +109,10 @@ import GInput from 'dingdong-ui/components/basic/GInput.vue'
 import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
 import GTextarea from 'dingdong-ui/components/basic/GTextarea.vue'
 import GModal from 'dingdong-ui/components/feedback/GModal.vue'
+import GHttpMessageViewer from 'dingdong-ui/components/display/GHttpMessageViewer.vue'
+import { codeFontSettings } from '@/stores/codeFont'
+import { useHeaderViewOptions } from '@/components/repeater/composables/headerViewOptions'
+import { buildResultMessage, useTestRunViewer } from './useTestRunViewer'
 import { pipelineStore } from '@/stores/pipeline'
 import { pipelineDebugStore } from '@/stores/pipelineDebug'
 import { pipelineTrace } from '@/stores/pipelineTrace'
@@ -123,6 +139,7 @@ const running = ref(false)
 const result = ref<PipelineTestRunResult | null>(null)
 
 const graph = pipelineStore.selectedGraph
+const headerViewOptions = useHeaderViewOptions()
 
 const directionOptions = computed(() => [
   { value: 'request' as const, label: t('pipeline.direction.request') },
@@ -147,6 +164,12 @@ const resultBody = computed(() => {
     return result.value.bodyBase64
   }
 })
+
+const resultMessage = computed(() =>
+  result.value ? buildResultMessage(result.value, resultBody.value) : ''
+)
+
+const { screenshotServices, onViewerExport } = useTestRunViewer()
 
 function parseHeaders(text: string): Record<string, string> {
   const headers: Record<string, string> = {}
@@ -303,6 +326,13 @@ defineExpose({ run, runFromShortcut })
 .result-code {
   font-size: 12px;
   word-break: break-all;
+}
+
+.result-viewer {
+  height: 320px;
+  border: 1px solid rgb(var(--c-gray-200));
+  border-radius: 6px;
+  overflow: hidden;
 }
 
 .result-body {

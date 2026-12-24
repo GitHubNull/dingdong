@@ -47,6 +47,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { formatTimeOnly } from '@/stores/datetimeFormat'
 import { DdDelete, DdHistory } from '@/components/ui/icon/ddCompatIcons'
 import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 import { decoderStore, type DecoderHistoryItem } from '@/stores/decoder'
@@ -66,7 +67,7 @@ function previewOf(item: DecoderHistoryItem): string {
 }
 
 function timeOf(ts: number): string {
-  return new Date(ts).toLocaleTimeString()
+  return formatTimeOnly(ts)
 }
 </script>
 

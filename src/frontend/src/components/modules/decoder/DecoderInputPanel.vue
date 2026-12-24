@@ -32,11 +32,18 @@
     </GPanelHeader>
 
     <div class="editor-wrap">
-      <MonacoEditor
-        :value="decoderStore.input.value"
-        language="plaintext"
-        height="100%"
-        @change="onInputChange"
+      <GCodeEditor
+        :model-value="decoderStore.input.value"
+        language="text"
+        :font-family="codeFontSettings.family"
+        :font-size="codeFontSettings.size"
+        :line-height="editorLineHeight"
+        :show-toolbar="false"
+        :show-minimap="false"
+        fill
+        min-height="0"
+        :auto-resize="false"
+        @update:model-value="onInputChange"
       />
     </div>
 
@@ -58,7 +65,8 @@
 import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import { DdClose, DdCopy, DdUpload, DdWarning } from '@/components/ui/icon/ddCompatIcons'
-import MonacoEditor from '@/components/common/MonacoEditor.vue'
+import GCodeEditor from 'dingdong-ui/components/form/GCodeEditor.vue'
+import { codeFontSettings } from '@/stores/codeFont'
 import GPanelHeader from 'dingdong-ui/components/display/GPanelHeader.vue'
 
 const { t } = useI18n()
@@ -76,6 +84,11 @@ const statsText = computed(() => {
   const stats = decoderStore.inputStats.value
   return t('decoder.input.stats', { chars: stats.chars, bytes: stats.bytes })
 })
+
+// GCodeEditor 行高是 px；应用报文字体设置的 lineHeight 是倍率
+const editorLineHeight = computed(() =>
+  Math.round(codeFontSettings.size * codeFontSettings.lineHeight)
+)
 
 const parseError = computed(() => {
   const parsed = decoderStore.parsedInput.value

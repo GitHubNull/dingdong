@@ -88,7 +88,8 @@
       "noPluginTargets": "No available plugin (must be enabled and declare actions)",
       "pluginScanable": "{scanable}/{total} scannable",
       "batchSendToMock": "Send selected to Mock",
-      "manualPipeline": "Process with pipeline…"
+      "manualPipeline": "Process with pipeline…",
+      "pathFilterUnsupported": "Path filter only supports JSON / XML bodies"
     },
     "websocket": {
       "listTab": "Message List",

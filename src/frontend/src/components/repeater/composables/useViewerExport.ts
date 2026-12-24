@@ -88,8 +88,7 @@ export function useViewerExport(ctx: ViewerExportContext) {
         ctx.onCopy(kind, content)
         break
       case 'download': {
-        const timestamp = new Date().toISOString().replace(/[:.]/g, '-')
-        ctx.onDownload(kind, content, `${kind}-${timestamp}.txt`)
+        ctx.onDownload(kind, content, `${kind}.txt`)
         break
       }
       case 'visiblePng':

@@ -131,6 +131,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { formatDateTimeMs } from '@/stores/datetimeFormat'
 import { computed } from 'vue'
 import {
   DdFilterOff,
@@ -237,7 +238,7 @@ const formatSize = (size: number): string => `${size} B`
 
 const formatTime = (timestamp: string): string => {
   const date = new Date(timestamp)
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleString()
+  return Number.isNaN(date.getTime()) ? '' : formatDateTimeMs(date)
 }
 </script>
 
