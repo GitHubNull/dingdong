@@ -119,6 +119,7 @@ import GButton from 'dingdong-ui/components/basic/GButton.vue'
 import GModal from 'dingdong-ui/components/feedback/GModal.vue'
 import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
 import type { SessionDiffResult, SessionDiffStatus } from '@/services/api/sessionTypes'
+import { ipcApiService } from '@/services/api/ipcApiService'
 import { bytesToBase64 } from '@/utils/encoding'
 import { useToast } from '@/composables/useToast'
 import { sessionStore } from '@/stores/session'
@@ -202,7 +203,7 @@ async function runDiff(): Promise<void> {
 
 async function pasteClipboard(): Promise<void> {
   try {
-    const text = await navigator.clipboard.readText()
+    const text = await ipcApiService.readClipboardText()
     if (!text.trim()) {
       toastError(t('session.parse.clipboardEmpty'))
       return

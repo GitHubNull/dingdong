@@ -140,7 +140,7 @@ const editingLabel = ref('')
 
 async function paste(): Promise<void> {
   try {
-    const text = await navigator.clipboard.readText()
+    const text = await ipcApiService.readClipboardText()
     if (!text) return
     comparerStore.addItem(props.side, text, 'paste')
   } catch {
