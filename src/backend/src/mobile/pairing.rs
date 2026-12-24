@@ -200,12 +200,11 @@ async fn broadcast_loop(config: PairingConfig, pair_port: u16, shared: Arc<Mutex
         "ips": config.ips,
     })
     .to_string();
-    // 目标同时包含受限广播与 /24 定向广播：部分路由器/Android Wi-Fi 驱动对
-    // 255.255.255.255 与子网定向广播的泛洪策略不同，两者都发更稳。
-    let mut targets: Vec<String> = vec![format!("255.255.255.255:{DISCOVERY_UDP_PORT}")];
-    // 按每张物理网卡的 IPv4 分别绑定发送源，避免多网卡（VPN/虚拟适配器）
-    // 时默认路由把受限广播带离局域网；全部失败时回退通配源地址。
-    let mut sockets: Vec<UdpSocket> = Vec::new();
+    // 受限广播 255.255.255.255 只从首选（默认路由）IPv4 发出，避免绑定到
+    // VPN 等次选地址的 socket 被内核按默认路由从局域网发出、把不可达源地址
+    // （如 WireGuard 10.x）广播给手机导致重复/假设备；各 IPv4 只发各自 /24
+    // 定向广播（按路由表走本网卡），覆盖部分路由器/Android Wi-Fi 的泛洪差异。
+    let mut broadcasters: Vec<(UdpSocket, Vec<String>)> = Vec::new();
     for raw in &config.ips {
         let trimmed = raw.trim().trim_start_matches('[').trim_end_matches(']');
         let Ok(IpAddr::V4(ip)) = trimmed.parse::<IpAddr>() else {
@@ -215,23 +214,26 @@ async fn broadcast_loop(config: PairingConfig, pair_port: u16, shared: Arc<Mutex
             continue;
         }
         let octets = ip.octets();
-        let directed = format!(
+        let mut targets = vec![format!(
             "{}.{}.{}.255:{DISCOVERY_UDP_PORT}",
             octets[0], octets[1], octets[2]
-        );
-        if !targets.contains(&directed) {
-            targets.push(directed);
+        )];
+        if broadcasters.is_empty() {
+            targets.push(format!("255.255.255.255:{DISCOVERY_UDP_PORT}"));
         }
         if let Ok(socket) = UdpSocket::bind((ip, 0)).await {
             let _ = socket.set_broadcast(true);
-            sockets.push(socket);
+            broadcasters.push((socket, targets));
         }
     }
-    if sockets.is_empty() {
+    if broadcasters.is_empty() {
         match UdpSocket::bind("0.0.0.0:0").await {
             Ok(socket) => {
                 let _ = socket.set_broadcast(true);
-                sockets.push(socket);
+                broadcasters.push((
+                    socket,
+                    vec![format!("255.255.255.255:{DISCOVERY_UDP_PORT}")],
+                ));
             }
             Err(error) => {
                 warn!(%error, "pairing broadcast socket bind failed");
@@ -248,8 +250,8 @@ async fn broadcast_loop(config: PairingConfig, pair_port: u16, shared: Arc<Mutex
         }
         let mut sent = false;
         let mut last_error = None;
-        for socket in &sockets {
-            for target in &targets {
+        for (socket, targets) in &broadcasters {
+            for target in targets {
                 match socket.send_to(payload.as_bytes(), target).await {
                     Ok(_) => sent = true,
                     Err(error) => last_error = Some(error),

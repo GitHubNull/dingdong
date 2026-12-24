@@ -219,7 +219,9 @@ function applyPayload(next: ProxyQrPayload) {
 }
 
 async function refresh() {
-  loading.value = true
+  // 20s keepalive 刷新只静默更新数据；若切回 loading 态会卸载配对面板，
+  // 导致配对会话被重建、6 位码自动轮换。
+  if (!payload.value) loading.value = true
   try {
     applyPayload(await ipcApiService.getProxyQrPayload())
     errorText.value = null
