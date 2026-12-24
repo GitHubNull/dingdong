@@ -5,6 +5,9 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { RequestItem } from '@/services/api'
+import { ipcApiService } from '@/services/api/ipcApiService'
+import { toast } from '@/composables/useToast'
+import { useViewerHighlights } from './useViewerHighlights'
 import { useMessageTransfer } from '@/composables/useMessageTransfer'
 import { resultToSyntheticMessage } from '@/components/pipeline/manual/manualPipelineUtils'
 import { useManualViewerIntegration } from './useManualViewerIntegration'
@@ -40,6 +43,8 @@ export interface ViewerAdapterProps {
   readonly?: boolean
   requestReadonly?: boolean
   allowManualPipeline?: boolean
+  /** 高亮标记持久化键（如 history:12 / repeater:3）；不传则标记仅存在查看器组件内（卸载即丢） */
+  highlightKey?: string | null
 }
 
 type LooseEmit = (event: any, ...args: any[]) => void
@@ -207,6 +212,8 @@ export function useViewerAdapter(props: ViewerAdapterProps, emit: LooseEmit) {
   }))
 
   const hasManualBinding = computed(() => Boolean(props.request?.manualPipeline))
+
+  const { viewerHighlights, onHighlightsUpdate } = useViewerHighlights(() => props.highlightKey ?? null)
   const sendTargetsByKind = computed<Partial<Record<MessageKind, SendTarget[]>>>(() => ({
     request: buildSendTargets({
       kind: 'request',
@@ -237,6 +244,29 @@ export function useViewerAdapter(props: ViewerAdapterProps, emit: LooseEmit) {
   const renderServices: HttpRenderServices = {
     copyText,
     saveFile: (content: string, filename: string) => { void downloadText({ content, filename }) }
+  }
+
+  // 库内置截图+标注的宿主接管：保存走系统对话框，复制走 Tauri 剪贴板（WebView 无 PNG 剪贴板）
+  const screenshotServices = {
+    saveBlob: async (blob: Blob, filename: string) => {
+      const bytes = new Uint8Array(await blob.arrayBuffer())
+      const path = await ipcApiService.saveBinaryFile(bytes, {
+        defaultPath: filename,
+        filters: [{ name: t('repeater.shot.pngFilter'), extensions: ['png'] }]
+      })
+      if (path) toast.success(t('repeater.shot.saved', { path }))
+    },
+    copyBlob: async (blob: Blob) => {
+      try {
+        const bytes = new Uint8Array(await blob.arrayBuffer())
+        await ipcApiService.copyImageToClipboard(bytes)
+        toast.success(t('repeater.shot.copied'))
+        return true
+      } catch (err) {
+        toast.error(t('repeater.shot.copyFailed', { msg: err instanceof Error ? err.message : String(err) }))
+        return false
+      }
+    }
   }
 
   const { runExport } = useViewerExport({
@@ -300,6 +330,8 @@ export function useViewerAdapter(props: ViewerAdapterProps, emit: LooseEmit) {
   }
 
   function onExport(format: ExportFormat, payload: { kind: MessageKind; content: string }): void {
+    // PNG 四种格式由库内置截图+标注接管（builtinScreenshot），应用侧仅处理复制/下载
+    if (format !== 'copy' && format !== 'download') return
     runExport(format, payload.kind, payload.content)
   }
 
@@ -309,7 +341,8 @@ export function useViewerAdapter(props: ViewerAdapterProps, emit: LooseEmit) {
     requestDisplayMode: requestEffectiveMode, responseDisplayMode: responseEffectiveMode,
     requestEditable, responseEditable, requestNotice, responseNotice,
     extraViewsByKind, sendTargetsByKind, contextMenuMode,
-    emptyRequest, emptyResponse, renderServices,
+    emptyRequest, emptyResponse, renderServices, screenshotServices,
+    viewerHighlights, onHighlightsUpdate,
     onRequestViewUpdate, onResponseViewUpdate, onPayloadUpdate, onViewerContextMenu,
     onSendTo, onExport
   }

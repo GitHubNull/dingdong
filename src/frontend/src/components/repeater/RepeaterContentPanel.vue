@@ -34,6 +34,7 @@
         :request="selectedRequest ?? null"
         :response="visibleResponse"
         :view-mode="viewMode"
+        :highlight-key="selectedRequest ? `repeater:${selectedRequest.id}` : null"
         :font-settings="fontSettings"
         :show-send-to-intruder="!hasManualBinding"
         show-session-apply

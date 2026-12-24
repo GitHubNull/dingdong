@@ -23,9 +23,12 @@
       :empty-request="emptyRequest"
       :empty-response="emptyResponse"
       :render-services="renderServices"
+      :screenshot-services="screenshotServices"
       :keep-alive="true"
       :export-download="false"
       :max-undo-steps="100"
+      :highlights="viewerHighlights"
+      @update:highlights="onHighlightsUpdate"
       @update:requestView="onRequestViewUpdate"
       @update:responseView="onResponseViewUpdate"
       @update:activeTab="setActiveTab"
@@ -83,7 +86,8 @@ const {
   requestDisplayMode, responseDisplayMode,
   requestEditable, responseEditable, requestNotice, responseNotice,
   extraViewsByKind, sendTargetsByKind, contextMenuMode,
-  emptyRequest, emptyResponse, renderServices,
+  emptyRequest, emptyResponse, renderServices, screenshotServices,
+  viewerHighlights, onHighlightsUpdate,
   onRequestViewUpdate, onResponseViewUpdate, onPayloadUpdate, onViewerContextMenu,
   onSendTo, onExport
 } = useViewerAdapter(props, emit)

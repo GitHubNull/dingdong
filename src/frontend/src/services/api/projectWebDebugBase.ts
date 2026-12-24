@@ -36,6 +36,10 @@ export abstract class ProjectWebDebugBase extends IntruderWebDebugBase {
     return this.wsTransport().invoke('get_repeater_state')
   }
 
+  async getHighlightsState(): Promise<unknown | null> {
+    return this.wsTransport().invoke('get_highlights_state')
+  }
+
   async getInterceptConfig(): Promise<InterceptConfig> {
     return this.wsTransport().invoke('get_intercept_config')
   }
@@ -73,6 +77,10 @@ export abstract class ProjectWebDebugBase extends IntruderWebDebugBase {
   }
 
   saveRepeaterState(_data: unknown): Promise<void> {
+    return Promise.reject(new Error(WRITE_OPS))
+  }
+
+  saveHighlightsState(_data: unknown): Promise<void> {
     return Promise.reject(new Error(WRITE_OPS))
   }
 

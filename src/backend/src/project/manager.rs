@@ -15,7 +15,7 @@ use super::layout::{write_session, SessionFile};
 use super::lock::ProjectFileLock;
 use super::save::file_mtime_ms;
 use super::settings::{ProjectSettingsStore, ProjectUserSettings, RecentProject};
-use super::state_file::RepeaterStateFile;
+use super::state_file::{HighlightsStateFile, RepeaterStateFile};
 
 #[path = "manager_backup.rs"]
 mod manager_backup;
@@ -196,6 +196,22 @@ impl ProjectService {
 
     pub fn write_repeater_state(&self, data: Value) -> Result<(), String> {
         RepeaterStateFile::write(&self.repeater_state_path(), data)?;
+        self.inner.dirty.mark();
+        Ok(())
+    }
+
+    pub fn highlights_state_path(&self) -> PathBuf {
+        self.work_dir()
+            .join(super::state_file::HIGHLIGHTS_STATE_FILE)
+    }
+
+    pub fn read_highlights_state(&self) -> Result<Option<Value>, String> {
+        HighlightsStateFile::read(&self.highlights_state_path())
+            .map(|state| state.map(|state| state.data))
+    }
+
+    pub fn write_highlights_state(&self, data: Value) -> Result<(), String> {
+        HighlightsStateFile::write(&self.highlights_state_path(), data)?;
         self.inner.dirty.mark();
         Ok(())
     }

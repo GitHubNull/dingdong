@@ -25,6 +25,7 @@
         :request="selectedRequest ?? null"
         :response="responseData"
         :view-mode="viewMode"
+        :highlight-key="selectedRequest ? `history:${selectedRequest.id}` : null"
         :font-settings="fontSettings"
         show-send-to-repeater
         show-send-to-intruder

@@ -24,7 +24,7 @@
 | 字体 | 内置 Sarasa Mono SC 1.0.44（SIL OFL 1.1，400/600/700 三档，`src/frontend/src/assets/fonts/sarasa/` + `src/mobile/assets/fonts/sarasa/`；界面与报文默认，经 `styles/fonts.css` 的 `--font-sans`/`--font-mono` 变量与 Flutter `appFontFamily` 统一接入；全局禁连字；许可 `public/licenses/SarasaGothic-OFL.txt` 随包分发） |
 | 状态 | 业务 store 为普通 `reactive` / `ref` 模块；Pinia 2.3.1 仅遗留代码使用 |
 | 多语言 | vue-i18n 11（`legacy: false`）；仅 `zh-CN`（默认）/`en-US`，词典按域分文件（`src/frontend/src/i18n/messages/`），deepMerge 组装 |
-| 图标 | 统一用独立包 `dingdong-icons`（365 个 `dd-*` 线性/实心、10 组 + `DdIcon` / `ddIconComponent` / `ddMonoIconComponent` / `resolveFasIcon`）；主应用经 `@/components/ui/icon`（含迁移目录 `ddCompatIcons.ts`）与 `@/utils/fasIconMap` 消费；`@remixicon/vue` 仅作库内 8 条缺口兜底与 `dingdong-icons/remix` 转出口（规范见 [`doc/ai/图标体系.md`](doc/ai/图标体系.md)） |
+| 图标 | 统一用独立包 `dingdong-icons`（367 个 `dd-*` 线性/实心、10 组 + `DdIcon` / `ddIconComponent` / `ddMonoIconComponent` / `resolveFasIcon`）；主应用经 `@/components/ui/icon`（含迁移目录 `ddCompatIcons.ts`）与 `@/utils/fasIconMap` 消费；`@remixicon/vue` 仅作库内 8 条缺口兜底与 `dingdong-icons/remix` 转出口（规范见 [`doc/ai/图标体系.md`](doc/ai/图标体系.md)） |
 | 存储 | SQLite，`rusqlite` bundled + WAL，单写线程 |
 | TLS | `rustls` + `rcgen`（内置固定根 CA：证书与私钥编译期嵌入 `src/backend/assets/ca/`，启动物化到 `certs/`；ECDSA P-256，按域名签发 ECDSA 叶证书） |
 | 重放 | `reqwest`（rustls，不自动解压，30s 超时） |
@@ -101,7 +101,7 @@
 本地联调路径 `/home/wgh/dev/vue_dev/sqlmapWebUIDDClient`），不再作为本仓库子模块；
 在叮咚插件页导入其 `plugin.yaml` 使用。公共 UI 组件库 `dingdong-ui`（`GitHubNull/dingdong-ui`）
 与图标库 `dingdong-icons`（`GitHubNull/dingdong-icons`）均已发布 npm；主应用以固定版本依赖
-`dingdong-ui@0.10.6` 与 `dingdong-icons@0.5.0`（i18n/preset + 全量通用组件 + 报文查看器 hex/render 套件 + 图标体系），
+`dingdong-ui@0.14.1` 与 `dingdong-icons@0.6.0`（i18n/preset + 全量通用组件 + 报文查看器 hex/render 套件 + 图标体系），
 旧本地 `src/frontend/src/components/ui` 组件 fork 已删除：业务统一深路径导入 `dingdong-ui/components/<域>/<组件>.vue`（避免根 barrel 拉入全部组件），仅保留 `components/ui/icon/*` 图标兼容转发层。
 
 前端分层（单向依赖）：
@@ -340,7 +340,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 - 测试靶标：`tools/perf-shop` 0.3.0 提供 `/api/ws/{echo,live,support,large,close,stats}`
   与「实时中心」「WS 实验室」页面；`ws-probe` 支持代理 CONNECT/ws/wss/自定义 CA。
   `make ws-e2e` 用真实靶站 + debug 叮咚 + 调试桥跑 42 项断言（不在 `make verify`）。
-- 当前 IPC 契约共 **204 个命令、32 个事件**；浏览器调试桥白名单 **130 个命令**（排除
+- 当前 IPC 契约共 **206 个命令、32 个事件**；浏览器调试桥白名单 **131 个命令**（排除
   `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
   `get_request_count`、`set_intercept_config`、日志写类命令 `save_log_settings`、
   `set_log_recording`、`clear_logs`，以及流量日志写类命令 `save_traffic_config`、
@@ -938,9 +938,9 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 | `doc/ai/架构与数据流.md` | 运行时架构、抓包/拦截/重放/插件/日志数据流 |
 | `doc/ai/后端模块.md` | 后端逐模块职责、关键文件、不变量 |
 | `doc/ai/前端模块.md` | 十四模块、stores、composables、adapter 链、占位组件 |
-| `doc/ai/图标体系.md` | DdIcon 图标体系（365 图标 / 10 组）、配色与尺寸约定、使用方式、新增流程 |
+| `doc/ai/图标体系.md` | DdIcon 图标体系（367 图标 / 10 组）、配色与尺寸约定、使用方式、新增流程 |
 | `doc/ai/图标缺口清单.md` | 迁移后残留 RemixIcon 缺口与动态兼容入口登记 |
-| `doc/ai/IPC契约.md` | 201 命令、30 事件、调试桥 129 白名单与 21 转发事件 |
+| `doc/ai/IPC契约.md` | 206 命令、32 事件、调试桥 131 白名单与 21 转发事件 |
 | `doc/ai/pipeline.md` | 流水线：节点图模型、双轨语义与挂点矩阵、内置算法/Go 节点、注入调试/帮助/YAML 导入导出 |
 | `doc/ai/数据与配置.md` | 15 表/索引、数据路径、config 文件（含 ui/shortcuts/设置包）、环境变量 |
 | `doc/ai/过滤与目标域.md` | 高级过滤、Scope/DNS、Go 脚本契约与限额 |

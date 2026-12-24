@@ -71,6 +71,14 @@ export class ProjectAdapterBase extends IntruderAdapterBase {
     return projectTauriApi.saveRepeaterState(data)
   }
 
+  getHighlightsState(): Promise<unknown | null> {
+    return projectTauriApi.getHighlightsState()
+  }
+
+  saveHighlightsState(data: unknown): Promise<void> {
+    return projectTauriApi.saveHighlightsState(data)
+  }
+
   pickDirectory(): Promise<string> {
     return projectTauriApi.pickDirectory()
   }
