@@ -84,8 +84,8 @@ importers:
         specifier: 0.6.0
         version: 0.6.0(@remixicon/vue@4.9.0(vue@3.5.44(typescript@5.1.6)))(vue@3.5.44(typescript@5.1.6))
       dingdong-ui:
-        specifier: 0.16.2
-        version: 0.16.2(@remixicon/vue@4.9.0(vue@3.5.44(typescript@5.1.6)))(vue-i18n@11.4.16(vue@3.5.44(typescript@5.1.6)))(vue@3.5.44(typescript@5.1.6))
+        specifier: 0.16.3
+        version: 0.16.3(@remixicon/vue@4.9.0(vue@3.5.44(typescript@5.1.6)))(vue-i18n@11.4.16(vue@3.5.44(typescript@5.1.6)))(vue@3.5.44(typescript@5.1.6))
       html-to-image:
         specifier: ^1.11.13
         version: 1.11.13
@@ -1164,8 +1164,8 @@ packages:
       '@remixicon/vue': ^4.6.0
       vue: ^3.3.4
 
-  dingdong-ui@0.16.2:
-    resolution: {integrity: sha512-CdG+6st7/dBoBa3FseYr4LOaOd0ETOVJUZSQGTkADJYA2EwalpEvvdWfYzcULqQKPMJn+3UmLfgf2Ie1fL5nGA==}
+  dingdong-ui@0.16.3:
+    resolution: {integrity: sha512-EW7DnAqjcT2I++B5VnB/wCRO9rm7WTA9nmmBfoMjDjz/p7CzHPbHh/WUWSbKnJy8rmWPZDYGYPnaDDpIHH6qXg==}
     engines: {node: '>=18'}
     peerDependencies:
       '@remixicon/vue': ^4.6.0
@@ -3237,7 +3237,7 @@ snapshots:
       '@remixicon/vue': 4.9.0(vue@3.5.44(typescript@5.1.6))
       vue: 3.5.44(typescript@5.1.6)
 
-  dingdong-ui@0.16.2(@remixicon/vue@4.9.0(vue@3.5.44(typescript@5.1.6)))(vue-i18n@11.4.16(vue@3.5.44(typescript@5.1.6)))(vue@3.5.44(typescript@5.1.6)):
+  dingdong-ui@0.16.3(@remixicon/vue@4.9.0(vue@3.5.44(typescript@5.1.6)))(vue-i18n@11.4.16(vue@3.5.44(typescript@5.1.6)))(vue@3.5.44(typescript@5.1.6)):
     dependencies:
       '@remixicon/vue': 4.9.0(vue@3.5.44(typescript@5.1.6))
       dingdong-icons: 0.6.0(@remixicon/vue@4.9.0(vue@3.5.44(typescript@5.1.6)))(vue@3.5.44(typescript@5.1.6))
