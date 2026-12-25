@@ -1,4 +1,4 @@
-import type { AdbInstallResult, ProxyQrPayload } from './mobileTypes'
+import type { AdbInstallResult, MobilePairingInfo, MobilePairingStatus, ProxyQrPayload } from './mobileTypes'
 import { IntruderIpcApiBase } from './intruderIpcBase'
 import { i18n } from '@/i18n'
 
@@ -24,6 +24,24 @@ export abstract class MobileIpcApiBase extends IntruderIpcApiBase {
   mobileAdbInstallCa(): Promise<AdbInstallResult> {
     return this.ipcCall('mobile.adbInstallCa', () =>
       this.mobileCall<AdbInstallResult>('mobileAdbInstallCa')
+    )
+  }
+
+  startMobilePairing(): Promise<MobilePairingInfo> {
+    return this.ipcCall('mobile.pairingStart', () =>
+      this.mobileCall<MobilePairingInfo>('startMobilePairing')
+    )
+  }
+
+  getMobilePairingStatus(): Promise<MobilePairingStatus> {
+    return this.ipcCall('mobile.pairingStatus', () =>
+      this.mobileCall<MobilePairingStatus>('getMobilePairingStatus')
+    )
+  }
+
+  stopMobilePairing(): Promise<void> {
+    return this.ipcCall('mobile.pairingStop', () =>
+      this.mobileCall<void>('stopMobilePairing')
     )
   }
 

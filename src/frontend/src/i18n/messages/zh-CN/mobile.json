@@ -42,7 +42,21 @@
       "exporting": "导出中…",
       "exported": "二维码已导出",
       "exportFail": "二维码导出失败",
-      "exportCardFooter": "叮咚 · 移动端扫码连接"
+      "exportCardFooter": "叮咚 · 移动端扫码连接",
+      "tabsLabel": "连接方式",
+      "tabQr": "扫码连接",
+      "tabPair": "局域网配对",
+      "pairHint": "手机无需扫码：在移动端打开「局域网配对」自动发现本机，输入下方 6 位配对码即可配对并直接连接。配对码 2 分钟内有效，最多尝试 5 次。",
+      "pairCodeLabel": "6 位配对码",
+      "pairAdvertising": "正在局域网广播（UDP 17892），等待手机输入配对码…",
+      "pairMeta": "当前广播：{name} · {host} · 配对端口 {port}",
+      "pairAttempts": "剩余尝试次数：{remaining} / {total}",
+      "pairPaired": "已配对：{device}",
+      "pairPairedHint": "手机正在继续证书校验与连接；如需给另一台手机配对，可重新生成配对码。",
+      "pairExpired": "配对码已过期，请重新生成。",
+      "pairLocked": "错误尝试次数过多，配对码已失效，请重新生成。",
+      "pairRegenerate": "重新生成配对码",
+      "pairIdle": "配对已停止，请重新生成配对码。"
     }
   },
   "common": {

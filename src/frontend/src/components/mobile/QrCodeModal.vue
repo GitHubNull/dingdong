@@ -29,34 +29,59 @@
           <button type="button" class="qr-modal__link" @click="fixFirewall">{{ t('mobile.qr.firewallFix') }}</button>
         </p>
 
-        <div v-if="qrImage" class="qr-modal__grid">
-          <div class="qr-modal__qr-col">
-            <div class="qr-modal__canvas">
-              <img :src="qrImage" :alt="t('mobile.qr.qrAlt')" class="qr-modal__image" />
-            </div>
-            <p class="qr-modal__scan-hint">
-              <DdMobileQr size="13" aria-hidden="true" />
-              {{ t('mobile.qr.scanHint') }}
-            </p>
-          </div>
-          <div class="qr-modal__side">
-            <QrIdentityBar :payload="payload" :busy="regenerating" @regenerate="regenerate" />
-            <QrDetails
-              v-if="qrUrl"
-              v-model:selected-ip="selectedIp"
-              :payload="payload"
-              :qr-url="qrUrl"
-            />
-          </div>
+        <div class="qr-modal__tabs" role="tablist" :aria-label="t('mobile.qr.tabsLabel')">
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="mode === 'qr'"
+            :class="['qr-modal__tab', mode === 'qr' && 'qr-modal__tab--active']"
+            @click="mode = 'qr'"
+          >
+            {{ t('mobile.qr.tabQr') }}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="mode === 'pair'"
+            :class="['qr-modal__tab', mode === 'pair' && 'qr-modal__tab--active']"
+            @click="mode = 'pair'"
+          >
+            {{ t('mobile.qr.tabPair') }}
+          </button>
         </div>
 
-        <template v-else>
-          <QrIdentityBar :payload="payload" :busy="regenerating" @regenerate="regenerate" />
-          <div class="qr-modal__state">
-            {{ t('mobile.qr.noLan1') }}
-            {{ t('mobile.qr.noLan2') }}
+        <template v-if="mode === 'qr'">
+          <div v-if="qrImage" class="qr-modal__grid">
+            <div class="qr-modal__qr-col">
+              <div class="qr-modal__canvas">
+                <img :src="qrImage" :alt="t('mobile.qr.qrAlt')" class="qr-modal__image" />
+              </div>
+              <p class="qr-modal__scan-hint">
+                <DdMobileQr size="13" aria-hidden="true" />
+                {{ t('mobile.qr.scanHint') }}
+              </p>
+            </div>
+            <div class="qr-modal__side">
+              <QrIdentityBar :payload="payload" :busy="regenerating" @regenerate="regenerate" />
+              <QrDetails
+                v-if="qrUrl"
+                v-model:selected-ip="selectedIp"
+                :payload="payload"
+                :qr-url="qrUrl"
+              />
+            </div>
           </div>
+
+          <template v-else>
+            <QrIdentityBar :payload="payload" :busy="regenerating" @regenerate="regenerate" />
+            <div class="qr-modal__state">
+              {{ t('mobile.qr.noLan1') }}
+              {{ t('mobile.qr.noLan2') }}
+            </div>
+          </template>
         </template>
+
+        <QrPairingPanel v-else />
       </template>
 
       <QrAdbPanel v-if="adbResult" :result="adbResult" />
@@ -78,6 +103,7 @@
         {{ adbRunning ? t('mobile.qr.adbInstalling') : t('mobile.qr.adbInstall') }}
       </button>
       <button
+        v-if="mode === 'qr'"
         type="button"
         class="qr-modal__btn"
         :disabled="!qrUrl || exporting || regenerating"
@@ -102,6 +128,7 @@ import QrIdentityBar from './QrIdentityBar.vue'
 import QrDetails from './QrDetails.vue'
 import QrAdbPanel from './QrAdbPanel.vue'
 import QrExportCard from './QrExportCard.vue'
+import QrPairingPanel from './QrPairingPanel.vue'
 import { toast } from '@/composables/useToast'
 import { useQrExport } from '@/composables/useQrExport'
 import { ipcApiService } from '@/services/api'
@@ -120,6 +147,7 @@ const props = defineProps<Props>()
 const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
 
 const loading = ref(false)
+const mode = ref<'qr' | 'pair'>('qr')
 const errorText = ref<string | null>(null)
 const payload = ref<ProxyQrPayload | null>(null)
 const selectedIp = ref<string | null>(null)
@@ -164,10 +192,12 @@ watch(qrUrl, async (url) => {
 watch(() => props.modelValue, (open) => {
   if (open) {
     errorText.value = null
+    mode.value = 'qr'
     void refresh()
     void proxyStore.refreshFirewall()
     keepaliveTimer = setInterval(() => void refresh(), KEEPALIVE_MS)
   } else {
+    mode.value = 'qr'
     stopKeepalive()
   }
 }, { immediate: true })
@@ -189,7 +219,9 @@ function applyPayload(next: ProxyQrPayload) {
 }
 
 async function refresh() {
-  loading.value = true
+  // 20s keepalive 刷新只静默更新数据；若切回 loading 态会卸载配对面板，
+  // 导致配对会话被重建、6 位码自动轮换。
+  if (!payload.value) loading.value = true
   try {
     applyPayload(await ipcApiService.getProxyQrPayload())
     errorText.value = null
@@ -264,6 +296,18 @@ function handleClose() {
 
 .qr-modal__hint {
   @apply text-xs leading-5 text-gray-500;
+}
+
+.qr-modal__tabs {
+  @apply flex gap-1 rounded-lg bg-gray-100 p-1 text-sm;
+}
+
+.qr-modal__tab {
+  @apply flex-1 rounded-md px-3 py-1.5 text-gray-600 transition-colors hover:text-gray-800;
+}
+
+.qr-modal__tab--active {
+  @apply bg-white font-semibold text-emerald-700 shadow-sm;
 }
 
 .qr-modal__warning {

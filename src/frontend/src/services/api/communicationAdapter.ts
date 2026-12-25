@@ -251,6 +251,9 @@ export interface CommunicationAdapter {
   regenerateMobileNickname?(style?: string): Promise<ProxyQrPayload>
   getCaPem?(): Promise<string>
   mobileAdbInstallCa?(): Promise<AdbInstallResult>
+  startMobilePairing?(): Promise<import('./mobileTypes').MobilePairingInfo>
+  getMobilePairingStatus?(): Promise<import('./mobileTypes').MobilePairingStatus>
+  stopMobilePairing?(): Promise<void>
 
   // Windows 防火墙放行（可选实现；ensure 会触发 UAC 提权）
   getFirewallStatus?(): Promise<import('./firewallTypes').FirewallStatus>
