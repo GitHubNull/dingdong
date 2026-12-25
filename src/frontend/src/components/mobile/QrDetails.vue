@@ -2,14 +2,13 @@
   <div class="qr-details">
     <label v-if="payload.ips.length > 1" class="qr-details__row">
       <span class="qr-details__label">{{ t('mobile.qr.lanAddr') }}</span>
-      <select
+      <GSelect
         class="qr-details__select"
-        :value="selectedIp ?? ''"
+        :model-value="selectedIp ?? ''"
+        :options="ipOptions"
         :aria-label="t('mobile.qr.selectLan')"
-        @change="onSelect"
-      >
-        <option v-for="ip in payload.ips" :key="ip" :value="ip">{{ ip }}</option>
-      </select>
+        @update:model-value="onSelect"
+      />
     </label>
     <div v-else class="qr-details__row">
       <span class="qr-details__label">{{ t('mobile.qr.lanAddr') }}</span>
@@ -48,6 +47,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
 import { DdCopy } from '@/components/ui/icon/ddCompatIcons'
 import { toast } from '@/composables/useToast'
 import type { ProxyQrPayload } from '@/services/api/mobileTypes'
@@ -63,10 +63,11 @@ const props = defineProps<{
 const emit = defineEmits<{ 'update:selectedIp': [value: string] }>()
 
 const displayIp = computed(() => props.selectedIp ?? props.payload.ips[0] ?? '—')
+const ipOptions = computed(() => props.payload.ips.map(ip => ({ value: ip, label: ip })))
 
-function onSelect(event: Event) {
-  const value = (event.target as HTMLSelectElement).value
-  if (value) emit('update:selectedIp', value)
+function onSelect(value: string | number) {
+  const ip = String(value)
+  if (ip) emit('update:selectedIp', ip)
 }
 
 async function copyText(text: string, okKey: string) {
@@ -97,8 +98,16 @@ async function copyText(text: string, okKey: string) {
 }
 
 .qr-details__select {
-  @apply h-7 min-w-0 flex-1 rounded border border-gray-300 px-2 font-mono text-xs
-         focus:outline-none focus:ring-2 focus:ring-emerald-500;
+  @apply min-w-0 flex-1;
+}
+
+.qr-details__select :deep(.g-select) {
+  @apply h-7 items-center rounded border border-gray-300 font-mono text-xs;
+  padding: 0 1.5rem 0 0.5rem;
+}
+
+.qr-details__select :deep(.g-select__arrow) {
+  right: 0.375rem;
 }
 
 .qr-details__copy {

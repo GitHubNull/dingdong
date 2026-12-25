@@ -85,10 +85,10 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DdChevronUp, DdClose, DdDock, DdFilter, DdFloat, DdRefresh } from '@/components/ui/icon/ddCompatIcons'
 import type { FilterConfig } from '../../composables/useRequestFiltering'
-import GButton from '../ui/basic/GButton.vue'
-import GInput from '../ui/basic/GInput.vue'
-import GMultiSelect from '../ui/basic/GMultiSelect.vue'
-import GSearchInput from '../ui/form/GSearchInput.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GInput from 'dingdong-ui/components/basic/GInput.vue'
+import GMultiSelect from '@/components/common/ui/GMultiSelect.vue'
+import GSearchInput from 'dingdong-ui/components/form/GSearchInput.vue'
 import AdvancedFilterModal from './filters/AdvancedFilterModal.vue'
 import ActiveFilterChips, { getActiveFilterChips } from './filters/ActiveFilterChips.vue'
 import {
@@ -97,7 +97,7 @@ import {
   type FilterPanelState,
   type FilterPanelSurface
 } from '@/stores/filterPanelPrefs'
-import { startFloatDrag, startFloatResize } from '../ui/feedback/composables/useFloatWindow'
+import { startFloatDrag, startFloatResize } from '@/composables/useFloatWindow'
 
 const { t } = useI18n()
 const methodOptions = computed(() =>

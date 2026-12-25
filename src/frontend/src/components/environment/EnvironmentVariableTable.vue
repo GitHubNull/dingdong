@@ -132,9 +132,9 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DdArrowDown, DdArrowUp, DdDelete, DdEdit, DdPlus, DdUpload } from '@/components/ui/icon/ddCompatIcons'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
-import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
-import GSwitch from '@/components/ui/basic/GSwitch.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
+import GEmptyAction from '@/components/common/ui/GEmptyAction.vue'
+import GSwitch from 'dingdong-ui/components/basic/GSwitch.vue'
 import { autoUpdateNeedsLength, type EnvVariable } from '@/services/api/environmentTypes'
 import { filterEnvironmentVariables } from './environmentUtils'
 

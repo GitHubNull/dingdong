@@ -45,11 +45,11 @@
         </div>
         <div class="row">
           <label class="field-label">{{ t('authz.api.testHeaders') }}</label>
-          <textarea v-model="sample.headers" class="text-input" rows="3"></textarea>
+          <GTextarea v-model="sample.headers" class="text-input" :rows="3" />
         </div>
         <div class="row">
           <label class="field-label">{{ t('authz.api.testBody') }}</label>
-          <textarea v-model="sample.body" class="text-input" rows="4"></textarea>
+          <GTextarea v-model="sample.body" class="text-input" :rows="4" />
         </div>
         <div class="row">
           <label class="field-label">{{ t('authz.api.testContentType') }}</label>
@@ -81,9 +81,10 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import GButton from '@/components/ui/basic/GButton.vue'
-import GInput from '@/components/ui/basic/GInput.vue'
-import GSelect from '@/components/ui/basic/GSelect.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GInput from 'dingdong-ui/components/basic/GInput.vue'
+import GTextarea from 'dingdong-ui/components/basic/GTextarea.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
 import { messageOf } from '@/components/authz/authzYaml'
 import { useToast } from '@/composables/useToast'
 import { apiService } from '@/services/api'

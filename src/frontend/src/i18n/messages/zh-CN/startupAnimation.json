@@ -1,0 +1,85 @@
+{
+  "startupAnimation": {
+    "brandName": "叮咚",
+    "brandSub": "DINGDONG · HTTP(S) 代理与安全测试工作台",
+    "skip": "跳过",
+    "skipHint": "按 Esc 或点击跳过",
+    "mute": "静音",
+    "unmute": "开启声音",
+    "previewBadge": "预览模式",
+    "finishingInit": "正在完成最后初始化…",
+    "ready": "全部模块已就绪，正在进入工作台",
+    "tasks": {
+      "shortcuts": "注册快捷键系统",
+      "project": "载入工程工作区",
+      "proxy": "检测代理服务与监听配置",
+      "scope": "加载目标域规则",
+      "plugins": "扫描扩展插件"
+    },
+    "styles": {
+      "modern": {
+        "name": "现代酷炫",
+        "tagline": "流光脉冲 · 洞见每一帧网络流量",
+        "deckCode": "SYS://DINGDONG.MITM",
+        "telemetryTitle": "BOOT TELEMETRY // 引导遥测",
+        "statusOnline": "ONLINE",
+        "statusRunning": "SYNC",
+        "statusPending": "WAIT",
+        "statusError": "WARN",
+        "coreLink": "PROTOCOL CORE",
+        "stages": {
+          "boot": "启动核心引擎",
+          "scan": "同步代理与捕获通道",
+          "sync": "建立安全拦截矩阵",
+          "ready": "系统就绪 · 准备起航"
+        }
+      },
+      "elegant": {
+        "name": "优雅气质",
+        "tagline": "墨夜金钟 · 从容明察万象脉络",
+        "chapter": "序 · 墨夜金钟",
+        "seal": "金钟",
+        "coupletLeft": "静观流光",
+        "coupletRight": "明察万象",
+        "stages": {
+          "boot": "轻启序幕",
+          "scan": "舒展工作区与配置",
+          "sync": "静候流光归位",
+          "ready": "万物就绪 · 恭候启程"
+        }
+      },
+      "playful": {
+        "name": "可爱调皮",
+        "tagline": "叮咚一下 · 快乐抓包不迷路",
+        "badgeTitle": "叮咚小铃铛出动！",
+        "speech": {
+          "boot": "叮咚来啦！小铃铛热身蹦跳中~",
+          "scan": "咻咻~ 把抓包工具和插件排排坐！",
+          "sync": "能量拉满！魔法纸飞机报文起飞！",
+          "ready": "耶！全部搞定，快一起出发吧！"
+        },
+        "stages": {
+          "boot": "摇响小铃铛唤醒中",
+          "scan": "把工具和插件排排坐",
+          "sync": "给代理通道加满活力",
+          "ready": "叮咚！一切准备妥当"
+        }
+      }
+    }
+  },
+  "settings": {
+    "ui": {
+      "startupAnimation": "启动动画（含匹配 BGM）",
+      "startupAnimationHelp": "应用冷启动时播放过场动画、风格匹配的实时合成 BGM 与专属启动成功提示音，动画期间同步完成后台初始化；可按 Esc 或点击随时跳过。与「启动成功提示音」互斥，开启其中一项会自动关闭另一项。",
+      "startupAnimationStyle": "启动动画风格",
+      "startupAnimationStyleHelp": "三套风格的视觉动效、实时合成配乐与启动成功提示音成套匹配（每套约 14.5–15.5 秒）；关闭启动动画后仍可预览效果。",
+      "startupAnimationStyleModern": "现代酷炫（默认 · 15.0 秒）",
+      "startupAnimationStyleElegant": "优雅气质（15.5 秒）",
+      "startupAnimationStylePlayful": "可爱调皮（14.5 秒）",
+      "previewStartupAnimation": "预览动画",
+      "previewStartupCompleteSound": "试听成功音",
+      "previewStartupCompleteSoundFailed": "试听启动成功音失败：当前环境不支持或音频设备不可用",
+      "startupMutualExclusiveHint": "启动动画与启动成功提示音互斥：开启启动动画时自动关闭独立提示音，反之亦然；两者也可同时关闭。"
+    }
+  }
+}

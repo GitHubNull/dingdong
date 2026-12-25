@@ -51,11 +51,11 @@
 <script setup lang="ts">
 import { computed, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import GButton from '@/components/ui/basic/GButton.vue'
-import GCheckbox from '@/components/ui/basic/GCheckbox.vue'
-import GInput from '@/components/ui/basic/GInput.vue'
-import GSelect from '@/components/ui/basic/GSelect.vue'
-import GModal from '@/components/ui/feedback/GModal.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GCheckbox from 'dingdong-ui/components/basic/GCheckbox.vue'
+import GInput from 'dingdong-ui/components/basic/GInput.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
+import GModal from 'dingdong-ui/components/feedback/GModal.vue'
 import { authTypeOptions } from './authLabels'
 import type { PlatformAuthRule } from '@/services/api/networkTypes'
 

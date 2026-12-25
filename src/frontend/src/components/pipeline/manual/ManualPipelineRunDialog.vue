@@ -113,9 +113,9 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import GButton from '@/components/ui/basic/GButton.vue'
-import GInput from '@/components/ui/basic/GInput.vue'
-import GModal from '@/components/ui/feedback/GModal.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GInput from 'dingdong-ui/components/basic/GInput.vue'
+import GModal from 'dingdong-ui/components/feedback/GModal.vue'
 import { apiService, type PipelineManualSide, type RequestItem } from '@/services/api'
 import { pipelineManual } from '@/stores/pipelineManual'
 import { eligibleManualGraphs } from './manualPipelineUtils'

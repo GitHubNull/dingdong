@@ -45,7 +45,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import GSwitch from '@/components/ui/basic/GSwitch.vue'
+import GSwitch from 'dingdong-ui/components/basic/GSwitch.vue'
 import type { ProxyAutoMiscConfig } from '@/services/api'
 
 const props = defineProps<{

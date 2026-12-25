@@ -37,54 +37,82 @@
     </div>
 
     <div class="table-scroll">
-      <table class="rule-table">
-        <thead>
-          <tr>
-            <th class="col-enabled">{{ t('proxyAuto.ws.table.enabled') }}</th>
-            <th class="col-direction">{{ t('proxyAuto.ws.table.direction') }}</th>
-            <th class="col-match">{{ t('proxyAuto.ws.table.match') }}</th>
-            <th class="col-replace">{{ t('proxyAuto.ws.table.replace') }}</th>
-            <th class="col-type">{{ t('proxyAuto.ws.table.type') }}</th>
-            <th>{{ t('proxyAuto.ws.table.comment') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="rule in rules"
-            :key="rule.id"
-            :class="['rule-row', { selected: rule.id === selectedId, disabled: !rule.enabled }]"
-            @click="emit('select', rule.id)"
-            @dblclick="emit('edit')"
-          >
-            <td class="cell-enabled" @click.stop>
+      <GDataTable
+        class="rule-datatable"
+        :value="rules"
+        data-key="id"
+        :row-class="rowClass"
+        @row-click="onRowClick"
+        @row-dblclick="emit('edit')"
+      >
+        <template #empty>
+          <div class="empty-rules">
+            <GEmpty :description="t('proxyAuto.common.empty')">
+              <template #actions>
+                <GEmptyAction :icon="DdPlus" :label="t('proxyAuto.common.add')" @click="emit('add')" />
+                <GEmptyAction :icon="DdUpload" :label="t('proxyAuto.gear.load')" @click="emit('import')" />
+              </template>
+            </GEmpty>
+          </div>
+        </template>
+        <GColumn
+          field="enabled"
+          :header="t('proxyAuto.ws.table.enabled')"
+          :style="{ width: '64px' }"
+          body-class="cell-enabled"
+        >
+          <template #body="{ data }">
+            <span class="cell-enabled-wrap" @click.stop>
               <GSwitch
-                :model-value="rule.enabled"
+                :model-value="data.enabled"
                 size="small"
-                @update:model-value="emit('toggle', rule.id, $event)"
+                @update:model-value="emit('toggle', data.id, $event)"
               />
-            </td>
-            <td>{{ t(directionLabel(rule.direction)) }}</td>
-            <td class="cell-code" :title="rule.matchExpression">
-              <code v-if="rule.matchExpression">{{ rule.matchExpression }}</code>
-              <span v-else class="muted">—</span>
-            </td>
-            <td class="cell-code" :title="rule.replaceExpression">
-              <code v-if="rule.replaceExpression">{{ rule.replaceExpression }}</code>
-              <span v-else class="muted">—</span>
-            </td>
-            <td>{{ t(MATCH_TYPE_LABEL_KEYS[rule.matchType]) }}</td>
-            <td class="cell-comment" :title="rule.comment">{{ rule.comment || '—' }}</td>
-          </tr>
-        </tbody>
-      </table>
-      <div v-if="rules.length === 0" class="empty-rules">
-        <GEmpty :description="t('proxyAuto.common.empty')">
-          <template #actions>
-            <GEmptyAction :icon="DdPlus" :label="t('proxyAuto.common.add')" @click="emit('add')" />
-            <GEmptyAction :icon="DdUpload" :label="t('proxyAuto.gear.load')" @click="emit('import')" />
+            </span>
           </template>
-        </GEmpty>
-      </div>
+        </GColumn>
+        <GColumn
+          field="direction"
+          :header="t('proxyAuto.ws.table.direction')"
+          :style="{ width: '140px' }"
+        >
+          <template #body="{ data }">{{ t(directionLabel(data.direction)) }}</template>
+        </GColumn>
+        <GColumn
+          field="matchExpression"
+          :header="t('proxyAuto.ws.table.match')"
+          :style="{ width: '180px' }"
+          body-class="cell-code"
+        >
+          <template #body="{ data }">
+            <code v-if="data.matchExpression" :title="data.matchExpression">{{ data.matchExpression }}</code>
+            <span v-else class="muted">—</span>
+          </template>
+        </GColumn>
+        <GColumn
+          field="replaceExpression"
+          :header="t('proxyAuto.ws.table.replace')"
+          :style="{ width: '180px' }"
+          body-class="cell-code"
+        >
+          <template #body="{ data }">
+            <code v-if="data.replaceExpression" :title="data.replaceExpression">{{ data.replaceExpression }}</code>
+            <span v-else class="muted">—</span>
+          </template>
+        </GColumn>
+        <GColumn
+          field="matchType"
+          :header="t('proxyAuto.ws.table.type')"
+          :style="{ width: '64px' }"
+        >
+          <template #body="{ data }">{{ t(matchTypeLabel(data.matchType)) }}</template>
+        </GColumn>
+        <GColumn field="comment" :header="t('proxyAuto.ws.table.comment')" body-class="cell-comment">
+          <template #body="{ data }">
+            <span :title="data.comment">{{ data.comment || '—' }}</span>
+          </template>
+        </GColumn>
+      </GDataTable>
     </div>
     <p class="table-hint">{{ t('proxyAuto.ws.sectionHint') }}</p>
   </div>
@@ -92,11 +120,13 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import GSwitch from '@/components/ui/basic/GSwitch.vue'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
-import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
+import GSwitch from 'dingdong-ui/components/basic/GSwitch.vue'
+import GColumn from 'dingdong-ui/components/display/GColumn.vue'
+import GDataTable from 'dingdong-ui/components/display/GDataTable.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
+import GEmptyAction from '@/components/common/ui/GEmptyAction.vue'
 import { DdArrowDown, DdArrowUp, DdDelete, DdEdit, DdPlus, DdUpload } from '@/components/ui/icon/ddCompatIcons'
-import type { ProxyAutoWsDirection, ProxyAutoWsRule } from '@/services/api'
+import type { ProxyAutoMatchType, ProxyAutoWsDirection, ProxyAutoWsRule } from '@/services/api'
 import { MATCH_TYPE_LABEL_KEYS, WS_DIRECTION_OPTIONS } from './proxyAutoFormats'
 
 const props = defineProps<{
@@ -120,6 +150,19 @@ const { t } = useI18n()
 const directionLabel = (direction: ProxyAutoWsDirection): string =>
   WS_DIRECTION_OPTIONS.find(option => option.value === direction)?.labelKey ??
   'proxyAuto.ws.directions.clientToServer'
+
+const matchTypeLabel = (type: ProxyAutoMatchType): string =>
+  MATCH_TYPE_LABEL_KEYS[type] ?? MATCH_TYPE_LABEL_KEYS.literal
+
+function rowClass(rule: ProxyAutoWsRule): string {
+  return ['rule-row', rule.id === props.selectedId ? 'selected' : '', rule.enabled ? '' : 'disabled']
+    .filter(Boolean)
+    .join(' ')
+}
+
+function onRowClick(event: { data: ProxyAutoWsRule }): void {
+  emit('select', event.data.id)
+}
 
 const canMove = (delta: number): boolean => {
   if (!props.selectedId) return false

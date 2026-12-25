@@ -17,8 +17,8 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 
-import GCodeEditor from '@/components/ui/form/GCodeEditor.vue'
-import GInput from '@/components/ui/basic/GInput.vue'
+import GCodeEditor from 'dingdong-ui/components/form/GCodeEditor.vue'
+import GInput from 'dingdong-ui/components/basic/GInput.vue'
 import { useNodeParams } from './useNodeParams'
 
 const { t } = useI18n()

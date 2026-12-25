@@ -6,6 +6,7 @@
 import { setLocale } from '@/i18n'
 import { ipcApiService } from '@/services/api/ipcApiService'
 import { applyLoadedCodeFont } from '@/stores/codeFont'
+import { applyDatetimeSettings } from '@/stores/datetimeFormat'
 import { setPipelineEntryVisible, setSessionEntryVisible } from '@/stores/moduleVisibility'
 import { applyNativeContextMenu } from '@/stores/nativeContextMenu'
 import { mockStore } from '@/stores/mock'
@@ -13,6 +14,7 @@ import { pipelineStore } from '@/stores/pipeline'
 import { proxyStore } from '@/stores/proxy'
 import { scopeStore } from '@/stores/scope'
 import { shortcutsStore } from '@/stores/shortcuts'
+import { startupAnimationStore } from '@/stores/startupAnimation'
 import { startupSoundStore } from '@/stores/startupSound'
 import {
   applyMethodHighlight,
@@ -30,12 +32,14 @@ export async function refreshAfterSettingsImport(): Promise<void> {
       applyLoadedCodeFont(ui.codeFont)
       setSessionEntryVisible(ui.showSessionEntry)
       setPipelineEntryVisible(ui.showPipelineEntry)
+      startupAnimationStore.configure(ui.startupAnimation)
       startupSoundStore.configure(ui.startupSound)
       applySyntaxHighlight(ui.syntaxHighlight)
       applyMethodHighlight(ui.methodHighlight)
       applyStatusCodeHighlight(ui.statusCodeHighlight)
       applyTrafficMonitor(ui.trafficMonitor)
       applyNativeContextMenu(ui.nativeContextMenu)
+      applyDatetimeSettings(ui.datetime)
     }),
     shortcutsStore.reloadFromBackend(),
     scopeStore.reload(),

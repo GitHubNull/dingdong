@@ -2,8 +2,8 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AdvancedSearchConfig, AdvancedSearchFields } from '@/composables/requestFilterTypes'
-import GCheckbox from '@/components/ui/basic/GCheckbox.vue'
-import GInput from '@/components/ui/basic/GInput.vue'
+import GCheckbox from 'dingdong-ui/components/basic/GCheckbox.vue'
+import GInput from 'dingdong-ui/components/basic/GInput.vue'
 import { DdSearch } from '@/components/ui/icon/ddCompatIcons'
 const props = defineProps<{ modelValue: AdvancedSearchConfig }>()
 const emit = defineEmits<{ 'update:modelValue': [value: AdvancedSearchConfig] }>()

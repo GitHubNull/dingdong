@@ -333,9 +333,10 @@ export class TauriAdapter extends PipelineAdapterBase implements CommunicationAd
     return mobileTauriApi.getCaPem()
   }
 
-  mobileAdbInstallCa() {
-    return mobileTauriApi.mobileAdbInstallCa()
-  }
+  mobileAdbInstallCa() { return mobileTauriApi.mobileAdbInstallCa() }
+  startMobilePairing() { return mobileTauriApi.startMobilePairing() }
+  getMobilePairingStatus() { return mobileTauriApi.getMobilePairingStatus() }
+  stopMobilePairing() { return mobileTauriApi.stopMobilePairing() }
 
   async backupData(_path?: string): Promise<any> {
     return { success: false }

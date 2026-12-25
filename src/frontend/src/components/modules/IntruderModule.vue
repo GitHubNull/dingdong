@@ -1,32 +1,56 @@
 <template>
   <div class="intruder-module">
-    <ResizableIntruderLayout>
-      <template #targets>
-        <IntruderTargetsPanel :running="intruderStore.running.value" @open-run="openRun" />
+    <AppSplitter
+      class="intruder-layout"
+      layout="horizontal"
+      :default-split="56"
+      :min-percent="35"
+      :max-percent="75"
+      :min-size="320"
+    >
+      <template #first>
+        <AppSplitter
+          class="intruder-left"
+          layout="vertical"
+          :default-split="38"
+          :min-percent="20"
+          :max-percent="70"
+          :min-size="120"
+        >
+          <template #first>
+            <div class="targets-section">
+              <IntruderTargetsPanel :running="intruderStore.running.value" @open-run="openRun" />
+            </div>
+          </template>
+
+          <template #second>
+            <div class="records-section">
+              <IntruderRunsPanel
+                @open-run="openRun"
+                @pause="attack.pause()"
+                @resume="attack.resume()"
+                @stop="attack.stop()"
+              />
+            </div>
+          </template>
+        </AppSplitter>
       </template>
 
-      <template #records>
-        <IntruderRunsPanel
-          @open-run="openRun"
-          @pause="attack.pause()"
-          @resume="attack.resume()"
-          @stop="attack.stop()"
-        />
+      <template #second>
+        <div class="right-panel">
+          <IntruderContentPanel
+            :state="state"
+            :running="intruderStore.running.value"
+            :running-target-id="runningTargetId"
+            :active-run-id="intruderStore.attackId.value"
+            @start="handleStart"
+            @open-config="showConfig = true"
+            @open-run="openRun"
+            @edit-target="handleEditTarget"
+          />
+        </div>
       </template>
-
-      <template #content>
-        <IntruderContentPanel
-          :state="state"
-          :running="intruderStore.running.value"
-          :running-target-id="runningTargetId"
-          :active-run-id="intruderStore.attackId.value"
-          @start="handleStart"
-          @open-config="showConfig = true"
-          @open-run="openRun"
-          @edit-target="handleEditTarget"
-        />
-      </template>
-    </ResizableIntruderLayout>
+    </AppSplitter>
 
     <IntruderConfigDialog v-model="showConfig" :running="intruderStore.running.value" />
 
@@ -47,7 +71,7 @@
 import { computed, ref } from 'vue'
 
 import type { RequestItem } from '@/services/api'
-import ResizableIntruderLayout from '@/components/layout/ResizableIntruderLayout.vue'
+import AppSplitter from '@/components/layout/AppSplitter.vue'
 import IntruderAttackDialog from '@/components/intruder/IntruderAttackDialog.vue'
 import IntruderConfigDialog from '@/components/intruder/IntruderConfigDialog.vue'
 import IntruderContentPanel from '@/components/intruder/IntruderContentPanel.vue'
@@ -102,5 +126,28 @@ function handleSendToRepeater(request: RequestItem): void {
 <style scoped>
 .intruder-module {
   @apply h-full w-full;
+}
+
+.intruder-layout {
+  @apply h-full w-full;
+}
+
+.intruder-left {
+  @apply h-full w-full;
+}
+
+.targets-section {
+  @apply h-full overflow-hidden flex flex-col;
+  min-height: 0;
+}
+
+.records-section {
+  @apply h-full overflow-hidden flex flex-col;
+  min-height: 0;
+}
+
+.right-panel {
+  @apply h-full overflow-hidden;
+  min-height: 0;
 }
 </style>

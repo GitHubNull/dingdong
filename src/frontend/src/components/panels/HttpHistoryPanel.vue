@@ -1,70 +1,80 @@
 <template>
   <div class="http-history-panel">
     <!-- 内容区域 - 根据视图模式动态切换布局 -->
-    <div ref="contentRef" class="history-content" :class="`layout-${viewMode}`">
+    <div class="history-content" :class="`layout-${viewMode}`">
       <!-- 左右布局模式 -->
-      <template v-if="viewMode === 'left-right'">
-        <div class="request-list-container" data-tour="http-history-list">
-          <EnhancedRequestListPanel 
-            :requests="filteredRequests"
-            :selected-request="selectedRequest"
-            :show-header="false"
-            @request-select="handleRequestSelect"
-            @send-to-repeater="handleSendToRepeater"
-            class="request-list-embedded"
-          />
-        </div>
-        
-        <ResizableSplitter 
-          direction="horizontal"
-          @resize-start="horizontalStart"
-          @resize="horizontalResize"
-          @resize-end="horizontalEnd"
-        />
-        
-        <div class="request-detail-container" :style="{ width: (100 - leftWidth) + '%' }">
-          <ContentPanel
-            :selected-request="selectedRequest"
-            :allow-manual-pipeline="true"
-            hide-toolbar
-            class="content-panel-embedded"
-            @send-to-repeater="handleSendToRepeater"
-            @update-request="handleRequestUpdate"
-          />
-        </div>
-      </template>
+      <AppSplitter
+        v-if="viewMode === 'left-right'"
+        v-model:split="leftWidth"
+        class="history-split"
+        layout="horizontal"
+        :default-split="55"
+        :min-percent="20"
+        :max-percent="80"
+      >
+        <template #first>
+          <div class="request-list-container" data-tour="http-history-list">
+            <EnhancedRequestListPanel
+              :requests="filteredRequests"
+              :selected-request="selectedRequest"
+              :show-header="false"
+              @request-select="handleRequestSelect"
+              @send-to-repeater="handleSendToRepeater"
+              class="request-list-embedded"
+            />
+          </div>
+        </template>
+
+        <template #second>
+          <div class="request-detail-container">
+            <ContentPanel
+              :selected-request="selectedRequest"
+              :allow-manual-pipeline="true"
+              hide-toolbar
+              class="content-panel-embedded"
+              @send-to-repeater="handleSendToRepeater"
+              @update-request="handleRequestUpdate"
+            />
+          </div>
+        </template>
+      </AppSplitter>
 
       <!-- 上下布局模式 -->
-      <template v-else-if="viewMode === 'top-bottom'">
-        <div class="request-list-container top" data-tour="http-history-list">
-          <EnhancedRequestListPanel 
-            :requests="filteredRequests"
-            :selected-request="selectedRequest"
-            :show-header="false"
-            @request-select="handleRequestSelect"
-            @send-to-repeater="handleSendToRepeater"
-            class="request-list-embedded"
-          />
-        </div>
-        
-        <ResizableSplitter 
-          direction="vertical"
-          @resize-start="verticalStart"
-          @resize="verticalResize"
-          @resize-end="verticalEnd"
-        />
-        
-        <div class="request-detail-container bottom" :style="{ height: (100 - topHeight) + '%' }">
-          <ContentPanel
-            :selected-request="selectedRequest"
-            :allow-manual-pipeline="true"
-            hide-toolbar
-            class="content-panel-embedded"
-            @send-to-repeater="handleSendToRepeater"
-            @update-request="handleRequestUpdate"
-          />
-        </div>
-      </template>
+      <AppSplitter
+        v-else-if="viewMode === 'top-bottom'"
+        v-model:split="topHeight"
+        class="history-split"
+        layout="vertical"
+        :default-split="55"
+        :min-percent="20"
+        :max-percent="80"
+      >
+        <template #first>
+          <div class="request-list-container top" data-tour="http-history-list">
+            <EnhancedRequestListPanel
+              :requests="filteredRequests"
+              :selected-request="selectedRequest"
+              :show-header="false"
+              @request-select="handleRequestSelect"
+              @send-to-repeater="handleSendToRepeater"
+              class="request-list-embedded"
+            />
+          </div>
+        </template>
+
+        <template #second>
+          <div class="request-detail-container bottom">
+            <ContentPanel
+              :selected-request="selectedRequest"
+              :allow-manual-pipeline="true"
+              hide-toolbar
+              class="content-panel-embedded"
+              @send-to-repeater="handleSendToRepeater"
+              @update-request="handleRequestUpdate"
+            />
+          </div>
+        </template>
+      </AppSplitter>
 
       <!-- 标签页模式 -->
       <template v-else-if="viewMode === 'tabs'">
@@ -108,9 +118,8 @@ import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import EnhancedRequestListPanel from '@/components/panels/EnhancedRequestListPanel.vue'
 import ContentPanel from '@/components/panels/ContentPanel.vue'
-import ResizableSplitter from '@/components/layout/ResizableSplitter.vue'
-import { useResizableLayout } from '@/components/layout/composables/useResizableLayout'
-import GTabs from '@/components/ui/navigation/GTabs.vue'
+import AppSplitter from '@/components/layout/AppSplitter.vue'
+import GTabs from 'dingdong-ui/components/navigation/GTabs.vue'
 import type { RequestItem } from '@/services/api'
 import { requestsStore } from '@/stores/requests'
 import { httpHistoryViewStore } from '@/stores/httpHistoryView'
@@ -133,24 +142,8 @@ const viewMode = viewLayoutStore.historyViewMode
 const activeTabsSubTab = ref('list')
 
 // 面板尺寸控制（列表侧占 leftWidth/topHeight，详情侧取剩余比例；不持久化）
-const contentRef = ref<HTMLElement>()
-const {
-  leftWidth,
-  topHeight,
-  horizontalStart,
-  horizontalResize,
-  horizontalEnd,
-  verticalStart,
-  verticalResize,
-  verticalEnd
-} = useResizableLayout(contentRef, {
-  defaultLeftWidth: 55,
-  defaultTopHeight: 55,
-  minLeftWidth: 20,
-  maxLeftWidth: 80,
-  minTopHeight: 20,
-  maxTopHeight: 80
-})
+const leftWidth = ref(55)
+const topHeight = ref(55)
 
 // 内部选中的请求
 const selectedRequest = ref<RequestItem | null>(props.selectedRequest || null)
@@ -224,30 +217,9 @@ onMounted(() => {
   @apply flex-1 overflow-hidden;
 }
 
-/* 左右布局 */
-.layout-left-right {
-  @apply flex h-full;
-}
-
-.layout-left-right .request-list-container {
-  @apply flex-1 min-w-0;
-}
-
-.layout-left-right .request-detail-container {
-  @apply flex-shrink-0 min-w-0;
-}
-
-/* 上下布局 */
-.layout-top-bottom {
-  @apply flex flex-col h-full;
-}
-
-.layout-top-bottom .request-list-container.top {
-  @apply flex-1 min-h-0;
-}
-
-.layout-top-bottom .request-detail-container.bottom {
-  @apply flex-shrink-0 min-h-0;
+/* 左右 / 上下布局容器（比例与拖拽由 AppSplitter 管理） */
+.history-split {
+  @apply h-full w-full;
 }
 
 /* 标签页布局 */
@@ -263,7 +235,6 @@ onMounted(() => {
   @apply h-full;
 }
 
-/* 嵌入式组件样式调整 */
 .request-list-embedded,
 .content-panel-embedded {
   @apply h-full border-0;

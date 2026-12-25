@@ -270,6 +270,32 @@ pub async fn save_repeater_state(state: State<'_, AppState>, data: Value) -> Res
         .map_err(|error| error.to_string())?
 }
 
+#[tauri::command]
+pub fn get_highlights_state(state: State<'_, AppState>) -> Result<Option<Value>, String> {
+    state.project.read_highlights_state()
+}
+
+#[tauri::command]
+pub async fn save_highlights_state(state: State<'_, AppState>, data: Value) -> Result<(), String> {
+    let project = state.project.clone();
+    tokio::task::spawn_blocking(move || project.write_highlights_state(data))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+pub fn get_bookmarks_state(state: State<'_, AppState>) -> Result<Option<Value>, String> {
+    state.project.read_bookmarks_state()
+}
+
+#[tauri::command]
+pub async fn save_bookmarks_state(state: State<'_, AppState>, data: Value) -> Result<(), String> {
+    let project = state.project.clone();
+    tokio::task::spawn_blocking(move || project.write_bookmarks_state(data))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
 fn info_dto(snapshot: ProjectSnapshot) -> ProjectInfoDto {
     ProjectInfoDto {
         id: snapshot.manifest.project.id,

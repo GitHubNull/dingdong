@@ -12,8 +12,14 @@ fn missing_file_yields_defaults_without_creating_it() {
     assert!(!settings.repeater_auto_jump);
     assert!(!settings.onboarding_completed);
     assert_eq!(settings.startup_sound, StartupSoundSettings::default());
-    assert!(settings.startup_sound.enabled);
+    assert!(!settings.startup_sound.enabled);
     assert_eq!(settings.startup_sound.preset, "moyeBell");
+    assert_eq!(
+        settings.startup_animation,
+        StartupAnimationSettings::default()
+    );
+    assert!(settings.startup_animation.enabled);
+    assert_eq!(settings.startup_animation.style, "modern");
     assert_eq!(settings.theme, "light");
     assert_eq!(settings.toolbar_alignment, "center");
     assert!(!settings.native_context_menu);

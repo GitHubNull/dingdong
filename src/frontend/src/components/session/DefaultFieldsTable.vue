@@ -1,43 +1,115 @@
 <template>
   <div class="df-wrap" :class="{ 'df-wrap--fill': fill }">
-    <table v-if="sortedFields.length" class="df-table">
-      <thead>
-        <tr>
-          <th v-for="col in columns" :key="col.key" :class="col.cls" :aria-sort="ariaSort(col.key)">
-            <button
-              type="button"
-              class="sort-btn"
-              :title="t('session.defaults.sortTitle')"
-              @click="onSort(col.key)"
-            >
-              {{ col.label }}
-              <DdSortAsc v-if="sortKey === col.key && sortDir === 'asc'" size="12" />
-              <DdSortDesc v-else-if="sortKey === col.key && sortDir === 'desc'" size="12" />
-              <DdSort v-else size="12" class="sort-idle" />
-            </button>
-          </th>
-          <th v-if="hasActions" class="col-actions">{{ t('session.defaults.colActions') }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="field in sortedFields" :key="`${field.location}:${field.name}:${field.expression}`">
-          <td class="col-name cell-strong">{{ field.name }}</td>
-          <td class="col-position">
-            <span class="location-chip">{{ t(`session.locations.${field.location}`) }}</span>
-          </td>
-          <td class="col-expression cell-mono">{{ field.expression }}</td>
-          <td class="col-source">
-            <span class="source-badge" :class="{ builtin: field.builtin }">
-              {{ field.builtin ? t('session.defaults.builtinBadge') : t('session.defaults.customBadge') }}
-            </span>
-          </td>
-          <td v-if="hasActions" class="col-actions">
+    <GDataTable class="df-datatable" :value="sortedFields" data-key="id">
+      <template #empty>
+        <div class="df-empty">
+          <GEmpty :description="emptyDescription">
+            <template v-if="showEmptyActions" #actions>
+              <GEmptyAction :icon="DdPlus" :label="addLabel" @click="emit('add')" />
+              <GEmptyAction :icon="DdUpload" :label="importLabel" @click="emit('import')" />
+            </template>
+          </GEmpty>
+        </div>
+      </template>
+
+      <GColumn field="name" :header="t('session.defaults.colName')" :style="{ width: '22%' }" body-class="cell-strong">
+        <template #header>
+          <button
+            type="button"
+            class="sort-btn"
+            :title="t('session.defaults.sortTitle')"
+            @click="onSort('name')"
+          >
+            {{ t('session.defaults.colName') }}
+            <DdSortAsc v-if="sortKey === 'name' && sortDir === 'asc'" size="12" />
+            <DdSortDesc v-else-if="sortKey === 'name' && sortDir === 'desc'" size="12" />
+            <DdSort v-else size="12" class="sort-idle" />
+          </button>
+        </template>
+        <template #body="{ data }">{{ data.name }}</template>
+      </GColumn>
+
+      <GColumn
+        field="location"
+        :header="t('session.defaults.colPosition')"
+        :style="{ width: '130px' }"
+      >
+        <template #header>
+          <button
+            type="button"
+            class="sort-btn"
+            :title="t('session.defaults.sortTitle')"
+            @click="onSort('position')"
+          >
+            {{ t('session.defaults.colPosition') }}
+            <DdSortAsc v-if="sortKey === 'position' && sortDir === 'asc'" size="12" />
+            <DdSortDesc v-else-if="sortKey === 'position' && sortDir === 'desc'" size="12" />
+            <DdSort v-else size="12" class="sort-idle" />
+          </button>
+        </template>
+        <template #body="{ data }">
+          <span class="location-chip">{{ t(`session.locations.${data.location}`) }}</span>
+        </template>
+      </GColumn>
+
+      <GColumn
+        field="expression"
+        :header="t('session.defaults.colExpression')"
+        body-class="cell-mono"
+      >
+        <template #header>
+          <button
+            type="button"
+            class="sort-btn"
+            :title="t('session.defaults.sortTitle')"
+            @click="onSort('expression')"
+          >
+            {{ t('session.defaults.colExpression') }}
+            <DdSortAsc v-if="sortKey === 'expression' && sortDir === 'asc'" size="12" />
+            <DdSortDesc v-else-if="sortKey === 'expression' && sortDir === 'desc'" size="12" />
+            <DdSort v-else size="12" class="sort-idle" />
+          </button>
+        </template>
+        <template #body="{ data }">{{ data.expression }}</template>
+      </GColumn>
+
+      <GColumn
+        field="builtin"
+        :header="t('session.defaults.colSource')"
+        :style="{ width: '90px' }"
+      >
+        <template #header>
+          <button
+            type="button"
+            class="sort-btn"
+            :title="t('session.defaults.sortTitle')"
+            @click="onSort('source')"
+          >
+            {{ t('session.defaults.colSource') }}
+            <DdSortAsc v-if="sortKey === 'source' && sortDir === 'asc'" size="12" />
+            <DdSortDesc v-else-if="sortKey === 'source' && sortDir === 'desc'" size="12" />
+            <DdSort v-else size="12" class="sort-idle" />
+          </button>
+        </template>
+        <template #body="{ data }">
+          <span class="source-badge" :class="{ builtin: data.builtin }">
+            {{ data.builtin ? t('session.defaults.builtinBadge') : t('session.defaults.customBadge') }}
+          </span>
+        </template>
+      </GColumn>
+
+      <GColumn v-if="hasActions" :style="{ width: '76px' }">
+        <template #header>
+          <span class="col-actions-header">{{ t('session.defaults.colActions') }}</span>
+        </template>
+        <template #body="{ data }">
+          <span class="row-actions">
             <button
               type="button"
               class="row-btn"
               :title="t('session.list.edit')"
               :aria-label="t('session.list.edit')"
-              @click="emit('edit', field)"
+              @click="emit('edit', data)"
             >
               <DdEdit size="14" />
             </button>
@@ -46,22 +118,14 @@
               class="row-btn danger"
               :title="t('session.list.delete')"
               :aria-label="t('session.list.delete')"
-              @click="emit('remove', field)"
+              @click="emit('remove', data)"
             >
               <DdDelete size="14" />
             </button>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-    <div v-else class="df-empty">
-      <GEmpty :description="emptyDescription">
-        <template v-if="showEmptyActions" #actions>
-          <GEmptyAction :icon="DdPlus" :label="addLabel" @click="emit('add')" />
-          <GEmptyAction :icon="DdUpload" :label="importLabel" @click="emit('import')" />
+          </span>
         </template>
-      </GEmpty>
-    </div>
+      </GColumn>
+    </GDataTable>
   </div>
 </template>
 
@@ -69,8 +133,10 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DdDelete, DdEdit, DdPlus, DdSort, DdSortAsc, DdSortDesc, DdUpload } from '@/components/ui/icon/ddCompatIcons'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
-import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
+import GColumn from 'dingdong-ui/components/display/GColumn.vue'
+import GDataTable from 'dingdong-ui/components/display/GDataTable.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
+import GEmptyAction from '@/components/common/ui/GEmptyAction.vue'
 import type { SessionDefaultField } from '@/services/api/sessionTypes'
 import {
   cycleDefaultFieldSort,
@@ -106,13 +172,6 @@ const sortState = ref({ ...DEFAULT_FIELD_SORT })
 const sortKey = computed(() => sortState.value.key)
 const sortDir = computed(() => sortState.value.dir)
 
-const columns = computed(() => [
-  { key: 'name' as const, label: t('session.defaults.colName'), cls: 'col-name' },
-  { key: 'position' as const, label: t('session.defaults.colPosition'), cls: 'col-position' },
-  { key: 'expression' as const, label: t('session.defaults.colExpression'), cls: 'col-expression' },
-  { key: 'source' as const, label: t('session.defaults.colSource'), cls: 'col-source' }
-])
-
 const sortedFields = computed(() =>
   sortDefaultFields(props.fields, sortState.value, (field) =>
     t(`session.locations.${field.location}`)
@@ -122,11 +181,6 @@ const sortedFields = computed(() =>
 function onSort(key: DefaultFieldSortKey): void {
   sortState.value = cycleDefaultFieldSort(sortState.value, key)
 }
-
-function ariaSort(key: DefaultFieldSortKey): 'ascending' | 'descending' | 'none' {
-  if (sortState.value.key !== key) return 'none'
-  return sortState.value.dir === 'asc' ? 'ascending' : 'descending'
-}
 </script>
 
 <style scoped>
@@ -134,16 +188,25 @@ function ariaSort(key: DefaultFieldSortKey): 'ascending' | 'descending' | 'none'
   @apply min-h-0 overflow-auto;
 }
 
-.df-table {
+.df-datatable.df-datatable :deep(.g-datatable__table) {
   @apply w-full border-collapse text-xs;
+  table-layout: fixed;
 }
 
-.df-table th {
-  @apply sticky top-0 z-10 border-b border-gray-200 bg-white px-2 py-1.5 text-left font-medium text-gray-500;
+.df-datatable.df-datatable :deep(.g-datatable__thead) {
+  @apply sticky top-0 z-10 bg-white;
 }
 
-.df-table td {
-  @apply border-b border-gray-100 px-2 py-1;
+.df-datatable.df-datatable :deep(.g-datatable__header-cell) {
+  @apply sticky top-0 z-10 border-b border-gray-200 bg-white px-2 py-1.5 text-left text-xs font-medium text-gray-500;
+}
+
+.df-datatable.df-datatable :deep(.g-datatable__cell) {
+  @apply border-b border-gray-100 px-2 py-1 text-xs;
+}
+
+.df-datatable.df-datatable :deep(.g-datatable__empty-row > td) {
+  @apply p-0 border-0;
 }
 
 .sort-btn {
@@ -162,21 +225,12 @@ function ariaSort(key: DefaultFieldSortKey): 'ascending' | 'descending' | 'none'
   @apply font-mono text-gray-600;
 }
 
-.col-name {
-  width: 22%;
+.col-actions-header {
+  @apply block text-center;
 }
 
-.col-position {
-  width: 130px;
-}
-
-.col-source {
-  width: 90px;
-}
-
-.col-actions {
-  width: 76px;
-  @apply whitespace-nowrap text-center;
+.row-actions {
+  @apply flex items-center justify-center whitespace-nowrap;
 }
 
 .location-chip {

@@ -83,9 +83,9 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { reactive, computed } from 'vue'
-import GButton from '../ui/basic/GButton.vue'
-import GSelect from '../ui/basic/GSelect.vue'
-import GModal from '../ui/feedback/GModal.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
+import GModal from 'dingdong-ui/components/feedback/GModal.vue'
 import { CODE_FONT_FAMILY_OPTIONS, DEFAULT_CODE_FONT } from '@/stores/codeFontModel'
 
 // Props

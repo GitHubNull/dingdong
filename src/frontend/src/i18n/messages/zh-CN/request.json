@@ -88,7 +88,8 @@
       "noPluginTargets": "无可用插件（需已启用且声明了可触发动作）",
       "pluginScanable": "{scanable}/{total} 可扫描",
       "batchSendToMock": "批量发送到 Mock",
-      "manualPipeline": "使用流水线处理…"
+      "manualPipeline": "使用流水线处理…",
+      "pathFilterUnsupported": "路径筛选仅支持 JSON / XML 正文"
     },
     "websocket": {
       "listTab": "消息列表",

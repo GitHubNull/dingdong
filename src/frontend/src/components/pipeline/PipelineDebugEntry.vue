@@ -50,7 +50,21 @@
       <div class="detail-label">{{ t('pipeline.debug.fields.headers') }}</div>
       <pre class="detail-pre">{{ headerText || '—' }}</pre>
       <div class="detail-label">{{ t('pipeline.debug.fields.body') }}</div>
-      <pre class="detail-pre">{{ bodyText || t('pipeline.debug.noBody') }}</pre>
+      <GCodeEditor
+        v-if="bodyText"
+        :model-value="bodyText"
+        :language="bodyLanguage"
+        :show-toolbar="false"
+        :show-minimap="false"
+        readonly
+        :font-family="codeFontSettings.family"
+        :font-size="codeFontSettings.size"
+        :line-height="editorLineHeight"
+        min-height="0"
+        :auto-resize="false"
+        class="detail-editor"
+      />
+      <pre v-else class="detail-pre">{{ t('pipeline.debug.noBody') }}</pre>
       <template v-if="varsText">
         <div class="detail-label">{{ t('pipeline.debug.fields.vars') }}</div>
         <pre class="detail-pre">{{ varsText }}</pre>
@@ -63,6 +77,8 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import GCodeEditor from 'dingdong-ui/components/form/GCodeEditor.vue'
+import { codeFontSettings } from '@/stores/codeFont'
 import { decodeDebugBody, type PipelineDebugEntry } from '@/stores/pipelineDebug'
 
 const props = defineProps<{
@@ -93,6 +109,17 @@ const headerText = computed(() =>
     .join('\n')
 )
 const bodyText = computed(() => decodeDebugBody(props.entry.message.bodyBase64))
+// GCodeEditor 行高是 px；应用报文字体设置的 lineHeight 是倍率
+const editorLineHeight = computed(() =>
+  Math.round(codeFontSettings.size * codeFontSettings.lineHeight)
+)
+/** 按内容粗判高亮语言：JSON / XML·HTML / 纯文本。 */
+const bodyLanguage = computed(() => {
+  const text = bodyText.value.trim()
+  if (text.startsWith('{') || text.startsWith('[')) return 'json'
+  if (/^<\?xml|^<[a-zA-Z]/.test(text)) return 'xml'
+  return 'text'
+})
 const varsText = computed(() =>
   Object.entries(props.entry.vars)
     .map(([name, value]) => `${name} = ${value}`)
@@ -303,5 +330,12 @@ const liveOutputText = computed(() => {
   word-break: break-all;
   max-height: 160px;
   overflow-y: auto;
+}
+
+.detail-editor {
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid rgb(var(--c-gray-200));
+  border-radius: 4px;
 }
 </style>

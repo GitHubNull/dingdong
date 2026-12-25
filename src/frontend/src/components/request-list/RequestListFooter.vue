@@ -74,11 +74,11 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DdFileExcel, DdScreenshot } from '@/components/ui/icon/ddCompatIcons'
-import GPagination from '../ui/navigation/GPagination.vue'
-import GButton from '../ui/basic/GButton.vue'
-import GDropdown from '../ui/feedback/GDropdown.vue'
-import GDropdownItem from '../ui/feedback/GDropdownItem.vue'
-import GModal from '../ui/feedback/GModal.vue'
+import GPagination from 'dingdong-ui/components/navigation/GPagination.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GDropdown from 'dingdong-ui/components/feedback/GDropdown.vue'
+import GDropdownItem from 'dingdong-ui/components/feedback/GDropdownItem.vue'
+import GModal from 'dingdong-ui/components/feedback/GModal.vue'
 
 const { t } = useI18n()
 

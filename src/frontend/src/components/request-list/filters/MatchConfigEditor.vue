@@ -3,13 +3,14 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { FilterMatchIssue } from '@/services/api'
 import { ipcApiService } from '@/services/api'
+import { buildTimestampedFileName } from '@/stores/datetimeFormat'
 import type { MatchFilterConfig } from '@/composables/requestFilterTypes'
 import {
   getDefaultMatchSimpleTemplate,
   getDefaultMatchYamlTemplate
 } from '@/composables/matchConfigDefaults'
-import GButton from '@/components/ui/basic/GButton.vue'
-import GTabs from '@/components/ui/navigation/GTabs.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GTabs from 'dingdong-ui/components/navigation/GTabs.vue'
 import { DdDownload, DdFileCode, DdFileText, DdFolderOpen, DdList } from '@/components/ui/icon/ddCompatIcons'
 
 const props = defineProps<{ modelValue: MatchFilterConfig }>()
@@ -92,14 +93,14 @@ async function saveText(content: string, defaultPath: string, successKey: string
 }
 async function exportFile(): Promise<void> {
   const isYaml = mode.value === 'yaml'
-  await saveText(text.value, isYaml ? 'dingdong-match-config.yaml' : 'dingdong-match-config.txt', 'filter.match.exported')
+  await saveText(text.value, buildTimestampedFileName('dingdong-match-config', isYaml ? 'yaml' : 'txt'), 'filter.match.exported')
 }
 async function exportTemplate(): Promise<void> {
   const isYaml = mode.value === 'yaml'
   const content = isYaml ? getDefaultMatchYamlTemplate() : getDefaultMatchSimpleTemplate()
   await saveText(
     content,
-    isYaml ? 'dingdong-match-config-template.yaml' : 'dingdong-match-config-template.txt',
+    buildTimestampedFileName('dingdong-match-config-template', isYaml ? 'yaml' : 'txt'),
     'filter.match.templateExported'
   )
 }

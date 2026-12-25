@@ -76,8 +76,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import GCheckbox from '@/components/ui/basic/GCheckbox.vue'
-import GRadio from '@/components/ui/basic/GRadio.vue'
+import GCheckbox from 'dingdong-ui/components/basic/GCheckbox.vue'
+import GRadio from 'dingdong-ui/components/basic/GRadio.vue'
 import { TLS12_SUITE_NAMES, TLS13_SUITE_NAMES, type TlsSection } from '@/services/api/networkTypes'
 import { tlsNegotiationOptions } from './authLabels'
 import { injectNetworkSection } from './networkContext'

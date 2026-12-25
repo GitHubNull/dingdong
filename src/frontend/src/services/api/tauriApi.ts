@@ -12,6 +12,7 @@ import {
 } from './sitemapTypes'
 import { createReplayRequestData, mapReplayHistory } from './replayMapper'
 import { bytesToBase64 } from '../../utils/encoding'
+import { buildTimestampedFileName } from '@/stores/datetimeFormat'
 import { invokeStitchPngChunks } from './pngStitch'
 
 type EventCallback = (data: any) => void
@@ -246,8 +247,7 @@ class TauriApiService {
   }
 
   async exportFile(_data: any, format: string): Promise<string> {
-    const defaultName = `export_${new Date().toISOString().split('T')[0]}.${format}`
-    return this.saveFileDialog('', { defaultPath: defaultName })
+    return this.saveFileDialog('', { defaultPath: buildTimestampedFileName('dingdong-export', format) })
   }
 
   async getSystemInfo(): Promise<any> {

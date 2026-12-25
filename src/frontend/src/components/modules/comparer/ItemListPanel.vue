@@ -108,8 +108,8 @@
 import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import { DdClipboard, DdClose, DdDelete, DdFileText, DdFolderOpen } from '@/components/ui/icon/ddCompatIcons'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
-import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
+import GEmptyAction from '@/components/common/ui/GEmptyAction.vue'
 import { toast } from '@/composables/useToast'
 import { ipcApiService } from '@/services/api'
 import { comparerStore, type ComparerItem, type ComparerSide } from '@/stores/comparer'
@@ -140,7 +140,7 @@ const editingLabel = ref('')
 
 async function paste(): Promise<void> {
   try {
-    const text = await navigator.clipboard.readText()
+    const text = await ipcApiService.readClipboardText()
     if (!text) return
     comparerStore.addItem(props.side, text, 'paste')
   } catch {

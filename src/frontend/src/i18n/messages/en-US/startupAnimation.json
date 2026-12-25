@@ -1,0 +1,85 @@
+{
+  "startupAnimation": {
+    "brandName": "Dingdong",
+    "brandSub": "DINGDONG · HTTP(S) Proxy & Security Workbench",
+    "skip": "Skip",
+    "skipHint": "Press Esc or click to skip",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "previewBadge": "Preview",
+    "finishingInit": "Finishing initialization…",
+    "ready": "All modules ready — entering workbench",
+    "tasks": {
+      "shortcuts": "Registering keyboard shortcuts",
+      "project": "Loading project workspace",
+      "proxy": "Checking proxy listeners & config",
+      "scope": "Loading target scope rules",
+      "plugins": "Scanning plugins"
+    },
+    "styles": {
+      "modern": {
+        "name": "Modern Sleek",
+        "tagline": "Luminous pulse · Inspect every packet in motion",
+        "deckCode": "SYS://DINGDONG.MITM",
+        "telemetryTitle": "BOOT TELEMETRY",
+        "statusOnline": "ONLINE",
+        "statusRunning": "SYNC",
+        "statusPending": "WAIT",
+        "statusError": "WARN",
+        "coreLink": "PROTOCOL CORE",
+        "stages": {
+          "boot": "Igniting core runtime",
+          "scan": "Syncing proxy & capture pipeline",
+          "sync": "Calibrating intercept matrix",
+          "ready": "Systems nominal · Ready"
+        }
+      },
+      "elegant": {
+        "name": "Elegant Poise",
+        "tagline": "Ink Night Bell · Clarity with calm precision",
+        "chapter": "PRELUDE · INK NIGHT BELL",
+        "seal": "BELL",
+        "coupletLeft": "STILLNESS",
+        "coupletRight": "CLARITY",
+        "stages": {
+          "boot": "Opening the curtain",
+          "scan": "Preparing workspace & presets",
+          "sync": "Aligning golden harmonics",
+          "ready": "Everything is poised & ready"
+        }
+      },
+      "playful": {
+        "name": "Playful Cute",
+        "tagline": "Ding-dong · Happy traffic hunting ahead",
+        "badgeTitle": "Dingdong Bell Squad!",
+        "speech": {
+          "boot": "Ding-dong! Little bell is hopping awake~",
+          "scan": "Whoosh~ Lining up all our capture toys!",
+          "sync": "Full power! Paper-plane packets taking off!",
+          "ready": "Yay! Everything is ready — let's roll!"
+        },
+        "stages": {
+          "boot": "Ringing the little bell awake",
+          "scan": "Lining up tools & plugins",
+          "sync": "Charging up the proxy lanes",
+          "ready": "Ding-dong! All set to roll"
+        }
+      }
+    }
+  },
+  "settings": {
+    "ui": {
+      "startupAnimation": "Startup animation (with matching BGM)",
+      "startupAnimationHelp": "Plays an intro animation, style-matched synthesized BGM, and a matching completion chime on cold start while initializing in the background; press Esc or click anytime to skip. Mutually exclusive with Startup success chime.",
+      "startupAnimationStyle": "Animation style",
+      "startupAnimationStyleHelp": "Each style pairs its visuals, real-time synthesized BGM, and dedicated completion chime (14.5–15.5s each); preview remains available when disabled.",
+      "startupAnimationStyleModern": "Modern Sleek (default · 15.0s)",
+      "startupAnimationStyleElegant": "Elegant Poise (15.5s)",
+      "startupAnimationStylePlayful": "Playful Cute (14.5s)",
+      "previewStartupAnimation": "Preview",
+      "previewStartupCompleteSound": "Chime",
+      "previewStartupCompleteSoundFailed": "Preview failed: Web Audio or an audio device is unavailable",
+      "startupMutualExclusiveHint": "Startup animation and startup success chime are mutually exclusive; enabling one disables the other, and both may be turned off."
+    }
+  }
+}

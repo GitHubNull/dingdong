@@ -17,7 +17,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import GSelect from '@/components/ui/basic/GSelect.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
 import NodeConditionEditor from './NodeConditionEditor.vue'
 import NodePropertyField from './NodePropertyField.vue'
 import { optionsOf } from './nodeParamsHelpers'

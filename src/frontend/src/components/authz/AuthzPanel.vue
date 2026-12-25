@@ -24,8 +24,8 @@
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import GLoading from '@/components/ui/feedback/GLoading.vue'
-import GTabs from '@/components/ui/navigation/GTabs.vue'
+import GLoading from 'dingdong-ui/components/feedback/GLoading.vue'
+import GTabs from 'dingdong-ui/components/navigation/GTabs.vue'
 import AuthzTestTab from '@/components/authz/AuthzTestTab.vue'
 import AuthzRunConfigTab from '@/components/authz/AuthzRunConfigTab.vue'
 import AuthzRulePanel from '@/components/authz/AuthzRulePanel.vue'

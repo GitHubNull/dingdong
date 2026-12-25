@@ -19,6 +19,13 @@ export interface StartupSoundSettings {
   preset: StartupSoundPreset
 }
 
+export type StartupAnimationStyle = 'modern' | 'elegant' | 'playful'
+
+export interface StartupAnimationSettings {
+  enabled: boolean
+  style: StartupAnimationStyle
+}
+
 export type ThemeMode = 'light' | 'dark'
 export type ToolbarAlignment = 'left' | 'center' | 'right'
 
@@ -27,6 +34,15 @@ export interface TrafficMonitorSettings {
   enabled: boolean
   /** 采样间隔（毫秒），范围 1500–15000，默认 5000。 */
   intervalMs: number
+}
+
+export type DatetimeFormatMode = 'auto' | 'manual'
+
+export interface DatetimeSettings {
+  /** auto=按系统地区自动选格式（默认）；manual=固定使用 pattern。 */
+  mode: DatetimeFormatMode
+  /** manual 模式的格式模板（YYYY MM DD HH hh mm ss SSS SSSS A a 占位符）。 */
+  pattern: string
 }
 
 export interface UiSettings {
@@ -39,6 +55,7 @@ export interface UiSettings {
   repeaterAutoJump: boolean
   onboardingCompleted: boolean
   startupSound: StartupSoundSettings
+  startupAnimation: StartupAnimationSettings
   theme: ThemeMode
   toolbarAlignment: ToolbarAlignment
   /** 报文语法高亮开关；后端旧文件缺字段时按默认 true 加载。 */
@@ -51,6 +68,8 @@ export interface UiSettings {
   trafficMonitor: TrafficMonitorSettings
   /** 系统 WebView 原生右键菜单开关；后端旧文件缺字段时按默认 false（禁用）加载。 */
   nativeContextMenu: boolean
+  /** 日期时间显示与导出文件名格式；后端旧文件缺字段时按 auto + 中国标准格式加载。 */
+  datetime: DatetimeSettings
 }
 
 export interface ShortcutBindingData {

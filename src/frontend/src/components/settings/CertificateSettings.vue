@@ -46,14 +46,13 @@
       {{ t('settings.certPage.securityNote') }}
     </div>
 
-    <ConfirmDialog
-      v-if="showConfirm"
+    <GConfirm
+      v-model="showConfirm"
       :title="t('settings.certPage.installConfirmTitle')"
-      :message="t('settings.certPage.installConfirmMessage')"
+      :content="t('settings.certPage.installConfirmMessage')"
       type="warning"
       :confirm-text="t('settings.certPage.installConfirm')"
       @confirm="onConfirmInstall"
-      @cancel="showConfirm = false"
     />
   </div>
 </template>
@@ -61,9 +60,9 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { DdCopy, DdShield } from '@/components/ui/icon/ddCompatIcons'
-import GButton from '@/components/ui/basic/GButton.vue'
-import GBadge from '@/components/ui/display/GBadge.vue'
-import ConfirmDialog from '../common/ConfirmDialog.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GBadge from 'dingdong-ui/components/display/GBadge.vue'
+import GConfirm from 'dingdong-ui/components/feedback/GConfirm.vue'
 
 const { t } = useI18n()
 import CertificateOverviewCard from './certificate/CertificateOverviewCard.vue'

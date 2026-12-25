@@ -98,9 +98,9 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ipcApiService } from '../../services/api/ipcApiService'
-import GToolbar from '@/components/ui/display/GToolbar.vue'
-import GButton from '@/components/ui/basic/GButton.vue'
-import GInput from '@/components/ui/basic/GInput.vue'
+import GToolbar from 'dingdong-ui/components/display/GToolbar.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GInput from 'dingdong-ui/components/basic/GInput.vue'
 import { useUIStore } from '@/stores/useUIStore'
 import { DdGlobe, DdLock, DdPalette, DdPlay, DdRecord, DdRefresh, DdRouter, DdStop, DdUnlock } from '@/components/ui/icon/ddCompatIcons'
 // Props and Emits

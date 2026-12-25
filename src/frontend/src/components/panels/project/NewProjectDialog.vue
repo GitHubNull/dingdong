@@ -59,10 +59,11 @@ import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { apiService } from '@/services/api'
-import GButton from '@/components/ui/basic/GButton.vue'
-import GInput from '@/components/ui/basic/GInput.vue'
-import GTextarea from '@/components/ui/basic/GTextarea.vue'
-import GModal from '@/components/ui/feedback/GModal.vue'
+import { filenameStamp } from '@/stores/datetimeFormat'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GInput from 'dingdong-ui/components/basic/GInput.vue'
+import GTextarea from 'dingdong-ui/components/basic/GTextarea.vue'
+import GModal from 'dingdong-ui/components/feedback/GModal.vue'
 import type { CreateProjectInput } from '@/services/api/projectTypes'
 
 const props = defineProps<{
@@ -114,7 +115,7 @@ function safeBaseName(): string {
 async function choosePath(): Promise<void> {
   choosing.value = true
   try {
-    path.value = await apiService.chooseSavePath(`${safeBaseName()}.ddproj`, [
+    path.value = await apiService.chooseSavePath(`${safeBaseName()}-${filenameStamp()}.ddproj`, [
       { name: '叮咚工程', extensions: ['ddproj'] }
     ])
   } catch (cause) {

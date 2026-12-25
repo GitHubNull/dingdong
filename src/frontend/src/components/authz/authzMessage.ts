@@ -4,6 +4,7 @@
  */
 
 import type { RequestItem } from '@/services/api'
+import { formatDateTimeMs } from '@/stores/datetimeFormat'
 import type {
   AuthzResultDetail,
   AuthzResultListItem,
@@ -188,17 +189,13 @@ export function buildTargetSeqMap(rows: readonly AuthzResultListItem[]): Map<num
   return result
 }
 
-/** 后端 UTC 时间串（秒级或毫秒级）→ 本地 YYYY-MM-DD HH:mm:ss.SSS。 */
+/** 后端 UTC 时间串（秒级或毫秒级）→ 本地显示（格式随全局日期时间设置，含毫秒）。 */
 export function formatLocalDateTimeMs(value: string): string {
   if (!value) return '-'
   const trimmed = value.trim()
-  const normalized = trimmed.includes('T') ? trimmed : `${trimmed.replace(' ', 'T')}Z`
-  const date = new Date(normalized)
-  if (Number.isNaN(date.getTime())) return value
-  const pad = (n: number, width = 2) => String(n).padStart(width, '0')
-  const datePart = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-  const timePart = `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}.${pad(date.getMilliseconds(), 3)}`
-  return `${datePart} ${timePart}`
+  return formatDateTimeMs(trimmed.includes('T') ? trimmed : `${trimmed.replace(' ', 'T')}Z`, {
+    fallback: value
+  })
 }
 
 /** 新建请求空白模板。 */

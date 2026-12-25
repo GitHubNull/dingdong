@@ -63,7 +63,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import GButton from '@/components/ui/basic/GButton.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
 import ListenerRowsEditor from '@/components/status/ListenerRowsEditor.vue'
 import { toast } from '@/composables/useToast'
 import { proxyStore } from '@/stores/proxy'

@@ -93,11 +93,11 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DdPlus } from '@/components/ui/icon/ddCompatIcons'
-import GButton from '@/components/ui/basic/GButton.vue'
-import GConfirm from '@/components/ui/feedback/GConfirm.vue'
-import GModal from '@/components/ui/feedback/GModal.vue'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
-import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GConfirm from 'dingdong-ui/components/feedback/GConfirm.vue'
+import GModal from 'dingdong-ui/components/feedback/GModal.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
+import GEmptyAction from '@/components/common/ui/GEmptyAction.vue'
 import { pipelineStore } from '@/stores/pipeline'
 import {
   HOOK_POINTS,

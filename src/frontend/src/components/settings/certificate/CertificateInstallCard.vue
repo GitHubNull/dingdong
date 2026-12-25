@@ -80,8 +80,8 @@
 <script setup lang="ts">
 import { DdCheck, DdCheckCircle, DdDownload, DdInfo, DdShield, DdWarning } from '@/components/ui/icon/ddCompatIcons'
 import { useI18n } from 'vue-i18n'
-import GButton from '@/components/ui/basic/GButton.vue'
-import GBadge from '@/components/ui/display/GBadge.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GBadge from 'dingdong-ui/components/display/GBadge.vue'
 import type { InstallResult } from './certificateTypes'
 
 const { t } = useI18n()

@@ -13,7 +13,7 @@
 </template>
 
 <script setup lang="ts">
-import GSelect from '@/components/ui/basic/GSelect.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
 import NodePropertyField from './NodePropertyField.vue'
 import { optionsOf } from './nodeParamsHelpers'
 import { useNodeParams } from './useNodeParams'

@@ -163,15 +163,15 @@ describe('MatchConfigEditor import and export', () => {
     await buttons[1].trigger('click')
     await flushPromises()
     expect(decode(mocks.saveBinaryFile.mock.calls[0][0])).toBe('GET,,/api')
-    expect(mocks.saveBinaryFile.mock.calls[0][1]).toMatchObject({ defaultPath: 'dingdong-match-config.txt' })
+    expect(mocks.saveBinaryFile.mock.calls[0][1].defaultPath).toMatch(/^dingdong-match-config-.+\.txt$/)
     expect(wrapper.get('.foot-notice').text()).toBe('filter.match.exported')
 
     await buttons[2].trigger('click')
     await flushPromises()
     expect(decode(mocks.saveBinaryFile.mock.calls[1][0])).toBe(getDefaultMatchSimpleTemplate())
-    expect(mocks.saveBinaryFile.mock.calls[1][1]).toMatchObject({
-      defaultPath: 'dingdong-match-config-template.txt'
-    })
+    expect(mocks.saveBinaryFile.mock.calls[1][1].defaultPath).toMatch(
+      /^dingdong-match-config-template-.+\.txt$/
+    )
     await nextTick()
     expect(wrapper.get('.foot-notice').text()).toBe('filter.match.templateExported')
   })

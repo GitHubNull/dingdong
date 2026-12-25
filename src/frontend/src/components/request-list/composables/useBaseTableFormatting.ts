@@ -1,4 +1,5 @@
 import { methodHighlightEnabled, statusCodeHighlightEnabled } from '../../../stores/syntaxHighlight'
+import { formatTimeOnly } from '@/stores/datetimeFormat'
 
 type BadgeVariant = 'default' | 'primary' | 'secondary' | 'success' | 'warning' | 'danger' | 'info' | 'method-get' | 'method-post' | 'method-put' | 'method-delete' | 'method-patch' | 'method-other' | 'status-success' | 'status-info' | 'status-warning' | 'status-danger' | 'status-default'
 
@@ -54,8 +55,7 @@ export function useBaseTableFormatting() {
   }
 
   const formatTime = (timestamp: number): string => {
-    if (!timestamp) return '-'
-    return new Date(timestamp).toLocaleTimeString()
+    return formatTimeOnly(timestamp)
   }
 
   return {

@@ -174,6 +174,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import { formatTimeOnly } from '@/stores/datetimeFormat'
 import { useI18n } from 'vue-i18n'
 import { DdClose, DdDelete, DdSend, DdSettings } from '@/components/ui/icon/ddCompatIcons'
 import type { RequestItem } from '../../services/api'
@@ -278,9 +279,7 @@ const formatUrl = (url: string): string => {
 }
 
 const formatTime = (timestamp: Date | number): string => {
-  if (!timestamp) return '-'
-  const date = timestamp instanceof Date ? timestamp : new Date(timestamp)
-  return date.toLocaleTimeString()
+  return formatTimeOnly(timestamp)
 }
 
 const formatBody = (body: any): string => {

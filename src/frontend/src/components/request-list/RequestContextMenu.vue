@@ -143,6 +143,15 @@
     <!-- 复制选项子菜单（行菜单与正文查看器精简模式共用） -->
     <ContextCopySubmenu @pick="handleCopyPick" />
 
+    <!-- 正文查看器精简模式：编解码子菜单 + JSON/XML 路径筛选 -->
+    <template v-if="variant === 'viewer'">
+      <ContextCodecSubmenu @pick="emit('codec', $event); emit('close')" />
+      <div class="flex items-center gap-3 px-4 py-2 cursor-pointer text-sm text-gray-700 transition-colors hover:bg-gray-100" @click="emit('path-filter'); emit('close')">
+        <DdSearch size="14" />
+        {{ t('ui.httpViewer.pathFilter.title') }}
+      </div>
+    </template>
+
     <template v-if="variant !== 'viewer'">
       <div class="h-px bg-gray-200 my-1"></div>
 
@@ -177,7 +186,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { DdChevronRight, DdCopy, DdDelete, DdDownload, DdEdit, DdPipeline, DdSend } from '@/components/ui/icon/ddCompatIcons'
+import { DdChevronRight, DdCopy, DdDelete, DdDownload, DdEdit, DdPipeline, DdSearch, DdSend } from '@/components/ui/icon/ddCompatIcons'
 import { DdIcon } from '@/components/ui/icon'
 import { sessionStore } from '@/stores/session'
 import { useRequestSendActions } from './composables/useRequestSendActions'
@@ -186,6 +195,7 @@ import { hasResponseData } from '@/components/comparer/sendToComparer'
 import PluginSendMenu from './PluginSendMenu.vue'
 import SessionSendMenu from './SessionSendMenu.vue'
 import ContextColorSubmenu from './ContextColorSubmenu.vue'
+import ContextCodecSubmenu from './ContextCodecSubmenu.vue'
 import ContextCopySubmenu from './ContextCopySubmenu.vue'
 import SendToComparerSubmenu from './SendToComparerSubmenu.vue'
 import { clampMenuPosition } from './utils/contextMenuPosition'
@@ -229,6 +239,7 @@ interface Emits {
   (e: 'copy-python', request: RequestItem): void
   (e: 'copy-raw-http', request: RequestItem): void
   (e: 'download-raw-http', request: RequestItem): void
+  (e: 'codec', payload: { kind: string; direction: 'encode' | 'decode' }): void; (e: 'path-filter'): void
   (e: 'add-note', request: RequestItem): void
   (e: 'set-color', request: RequestItem, color: string | null): void
   (e: 'export', request: RequestItem): void

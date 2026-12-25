@@ -131,6 +131,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { formatDateTimeMs } from '@/stores/datetimeFormat'
 import { computed } from 'vue'
 import {
   DdFilterOff,
@@ -140,9 +141,9 @@ import {
 } from '@/components/ui/icon/ddCompatIcons'
 import type { WebSocketMessage } from '@/services/api'
 import { wsStore } from '@/stores/websocket'
-import GButton from '@/components/ui/basic/GButton.vue'
-import GSelect from '@/components/ui/basic/GSelect.vue'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 import { nextWsSort } from './wsSort'
 
 const { t } = useI18n()
@@ -237,7 +238,7 @@ const formatSize = (size: number): string => `${size} B`
 
 const formatTime = (timestamp: string): string => {
   const date = new Date(timestamp)
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleString()
+  return Number.isNaN(date.getTime()) ? '' : formatDateTimeMs(date)
 }
 </script>
 

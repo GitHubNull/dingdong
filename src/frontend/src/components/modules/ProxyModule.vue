@@ -34,24 +34,22 @@
         />
       </template>
 
-      <!-- 拦截标签页 -->
-      <div v-show="activeTab === 'intercept'" class="tab-content">
-        <InterceptPanel />
-      </div>
-
-      <!-- HTTP历史标签页 -->
-      <div v-show="activeTab === 'http-history'" class="tab-content">
-        <HttpHistoryPanel 
-          :selected-request="selectedRequest"
-          @request-select="onRequestSelect"
-          @send-to-repeater="handleSendToRepeater"
-        />
-      </div>
-
-      <!-- WebSocket历史标签页 -->
-      <div v-show="activeTab === 'websocket-history'" class="tab-content">
-        <WebSocketHistoryPanel />
-      </div>
+      <!-- 视图栈：非激活页签保持挂载（跨模块切换保留选中与视图状态） -->
+      <GViewStack :model-value="activeTab" class="proxy-view-stack">
+        <GViewStackItem name="intercept" class="tab-content">
+          <InterceptPanel />
+        </GViewStackItem>
+        <GViewStackItem name="http-history" class="tab-content">
+          <HttpHistoryPanel
+            :selected-request="selectedRequest"
+            @request-select="onRequestSelect"
+            @send-to-repeater="handleSendToRepeater"
+          />
+        </GViewStackItem>
+        <GViewStackItem name="websocket-history" class="tab-content">
+          <WebSocketHistoryPanel />
+        </GViewStackItem>
+      </GViewStack>
     </GTabs>
 
     <!-- 代理自动化配置弹窗（GModal teleport 到 body，页签内挂载即可） -->
@@ -69,7 +67,9 @@
 import { computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DdWand } from '@/components/ui/icon/ddCompatIcons'
-import GTabs from '@/components/ui/navigation/GTabs.vue'
+import GTabs from 'dingdong-ui/components/navigation/GTabs.vue'
+import GViewStack from 'dingdong-ui/components/layout/GViewStack.vue'
+import GViewStackItem from 'dingdong-ui/components/layout/GViewStackItem.vue'
 import ViewModeToggle from '@/components/common/ViewModeToggle.vue'
 import { ddIconComponent } from '@/components/ui/icon/ddIconComponent'
 import type { DdIconName } from '@/components/ui/icon'
@@ -190,8 +190,14 @@ onUnmounted(() => {
   @apply h-full w-full bg-gray-50;
 }
 
-.tab-content {
+.proxy-view-stack {
   @apply h-full w-full;
+  grid-template-rows: minmax(0, 1fr);
+  align-content: stretch;
+}
+
+.tab-content {
+  @apply h-full w-full min-h-0;
 }
 
 .proxy-auto-entry {

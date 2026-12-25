@@ -27,7 +27,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import GSwitch from '@/components/ui/basic/GSwitch.vue'
+import GSwitch from 'dingdong-ui/components/basic/GSwitch.vue'
 import type { ProxyAutoResponseMods } from '@/services/api'
 
 const props = defineProps<{
@@ -58,6 +58,9 @@ const switchItems: Array<{ key: keyof ProxyAutoResponseMods; titleKey: string; h
 </script>
 
 <style scoped>
+.response-mods-tab {
+  @apply h-full min-h-0 overflow-y-auto;
+}
 .section-header {
   @apply flex items-start justify-between gap-4 px-4 py-3 border-b border-gray-200;
 }

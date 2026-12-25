@@ -36,8 +36,8 @@
 import { useI18n } from 'vue-i18n'
 import { ref } from 'vue'
 
-import { GButton } from '@/components/ui/basic'
-import { GConfirm } from '@/components/ui/feedback'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GConfirm from 'dingdong-ui/components/feedback/GConfirm.vue'
 
 const { t } = useI18n()
 

@@ -30,7 +30,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import GNumberInput from '@/components/ui/basic/GNumberInput.vue'
+import GNumberInput from 'dingdong-ui/components/basic/GNumberInput.vue'
 import type { ConnectionsSection } from '@/services/api/networkTypes'
 import { injectNetworkSection } from './networkContext'
 

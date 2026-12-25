@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { formatDateTime } from '@/stores/datetimeFormat'
 import { useI18n } from 'vue-i18n'
 import type { FilterScript } from '@/services/api'
-import GButton from '@/components/ui/basic/GButton.vue'
-import GInput from '@/components/ui/basic/GInput.vue'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GInput from 'dingdong-ui/components/basic/GInput.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 import { DdDelete, DdFileCode, DdPlay, DdRefresh, DdStop } from '@/components/ui/icon/ddCompatIcons'
 const props = withDefaults(defineProps<{
   scripts: FilterScript[]
@@ -28,7 +29,7 @@ const filteredScripts = computed(() => {
 })
 function formatUpdatedAt(value: string): string {
   const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleString('zh-CN', { hour12: false })
+  return Number.isNaN(date.getTime()) ? '' : formatDateTime(date)
 }
 </script>
 

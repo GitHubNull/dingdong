@@ -41,34 +41,38 @@
       </div>
     </div>
 
-    <div ref="containerRef" class="comparer-main">
-      <div
-        class="comparer-body"
-        :class="{ stacked: comparerStore.layout.value === 'top-bottom' }"
-        :style="{ height: topHeight + '%' }"
-      >
-        <ItemListPanel side="left" class="comparer-col" />
-        <ItemListPanel side="right" class="comparer-col" />
-      </div>
+    <AppSplitter
+      class="comparer-main"
+      layout="vertical"
+      :default-split="35"
+      :min-percent="15"
+      :max-percent="70"
+      persistent-key="dingdong_split:comparer:top"
+      legacy-key="dingdong_comparer_split"
+      legacy-field="topHeight"
+    >
+      <template #first>
+        <div
+          class="comparer-body"
+          :class="{ stacked: comparerStore.layout.value === 'top-bottom' }"
+        >
+          <ItemListPanel side="left" class="comparer-col" />
+          <ItemListPanel side="right" class="comparer-col" />
+        </div>
+      </template>
 
-      <ResizableSplitter
-        direction="vertical"
-        @resize-start="verticalStart"
-        @resize="verticalResize"
-        @resize-end="verticalEnd"
-      />
-
-      <ResultPanel class="comparer-result" />
-    </div>
+      <template #second>
+        <ResultPanel class="comparer-result" />
+      </template>
+    </AppSplitter>
   </div>
 </template>
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { DdLayoutColumn, DdLayoutRow } from '@/components/ui/icon/ddCompatIcons'
-import ResizableSplitter from '@/components/layout/ResizableSplitter.vue'
-import { useResizableLayout } from '@/components/layout/composables/useResizableLayout'
+import AppSplitter from '@/components/layout/AppSplitter.vue'
 import { comparerStore } from '@/stores/comparer'
 import ItemListPanel from './comparer/ItemListPanel.vue'
 import ResultPanel from './comparer/ResultPanel.vue'
@@ -85,14 +89,6 @@ const layoutList = [
   { value: 'left-right' as const, titleKey: 'comparer.layout.leftRight', icon: DdLayoutColumn },
   { value: 'top-bottom' as const, titleKey: 'comparer.layout.topBottom', icon: DdLayoutRow },
 ]
-
-const containerRef = ref<HTMLElement | undefined>(undefined)
-const { topHeight, verticalStart, verticalResize, verticalEnd } = useResizableLayout(containerRef, {
-  storageKey: 'dingdong_comparer_split',
-  defaultTopHeight: 35,
-  minTopHeight: 15,
-  maxTopHeight: 70,
-})
 
 const similarity = computed(() => comparerStore.similarity.value)
 
@@ -164,12 +160,12 @@ const similarityClass = computed(() => {
 }
 
 .comparer-main {
-  @apply flex-1 min-h-0 flex flex-col;
+  @apply flex-1 min-h-0;
 }
 
 /* 条目区占满上方分区（拖拽可调），双列在 stacked 模式改为上下两行 */
 .comparer-body {
-  @apply grid gap-2 p-2 pb-0 shrink-0 min-h-0;
+  @apply grid gap-2 p-2 pb-0 h-full min-h-0;
   grid-template-columns: 1fr 1fr;
 }
 
@@ -183,6 +179,7 @@ const similarityClass = computed(() => {
 }
 
 .comparer-result {
-  @apply flex-1 min-h-0 mx-2 mb-2 mt-0;
+  @apply min-h-0 mx-2 mt-0;
+  height: calc(100% - 0.5rem);
 }
 </style>

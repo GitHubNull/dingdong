@@ -45,8 +45,8 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import GModal from '@/components/ui/feedback/GModal.vue'
-import GCheckbox from '@/components/ui/basic/GCheckbox.vue'
+import GModal from 'dingdong-ui/components/feedback/GModal.vue'
+import GCheckbox from 'dingdong-ui/components/basic/GCheckbox.vue'
 import { useNestedModalGuard } from '@/components/intruder/useNestedModalGuard'
 import type { ProxyAutoTlsEntry } from '@/services/api'
 import { localRegexError } from './proxyAutoFormats'

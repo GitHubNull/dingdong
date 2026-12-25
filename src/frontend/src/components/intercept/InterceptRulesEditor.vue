@@ -101,7 +101,7 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import GSwitch from '@/components/ui/basic/GSwitch.vue'
+import GSwitch from 'dingdong-ui/components/basic/GSwitch.vue'
 import InterceptRuleTable from './InterceptRuleTable.vue'
 import InterceptRuleEditorModal from './InterceptRuleEditorModal.vue'
 import { cloneInterceptConfig } from '@/components/panels/composables/interceptConfigMapper'

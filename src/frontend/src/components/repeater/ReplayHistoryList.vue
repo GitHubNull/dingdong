@@ -139,14 +139,15 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { formatTimeOnly } from '@/stores/datetimeFormat'
 import { computed, ref, watch } from 'vue'
 
 const { t } = useI18n()
 
 import BaseRequestTable from '../request-list/BaseRequestTable.vue'
 import FilterComponent from '../common/FilterComponent.vue'
-import GButton from '@/components/ui/basic/GButton.vue'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 import { DdIcon } from '@/components/ui/icon'
 import RowContextMenu from '@/components/common/RowContextMenu.vue'
 import { useRowContextMenu, type RowMenuItem } from '@/components/common/useRowContextMenu'
@@ -292,7 +293,7 @@ const formatTime = (timestamp: number | string): string => {
   if (!timestamp) return '-'
   const date = new Date(timestamp)
   if (Number.isNaN(date.getTime())) return String(timestamp)
-  return date.toLocaleTimeString()
+  return formatTimeOnly(date)
 }
 </script>
 

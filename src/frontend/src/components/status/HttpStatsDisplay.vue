@@ -24,8 +24,9 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { formatTimeOnly } from '@/stores/datetimeFormat'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import GTooltip from '@/components/ui/feedback/GTooltip.vue'
+import GTooltip from 'dingdong-ui/components/feedback/GTooltip.vue'
 import { computeRequestStats, type RequestStats } from '@/stores/requestStats'
 import { requestsStore } from '@/stores/requests'
 
@@ -35,7 +36,7 @@ const stats = ref<RequestStats>(computeRequestStats([]))
 const lastUpdate = ref(new Date())
 
 const averageResponseTime = computed(() => Math.round(stats.value.averageResponseTime))
-const lastUpdateText = computed(() => lastUpdate.value.toLocaleTimeString('zh-CN', { hour12: false }))
+const lastUpdateText = computed(() => formatTimeOnly(lastUpdate.value))
 
 let updateTimer: ReturnType<typeof setInterval> | null = null
 

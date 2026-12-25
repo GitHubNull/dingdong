@@ -25,9 +25,9 @@
 </template>
 
 <script setup lang="ts">
-import GInput from '@/components/ui/basic/GInput.vue'
-import GSelect from '@/components/ui/basic/GSelect.vue'
-import GSwitch from '@/components/ui/basic/GSwitch.vue'
+import GInput from 'dingdong-ui/components/basic/GInput.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
+import GSwitch from 'dingdong-ui/components/basic/GSwitch.vue'
 import NodeWriteRefField from './NodeWriteRefField.vue'
 import { boolParam, optionsOf } from './nodeParamsHelpers'
 import { useNodeParams } from './useNodeParams'

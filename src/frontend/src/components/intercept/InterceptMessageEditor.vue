@@ -98,9 +98,10 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { formatTimeOnly } from '@/stores/datetimeFormat'
 import { computed, ref, watch } from 'vue'
 import { DdDelete, DdQuill, DdRefresh, DdSend } from '@/components/ui/icon/ddCompatIcons'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 import HttpMessageSection from '@/components/repeater/HttpMessageSection.vue'
 import FontSettingsDialog from '@/components/common/FontSettingsDialog.vue'
 import WsFrameEditor from './WsFrameEditor.vue'
@@ -159,7 +160,7 @@ const methodClass = computed(() => {
   return classes[props.entry?.method ?? ''] || 'method-default'
 })
 
-const formatTime = (timestamp: Date): string => timestamp.toLocaleTimeString()
+const formatTime = (timestamp: Date): string => formatTimeOnly(timestamp)
 
 // 条目切换（含被 30s 自动放行后清空）时重建编辑草稿。
 // 只监听 id：后端 modify/其他条目变化都会广播 queueUpdated 并以新对象重放整条队列，

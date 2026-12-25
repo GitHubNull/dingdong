@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n'
 
 import { ipcApiService } from '@/services/api/ipcApiService'
 import { useToast } from '@/composables/useToast'
+import { buildTimestampedFileName } from '@/stores/datetimeFormat'
 import { environmentStore } from '@/stores/environment'
 
 export function useEnvironmentTransfer(targetEnvironmentId: () => string | null) {
@@ -70,7 +71,7 @@ export function useEnvironmentTransfer(targetEnvironmentId: () => string | null)
     try {
       const yaml = await environmentStore.exportYaml()
       const path = await ipcApiService.saveBinaryFile(new TextEncoder().encode(yaml), {
-        defaultPath: 'dingdong-environment.yaml',
+        defaultPath: buildTimestampedFileName('dingdong-environment', 'yaml'),
         filters: [{ name: 'YAML', extensions: ['yaml', 'yml'] }]
       })
       if (path) success(t('environment.panel.exported'))

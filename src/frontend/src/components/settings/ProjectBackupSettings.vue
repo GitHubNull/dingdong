@@ -48,9 +48,9 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 
-import GButton from '@/components/ui/basic/GButton.vue'
-import GNumberInput from '@/components/ui/basic/GNumberInput.vue'
-import GSwitch from '@/components/ui/basic/GSwitch.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GNumberInput from 'dingdong-ui/components/basic/GNumberInput.vue'
+import GSwitch from 'dingdong-ui/components/basic/GSwitch.vue'
 import {
   MAX_BACKUP_MINUTES,
   MIN_BACKUP_MINUTES,

@@ -37,7 +37,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import GButton from '@/components/ui/basic/GButton.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
 import TrafficCaptureFilterForm from '@/components/traffic/TrafficCaptureFilterForm.vue'
 import {
   defaultTrafficConfig,

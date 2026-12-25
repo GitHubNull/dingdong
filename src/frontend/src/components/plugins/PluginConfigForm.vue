@@ -45,8 +45,13 @@ import { computed, ref } from 'vue'
 
 import { apiService } from '@/services/api'
 import type { PluginConfigSchemaField } from '@/services/api'
-import { GButton, GInput, GNumberInput, GSelect, GSwitch, GTextarea } from '@/components/ui/basic'
-import { GEmpty } from '@/components/ui/display'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GInput from 'dingdong-ui/components/basic/GInput.vue'
+import GNumberInput from 'dingdong-ui/components/basic/GNumberInput.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
+import GSwitch from 'dingdong-ui/components/basic/GSwitch.vue'
+import GTextarea from 'dingdong-ui/components/basic/GTextarea.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 
 const { t } = useI18n()
 import { toast } from '@/composables/useToast'

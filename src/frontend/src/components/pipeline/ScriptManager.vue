@@ -22,16 +22,14 @@
             :placeholder="t('pipeline.script.searchPlaceholder')"
           />
           <div class="script-sort-row">
-            <select
-              v-model="sortField"
+            <GSelect
+              :model-value="sortField"
               class="script-sort-select"
+              size="small"
+              :options="sortOptions"
               :aria-label="t('pipeline.script.sortBy')"
-            >
-              <option value="order">{{ t('pipeline.script.sortOrder') }}</option>
-              <option value="name">{{ t('pipeline.script.sortName') }}</option>
-              <option value="createdAt">{{ t('pipeline.script.sortCreatedAt') }}</option>
-              <option value="updatedAt">{{ t('pipeline.script.sortUpdatedAt') }}</option>
-            </select>
+              @update:model-value="setSortField"
+            />
             <button
               type="button"
               class="script-sort-dir"
@@ -145,14 +143,15 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DdDelete, DdFlask, DdPlus, DdSortAsc, DdSortDesc } from '@/components/ui/icon/ddCompatIcons'
-import GAlert from '@/components/ui/feedback/GAlert.vue'
-import GButton from '@/components/ui/basic/GButton.vue'
-import GConfirm from '@/components/ui/feedback/GConfirm.vue'
-import GInput from '@/components/ui/basic/GInput.vue'
-import GModal from '@/components/ui/feedback/GModal.vue'
-import GSwitch from '@/components/ui/basic/GSwitch.vue'
-import GTextarea from '@/components/ui/basic/GTextarea.vue'
-import GCodeEditor from '@/components/ui/form/GCodeEditor.vue'
+import GAlert from 'dingdong-ui/components/feedback/GAlert.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GConfirm from 'dingdong-ui/components/feedback/GConfirm.vue'
+import GInput from 'dingdong-ui/components/basic/GInput.vue'
+import GModal from 'dingdong-ui/components/feedback/GModal.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
+import GSwitch from 'dingdong-ui/components/basic/GSwitch.vue'
+import GTextarea from 'dingdong-ui/components/basic/GTextarea.vue'
+import GCodeEditor from 'dingdong-ui/components/form/GCodeEditor.vue'
 import PipelineGraphSearch from '@/components/pipeline/PipelineGraphSearch.vue'
 import { pipelineStore } from '@/stores/pipeline'
 import { defaultScript, type PipelineScript } from '@/services/api/pipelineTypes'
@@ -175,6 +174,12 @@ const compileOk = ref(false)
 const query = ref('')
 const sortField = ref<ScriptSortField>('order')
 const sortDir = ref<ScriptSortDir>('asc')
+const sortOptions = computed(() => [
+  { value: 'order', label: t('pipeline.script.sortOrder') },
+  { value: 'name', label: t('pipeline.script.sortName') },
+  { value: 'createdAt', label: t('pipeline.script.sortCreatedAt') },
+  { value: 'updatedAt', label: t('pipeline.script.sortUpdatedAt') }
+])
 const pendingDelete = ref<PipelineScript | null>(null)
 
 const scripts = computed(() => pipelineStore.config.value.scripts)
@@ -254,6 +259,10 @@ function addScript(): void {
 
 function setEnabled(script: PipelineScript, value: boolean): void {
   script.enabled = value
+}
+
+function setSortField(value: string | number): void {
+  sortField.value = value as ScriptSortField
 }
 
 function toggleSortDir(): void {

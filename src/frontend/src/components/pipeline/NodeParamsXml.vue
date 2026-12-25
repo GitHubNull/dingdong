@@ -9,7 +9,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 
-import GSelect from '@/components/ui/basic/GSelect.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
 import { optionsOf } from './nodeParamsHelpers'
 import { useNodeParams } from './useNodeParams'
 

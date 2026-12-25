@@ -72,7 +72,7 @@
 
 <script setup lang="ts">
 import type { RequestItem } from '@/services/api'
-import GCard from '@/components/ui/display/GCard.vue'
+import GCard from 'dingdong-ui/components/display/GCard.vue'
 import { DdSettings } from '@/components/ui/icon/ddCompatIcons'
 // Props
 defineProps<{

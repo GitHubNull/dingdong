@@ -9,6 +9,7 @@ import {
   createScopeRuleId,
   type ScopeRuleKind
 } from './scopeRules'
+import { buildTimestampedFileName } from '@/stores/datetimeFormat'
 import { mergeScopeRules, scopeSectionYaml } from './scopeSectionYaml'
 
 interface Options {
@@ -47,8 +48,10 @@ export function useScopeSectionIo(options: Options) {
       const path = await apiService.saveBinaryFile(
         new TextEncoder().encode(scopeSectionYaml(kind, rules)),
         {
-          defaultPath:
-            kind === 'includes' ? 'dingdong-scope-includes.yaml' : 'dingdong-scope-excludes.yaml',
+          defaultPath: buildTimestampedFileName(
+            kind === 'includes' ? 'dingdong-scope-includes' : 'dingdong-scope-excludes',
+            'yaml'
+          ),
           filters: [{ name: 'YAML', extensions: ['yaml', 'yml'] }]
         }
       )

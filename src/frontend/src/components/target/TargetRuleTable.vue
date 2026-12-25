@@ -93,8 +93,8 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { DdClipboard, DdDelete, DdDownload, DdEdit, DdPlus, DdUpload } from '@/components/ui/icon/ddCompatIcons'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
-import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
+import GEmptyAction from '@/components/common/ui/GEmptyAction.vue'
 
 const { t } = useI18n()
 import type { ScopeRule } from '@/services/api'

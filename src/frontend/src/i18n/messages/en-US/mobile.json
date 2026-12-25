@@ -42,7 +42,21 @@
       "exporting": "Exporting…",
       "exported": "QR image exported",
       "exportFail": "Failed to export QR image",
-      "exportCardFooter": "Dingdong · Scan to connect"
+      "exportCardFooter": "Dingdong · Scan to connect",
+      "tabsLabel": "Connection mode",
+      "tabQr": "Scan QR",
+      "tabPair": "LAN pairing",
+      "pairHint": "No QR scan needed: open \"LAN pairing\" in the mobile app to auto-discover this computer, then enter the 6-digit code below to pair and connect. The code is valid for 2 minutes with at most 5 attempts.",
+      "pairCodeLabel": "6-digit pairing code",
+      "pairAdvertising": "Broadcasting on the LAN (UDP 17892), waiting for the phone to enter the code…",
+      "pairMeta": "Broadcasting: {name} · {host} · pairing port {port}",
+      "pairAttempts": "Attempts remaining: {remaining} / {total}",
+      "pairPaired": "Paired: {device}",
+      "pairPairedHint": "The phone is completing CA verification and connecting; regenerate the code to pair another phone.",
+      "pairExpired": "The pairing code has expired. Please regenerate it.",
+      "pairLocked": "Too many wrong attempts; the code is invalidated. Please regenerate it.",
+      "pairRegenerate": "Regenerate code",
+      "pairIdle": "Pairing stopped. Please regenerate the code."
     }
   },
   "common": {

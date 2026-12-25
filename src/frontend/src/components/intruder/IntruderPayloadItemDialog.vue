@@ -39,8 +39,8 @@ import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 
-import GModal from '@/components/ui/feedback/GModal.vue'
-import GTextarea from '@/components/ui/basic/GTextarea.vue'
+import GModal from 'dingdong-ui/components/feedback/GModal.vue'
+import GTextarea from 'dingdong-ui/components/basic/GTextarea.vue'
 
 import { useNestedModalGuard } from './useNestedModalGuard'
 

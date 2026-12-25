@@ -9,9 +9,9 @@ import type {
   ScriptFilterConfig
 } from '@/composables/requestFilterTypes'
 import { navigationStore } from '@/stores/navigation'
-import GButton from '@/components/ui/basic/GButton.vue'
-import GModal from '@/components/ui/feedback/GModal.vue'
-import GTabs from '@/components/ui/navigation/GTabs.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GModal from 'dingdong-ui/components/feedback/GModal.vue'
+import GTabs from 'dingdong-ui/components/navigation/GTabs.vue'
 import { DdBraces, DdCheck, DdCode, DdFilter, DdRefresh } from '@/components/ui/icon/ddCompatIcons'
 import AdvancedMetadataFilterForm from './AdvancedMetadataFilterForm.vue'
 import AdvancedSearchFilterForm from './AdvancedSearchFilterForm.vue'

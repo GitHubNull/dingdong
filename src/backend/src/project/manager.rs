@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use chrono::Local;
-use serde_json::{json, Value};
+use serde_json::json;
 
 use crate::db::Db;
 use crate::events::{EventSink, PROJECT_STATUS_CHANGED};
@@ -15,12 +15,13 @@ use super::layout::{write_session, SessionFile};
 use super::lock::ProjectFileLock;
 use super::save::file_mtime_ms;
 use super::settings::{ProjectSettingsStore, ProjectUserSettings, RecentProject};
-use super::state_file::RepeaterStateFile;
 
 #[path = "manager_backup.rs"]
 mod manager_backup;
 #[path = "manager_save.rs"]
 mod manager_save;
+#[path = "manager_state.rs"]
+mod manager_state;
 #[path = "manager_switch.rs"]
 mod manager_switch;
 
@@ -183,21 +184,6 @@ impl ProjectService {
             .collect();
         files.sort();
         files
-    }
-
-    pub fn repeater_state_path(&self) -> PathBuf {
-        self.work_dir().join(super::state_file::REPEATER_STATE_FILE)
-    }
-
-    pub fn read_repeater_state(&self) -> Result<Option<Value>, String> {
-        RepeaterStateFile::read(&self.repeater_state_path())
-            .map(|state| state.map(|state| state.data))
-    }
-
-    pub fn write_repeater_state(&self, data: Value) -> Result<(), String> {
-        RepeaterStateFile::write(&self.repeater_state_path(), data)?;
-        self.inner.dirty.mark();
-        Ok(())
     }
 
     pub async fn save_current(&self) -> Result<ProjectManifest, String> {

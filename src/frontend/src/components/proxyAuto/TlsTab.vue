@@ -54,45 +54,61 @@
     </div>
 
     <div class="table-scroll">
-      <table class="rule-table">
-        <thead>
-          <tr>
-            <th class="col-enabled">{{ t('proxyAuto.tls.table.enabled') }}</th>
-            <th>{{ t('proxyAuto.tls.table.host') }}</th>
-            <th class="col-port">{{ t('proxyAuto.tls.table.port') }}</th>
-            <th class="col-regex">{{ t('proxyAuto.tls.table.regex') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="entry in entries"
-            :key="entry.id"
-            :class="['rule-row', { selected: entry.id === selectedId, disabled: !entry.enabled }]"
-            @click="emit('update:selectedId', entry.id)"
-            @dblclick="openEdit"
-          >
-            <td class="cell-enabled" @click.stop>
+      <GDataTable
+        class="rule-datatable"
+        :value="entries"
+        data-key="id"
+        :row-class="rowClass"
+        @row-click="onRowClick"
+        @row-dblclick="openEdit"
+      >
+        <template #empty>
+          <div class="empty-rules">
+            <GEmpty :description="t('proxyAuto.tls.table.empty')">
+              <template #actions>
+                <GEmptyAction :icon="DdPlus" :label="t('proxyAuto.common.add')" @click="openAdd" />
+              </template>
+            </GEmpty>
+          </div>
+        </template>
+        <GColumn
+          field="enabled"
+          :header="t('proxyAuto.tls.table.enabled')"
+          :style="{ width: '64px' }"
+          body-class="cell-enabled"
+        >
+          <template #body="{ data }">
+            <span class="cell-enabled-wrap" @click.stop>
               <GSwitch
-                :model-value="entry.enabled"
+                :model-value="data.enabled"
                 size="small"
-                @update:model-value="toggleEntry(entry.id, $event)"
+                @update:model-value="toggleEntry(data.id, $event)"
               />
-            </td>
-            <td class="cell-code" :title="entry.host">
-              <code>{{ entry.host }}</code>
-            </td>
-            <td>{{ entry.port || t('proxyAuto.common.allPorts') }}</td>
-            <td>{{ entry.isRegex ? t('proxyAuto.common.regex') : '—' }}</td>
-          </tr>
-        </tbody>
-      </table>
-      <div v-if="entries.length === 0" class="empty-rules">
-        <GEmpty :description="t('proxyAuto.tls.table.empty')">
-          <template #actions>
-            <GEmptyAction :icon="DdPlus" :label="t('proxyAuto.common.add')" @click="openAdd" />
+            </span>
           </template>
-        </GEmpty>
-      </div>
+        </GColumn>
+        <GColumn field="host" :header="t('proxyAuto.tls.table.host')" body-class="cell-code">
+          <template #body="{ data }">
+            <code :title="data.host">{{ data.host }}</code>
+          </template>
+        </GColumn>
+        <GColumn
+          field="port"
+          :header="t('proxyAuto.tls.table.port')"
+          :style="{ width: '72px' }"
+        >
+          <template #body="{ data }">{{ data.port || t('proxyAuto.common.allPorts') }}</template>
+        </GColumn>
+        <GColumn
+          field="isRegex"
+          :header="t('proxyAuto.tls.table.regex')"
+          :style="{ width: '56px' }"
+        >
+          <template #body="{ data }">
+            {{ data.isRegex ? t('proxyAuto.common.regex') : '—' }}
+          </template>
+        </GColumn>
+      </GDataTable>
     </div>
 
     <TlsEntryModal
@@ -107,9 +123,11 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import GSwitch from '@/components/ui/basic/GSwitch.vue'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
-import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
+import GSwitch from 'dingdong-ui/components/basic/GSwitch.vue'
+import GColumn from 'dingdong-ui/components/display/GColumn.vue'
+import GDataTable from 'dingdong-ui/components/display/GDataTable.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
+import GEmptyAction from '@/components/common/ui/GEmptyAction.vue'
 import { DdDelete, DdEdit, DdPlus } from '@/components/ui/icon/ddCompatIcons'
 import TlsEntryModal from './TlsEntryModal.vue'
 import type { ProxyAutoTlsEntry } from '@/services/api'
@@ -136,6 +154,16 @@ const pasteErrorKey = ref('')
 const editorOpen = ref(false)
 const editingEntry = ref<ProxyAutoTlsEntry | null>(null)
 const editingExisting = ref(false)
+
+function rowClass(entry: ProxyAutoTlsEntry): string {
+  return ['rule-row', entry.id === props.selectedId ? 'selected' : '', entry.enabled ? '' : 'disabled']
+    .filter(Boolean)
+    .join(' ')
+}
+
+function onRowClick(event: { data: ProxyAutoTlsEntry }): void {
+  emit('update:selectedId', event.data.id)
+}
 
 const isDuplicate = (entry: ProxyAutoTlsEntry): boolean =>
   props.entries.some(

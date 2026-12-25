@@ -1,0 +1,91 @@
+.startup-floating-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  user-select: none;
+}
+.startup-stage {
+  --accent: #7dd3fc;
+  position: relative;
+  width: min(920px, calc(100vw - 40px), calc((100vh - 60px) * 1.76923));
+  aspect-ratio: 920 / 520;
+  background: transparent;
+  color: #f3f7ff;
+  outline: none;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  isolation: isolate;
+  animation: dd-splash-arrive .65s cubic-bezier(.18,.7,.25,1) both;
+  transition: opacity .42s ease, transform .42s ease;
+}
+.startup-stage--exiting { opacity: 0; transform: translateY(-8px) scale(1.015); }
+.startup-stage--elegant { --accent: #f5d285; color: #fff3db; }
+.startup-stage--playful { --accent: #d5c2ff; color: #fff5ff; }
+.startup-stage__art, .startup-stage__fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.startup-stage__fx { z-index: 1; }
+.startup-stage__brand {
+  position: absolute;
+  left: 11.5%;
+  top: 58.8%;
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 1vw, 12px);
+  letter-spacing: .03em;
+  white-space: nowrap;
+}
+.startup-stage__brand img { width: clamp(23px, 3.6vw, 38px); height: auto; }
+.startup-stage__brand > span { font-size: clamp(20px, 3.2vw, 35px); font-weight: 600; line-height: 1.25; }
+.startup-stage__brand small { align-self: flex-end; font-size: clamp(8px, 1vw, 10px); color: #bac6db; padding-bottom: 5px; letter-spacing: 0; }
+.startup-stage--elegant .startup-stage__brand > span { font-weight: 400; letter-spacing: .14em; }
+.startup-stage--elegant .startup-stage__brand small { color: #cdbd9f; }
+.startup-stage--playful .startup-stage__brand > span { font-weight: 700; }
+.startup-stage--playful .startup-stage__brand small { color: #d4c4ea; }
+.startup-stage__whisper, .startup-stage__status {
+  position: absolute;
+  left: 11.6%;
+  max-width: 32%;
+  font-size: clamp(7px, 1.15vw, 11px);
+  line-height: 1.5;
+  letter-spacing: .03em;
+}
+.startup-stage__whisper { top: 69.8%; color: var(--accent); }
+.startup-stage__status { top: 76.5%; color: #bdc6d8; font-size: clamp(6px, 1vw, 9px); }
+.startup-stage--elegant .startup-stage__status { color: #c6baa5; }
+.startup-stage--playful .startup-stage__status { color: #d4c4e7; }
+.startup-stage__progress { position: absolute; top: 74.5%; left: 11.6%; width: 25%; height: 1px; background: #ffffff20; }
+.startup-stage__progress span { display: block; height: 100%; background: var(--accent); box-shadow: 0 0 8px var(--accent); transition: width .15s linear; }
+.startup-stage__controls { position: absolute; left: 11.5%; top: 33%; display: flex; align-items: center; gap: 16px; }
+.startup-stage__controls > span { color: #b6c4d8; font-size: clamp(7px, 1vw, 9px); }
+.startup-stage__controls button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: #c4cede;
+  cursor: pointer;
+  font-size: clamp(8px, 1vw, 10px);
+  white-space: nowrap;
+}
+.startup-stage--elegant .startup-stage__controls button { color: #d5c5a6; }
+.startup-stage--playful .startup-stage__controls button { color: #e0d3f0; }
+.startup-stage__controls button:hover { color: #ffffff; }
+.startup-stage__controls button:focus-visible { outline: 1px solid var(--accent); outline-offset: 4px; border-radius: 2px; }
+.startup-stage__controls kbd { font-size: 8px; border: 1px solid #ffffff35; border-radius: 3px; padding: 0 3px; line-height: 14px; }
+.startup-stage__art { animation: dd-hero-reveal .9s ease-out both; }
+.startup-stage[data-phase="scan"] .mod-beam-a { filter: brightness(1.4); }
+.startup-stage[data-phase="sync"] .mod-pulse { filter: brightness(1.6); }
+.startup-stage[data-phase="ready"] .mod-eye { filter: brightness(1.7); }
+.startup-stage[data-phase="ready"] .ele-kintsugi { stroke-width: 3; }
+.startup-stage[data-phase="ready"] .toy-stars { filter: brightness(1.2); }
+html[data-splash-window], html[data-splash-window] body, html[data-splash-window] #app { background: transparent !important; margin: 0; overflow: hidden; }
+@keyframes dd-splash-arrive { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes dd-hero-reveal { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .startup-stage, .startup-stage * { animation: none !important; transition: none !important; }
+  .startup-stage .mod-sentinel, .startup-stage .ele-bell-swing, .startup-stage .toy-bell { opacity: 1; }
+}

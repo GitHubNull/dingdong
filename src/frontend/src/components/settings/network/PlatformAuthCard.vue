@@ -17,47 +17,41 @@
       </button>
     </div>
     <div class="table-wrap">
-      <table class="rule-table">
-        <thead>
-          <tr>
-            <th class="check-cell">{{ t('settings.network.common.enabled') }}</th>
-            <th>{{ t('settings.network.conn.platformAuth.host') }}</th>
-            <th>{{ t('settings.network.conn.platformAuth.type') }}</th>
-            <th>{{ t('settings.network.conn.platformAuth.username') }}</th>
-            <th>{{ t('settings.network.conn.platformAuth.domain') }}</th>
-            <th>{{ t('settings.network.conn.platformAuth.domainHostname') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-if="auth.rules.length === 0">
-            <td class="empty-cell" colspan="6">
-              <GEmpty size="small" :description="t('settings.network.conn.platformAuth.empty')">
-                <template #actions>
-                  <GEmptyAction
-                    v-if="auth.enabled"
-                    :icon="DdPlus"
-                    :label="t('settings.network.common.add')"
-                    @click="addRule"
-                  />
-                </template>
-              </GEmpty>
-            </td>
-          </tr>
-          <tr
-            v-for="(rule, index) in auth.rules"
-            :key="index"
-            :class="{ 'bg-blue-50': index === selectedIndex }"
-            @click="selectedIndex = index"
-          >
-            <td class="check-cell"><GCheckbox v-model="rule.enabled" /></td>
-            <td>{{ rule.destinationHost }}</td>
-            <td>{{ authTypeLabel(rule.authType, t) }}</td>
-            <td>{{ rule.username }}</td>
-            <td>{{ rule.domain }}</td>
-            <td>{{ rule.domainHostname }}</td>
-          </tr>
-        </tbody>
-      </table>
+      <GDataTable
+        class="rule-datatable"
+        :value="auth.rules"
+        :row-class="rowClass"
+        @row-click="onRowClick"
+      >
+        <GColumn
+          field="enabled"
+          :header="t('settings.network.common.enabled')"
+          :style="{ width: '64px', textAlign: 'center' }"
+        >
+          <template #body="{ data }">
+            <GCheckbox v-model="data.enabled" />
+          </template>
+        </GColumn>
+        <GColumn field="destinationHost" :header="t('settings.network.conn.platformAuth.host')" />
+        <GColumn field="authType" :header="t('settings.network.conn.platformAuth.type')">
+          <template #body="{ data }">{{ authTypeLabel(data.authType, t) }}</template>
+        </GColumn>
+        <GColumn field="username" :header="t('settings.network.conn.platformAuth.username')" />
+        <GColumn field="domain" :header="t('settings.network.conn.platformAuth.domain')" />
+        <GColumn field="domainHostname" :header="t('settings.network.conn.platformAuth.domainHostname')" />
+        <template #empty>
+          <GEmpty size="small" :description="t('settings.network.conn.platformAuth.empty')">
+            <template #actions>
+              <GEmptyAction
+                v-if="auth.enabled"
+                :icon="DdPlus"
+                :label="t('settings.network.common.add')"
+                @click="addRule"
+              />
+            </template>
+          </GEmpty>
+        </template>
+      </GDataTable>
     </div>
     <div class="row mt-2">
       <GCheckbox
@@ -74,9 +68,11 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DdPlus } from '@/components/ui/icon/ddCompatIcons'
-import GCheckbox from '@/components/ui/basic/GCheckbox.vue'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
-import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
+import GCheckbox from 'dingdong-ui/components/basic/GCheckbox.vue'
+import GColumn from 'dingdong-ui/components/display/GColumn.vue'
+import GDataTable from 'dingdong-ui/components/display/GDataTable.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
+import GEmptyAction from '@/components/common/ui/GEmptyAction.vue'
 import { toast } from '@/composables/useToast'
 import { authTypeLabel } from './authLabels'
 import type { ConnectionsSection, PlatformAuthRule } from '@/services/api/networkTypes'
@@ -103,6 +99,14 @@ function createEmptyRule(): PlatformAuthRule {
     domain: '',
     domainHostname: ''
   }
+}
+
+function rowClass(_rule: PlatformAuthRule, index: number): string {
+  return index === selectedIndex.value ? 'rule-row--selected' : ''
+}
+
+function onRowClick(event: { index: number }): void {
+  selectedIndex.value = event.index
 }
 
 function addRule(): void {

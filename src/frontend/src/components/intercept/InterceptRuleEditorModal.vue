@@ -9,30 +9,33 @@
     <div class="rule-fields">
       <label class="field">
         <span>{{ t('proxy.intercept.rules.editor.operator') }}</span>
-        <select v-model="form.operator" :disabled="isFirstEnabled">
-          <option v-for="option in OPERATOR_OPTIONS" :key="option.value" :value="option.value">
-            {{ t(option.labelKey) }}
-          </option>
-        </select>
+        <GSelect
+          v-model="form.operator"
+          class="field-select"
+          :options="operatorOptions"
+          :disabled="isFirstEnabled"
+        />
         <small v-if="isFirstEnabled">{{ t('proxy.intercept.rules.editor.firstOperatorHint') }}</small>
       </label>
 
       <label class="field">
         <span>{{ t('proxy.intercept.rules.editor.matchType') }}</span>
-        <select v-model="form.matchType" @change="onMatchTypeChange">
-          <option v-for="option in typeOptions" :key="option.value" :value="option.value">
-            {{ t(option.labelKey) }}
-          </option>
-        </select>
+        <GSelect
+          v-model="form.matchType"
+          class="field-select"
+          :options="typeOptions"
+          @change="onMatchTypeChange"
+        />
       </label>
 
       <label class="field full">
         <span>{{ t('proxy.intercept.rules.editor.relationship') }}</span>
-        <select v-model="form.relationship" @change="onRelationshipChange">
-          <option v-for="option in relationOptions" :key="option.value" :value="option.value">
-            {{ t(option.labelKey) }}
-          </option>
-        </select>
+        <GSelect
+          v-model="form.relationship"
+          class="field-select"
+          :options="relationOptions"
+          @change="onRelationshipChange"
+        />
       </label>
 
       <label v-if="needsCondition" class="field full">
@@ -63,7 +66,8 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import GModal from '@/components/ui/feedback/GModal.vue'
+import GModal from 'dingdong-ui/components/feedback/GModal.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
 import { useNestedModalGuard } from '@/components/intruder/useNestedModalGuard'
 import type { InterceptHttpRule } from '@/services/api'
 import {
@@ -104,8 +108,15 @@ const form = reactive<InterceptHttpRule>({
 })
 const error = ref('')
 
-const typeOptions = computed(() => matchTypeOptions(props.phase))
-const relationOptions = computed(() => relationshipOptions(form.matchType))
+const operatorOptions = computed(() =>
+  OPERATOR_OPTIONS.map(option => ({ value: option.value, label: t(option.labelKey) }))
+)
+const typeOptions = computed(() =>
+  matchTypeOptions(props.phase).map(option => ({ value: option.value, label: t(option.labelKey) }))
+)
+const relationOptions = computed(() =>
+  relationshipOptions(form.matchType).map(option => ({ value: option.value, label: t(option.labelKey) }))
+)
 const needsCondition = computed(() => relationshipNeedsCondition(form.relationship))
 
 const load = () => {

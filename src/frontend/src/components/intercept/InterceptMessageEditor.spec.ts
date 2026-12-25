@@ -49,7 +49,7 @@ vi.mock('@/composables/useMessageTransfer', () => ({
 }))
 
 import InterceptMessageEditor from './InterceptMessageEditor.vue'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 import type { InterceptedRequest } from '../panels/composables/useInterceptQueue'
 import { textToMessageBytes } from '@/components/repeater/composables/messageBytes'
 import { i18n } from '@/i18n'

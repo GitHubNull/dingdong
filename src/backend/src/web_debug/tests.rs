@@ -81,7 +81,12 @@ fn command_surface_is_explicit() {
     assert!(commands::is_supported("get_project_settings"));
     assert!(commands::is_supported("preview_temp_project_name"));
     assert!(commands::is_supported("get_repeater_state"));
+    assert!(commands::is_supported("get_highlights_state"));
+    assert!(commands::is_supported("get_bookmarks_state"));
     assert!(commands::is_supported("get_ui_settings"));
+    assert!(commands::is_supported("get_startup_init_state"));
+    assert!(!commands::is_supported("finish_startup_splash"));
+    assert!(!commands::is_supported("notify_startup_init_state"));
     assert!(commands::is_supported("get_shortcuts"));
     assert!(commands::is_supported("get_scoped_settings"));
     assert!(commands::is_supported("session_parse_message"));
@@ -148,6 +153,8 @@ fn command_surface_is_explicit() {
     assert!(!commands::is_supported("open_project"));
     assert!(!commands::is_supported("create_project"));
     assert!(!commands::is_supported("save_repeater_state"));
+    assert!(!commands::is_supported("save_highlights_state"));
+    assert!(!commands::is_supported("save_bookmarks_state"));
     assert!(!commands::is_supported("save_traffic_config"));
     assert!(!commands::is_supported("set_traffic_recording"));
     assert!(!commands::is_supported("remove_traffic_entries"));

@@ -147,9 +147,9 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
-import GCheckbox from '@/components/ui/basic/GCheckbox.vue'
-import GInput from '@/components/ui/basic/GInput.vue'
-import GSelect from '@/components/ui/basic/GSelect.vue'
+import GCheckbox from 'dingdong-ui/components/basic/GCheckbox.vue'
+import GInput from 'dingdong-ui/components/basic/GInput.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
 import type { CaptureFilter } from '@/services/api'
 
 const { t } = useI18n()

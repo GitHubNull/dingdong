@@ -23,6 +23,11 @@ const sound = vi.hoisted(() => ({
   configure: vi.fn(),
   preview: vi.fn()
 }))
+const animation = vi.hoisted(() => ({
+  configure: vi.fn(),
+  preview: vi.fn(),
+  previewCompleteSound: vi.fn()
+}))
 const toastApi = vi.hoisted(() => ({
   success: vi.fn(),
   error: vi.fn(),
@@ -38,20 +43,22 @@ const manualActivationMock = vi.hoisted(() => ({
 
 vi.mock('@/services/api/ipcApiService', () => ({ ipcApiService: api }))
 vi.mock('@/stores/startupSound', () => ({ startupSoundStore: sound }))
+vi.mock('@/stores/startupAnimation', () => ({ startupAnimationStore: animation }))
 vi.mock('@/composables/useToast', () => ({ toast: toastApi }))
 vi.mock('./ui/useManualActivationSettings', () => ({
   useManualActivationSettings: () => manualActivationMock
 }))
 
 const settings = {
-  version: 3,
+  version: 4,
   language: 'zh-CN',
   codeFont: { family: 'JetBrains Mono', size: 13, lineHeight: 1.4 },
   showSessionEntry: true,
   showAuthzEntry: false,
   repeaterAutoJump: false,
   onboardingCompleted: false,
-  startupSound: { enabled: true, preset: 'moyeBell' },
+  startupSound: { enabled: false, preset: 'moyeBell' },
+  startupAnimation: { enabled: true, style: 'modern' },
   theme: 'light',
   toolbarAlignment: 'center',
   syntaxHighlight: true,
@@ -95,6 +102,7 @@ describe('DisplaySettings startup sound', () => {
     api.getUiSettings.mockResolvedValue(settings)
     api.saveUiSettings.mockImplementation(async (value) => value)
     sound.preview.mockResolvedValue(undefined)
+    animation.previewCompleteSound.mockResolvedValue(undefined)
     manualActivationMock.mode.value = 'multi'
     manualActivationMock.loaded.value = true
     manualActivationMock.save.mockResolvedValue(0)
@@ -106,7 +114,7 @@ describe('DisplaySettings startup sound', () => {
 
   it('手动流水线区块：修改激活模式后随页面保存写入共享配置，未修改不重复写', async () => {
     const wrapper = await mountPage()
-    expect(selectLabel(wrapper, 4)).toBe('pipeline.manual.mode.multi')
+    expect(selectLabel(wrapper, 6)).toBe('pipeline.manual.mode.multi')
 
     const saveButton = () =>
       wrapper.findAll('button').find((button) => button.text() === 'settings.scope.save')!
@@ -119,37 +127,63 @@ describe('DisplaySettings startup sound', () => {
     expect(manualActivationMock.save).not.toHaveBeenCalled()
 
     // 改为互斥激活：随页面保存写入共享配置
-    await pickOption(wrapper, 4, 'pipeline.manual.mode.exclusive')
+    await pickOption(wrapper, 6, 'pipeline.manual.mode.exclusive')
     await saveButton().trigger('click')
     await flushPromises()
     expect(manualActivationMock.save).toHaveBeenCalledWith('exclusive')
     wrapper.unmount()
   })
 
-  it('loads, edits, resets and saves the sound draft', async () => {
+  it('enforces mutual exclusion between startup animation and startup sound and saves both', async () => {
     const wrapper = await mountPage()
-    expect(selectLabel(wrapper, 3)).toBe('settings.ui.startupSoundMoyeBell')
+    expect(selectLabel(wrapper, 3)).toBe('settings.ui.startupAnimationStyleModern')
+    expect(selectLabel(wrapper, 4)).toBe('settings.ui.startupSoundMoyeBell')
+    expect(selectTrigger(wrapper, 4).attributes('disabled')).toBeDefined()
 
-    await pickOption(wrapper, 3, 'settings.ui.startupSoundNightChime')
-    await wrapper.findAll('input[type="checkbox"]')[6].setValue(false)
+    // 切换启动动画风格并预览
+    await pickOption(wrapper, 3, 'settings.ui.startupAnimationStylePlayful')
+    const previewAnimBtn = wrapper.findAll('button').find((b) => b.text() === 'settings.ui.previewStartupAnimation')
+    await previewAnimBtn!.trigger('click')
+    expect(animation.preview).toHaveBeenCalledWith('playful')
+
+    const previewChimeBtn = wrapper.findAll('button').find((b) => b.text() === 'settings.ui.previewStartupCompleteSound')
+    await previewChimeBtn!.trigger('click')
+    await flushPromises()
+    expect(animation.previewCompleteSound).toHaveBeenCalledWith('playful')
+
+    // 开启启动提示音：自动关闭启动动画（互斥）
+    const switches = wrapper.findAll('input[type="checkbox"]')
+    const animSwitch = switches[6]
+    const soundSwitch = switches[7]
+    expect((animSwitch.element as HTMLInputElement).checked).toBe(true)
+    expect((soundSwitch.element as HTMLInputElement).checked).toBe(false)
+
+    await soundSwitch.setValue(true)
+    expect((soundSwitch.element as HTMLInputElement).checked).toBe(true)
+    expect((animSwitch.element as HTMLInputElement).checked).toBe(false)
     expect(selectTrigger(wrapper, 3).attributes('disabled')).toBeDefined()
+    expect(selectTrigger(wrapper, 4).attributes('disabled')).toBeUndefined()
 
+    await pickOption(wrapper, 4, 'settings.ui.startupSoundNightChime')
     const saveButton = wrapper.findAll('button').find((button) => button.text() === 'settings.scope.save')
-    expect(saveButton?.attributes('disabled')).toBeUndefined()
     await saveButton!.trigger('click')
     await flushPromises()
 
     expect(api.saveUiSettings).toHaveBeenCalledWith(expect.objectContaining({
-      startupSound: { enabled: false, preset: 'nightChime' }
+      startupAnimation: { enabled: false, style: 'playful' },
+      startupSound: { enabled: true, preset: 'nightChime' }
     }))
-    expect(sound.configure).toHaveBeenLastCalledWith({ enabled: false, preset: 'nightChime' })
+    expect(animation.configure).toHaveBeenLastCalledWith({ enabled: false, style: 'playful' })
+    expect(sound.configure).toHaveBeenLastCalledWith({ enabled: true, preset: 'nightChime' })
     wrapper.unmount()
   })
 
   it('previews the draft preset even when automatic playback is disabled', async () => {
     const wrapper = await mountPage()
-    await pickOption(wrapper, 3, 'settings.ui.startupSoundClearDingdong')
-    await wrapper.findAll('input[type="checkbox"]')[6].setValue(false)
+    const switches = wrapper.findAll('input[type="checkbox"]')
+    await switches[7].setValue(true)
+    await pickOption(wrapper, 4, 'settings.ui.startupSoundClearDingdong')
+    await switches[7].setValue(false)
     const previewButton = wrapper.findAll('button').find((button) => button.text() === 'settings.ui.previewStartupSound')
 
     await previewButton!.trigger('click')
@@ -162,13 +196,17 @@ describe('DisplaySettings startup sound', () => {
 
   it('shows a localized failure when preview cannot start', async () => {
     sound.preview.mockRejectedValue(new Error('no audio'))
+    animation.previewCompleteSound.mockRejectedValue(new Error('no audio'))
     const wrapper = await mountPage()
     const previewButton = wrapper.findAll('button').find((button) => button.text() === 'settings.ui.previewStartupSound')
+    const chimeButton = wrapper.findAll('button').find((button) => button.text() === 'settings.ui.previewStartupCompleteSound')
 
     await previewButton!.trigger('click')
+    await chimeButton!.trigger('click')
     await flushPromises()
 
     expect(toastApi.error).toHaveBeenCalledWith('settings.ui.previewStartupSoundFailed')
+    expect(toastApi.error).toHaveBeenCalledWith('settings.ui.previewStartupCompleteSoundFailed')
     wrapper.unmount()
   })
 

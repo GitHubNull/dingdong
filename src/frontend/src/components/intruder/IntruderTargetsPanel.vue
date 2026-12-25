@@ -56,7 +56,7 @@ import { computed, ref } from 'vue'
 import { DdDelete } from '@/components/ui/icon/ddCompatIcons'
 import { DdIcon } from '@/components/ui/icon'
 
-import GConfirm from '@/components/ui/feedback/GConfirm.vue'
+import GConfirm from 'dingdong-ui/components/feedback/GConfirm.vue'
 import IntruderTargetList from './IntruderTargetList.vue'
 import { useToast } from '@/composables/useToast'
 import { intruderStore } from '@/stores/intruder'

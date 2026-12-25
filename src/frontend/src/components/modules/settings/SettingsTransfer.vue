@@ -59,11 +59,12 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import GButton from '@/components/ui/basic/GButton.vue'
-import GModal from '@/components/ui/feedback/GModal.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GModal from 'dingdong-ui/components/feedback/GModal.vue'
 import { toast } from '@/composables/useToast'
 import type { SettingsExportScope, SettingsImportResult } from '@/services/api'
 import { ipcApiService } from '@/services/api/ipcApiService'
+import { buildTimestampedFileName } from '@/stores/datetimeFormat'
 
 const props = defineProps<{ modelValue: 'export' | 'import' | null }>()
 
@@ -117,8 +118,7 @@ async function handleExport(): Promise<void> {
   if (busy.value) return
   busy.value = true
   try {
-    const stamp = new Date().toISOString().slice(0, 10)
-    const path = await ipcApiService.pickSettingsSavePath(`dingdong-settings-${stamp}.yaml`)
+    const path = await ipcApiService.pickSettingsSavePath(buildTimestampedFileName('dingdong-settings', 'yaml'))
     if (!path) return
     const result = await ipcApiService.exportSettings(path, exportScope.value)
     if (result.warnings.length) toast.warning(result.warnings.join('；'))

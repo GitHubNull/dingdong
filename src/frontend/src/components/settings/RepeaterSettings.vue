@@ -30,8 +30,8 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import GButton from '@/components/ui/basic/GButton.vue'
-import GSwitch from '@/components/ui/basic/GSwitch.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GSwitch from 'dingdong-ui/components/basic/GSwitch.vue'
 import { useUiSettings } from './ui/useUiSettings'
 
 const { t } = useI18n()

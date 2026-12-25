@@ -2,6 +2,7 @@ import { ref } from 'vue'
 import { toast } from '@/composables/useToast'
 import type { LogEntry } from '@/services/api/logTypes'
 import { ipcApiService } from '@/services/api/ipcApiService'
+import { buildTimestampedFileName } from '@/stores/datetimeFormat'
 import { logsStore } from '@/stores/logs'
 import { useI18n } from 'vue-i18n'
 
@@ -39,8 +40,7 @@ export function logsToText(rows: LogEntry[]): string {
 }
 
 function exportFileName(format: LogExportFormat): string {
-  const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')
-  return `dingdong-logs-${stamp}.${format}`
+  return buildTimestampedFileName('dingdong-logs', format)
 }
 
 export function useLogExport() {

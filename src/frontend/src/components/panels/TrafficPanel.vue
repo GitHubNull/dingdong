@@ -6,60 +6,70 @@
       @open-capture-filter="showCaptureFilter = true"
     />
 
-    <div ref="contentRef" class="traffic-content" :class="`layout-${viewMode}`">
-      <template v-if="viewMode === 'left-right'">
-        <div class="list-container">
-          <TrafficListPanel
-            :current-selected-id="selectedRequest ? String(selectedRequest.id) : null"
-            :send-targets="sendTargets"
-            @request-select="handleRequestSelect"
-          />
-        </div>
+    <div class="traffic-content" :class="`layout-${viewMode}`">
+      <AppSplitter
+        v-if="viewMode === 'left-right'"
+        v-model:split="leftWidth"
+        class="traffic-split"
+        layout="horizontal"
+        :default-split="55"
+        :min-percent="20"
+        :max-percent="80"
+      >
+        <template #first>
+          <div class="list-container">
+            <TrafficListPanel
+              :current-selected-id="selectedRequest ? String(selectedRequest.id) : null"
+              :send-targets="sendTargets"
+              @request-select="handleRequestSelect"
+            />
+          </div>
+        </template>
 
-        <ResizableSplitter
-          direction="horizontal"
-          @resize-start="horizontalStart"
-          @resize="horizontalResize"
-          @resize-end="horizontalEnd"
-        />
+        <template #second>
+          <div class="detail-container">
+            <ContentPanel
+              :selected-request="selectedRequest"
+              :readonly="true"
+              :allow-manual-pipeline="true"
+              hide-toolbar
+              @send-to-repeater="handleSendToRepeater"
+            />
+          </div>
+        </template>
+      </AppSplitter>
 
-        <div class="detail-container" :style="{ width: (100 - leftWidth) + '%' }">
-          <ContentPanel
-            :selected-request="selectedRequest"
-            :readonly="true"
-            :allow-manual-pipeline="true"
-            hide-toolbar
-            @send-to-repeater="handleSendToRepeater"
-          />
-        </div>
-      </template>
+      <AppSplitter
+        v-else-if="viewMode === 'top-bottom'"
+        v-model:split="topHeight"
+        class="traffic-split"
+        layout="vertical"
+        :default-split="55"
+        :min-percent="20"
+        :max-percent="80"
+      >
+        <template #first>
+          <div class="list-container top">
+            <TrafficListPanel
+              :current-selected-id="selectedRequest ? String(selectedRequest.id) : null"
+              :send-targets="sendTargets"
+              @request-select="handleRequestSelect"
+            />
+          </div>
+        </template>
 
-      <template v-else-if="viewMode === 'top-bottom'">
-        <div class="list-container top">
-          <TrafficListPanel
-            :current-selected-id="selectedRequest ? String(selectedRequest.id) : null"
-            :send-targets="sendTargets"
-            @request-select="handleRequestSelect"
-          />
-        </div>
-
-        <ResizableSplitter
-          direction="vertical"
-          @resize-start="verticalStart"
-          @resize="verticalResize"
-          @resize-end="verticalEnd"
-        />
-
-        <div class="detail-container bottom" :style="{ height: (100 - topHeight) + '%' }">
-          <ContentPanel
-            :selected-request="selectedRequest"
-            :readonly="true"
-            :allow-manual-pipeline="true"
-            hide-toolbar
-            @send-to-repeater="handleSendToRepeater"
-          />
-        </div>
-      </template>
+        <template #second>
+          <div class="detail-container bottom">
+            <ContentPanel
+              :selected-request="selectedRequest"
+              :readonly="true"
+              :allow-manual-pipeline="true"
+              hide-toolbar
+              @send-to-repeater="handleSendToRepeater"
+            />
+          </div>
+        </template>
+      </AppSplitter>
 
       <template v-else>
         <GTabs v-model="activeTabsSubTab" :tabs="trafficTabs" class="traffic-tabs">
@@ -98,9 +108,8 @@ import TrafficToolbar from '@/components/traffic/TrafficToolbar.vue'
 import TrafficListPanel from '@/components/traffic/TrafficListPanel.vue'
 import TrafficCaptureFilterDialog from '@/components/traffic/TrafficCaptureFilterDialog.vue'
 import ContentPanel from '@/components/panels/ContentPanel.vue'
-import ResizableSplitter from '@/components/layout/ResizableSplitter.vue'
-import { useResizableLayout } from '@/components/layout/composables/useResizableLayout'
-import GTabs from '@/components/ui/navigation/GTabs.vue'
+import AppSplitter from '@/components/layout/AppSplitter.vue'
+import GTabs from 'dingdong-ui/components/navigation/GTabs.vue'
 import { trafficSendTargets } from '@/components/traffic/sendTargets'
 import { sendRequestToHammer } from '@/components/hammer/sendToHammer'
 import { sendRequestsToComparer } from '@/components/comparer/sendToComparer'
@@ -122,24 +131,8 @@ const emit = defineEmits<{
 const viewMode = trafficViewStore.viewMode
 const activeTabsSubTab = trafficViewStore.activeTabsSubTab
 const showCaptureFilter = ref(false)
-const contentRef = ref<HTMLElement>()
-const {
-  leftWidth,
-  topHeight,
-  horizontalStart,
-  horizontalResize,
-  horizontalEnd,
-  verticalStart,
-  verticalResize,
-  verticalEnd
-} = useResizableLayout(contentRef, {
-  defaultLeftWidth: 55,
-  defaultTopHeight: 55,
-  minLeftWidth: 20,
-  maxLeftWidth: 80,
-  minTopHeight: 20,
-  maxTopHeight: 80
-})
+const leftWidth = ref(55)
+const topHeight = ref(55)
 const selectedRequest = trafficViewStore.selectedRequest
 
 watch(
@@ -215,23 +208,8 @@ function handleViewModeChange(mode: ViewMode): void {
 .traffic-content {
   @apply flex-1 overflow-hidden;
 }
-.layout-left-right {
-  @apply flex h-full;
-}
-.layout-left-right .list-container {
-  @apply flex-1 min-w-0;
-}
-.layout-left-right .detail-container {
-  @apply flex-shrink-0 min-w-0;
-}
-.layout-top-bottom {
-  @apply flex h-full flex-col;
-}
-.layout-top-bottom .list-container.top {
-  @apply flex-1 min-h-0;
-}
-.layout-top-bottom .detail-container.bottom {
-  @apply flex-shrink-0 min-h-0;
+.traffic-split {
+  @apply h-full w-full;
 }
 .traffic-tabs {
   @apply h-full;

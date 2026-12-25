@@ -39,6 +39,13 @@ use std::sync::atomic::{AtomicBool, Ordering};
 static EXIT_SAVE_STARTED: AtomicBool = AtomicBool::new(false);
 
 pub fn run() {
+    // WebKitGTK 硬件加速路径会把 overflow 滚动层/透明背景上的文本光栅化为灰度抗锯齿
+    //（笔干明显加粗），与普通层（子像素抗锯齿）观感不一致——软换行开/关、列表选中/未选中
+    // 都会触发字重跳变。强制非合成渲染路径，全应用文本光栅化路径统一。
+    // 外部显式设置同名变量时不覆盖（用户逃生通道）。
+    if cfg!(target_os = "linux") && std::env::var_os("WEBKIT_DISABLE_COMPOSITING_MODE").is_none() {
+        std::env::set_var("WEBKIT_DISABLE_COMPOSITING_MODE", "1");
+    }
     logging::register_subscriber();
 
     let app = tauri::Builder::default()
@@ -47,26 +54,10 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .setup(|app| {
-            let window_builder = tauri::WebviewWindowBuilder::new(
-                app,
-                "main",
-                tauri::WebviewUrl::App("index.html".into()),
-            )
-            .title("叮咚")
-            .inner_size(1400.0, 1000.0)
-            .min_inner_size(1200.0, 900.0)
-            .resizable(true)
-            .fullscreen(false);
-            #[cfg(not(target_os = "macos"))]
-            let window_builder = window_builder.decorations(false);
-            #[cfg(target_os = "macos")]
-            let window_builder = window_builder
-                .title_bar_style(tauri::TitleBarStyle::Overlay)
-                .hidden_title(true);
-            window_builder.center().build()?;
-
             let app_state =
                 state::AppState::initialize(app.handle()).map_err(std::io::Error::other)?;
+            commands::splash::create_windows(app, &app_state.ui_settings.snapshot())?;
+
             let proxy = app_state.proxy.clone();
             let intercept = app_state.intercept.clone();
             let logging = app_state.logging.clone();
@@ -113,6 +104,9 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::system::get_app_version,
+            commands::splash::finish_startup_splash,
+            commands::splash::get_startup_init_state,
+            commands::splash::notify_startup_init_state,
             commands::system::get_system_info,
             commands::system::open_url,
             commands::system::open_file_dialog,
@@ -137,6 +131,10 @@ pub fn run() {
             commands::project::pin_project_configs,
             commands::project::get_repeater_state,
             commands::project::save_repeater_state,
+            commands::project::get_highlights_state,
+            commands::project::save_highlights_state,
+            commands::project::get_bookmarks_state,
+            commands::project::save_bookmarks_state,
             commands::filter::filter_requests,
             commands::filter::cancel_request_filter,
             commands::filter::validate_filter_match_config,
@@ -271,6 +269,9 @@ pub fn run() {
             commands::mobile::get_ca_pem,
             commands::mobile::mobile_adb_install_ca,
             commands::mobile::regenerate_mobile_nickname,
+            commands::mobile::mobile_pairing_start,
+            commands::mobile::mobile_pairing_status,
+            commands::mobile::mobile_pairing_stop,
             commands::firewall::get_firewall_status,
             commands::firewall::ensure_firewall_rule,
             commands::traffic::get_traffic_config,

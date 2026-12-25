@@ -4,6 +4,14 @@
  */
 
 import { apiService } from '@/services/api'
+import { filenameStamp } from '@/stores/datetimeFormat'
+
+/** 在扩展名前插入本机时区时间戳（格式随全局日期时间设置）。 */
+function stampName(defaultPath: string): string {
+  const dot = defaultPath.lastIndexOf('.')
+  if (dot <= 0) return `${defaultPath}-${filenameStamp()}`
+  return `${defaultPath.slice(0, dot)}-${filenameStamp()}${defaultPath.slice(dot)}`
+}
 
 export function decodeBase64Text(base64: string): string {
   const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))
@@ -20,7 +28,7 @@ const YAML_FILTERS = [{ name: 'YAML', extensions: ['yaml', 'yml'] }]
 export async function exportYamlFile(exportFn: () => Promise<string>, defaultPath: string): Promise<boolean> {
   const yaml = await exportFn()
   const path = await apiService.saveBinaryFile(new TextEncoder().encode(yaml), {
-    defaultPath,
+    defaultPath: stampName(defaultPath),
     filters: YAML_FILTERS
   })
   return Boolean(path)

@@ -54,45 +54,49 @@
       </div>
     </template>
 
-    <div v-if="run" ref="containerRef" class="dialog-body">
-      <div class="table-pane" :style="{ width: leftWidth + '%' }">
-        <div v-if="run.trimmedCount" class="trimmed-note">
-          {{ t('intruder.attackDialog.trimmedBanner', { count: run.trimmedCount }) }}
+    <AppSplitter
+      v-if="run"
+      class="dialog-body"
+      layout="horizontal"
+      :default-split="55"
+      :min-percent="30"
+      :max-percent="72"
+    >
+      <template #first>
+        <div class="table-pane">
+          <div v-if="run.trimmedCount" class="trimmed-note">
+            {{ t('intruder.attackDialog.trimmedBanner', { count: run.trimmedCount }) }}
+          </div>
+          <IntruderResultsTable
+            :rows="rows"
+            :indices="indices"
+            :base-index="baseIndex"
+            :extract-names="run.extractNames"
+            :match-names="run.matchNames"
+            :show-payload-hits="run.showPayloadHits"
+            :selected-abs="selectedAbs"
+            :running="isActiveRunning"
+            :empty-text="emptyText"
+            @select="intruderStore.selectAbs($event)"
+          />
         </div>
-        <IntruderResultsTable
-          :rows="rows"
-          :indices="indices"
-          :base-index="baseIndex"
-          :extract-names="run.extractNames"
-          :match-names="run.matchNames"
-          :show-payload-hits="run.showPayloadHits"
-          :selected-abs="selectedAbs"
-          :running="isActiveRunning"
-          :empty-text="emptyText"
-          @select="intruderStore.selectAbs($event)"
-        />
-      </div>
+      </template>
 
-      <ResizableSplitter
-        direction="horizontal"
-        @resize-start="horizontalStart"
-        @resize="horizontalResize"
-        @resize-end="horizontalEnd"
-      />
-
-      <div class="detail-pane" :style="{ width: (100 - leftWidth) + '%' }">
-        <IntruderResultViewer
-          v-if="selectedRow"
-          :row="selectedRow"
-          :run="run"
-          :view-mode="viewerMode"
-          :font-settings="fontSettings"
-          @open-font-settings="showFontSettings = true"
-          @send-to-repeater="emit('send-to-repeater', $event)"
-        />
-        <div v-else class="detail-empty">{{ detailEmptyText }}</div>
-      </div>
-    </div>
+      <template #second>
+        <div class="detail-pane">
+          <IntruderResultViewer
+            v-if="selectedRow"
+            :row="selectedRow"
+            :run="run"
+            :view-mode="viewerMode"
+            :font-settings="fontSettings"
+            @open-font-settings="showFontSettings = true"
+            @send-to-repeater="emit('send-to-repeater', $event)"
+          />
+          <div v-else class="detail-empty">{{ detailEmptyText }}</div>
+        </div>
+      </template>
+    </AppSplitter>
 
     <div v-else class="dialog-empty">{{ t('intruder.attackDialog.runGone') }}</div>
 
@@ -112,11 +116,10 @@ import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 import { computed, ref, watch } from 'vue'
 import { DdClose, DdPause, DdPlay, DdStop } from '@/components/ui/icon/ddCompatIcons'
-import GModal from '@/components/ui/feedback/GModal.vue'
+import GModal from 'dingdong-ui/components/feedback/GModal.vue'
 import ViewModeToggle from '@/components/common/ViewModeToggle.vue'
 import FontSettingsDialog from '@/components/common/FontSettingsDialog.vue'
-import ResizableSplitter from '@/components/layout/ResizableSplitter.vue'
-import { useResizableLayout } from '@/components/layout/composables/useResizableLayout'
+import AppSplitter from '@/components/layout/AppSplitter.vue'
 import { intruderStore } from '@/stores/intruder'
 import { snapshotCodeFont } from '@/stores/codeFont'
 
@@ -138,16 +141,6 @@ const emit = defineEmits<{
   stop: []
   'send-to-repeater': [request: import('@/services/api').RequestItem]
 }>()
-
-const containerRef = ref<HTMLElement>()
-const { leftWidth, horizontalStart, horizontalResize, horizontalEnd } = useResizableLayout(
-  containerRef,
-  {
-    defaultLeftWidth: 55,
-    minLeftWidth: 30,
-    maxLeftWidth: 72
-  }
-)
 
 const run = computed(() =>
   props.runId ? intruderStore.findRun(props.runId) ?? null : null
@@ -281,11 +274,11 @@ function handleFontUpdate(settings: typeof fontSettings.value): void {
 }
 
 .dialog-body {
-  @apply flex h-full min-h-0 w-full overflow-hidden;
+  @apply h-full min-h-0 w-full overflow-hidden;
 }
 
 .table-pane {
-  @apply flex flex-col min-h-0 min-w-0;
+  @apply flex flex-col h-full min-h-0 min-w-0;
 }
 
 .trimmed-note {
@@ -293,7 +286,7 @@ function handleFontUpdate(settings: typeof fontSettings.value): void {
 }
 
 .detail-pane {
-  @apply flex-1 min-h-0 min-w-0;
+  @apply h-full min-h-0 min-w-0;
 }
 
 .detail-empty {

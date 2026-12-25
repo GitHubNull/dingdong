@@ -100,6 +100,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { formatDateTime } from '@/stores/datetimeFormat'
 import { useI18n } from 'vue-i18n'
 import {
   DdDelete,
@@ -111,9 +112,9 @@ import {
 } from '@/components/ui/icon/ddCompatIcons'
 import type { WsSession, WsSessionStatus } from '@/services/api'
 import { wsStore } from '@/stores/websocket'
-import GButton from '@/components/ui/basic/GButton.vue'
-import GInput from '@/components/ui/basic/GInput.vue'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GInput from 'dingdong-ui/components/basic/GInput.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 import {
   WS_SESSION_SORT_FIELDS,
   WS_SESSION_SORT_STORAGE_KEY,
@@ -175,7 +176,7 @@ const statusTitle = (session: WsSession): string => {
 const formatTime = (value: string): string => {
   if (!value) return '-'
   const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
+  return Number.isNaN(date.getTime()) ? value : formatDateTime(date)
 }
 
 const emptyDescription = computed(() => {

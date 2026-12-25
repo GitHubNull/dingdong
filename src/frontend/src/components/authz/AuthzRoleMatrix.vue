@@ -53,7 +53,7 @@
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 import { sessionStore } from '@/stores/session'
 import type { UserSession } from '@/services/api/sessionTypes'
 

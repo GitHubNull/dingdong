@@ -64,9 +64,13 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DdPlus } from '@/components/ui/icon/ddCompatIcons'
 import type { PluginInfo } from '@/services/api'
-import { GTable, GBadge, GEmpty, GEmptyAction } from '@/components/ui/display'
-import { GSwitch, GNumberInput } from '@/components/ui/basic'
-import type { TableColumn } from '@/components/ui/types'
+import GTable from 'dingdong-ui/components/display/GTable.vue'
+import GBadge from 'dingdong-ui/components/display/GBadge.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
+import GEmptyAction from '@/components/common/ui/GEmptyAction.vue'
+import GSwitch from 'dingdong-ui/components/basic/GSwitch.vue'
+import GNumberInput from 'dingdong-ui/components/basic/GNumberInput.vue'
+import type { TableColumn } from 'dingdong-ui'
 
 defineProps<{ plugins: PluginInfo[]; selectedId: string }>()
 

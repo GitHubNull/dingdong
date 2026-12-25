@@ -24,7 +24,7 @@
 import { computed } from 'vue'
 
 import { closePluginDialog, usePluginDialog } from '@/stores/pluginDialog'
-import GModal from '@/components/ui/feedback/GModal.vue'
+import GModal from 'dingdong-ui/components/feedback/GModal.vue'
 import PluginUiFrame from './PluginUiFrame.vue'
 
 const state = usePluginDialog()

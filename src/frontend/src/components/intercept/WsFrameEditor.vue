@@ -17,16 +17,21 @@
 
     <div class="frame-body">
       <label class="body-label">{{ t('proxy.intercept.wsFrame.bodyLabel') }}</label>
-      <textarea
+      <GCodeEditor
         v-if="frame?.frameType !== 'binary'"
-        ref="frameTextareaRef"
         v-model="frameText"
-        class="frame-textarea"
-        spellcheck="false"
-        @keydown="onFrameKeydown"
+        language="text"
+        :font-family="codeFontSettings.family"
+        :font-size="codeFontSettings.size"
+        :line-height="editorLineHeight"
+        :show-minimap="false"
+        fill
+        min-height="0"
+        :auto-resize="false"
+        class="frame-editor"
       />
       <div v-else class="hex-editor-wrap">
-        <HttpHexView
+        <GHttpHexView
           :content="''"
           :bytes="frameBytes"
           :editable="true"
@@ -58,14 +63,15 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { computed, nextTick, onMounted, ref } from 'vue'
-import { deleteLineAt, isDeleteLineShortcut } from '@/utils/deleteLine'
+import { computed, onMounted, ref } from 'vue'
 
 const { t } = useI18n()
 import { ipcApiService } from '@/services/api/ipcApiService'
 import { base64ToBytes, bytesToBase64 } from '@/utils/encoding'
-import HttpHexView from '@/components/views/http/HttpHexView.vue'
+import GHttpHexView from 'dingdong-ui/components/display/GHttpHexView.vue'
+import GCodeEditor from 'dingdong-ui/components/form/GCodeEditor.vue'
 import { DdClose, DdRefresh, DdSend } from '@/components/ui/icon/ddCompatIcons'
+import { codeFontSettings } from '@/stores/codeFont'
 interface WsQueueFrame {
   id: string
   url: string
@@ -87,7 +93,10 @@ const emit = defineEmits<{
 const frame = ref<WsQueueFrame | null>(null)
 const originalText = ref('')
 const frameText = ref('')
-const frameTextareaRef = ref<HTMLTextAreaElement>()
+// GCodeEditor 行高是 px；应用报文字体设置的 lineHeight 是倍率
+const editorLineHeight = computed(() =>
+  Math.round(codeFontSettings.size * codeFontSettings.lineHeight)
+)
 const originalBytes = ref<Uint8Array>(new Uint8Array())
 const frameBytes = ref<Uint8Array>(new Uint8Array())
 const loadError = ref('')
@@ -145,18 +154,6 @@ const resetToOriginal = () => {
 
 const onBytesUpdate = (bytes: Uint8Array) => {
   frameBytes.value = bytes
-}
-
-const onFrameKeydown = (event: KeyboardEvent) => {
-  if (!isDeleteLineShortcut(event)) return
-  event.preventDefault()
-  const textarea = event.target as HTMLTextAreaElement
-  const result = deleteLineAt(textarea.value, textarea.selectionStart, textarea.selectionEnd)
-  frameText.value = result.text
-  nextTick(() => {
-    frameTextareaRef.value?.focus()
-    frameTextareaRef.value?.setSelectionRange(result.caret, result.caret)
-  })
 }
 
 const forwardOriginal = async () => {
@@ -238,8 +235,8 @@ onMounted(loadFrame)
   @apply text-xs text-gray-500 mb-1;
 }
 
-.frame-textarea {
-  @apply flex-1 w-full resize-none border border-gray-300 rounded p-2 font-mono text-sm;
+.frame-editor {
+  @apply min-h-0 flex-1;
 }
 
 .hex-editor-wrap {

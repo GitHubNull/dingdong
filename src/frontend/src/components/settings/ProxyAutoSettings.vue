@@ -32,8 +32,8 @@
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import GButton from '@/components/ui/basic/GButton.vue'
-import GSpinner from '@/components/ui/feedback/GSpinner.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GSpinner from 'dingdong-ui/components/feedback/GSpinner.vue'
 import ProxyAutoEditor from '@/components/proxyAuto/ProxyAutoEditor.vue'
 import {
   defaultProxyAutoConfig,

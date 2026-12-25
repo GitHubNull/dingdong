@@ -24,6 +24,46 @@
   @apply flex-1 overflow-auto min-h-0;
 }
 
+.rule-datatable.rule-datatable :deep(.g-datatable__table) {
+  @apply w-full text-sm;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.rule-datatable.rule-datatable :deep(.g-datatable__thead) {
+  @apply sticky top-0 z-10 bg-gray-50;
+}
+
+.rule-datatable.rule-datatable :deep(.g-datatable__header-cell) {
+  @apply px-2 py-2 text-left text-xs font-semibold text-gray-500
+         border-b border-gray-200 whitespace-nowrap bg-gray-50;
+}
+
+.rule-datatable.rule-datatable :deep(.g-datatable__cell) {
+  @apply px-2 py-1.5 text-gray-700 border-b border-gray-100
+         whitespace-nowrap overflow-hidden text-ellipsis;
+}
+
+.rule-datatable.rule-datatable :deep(.g-datatable__empty-row > td) {
+  @apply p-0 border-0;
+}
+
+.rule-datatable.rule-datatable :deep(.rule-row) {
+  @apply cursor-pointer;
+}
+
+.rule-datatable.rule-datatable :deep(.rule-row:hover) {
+  @apply bg-blue-50;
+}
+
+.rule-datatable.rule-datatable :deep(.rule-row.selected) {
+  @apply bg-blue-100;
+}
+
+.rule-datatable.rule-datatable :deep(.rule-row.disabled td) {
+  @apply text-gray-400;
+}
+
 .rule-table {
   @apply w-full text-sm;
   table-layout: fixed;
@@ -97,6 +137,10 @@
 
 .cell-enabled {
   @apply align-middle;
+}
+
+.cell-enabled-wrap {
+  @apply inline-flex items-center;
 }
 
 .cell-name,

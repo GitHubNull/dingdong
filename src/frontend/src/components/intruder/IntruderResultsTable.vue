@@ -99,8 +99,8 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DdSettings } from '@/components/ui/icon/ddCompatIcons'
 import type { IntruderResultRow } from '@/services/api'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
-import GVirtualList from '@/components/ui/display/GVirtualList.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
+import GVirtualList from 'dingdong-ui/components/display/GVirtualList.vue'
 
 import { useIntruderColumns, type SortKey } from './useIntruderColumns'
 

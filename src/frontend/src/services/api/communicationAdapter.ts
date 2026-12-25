@@ -12,6 +12,7 @@ import type {
   TextShotRenderRequest
 } from './apiTypes'
 import type { SiteMapHost, SiteMapRequest } from './sitemapTypes'
+import type { StartupCompletion, StartupInitProgress, StartupSnapshot } from './startupTypes'
 import type { InterceptConfig } from './interceptTypes'
 import type { LogPage, LogQueryParams, LogRecordingStatus, LogSettings } from './logTypes'
 import type { WebSocketMessage, WsFrameFeedPage, WsFrameFeedQuery, WsSession, WsStats } from './wsTypes'
@@ -194,6 +195,11 @@ export interface CommunicationAdapter {
   proxyAutoSaveFile?(path: string, config: ProxyAutoConfig): Promise<void>
 
   // 设置（可选实现；调试桥仅只读三项，写操作被适配器拒绝）
+  getStartupInitState?(): Promise<StartupSnapshot>
+  notifyStartupInitState?(payload: StartupInitProgress): Promise<void>
+  finishStartupSplash?(payload: StartupCompletion): Promise<void>
+  listenStartupInit?(callback: (payload: StartupInitProgress) => void): Promise<() => void>
+  listenStartupFinished?(callback: (payload: StartupCompletion) => void): Promise<() => void>
   getUiSettings?(): Promise<UiSettings>
   saveUiSettings?(settings: UiSettings): Promise<UiSettings>
   getShortcuts?(): Promise<ShortcutsData>
@@ -245,6 +251,9 @@ export interface CommunicationAdapter {
   regenerateMobileNickname?(style?: string): Promise<ProxyQrPayload>
   getCaPem?(): Promise<string>
   mobileAdbInstallCa?(): Promise<AdbInstallResult>
+  startMobilePairing?(): Promise<import('./mobileTypes').MobilePairingInfo>
+  getMobilePairingStatus?(): Promise<import('./mobileTypes').MobilePairingStatus>
+  stopMobilePairing?(): Promise<void>
 
   // Windows 防火墙放行（可选实现；ensure 会触发 UAC 提权）
   getFirewallStatus?(): Promise<import('./firewallTypes').FirewallStatus>
@@ -274,6 +283,10 @@ export interface CommunicationAdapter {
   pinProjectConfigs?(): Promise<import('./projectTypes').ProjectInfo>
   getRepeaterState?(): Promise<unknown | null>
   saveRepeaterState?(data: unknown): Promise<void>
+  getHighlightsState?(): Promise<unknown | null>
+  saveHighlightsState?(data: unknown): Promise<void>
+  getBookmarksState?(): Promise<unknown | null>
+  saveBookmarksState?(data: unknown): Promise<void>
   pickDirectory?(): Promise<string>
   onProjectStatusChanged?(callback: (data: import('./projectTypes').ProjectStatusEvent) => void): void
   setInterceptConfig?(config: InterceptConfig): Promise<InterceptConfig>

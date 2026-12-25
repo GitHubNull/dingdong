@@ -15,7 +15,18 @@
             {{ t('decoder.jwt.header') }}
             <span v-if="alg" class="alg-chip">{{ alg }}</span>
           </h4>
-          <pre class="jwt-pre">{{ info.headerJson }}</pre>
+          <GCodeEditor
+            :model-value="info.headerJson"
+            language="json"
+            :font-family="codeFontSettings.family"
+            :font-size="codeFontSettings.size"
+            :line-height="editorLineHeight"
+            :show-toolbar="false"
+            :show-minimap="false"
+            readonly
+            min-height="0"
+            class="jwt-editor"
+          />
         </section>
 
         <section class="jwt-section">
@@ -25,7 +36,18 @@
               {{ expBadge }}
             </span>
           </h4>
-          <pre class="jwt-pre">{{ info.payloadJson }}</pre>
+          <GCodeEditor
+            :model-value="info.payloadJson"
+            language="json"
+            :font-family="codeFontSettings.family"
+            :font-size="codeFontSettings.size"
+            :line-height="editorLineHeight"
+            :show-toolbar="false"
+            :show-minimap="false"
+            readonly
+            min-height="0"
+            class="jwt-editor"
+          />
           <p v-if="expTimeText" class="jwt-time">{{ expTimeText }}</p>
         </section>
       </div>
@@ -40,11 +62,19 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { formatDateTime } from '@/stores/datetimeFormat'
 import { computed } from 'vue'
 import { DdWarning } from '@/components/ui/icon/ddCompatIcons'
+import GCodeEditor from 'dingdong-ui/components/form/GCodeEditor.vue'
+import { codeFontSettings } from '@/stores/codeFont'
 import { parseJwt, type JwtInfo } from '@/utils/codec'
 
 const { t } = useI18n()
+
+// GCodeEditor 行高是 px；应用报文字体设置的 lineHeight 是倍率
+const editorLineHeight = computed(() =>
+  Math.round(codeFontSettings.size * codeFontSettings.lineHeight)
+)
 
 const props = defineProps<{
   token: string
@@ -74,7 +104,7 @@ const expBadge = computed(() => {
 const expTimeText = computed(() => {
   if (info.value?.exp === null || info.value?.exp === undefined) return ''
   const date = new Date(info.value.exp * 1000)
-  return `exp: ${date.toLocaleString()}`
+  return `exp: ${formatDateTime(date)}`
 })
 </script>
 
@@ -116,8 +146,8 @@ const expTimeText = computed(() => {
   @apply text-red-700 bg-red-50;
 }
 
-.jwt-pre {
-  @apply m-0 p-2 text-xs font-mono text-gray-800 max-h-64 overflow-auto;
+.jwt-editor {
+  @apply max-h-64 overflow-y-auto;
 }
 
 .jwt-time {

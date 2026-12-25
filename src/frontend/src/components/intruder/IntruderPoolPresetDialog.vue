@@ -116,10 +116,10 @@ const { t } = useI18n()
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 
 import type { DelayMode } from '@/services/api'
-import GInput from '@/components/ui/basic/GInput.vue'
-import GSelect from '@/components/ui/basic/GSelect.vue'
-import GSwitch from '@/components/ui/basic/GSwitch.vue'
-import GModal from '@/components/ui/feedback/GModal.vue'
+import GInput from 'dingdong-ui/components/basic/GInput.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
+import GSwitch from 'dingdong-ui/components/basic/GSwitch.vue'
+import GModal from 'dingdong-ui/components/feedback/GModal.vue'
 
 import type { PoolPreset } from './intruderPoolStorage'
 import {

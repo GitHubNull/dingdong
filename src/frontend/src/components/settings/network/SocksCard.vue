@@ -40,10 +40,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import GCheckbox from '@/components/ui/basic/GCheckbox.vue'
-import GInput from '@/components/ui/basic/GInput.vue'
-import GNumberInput from '@/components/ui/basic/GNumberInput.vue'
-import GTextarea from '@/components/ui/basic/GTextarea.vue'
+import GCheckbox from 'dingdong-ui/components/basic/GCheckbox.vue'
+import GInput from 'dingdong-ui/components/basic/GInput.vue'
+import GNumberInput from 'dingdong-ui/components/basic/GNumberInput.vue'
+import GTextarea from 'dingdong-ui/components/basic/GTextarea.vue'
 import type { ConnectionsSection } from '@/services/api/networkTypes'
 import { injectNetworkSection } from './networkContext'
 

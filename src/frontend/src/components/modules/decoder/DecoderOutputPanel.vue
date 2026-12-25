@@ -40,12 +40,28 @@
       <template v-else-if="finalOk">
         <JwtView v-if="jwtToken" :token="jwtToken" />
         <div v-else-if="viewMode === 'hex'" class="output-view">
-          <pre class="output-pre">{{ hexdumpText }}</pre>
-          <div v-if="hexdumpTruncated" class="truncated-note">
-            {{ t('decoder.output.truncatedNote') }}
-          </div>
+          <GHttpHexView
+            :content="''"
+            :bytes="finalBytes"
+            :editable="false"
+            :font-settings="codeFontSettings"
+          />
         </div>
-        <pre v-else class="output-view output-pre">{{ displayText }}</pre>
+        <GCodeEditor
+          v-else
+          :model-value="displayText"
+          :language="outputLanguage"
+          :font-family="codeFontSettings.family"
+          :font-size="codeFontSettings.size"
+          :line-height="editorLineHeight"
+          :show-toolbar="false"
+          :show-minimap="false"
+          readonly
+          fill
+          min-height="0"
+          :auto-resize="false"
+          class="output-view"
+        />
       </template>
 
       <div v-else-if="finalError" class="error-box" role="alert">
@@ -68,12 +84,15 @@ import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { DdCopy, DdDownload, DdWarning } from '@/components/ui/icon/ddCompatIcons'
 import JwtView from './JwtView.vue'
-import GPanelHeader from '@/components/ui/display/GPanelHeader.vue'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GPanelHeader from 'dingdong-ui/components/display/GPanelHeader.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
+import GCodeEditor from 'dingdong-ui/components/form/GCodeEditor.vue'
+import GHttpHexView from 'dingdong-ui/components/display/GHttpHexView.vue'
+import { codeFontSettings } from '@/stores/codeFont'
 
 const { t } = useI18n()
 import { decoderStore } from '@/stores/decoder'
-import { dataToText, dataByteLength, hexdump } from '@/utils/codec'
+import { dataToText, dataByteLength } from '@/utils/codec'
 import { useToast } from '@/composables/useToast'
 import { useMessageTransfer } from '@/composables/useMessageTransfer'
 
@@ -112,16 +131,24 @@ const displayText = computed(() => {
   return dataToText(finalData.value)
 })
 
-const hexdumpResult = computed(() => {
-  if (!finalData.value) return { text: '', truncated: false }
-  const bytes = finalData.value.kind === 'bytes'
+const finalBytes = computed(() => {
+  if (!finalData.value) return new Uint8Array()
+  return finalData.value.kind === 'bytes'
     ? finalData.value.bytes
     : new TextEncoder().encode(finalData.value.text)
-  return hexdump(bytes)
 })
 
-const hexdumpText = computed(() => hexdumpResult.value.text)
-const hexdumpTruncated = computed(() => hexdumpResult.value.truncated)
+// GCodeEditor 行高是 px；应用报文字体设置的 lineHeight 是倍率
+const editorLineHeight = computed(() =>
+  Math.round(codeFontSettings.size * codeFontSettings.lineHeight)
+)
+/** 按内容粗判高亮语言：JSON / XML·HTML / 纯文本。 */
+const outputLanguage = computed(() => {
+  const text = displayText.value.trim()
+  if (text.startsWith('{') || text.startsWith('[')) return 'json'
+  if (/^<\?xml|^<[a-zA-Z]/.test(text)) return 'xml'
+  return 'text'
+})
 
 // 二进制输出默认切 Hex 视图
 watch(finalData, (data) => {
@@ -142,7 +169,7 @@ async function exportOutput(): Promise<void> {
   if (!finalData.value) return
   await downloadText({
     content: displayText.value,
-    filename: `decoder-output-${Date.now()}.txt`
+    filename: 'decoder-output.txt'
   })
 }
 </script>
@@ -174,16 +201,7 @@ async function exportOutput(): Promise<void> {
 }
 
 .output-view {
-  @apply m-0 h-full;
-}
-
-.output-pre {
-  @apply m-0 p-2 text-xs font-mono text-gray-800 bg-gray-50 border border-gray-200 rounded
-         whitespace-pre-wrap break-all;
-}
-
-.truncated-note {
-  @apply mt-1 text-xs text-amber-600;
+  @apply m-0 h-full overflow-hidden rounded border border-gray-200;
 }
 
 .error-box {

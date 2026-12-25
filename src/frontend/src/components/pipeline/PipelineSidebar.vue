@@ -128,8 +128,8 @@
 import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DdChevronDown, DdChevronRight, DdCollapse, DdExpand, DdSettings } from '@/components/ui/icon/ddCompatIcons'
-import GConfirm from '@/components/ui/feedback/GConfirm.vue'
-import GTooltip from '@/components/ui/feedback/GTooltip.vue'
+import GConfirm from 'dingdong-ui/components/feedback/GConfirm.vue'
+import GTooltip from 'dingdong-ui/components/feedback/GTooltip.vue'
 import { pipelineStore } from '@/stores/pipeline'
 import { pipelineUi } from '@/stores/pipelineUi'
 import {

@@ -18,7 +18,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import GRadio from '@/components/ui/basic/GRadio.vue'
+import GRadio from 'dingdong-ui/components/basic/GRadio.vue'
 import { ipVersionOptions } from './authLabels'
 import type { DnsSection } from '@/services/api/networkTypes'
 import { injectNetworkSection } from './networkContext'

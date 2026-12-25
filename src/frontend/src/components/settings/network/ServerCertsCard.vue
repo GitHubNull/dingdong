@@ -8,34 +8,20 @@
     </header>
     <p class="card-hint">{{ t('settings.network.tls.serverCerts.hint') }}</p>
     <div class="table-wrap">
-      <table class="rule-table">
-        <thead>
-          <tr>
-            <th>{{ t('settings.network.tls.serverCerts.host') }}</th>
-            <th>{{ t('settings.network.tls.serverCerts.name') }}</th>
-            <th>{{ t('settings.network.tls.serverCerts.issuer') }}</th>
-            <th>{{ t('settings.network.tls.serverCerts.firstSeen') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-if="certs.length === 0">
-            <td class="empty-cell" colspan="4">
-              <GEmpty size="small" :description="t('settings.network.tls.serverCerts.empty')" />
-            </td>
-          </tr>
-          <tr
-            v-for="cert in certs"
-            :key="cert.id"
-            class="cursor-pointer"
-            @dblclick="openDetail(cert.id)"
-          >
-            <td>{{ cert.host }}</td>
-            <td>{{ cert.name }}</td>
-            <td>{{ cert.issuer }}</td>
-            <td>{{ cert.firstSeen }}</td>
-          </tr>
-        </tbody>
-      </table>
+      <GDataTable
+        class="rule-datatable certs-datatable"
+        :value="certs"
+        data-key="id"
+        @row-dblclick="onRowDblClick"
+      >
+        <GColumn field="host" :header="t('settings.network.tls.serverCerts.host')" />
+        <GColumn field="name" :header="t('settings.network.tls.serverCerts.name')" />
+        <GColumn field="issuer" :header="t('settings.network.tls.serverCerts.issuer')" />
+        <GColumn field="firstSeen" :header="t('settings.network.tls.serverCerts.firstSeen')" />
+        <template #empty>
+          <GEmpty size="small" :description="t('settings.network.tls.serverCerts.empty')" />
+        </template>
+      </GDataTable>
     </div>
 
     <CertificateDetailModal
@@ -49,7 +35,9 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GColumn from 'dingdong-ui/components/display/GColumn.vue'
+import GDataTable from 'dingdong-ui/components/display/GDataTable.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 import { toast } from '@/composables/useToast'
 import { ipcApiService } from '@/services/api/ipcApiService'
 import type { SeenCertDetail, SeenCertSummary } from '@/services/api/networkTypes'
@@ -83,6 +71,10 @@ async function openDetail(id: string): Promise<void> {
       message: error instanceof Error ? error.message : String(error)
     }))
   }
+}
+
+function onRowDblClick(event: { data: SeenCertSummary }): void {
+  void openDetail(event.data.id)
 }
 
 onMounted(() => {

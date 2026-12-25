@@ -17,7 +17,18 @@
     </div>
 
     <div class="script-body">
-      <GoCodeEditor v-model="source" />
+      <GCodeEditor
+        v-model="source"
+        language="go"
+        :tab-size="4"
+        :font-family="codeFontSettings.family"
+        :font-size="codeFontSettings.size"
+        :line-height="editorLineHeight"
+        :show-minimap="false"
+        fill
+        min-height="0"
+        :auto-resize="false"
+      />
     </div>
 
     <p class="script-hint">{{ t('mock.script.hint') }}</p>
@@ -35,13 +46,14 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DdCode, DdPlay, DdUpload } from '@/components/ui/icon/ddCompatIcons'
-import GoCodeEditor from '@/components/request-list/filters/GoCodeEditor.vue'
+import GCodeEditor from 'dingdong-ui/components/form/GCodeEditor.vue'
 import MockTestDialog from '@/components/mock/MockTestDialog.vue'
 import { MOCK_SCRIPT_TEMPLATE } from '@/components/mock/scriptTemplate'
 import type { MockRule } from '@/services/api'
 import { apiService } from '@/services/api'
 import { ipcApiService } from '@/services/api/ipcApiService'
 import { useToast } from '@/composables/useToast'
+import { codeFontSettings } from '@/stores/codeFont'
 
 const props = defineProps<{ rule: MockRule; timeoutMs: number }>()
 const emit = defineEmits<{ 'update:rule': [rule: MockRule] }>()
@@ -52,6 +64,10 @@ const showTest = ref(false)
 const importing = ref(false)
 
 const timeoutSeconds = computed(() => Math.max(1, Math.round(props.timeoutMs / 1000)))
+// GCodeEditor 行高是 px；应用报文字体设置的 lineHeight 是倍率
+const editorLineHeight = computed(() =>
+  Math.round(codeFontSettings.size * codeFontSettings.lineHeight)
+)
 const source = computed({
   get: () => (props.rule.response.type === 'script' ? props.rule.response.source : ''),
   set: (value: string) => {

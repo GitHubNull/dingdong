@@ -124,11 +124,11 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { DdDrag } from '@/components/ui/icon/ddCompatIcons'
 import { REQUEST_COLUMNS, getVisibleColumns, type WidthMode } from './config/columnDefinitions'
-import GModal from '../ui/feedback/GModal.vue'
-import GSelect from '../ui/basic/GSelect.vue'
-import GButton from '../ui/basic/GButton.vue'
-import GCheckbox from '../ui/basic/GCheckbox.vue'
-import GNumberInput from '../ui/basic/GNumberInput.vue'
+import GModal from 'dingdong-ui/components/feedback/GModal.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GCheckbox from 'dingdong-ui/components/basic/GCheckbox.vue'
+import GNumberInput from 'dingdong-ui/components/basic/GNumberInput.vue'
 
 interface Props {
   modelValue: boolean

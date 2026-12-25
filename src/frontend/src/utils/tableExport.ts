@@ -1,6 +1,7 @@
 import * as XLSX from 'xlsx'
 import type { RequestItem } from '../services/api'
 import { i18n } from '@/i18n'
+import { buildTimestampedFileName, formatDateTimeMs } from '@/stores/datetimeFormat'
 
 export interface ExportColumn {
   key: string
@@ -16,7 +17,7 @@ export function formatExportCell(key: string, record: RequestItem): string | num
   if (YES_NO_KEYS.has(key)) return raw ? i18n.global.t('common.yes') : i18n.global.t('common.no')
   if (TIME_KEYS.has(key)) {
     const date = raw instanceof Date ? raw : new Date(raw as string)
-    return Number.isNaN(date.getTime()) ? String(raw) : date.toISOString()
+    return Number.isNaN(date.getTime()) ? String(raw) : formatDateTimeMs(date)
   }
   if (typeof raw === 'number' || typeof raw === 'string') return raw
   if (typeof raw === 'boolean') return raw ? i18n.global.t('common.yes') : i18n.global.t('common.no')
@@ -49,8 +50,5 @@ export function buildTableWorkbook(
 }
 
 export function buildExportFileName(prefix: string, extension: string, now: Date = new Date()): string {
-  const pad = (value: number) => String(value).padStart(2, '0')
-  const date = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`
-  const time = `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`
-  return `dingdong-${prefix}-${date}-${time}.${extension}`
+  return buildTimestampedFileName(`dingdong-${prefix}`, extension, now)
 }

@@ -129,9 +129,9 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { DdDownload, DdFolderOpen, DdUpload } from '@/components/ui/icon/ddCompatIcons'
-import GAlert from '@/components/ui/feedback/GAlert.vue'
-import GButton from '@/components/ui/basic/GButton.vue'
-import GModal from '@/components/ui/feedback/GModal.vue'
+import GAlert from 'dingdong-ui/components/feedback/GAlert.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GModal from 'dingdong-ui/components/feedback/GModal.vue'
 import { pipelineStore } from '@/stores/pipeline'
 import { usePipelineTransfer } from './usePipelineTransfer'
 

@@ -65,9 +65,9 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import GButton from '@/components/ui/basic/GButton.vue'
-import GInput from '@/components/ui/basic/GInput.vue'
-import GNumberInput from '@/components/ui/basic/GNumberInput.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GInput from 'dingdong-ui/components/basic/GInput.vue'
+import GNumberInput from 'dingdong-ui/components/basic/GNumberInput.vue'
 import {
   RECENT_LIMIT_MAX,
   RECENT_LIMIT_MIN,

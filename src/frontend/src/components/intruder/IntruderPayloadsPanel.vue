@@ -140,9 +140,9 @@ import type {
   ProcessingRuleType
 } from '@/services/api'
 import { DEFAULT_URL_ENCODE_CHARS, MAX_PAYLOAD_SET_SIZE, variantCount } from '@/services/api'
-import GInput from '@/components/ui/basic/GInput.vue'
-import GSelect from '@/components/ui/basic/GSelect.vue'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GInput from 'dingdong-ui/components/basic/GInput.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 
 import IntruderPayloadItemDialog from './IntruderPayloadItemDialog.vue'
 import IntruderPayloadItemList from './IntruderPayloadItemList.vue'

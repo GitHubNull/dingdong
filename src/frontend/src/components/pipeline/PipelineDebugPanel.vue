@@ -69,10 +69,10 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DdBug, DdClose, DdDelete } from '@/components/ui/icon/ddCompatIcons'
-import GButton from '@/components/ui/basic/GButton.vue'
-import GInput from '@/components/ui/basic/GInput.vue'
-import GSwitch from '@/components/ui/basic/GSwitch.vue'
-import GTooltip from '@/components/ui/feedback/GTooltip.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GInput from 'dingdong-ui/components/basic/GInput.vue'
+import GSwitch from 'dingdong-ui/components/basic/GSwitch.vue'
+import GTooltip from 'dingdong-ui/components/feedback/GTooltip.vue'
 import PipelineDebugEntry from './PipelineDebugEntry.vue'
 import {
   pipelineDebugStore,

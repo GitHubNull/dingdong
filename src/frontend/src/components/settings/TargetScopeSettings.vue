@@ -30,7 +30,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import GButton from '@/components/ui/basic/GButton.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
 import ScopeRulesEditor from '@/components/target/ScopeRulesEditor.vue'
 import {
   cloneScopeConfig,

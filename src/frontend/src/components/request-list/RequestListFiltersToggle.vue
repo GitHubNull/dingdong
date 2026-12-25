@@ -26,7 +26,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DdFilter } from '@/components/ui/icon/ddCompatIcons'
 import type { FilterConfig } from '../../composables/useRequestFiltering'
-import GButton from '../ui/basic/GButton.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
 import { getActiveFilterChips } from './filters/ActiveFilterChips.vue'
 import { filterPanelPref, setFilterPanelState, type FilterPanelSurface } from '@/stores/filterPanelPrefs'
 

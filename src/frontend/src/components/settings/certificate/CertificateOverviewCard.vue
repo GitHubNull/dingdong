@@ -69,11 +69,12 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { formatDateTime } from '@/stores/datetimeFormat'
 
 const { t } = useI18n()
 import { computed } from 'vue'
 import { DdCertificate, DdFileWarning, DdLock, DdShield, DdWarning } from '@/components/ui/icon/ddCompatIcons'
-import GButton from '@/components/ui/basic/GButton.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
 import type { CertInfo } from './certificateTypes'
 
 const props = defineProps<{
@@ -90,7 +91,7 @@ const formattedNotAfter = computed(() => {
   const value = props.certInfo?.not_after
   if (!value) return '-'
   const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
+  return Number.isNaN(date.getTime()) ? value : formatDateTime(date)
 })
 </script>
 

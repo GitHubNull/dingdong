@@ -205,7 +205,7 @@ const localizedModeDescriptions = computed<Record<string, { label: string; descr
   )
 )
 import { DdChevronDown, DdChevronUp, DdDelete, DdDrag, DdInfo, DdSettings } from '@/components/ui/icon/ddCompatIcons'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 import type { RequestItem } from '../../services/api'
 import FilterComponent from '../common/FilterComponent.vue'
 import {

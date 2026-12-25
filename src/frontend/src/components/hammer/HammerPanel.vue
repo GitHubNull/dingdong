@@ -58,43 +58,82 @@
       </div>
     </header>
 
-    <div class="hammer-body" ref="containerRef">
-      <div class="config-pane" :style="{ height: topHeight + '%' }">
-        <section class="editor-block">
-          <h4 class="block-title">{{ t('hammer.panel.requestTitle') }}</h4>
-          <HammerRequestEditor v-model="hammerStore.requestText.value" class="block-body" />
-        </section>
+    <AppSplitter
+      class="hammer-body"
+      layout="vertical"
+      :default-split="45"
+      :min-percent="25"
+      :max-percent="70"
+      :min-size="140"
+      persistent-key="dingdong_split:hammer:top"
+      legacy-key="dingdong_hammer_layout"
+      legacy-field="topHeight"
+      legacy-shared
+    >
+      <template #first>
+        <AppSplitter
+          class="config-pane"
+          layout="horizontal"
+          :default-split="50"
+          :min-percent="30"
+          :max-percent="70"
+          persistent-key="dingdong_split:hammer:left"
+          legacy-key="dingdong_hammer_layout"
+          legacy-field="leftWidth"
+          legacy-shared
+        >
+          <template #first>
+            <section class="editor-block">
+              <h4 class="block-title">{{ t('hammer.panel.requestTitle') }}</h4>
+              <GCodeEditor
+                :model-value="hammerStore.requestText.value"
+                :language="syntaxHighlightEnabled ? 'http' : 'text'"
+                :font-family="codeFontSettings.family"
+                :font-size="codeFontSettings.size"
+                :line-height="editorLineHeight"
+                :show-minimap="false"
+                fill
+                min-height="0"
+                :auto-resize="false"
+                class="block-body"
+                @update:model-value="hammerStore.requestText.value = $event"
+              />
+            </section>
+          </template>
 
-        <ResizableSplitter
-          direction="horizontal"
-          @resize-start="horizontalStart"
-          @resize="horizontalResize"
-          @resize-end="horizontalEnd"
-        />
+          <template #second>
+            <section class="editor-block">
+              <div class="block-header">
+                <h4 class="block-title">{{ t('hammer.panel.scriptTitle') }}</h4>
+                <p class="block-hint">{{ t('hammer.panel.scriptHint') }}</p>
+              </div>
+              <div class="block-body">
+                <GCodeEditor
+                  :model-value="hammerStore.scriptText.value"
+                  language="go"
+                  :tab-size="4"
+                  :font-family="codeFontSettings.family"
+                  :font-size="codeFontSettings.size"
+                  :line-height="editorLineHeight"
+                  :show-minimap="false"
+                  fill
+                  min-height="0"
+                  :auto-resize="false"
+                  @update:model-value="hammerStore.scriptText.value = $event"
+                />
+              </div>
+            </section>
+          </template>
+        </AppSplitter>
+      </template>
 
-        <section class="editor-block">
-          <div class="block-header">
-            <h4 class="block-title">{{ t('hammer.panel.scriptTitle') }}</h4>
-            <p class="block-hint">{{ t('hammer.panel.scriptHint') }}</p>
-          </div>
-          <div class="block-body">
-            <GoCodeEditor v-model="hammerStore.scriptText.value" />
-          </div>
-        </section>
-      </div>
-
-      <ResizableSplitter
-        direction="vertical"
-        @resize-start="verticalStart"
-        @resize="verticalResize"
-        @resize-end="verticalEnd"
-      />
-
-      <div class="results-pane">
-        <HammerStatsBar />
-        <HammerResultsTable class="results-table" />
-      </div>
-    </div>
+      <template #second>
+        <div class="results-pane">
+          <HammerStatsBar />
+          <HammerResultsTable class="results-table" />
+        </div>
+      </template>
+    </AppSplitter>
   </div>
 </template>
 
@@ -102,43 +141,23 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import GButton from '@/components/ui/basic/GButton.vue'
-import GInput from '@/components/ui/basic/GInput.vue'
-import GSelect from '@/components/ui/basic/GSelect.vue'
-import GoCodeEditor from '@/components/request-list/filters/GoCodeEditor.vue'
-import ResizableSplitter from '@/components/layout/ResizableSplitter.vue'
-import { useResizableLayout } from '@/components/layout/composables/useResizableLayout'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GInput from 'dingdong-ui/components/basic/GInput.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
+import GCodeEditor from 'dingdong-ui/components/form/GCodeEditor.vue'
+import AppSplitter from '@/components/layout/AppSplitter.vue'
 import { ipcApiService } from '@/services/api/ipcApiService'
 import { useToast } from '@/composables/useToast'
+import { codeFontSettings } from '@/stores/codeFont'
 import { hammerStore } from '@/stores/hammer'
+import { syntaxHighlightEnabled } from '@/stores/syntaxHighlight'
 
-import HammerRequestEditor from './HammerRequestEditor.vue'
 import HammerResultsTable from './HammerResultsTable.vue'
 import HammerStatsBar from './HammerStatsBar.vue'
 import { parsePastedRequest } from './smartParse'
 
 const { t } = useI18n()
 const { success, error: toastError } = useToast()
-
-const containerRef = ref<HTMLElement>()
-const {
-  leftWidth,
-  topHeight,
-  horizontalStart,
-  horizontalResize,
-  horizontalEnd,
-  verticalStart,
-  verticalResize,
-  verticalEnd
-} = useResizableLayout(containerRef, {
-  storageKey: 'dingdong_hammer_layout',
-  defaultLeftWidth: 50,
-  minLeftWidth: 30,
-  maxLeftWidth: 70,
-  defaultTopHeight: 45,
-  minTopHeight: 25,
-  maxTopHeight: 70
-})
 
 const selectedTemplate = hammerStore.selectedTemplateId
 const portText = ref(hammerStore.port.value != null ? String(hammerStore.port.value) : '')
@@ -154,6 +173,11 @@ const protocolOptions = computed(() => [
   { value: 'http', label: 'HTTP' },
   { value: 'https', label: 'HTTPS' }
 ])
+
+// GCodeEditor 行高是 px；应用报文字体设置的 lineHeight 是倍率
+const editorLineHeight = computed(() =>
+  Math.round(codeFontSettings.size * codeFontSettings.lineHeight)
+)
 
 onMounted(() => {
   void hammerStore.loadTemplates().catch(() => undefined)
@@ -284,22 +308,15 @@ function messageOf(cause: unknown): string {
 }
 
 .hammer-body {
-  @apply flex min-h-0 flex-1 flex-col;
+  @apply min-h-0 flex-1;
 }
 
 .config-pane {
-  @apply flex min-h-0 shrink-0 flex-row;
-  min-height: 140px;
+  @apply h-full min-h-0;
 }
 
 .editor-block {
-  @apply flex min-h-0 min-w-0 flex-col gap-1 p-2;
-  width: v-bind('leftWidth + "%"');
-}
-
-.editor-block:last-child {
-  width: auto;
-  flex: 1;
+  @apply flex h-full min-h-0 min-w-0 flex-col gap-1 p-2;
 }
 
 .block-title {
@@ -319,8 +336,7 @@ function messageOf(cause: unknown): string {
 }
 
 .results-pane {
-  @apply flex min-h-0 flex-1 flex-col;
-  min-height: 160px;
+  @apply flex h-full min-h-0 flex-col;
 }
 
 .results-table {

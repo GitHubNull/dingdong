@@ -4,7 +4,7 @@ import {
   tokenizeMessage,
   TOKEN_VARS_LIGHT,
   type SyntaxToken
-} from '@/components/views/http/editor/httpSyntax'
+} from '@/utils/httpEditor/httpSyntax'
 import { dataUrlToBytes } from './tableScreenshot'
 import {
   CANVAS_SHOT_MAX_CHUNK_HEIGHT,

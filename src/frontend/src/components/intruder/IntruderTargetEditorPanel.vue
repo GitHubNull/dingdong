@@ -73,7 +73,7 @@ import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 import { computed, nextTick, ref, watch } from 'vue'
 import { DdSettings } from '@/components/ui/icon/ddCompatIcons'
-import GSelect from '@/components/ui/basic/GSelect.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
 import { useToast } from '@/composables/useToast'
 import { intruderTargetsStore } from '@/stores/intruderTargets'
 import type { useIntruderState } from '@/components/modules/composables/useIntruderState'

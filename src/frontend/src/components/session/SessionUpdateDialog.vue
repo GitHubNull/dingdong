@@ -11,10 +11,14 @@
       <div class="top-row">
         <label class="field session-field">
           <span class="field-label">{{ t('session.update.session') }}</span>
-          <select v-model="chosenId" class="g-input">
-            <option value="" disabled>{{ t('session.update.noSession') }}</option>
-            <option v-for="item in sessions" :key="item.id" :value="item.id">{{ item.name }}</option>
-          </select>
+          <GSelect
+            class="field-select"
+            :model-value="chosenId"
+            :options="sessionOptions"
+            :placeholder="t('session.update.noSession')"
+            :aria-label="t('session.update.session')"
+            @update:model-value="chosenId = String($event)"
+          />
         </label>
         <div class="raw-block">
           <div class="raw-head">
@@ -36,13 +40,15 @@
               </GButton>
             </div>
           </div>
-          <textarea
+          <GCodeEditor
             v-model="raw"
-            class="raw-input"
-            rows="6"
-            spellcheck="false"
+            language="http"
+            :show-toolbar="false"
+            :show-minimap="false"
             :placeholder="t('session.update.rawPlaceholder')"
-          ></textarea>
+            min-height="140px"
+            class="raw-input"
+          />
         </div>
       </div>
 
@@ -111,9 +117,12 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DdClipboard, DdMerge } from '@/components/ui/icon/ddCompatIcons'
-import GButton from '@/components/ui/basic/GButton.vue'
-import GModal from '@/components/ui/feedback/GModal.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GCodeEditor from 'dingdong-ui/components/form/GCodeEditor.vue'
+import GModal from 'dingdong-ui/components/feedback/GModal.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
 import type { SessionDiffResult, SessionDiffStatus } from '@/services/api/sessionTypes'
+import { ipcApiService } from '@/services/api/ipcApiService'
 import { bytesToBase64 } from '@/utils/encoding'
 import { useToast } from '@/composables/useToast'
 import { sessionStore } from '@/stores/session'
@@ -134,6 +143,9 @@ const { success, error: toastError } = useToast()
 const config = sessionStore.config
 
 const sessions = computed(() => config.value.sessions)
+const sessionOptions = computed(() =>
+  sessions.value.map(item => ({ value: item.id, label: item.name }))
+)
 const raw = ref('')
 const diffing = ref(false)
 const diff = ref<SessionDiffResult | null>(null)
@@ -194,7 +206,7 @@ async function runDiff(): Promise<void> {
 
 async function pasteClipboard(): Promise<void> {
   try {
-    const text = await navigator.clipboard.readText()
+    const text = await ipcApiService.readClipboardText()
     if (!text.trim()) {
       toastError(t('session.parse.clipboardEmpty'))
       return
@@ -261,8 +273,13 @@ function messageOf(cause: unknown): string {
   @apply text-xs font-medium text-gray-700;
 }
 
-.g-input {
-  @apply w-full rounded border border-gray-300 px-2 py-1 text-xs text-gray-800 focus:border-blue-400 focus:outline-none;
+.field-select :deep(.g-select) {
+  @apply w-full rounded border border-gray-300 bg-white text-xs text-gray-800 focus:border-blue-400 focus:outline-none;
+  padding: 0.25rem 1.75rem 0.25rem 0.5rem;
+}
+
+.field-select :deep(.g-select__arrow) {
+  right: 0.375rem;
 }
 
 .raw-block {

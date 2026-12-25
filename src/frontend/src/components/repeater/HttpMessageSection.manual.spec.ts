@@ -2,6 +2,7 @@
 
 import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 
 vi.mock('vue', async () => {
   const { createRequire } = await import('node:module')
@@ -27,46 +28,23 @@ import { bytesToBase64 } from '@/utils/encoding'
 
 const stubs = {
   teleport: true,
-  HttpRawView: {
-    props: ['content', 'editable'],
-    template: '<div class="raw-stub" :data-editable="String(editable)">{{ content }}</div>'
-  },
-  HttpPrettyView: {
-    props: ['rawContent', 'editable'],
-    template: '<div class="pretty-stub" :data-editable="String(editable)">{{ rawContent }}</div>'
-  },
-  HttpHexView: {
-    props: ['content', 'bytes', 'editable'],
-    template: '<div class="hex-stub" :data-editable="String(editable)" />'
-  },
-  HttpRenderView: {
-    props: ['content'],
-    template: '<div class="render-stub">{{ content }}</div>'
-  },
-  HttpMessageFindBar: {
-    props: ['modelValue'],
-    emits: ['update:modelValue'],
-    template: '<div class="find-stub" />'
-  },
-  HttpMessageSectionHeader: {
+  GHttpMessagePanel: {
+    name: 'GHttpMessagePanel',
     props: [
-      'message',
-      'type',
-      'statusText',
-      'requestLineTarget',
-      'showSendToRepeater',
-      'showSendToIntruder',
-      'showSessionApply',
-      'textTogglesDisabled',
-      'lineNumbersDisabled',
-      'shotDisabled',
-      'showEol',
-      'softWrap',
-      'showLineNumbers'
+      'kind', 'message', 'meta', 'view', 'editable', 'extraViews', 'contextMenu',
+      'fontSettings', 'emptyTitle', 'emptyHint', 'renderServices', 'wordWrap',
+      'showWhitespace', 'showLineNumbers', 'maxUndoSteps'
     ],
-    emits: ['action', 'update:showEol', 'update:softWrap', 'update:showLineNumbers'],
+    emits: ['view-change', 'update:message', 'context-menu'],
     template:
-      '<div class="header-stub" :data-repeater="String(showSendToRepeater)" :data-intruder="String(showSendToIntruder)" :data-session="String(showSessionApply)" />'
+      '<div class="panel-stub" :data-kind="kind" :data-view="view" :data-editable="String(editable)" :data-context="contextMenu" :data-extra="(extraViews || []).map(v => v.id).join(\',\')" :data-content="message ? message.content : \'\'" :data-bytes="message && message.bytes ? message.bytes.length : 0"><slot name="toolbar" /><slot name="banner" /></div>'
+  },
+  GHttpMessageToolbar: {
+    name: 'GHttpMessageToolbar',
+    props: ['sendTargets', 'fontSettings'],
+    emits: ['send-to', 'export', 'open-font-settings'],
+    template:
+      '<div class="toolbar-stub" :data-targets="(sendTargets || []).map(t => t.id).join(\',\')" :data-has-font="String(!!fontSettings)" />'
   }
 }
 
@@ -153,59 +131,34 @@ function mountSection(overrides: Record<string, unknown> = {}) {
   })
 }
 
-const tabLabels = (wrapper: ReturnType<typeof mountSection>) =>
-  wrapper.findAll('.display-tab').map((tab) => tab.text())
+type W = ReturnType<typeof mountSection>
+const panelOf = (w: W) => w.get('.panel-stub')
+const targetsOf = (w: W) => w.get('.toolbar-stub').attributes('data-targets') ?? ''
 
-describe('HttpMessageSection 手动流水线页签', () => {
-  it('默认不显示流水线页签；有成功结果时动态追加到最后', async () => {
+describe('HttpMessageSection 手动流水线适配', () => {
+  it('有成功结果时下发 pipeline 额外页签，结果消失后移除', async () => {
     const wrapper = mountSection({ displayMode: 'raw' })
-    expect(tabLabels(wrapper)).toEqual([
-      'repeater.msgViewer.viewRaw',
-      'repeater.msgViewer.viewPretty',
-      'repeater.msgViewer.viewHex'
-    ])
+    expect(panelOf(wrapper).attributes('data-extra')).toBe('')
     expect(wrapper.find('.pipeline-result-banner').exists()).toBe(false)
 
     await wrapper.setProps({ manualResult: makeEntry('request') })
-    expect(tabLabels(wrapper)).toEqual([
-      'repeater.msgViewer.viewRaw',
-      'repeater.msgViewer.viewPretty',
-      'repeater.msgViewer.viewHex',
-      'pipeline.manual.tabLabel'
-    ])
+    expect(panelOf(wrapper).attributes('data-extra')).toBe('pipeline')
 
     await wrapper.setProps({ manualResult: null })
-    expect(tabLabels(wrapper)).toHaveLength(3)
+    expect(panelOf(wrapper).attributes('data-extra')).toBe('')
   })
 
-  it('响应侧页签顺序：渲染之后才是流水线', async () => {
-    const wrapper = mountSection({
-      type: 'response',
-      message: makeMessage(),
-      manualResult: makeEntry('response')
-    })
-    expect(tabLabels(wrapper)).toEqual([
-      'repeater.msgViewer.viewRaw',
-      'repeater.msgViewer.viewPretty',
-      'repeater.msgViewer.viewHex',
-      'repeater.msgViewer.viewRender',
-      'pipeline.manual.tabLabel'
-    ])
-  })
-
-  it('pipeline 模式使用合成报文并强制只读（即使 readonly=false），不走渲染视图', () => {
+  it('pipeline 模式使用合成报文并强制只读，展示结果横幅', () => {
     const wrapper = mountSection({
       displayMode: 'pipeline',
       readonly: false,
       manualResult: makeEntry('request')
     })
-    const raw = wrapper.find('.raw-stub')
-    expect(raw.exists()).toBe(true)
-    expect(raw.attributes('data-editable')).toBe('false')
-    expect(raw.text()).toContain('plain')
-    expect(raw.text()).toContain('X-Out: 1')
-    expect(raw.text()).not.toContain('cipher')
-    expect(wrapper.find('.render-stub').exists()).toBe(false)
+    expect(panelOf(wrapper).attributes('data-view')).toBe('pipeline')
+    expect(panelOf(wrapper).attributes('data-editable')).toBe('false')
+    expect(panelOf(wrapper).attributes('data-content')).toContain('plain')
+    expect(panelOf(wrapper).attributes('data-content')).toContain('X-Out: 1')
+    expect(panelOf(wrapper).attributes('data-content')).not.toContain('cipher')
 
     const banner = wrapper.find('.pipeline-result-banner')
     expect(banner.exists()).toBe(true)
@@ -214,15 +167,14 @@ describe('HttpMessageSection 手动流水线页签', () => {
     expect(banner.text()).toContain('pipeline.manual.banner.sendToRepeater')
   })
 
-  it('响应侧 pipeline 模式展示合成响应且无发送到重放按钮', () => {
+  it('响应侧 pipeline 展示合成响应且无发送到重放按钮', () => {
     const wrapper = mountSection({
       type: 'response',
       displayMode: 'pipeline',
       manualResult: makeEntry('response')
     })
-    const raw = wrapper.find('.raw-stub')
-    expect(raw.text()).toContain('plain-resp')
-    expect(raw.text()).toContain('HTTP/1.1 200')
+    expect(panelOf(wrapper).attributes('data-content')).toContain('plain-resp')
+    expect(panelOf(wrapper).attributes('data-content')).toContain('HTTP/1.1 200')
     const banner = wrapper.find('.pipeline-result-banner')
     expect(banner.text()).not.toContain('pipeline.manual.banner.sendToRepeater')
     expect(banner.text()).toContain('pipeline.manual.banner.clear')
@@ -238,32 +190,20 @@ describe('HttpMessageSection 手动流水线页签', () => {
     )
   })
 
-  it('pipeline 模式隐藏通用发送工具（即使父级开启），绑定条目隐藏攻击入口', async () => {
+  it('发送目标按侧与状态过滤：pipeline 抑制通用发送，绑定条目抑制攻击入口', async () => {
     const wrapper = mountSection({
       displayMode: 'raw',
       showSendToRepeater: true,
       showSendToIntruder: true,
       showSessionApply: true
     })
-    expect(wrapper.find('.header-stub').attributes()).toMatchObject({
-      'data-repeater': 'true',
-      'data-intruder': 'true',
-      'data-session': 'true'
-    })
+    expect(targetsOf(wrapper)).toBe('repeater,intruder,session,decoder,comparer-left,comparer-right')
 
     await wrapper.setProps({ message: makeMessage({ manualPipeline: { encryptGraphId: 'g-enc' } }) })
-    expect(wrapper.find('.header-stub').attributes()).toMatchObject({
-      'data-repeater': 'true',
-      'data-intruder': 'false',
-      'data-session': 'true'
-    })
+    expect(targetsOf(wrapper)).toBe('repeater,session,decoder,comparer-left,comparer-right')
 
     await wrapper.setProps({ displayMode: 'pipeline', manualResult: makeEntry('request') })
-    expect(wrapper.find('.header-stub').attributes()).toMatchObject({
-      'data-repeater': 'false',
-      'data-intruder': 'false',
-      'data-session': 'false'
-    })
+    expect(targetsOf(wrapper)).toBe('decoder,comparer-left,comparer-right')
   })
 
   it('结果消失时自动回退 raw 并展示源报文', async () => {
@@ -271,23 +211,30 @@ describe('HttpMessageSection 手动流水线页签', () => {
       displayMode: 'pipeline',
       manualResult: makeEntry('request')
     })
-    expect(wrapper.find('.raw-stub').text()).toContain('plain')
+    expect(panelOf(wrapper).attributes('data-content')).toContain('plain')
 
     await wrapper.setProps({ manualResult: null })
+    await nextTick()
     expect(wrapper.emitted('update:displayMode')).toContainEqual(['raw'])
-    const raw = wrapper.find('.raw-stub')
-    expect(raw.text()).toContain('cipher')
-    expect(raw.text()).not.toContain('X-Out: 1')
+    await wrapper.setProps({ displayMode: 'raw' })
+    expect(panelOf(wrapper).attributes('data-content')).toContain('cipher')
+    expect(panelOf(wrapper).attributes('data-content')).not.toContain('X-Out: 1')
   })
 
-  it('正文右键：开启手动入口时发出 context-menu 坐标事件；pipeline 模式与关闭时不发', async () => {
+  it('正文右键：手动入口发 context-menu，会话入口发 session-menu，关闭时均不发', async () => {
+    const panel = (w: W) => w.findComponent({ name: 'GHttpMessagePanel' })
+
     const wrapper = mountSection({ allowManualPipeline: true })
-    await wrapper.find('.message-body').trigger('contextmenu', { clientX: 120, clientY: 88 })
+    expect(panelOf(wrapper).attributes('data-context')).toBe('custom')
+    panel(wrapper).vm.$emit('context-menu', { x: 120, y: 88, kind: 'request' })
+    await nextTick()
     expect(wrapper.emitted('context-menu')).toEqual([[{ x: 120, y: 88 }]])
     expect(wrapper.emitted('session-menu')).toBeUndefined()
 
     const disabled = mountSection({ allowManualPipeline: false })
-    await disabled.find('.message-body').trigger('contextmenu')
+    expect(panelOf(disabled).attributes('data-context')).toBe('library')
+    panel(disabled).vm.$emit('context-menu', { x: 1, y: 2, kind: 'request' })
+    await nextTick()
     expect(disabled.emitted('context-menu')).toBeUndefined()
 
     const pipeline = mountSection({
@@ -295,16 +242,32 @@ describe('HttpMessageSection 手动流水线页签', () => {
       displayMode: 'pipeline',
       manualResult: makeEntry('request')
     })
-    await pipeline.find('.message-body').trigger('contextmenu')
+    panel(pipeline).vm.$emit('context-menu', { x: 1, y: 2, kind: 'request' })
+    await nextTick()
     expect(pipeline.emitted('context-menu')).toBeUndefined()
 
-    const session = mountSection({
-      allowManualPipeline: true,
-      showSessionApply: true
-    })
-    await session.find('.message-body').trigger('contextmenu')
-    expect(session.emitted('session-menu')).toHaveLength(1)
+    const session = mountSection({ allowManualPipeline: true, showSessionApply: true })
+    panel(session).vm.$emit('context-menu', { x: 9, y: 8, kind: 'request' })
+    await nextTick()
+    expect(session.emitted('session-menu')).toEqual([[{ x: 9, y: 8 }]])
     expect(session.emitted('context-menu')).toBeUndefined()
+  })
+
+  it('编辑回写与阻断：文本转字节 emit update-bytes，编码体禁止编辑并提示', async () => {
+    const wrapper = mountSection()
+    wrapper.findComponent({ name: 'GHttpMessagePanel' }).vm.$emit('update:message', {
+      content: 'POST /new HTTP/1.1\r\nHost: a.test\r\n\r\nbody'
+    }, 'request')
+    await nextTick()
+    const emitted = wrapper.emitted('update-bytes')?.[0] as [Uint8Array, { textEncoded?: boolean }]
+    expect(new TextDecoder().decode(emitted[0])).toContain('POST /new HTTP/1.1')
+    expect(emitted[1]).toMatchObject({ textEncoded: true })
+
+    const encoded = mountSection({
+      message: makeMessage({ headers: { 'Content-Type': 'text/plain', 'Content-Encoding': 'gzip' } })
+    })
+    expect(panelOf(encoded).attributes('data-editable')).toBe('false')
+    expect(encoded.find('.edit-notice').text()).toContain('repeater.msgSection.editBlockedEncoded')
   })
 
   it('横幅清除按钮调用 store 清除结果', async () => {

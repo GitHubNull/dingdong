@@ -72,32 +72,12 @@
         </div>
         <span class="field-hint">{{ t('settings.ui.statusCodeHighlightHelp') }}</span>
       </div>
-      <div class="form-field">
-        <div class="switch-row">
-          <span class="field-label">{{ t('settings.ui.startupSound') }}</span>
-          <GSwitch v-model="startupSoundEnabled" size="small" />
-        </div>
-        <span class="field-hint">{{ t('settings.ui.startupSoundHelp') }}</span>
-      </div>
-      <div class="form-field">
-        <span class="field-label">{{ t('settings.ui.startupSoundPreset') }}</span>
-        <div class="sound-row">
-          <GSelect
-            v-model="startupSoundPreset"
-            :options="startupSoundOptions"
-            :disabled="!startupSoundEnabled"
-          />
-          <GButton
-            size="sm"
-            variant="toolbar"
-            :loading="previewing"
-            @click="previewStartupSound"
-          >
-            {{ t('settings.ui.previewStartupSound') }}
-          </GButton>
-        </div>
-        <span class="field-hint">{{ t('settings.ui.startupSoundPresetHelp') }}</span>
-      </div>
+      <StartupExperienceField
+        v-model:animation-enabled="startupAnimationEnabled"
+        v-model:animation-style="startupAnimationStyle"
+        v-model:sound-enabled="startupSoundEnabled"
+        v-model:sound-preset="startupSoundPreset"
+      />
       <div class="form-field">
         <div class="switch-row">
           <span class="field-label">{{ t('settings.ui.trafficMonitor') }}</span>
@@ -133,6 +113,12 @@
       </div>
     </section>
 
+    <!-- 日期时间格式：全站显示与导出文件名统一走这套（ui.yaml datetime） -->
+    <section v-if="!loading" class="card">
+      <header class="card-title">{{ t('settings.ui.datetimeSection') }}</header>
+      <DatetimeFormatField v-model:mode="datetimeMode" v-model:pattern="datetimePattern" />
+    </section>
+
     <!-- 手动流水线：与流水线模块「手动执行」分组共享同一份 pipeline.yaml 配置 -->
     <section v-if="!loading" class="card">
       <header class="card-title">{{ t('settings.ui.manualPipeline') }}</header>
@@ -152,20 +138,27 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import GButton from '@/components/ui/basic/GButton.vue'
-import GNumberInput from '@/components/ui/basic/GNumberInput.vue'
-import GSelect from '@/components/ui/basic/GSelect.vue'
-import GSwitch from '@/components/ui/basic/GSwitch.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GNumberInput from 'dingdong-ui/components/basic/GNumberInput.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
+import GSwitch from 'dingdong-ui/components/basic/GSwitch.vue'
 import { toast } from '@/composables/useToast'
-import type { StartupSoundPreset, ThemeMode, ToolbarAlignment, UiLanguage } from '@/services/api'
+import type {
+  ThemeMode,
+  ToolbarAlignment,
+  UiLanguage
+} from '@/services/api'
 import type { ManualActivationMode } from '@/services/api/pipelineTypes'
-import { startupSoundStore } from '@/stores/startupSound'
 import { theme } from '@/stores/theme'
 import { toolbarAlignment } from '@/stores/toolbarAlignment'
 import {
   normalizeTrafficMonitorInterval,
   trafficMonitorEnabled as runtimeTrafficMonitorEnabled
 } from '@/stores/trafficMonitor'
+import DatetimeFormatField from './ui/DatetimeFormatField.vue'
+import StartupExperienceField from './ui/StartupExperienceField.vue'
+import { useDatetimeDraft } from './ui/useDatetimeDraft'
+import { useStartupExperienceDraft } from './ui/useStartupExperienceDraft'
 import { useManualActivationSettings } from './ui/useManualActivationSettings'
 import { useUiSettings } from './ui/useUiSettings'
 
@@ -183,12 +176,25 @@ const showPipelineEntry = ref(false)
 const syntaxHighlight = ref(true)
 const methodHighlight = ref(true)
 const statusCodeHighlight = ref(true)
-const startupSoundEnabled = ref(true)
-const startupSoundPreset = ref<StartupSoundPreset>('moyeBell')
+const {
+  animationEnabled: startupAnimationEnabled,
+  animationStyle: startupAnimationStyle,
+  soundEnabled: startupSoundEnabled,
+  soundPreset: startupSoundPreset,
+  dirty: startupExperienceDirty,
+  reset: resetStartupExperience,
+  patch: startupExperiencePatch
+} = useStartupExperienceDraft(settings)
 const trafficMonitorEnabled = ref(true)
 const trafficMonitorIntervalSeconds = ref(5)
 const nativeContextMenu = ref(false)
-const previewing = ref(false)
+const {
+  mode: datetimeMode,
+  pattern: datetimePattern,
+  dirty: datetimeDirty,
+  reset: resetDatetime,
+  patch: datetimePatch
+} = useDatetimeDraft(settings)
 const manualMode = ref<ManualActivationMode>('multi')
 const savedManualMode = ref<ManualActivationMode>('multi')
 
@@ -218,8 +224,6 @@ watch(
     syntaxHighlight.value = value.syntaxHighlight
     methodHighlight.value = value.methodHighlight
     statusCodeHighlight.value = value.statusCodeHighlight
-    startupSoundEnabled.value = value.startupSound.enabled
-    startupSoundPreset.value = value.startupSound.preset
     trafficMonitorEnabled.value = value.trafficMonitor?.enabled !== false
     trafficMonitorIntervalSeconds.value = normalizeTrafficMonitorInterval(value.trafficMonitor?.intervalMs) / 1000
     nativeContextMenu.value = value.nativeContextMenu === true
@@ -254,12 +258,6 @@ const alignmentOptions = computed(() => [
   { value: 'right', label: t('settings.ui.toolbarAlignRight') }
 ])
 
-const startupSoundOptions = computed(() => [
-  { value: 'moyeBell', label: t('settings.ui.startupSoundMoyeBell') },
-  { value: 'clearDingdong', label: t('settings.ui.startupSoundClearDingdong') },
-  { value: 'nightChime', label: t('settings.ui.startupSoundNightChime') }
-])
-
 const manualActivationOptions = computed(() => [
   { value: 'exclusive', label: t('pipeline.manual.mode.exclusive') },
   { value: 'multi', label: t('pipeline.manual.mode.multi') }
@@ -276,12 +274,12 @@ const dirty = computed(
     syntaxHighlight.value !== settings.value.syntaxHighlight ||
     methodHighlight.value !== settings.value.methodHighlight ||
     statusCodeHighlight.value !== settings.value.statusCodeHighlight ||
-    startupSoundEnabled.value !== settings.value.startupSound.enabled ||
-    startupSoundPreset.value !== settings.value.startupSound.preset ||
+    startupExperienceDirty.value ||
     trafficMonitorEnabled.value !== (settings.value.trafficMonitor?.enabled !== false) ||
     normalizeTrafficMonitorInterval(trafficMonitorIntervalSeconds.value * 1000) !==
       normalizeTrafficMonitorInterval(settings.value.trafficMonitor?.intervalMs) ||
     nativeContextMenu.value !== (settings.value.nativeContextMenu === true) ||
+    datetimeDirty.value ||
     manualMode.value !== savedManualMode.value
 )
 
@@ -295,11 +293,11 @@ function resetDraft(): void {
   syntaxHighlight.value = settings.value.syntaxHighlight
   methodHighlight.value = settings.value.methodHighlight
   statusCodeHighlight.value = settings.value.statusCodeHighlight
-  startupSoundEnabled.value = settings.value.startupSound.enabled
-  startupSoundPreset.value = settings.value.startupSound.preset
+  resetStartupExperience()
   trafficMonitorEnabled.value = settings.value.trafficMonitor?.enabled !== false
   trafficMonitorIntervalSeconds.value = normalizeTrafficMonitorInterval(settings.value.trafficMonitor?.intervalMs) / 1000
   nativeContextMenu.value = settings.value.nativeContextMenu === true
+  resetDatetime()
   manualMode.value = savedManualMode.value
 }
 
@@ -314,15 +312,13 @@ async function handleSave(): Promise<void> {
     syntaxHighlight: syntaxHighlight.value,
     methodHighlight: methodHighlight.value,
     statusCodeHighlight: statusCodeHighlight.value,
-    startupSound: {
-      enabled: startupSoundEnabled.value,
-      preset: startupSoundPreset.value
-    },
+    ...startupExperiencePatch(),
     trafficMonitor: {
       enabled: trafficMonitorEnabled.value,
       intervalMs: normalizeTrafficMonitorInterval(trafficMonitorIntervalSeconds.value * 1000)
     },
-    nativeContextMenu: nativeContextMenu.value
+    nativeContextMenu: nativeContextMenu.value,
+    ...datetimePatch()
   })
   // 手动激活模式与界面设置同页保存、写同一份 pipeline.yaml；失败只提示，保持草稿可重试
   if (!uiSaved || manualMode.value === savedManualMode.value) return
@@ -335,18 +331,6 @@ async function handleSave(): Promise<void> {
   } catch (cause) {
     const message = cause instanceof Error ? cause.message : String(cause)
     toast.error(t('settings.page.saveFailed', { message }))
-  }
-}
-
-async function previewStartupSound(): Promise<void> {
-  previewing.value = true
-  try {
-    await startupSoundStore.preview(startupSoundPreset.value)
-  } catch (error) {
-    console.warn('Failed to preview startup sound:', error)
-    toast.error(t('settings.ui.previewStartupSoundFailed'))
-  } finally {
-    previewing.value = false
   }
 }
 </script>
@@ -381,9 +365,6 @@ async function previewStartupSound(): Promise<void> {
 }
 .field-row {
   @apply flex items-center justify-between gap-3;
-}
-.sound-row {
-  @apply grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2;
 }
 .field-label {
   @apply text-sm font-medium text-gray-700;

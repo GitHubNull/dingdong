@@ -66,9 +66,9 @@ import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 import { computed, nextTick, ref, watch } from 'vue'
 import { DdClipboard, DdDelete, DdEdit, DdFolderOpen } from '@/components/ui/icon/ddCompatIcons'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
-import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
-import GVirtualList from '@/components/ui/display/GVirtualList.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
+import GEmptyAction from '@/components/common/ui/GEmptyAction.vue'
+import GVirtualList from 'dingdong-ui/components/display/GVirtualList.vue'
 
 const props = defineProps<{
   items: string[]

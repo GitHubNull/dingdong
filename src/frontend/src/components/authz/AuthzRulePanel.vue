@@ -152,13 +152,14 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DdInfo, DdPlus, DdUpload } from '@/components/ui/icon/ddCompatIcons'
-import GButton from '@/components/ui/basic/GButton.vue'
-import GSwitch from '@/components/ui/basic/GSwitch.vue'
-import GModal from '@/components/ui/feedback/GModal.vue'
-import GConfirm from '@/components/ui/feedback/GConfirm.vue'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
-import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
-import GSearchInput from '@/components/ui/form/GSearchInput.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GSwitch from 'dingdong-ui/components/basic/GSwitch.vue'
+import GModal from 'dingdong-ui/components/feedback/GModal.vue'
+import GConfirm from 'dingdong-ui/components/feedback/GConfirm.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
+import GEmptyAction from '@/components/common/ui/GEmptyAction.vue'
+import GSearchInput from 'dingdong-ui/components/form/GSearchInput.vue'
+import { buildTimestampedFileName } from '@/stores/datetimeFormat'
 import AuthzRuleEditor from '@/components/authz/AuthzRuleEditor.vue'
 import { useToast } from '@/composables/useToast'
 import { apiService } from '@/services/api'
@@ -254,7 +255,7 @@ async function exportFile(): Promise<void> {
   try {
     const yaml = await apiService.authzExportRulesYaml()
     const path = await ipcApiService.saveBinaryFile(new TextEncoder().encode(yaml), {
-      defaultPath: 'judgment_rules.yml',
+      defaultPath: buildTimestampedFileName('dingdong-judgment-rules', 'yml'),
       filters: [{ name: 'YAML', extensions: ['yml', 'yaml'] }]
     })
     if (path) success(t('authz.rule.exported'))

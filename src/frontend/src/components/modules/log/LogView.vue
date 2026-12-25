@@ -22,7 +22,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, nextTick, ref, watch } from 'vue'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 import { logsStore } from '@/stores/logs'
 import { compileSearch, tokenizeLogEntry, type LogTokenClass } from '@/utils/logHighlight'
 

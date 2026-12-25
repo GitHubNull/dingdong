@@ -14,15 +14,14 @@
   @apply col-span-2;
 }
 
-.field > select,
 .field > textarea,
 .field > input {
   @apply w-full px-2 py-1.5 text-sm border border-gray-300 rounded bg-white text-gray-800
          focus:outline-none focus:ring-1 focus:ring-blue-400 focus:border-blue-400;
 }
 
-.field > select:disabled {
-  @apply bg-gray-100 text-gray-400 cursor-not-allowed;
+.field-select :deep(.g-select) {
+  @apply px-2 py-1.5 rounded text-sm;
 }
 
 .field > textarea {

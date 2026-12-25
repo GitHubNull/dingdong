@@ -17,7 +17,7 @@ function looksLikeListSummary(request: RequestItem): boolean {
 }
 
 /** 列表行先按 id 拉取详情合并；已带正文/响应的（含编辑器改过的）条目保持原样。 */
-async function resolveRequestDetail(request: RequestItem): Promise<RequestItem> {
+export async function resolveRequestDetail(request: RequestItem): Promise<RequestItem> {
   if (!looksLikeListSummary(request)) return request
   try {
     const detail = await ipcApiService.getRequestDetail(request.id)

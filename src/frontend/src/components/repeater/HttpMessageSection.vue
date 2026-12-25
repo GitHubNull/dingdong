@@ -1,197 +1,67 @@
 <!--
-  HTTP消息部分组件
-  显示单个HTTP消息（请求或响应）的详细信息，无数据时保留完整功能界面
+  HTTP 报文单侧适配组件：保持旧 HttpMessageSection 对外契约，
+  内核改用 dingdong-ui GHttpMessagePanel（原始/美化/十六进制/渲染/手动流水线）。
 -->
 <template>
-  <div class="http-message-section">
-    <!-- 消息头部：有宿主标题行挂载点时挂进去，否则原地渲染 -->
-    <Teleport v-if="headerTarget" :to="headerTarget">
-      <HttpMessageSectionHeader
-        in-title
-        :message="activeMessage"
-        :type="type"
-        :status-text="statusText"
-        :request-line-target="requestLineTarget"
-        v-model:show-eol="showEol"
-        v-model:soft-wrap="softWrap"
-        v-model:show-line-numbers="showLineNumbers"
-        :show-send-to-repeater="effectiveShowSendToRepeater"
-        :show-send-to-intruder="effectiveShowSendToIntruder"
-        :show-session-apply="effectiveShowSessionApply"
-        :text-toggles-disabled="!activeMessage || isRender || viewMode === 'hex'"
-        :line-numbers-disabled="!activeMessage || isRender"
-        :shot-disabled="captureDisabled"
-        @action="onToolsAction"
-      />
-    </Teleport>
-    <HttpMessageSectionHeader
-      v-else
-      :message="activeMessage"
-      :type="type"
-      :status-text="statusText"
-      :request-line-target="requestLineTarget"
-      v-model:show-eol="showEol"
-      v-model:soft-wrap="softWrap"
-      v-model:show-line-numbers="showLineNumbers"
-      :show-send-to-repeater="effectiveShowSendToRepeater"
-      :show-send-to-intruder="effectiveShowSendToIntruder"
-      :show-session-apply="effectiveShowSessionApply"
-      :text-toggles-disabled="!activeMessage || isRender || viewMode === 'hex'"
-      :line-numbers-disabled="!activeMessage || isRender"
-      :shot-disabled="captureDisabled"
-      @action="onToolsAction"
-    />
-
-    <!-- 显示模式标签页（pipeline 页签仅在当前侧有成功手动结果时动态追加到最后） -->
-    <div class="display-tabs">
-      <button
-        v-for="tab in displayTabs"
-        :key="tab.value"
-        class="display-tab"
-        :class="{ active: viewMode === tab.value }"
-        @click="emit('update:displayMode', tab.value)"
-      >
-        {{ tab.label }}
-      </button>
-    </div>
-
-    <!-- 手动流水线结果横幅（图名/耗时/状态/清除/发送到重放） -->
-    <PipelineResultBanner
-      v-if="viewMode === 'pipeline' && manualResult && message"
-      :type="type"
-      :entry="manualResult"
-      :source="message"
-    />
-
-    <div v-if="editNotice" class="edit-notice" :class="{ error: textEditError }">
-      {{ editNotice }}
-    </div>
-
-    <!-- 报文体 -->
-    <div ref="messageBodyRef" class="message-body" @contextmenu="onBodyContextMenu">
-      <template v-if="message">
-        <!-- 原始 / 美化 / 手动流水线共用同一编辑器实例，切换模式只做文档同步，不销毁重建 CodeMirror -->
-        <HttpRawView
-          v-if="viewMode === 'raw' || viewMode === 'pretty' || viewMode === 'pipeline'"
-          ref="textViewRef"
-          :content="editorContent"
+  <div ref="rootRef" class="http-message-section">
+    <GHttpMessagePanel
+      ref="panelRef"
+      :kind="type"
+      :message="activePayload"
+      :meta="meta"
+      :view="viewMode"
+      :editable="editable"
+      pretty-readonly
+      :word-wrap="true"
+      :show-whitespace="false"
+      :show-line-numbers="true"
+      :max-undo-steps="100"
+      :extra-views="extraViews"
+      :context-menu="contextMenuMode"
+      :font-settings="fontSettings"
+      :empty-title="emptyTitle"
+      :empty-hint="emptyHint"
+      :header-view-options="headerViewOptions"
+      :render-services="renderServices"
+      @view-change="onViewChange"
+      @update:message="onPayloadUpdate"
+      @context-menu="onContextMenu"
+    >
+      <template #toolbar>
+        <GHttpMessageToolbar
+          :send-targets="sendTargets"
           :font-settings="fontSettings"
-          :show-line-numbers="showLineNumbers"
-          :soft-wrap="softWrap"
-          :show-eol="showEol"
-          :editable="editorEditable"
-          :search-query="searchQuery"
-          :search-options="searchOptions"
-          @search-results="onSearchResults"
-          @update-text="handleTextEdited"
-        />
-        <HttpHexView
-          v-else-if="viewMode === 'hex'"
-          ref="textViewRef"
-          :content="rawContent"
-          :bytes="rawMessage.bytes"
-          :editable="!effectiveReadonly"
-          :font-settings="fontSettings"
-          :show-line-numbers="showLineNumbers"
-          :search-query="searchQuery"
-          :search-options="searchOptions"
-          @search-results="onSearchResults"
-          @update-bytes="emit('update-bytes', $event, { textEncoded: false })"
-        />
-        <HttpRenderView
-          v-else
-          :content="renderContent"
-          :raw-body="bodyContent"
-          :content-type="contentType"
-          :headers="renderHeaders"
-          :is-request="type === 'request'"
-          :font-settings="fontSettings"
+          @send-to="onSendTo"
+          @export="onExport"
+          @open-font-settings="emit('open-font-settings')"
         />
       </template>
-      <div v-else class="flex h-full items-center justify-center">
-        <GEmpty>
-          <template #description>
-            <p class="empty-title">{{ type === 'request' ? t('repeater.msgSection.emptyRequest') : t('repeater.msgSection.emptyResponse') }}</p>
-            <p class="empty-hint">
-              {{ type === 'request' ? t('repeater.msgSection.emptyRequestHint') : t('repeater.msgSection.emptyResponseHint') }}
-            </p>
-          </template>
-        </GEmpty>
-      </div>
-    </div>
-
-    <!-- 底部搜索栏 -->
-    <HttpMessageFindBar
-      v-model="searchQuery"
-      :options="searchOptions"
-      :result-count="resultCount"
-      :current-index="currentIndex"
-      :disabled="isRender"
-      @update:options="searchOptions = $event"
-      @prev="onPrev"
-      @next="onNext"
-    />
+      <template #banner>
+        <PipelineResultBanner
+          v-if="viewMode === 'pipeline' && manualResult && message"
+          :type="type"
+          :entry="manualResult"
+          :source="message"
+        />
+        <div v-if="editNotice" class="edit-notice" :class="{ error: textEditError }">
+          {{ editNotice }}
+        </div>
+      </template>
+    </GHttpMessagePanel>
   </div>
 </template>
 
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
-import { computed, inject, ref, watch } from 'vue'
-
-const { t } = useI18n()
-import GEmpty from '@/components/ui/display/GEmpty.vue'
-import type { RequestItem } from '../../services/api'
-import { isBinaryContentType } from '../../utils/encoding'
-import { useMessageContent } from './composables/useMessageContent'
-import { buildMessageBytes, parseMessageBytes, textToMessageBytes } from './composables/messageBytes'
-import { useMessageTools } from './composables/useMessageTools'
-import { messageHeaderTargetsKey } from './composables/messageHeaderTargets'
-import {
-  useManualSectionView,
-  type SectionDisplayMode as DisplayMode
-} from './composables/useManualSectionView'
-import type { ManualResultEntry } from '@/stores/pipelineManual'
+import GHttpMessagePanel from 'dingdong-ui/components/display/GHttpMessagePanel.vue'
+import GHttpMessageToolbar from 'dingdong-ui/components/display/GHttpMessageToolbar.vue'
 import PipelineResultBanner from '@/components/pipeline/manual/PipelineResultBanner.vue'
-import HttpHexView from '../views/http/HttpHexView.vue'
-import HttpRawView from '../views/http/HttpRawView.vue'
-import HttpRenderView from '../views/http/HttpRenderView.vue'
-import { usePrettyContent } from '../views/http/composables/usePrettyContent'
-import HttpMessageFindBar from './HttpMessageFindBar.vue'
-import HttpMessageSectionHeader from './HttpMessageSectionHeader.vue'
+import type { RequestItem } from '@/services/api'
+import {
+  useSectionAdapter,
+  type SectionAdapterProps
+} from './composables/useSectionAdapter'
 
-interface SearchOptions {
-  regex: boolean
-  caseSensitive: boolean
-  autoScroll: boolean
-}
-
-interface SearchResults {
-  count: number
-  currentIndex: number
-}
-
-interface FontSettings {
-  family: string
-  size: number
-  lineHeight: number
-}
-
-interface Props {
-  message: RequestItem | null
-  type: 'request' | 'response'
-  displayMode: DisplayMode
-  fontSettings: FontSettings
-  showSendToRepeater?: boolean
-  showSendToIntruder?: boolean
-  showSessionApply?: boolean
-  readonly?: boolean
-  /** 只读捕获报文查看入口启用：允许正文右键手动流水线与动态流水线页签 */
-  allowManualPipeline?: boolean
-  /** 当前请求当前侧的成功手动处理结果（仅 ok=true 时写入 store） */
-  manualResult?: ManualResultEntry | null
-}
-
-const props = withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<SectionAdapterProps>(), {
   showSendToRepeater: false,
   showSendToIntruder: false,
   showSessionApply: false,
@@ -204,7 +74,7 @@ const emit = defineEmits<{
   copy: [content: string]
   download: [content: string, filename: string]
   'open-font-settings': []
-  'update:displayMode': [mode: DisplayMode]
+  'update:displayMode': [mode: SectionAdapterProps['displayMode']]
   'send-to-repeater': [request: RequestItem]
   'apply-session': []
   'session-menu': [pos: { x: number; y: number }]
@@ -213,128 +83,10 @@ const emit = defineEmits<{
 }>()
 
 const {
-  viewMode,
-  activeMessage,
-  effectiveReadonly,
-  effectiveShowSendToRepeater,
-  effectiveShowSendToIntruder,
-  effectiveShowSessionApply,
-  suppressedTools,
-  onBodyContextMenu: handleManualContextMenu,
-  setSessionMenuEmitter,
-  displayTabs
-} = useManualSectionView({
-  props,
-  emitDisplayMode: (mode) => emit('update:displayMode', mode),
-  emitContextMenu: (pos) => emit('context-menu', pos)
-})
-setSessionMenuEmitter((event) => emit('session-menu', { x: event.clientX, y: event.clientY }))
-const onBodyContextMenu = (event: MouseEvent) => handleManualContextMenu(event)
-
-const {
-  renderHeaders,
-  bodyContent,
-  contentType,
-  statusText,
-  requestLineTarget,
-  generateContent,
-  rawContent,
-  renderContent
-} = useMessageContent(() => activeMessage.value, () => props.type)
-// 原始/美化/流水线共用同一编辑器：美化文本按需（仅 pretty 模式）计算
-const { formattedContent: prettyContent } = usePrettyContent(() => rawContent.value)
-const editorContent = computed(() => viewMode.value === 'pretty' ? prettyContent.value : rawContent.value)
-const headerTargets = inject(messageHeaderTargetsKey, null)
-const headerTarget = computed(() => headerTargets?.[props.type].value ?? null)
-
-const rawMessage = computed(() => buildMessageBytes(activeMessage.value, props.type))
-const showLineNumbers = ref(true)
-const softWrap = ref(true)
-const showEol = ref(false)
-const textEditError = ref(false)
-const searchQuery = ref('')
-const searchOptions = ref<SearchOptions>({ regex: false, caseSensitive: false, autoScroll: true })
-const resultCount = ref(0)
-const currentIndex = ref(0)
-const textViewRef = ref<{ findNext: () => void; findPrevious: () => void } | null>(null)
-
-const isRender = computed(() => viewMode.value === 'render')
-
-const editBlockReason = computed<'binary' | 'encoded' | null>(() => {
-  if (effectiveReadonly.value || !activeMessage.value) return null
-  const message = activeMessage.value
-  const headers = props.type === 'request' ? message.headers : message.responseHeaders
-  const encoding = Object.entries(headers || {})
-    .find(([key]) => key.toLowerCase() === 'content-encoding')?.[1]
-  const body = props.type === 'request' ? message.requestBody : message.responseBody
-  const rawBase64 = props.type === 'request'
-    ? message.requestBodyBase64
-    : message.responseBodyBase64
-  if (!body && !rawBase64) return null
-  if (encoding && String(encoding).toLowerCase() !== 'identity') return 'encoded'
-  if (isBinaryContentType(contentType.value)) return 'binary'
-  return null
-})
-
-const canEditText = computed(() => !effectiveReadonly.value && !editBlockReason.value)
-const editorEditable = computed(() => viewMode.value === 'pipeline' ? false : canEditText.value)
-
-const editNotice = computed(() => {
-  if (effectiveReadonly.value || !activeMessage.value) return ''
-  if (viewMode.value === 'hex' || isRender.value) return ''
-  if (textEditError.value) return t('repeater.msgSection.editorInvalid')
-  if (editBlockReason.value === 'encoded') return t('repeater.msgSection.editBlockedEncoded')
-  if (editBlockReason.value === 'binary') return t('repeater.msgSection.editBlockedBinary')
-  return ''
-})
-
-const handleTextEdited = (text: string) => {
-  const source = activeMessage.value
-  if (!source || !canEditText.value) return
-  const bytes = textToMessageBytes(text)
-  const updated = parseMessageBytes(source, props.type, bytes, { textEncoded: true })
-  if (!updated) {
-    textEditError.value = true
-    return
-  }
-  textEditError.value = false
-  emit('update-bytes', bytes, { textEncoded: true })
-}
-
-const messageBodyRef = ref<HTMLElement | null>(null)
-const { captureDisabled, onToolsAction } = useMessageTools({
-  getTarget: () => messageBodyRef.value,
-  message: () => activeMessage.value,
-  type: props.type,
-  displayMode: () => viewMode.value,
-  suppressedTools: () => suppressedTools.value,
-  fontSettings: () => props.fontSettings,
-  isRender,
-  showLineNumbers,
-  softWrap,
-  showEol,
-  generateContent,
-  emit
-})
-
-const onSearchResults = (payload: SearchResults) => {
-  resultCount.value = payload.count
-  currentIndex.value = payload.currentIndex
-}
-
-const onPrev = () => textViewRef.value?.findPrevious()
-const onNext = () => textViewRef.value?.findNext()
-
-watch(isRender, (render) => {
-  if (render) {
-    resultCount.value = 0
-    currentIndex.value = 0
-  }
-})
-
-watch(() => [props.message?.id, props.type, props.displayMode], () => {
-  textEditError.value = false
-})
+  rootRef, panelRef, activePayload, meta, viewMode, editable, editNotice, textEditError,
+  extraViews, contextMenuMode, sendTargets, renderServices, emptyTitle, emptyHint, headerViewOptions,
+  onViewChange, onPayloadUpdate, onContextMenu, onSendTo, onExport
+} = useSectionAdapter(props, emit)
 </script>
 
 <style scoped src="./HttpMessageSection.styles.css"></style>

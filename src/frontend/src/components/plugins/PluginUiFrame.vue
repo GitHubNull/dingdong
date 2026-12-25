@@ -20,7 +20,7 @@ import { onBeforeUnmount, ref, watch } from 'vue'
 
 import { apiService } from '@/services/api'
 import { attachPluginBridge, buildPluginSrcdoc, type PluginDialogContext } from '@/services/pluginBridge'
-import { GEmpty } from '@/components/ui/display'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 
 const { t } = useI18n()
 

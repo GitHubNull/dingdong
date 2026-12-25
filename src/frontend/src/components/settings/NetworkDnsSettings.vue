@@ -14,7 +14,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import GButton from '@/components/ui/basic/GButton.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
 import IpVersionCard from './network/IpVersionCard.vue'
 import DnsOverridesCard from './network/DnsOverridesCard.vue'
 import { provideNetworkSection } from './network/networkContext'

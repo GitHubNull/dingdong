@@ -40,6 +40,13 @@ function mountDialog(variable = null) {
   })
 }
 
+async function selectOption(wrapper: ReturnType<typeof mountDialog>, ariaLabel: string, value: string) {
+  await wrapper.find(`button[aria-label="${ariaLabel}"]`).trigger('click')
+  const option = wrapper.findAll('.g-select__option').find(el => el.text() === value)
+  expect(option).toBeTruthy()
+  await option!.trigger('click')
+}
+
 describe('EnvironmentVariableDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -47,8 +54,7 @@ describe('EnvironmentVariableDialog', () => {
 
   it('shows the Go script editor with the default template after selecting Go script', async () => {
     const wrapper = mountDialog()
-    const selects = wrapper.findAll('select')
-    await selects[1].setValue('goScript')
+    await selectOption(wrapper, 'environment.editor.autoUpdateType', 'environment.autoUpdate.goScript')
     await nextTick()
 
     expect(wrapper.find('.script-section').exists()).toBe(true)
@@ -60,7 +66,7 @@ describe('EnvironmentVariableDialog', () => {
   it('runs the script test against the backend and displays the result', async () => {
     mocks.testScript.mockResolvedValue({ value: 'HELLO', stderr: '', durationMs: 12 })
     const wrapper = mountDialog()
-    await wrapper.findAll('select')[1].setValue('goScript')
+    await selectOption(wrapper, 'environment.editor.autoUpdateType', 'environment.autoUpdate.goScript')
     await nextTick()
 
     await wrapper.find('.script-head button').trigger('click')

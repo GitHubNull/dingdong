@@ -1,4 +1,5 @@
 import { computed, getCurrentInstance, onUnmounted, ref } from 'vue'
+import { formatTimeOnly } from '@/stores/datetimeFormat'
 import { apiService, countEnabledRules, defaultInterceptConfig, type InterceptConfig } from '@/services/api'
 import { useLogger } from '@/utils/logger'
 import { SCOPED_SETTINGS_CHANGED_EVENT } from '@/utils/settingsEvents'
@@ -174,7 +175,7 @@ export function useInterceptQueue() {
     return 'status-5xx'
   }
 
-  const formatTime = (timestamp: Date): string => timestamp.toLocaleTimeString()
+  const formatTime = (timestamp: Date): string => formatTimeOnly(timestamp)
 
   const mapQueueItem = (item: any): InterceptedRequest => ({
     id: String(item.id),

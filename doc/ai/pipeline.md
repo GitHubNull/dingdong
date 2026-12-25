@@ -331,9 +331,9 @@ body/vars/headers**；关闭时一次 atomic load 零序列化零事件。试算
   `manualPipelineUtils.ts`（eligible 过滤、`resultToSyntheticMessage` 只读合成报文
   [清 `bodyDecoded`/`decoded*`、两侧按最终头重算 contentType、请求侧重算 URL 字段]、
   `buildBoundRepeaterRequest`）。只读查看器（历史/流量/详情 `ContentPanel` 传
-  `allowManualPipeline`；重放/攻击/权限测试不传）：`HttpMessageViewer`/`HttpMessageSection`
+  `allowManualPipeline`；重放/攻击/权限测试不传）：报文查看器适配层 `HttpMessageViewer`/`HttpMessageSection`（库 GHttpMessageViewer/GHttpMessagePanel extraViews 动态页签）
   在当前侧“源报文存在 + 成功结果”时动态追加最后一个「流水线」页签（不占位/不禁用），
-  `pipeline` 模式用合成报文显式只读 `HttpRawView` 分支（不走渲染视图）并隐藏通用发送/
+  `pipeline` 模式用合成报文显式只读 raw 分支（不走渲染视图）并隐藏通用发送/
   攻击/会话工具；请求 ID 变化重置、同 ID 详情刷新不重置、结果/源响应消失回退 `raw`；
   正文右键菜单（`ContentPanel` 挂载的 `RequestContextMenu` viewer 精简模式）与历史行右键
   同属一套右键菜单体系；手动流水线条目按生效配置自适应：**恰好一张匹配侧启用手动图时

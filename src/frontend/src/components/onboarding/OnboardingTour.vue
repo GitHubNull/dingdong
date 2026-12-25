@@ -57,7 +57,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import GButton from '@/components/ui/basic/GButton.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
 import { onboardingStore } from '@/stores/onboarding'
 import { proxyStore } from '@/stores/proxy'
 import { requestsStore } from '@/stores/requests'

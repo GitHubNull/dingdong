@@ -1,4 +1,5 @@
 import { i18n } from '@/i18n'
+import { formatDateTime as formatGlobalDateTime, formatTimeOnly } from '@/stores/datetimeFormat'
 import type { IntruderRun, IntruderRunStatus } from '@/stores/intruderRunModel'
 
 export interface IntruderTargetFilterState {
@@ -49,16 +50,12 @@ export function runStatusClass(status: IntruderRunStatus): string {
 
 export function formatTime(value?: number): string {
   if (!value) return '-'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return '-'
-  return date.toLocaleTimeString('zh-CN', { hour12: false })
+  return formatTimeOnly(value)
 }
 
 export function formatDateTime(value?: number): string {
   if (!value) return '-'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return '-'
-  return date.toLocaleString('zh-CN', { hour12: false })
+  return formatGlobalDateTime(value)
 }
 
 export function formatElapsed(startedAt: number, finishedAt?: number): string {

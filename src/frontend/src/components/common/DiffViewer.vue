@@ -112,8 +112,8 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { ref, computed } from 'vue'
-import GCard from '@/components/ui/display/GCard.vue'
-import GButton from '@/components/ui/basic/GButton.vue'
+import GCard from 'dingdong-ui/components/display/GCard.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
 import { DdEdit, DdMinus, DdPercent, DdPlus } from '@/components/ui/icon/ddCompatIcons'
 import { lcsDiff } from '@/utils/compare/lcs'
 

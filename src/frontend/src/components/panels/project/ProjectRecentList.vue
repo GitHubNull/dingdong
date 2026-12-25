@@ -103,13 +103,14 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
+import { formatDateTime } from '@/stores/datetimeFormat'
 import { useI18n } from 'vue-i18n'
 import { DdFile, DdFolderOpen, DdHistory, DdPlus } from '@/components/ui/icon/ddCompatIcons'
-import GSearchInput from '@/components/ui/form/GSearchInput.vue'
-import GSelect from '@/components/ui/basic/GSelect.vue'
-import GTooltip from '@/components/ui/feedback/GTooltip.vue'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
-import GEmptyAction from '@/components/ui/display/GEmptyAction.vue'
+import GSearchInput from 'dingdong-ui/components/form/GSearchInput.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
+import GTooltip from 'dingdong-ui/components/feedback/GTooltip.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
+import GEmptyAction from '@/components/common/ui/GEmptyAction.vue'
 import { apiService } from '@/services/api'
 import type { ProjectFilePeek, RecentProject } from '@/services/api/projectTypes'
 
@@ -179,7 +180,7 @@ function segmentsOf(name: string): Array<HighlightSegment & { key: number }> {
 
 function formatDate(value: string): string {
   const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
+  return Number.isNaN(date.getTime()) ? value : formatDateTime(date)
 }
 </script>
 

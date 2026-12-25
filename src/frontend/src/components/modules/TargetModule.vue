@@ -1,19 +1,23 @@
 <template>
   <div class="target-module">
     <GTabs v-model="activeTab" :tabs="targetTabs" compact>
-      <div v-show="activeTab === 'scope'" class="tab-content">
-        <TargetScopePanel />
-      </div>
-      <div v-show="activeTab === 'sitemap'" class="tab-content">
-        <SiteMapPanel :active="activeTab === 'sitemap'" />
-      </div>
+      <GViewStack :model-value="activeTab" class="target-view-stack">
+        <GViewStackItem name="scope" class="tab-content">
+          <TargetScopePanel />
+        </GViewStackItem>
+        <GViewStackItem name="sitemap" class="tab-content">
+          <SiteMapPanel :active="activeTab === 'sitemap'" />
+        </GViewStackItem>
+      </GViewStack>
     </GTabs>
   </div>
 </template>
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import GTabs from '@/components/ui/navigation/GTabs.vue'
+import GTabs from 'dingdong-ui/components/navigation/GTabs.vue'
+import GViewStack from 'dingdong-ui/components/layout/GViewStack.vue'
+import GViewStackItem from 'dingdong-ui/components/layout/GViewStackItem.vue'
 import { ddIconComponent } from '@/components/ui/icon/ddIconComponent'
 import { targetViewStore } from '@/stores/targetView'
 
@@ -32,5 +36,11 @@ const targetTabs = [
 .target-module,
 .tab-content {
   @apply h-full w-full bg-gray-50;
+}
+
+.target-view-stack {
+  @apply h-full w-full;
+  grid-template-rows: minmax(0, 1fr);
+  align-content: stretch;
 }
 </style>

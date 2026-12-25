@@ -56,9 +56,9 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import GButton from '@/components/ui/basic/GButton.vue'
-import GNumberInput from '@/components/ui/basic/GNumberInput.vue'
-import GSwitch from '@/components/ui/basic/GSwitch.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GNumberInput from 'dingdong-ui/components/basic/GNumberInput.vue'
+import GSwitch from 'dingdong-ui/components/basic/GSwitch.vue'
 import { defaultMockConfig, normalizeMockConfig, type MockConfig } from '@/services/api'
 import ScopedScopeBar from '@/components/modules/settings/ScopedScopeBar.vue'
 import { useScopedSettings } from '@/components/modules/composables/useScopedSettings'

@@ -81,11 +81,11 @@ importers:
         specifier: ^6.0.2
         version: 6.0.2
       dingdong-icons:
-        specifier: 0.5.0
-        version: 0.5.0(@remixicon/vue@4.9.0(vue@3.5.44(typescript@5.1.6)))(vue@3.5.44(typescript@5.1.6))
+        specifier: 0.6.0
+        version: 0.6.0(@remixicon/vue@4.9.0(vue@3.5.44(typescript@5.1.6)))(vue@3.5.44(typescript@5.1.6))
       dingdong-ui:
-        specifier: 0.9.1
-        version: 0.9.1(@remixicon/vue@4.9.0(vue@3.5.44(typescript@5.1.6)))(vue-i18n@11.4.16(vue@3.5.44(typescript@5.1.6)))(vue@3.5.44(typescript@5.1.6))
+        specifier: 0.16.0
+        version: 0.16.0(@remixicon/vue@4.9.0(vue@3.5.44(typescript@5.1.6)))(vue-i18n@11.4.16(vue@3.5.44(typescript@5.1.6)))(vue@3.5.44(typescript@5.1.6))
       html-to-image:
         specifier: ^1.11.13
         version: 1.11.13
@@ -98,9 +98,6 @@ importers:
       qrcode:
         specifier: ^1.5.4
         version: 1.5.4
-      split.js:
-        specifier: ^1.6.5
-        version: 1.6.5
       vue:
         specifier: ^3.3.4
         version: 3.5.44(typescript@5.1.6)
@@ -1160,15 +1157,15 @@ packages:
   dijkstrajs@1.0.3:
     resolution: {integrity: sha512-qiSlmBq9+BCdCA/L46dw8Uy93mloxsPSbwnm5yrKn2vMPiy8KyAskTF6zuV/j5BMsmOGZDPs7KjU+mjb670kfA==}
 
-  dingdong-icons@0.5.0:
-    resolution: {integrity: sha512-Gj4+Kv0CK35grIzUlqt0SVb3aWVNyegQjsl6kdDkSqFHi7sL5wQnv6y8+WVTTSG+2zXH29heNPBbEXtVOULDNQ==}
+  dingdong-icons@0.6.0:
+    resolution: {integrity: sha512-6s02eXGzcHMrRJ2TzFQzq7PvQtPX2NS68YjIsZCBdIhMTyLfkWDvabjVMPQvh0L6uFMvs84xBiKCwbSUvWx4DA==}
     engines: {node: '>=18'}
     peerDependencies:
       '@remixicon/vue': ^4.6.0
       vue: ^3.3.4
 
-  dingdong-ui@0.9.1:
-    resolution: {integrity: sha512-oR7b8QaXnxPb6kzLGoUiGpzKG67UdKzFPwDuDHVPzjSmrllOmcekjkrYW6RMRHgJRU+KHS0KrRgYhIGhCPUG6A==}
+  dingdong-ui@0.16.0:
+    resolution: {integrity: sha512-b5o4qpMrmbp9X9+H5eooaGl7I8lS7bdF3n1n1VrYMWCP/Qtp3BnfNMtFEQJPWoylZLqkwuZpcK3LamduW3rITg==}
     engines: {node: '>=18'}
     peerDependencies:
       '@remixicon/vue': ^4.6.0
@@ -1851,9 +1848,6 @@ packages:
   source-map-js@1.2.2:
     resolution: {integrity: sha512-KGj/8Y43x35aZVDtt+J4mK1hoLGHULMYfSkODJNQjNDC3oW1PqPoxMwo0pLUsWM/UEGzON/NxeHywEfNXNP3Vw==}
     engines: {node: '>=0.10.0'}
-
-  split.js@1.6.5:
-    resolution: {integrity: sha512-mPTnGCiS/RiuTNsVhCm9De9cCAUsrNFFviRbADdKiiV+Kk8HKp/0fWu7Kr8pi3/yBmsqLFHuXGT9UUZ+CNLwFw==}
 
   ssf@0.11.2:
     resolution: {integrity: sha512-+idbmIXoYET47hH+d7dfm2epdOMUDjqcB4648sTZ+t2JwoyBFL/insLfB/racrDmsKB3diwsDA696pZMieAC5g==}
@@ -3238,15 +3232,15 @@ snapshots:
 
   dijkstrajs@1.0.3: {}
 
-  dingdong-icons@0.5.0(@remixicon/vue@4.9.0(vue@3.5.44(typescript@5.1.6)))(vue@3.5.44(typescript@5.1.6)):
+  dingdong-icons@0.6.0(@remixicon/vue@4.9.0(vue@3.5.44(typescript@5.1.6)))(vue@3.5.44(typescript@5.1.6)):
     dependencies:
       '@remixicon/vue': 4.9.0(vue@3.5.44(typescript@5.1.6))
       vue: 3.5.44(typescript@5.1.6)
 
-  dingdong-ui@0.9.1(@remixicon/vue@4.9.0(vue@3.5.44(typescript@5.1.6)))(vue-i18n@11.4.16(vue@3.5.44(typescript@5.1.6)))(vue@3.5.44(typescript@5.1.6)):
+  dingdong-ui@0.16.0(@remixicon/vue@4.9.0(vue@3.5.44(typescript@5.1.6)))(vue-i18n@11.4.16(vue@3.5.44(typescript@5.1.6)))(vue@3.5.44(typescript@5.1.6)):
     dependencies:
       '@remixicon/vue': 4.9.0(vue@3.5.44(typescript@5.1.6))
-      dingdong-icons: 0.5.0(@remixicon/vue@4.9.0(vue@3.5.44(typescript@5.1.6)))(vue@3.5.44(typescript@5.1.6))
+      dingdong-icons: 0.6.0(@remixicon/vue@4.9.0(vue@3.5.44(typescript@5.1.6)))(vue@3.5.44(typescript@5.1.6))
       vue: 3.5.44(typescript@5.1.6)
       vue-i18n: 11.4.16(vue@3.5.44(typescript@5.1.6))
 
@@ -3908,8 +3902,6 @@ snapshots:
   sortablejs@1.14.0: {}
 
   source-map-js@1.2.2: {}
-
-  split.js@1.6.5: {}
 
   ssf@0.11.2:
     dependencies:

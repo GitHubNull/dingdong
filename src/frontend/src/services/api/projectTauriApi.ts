@@ -87,6 +87,22 @@ class ProjectTauriApiService {
     return invoke<void>('save_repeater_state', { data })
   }
 
+  async getHighlightsState(): Promise<unknown | null> {
+    return invoke<unknown | null>('get_highlights_state')
+  }
+
+  async saveHighlightsState(data: unknown): Promise<void> {
+    return invoke<void>('save_highlights_state', { data })
+  }
+
+  async getBookmarksState(): Promise<unknown | null> {
+    return invoke<unknown | null>('get_bookmarks_state')
+  }
+
+  async saveBookmarksState(data: unknown): Promise<void> {
+    return invoke<void>('save_bookmarks_state', { data })
+  }
+
   async pickDirectory(): Promise<string> {
     return invoke<string>('pick_directory')
   }

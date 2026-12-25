@@ -80,7 +80,7 @@ import { emptyTargetFilter, formatTime, type IntruderTargetFilterState } from '.
 import IntruderTargetFilterBar from './IntruderTargetFilterBar.vue'
 import RowContextMenu from '@/components/common/RowContextMenu.vue'
 import { useRowContextMenu, type RowMenuItem } from '@/components/common/useRowContextMenu'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 import { comparerStore } from '@/stores/comparer'
 
 interface RunStat {

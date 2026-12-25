@@ -40,8 +40,8 @@ import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 
-import GInput from '@/components/ui/basic/GInput.vue'
-import GModal from '@/components/ui/feedback/GModal.vue'
+import GInput from 'dingdong-ui/components/basic/GInput.vue'
+import GModal from 'dingdong-ui/components/feedback/GModal.vue'
 
 import type { PayloadPair } from './payloadSetHelpers'
 import { useNestedModalGuard } from './useNestedModalGuard'

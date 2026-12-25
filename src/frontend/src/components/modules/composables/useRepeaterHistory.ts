@@ -1,4 +1,5 @@
 import { i18n } from '@/i18n'
+import { formatDateOnly, formatTimeOnly } from '@/stores/datetimeFormat'
 import { reactive, ref, type Ref } from 'vue'
 
 import type { RequestItem } from '@/services/api'
@@ -24,15 +25,10 @@ const formatTime = (timestamp: Date | string) => {
   const diff = now.getTime() - date.getTime()
 
   if (diff < 24 * 60 * 60 * 1000) {
-    const hours = String(date.getHours()).padStart(2, '0')
-    const minutes = String(date.getMinutes()).padStart(2, '0')
-    const seconds = String(date.getSeconds()).padStart(2, '0')
-    return `${hours}:${minutes}:${seconds}`
+    return formatTimeOnly(date)
   }
 
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${month}-${day}`
+  return formatDateOnly(date)
 }
 
 /** 重放历史记录的增删、清空、对比弹窗与重放完成记录。 */

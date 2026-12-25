@@ -1,4 +1,5 @@
 import { i18n } from '@/i18n'
+import { formatTimeOnly } from '@/stores/datetimeFormat'
 import type { RequestItem } from '@/services/api'
 import { hostWithTarget, requestTarget } from '@/utils/requestTarget'
 
@@ -17,12 +18,7 @@ export const formatTime = (timestamp: Date | string) => {
   if (!timestamp) return '-'
   const date = new Date(timestamp)
   if (isNaN(date.getTime())) return '-'
-
-  const hours = String(date.getHours()).padStart(2, '0')
-  const minutes = String(date.getMinutes()).padStart(2, '0')
-  const seconds = String(date.getSeconds()).padStart(2, '0')
-
-  return `${hours}:${minutes}:${seconds}`
+  return formatTimeOnly(date)
 }
 
 export const formatBytes = (bytes: number) => {

@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n'
 
 import { apiService } from '@/services/api'
 import { useToast } from '@/composables/useToast'
+import { filenameStamp, formatDateTime } from '@/stores/datetimeFormat'
 import { projectStore } from '@/stores/project'
 import type { CreateProjectInput, ProjectSettingsInput } from '@/services/api/projectTypes'
 
@@ -37,7 +38,7 @@ export function useProjectPanel() {
 
   function formatDate(value: string): string {
     const date = new Date(value)
-    return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
+    return Number.isNaN(date.getTime()) ? value : formatDateTime(date)
   }
 
   function shortPath(value: string): string {
@@ -91,7 +92,7 @@ export function useProjectPanel() {
 
   async function chooseSavePath(): Promise<string> {
     return apiService.chooseSavePath(
-      `${safeBaseName(info.value?.name ?? 'project')}.ddproj`,
+      `${safeBaseName(info.value?.name ?? 'project')}-${filenameStamp()}.ddproj`,
       FILTERS
     )
   }

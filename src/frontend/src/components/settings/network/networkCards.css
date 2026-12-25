@@ -56,6 +56,30 @@
 .rule-table td {
   @apply px-2 py-1.5 border-b border-gray-100 text-gray-700 align-middle whitespace-nowrap;
 }
+
+/* GDataTable 适配：沿用网络设置紧凑规则表的密度与行样式 */
+.rule-datatable.rule-datatable :deep(.g-datatable__table) {
+  @apply w-full text-xs border-collapse;
+}
+.rule-datatable.rule-datatable :deep(.g-datatable__thead) {
+  @apply bg-gray-50;
+}
+.rule-datatable.rule-datatable :deep(.g-datatable__header-cell) {
+  @apply bg-gray-50 text-left font-medium text-gray-600 px-2 py-1.5 border-b border-gray-200 whitespace-nowrap text-xs;
+}
+.rule-datatable.rule-datatable :deep(.g-datatable__cell) {
+  @apply px-2 py-1.5 border-b border-gray-100 text-gray-700 align-middle whitespace-nowrap text-xs;
+}
+.rule-datatable.rule-datatable :deep(.g-datatable__empty-row > td) {
+  @apply px-2 py-3 text-center text-gray-400;
+}
+.rule-datatable.rule-datatable :deep(.g-datatable__row) {
+  @apply cursor-pointer;
+}
+.rule-datatable.rule-datatable :deep(.g-datatable__row--selected),
+.rule-datatable.rule-datatable :deep(.rule-row--selected) {
+  @apply bg-blue-50;
+}
 .empty-cell {
   @apply text-center text-gray-400 py-3;
 }

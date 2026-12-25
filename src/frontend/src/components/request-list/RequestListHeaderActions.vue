@@ -90,7 +90,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { DdCheckboxMultiple, DdCheckboxMultipleSolid, DdEraser, DdHashtag, DdInfo, DdRefresh, DdTable } from '@/components/ui/icon/ddCompatIcons'
-import GButton from '../ui/basic/GButton.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
 
 const { t } = useI18n()
 

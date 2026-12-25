@@ -67,8 +67,8 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import GButton from '@/components/ui/basic/GButton.vue'
-import GSelect from '@/components/ui/basic/GSelect.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GSelect from 'dingdong-ui/components/basic/GSelect.vue'
 import {
   CODE_FONT_FAMILY_OPTIONS,
   CODE_FONT_LINE_HEIGHT_MAX,

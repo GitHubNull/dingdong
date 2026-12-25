@@ -83,6 +83,26 @@ export abstract class ProjectIpcApiBase extends MobileIpcApiBase {
     )
   }
 
+  getHighlightsState(): Promise<unknown | null> {
+    return this.ipcCall('project.highlightsState', () => this.projectCall('getHighlightsState'))
+  }
+
+  saveHighlightsState(data: unknown): Promise<void> {
+    return this.ipcCall('project.saveHighlightsState', () =>
+      this.projectCall('saveHighlightsState', data)
+    )
+  }
+
+  getBookmarksState(): Promise<unknown | null> {
+    return this.ipcCall('project.bookmarksState', () => this.projectCall('getBookmarksState'))
+  }
+
+  saveBookmarksState(data: unknown): Promise<void> {
+    return this.ipcCall('project.saveBookmarksState', () =>
+      this.projectCall('saveBookmarksState', data)
+    )
+  }
+
   pickDirectory(): Promise<string> {
     return this.ipcCall('project.pickDirectory', () => this.projectCall('pickDirectory'))
   }

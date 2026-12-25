@@ -35,8 +35,8 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { DdDelete, DdPlus } from '@/components/ui/icon/ddCompatIcons'
-import GButton from '@/components/ui/basic/GButton.vue'
-import GSwitch from '@/components/ui/basic/GSwitch.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GSwitch from 'dingdong-ui/components/basic/GSwitch.vue'
 import NodeConditionEditor from './NodeConditionEditor.vue'
 import NodePropertyField from './NodePropertyField.vue'
 import { arrayParam, boolParam } from './nodeParamsHelpers'

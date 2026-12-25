@@ -16,7 +16,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import GButton from '@/components/ui/basic/GButton.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
 import RedirectTypesCard from './network/RedirectTypesCard.vue'
 import StreamingCard from './network/StreamingCard.vue'
 import Status100Card from './network/Status100Card.vue'

@@ -35,7 +35,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import GSpinner from '@/components/ui/feedback/GSpinner.vue'
+import GSpinner from 'dingdong-ui/components/feedback/GSpinner.vue'
 import { projectStore } from '@/stores/project'
 
 const { t, te } = useI18n()

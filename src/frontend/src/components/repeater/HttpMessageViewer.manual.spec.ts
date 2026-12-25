@@ -21,36 +21,64 @@ vi.mock('vue-i18n', () => {
   }
 })
 
-vi.mock('./HttpMessageSection.vue', () => ({
-  default: {
-    name: 'HttpMessageSectionStub',
-    props: [
-      'message',
-      'type',
-      'displayMode',
-      'fontSettings',
-      'readonly',
-      'allowManualPipeline',
-      'manualResult',
-      'showSendToRepeater',
-      'showSendToIntruder',
-      'showSessionApply'
-    ],
-    emits: [
-      'update:displayMode',
-      'update-bytes',
-      'copy',
-      'download',
-      'open-font-settings',
-      'send-to-repeater',
-      'apply-session',
-      'session-menu',
-      'context-menu'
-    ],
-    template:
-      '<div class="section-stub" :data-type="type" :data-mode="displayMode" :data-allow="String(allowManualPipeline)" :data-result="manualResult ? manualResult.graphName : \'\'" :data-message-id="message ? message.id : \'\'" />'
-  }
-}))
+const ViewerStub = {
+  name: 'GHttpMessageViewer',
+  props: [
+    'request', 'response', 'requestMeta', 'responseMeta', 'layout',
+    'requestView', 'responseView', 'activeTab',
+    'editableRequest', 'editableResponse', 'extraViewsByKind',
+    'fontSettings', 'sendTargetsByKind', 'contextMenu',
+    'emptyRequest', 'emptyResponse', 'renderServices',
+    'keepAlive', 'exportDownload', 'maxUndoSteps'
+  ],
+  emits: [
+    'update:requestView', 'update:responseView', 'update:activeTab',
+    'update:request', 'update:response', 'send-to', 'export',
+    'context-menu', 'open-font-settings'
+  ],
+  computed: {
+    extraReq(): string {
+      const kind = (this as any).extraViewsByKind
+      return kind && kind.request ? kind.request.map((v: any) => v.id).join(',') : ''
+    },
+    extraResp(): string {
+      const kind = (this as any).extraViewsByKind
+      return kind && kind.response ? kind.response.map((v: any) => v.id).join(',') : ''
+    },
+    targetsReq(): string {
+      const byKind = (this as any).sendTargetsByKind
+      return byKind && byKind.request ? byKind.request.map((t: any) => t.id).join(',') : ''
+    },
+    targetsResp(): string {
+      const byKind = (this as any).sendTargetsByKind
+      return byKind && byKind.response ? byKind.response.map((t: any) => t.id).join(',') : ''
+    },
+    requestContent(): string {
+      const req = (this as any).request
+      return req ? String(req.content) : ''
+    },
+    responseContent(): string {
+      const resp = (this as any).response
+      return resp ? String(resp.content) : ''
+    },
+    reqBytes(): number {
+      const req = (this as any).request
+      return req && req.bytes ? req.bytes.length : 0
+    },
+    badges(): string {
+      const meta = (this as any).requestMeta
+      return meta && meta.badges ? meta.badges.join(',') : ''
+    },
+    status(): string {
+      const meta = (this as any).responseMeta
+      return meta ? String(meta.status ?? '') : ''
+    }
+  },
+  template:
+    '<div class="viewer-stub" :data-layout="layout" :data-active="activeTab" :data-rv="requestView" :data-resp-v="responseView" :data-req="requestContent" :data-resp="responseContent" :data-req-bytes="reqBytes" :data-extra-req="extraReq" :data-extra-resp="extraResp" :data-targets-req="targetsReq" :data-targets-resp="targetsResp" :data-context="contextMenu" :data-editable-req="String(editableRequest)" :data-editable-resp="String(editableResponse)" :data-badges="badges" :data-status="status" :data-keep-alive="String(keepAlive)"><slot name="banner-request" /><slot name="banner-response" /></div>'
+}
+
+const stubs = { teleport: true, GHttpMessageViewer: ViewerStub }
 
 import HttpMessageViewer from './HttpMessageViewer.vue'
 import type { PipelineManualRunResult, RequestItem } from '@/services/api'
@@ -129,6 +157,7 @@ const mounted: Array<ReturnType<typeof mount>> = []
 
 function mountViewer(props: Record<string, unknown> = {}) {
   const wrapper = mount(HttpMessageViewer, {
+    global: { stubs },
     props: {
       request: makeRequest(),
       response: makeRequest(),
@@ -158,14 +187,11 @@ const flush = async () => {
   await nextTick()
 }
 
-const sections = (wrapper: ReturnType<typeof mountViewer>) =>
-  wrapper.findAll('.section-stub')
+type W = ReturnType<typeof mountViewer>
+const viewer = (wrapper: W) => wrapper.get('.viewer-stub')
+const viewerVm = (wrapper: W) => wrapper.findComponent({ name: 'GHttpMessageViewer' })
 
-function sectionOf(wrapper: ReturnType<typeof mountViewer>, type: 'request' | 'response') {
-  return sections(wrapper).find((section) => section.attributes('data-type') === type)
-}
-
-describe('HttpMessageViewer 手动流水线集成', () => {
+describe('HttpMessageViewer 手动流水线集成与适配', () => {
   beforeEach(() => {
     pipelineManual.resetForTests()
   })
@@ -176,37 +202,33 @@ describe('HttpMessageViewer 手动流水线集成', () => {
 
     const open = mountViewer({ viewMode: 'horizontal' })
     await flush()
-    expect(sectionOf(open, 'request')?.attributes('data-result')).toBe('请求侧图')
-    expect(sectionOf(open, 'response')?.attributes('data-result')).toBe('响应侧图')
-    expect(sectionOf(open, 'request')?.attributes('data-allow')).toBe('true')
+    expect(viewer(open).attributes('data-extra-req')).toContain('pipeline')
+    expect(viewer(open).attributes('data-extra-resp')).toContain('pipeline')
+    expect(viewer(open).attributes('data-targets-req')).toContain('decoder')
     expect(pipelineManual.state.visible['12']).toBe(1)
     open.unmount()
     expect(pipelineManual.state.visible['12']).toBeUndefined()
-    // 卸载不清空结果
     expect(pipelineManual.getResult(12, 'request')).not.toBeNull()
 
     const closed = mountViewer({ viewMode: 'horizontal', allowManualPipeline: false })
     await flush()
-    expect(sectionOf(closed, 'request')?.attributes('data-allow')).toBe('false')
-    expect(sectionOf(closed, 'request')?.attributes('data-result')).toBe('')
+    expect(viewer(closed).attributes('data-extra-req')).toBe('')
+    expect(viewer(closed).attributes('data-extra-resp')).toBe('')
     expect(pipelineManual.state.visible['12']).toBeUndefined()
     closed.unmount()
   })
 
-  it('激活令牌：请求侧运行成功切到请求页签并选中 pipeline；消费后清除', async () => {
+  it('激活令牌：响应侧运行成功切到响应页签并选中 pipeline；消费后清除', async () => {
     const wrapper = mountViewer()
     expect(pipelineManual.state.visible['12']).toBe(1)
-    const requestSection = wrapper.findComponent({ name: 'HttpMessageSectionStub' })
-    // 先手动切到响应页签，模拟当前停在其他侧
-    requestSection.vm.$emit('update:displayMode', 'pipeline')
+    viewerVm(wrapper).vm.$emit('update:requestView', 'pipeline')
     await flush()
 
     activate(12, 'response')
     await flush()
-    const active = sections(wrapper)
-    expect(active).toHaveLength(1)
-    expect(active[0].attributes('data-type')).toBe('response')
-    expect(active[0].attributes('data-mode')).toBe('pipeline')
+    expect(viewer(wrapper).attributes('data-active')).toBe('response')
+    expect(viewer(wrapper).attributes('data-resp-v')).toBe('pipeline')
+    expect(viewer(wrapper).attributes('data-resp')).toContain('plain')
     expect(pipelineManual.state.activations['12:response']).toBeUndefined()
   })
 
@@ -214,38 +236,36 @@ describe('HttpMessageViewer 手动流水线集成', () => {
     const wrapper = mountViewer({ viewMode: 'horizontal' })
     activate(12, 'request')
     await flush()
-    expect(sectionOf(wrapper, 'request')?.attributes('data-mode')).toBe('pipeline')
+    expect(viewer(wrapper).attributes('data-layout')).toBe('horizontal')
+    expect(viewer(wrapper).attributes('data-rv')).toBe('pipeline')
+    expect(viewer(wrapper).attributes('data-req')).toContain('plain')
   })
 
   it('运行完成时已无可见查看器则不写令牌；挂载时不自动切换', async () => {
     const wrapper = mountViewer()
     wrapper.unmount()
-    // 模拟运行完成于卸载之后：无可见计数 → 不写令牌
     seedResult(12, 'request')
-    // 重新挂载并验证不会被旧激活抢切
     const again = mountViewer()
     await flush()
-    expect(sectionOf(again, 'request')?.attributes('data-mode')).toBe('raw')
-    expect(sectionOf(again, 'request')?.attributes('data-result')).toBe('手动图')
+    expect(viewer(again).attributes('data-rv')).toBe('raw')
+    expect(viewer(again).attributes('data-extra-req')).toContain('pipeline')
   })
 
-  it('切请求 ID 重置当前模式；同 ID 详情刷新/本地编辑不重置 pipeline 模式与页签', async () => {
+  it('切请求 ID 重置当前模式；同 ID 详情刷新不重置 pipeline 模式与额外页签', async () => {
     const wrapper = mountViewer()
     activate(12, 'request')
     await flush()
-    expect(wrapper.find('.section-stub').attributes('data-mode')).toBe('pipeline')
+    expect(viewer(wrapper).attributes('data-rv')).toBe('pipeline')
 
-    // 同 ID 详情刷新（新对象）不重置
     await wrapper.setProps({ request: makeRequest(12, { requestBody: 'refreshed' }) })
     await flush()
-    expect(wrapper.find('.section-stub').attributes('data-mode')).toBe('pipeline')
-    expect(wrapper.find('.section-stub').attributes('data-result')).toBe('手动图')
+    expect(viewer(wrapper).attributes('data-rv')).toBe('pipeline')
+    expect(viewer(wrapper).attributes('data-extra-req')).toContain('pipeline')
 
-    // 切到其他请求：重置为默认模式且没有结果
     await wrapper.setProps({ request: makeRequest(13) })
     await flush()
-    expect(wrapper.find('.section-stub').attributes('data-mode')).toBe('raw')
-    expect(wrapper.find('.section-stub').attributes('data-result')).toBe('')
+    expect(viewer(wrapper).attributes('data-rv')).toBe('raw')
+    expect(viewer(wrapper).attributes('data-extra-req')).toBe('')
     expect(pipelineManual.state.visible['13']).toBe(1)
     expect(pipelineManual.state.visible['12']).toBeUndefined()
   })
@@ -254,39 +274,22 @@ describe('HttpMessageViewer 手动流水线集成', () => {
     const wrapper = mountViewer({ viewMode: 'horizontal' })
     activate(12, 'response')
     await flush()
-    expect(sectionOf(wrapper, 'response')?.attributes('data-mode')).toBe('pipeline')
+    expect(viewer(wrapper).attributes('data-resp-v')).toBe('pipeline')
 
     await wrapper.setProps({ response: null })
     await flush()
-    expect(sectionOf(wrapper, 'response')?.attributes('data-mode')).toBe('raw')
-    expect(sectionOf(wrapper, 'response')?.attributes('data-result')).toBe('')
+    expect(viewer(wrapper).attributes('data-resp-v')).toBe('raw')
+    expect(viewer(wrapper).attributes('data-extra-resp')).toBe('')
   })
 
   it('切走后注销可见并作废未消费令牌，结果保留', async () => {
     const wrapper = mountViewer()
-    pipelineManual.state.runTokens['12:request'] = 1
-    pipelineManual.state.results['12:request'] = {
-      requestId: '12',
-      side: 'request',
-      result: makeRunResult('request'),
-      graphId: 'g-1',
-      graphName: '手动图',
-      ranAt: 1
-    }
+    seedResult(12, 'request')
     pipelineManual.state.activations['12:request'] = 1
     await wrapper.setProps({ request: makeRequest(13) })
     await flush()
     expect(pipelineManual.state.visible['12']).toBeUndefined()
     expect(pipelineManual.state.activations['12:request']).toBeUndefined()
     expect(pipelineManual.getResult(12, 'request')).not.toBeNull()
-  })
-
-  it('正文右键（context-menu）携带侧信息透传给宿主打开统一菜单', async () => {
-    const wrapper = mountViewer()
-    wrapper
-      .findComponent({ name: 'HttpMessageSectionStub' })
-      .vm.$emit('context-menu', { x: 30, y: 40 })
-    await flush()
-    expect(wrapper.emitted('context-menu')).toEqual([[{ x: 30, y: 40, side: 'request' }]])
   })
 })

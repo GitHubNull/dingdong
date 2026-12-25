@@ -61,7 +61,7 @@
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DdChevronRight, DdExternalLink } from '@/components/ui/icon/ddCompatIcons'
-import GModal from '@/components/ui/feedback/GModal.vue'
+import GModal from 'dingdong-ui/components/feedback/GModal.vue'
 import LegalDocDialog from './LegalDocDialog.vue'
 import { useNestedModalGuard } from '@/components/intruder/useNestedModalGuard'
 import { ipcApiService } from '@/services/api'

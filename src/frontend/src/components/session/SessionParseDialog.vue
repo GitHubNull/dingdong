@@ -21,13 +21,15 @@
           </GButton>
         </div>
       </div>
-      <textarea
+      <GCodeEditor
         v-model="raw"
-        class="raw-input"
-        rows="7"
-        spellcheck="false"
+        language="http"
+        :show-toolbar="false"
+        :show-minimap="false"
         :placeholder="t('session.parse.rawPlaceholder')"
-      ></textarea>
+        min-height="140px"
+        class="raw-input"
+      />
 
       <template v-if="result">
         <p class="match-hint">{{ matchHint }}</p>
@@ -107,10 +109,12 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DdClipboard, DdFlash } from '@/components/ui/icon/ddCompatIcons'
-import GButton from '@/components/ui/basic/GButton.vue'
-import GModal from '@/components/ui/feedback/GModal.vue'
-import GEmpty from '@/components/ui/display/GEmpty.vue'
+import GButton from 'dingdong-ui/components/basic/GButton.vue'
+import GCodeEditor from 'dingdong-ui/components/form/GCodeEditor.vue'
+import GModal from 'dingdong-ui/components/feedback/GModal.vue'
+import GEmpty from 'dingdong-ui/components/display/GEmpty.vue'
 import type { SessionParseResult, UserSession } from '@/services/api/sessionTypes'
+import { ipcApiService } from '@/services/api/ipcApiService'
 import { bytesToBase64 } from '@/utils/encoding'
 import { useToast } from '@/composables/useToast'
 import { sessionStore } from '@/stores/session'
@@ -198,7 +202,7 @@ async function parse(): Promise<void> {
 
 async function pasteClipboard(): Promise<void> {
   try {
-    const text = await navigator.clipboard.readText()
+    const text = await ipcApiService.readClipboardText()
     if (!text.trim()) {
       toastError(t('session.parse.clipboardEmpty'))
       return
