@@ -27,7 +27,15 @@ Remote endpoints:
   bootstrap token is NEVER used automatically. Provide a token explicitly via --token-file,
   DINGDONG_CLI_TOKEN, DINGDONG_CLI_TOKEN_FILE (or --token). Prefer --token-file or an environment
   variable over --token so the secret is not exposed in shell history or process listings.
-  Tokens are never printed, logged, or embedded into URLs.";
+  Tokens are never printed, logged, or embedded into URLs.
+
+Capabilities & events:
+  `commands` and `schema` cover all 217 bridge commands. Commands marked
+  localOnly: true (file dialogs, project lifecycle, UI settings, certificate/firewall,
+  screenshots, mobile pairing, CLI self settings) work only on loopback and are
+  rejected with 403 on remote endpoints. Use `invoke <command> --args <json|@file|->`
+  for any command. `watch` streams all 30 bridge events; the legacy browser dev bridge
+  keeps forwarding its 21-event subset.";
 
 /// Dingdong bridge command-line client for AI agents.
 #[derive(Debug, Parser)]

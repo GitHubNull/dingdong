@@ -29,7 +29,7 @@ use tokio::{
 
 use super::{
     audit, capabilities, commands,
-    event_bridge::{register_event_bridge, DebugEvent},
+    event_bridge::{register_event_bridge, DebugEvent, BROWSER_EVENT_NAMES},
     policy::{self, PolicyInput, RequestMode},
 };
 use crate::events;
@@ -171,6 +171,17 @@ async fn invoke(
             json!({ "error": "unsupported command" }),
         );
     }
+    if mode == RequestMode::Cli
+        && !input.peer_is_loopback
+        && capabilities::is_local_only(&request.name)
+    {
+        audit::log_denied(peer.ip(), true, Some(&request.name), "local_only");
+        return api_response(
+            StatusCode::FORBIDDEN,
+            origin,
+            json!({ "error": "command is local-only and cannot be called remotely" }),
+        );
+    }
     let started = Instant::now();
     match commands::dispatch(state.app.clone(), &request.name, request.args).await {
         Ok(result) => {
@@ -255,8 +266,14 @@ async fn events_handler(
     }
     let peer_ip = peer.ip();
     let peer_is_loopback = input.peer_is_loopback;
+    let browser_only = headers
+        .get(axum::http::header::ORIGIN)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| !value.trim().is_empty());
     upgrade
-        .on_upgrade(move |socket| handle_socket(socket, state, peer_ip, peer_is_loopback))
+        .on_upgrade(move |socket| {
+            handle_socket(socket, state, peer_ip, peer_is_loopback, browser_only)
+        })
         .into_response()
 }
 
@@ -265,6 +282,7 @@ async fn handle_socket(
     state: Arc<DebugState>,
     peer_ip: IpAddr,
     peer_is_loopback: bool,
+    browser_only: bool,
 ) {
     let authenticated = match timeout(Duration::from_secs(5), socket.recv()).await {
         Ok(Some(Ok(Message::Text(text)))) => serde_json::from_str::<AuthMessage>(text.as_str())
@@ -311,6 +329,9 @@ async fn handle_socket(
             received = receiver.recv() => {
                 match received {
                     Ok(event) => {
+                        if browser_only && !BROWSER_EVENT_NAMES.contains(&event.event.as_str()) {
+                            continue;
+                        }
                         if send_event(&mut socket, &event).await.is_err() {
                             break;
                         }

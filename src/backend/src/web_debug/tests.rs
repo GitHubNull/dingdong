@@ -195,7 +195,12 @@ fn command_surface_is_explicit() {
 fn event_bridge_forwards_intruder_events() {
     assert!(event_bridge::EVENT_NAMES.contains(&crate::events::INTRUDER_PROGRESS));
     assert!(event_bridge::EVENT_NAMES.contains(&crate::events::INTRUDER_FINISHED));
-    assert_eq!(event_bridge::EVENT_NAMES.len(), 21);
+    assert_eq!(event_bridge::EVENT_NAMES.len(), 30);
+    assert_eq!(event_bridge::BROWSER_EVENT_NAMES.len(), 21);
+    assert!(
+        !event_bridge::BROWSER_EVENT_NAMES.contains(&crate::events::NETWORK_CREDENTIALS_REQUIRED)
+    );
+    assert!(event_bridge::EVENT_NAMES.contains(&crate::events::NETWORK_CREDENTIALS_REQUIRED));
 }
 
 #[test]

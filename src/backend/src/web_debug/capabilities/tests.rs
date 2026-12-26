@@ -3,9 +3,9 @@ use std::collections::HashSet;
 use serde_json::Value;
 
 use super::super::commands as debug_commands;
-use super::{catalog, commands, find, is_allowed};
+use super::{catalog, commands, find, is_allowed, is_local_only};
 
-const EXCLUDED: &[&str] = &[
+const LOCAL_ONLY: &[&str] = &[
     "open_url",
     "read_clipboard_text",
     "open_file_dialog",
@@ -77,7 +77,7 @@ fn registry_entries_are_unique_sorted_and_complete() {
         assert_eq!(found.name, command.name);
         assert_eq!(found.category, command.category);
     }
-    assert_eq!(names.len(), 184, "注册命令数量应与完整能力清单一致");
+    assert_eq!(names.len(), 217, "注册命令数量应与完整 IPC 命令清单一致");
     let sorted: Vec<_> = commands()
         .iter()
         .map(|command| (command.category, command.name))
@@ -99,17 +99,21 @@ fn every_registered_command_has_dispatch_handler() {
 }
 
 #[test]
-fn excluded_commands_are_not_allowed() {
-    for name in EXCLUDED {
-        assert!(!is_allowed(name), "{name} 必须被排除出 CLI 注册表");
-        assert!(find(name).is_none(), "{name} 不应能被 find 命中");
+fn local_only_commands_are_registered_and_marked() {
+    assert_eq!(LOCAL_ONLY.len(), 33);
+    for name in LOCAL_ONLY {
+        assert!(is_allowed(name), "{name} 应被 CLI 注册表允许（本地专属）");
+        assert!(is_local_only(name), "{name} 应标记为 localOnly");
+        assert!(find(name).is_some(), "{name} 应能被 find 命中");
         assert!(
-            !debug_commands::has_cli_handler(name),
-            "{name} 不应具有 CLI dispatch 处理"
+            debug_commands::has_cli_handler(name),
+            "{name} 应有本地专属 dispatch 处理"
         );
     }
     assert!(!is_allowed("definitely_not_a_command"));
     assert!(find("definitely_not_a_command").is_none());
+    assert!(!is_local_only("get_requests"));
+    assert!(!is_local_only("definitely_not_a_command"));
 }
 
 #[test]
@@ -146,9 +150,15 @@ fn key_workflow_commands_are_allowed() {
             "{name} 应有 dispatch 分支"
         );
     }
-    assert!(!is_allowed("save_ui_settings"));
-    assert!(!is_allowed("save_shortcuts"));
-    assert!(!is_allowed("open_url"));
+    for name in [
+        "save_ui_settings",
+        "save_shortcuts",
+        "open_url",
+        "create_project",
+    ] {
+        assert!(is_allowed(name), "{name} 应被允许（本地专属）");
+        assert!(is_local_only(name), "{name} 应为 localOnly");
+    }
 }
 
 #[test]
@@ -163,6 +173,7 @@ fn catalog_shape_matches_registry() {
         assert_eq!(item["category"], command.category);
         assert_eq!(item["summary"], command.summary);
         assert_eq!(item["argsExample"], command.args_example);
+        assert_eq!(item["localOnly"], is_local_only(command.name));
         assert!(
             item.get("args_example").is_none(),
             "序列化应使用 camelCase 键名"

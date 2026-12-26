@@ -359,20 +359,20 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | HTTP | `POST /invoke`（body `{name,args}`）、`GET /capabilities`（`{version:1,commands:[...]}`）；Bearer token |
 | WebSocket | `/events`，首帧 `{type:"auth",token}`（5s 内）；升级阶段校验回环/Origin/远程开关，远程升级后首帧仅接受远程 token |
 | 鉴权 | 回环：bootstrap token 或 remoteToken；非回环：必须 `remoteEnabled` + 有效 remoteToken（≥16 字符）且 `Authorization: Bearer` 常量时间比较（缺 401 / 错或未开远程 403）；控制面拒绝带 `Origin` 的请求（仅回环 + Vite 1420 Origin 保留旧浏览器开发桥）；回环 Host 仅允许 `127.0.0.1`/`localhost`/`[::1]` + 实际端口（防 DNS rebinding）；不下发通配 CORS、不使用 cookie |
-| 能力分流 | 带 Vite Origin 的回环请求 → 旧只读白名单（**132** 命令，浏览器开发调试）；无 Origin 的 CLI 请求与远程请求 → 完整能力注册表（**184** 命令，`web_debug/capabilities/`；含写操作，排除弹窗/系统副作用/CLI 自身设置命令） |
+| 能力分流 | 带 Vite Origin 的回环请求 → 旧只读白名单（**132** 命令，浏览器开发调试）；无 Origin 的 CLI 请求 → 完整能力注册表（**217** 命令，`web_debug/capabilities/`，覆盖全部 IPC，含写操作；每条返回 `localOnly` 标记）；远程请求只能调用非 localOnly 的 184 条，33 条 localOnly 返回 403 `local_only` |
 | token | 每次启动生成 32B 随机 URL-safe Base64 bootstrap token，写 `config/cli.runtime.json`（0600）；debug 构建额外镜像旧 `src/backend/target/dingdong-web-debug.json`（`{token,port}`，`DINGDONG_WEB_DEBUG_CONFIG` 覆盖；Vite dev server 经 `/__dingdong_debug__/config` 同源提供）；停止/退出删除 |
 | 远程 token 管理 | 设置页「工具 → CLI 接入」生成/重置（旧 token 立即失效）/复制；存 `config/cli.yaml`（0600，不入设置包）；`DINGDONG_CLI_TOKEN` 可覆盖 |
 | 审计 | 每次控制面调用写 tracing target `cli_audit`：`command`、`source`（IP）、`remote`、`ok`、`error_code`、`duration_ms`；不记录参数/正文/token |
 | 运行期切换 | 保存设置立即重启监听；绑定失败回滚旧配置并返回错误；关闭时不监听并清理 bootstrap 文件 |
 | WS 首帧 | 鉴权成功后发送 `debug:ready` 与代理/拦截状态快照 |
-| 事件转发 | **仅 21 个**：`request:captured`、`response:captured`、`proxy:statusChanged`、`intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、`websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、`intruder:progress`、`intruder:finished`、权限测试 3 个（`authz:progress`/`authz:finished`/`authz:targetsChanged`）、并发测试 5 个（`hammer:statusChanged`/`hammer:progress`/`hammer:log`/`hammer:issue`/`hammer:finished`）与流水线 2 个（`pipeline:debug`、`pipeline:trace`） |
-| 前端 | `webDebugAdapter` 映射 25 个事件名，但桥只推送上述 21 个；断线重连后请求 store 重新加载历史，修改类命令不自动重试 |
+| 事件转发 | CLI `watch` 转发全部 **30 个**事件（`events.rs` 全部常量，另加 `network:credentialsRequired`、`network:configChanged`、插件 3 个、`request:updated`、`replay:streamChunk/End`、`project:statusChanged`）；带 Vite Origin 的旧浏览器桥在 WS 侧过滤为 **21 个**：`request:captured`、`response:captured`、`proxy:statusChanged`、`intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、`websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、`intruder:progress`、`intruder:finished`、权限测试 3 个（`authz:progress`/`authz:finished`/`authz:targetsChanged`）、并发测试 5 个（`hammer:statusChanged`/`hammer:progress`/`hammer:log`/`hammer:issue`/`hammer:finished`）与流水线 2 个（`pipeline:debug`、`pipeline:trace`） |
+| 前端 | `webDebugAdapter` 映射 25 个事件名，但浏览器桥只推送上述 21 个；CLI `watch` 可收到全部 30 个；断线重连后请求 store 重新加载历史，修改类命令不自动重试 |
 
-CLI 能力注册表（184 命令，`/capabilities`）：
+CLI 能力注册表（**217** 命令，`/capabilities`，覆盖全部 IPC）：
 
-- **允许**：requests/statistics、proxy、intercept、replay、sitemap、scope、filter、filter_script、traffic、websocket、mock、session、environment、pipeline（含 manual）、intruder、hammer、authz（含 ext）、proxy_auto、network、logs、plugins（含 send）、settings 分层配置读写与设置包导入导出、project 信息与状态读写、系统信息、cert/firewall/mobile 只读。
-- **排除**：`open_url`、`read_clipboard_text`、`open_file_dialog`、`save_file_dialog`、`pick_directory`、`read_text_file`、`write_binary_file`、`stitch_png_chunks`、`render_text_shot_file`、`render_text_shot_clipboard`、`install_ca_certificate`、`ensure_firewall_rule`、`mobile_adb_install_ca`、`mobile_pairing_start/stop`、`regenerate_mobile_nickname`、`splash::*`、`save_ui_settings`、`save_shortcuts`、project 生命周期（open/create/save/save_as/clear_recent/preview_temp/peek/pin）、CLI 自身设置/token 命令（`get_cli_settings`/`save_cli_settings`/`generate_cli_token`/`get_cli_token`）。
-- **发现**：`dingdong-cli commands/schema` 读取 `/capabilities`；参数以 `args` JSON 对象传递（`snake_case` 键）。
+- **普通（184 条，本地+远程可用）**：requests/statistics、proxy、intercept、replay、sitemap、scope、filter、filter_script、traffic、websocket、mock、session、environment、pipeline（含 manual）、intruder、hammer、authz（含 ext）、proxy_auto、network、logs、plugins（含 send）、settings 分层配置读写与设置包导入导出、project 信息与状态读写、系统信息、cert/firewall/mobile 只读。
+- **localOnly（33 条，仅回环可用；远程 403 `local_only`）**：系统/文件（`open_url`、`read_clipboard_text`、`open_file_dialog`、`save_file_dialog`、`pick_directory`、`read_text_file`、`write_binary_file`、`stitch_png_chunks`）、长图（`render_text_shot_file`、`render_text_shot_clipboard`）、系统副作用（`install_ca_certificate`、`ensure_firewall_rule`、`mobile_adb_install_ca`、`mobile_pairing_start`、`mobile_pairing_stop`、`regenerate_mobile_nickname`）、启动窗（`finish_startup_splash`、`get_startup_init_state`、`notify_startup_init_state`）、设置/工程（`save_ui_settings`、`save_shortcuts`、`open_project`、`create_project`、`save_project`、`save_project_as`、`clear_recent_projects`、`preview_temp_project_name`、`peek_project_file`、`pin_project_configs`）、CLI 自身设置（`get_cli_settings`、`save_cli_settings`、`generate_cli_token`、`get_cli_token`）。
+- **发现**：`dingdong-cli commands/schema` 读取 `/capabilities`（每条含 `localOnly` 字段）；参数以 `args` JSON 对象传递（`snake_case` 键）；其余 184 条之外的 UI 级命令通过 `invoke` 调用。编解码/报文比较是零 IPC 的前端本地工具，不在控制面注册表内。
 - **CLI 客户端**：独立 crate `src/cli`（`dingdong-cli`）；全局 `--endpoint/-e`、`--token`、`--token-file`、`--pretty`、`--timeout-ms`、`--bootstrap`；本地自动发现 `config/cli.runtime.json`（`DINGDONG_CLI_ENDPOINT`/`DINGDONG_CLI_TOKEN`/`DINGDONG_CLI_TOKEN_FILE` 覆盖），显式非回环 `--endpoint` 不自动带本地 bootstrap token；输出 JSON + 退出码（0 成功/1 命令错误/2 参数或未知命令/3 鉴权拒绝/4 连接发现超时）。
 
 ### 浏览器调试桥只读白名单（旧，仅本机 Vite Origin）
@@ -396,7 +396,7 @@ Mock：`save_mock_config`、`test_mock_script`（只读放行 `get_mock_config`�
 `get_seen_server_certificates`、`get_seen_server_certificate`）；
 移动端：`mobile_adb_install_ca`（写设备副作用）、`regenerate_mobile_nickname`（写昵称）、
 `mobile_pairing_start`、`mobile_pairing_stop`（配对控制写操作；只读放行 `mobile_pairing_status`）；
-CLI 接入：`get_cli_settings`、`save_cli_settings`、`generate_cli_token`、`get_cli_token`（仅本地 Tauri 设置页使用，不进入旧白名单与 `/invoke` 能力表）；
+CLI 接入：`get_cli_settings`、`save_cli_settings`、`generate_cli_token`、`get_cli_token`（进入 `/invoke` 能力表并标记 localOnly 仅回环；不进入旧浏览器白名单）；
 防火墙：`ensure_firewall_rule`（UAC 提权写操作；只读放行 `get_firewall_status`）；
 插件：`log_plugin_ui_message`（日志写类）；
 设置：`save_ui_settings`、`save_shortcuts`、`save_scoped_settings`、`clear_scoped_project`、

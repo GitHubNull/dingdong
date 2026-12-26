@@ -147,6 +147,49 @@ impl CliRuntime {
         Ok((token, saved))
     }
 
+    /// 由 HTTP 控制面自身调用：校验并落盘后异步重启监听，避免在旧监听请求中等待自身关闭。
+    pub fn update_settings_detached(
+        self: &Arc<Self>,
+        app: AppHandle,
+        settings: CliSettings,
+    ) -> Result<CliSettings, String> {
+        let normalized = settings.normalized()?;
+        let old_settings = self.settings_store.snapshot();
+        let old_effective = { self.lock_inner().effective.clone() };
+        let new_effective = resolve(&normalized, DEV_DEFAULT_ENABLED, &env_lookup);
+        self.settings_store.replace(normalized.clone())?;
+        {
+            let mut inner = self.lock_inner();
+            inner.effective = new_effective.clone();
+            inner.error = None;
+        }
+        let runtime = Arc::clone(self);
+        tauri::async_runtime::spawn(async move {
+            let _guard = runtime.op.lock().await;
+            runtime.stop_locked().await;
+            if let Err(error) = runtime.start_locked(&app, new_effective).await {
+                tracing::error!(%error, "deferred cli settings apply failed; rolling back");
+                runtime.stop_locked().await;
+                let _ = runtime.settings_store.replace(old_settings);
+                if let Err(rollback) = runtime.start_locked(&app, old_effective).await {
+                    tracing::error!(%rollback, "failed to restore cli listener after deferred apply failure");
+                }
+            }
+        });
+        Ok(normalized)
+    }
+
+    pub fn rotate_token_detached(self: &Arc<Self>, app: AppHandle) -> Result<String, String> {
+        let token = generate_token();
+        let current = self.settings_store.snapshot();
+        let settings = CliSettings {
+            remote_token: token.clone(),
+            ..current
+        };
+        self.update_settings_detached(app, settings)?;
+        Ok(token)
+    }
+
     /// 进程退出时的同步清理：中止服务任务并删除 bootstrap 文件。
     pub fn cleanup_sync(&self) {
         let running = {

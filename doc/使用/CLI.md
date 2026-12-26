@@ -1,6 +1,6 @@
 # CLI 接入（dingdong-cli）
 
-`dingdong-cli` 是叮咚面向 **AI 编程代理与自动化** 的命令行客户端：通过本地或远程 HTTP/WS 控制面连接运行中的叮咚桌面应用，查询与操作代理、抓包历史、拦截、重放、流水线、会话、环境变量、Mock、Scope、日志等完整抓包测试能力，方便 AI 在开发联调与生产环境中协助人类完成抓包测试工作。
+`dingdong-cli` 是叮咚面向 **AI 编程代理与自动化** 的命令行客户端：通过本地或远程 HTTP/WS 控制面连接运行中的叮咚桌面应用，覆盖**全部 217 条 UI/IPC 能力**（代理、抓包历史、拦截、重放、流水线、会话、环境变量、Mock、Scope、日志、插件、网络设置、攻击/并发/权限测试、工程生命周期、UI 设置、证书/防火墙、移动端配对、文件/对话框/长图截图等），方便 AI 在开发联调与生产环境中协助人类完成抓包测试工作。
 
 控制面服务随应用运行：
 
@@ -78,9 +78,39 @@ DINGDONG_CLI_TOKEN=<远程访问token> dingdong-cli doctor
 | `site map\|requests` | 站点地图 |
 | `scope get\|save` | 目标域 Scope |
 | `pipeline validate\|test\|run\|trace\|export\|import\|manual` | 流水线校验、试算、注入执行、轨迹、YAML、手动执行 |
-| `watch [--event <a,b>] [--max N]` | 订阅 `/events` 实时事件（NDJSON 输出，断线退出码 4） |
+| `watch [--event <a,b>] [--max N]` | 订阅 `/events` 实时事件（NDJSON 输出，断线退出码 4）；CLI 接收全部 30 个事件（含 `network:credentialsRequired`、插件、重放流、项目状态等） |
 
-其余能力（session / environment / mock / intruder / hammer / authz / plugins / logs / traffic / websocket 等）可通过 `dingdong-cli invoke <command> --args '<json>'` 调用，先用 `dingdong-cli commands` 或 `schema` 查询参数示例。
+其余能力（session / environment / mock / intruder / hammer / authz / plugins / logs / traffic / websocket / network / proxy_auto / project / settings / cert / mobile 等，共 217 条）可通过 `dingdong-cli invoke <command> --args '<json>'` 调用；先用 `dingdong-cli commands` 或 `schema <command>` 查询参数示例与 `localOnly` 标记。
+
+### 本地专属能力（localOnly）
+
+以下 33 条命令会产生本机副作用或依赖桌面交互，仅本机回环可用（`/capabilities` 中 `localOnly: true`）；
+**远程调用一律返回 HTTP 403 `command is local-only and cannot be called remotely`（退出码 3）**：
+
+- 文件/系统：`open_url`、`read_clipboard_text`、`open_file_dialog`、`save_file_dialog`、`pick_directory`、`read_text_file`、`write_binary_file`、`stitch_png_chunks`、`render_text_shot_file`、`render_text_shot_clipboard`
+- 系统副作用：`install_ca_certificate`、`ensure_firewall_rule`（仅 Windows 生效）、`mobile_adb_install_ca`、`mobile_pairing_start`、`mobile_pairing_stop`、`regenerate_mobile_nickname`
+- 启动窗：`finish_startup_splash`、`get_startup_init_state`、`notify_startup_init_state`
+- 设置/工程：`save_ui_settings`、`save_shortcuts`、`open_project`、`create_project`、`save_project`、`save_project_as`、`clear_recent_projects`、`preview_temp_project_name`、`peek_project_file`、`pin_project_configs`
+- CLI 自身：`get_cli_settings`、`save_cli_settings`、`generate_cli_token`、`get_cli_token`（保存设置/生成 token 会异步重启监听，调用后稍候重试即可）
+
+示例：
+
+```bash
+# 工程管理（本地专属）
+dingdong-cli invoke create_project --args '{"input":{"name":"AI 测试工程","description":"","client":"","operator":"","path":"/tmp/ai-demo.ddproj"}}'
+dingdong-cli invoke save_project
+dingdong-cli invoke save_project_as --args '{"input":{"path":"/tmp/ai-demo-copy.ddproj"}}'
+# 长图截图 / 文件读写 / 剪贴板（本地专属）
+dingdong-cli invoke render_text_shot_file --args '{"path":"/tmp/shot.png","request":{"text":"GET / HTTP/1.1","width":600}}'
+dingdong-cli invoke write_binary_file --args '{"path":"/tmp/demo.bin","data_base64":"aGVsbG8="}'
+# 修改 UI 设置 / 快捷键（本地专属）
+dingdong-cli invoke save_ui_settings --args '{"settings":{"version":5}}'
+# 交互式证书提示：用 watch 接收事件后用 challengeId 应答（CLI 接收全部 30 个事件）
+dingdong-cli watch --event network:credentialsRequired --max 1
+dingdong-cli invoke respond_network_credentials --args '{"challenge_id":"<challengeId>","reply":{"username":"user","password":"pass","domain":"","domainHostname":""}}'
+```
+
+编解码与报文比较是零 IPC 的前端本地工具，未提供 CLI 命令（详见 `doc/ai/CLI能力对账.md`）。
 
 输出与退出码：
 

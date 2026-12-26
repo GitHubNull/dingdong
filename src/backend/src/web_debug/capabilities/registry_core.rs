@@ -79,7 +79,7 @@ pub(super) const COMMANDS: &[CliCommand] = &[
         name: "upsert_filter_script",
         category: "filter",
         summary: "新增或更新一条过滤脚本（Go 脚本）",
-        args_example: r#"{"script":{"id":"s1","name":"示例脚本","source":"func filter(r *Request) bool { return true }","updated_at":"","enabled":true}}"#,
+        args_example: r#"{"script":{"id":"s1","name":"示例脚本","source":"func filter(r *Request) bool { return true }","updatedAt":"","enabled":true}}"#,
     },
     CliCommand {
         name: "set_filter_script_enabled",

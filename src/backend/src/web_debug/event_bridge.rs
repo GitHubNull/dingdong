@@ -7,7 +7,41 @@ use tokio::sync::broadcast;
 
 use crate::events;
 
-pub(crate) const EVENT_NAMES: [&str; 21] = [
+pub(crate) const EVENT_NAMES: [&str; 30] = [
+    events::REQUEST_CAPTURED,
+    events::RESPONSE_CAPTURED,
+    events::PROXY_STATUS_CHANGED,
+    events::INTERCEPT_STATUS_CHANGED,
+    events::INTERCEPT_QUEUE_UPDATED,
+    events::PLUGIN_STATUS_CHANGED,
+    events::PLUGIN_OUTPUT,
+    events::PLUGIN_FINDING,
+    events::REQUEST_UPDATED,
+    events::WEBSOCKET_SESSION_CAPTURED,
+    events::WEBSOCKET_FRAME_CAPTURED,
+    events::WEBSOCKET_SESSION_CLOSED,
+    events::TRAFFIC_ENTRY_PROMOTED,
+    events::INTRUDER_PROGRESS,
+    events::INTRUDER_FINISHED,
+    events::AUTHZ_PROGRESS,
+    events::AUTHZ_FINISHED,
+    events::AUTHZ_TARGETS_CHANGED,
+    events::HAMMER_STATUS_CHANGED,
+    events::HAMMER_PROGRESS,
+    events::HAMMER_LOG,
+    events::HAMMER_ISSUE,
+    events::HAMMER_FINISHED,
+    events::NETWORK_CREDENTIALS_REQUIRED,
+    events::NETWORK_CONFIG_CHANGED,
+    events::REPLAY_STREAM_CHUNK,
+    events::REPLAY_STREAM_END,
+    events::PROJECT_STATUS_CHANGED,
+    events::PIPELINE_DEBUG,
+    events::PIPELINE_TRACE,
+];
+
+/// 旧浏览器调试桥（带 Vite Origin）仍只转发 21 个只读事件；CLI 接收全部 30 个。
+pub(crate) const BROWSER_EVENT_NAMES: [&str; 21] = [
     events::REQUEST_CAPTURED,
     events::RESPONSE_CAPTURED,
     events::PROXY_STATUS_CHANGED,
@@ -17,22 +51,17 @@ pub(crate) const EVENT_NAMES: [&str; 21] = [
     events::WEBSOCKET_FRAME_CAPTURED,
     events::WEBSOCKET_SESSION_CLOSED,
     events::TRAFFIC_ENTRY_PROMOTED,
-    // 入侵器事件为只读转发；progress 高频且 payload 较大，客户端带宽与内存自担
     events::INTRUDER_PROGRESS,
     events::INTRUDER_FINISHED,
-    // 权限测试事件为只读转发
     events::AUTHZ_PROGRESS,
     events::AUTHZ_FINISHED,
     events::AUTHZ_TARGETS_CHANGED,
-    // 高并发测试事件为只读转发；progress 高频且 payload 较大，客户端带宽与内存自担
     events::HAMMER_STATUS_CHANGED,
     events::HAMMER_PROGRESS,
     events::HAMMER_LOG,
     events::HAMMER_ISSUE,
     events::HAMMER_FINISHED,
-    // 流水线实时调试（仅 listenLive 的 debug 节点）
     events::PIPELINE_DEBUG,
-    // 流水线实时轨迹（pipeline_set_trace 开启后推送）
     events::PIPELINE_TRACE,
 ];
 

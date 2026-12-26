@@ -157,7 +157,7 @@ pub(super) const COMMANDS: &[CliCommand] = &[
         name: "test_mock_script",
         category: "mock",
         summary: "用样例请求试跑 Mock Go 脚本并返回响应",
-        args_example: r#"{"source":"func handle(req *Request) (*Response, error) { return &Response{Status: 200}, nil }","request":{"method":"GET","url":"https://example.com/api","headers":{},"bodyBase64":""}}"#,
+        args_example: r#"{"source":"func handle(req *MockRequest) (*MockResponse, error) { return &MockResponse{Status: 200}, nil }","request":{"method":"GET","url":"https://example.com/api","headers":{},"bodyBase64":""}}"#,
     },
     CliCommand {
         name: "session_parse_message",
@@ -193,7 +193,7 @@ pub(super) const COMMANDS: &[CliCommand] = &[
         name: "session_export_tab_yaml",
         category: "session",
         summary: "导出会话管理指定页签配置为 YAML",
-        args_example: r#"{"tab":"plans"}"#,
+        args_example: r#"{"tab":"fieldDefs"}"#,
     },
     CliCommand {
         name: "session_import_tab_yaml",

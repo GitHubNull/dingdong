@@ -46,7 +46,7 @@ pub struct GenerateCliTokenResult {
     pub settings: CliSettingsView,
 }
 
-fn build_view(state: &AppState) -> CliSettingsView {
+pub(crate) fn build_view(state: &AppState) -> CliSettingsView {
     let settings = state.cli_settings.snapshot();
     let runtime = state.cli_runtime.snapshot();
     let token_set = !settings.remote_token.trim().is_empty();
@@ -59,6 +59,19 @@ fn build_view(state: &AppState) -> CliSettingsView {
         token_set,
         token_masked,
         runtime,
+    }
+}
+
+/// 把设置页输入转换为完整 CliSettings（保留当前 token/version）。
+pub(crate) fn next_settings_from_input(state: &AppState, input: CliSettingsInput) -> CliSettings {
+    let current = state.cli_settings.snapshot();
+    CliSettings {
+        version: current.version,
+        enabled: Some(input.enabled),
+        listen_host: input.listen_host,
+        listen_port: input.listen_port,
+        remote_enabled: input.remote_enabled,
+        remote_token: current.remote_token,
     }
 }
 
@@ -78,15 +91,7 @@ pub async fn save_cli_settings(
     state: State<'_, AppState>,
     settings: CliSettingsInput,
 ) -> Result<CliSettingsView, String> {
-    let current = state.cli_settings.snapshot();
-    let next = CliSettings {
-        version: current.version,
-        enabled: Some(settings.enabled),
-        listen_host: settings.listen_host,
-        listen_port: settings.listen_port,
-        remote_enabled: settings.remote_enabled,
-        remote_token: current.remote_token,
-    };
+    let next = next_settings_from_input(&state, settings);
     state.cli_runtime.update_settings(app, next).await?;
     Ok(build_view(&state))
 }

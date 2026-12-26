@@ -84,7 +84,7 @@
 | `src/backend/src/project/` | 工程文件格式（`.ddproj` ZIP）、manifest/校验和/锁/备份、工作目录与会话、临时工程、保存/另存为/打开/崩溃恢复、`state/repeater.yaml` |
 | `src/backend/src/cert/` | CA 加载/生成、信息、Linux/macOS/Windows 安装 |
 | `src/backend/src/dto/`、`utils/` | IPC 返回结构与内部工具 |
-| `src/backend/src/web_debug/` | CLI 接入 + 浏览器调试桥控制面（release 也编译，运行时按配置开关）：`config.rs` 有效配置解析、`policy.rs` 访问策略（回环/远程 token/Origin/Host/浏览器分流）、`runtime.rs` 启停与配置切换（写 `config/cli.runtime.json` + debug 旧镜像）、`audit.rs` 审计、`server.rs`（`/invoke` `/events` `/capabilities`）、`capabilities/`（184 条完整抓包测试能力注册表+dispatch）、`whitelist.rs`（旧浏览器 132 条只读白名单） |
+| `src/backend/src/web_debug/` | CLI 接入 + 浏览器调试桥控制面（release 也编译，运行时按配置开关）：`config.rs` 有效配置解析、`policy.rs` 访问策略（回环/远程 token/Origin/Host/浏览器分流）、`runtime.rs` 启停与配置切换（写 `config/cli.runtime.json` + debug 旧镜像）、`audit.rs` 审计、`server.rs`（`/invoke` `/events` `/capabilities`）、`capabilities/`（217 条完整能力注册表+dispatch，含 33 条 `localOnly` 本地专属、远程 403 `local_only`）、`whitelist.rs`（旧浏览器 132 条只读白名单） |
 | `src/backend/src/events.rs`、`state.rs`、`error.rs` | 事件常量、共享状态、错误类型 |
 | `scripts/` | 行数门禁、性能基准与阈值 |
 | `design/app-icon/` | App 图标设计存档：A/B/C/D 成品（尺寸阶梯、桌面与移动端预览）与对比页 `preview/index.html`；当前选用 D「墨夜 · 金钟」 |
@@ -352,7 +352,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 - 测试靶标：`tools/perf-shop` 0.3.0 提供 `/api/ws/{echo,live,support,large,close,stats}`
   与「实时中心」「WS 实验室」页面；`ws-probe` 支持代理 CONNECT/ws/wss/自定义 CA。
   `make ws-e2e` 用真实靶站 + debug 叮咚 + 调试桥跑 42 项断言（不在 `make verify`）。
-- 当前 IPC 契约共 **217 个命令、32 个事件**；CLI 完整能力注册表 **184 个命令**（`/capabilities`）；浏览器调试桥只读白名单 **132 个命令**（排除
+- 当前 IPC 契约共 **217 个命令、32 个事件**；CLI 完整能力注册表 **217 个命令**（`/capabilities`，覆盖全部 IPC；其中 **33 条 `localOnly`** 仅回环、远程拒绝 403 `local_only`）；浏览器调试桥只读白名单 **132 个命令**（排除
   `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
   `get_request_count`、`set_intercept_config`、日志写类命令 `save_log_settings`、
   `set_log_recording`、`clear_logs`，以及流量日志写类命令 `save_traffic_config`、
@@ -380,13 +380,14 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 - **CLI 接入控制面**（同一 `web_debug` 服务）：开发构建默认开启（loopback `127.0.0.1:1421`），
   生产构建默认关闭、可在 设置 → 工具 → CLI 接入 显式开启；`dingdong-cli`（`src/cli`）本地自动
   发现 `config/cli.runtime.json`，远程需 `remoteEnabled` + ≥16 字符远程 token（`cli.yaml` 0600
-  不入设置包 / `DINGDONG_CLI_TOKEN`），常量时间比较；无 Origin 的 CLI 请求走 184 条完整抓包测试
-  能力注册表（`web_debug/capabilities/`，排除弹窗/系统副作用/CLI 自身设置命令），带 Vite Origin 的
+  不入设置包 / `DINGDONG_CLI_TOKEN`），常量时间比较；无 Origin 的 CLI 请求走 217 条完整能力
+  注册表（`web_debug/capabilities/`，全部 UI/抓包测试命令；33 条弹窗/系统副作用/工程生命周期/CLI 自身设置
+  标记 `localOnly` 仅回环可用，远程 403 `local_only`），带 Vite Origin 的
   本机浏览器请求仍走旧 132 条只读白名单；远程请求禁止 Origin 且 Host 不限制；每次控制面调用写
   `cli_audit` 审计（command/source/ok/error_code/duration_ms，不记参数与 token）；能力清单由
   `GET /capabilities` 提供。三个靶场（pipeline-range/perf-shop/mobile-range）统一
   `/cli/v1/status|invoke`、`DINGDONG_CLI*`、dev 默认开/prod 默认关与远程 token 规则（见各仓文档）。
-- 调试桥只转发 **21 个事件**：`request:captured`、`response:captured`、`proxy:statusChanged`、
+- 旧浏览器调试桥只转发 **21 个事件**；CLI `watch` 转发全部 **30 个事件**（额外含插件 3 个、`request:updated`、`network:credentialsRequired`、`network:configChanged`、`replay:streamChunk/End`、`project:statusChanged`）：`request:captured`、`response:captured`、`proxy:statusChanged`、
   `intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、
   `websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、
   `intruder:progress`、`intruder:finished`、权限测试 3 个（`authz:progress`/`authz:finished`/
@@ -427,7 +428,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 16. CLI 接入/浏览器调试桥在 `web_debug` 模块（release 也编译，运行时受 `config/cli.yaml`/环境
     变量控制）：开发构建默认开启并仅绑定 loopback；生产构建默认关闭，仅可在设置页/环境变量显式
     开启。远程访问必须显式开启（`remoteEnabled` 或非回环监听地址）并配置 ≥16 字符远程 token，
-    否则拒绝；控制面拒绝带浏览器 `Origin` 的请求（仅回环 + Vite 1420 的旧开发桥走只读白名单），
+    否则拒绝；33 条 `localOnly` 能力（弹窗/系统副作用/工程生命周期/CLI 自身设置）远程一律 403；控制面拒绝带浏览器 `Origin` 的请求（仅回环 + Vite 1420 的旧开发桥走只读白名单），
     不下发通配 CORS、不依赖 cookie；bootstrap/设置文件必须 0600 且退出清理。不得把 8888 代理端口
     当作 UI 数据 API。
 17. 现行文档统一放在根目录 `doc/`；`doc/legacy/` 冻结不编辑；移动/改名 `doc/` 或子目录必须
@@ -477,7 +478,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 21 | 认为日志始终入库 | 录制关闭期间日志被丢弃，不补写 |
 | 22 | 移动 `doc/` 后忘记门禁配置 | 同步 `scripts/file-length-limits.json` 与所有文档索引 |
 | 23 | 以为根 CA 每次安装/升级都会重新生成，或按 RSA 假设实现证书逻辑 | 1.42 起根 CA 内置固定（ECDSA P-256，私钥随包分发），启动只物化/迁移（旧 CA 备份为 `.bak` 后覆盖）；不要恢复本地生成逻辑 |
-| 24 | 认为调试桥会推送全部事件 | 只转发 21 个事件；插件/日志事件不到浏览器 |
+| 24 | 认为调试桥会推送全部事件 | 浏览器旧桥只转发 21 个事件；CLI `watch` 转发全部 30 个事件；插件事件仍不到浏览器 |
 | 29 | 以为 WS 101 响应会经过 `handle_response` | hudsucker 分流 WS 后 101 不经过响应处理器，握手捕获时合成 101 入库 |
 | 30 | 想拦截 Ping/Pong/Close 控制帧 | 控制帧不进拦截队列（始终直通），但照常捕获入库；Ping 端到端转发并抑制与本地自动 Pong 重复的对端 Pong（每 Ping 线上恰回 1 个 Pong） |
 | 31 | 拦截挂起期间停止读流等待裁决 | 等待裁决时须继续读流：Ping 立即转发、数据帧进 backlog，否则自动 pong 不刷出、连接断开 |
@@ -967,7 +968,8 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 | `doc/ai/前端模块.md` | 十四模块、stores、composables、adapter 链、占位组件 |
 | `doc/ai/图标体系.md` | DdIcon 图标体系（367 图标 / 10 组）、配色与尺寸约定、使用方式、新增流程 |
 | `doc/ai/图标缺口清单.md` | 迁移后残留 RemixIcon 缺口与动态兼容入口登记 |
-| `doc/ai/IPC契约.md` | 217 命令、32 事件、CLI 能力 184 注册表、调试桥 132 白名单与 21 转发事件 |
+| `doc/ai/IPC契约.md` | 217 命令、32 事件、CLI 能力 217 注册表（33 localOnly）、调试桥 132 白名单与 21/30 转发事件 |
+| `doc/ai/CLI能力对账.md` | UI↔CLI 全量对账矩阵、217 条命令真实调用结果、localOnly 清单与事件对齐 |
 | `doc/ai/pipeline.md` | 流水线：节点图模型、双轨语义与挂点矩阵、内置算法/Go 节点、注入调试/帮助/YAML 导入导出 |
 | `doc/ai/数据与配置.md` | 15 表/索引、数据路径、config 文件（含 ui/shortcuts/设置包）、环境变量 |
 | `doc/ai/过滤与目标域.md` | 高级过滤、Scope/DNS、Go 脚本契约与限额 |

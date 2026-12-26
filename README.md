@@ -179,7 +179,7 @@ make cli                     # 构建 AI 接入客户端 dingdong-cli（src/cli�
 ```bash
 dingdong-cli doctor          # 自查端点/token/连通/鉴权
 dingdong-cli info            # 状态与工程信息
-dingdong-cli commands        # 全部 184 条能力命令（/capabilities）
+dingdong-cli commands        # 全部 217 条能力命令（/capabilities，含 localOnly 标记）
 ```
 
 生产构建（release）默认关闭，可在「设置 → 工具 → CLI 接入」显式开启；远程调用必须开启远程访问并
@@ -195,7 +195,8 @@ DINGDONG_WEB_DEBUG=1 make dev
 ```
 
 浏览器调试桥（带 Vite Origin）维持旧 132 条只读白名单、只转发 21 个事件；无 Origin 的 CLI 请求
-使用 184 条完整抓包测试能力注册表，每次调用写 `cli_audit` 审计。
+使用 217 条完整能力注册表（含 33 条 `localOnly` 本地专属：工程生命周期/UI 设置/弹窗/截图/证书安装/
+移动端配对等，远程调用返回 403 `local_only`），`watch` 接收全部 30 个事件，每次调用写 `cli_audit` 审计。
 
 产物：`src/backend/target/release/bundle/deb/Dingdong_*_amd64.deb`
 （文件名含版本号，以 `src/backend/tauri.conf.json` 为准）。
