@@ -29,7 +29,6 @@ mod state;
 mod text_shot;
 mod traffic;
 mod utils;
-#[cfg(debug_assertions)]
 mod web_debug;
 
 use tauri::Manager;
@@ -63,6 +62,7 @@ pub fn run() {
             let logging = app_state.logging.clone();
             let project = app_state.project.clone();
             let plugins = app_state.plugins.clone();
+            let cli_runtime = app_state.cli_runtime.clone();
             app.manage(app_state);
             tauri::async_runtime::spawn(logging.run());
             tauri::async_runtime::spawn(async move {
@@ -72,10 +72,10 @@ pub fn run() {
             tauri::async_runtime::spawn(project.autosave_loop());
             tauri::async_runtime::spawn(backup_project.backup_loop());
 
-            #[cfg(debug_assertions)]
-            if std::env::var("DINGDONG_WEB_DEBUG").ok().as_deref() == Some("1") {
-                web_debug::start(app.handle().clone());
-            }
+            let cli_handle = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                cli_runtime.start(cli_handle).await;
+            });
 
             if std::env::var("DINGDONG_AUTOSTART_PROXY").ok().as_deref() == Some("1") {
                 let port = std::env::var("DINGDONG_PROXY_PORT")
@@ -294,6 +294,10 @@ pub fn run() {
             commands::settings::save_shortcuts,
             commands::settings::get_scoped_settings,
             commands::settings::save_scoped_settings,
+            commands::cli::get_cli_settings,
+            commands::cli::save_cli_settings,
+            commands::cli::generate_cli_token,
+            commands::cli::get_cli_token,
             commands::settings::clear_scoped_project,
             commands::settings::export_settings,
             commands::settings::import_settings,
@@ -326,6 +330,7 @@ pub fn run() {
                 return;
             }
             let state = app_handle.state::<state::AppState>();
+            state.cli_runtime.cleanup_sync();
             if !state.project.has_unsaved() {
                 state.project.discard_work_dir_for_exit();
                 return;

@@ -27,8 +27,9 @@ use crate::proxy_auto::ProxyAutoState;
 use crate::replay::ReplayService;
 use crate::scope::{ScopeEvaluator, ScopeStore};
 use crate::session::SessionService;
-use crate::settings::{ShortcutsStore, UiSettingsStore};
+use crate::settings::{CliSettingsStore, ShortcutsStore, UiSettingsStore};
 use crate::traffic::TrafficService;
+use crate::web_debug::CliRuntime;
 
 pub struct AppState {
     pub db: Db,
@@ -54,6 +55,8 @@ pub struct AppState {
     pub proxy_auto: Arc<ProxyAutoState>,
     pub ui_settings: Arc<UiSettingsStore>,
     pub shortcuts: Arc<ShortcutsStore>,
+    pub cli_settings: Arc<CliSettingsStore>,
+    pub cli_runtime: Arc<CliRuntime>,
     pub mobile: MobileService,
     pub project: Arc<ProjectService>,
     pub data_root: PathBuf,
@@ -237,6 +240,11 @@ impl AppState {
         let shortcuts = Arc::new(ShortcutsStore::load(
             layout.config_dir.join("shortcuts.yaml"),
         ));
+        let cli_settings = Arc::new(CliSettingsStore::load(layout.config_dir.join("cli.yaml")));
+        let cli_runtime = Arc::new(CliRuntime::new(
+            Arc::clone(&cli_settings),
+            layout.config_dir.clone(),
+        ));
         let log_store = Arc::new(LogConfigStore::load(
             layout.config_dir.join("log-settings.yaml"),
         ));
@@ -272,6 +280,8 @@ impl AppState {
             pipeline,
             ui_settings,
             shortcuts,
+            cli_settings,
+            cli_runtime,
             mobile,
             project,
             data_root: layout.root.clone(),

@@ -25,6 +25,7 @@
   "scan": [
     "src/frontend/src",
     "src/backend",
+    "src/cli",
     "cinema/pulse-of-traffic/src",
     "cinema/pulse-of-traffic/tools",
     "scripts",

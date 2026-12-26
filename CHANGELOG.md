@@ -3,6 +3,18 @@
 本项目的所有显著变更记录在此文件。格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [Unreleased]
+
+### Added
+
+- **CLI 接入（AI 编程代理调试联调 + 生产抓包测试协助）**：新增独立二进制 `dingdong-cli`（独立 crate `src/cli`，`make cli` 构建，Release 附带三平台产物），通过扩展后的 `web_debug` 控制面操作运行中的叮咚，支持完整抓包测试能力（代理/抓包/拦截/重放/流水线/会话/环境变量/Mock/Scope/日志/插件等，共 184 条能力注册表，`GET /capabilities` 及 `dingdong-cli commands` / `schema <command>` 可发现；排除弹窗、系统副作用与 CLI 自身设置命令）。
+  - **环境默认与开关**：开发构建默认开启并仅监听 `127.0.0.1:1421`（本地自动发现 `config/cli.runtime.json` 运行时 token）；生产构建默认关闭，可在「设置 → 工具 → CLI 接入」显式开启；环境变量 `DINGDONG_CLI=1|0` / `DINGDONG_CLI_HOST` / `DINGDONG_CLI_PORT` / `DINGDONG_CLI_REMOTE` / `DINGDONG_CLI_TOKEN` 覆盖，旧 `DINGDONG_WEB_DEBUG*` 保留兼容别名。
+  - **远程访问与安全**：远程调用必须显式开启远程访问并配置 ≥16 字符远程访问 token（设置页生成/复制/重置，重置后旧 token 立即失效；存 `config/cli.yaml` 0600，**不进入设置包**）；非回环请求常量时间校验 Bearer token（缺失 401 / 错误或未开启远程 403），控制面拒绝带 `Origin` 的请求、不下发通配 CORS、回环 Host 校验防 DNS rebinding；本地回环与 Vite 1420 旧浏览器调试桥保留 132 条只读白名单。
+  - **审计与设置页**：每次控制面调用写 tracing target `cli_audit`（命令、来源 IP、本地/远程、成功/失败、错误码、耗时，不记录参数与 token）；设置页新增「CLI 接入」（运行状态/监听地址/端口/启用开关/远程开关/token 掩码·复制·生成重置/示例命令），保存立即重启监听、绑定失败回滚旧配置。
+  - **契约**：IPC 新增 `get_cli_settings` / `save_cli_settings` / `generate_cli_token` / `get_cli_token`（共 217 命令，仅本地 Tauri）；`web_debug` 移除 `#[cfg(debug_assertions)]` 变为 release 也编译的运行时受控服务，新增 `/capabilities`；`dingdong-cli` 输出 JSON + 退出码（0/1/2/3/4），全局 `--endpoint/-e`、`--token`、`--token-file`、`--pretty`、`--timeout-ms`、`--bootstrap`，提供 `doctor/info/invoke/commands/schema/watch/requests/proxy/intercept/replay/site/scope/pipeline` 等子命令。
+  - 三个靶场仓库（dingdong-pipeline-range / dingdong-perf-shop / dingdong-mobile-range）同步接入统一 `/cli/v1/status|invoke` 控制面、`DINGDONG_CLI*` 配置与启动参数、dev 默认开/prod 默认关、回环免 token/远程 token 鉴权、调用审计与请求记录环；流水线靶场 `/mcp` 同策略保护，Web 控制台业务端点不受开关影响。
+  - 新增 `doc/使用/CLI.md`；同步 `AGENTS.md`、`doc/ai/{IPC契约,后端模块,数据与配置,构建测试与门禁,前端模块,功能状态,项目概览}.md`、`doc/开发/快速开始.md`、`doc/使用/{设置,README,常见问题}.md` 等文档。
+
 ## [1.49.0] - 2026-12-26
 
 ### Added

@@ -11,6 +11,13 @@ use super::support::{optional, parse, serialize};
 
 pub use super::whitelist::is_supported;
 
+/// CLI 能力命令是否具备真实 dispatch 分支（旧白名单兼容 + 新增完整能力分发）。
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) fn has_cli_handler(name: &str) -> bool {
+    super::capabilities::is_allowed(name)
+        && (is_supported(name) || super::capabilities::has_handler(name))
+}
+
 pub async fn dispatch(app: AppHandle, name: &str, args: Value) -> Result<Value, String> {
     if !args.is_object() {
         return Err("command args must be a JSON object".to_string());
@@ -363,6 +370,9 @@ pub async fn dispatch(app: AppHandle, name: &str, args: Value) -> Result<Value, 
         }
         name if authz_ext::SUPPORTED.contains(&name) => {
             authz_ext::dispatch(state, name, args).await
+        }
+        name if super::capabilities::has_handler(name) => {
+            super::capabilities::dispatch_cli(state, app.clone(), name, args).await
         }
         _ => Err(format!("unsupported web debug command: {name}")),
     }

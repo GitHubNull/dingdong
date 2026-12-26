@@ -1,4 +1,4 @@
-.PHONY: help dev dev-frontend build test clean install lint fmt type-check check-size verify bench bench-quick bench-shop bench-shop-quick ws-e2e-build ws-e2e
+.PHONY: help dev dev-frontend build cli test clean install lint fmt type-check check-size verify bench bench-quick bench-shop bench-shop-quick ws-e2e-build ws-e2e
 
 # Default target
 help:
@@ -6,7 +6,8 @@ help:
 	@echo "  make dev          - Start Tauri development mode"
 	@echo "  make dev-frontend - Start frontend dev server only"
 	@echo "  make build        - Build Linux .deb with Tauri"
-	@echo "  make test         - Run Rust and frontend tests"
+	@echo "  make cli          - Build dingdong-cli release binary"
+	@echo "  make test         - Run Rust, CLI and frontend tests"
 	@echo "  make clean        - Clean build artifacts"
 	@echo "  make install      - Install dependencies"
 	@echo "  make lint         - Run cargo fmt/clippy + eslint"
@@ -26,6 +27,7 @@ install:
 	@echo "Installing dependencies..."
 	cd src/frontend && pnpm install
 	cd src/backend && cargo fetch
+	cd src/cli && cargo fetch
 
 dev:
 	@echo "Starting Tauri development mode..."
@@ -39,23 +41,30 @@ build:
 	@echo "Building Tauri Linux package..."
 	cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb
 
+cli:
+	@echo "Building dingdong-cli..."
+	cd src/cli && cargo build --release --bin dingdong-cli
+
 test:
 	@echo "Running tests..."
 	cd src/backend && cargo test
+	cd src/cli && cargo test
 	cd src/frontend && pnpm exec vitest run --passWithNoTests
 
 clean:
 	@echo "Cleaning build artifacts..."
-	rm -rf src/backend/target src/frontend/dist
+	rm -rf src/backend/target src/cli/target src/frontend/dist
 
 lint:
 	@echo "Running linters..."
 	cd src/backend && cargo fmt --check && cargo clippy --all-targets -- -D warnings
+	cd src/cli && cargo fmt --check && cargo clippy --all-targets -- -D warnings
 	cd src/frontend && pnpm run lint
 	cd src/frontend && pnpm run icons:check
 
 fmt:
 	cd src/backend && cargo fmt
+	cd src/cli && cargo fmt
 
 type-check:
 	@echo "Running type checks..."

@@ -9,13 +9,14 @@ import type {
   UiSettings
 } from './settingsTypes'
 import { ProxyAutoWebDebugBase } from './proxyAutoWebDebugBase'
+import type { CliSettingsInput, CliSettingsView, GenerateCliTokenResult } from './cliTypes'
 import { i18n } from '@/i18n'
 
 const WRITE_OPS = i18n.global.t('common.api.settingsWriteOnly')
 
 /**
  * 调试桥白名单只含 get_ui_settings / get_shortcuts / get_scoped_settings；
- * 保存、导入、导出为写操作按项目政策排除。
+ * 保存、导入、导出与 CLI 设置（含远程 token）按项目政策排除。
  */
 export abstract class SettingsWebDebugBase extends ProxyAutoWebDebugBase {
   async getUiSettings(): Promise<UiSettings> {
@@ -59,6 +60,22 @@ export abstract class SettingsWebDebugBase extends ProxyAutoWebDebugBase {
   }
 
   importSettings(_path: string): Promise<SettingsImportResult> {
+    return Promise.reject(new Error(WRITE_OPS))
+  }
+
+  getCliSettings(): Promise<CliSettingsView> {
+    return Promise.reject(new Error(WRITE_OPS))
+  }
+
+  saveCliSettings(_settings: CliSettingsInput): Promise<CliSettingsView> {
+    return Promise.reject(new Error(WRITE_OPS))
+  }
+
+  generateCliToken(): Promise<GenerateCliTokenResult> {
+    return Promise.reject(new Error(WRITE_OPS))
+  }
+
+  getCliToken(): Promise<string> {
     return Promise.reject(new Error(WRITE_OPS))
   }
 }

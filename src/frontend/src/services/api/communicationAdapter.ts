@@ -51,6 +51,7 @@ import type {
   PluginSourceView,
   PluginUiBundle
 } from './pluginTypes'
+import type { CliSettingsInput, CliSettingsView, GenerateCliTokenResult } from './cliTypes'
 
 /**
  * 通信适配器接口 - 统一不同环境下的通信方式
@@ -210,6 +211,12 @@ export interface CommunicationAdapter {
   exportSettings?(path: string, scope: SettingsExportScope): Promise<SettingsExportResult>
   pickSettingsSavePath?(defaultFilename: string): Promise<string>
   importSettings?(path: string): Promise<SettingsImportResult>
+
+  // CLI 接入设置（可选实现；调试桥不暴露）
+  getCliSettings?(): Promise<CliSettingsView>
+  saveCliSettings?(settings: CliSettingsInput): Promise<CliSettingsView>
+  generateCliToken?(): Promise<GenerateCliTokenResult>
+  getCliToken?(): Promise<string>
 
   // 事件监听
   on(event: string, callback: Function): void

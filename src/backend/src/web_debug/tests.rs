@@ -3,7 +3,7 @@ use axum::http::{
     HeaderMap, HeaderValue,
 };
 
-use super::{commands, generate_token, server};
+use super::{commands, event_bridge, generate_token, policy};
 
 #[test]
 fn token_has_256_bits_of_randomness() {
@@ -16,13 +16,15 @@ fn token_has_256_bits_of_randomness() {
 fn only_loopback_host_with_actual_port_is_allowed() {
     let mut headers = HeaderMap::new();
     headers.insert(HOST, HeaderValue::from_static("127.0.0.1:1421"));
-    assert!(server::valid_host(&headers, 1421));
+    assert!(policy::valid_host(&headers, 1421));
     headers.insert(HOST, HeaderValue::from_static("localhost:1421"));
-    assert!(server::valid_host(&headers, 1421));
+    assert!(policy::valid_host(&headers, 1421));
+    headers.insert(HOST, HeaderValue::from_static("[::1]:1421"));
+    assert!(policy::valid_host(&headers, 1421));
     headers.insert(HOST, HeaderValue::from_static("127.0.0.1:9999"));
-    assert!(!server::valid_host(&headers, 1421));
+    assert!(!policy::valid_host(&headers, 1421));
     headers.insert(HOST, HeaderValue::from_static("example.com"));
-    assert!(!server::valid_host(&headers, 1421));
+    assert!(!policy::valid_host(&headers, 1421));
 }
 
 #[test]
@@ -30,23 +32,39 @@ fn only_vite_origins_are_allowed() {
     let mut headers = HeaderMap::new();
     headers.insert(ORIGIN, HeaderValue::from_static("http://localhost:1420"));
     assert_eq!(
-        server::allowed_origin(&headers),
+        policy::allowed_origin(&headers),
         Some("http://localhost:1420")
     );
     headers.insert(ORIGIN, HeaderValue::from_static("https://example.com"));
-    assert_eq!(server::allowed_origin(&headers), None);
+    assert_eq!(policy::allowed_origin(&headers), None);
     headers.insert(ORIGIN, HeaderValue::from_static("null"));
-    assert_eq!(server::allowed_origin(&headers), None);
+    assert_eq!(policy::allowed_origin(&headers), None);
 }
 
 #[test]
 fn authorization_requires_exact_bearer_token() {
+    assert!(policy::constant_time_eq("secret", "secret"));
+    assert!(!policy::constant_time_eq("secret", "other"));
+    assert!(!policy::constant_time_eq("secret", "secret-longer"));
+    let input = policy::PolicyInput {
+        peer_is_loopback: true,
+        port: 1421,
+        bootstrap_token: "secret",
+        remote_enabled: false,
+        remote_token: "",
+    };
     let mut headers = HeaderMap::new();
+    headers.insert(HOST, HeaderValue::from_static("127.0.0.1:1421"));
     headers.insert(AUTHORIZATION, HeaderValue::from_static("Bearer secret"));
-    assert!(server::authorized(&headers, "secret"));
-    assert!(!server::authorized(&headers, "other"));
+    assert_eq!(
+        policy::evaluate(&headers, &input),
+        Ok(policy::RequestMode::Cli)
+    );
     headers.insert(AUTHORIZATION, HeaderValue::from_static("secret"));
-    assert!(!server::authorized(&headers, "secret"));
+    assert_eq!(
+        policy::evaluate(&headers, &input),
+        Err(policy::DenyReason::Unauthorized)
+    );
 }
 
 #[test]
@@ -175,29 +193,29 @@ fn command_surface_is_explicit() {
 
 #[test]
 fn event_bridge_forwards_intruder_events() {
-    assert!(server::EVENT_NAMES.contains(&crate::events::INTRUDER_PROGRESS));
-    assert!(server::EVENT_NAMES.contains(&crate::events::INTRUDER_FINISHED));
-    assert_eq!(server::EVENT_NAMES.len(), 21);
+    assert!(event_bridge::EVENT_NAMES.contains(&crate::events::INTRUDER_PROGRESS));
+    assert!(event_bridge::EVENT_NAMES.contains(&crate::events::INTRUDER_FINISHED));
+    assert_eq!(event_bridge::EVENT_NAMES.len(), 21);
 }
 
 #[test]
 fn event_bridge_forwards_pipeline_debug() {
-    assert!(server::EVENT_NAMES.contains(&crate::events::PIPELINE_DEBUG));
-    assert!(server::EVENT_NAMES.contains(&crate::events::PIPELINE_TRACE));
+    assert!(event_bridge::EVENT_NAMES.contains(&crate::events::PIPELINE_DEBUG));
+    assert!(event_bridge::EVENT_NAMES.contains(&crate::events::PIPELINE_TRACE));
 }
 
 #[test]
 fn event_bridge_forwards_authz_events() {
-    assert!(server::EVENT_NAMES.contains(&crate::events::AUTHZ_PROGRESS));
-    assert!(server::EVENT_NAMES.contains(&crate::events::AUTHZ_FINISHED));
-    assert!(server::EVENT_NAMES.contains(&crate::events::AUTHZ_TARGETS_CHANGED));
+    assert!(event_bridge::EVENT_NAMES.contains(&crate::events::AUTHZ_PROGRESS));
+    assert!(event_bridge::EVENT_NAMES.contains(&crate::events::AUTHZ_FINISHED));
+    assert!(event_bridge::EVENT_NAMES.contains(&crate::events::AUTHZ_TARGETS_CHANGED));
 }
 
 #[test]
 fn event_bridge_forwards_hammer_events() {
-    assert!(server::EVENT_NAMES.contains(&crate::events::HAMMER_STATUS_CHANGED));
-    assert!(server::EVENT_NAMES.contains(&crate::events::HAMMER_PROGRESS));
-    assert!(server::EVENT_NAMES.contains(&crate::events::HAMMER_LOG));
-    assert!(server::EVENT_NAMES.contains(&crate::events::HAMMER_ISSUE));
-    assert!(server::EVENT_NAMES.contains(&crate::events::HAMMER_FINISHED));
+    assert!(event_bridge::EVENT_NAMES.contains(&crate::events::HAMMER_STATUS_CHANGED));
+    assert!(event_bridge::EVENT_NAMES.contains(&crate::events::HAMMER_PROGRESS));
+    assert!(event_bridge::EVENT_NAMES.contains(&crate::events::HAMMER_LOG));
+    assert!(event_bridge::EVENT_NAMES.contains(&crate::events::HAMMER_ISSUE));
+    assert!(event_bridge::EVENT_NAMES.contains(&crate::events::HAMMER_FINISHED));
 }
