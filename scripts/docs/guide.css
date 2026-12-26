@@ -203,9 +203,11 @@ th {
 
 .cover .notice {
   margin: 28px auto 0;
-  max-width: 680px;
+  max-width: 560px;
   padding: 10px 16px;
-  text-align: left;
+  text-align: center;
+  line-height: 1.8;
+  text-wrap: balance;
   color: #065f46;
   background: var(--accent-soft);
   border: 1px solid #a7f3d0;
