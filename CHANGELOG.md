@@ -3,7 +3,7 @@
 本项目的所有显著变更记录在此文件。格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [1.49.0] - 2026-12-25
+## [1.49.0] - 2026-12-26
 
 ### Added
 
@@ -28,6 +28,8 @@
 ### Fixed
 
 - **代理抓包协议修复（经 dingdong-mobile-range 真机靶场验证）**：SSE（`text/event-stream`）无需命中流式规则即实时 tee 转发，客户端提前断开时已流出部分照常落库；WebSocket 关闭握手手动转发 Close 后驱动本地 Close 回复发送（客户端干净收到关闭回包，不再 EOF 异常）；WebSocket Ping/Pong 去重——Ping 端到端转发并捕获，抑制与本地自动 Pong 重复的对端 Pong 二次转发（每个 Ping 线上恰回 1 个 Pong，DB 中双向 Ping/Pong 帧完整）。
+- 自动识别的 SSE 不套用 Open-ended 空闲超时（默认 10s 会静默截断心跳稀疏或首包较慢的 SSE）；显式命中流式规则/高级 Scope 的响应仍按 Open-ended 空闲超时终止。
+- WebSocket 会话收尾幂等：双向 Close 不再重复落库或重复发 `websocket:sessionClosed`（修复状态栏活跃会话数重复扣减、错误终结事件被后续 `closed` 事件改写）；并清理 Ping 去重表的会话残留。
 - 日期时间显示全部改本机时区与中文惯用格式（修复 UTC 0 时区显示问题，表格导出时间列补毫秒）。
 - 报文 method/status 语法令牌字重归一 400（修复库默认 600 在 WebKitGTK 下状态行「突然加粗」）。
 - 代理自动化「响应修改」页签开关列表末行被裁切（页签根容器补滚动约束）。
