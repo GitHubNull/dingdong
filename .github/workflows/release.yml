@@ -586,9 +586,89 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: perf-shop-docker, path: dist/*, if-no-files-found: error }
 
+  docs:
+    name: 生成使用指南三格式与 llms.txt（主仓 + 移动端 + perf-shop）
+    needs: guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ needs.guard.outputs.tag }}' }
+      - name: 配置 deploy key 并拉取 mobile 与 perf-shop 子模块
+        env:
+          MOBILE_DEPLOY_KEY: '${{ secrets.MOBILE_DEPLOY_KEY }}'
+          PERFSHOP_DEPLOY_KEY: '${{ secrets.PERFSHOP_DEPLOY_KEY }}'
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "$MOBILE_DEPLOY_KEY" > ~/.ssh/dingdong_mobile_ed25519
+          printf '%s\n' "$PERFSHOP_DEPLOY_KEY" > ~/.ssh/dingdong_perfshop_ed25519
+          chmod 600 ~/.ssh/dingdong_mobile_ed25519 ~/.ssh/dingdong_perfshop_ed25519
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' >> ~/.ssh/known_hosts
+          git submodule init
+          git config --local submodule.mobile/dingdong-mobile.url "git@github.com:GitHubNull/dingdong-mobile.git"
+          git config --local submodule.tools/perf-shop.url "git@github.com:GitHubNull/dingdong-perf-shop.git"
+          GIT_SSH_COMMAND="ssh -i $HOME/.ssh/dingdong_mobile_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
+            git submodule update --depth 1 src/mobile
+          GIT_SSH_COMMAND="ssh -i $HOME/.ssh/dingdong_perfshop_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
+            git submodule update --depth 1 tools/perf-shop
+      - uses: actions/setup-node@v4
+        with: { node-version: '${{ env.NODE_VERSION }}' }
+      - name: 安装三套文档构建依赖
+        run: |
+          set -euo pipefail
+          npm --prefix scripts/docs ci
+          npm --prefix src/mobile/scripts/docs ci
+          npm --prefix tools/perf-shop/scripts/docs ci
+      - name: 安装 PDF 字体校验工具
+        run: |
+          if ! command -v pdffonts > /dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq poppler-utils
+          fi
+      - name: 生成三份合并版 Markdown 与自包含 HTML
+        env: { BASE_VERSION: '${{ needs.guard.outputs.base_version }}' }
+        run: |
+          set -euo pipefail
+          OUT="$GITHUB_WORKSPACE/tmp/guide"
+          node scripts/docs/build_guide.mjs --version "$BASE_VERSION" --out "$OUT"
+          node src/mobile/scripts/docs/build_guide.mjs --out "$OUT"
+          node tools/perf-shop/scripts/docs/build_guide.mjs --out "$OUT"
+      - name: 打印 A4 PDF 并校验全部产物
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE/tmp/guide"
+          for html in *-guide-*.html; do
+            base="${html%.html}"
+            google-chrome --headless=new --no-sandbox --disable-gpu --disable-background-networking \
+              --disable-component-update --no-first-run --disable-features=NetworkPrediction \
+              --host-resolver-rules="MAP * ~NOTFOUND, EXCLUDE localhost" \
+              --no-pdf-header-footer --print-to-pdf="$base.pdf" "file://$PWD/$html"
+            test -s "$base.pdf"
+            [[ "$(head -c 4 "$base.pdf")" == "%PDF" ]]
+            grep -q 'data:font/woff2;base64,' "$html"
+            pdffonts "$base.pdf" > pdffonts.txt
+            awk 'NR > 2 && $1 ~ /NotoSansCJKsc/ && $(NF-4) == "yes" && $(NF-2) == "yes" { found=1 } END { exit !found }' pdffonts.txt
+            rm -f pdffonts.txt
+          done
+          pdftotext -f 1 -l 1 dingdong-guide-*.pdf - | grep -q '叮咚使用指南'
+          pdftotext -f 1 -l 1 dingdong-mobile-guide-*.pdf - | grep -q '叮咚移动端使用教程'
+          pdftotext -f 1 -l 1 dingdong-perf-shop-guide-*.pdf - | grep -q '叮咚 Perf Shop 使用教程'
+      - name: 生成三份 llms.txt（含版本头）并汇集资产
+        env: { BASE_VERSION: '${{ needs.guard.outputs.base_version }}' }
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp tmp/guide/*-guide-*.md tmp/guide/*-guide-*.html tmp/guide/*-guide-*.pdf dist/
+          { echo "# 版本: v${BASE_VERSION}（生成于发布流水线）"; echo; cat llms.txt; } > dist/dingdong-llms.txt
+          { echo "# 随叮咚 ${BASE_VERSION} 发布"; echo; cat src/mobile/llms.txt; } > dist/dingdong-mobile-llms.txt
+          { echo "# 随叮咚 ${BASE_VERSION} 发布"; echo; cat tools/perf-shop/llms.txt; } > dist/dingdong-perf-shop-llms.txt
+          ls -lh dist/
+      - uses: actions/upload-artifact@v4
+        with: { name: docs, path: dist/*, if-no-files-found: error }
+
   release:
     needs: [guard, desktop-linux, desktop-windows, desktop-macos, android, ios,
-            mobile-cli, range-linux, range-windows, range-docker]
+            mobile-cli, range-linux, range-windows, range-docker, docs]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -603,6 +683,8 @@ jobs:
         with: { pattern: 'ios', path: dist, merge-multiple: true }
       - uses: actions/download-artifact@v4
         with: { pattern: 'mobile-cli', path: dist, merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'docs', path: dist, merge-multiple: true }
       - name: 生成 docker-compose 资产（注入当前 tag）
         env: { TAG: '${{ needs.guard.outputs.tag }}' }
         run: |
@@ -627,6 +709,10 @@ jobs:
           - 桌面端 `dingdong-mcp`：`Dingdong-<tag>-mcp-linux-amd64`、`Dingdong-<tag>-mcp-windows-x64.exe`、`Dingdong-<tag>-mcp-macos-universal`
           - 移动端 `dingdong-mobile-mcp`：`Dingdong-<tag>-mobile-mcp-linux-amd64`、`Dingdong-<tag>-mobile-mcp-windows-x64.exe`、`Dingdong-<tag>-mobile-mcp-macos-amd64`、`Dingdong-<tag>-mobile-mcp-macos-arm64`
           - 说明：MCP stdio server（协议 2025-06-18），把桌面/移动端 CLI 控制面全部命令暴露为 MCP 工具（桌面端另含 `events_tail` 事件收集工具）；在 AI 客户端配置 `{"mcpServers":{"dingdong":{"command":"dingdong-mcp"}}}` 即可，连接发现规则与对应 CLI 一致（移动端缺省走 ADB 转发）。
+
+          ### 📚 文档资产
+          - 人类使用指南三格式（单源生成、自包含 HTML、A4 PDF 内嵌中文字体）：`dingdong-guide-*`、`dingdong-mobile-guide-*`、`dingdong-perf-shop-guide-*` 各 `.md/.html/.pdf`
+          - AI 代理速查（llms.txt 约定）：`dingdong-llms.txt`、`dingdong-mobile-llms.txt`、`dingdong-perf-shop-llms.txt`
           EOF
           cat release_notes.md
       - name: 发布 GitHub Release

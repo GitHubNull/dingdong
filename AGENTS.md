@@ -86,7 +86,7 @@
 | `src/backend/src/dto/`、`utils/` | IPC 返回结构与内部工具 |
 | `src/backend/src/web_debug/` | CLI 接入 + 浏览器调试桥控制面（release 也编译，运行时按配置开关）：`config.rs` 有效配置解析、`policy.rs` 访问策略（回环/远程 token/Origin/Host/浏览器分流）、`runtime.rs` 启停与配置切换（写 `config/cli.runtime.json` + debug 旧镜像）、`audit.rs` 审计、`server.rs`（`/invoke` `/events` `/capabilities`）、`capabilities/`（217 条完整能力注册表+dispatch，含 33 条 `localOnly` 本地专属、远程 403 `local_only`）、`whitelist.rs`（旧浏览器 132 条只读白名单） |
 | `src/backend/src/events.rs`、`state.rs`、`error.rs` | 事件常量、共享状态、错误类型 |
-| `scripts/` | 行数门禁、性能基准与阈值 |
+| `scripts/` | 行数门禁、性能基准与阈值；`scripts/docs/` 使用指南单源生成管线（doc/使用 21 章 + DISCLAIMER → MD/自包含 HTML/A4 PDF，内嵌 Noto 子集字体，`update-font.mjs` 再生字符集），Release `docs` job 同产三份 llms.txt |
 | `design/app-icon/` | App 图标设计存档：A/B/C/D 成品（尺寸阶梯、桌面与移动端预览）与对比页 `preview/index.html`；当前选用 D「墨夜 · 金钟」 |
 | `doc/README.md` | 文档中心（AI / 开发者 / 使用者三层导航） |
 | `doc/ai/` | AI 编码代理参考：架构、模块、IPC、数据、功能状态、专题 |
