@@ -85,7 +85,9 @@
   使用——西文严格等宽且 `O/o/0/1/l/I` 区分明确，中文为思源黑体字形，离线可用；
   桌面端与移动端 App 同款
 - 移动端扫码代理配置：状态栏生成 `dingdong-proxy://` 二维码（含局域网地址与 CA 指纹），
-  配套 Android 客户端（`src/mobile` 子模块）扫码即连，支持 VPN 隧道全量转发
+  配套 Android 客户端（`src/mobile` 子模块）扫码即连，支持 VPN 隧道全量转发；
+  内置 CLI 控制服务（默认 `17893`）与宿主端 `dingdong-mobile-cli`（`src/mobile/tools/cli/`），
+  支持 AI 编程代理经 ADB 转发或局域网远程完成安装、配置、CA/VPN 启停、分流与诊断日志导出
 - 帮助与关于：内置 7 章图文使用教程（中英双语、真实截图）与软件信息弹窗；
   教程页脚可随时重看首次新手引导
 - 新手引导：首次启动（含升级后首次）自动播放 6 步交互式引导（欢迎 → 启动代理 → 证书
@@ -185,6 +187,17 @@ dingdong-cli commands        # 全部 217 条能力命令（/capabilities，含 
 生产构建（release）默认关闭，可在「设置 → 工具 → CLI 接入」显式开启；远程调用必须开启远程访问并
 配置 ≥16 字符的远程访问 token（设置页生成/重置，或 `DINGDONG_CLI_TOKEN`），否则拒绝。
 详见 `doc/使用/CLI.md`。
+
+移动端同名能力由 `src/mobile/tools/cli/` 的 `dingdong-mobile-cli` 提供（App 内端口 `17893`，45 条命令；
+debug APK 默认开启、release 默认关闭，可在 App「设置 → CLI 控制」打开；ADB 转发回环免 token，
+局域网远程需开启远程开关并配置 ≥16 字符 Bearer token；首次 VPN 授权需手机人工确认一次）：
+
+```bash
+cd src/mobile/tools/cli && go build -o /tmp/dingdong-mobile-cli .
+/tmp/dingdong-mobile-cli install --apk <app-debug.apk>   # 安装+启动+控制面探活（ADB 转发）
+/tmp/dingdong-mobile-cli doctor --deep
+/tmp/dingdong-mobile-cli connect                         # 开启 VPN；disconnect 断开
+```
 
 开发期仍可在本机浏览器完整调试前端（debug 构建默认已开启，`DINGDONG_WEB_DEBUG=1` 兼容旧用法）：
 

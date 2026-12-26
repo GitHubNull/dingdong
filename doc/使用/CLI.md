@@ -2,6 +2,8 @@
 
 `dingdong-cli` 是叮咚面向 **AI 编程代理与自动化** 的命令行客户端：通过本地或远程 HTTP/WS 控制面连接运行中的叮咚桌面应用，覆盖**全部 217 条 UI/IPC 能力**（代理、抓包历史、拦截、重放、流水线、会话、环境变量、Mock、Scope、日志、插件、网络设置、攻击/并发/权限测试、工程生命周期、UI 设置、证书/防火墙、移动端配对、文件/对话框/长图截图等），方便 AI 在开发联调与生产环境中协助人类完成抓包测试工作。
 
+移动端另有配套的 `dingdong-mobile-cli`（`src/mobile/tools/cli/`）与 App 内嵌控制服务（端口 17893），可经 ADB 转发或局域网远程完成 APK 安装、代理配置、CA/证书、VPN 启停、按 App 分流与诊断日志导出；详见本文 §8 与 `src/mobile/README.md`。
+
 控制面服务随应用运行：
 
 - **开发构建（debug）默认开启**：仅监听 `127.0.0.1:1421`，本地 `dingdong-cli` 自动发现运行时 token，无需任何配置。
@@ -189,3 +191,79 @@ remoteToken: ""          # 远程访问 token（>=16 字符；由设置页生成
 - 401/403：确认 token 正确且远程访问已开启；远程请求必须无浏览器 `Origin` 且使用 `Bearer` 头。
 - 端口占用或监听失败：设置页会显示错误并保留/恢复旧监听；换用空闲端口后重新保存。
 - 查看能力与参数：`dingdong-cli commands`、`dingdong-cli schema <command>`。
+
+## 8. 移动端 CLI（dingdong-mobile-cli）
+
+移动端的控制面**内嵌在 Android App 中**（Dart `HttpServer`，默认 TCP `17893`，不是桌面应用的 1421），
+宿主端命令行工具位于 `src/mobile/tools/cli/`（Go 标准库单二进制 `dingdong-mobile-cli`）。
+
+### 开关与访问控制
+
+- **默认开关**与桌面端口径一致：debug/profile APK 默认开启（仅绑定 `127.0.0.1:17893`，配合
+  `adb forward tcp:17893 tcp:17893` 回环访问且免 token）；release APK 默认关闭，可在 App
+  底部「设置」页的「CLI 控制」显式开启。
+- **局域网远程**：必须在设置页生成 token（或经回环 `cli-settings token generate`）并打开
+  「允许局域网远程访问」（`cli_settings_save {"settings":{"remoteEnabled":true}}`）；监听改为
+  `0.0.0.0:17893` 后，远程调用必须携带 `Authorization: Bearer <token>`（≥16 字符，常量时间比较）。
+  缺失 token 返回 401 `unauthorized`，错误 token/未开远程返回 403 `forbidden`，携带 `Origin`
+  的请求一律 403 `origin_forbidden`。
+- **localOnly 命令**：`cli_settings_get`、`cli_settings_save`、`generate_cli_token`、
+  `get_cli_token` 仅回环可用，局域网远程调用返回 403 `local_only`（退出码 3）；远程调用方无法读取/轮换 token
+  或修改监听配置。
+- **审计**：每次控制命令（成功与拒绝）写入 App 诊断日志，`source=cli`，记录来源、远程标记、耗时/错误码，
+  可在设置页查看或 `dingdong-mobile-cli logs list --sources cli`。
+- **首次 VPN 授权与系统证书确认需手机端人工兜底**：`tunnel_connect` 在未授权时触发系统确认弹窗并返回
+  `vpn_permission_required`，用户在手机点一次「允许」后重试即可全自动 `connect/disconnect`；
+  `ca_ensure` 下载校验缓存后优先 root 自动写系统证书区，无 root 返回 `needsUserAction` 与 `ca_install_user` 引导。
+
+### 快速开始
+
+```bash
+# 1) 构建调试 APK（JDK 17+；在仓库根目录执行）
+(cd src/mobile && JAVA_HOME=/path/to/jdk-17 flutter build apk --debug)
+
+# 2) 构建宿主端 CLI
+(cd src/mobile/tools/cli && go build -o /tmp/dingdong-mobile-cli .)
+# 或跨平台构建：bash build.sh → tools/cli/tmp/build/<os>-<arch>/
+
+# 3) 安装 + 启动 + 控制面探活（自动 adb forward；多设备用 -s/--serial）
+/tmp/dingdong-mobile-cli install --apk src/mobile/build/app/outputs/flutter-apk/app-debug.apk
+/tmp/dingdong-mobile-cli doctor --deep --pretty
+/tmp/dingdong-mobile-cli status
+
+# 4) 配置桌面代理、CA、连接与断开
+/tmp/dingdong-mobile-cli config show
+/tmp/dingdong-mobile-cli ca ensure --force-refresh
+/tmp/dingdong-mobile-cli connect          # 首次可能需在手机确认 VPN 授权
+/tmp/dingdong-mobile-cli tunnel-status
+/tmp/dingdong-mobile-cli disconnect
+
+# 5) 分流/方案/日志
+/tmp/dingdong-mobile-cli routing show
+/tmp/dingdong-mobile-cli schemes export > schemes.yaml
+/tmp/dingdong-mobile-cli logs list --limit 20   # 默认最新优先；--order asc 为时间正序
+/tmp/dingdong-mobile-cli logs export --out diag.md
+```
+
+局域网直连（结束调试后请关闭远程开关）：
+
+```bash
+/tmp/dingdong-mobile-cli cli-settings token generate       # 生成新 token（旧 token 立即失效）
+/tmp/dingdong-mobile-cli cli-settings save --remote         # 监听 0.0.0.0:17893
+/tmp/dingdong-mobile-cli cli-settings token show | python3 -c 'import sys,json; print(json.load(sys.stdin)["token"])' > token
+chmod 600 token
+/tmp/dingdong-mobile-cli --endpoint http://<手机IP>:17893 --token-file token status
+/tmp/dingdong-mobile-cli --endpoint http://<手机IP>:17893 --token-file token doctor --deep
+/tmp/dingdong-mobile-cli cli-settings save --no-remote     # 结束后关闭局域网监听
+```
+
+- 传输选择：默认 ADB 转发（`--serial/-s` / `DINGDONG_MOBILE_CLI_SERIAL`，0 或 >1 台在线设备报错退出码 4）；
+  `--endpoint/-e` 或 `DINGDONG_MOBILE_CLI_ENDPOINT` 切到局域网直连。非回环 endpoint 必须显式提供 token
+  （`--token`、`--token-file`、`DINGDONG_MOBILE_CLI_TOKEN`、`DINGDONG_MOBILE_CLI_TOKEN_FILE`），
+  CLI 不会自动读取本地凭据文件，不向 URL/日志/错误输出泄露 token，且不发送 `Origin`。
+- 失败输出统一为 stderr `{"ok":false,"error":{"code","message"}}`；退出码：`0` 成功、`1` App 命令错误、
+  `2` 本地参数/未知命令/404、`3` 鉴权或 `local_only`、`4` 连接/adb/设备错误。
+- 命令清单见 `dingdong-mobile-cli --help`、`commands`、`schema <command>`；完整 App 侧实现、测试与限制见
+  `src/mobile/README.md` 与 `src/mobile/tools/cli/README.md`。
+- 安全提醒：局域网控制面是明文 HTTP（token 仅在 Bearer 头，无 TLS），仅建议在可信局域网临时开启；
+  远程开关默认关闭，测试完执行 `cli-settings save --no-remote` 恢复仅回环监听。

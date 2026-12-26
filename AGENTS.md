@@ -96,7 +96,7 @@
 | `doc/legacy/` | 迁移前历史资料，冻结，不作为实现依据 |
 | `doc/img/` | 历史截图/设计图，仅服务 legacy 文档；不参与扫描 |
 | `tools/perf-shop/` | 性能测试电商靶站（独立 git 子模块，0.3.0 含 WebSocket 场景/实验室/`ws-probe`） |
-| `src/mobile/` | 叮咚移动端 Flutter 客户端（独立 git 子模块，仓库 `GitHubNull/dingdong-mobile`）：扫码代理配置（扫码/相册/手输、扫码历史、CA 指纹级复用：已装跳过）、局域网自动发现配对（桌面端 UDP 17892 广播 6 位码 + POST /pair，手机自动发现输入配对码）、历史主机统一与一键复用（扫码/配对统一入历史、最近使用置顶、手动添加/编辑桌面与设为当前配置）、按 App 分流（全部/仅所选/排除所选，VpnService allow/disallow + 启动器应用列表）、断线自动重连（退避重试，通知栏断开不重连）与通知增强（host:port/时长/流量/断开动作）、证书缓存管理、诊断日志中心（应用事件 + 内核日志归档、搜索/级别/来源/时间过滤、AI 友好 Markdown 导出）、CA 下载/指纹校验/安装引导、VPN 隧道（已验收）；墨夜金钟深色主题，业务逻辑在 `lib/core`（平台无关），平台适配在 `lib/platform`；隧道核心 mihomo 经 gomobile AAR（`tools/core-aar/`，产物 `android/app/libs/mobilecore.aar`）同进程嵌入，VpnService tun fd 直传 `sing_tun` gVisor 栈转发到桌面代理 |
+| `src/mobile/` | 叮咚移动端 Flutter 客户端（独立 git 子模块，仓库 `GitHubNull/dingdong-mobile`）：扫码代理配置（扫码/相册/手输、扫码历史、CA 指纹级复用：已装跳过）、局域网自动发现配对（桌面端 UDP 17892 广播 6 位码 + POST /pair，手机自动发现输入配对码）、历史主机统一与一键复用（扫码/配对统一入历史、最近使用置顶、手动添加/编辑桌面与设为当前配置）、按 App 分流（全部/仅所选/排除所选，VpnService allow/disallow + 启动器应用列表）、断线自动重连（退避重试，通知栏断开不重连）与通知增强（host:port/时长/流量/断开动作）、证书缓存管理、诊断日志中心（应用事件 + 内核日志归档、搜索/级别/来源/时间过滤、AI 友好 Markdown 导出）、CA 下载/指纹校验/安装引导、VPN 隧道（已验收）、**CLI 控制服务**（App 内嵌 HTTP 服务默认端口 17893：`/cli/v1/status|invoke` + `/capabilities`，45 条命令含 4 条 localOnly；debug/profile 默认开、release 默认关可在底部「设置」页显式开；回环 ADB 转发免 token，局域网需 remoteEnabled + ≥16 字符 Bearer token 且拒绝 Origin，审计写诊断日志 `source=cli`；`tools/cli/` 宿主端 Go 标准库单二进制 `dingdong-mobile-cli`，支持 ADB 转发/局域网 endpoint、`install` 装 APK+启动+探活、`doctor --deep`、`connect/disconnect/routing/schemes/ca/logs/cli-settings` 与 `invoke/commands/schema`；首次 VPN 授权需手机人工确认一次）；墨夜金钟深色主题，业务逻辑在 `lib/core`（平台无关），平台适配在 `lib/platform`；隧道核心 mihomo 经 gomobile AAR（`tools/core-aar/`，产物 `android/app/libs/mobilecore.aar`）同进程嵌入，VpnService tun fd 直传 `sing_tun` gVisor 栈转发到桌面代理 |
 
 官方 SQLMap 插件 `sqlmapWebUIDDClient` 是**独立仓库**（`GitHubNull/sqlmapWebUIDDClient`，
 本地联调路径 `/home/wgh/dev/vue_dev/sqlmapWebUIDDClient`），不再作为本仓库子模块；
@@ -387,6 +387,16 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   `cli_audit` 审计（command/source/ok/error_code/duration_ms，不记参数与 token）；能力清单由
   `GET /capabilities` 提供。三个靶场（pipeline-range/perf-shop/mobile-range）统一
   `/cli/v1/status|invoke`、`DINGDONG_CLI*`、dev 默认开/prod 默认关与远程 token 规则（见各仓文档）。
+- **移动端 CLI 控制面**（`src/mobile` 子模块）：App 内 Dart `HttpServer` 默认 `17893`，同一 HTTP 契约
+  `/cli/v1/status`、`/cli/v1/invoke`、`/capabilities`（45 条命令；`cli_settings_get/save`、`generate_cli_token`、
+  `get_cli_token` 4 条 `localOnly` 远程 403）；debug/profile 默认开仅监听 `127.0.0.1`（ADB 转发回环免 token），
+  release 默认关但可在底部「设置 → CLI 控制」显式开；局域网远程需 `remoteEnabled` + ≥16 字符 token
+  （Bearer 常量时间比较、缺失 401、错误/未开 403、带 Origin 403），请求体上限 1 MiB，审计写诊断日志
+  `source=cli`；宿主端 `src/mobile/tools/cli/`（Go 标准库 `dingdong-mobile-cli`）支持 ADB 转发/局域网
+  `--endpoint/--token-file`、`install`（APK 自动查找+启动+探活）、`doctor --deep`、`connect/disconnect`、
+  `routing/schemes/ca/logs/cli-settings` 及 `invoke/commands/schema`；首次 VPN 授权与系统证书确认须手机人工操作，
+  `ca_ensure` root 优先自动安装否则返回 `needsUserAction`；`logs_list` 默认最新优先（`order=desc|asc`）。
+  详见 `src/mobile/README.md`、`src/mobile/tools/cli/README.md`、`doc/使用/CLI.md` §8。
 - 旧浏览器调试桥只转发 **21 个事件**；CLI `watch` 转发全部 **30 个事件**（额外含插件 3 个、`request:updated`、`network:credentialsRequired`、`network:configChanged`、`replay:streamChunk/End`、`project:statusChanged`）：`request:captured`、`response:captured`、`proxy:statusChanged`、
   `intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、
   `websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、
@@ -430,7 +440,8 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
     开启。远程访问必须显式开启（`remoteEnabled` 或非回环监听地址）并配置 ≥16 字符远程 token，
     否则拒绝；33 条 `localOnly` 能力（弹窗/系统副作用/工程生命周期/CLI 自身设置）远程一律 403；控制面拒绝带浏览器 `Origin` 的请求（仅回环 + Vite 1420 的旧开发桥走只读白名单），
     不下发通配 CORS、不依赖 cookie；bootstrap/设置文件必须 0600 且退出清理。不得把 8888 代理端口
-    当作 UI 数据 API。
+    当作 UI 数据 API。移动端 CLI 控制面同样遵守：debug/profile 默认开仅回环免 token，release 默认关可显式开，
+    局域网远程必须显式开启并配置 ≥16 字符 token，4 条 localOnly 仅回环，拒绝带 Origin 请求，控制请求写 `cli` 诊断审计。
 17. 现行文档统一放在根目录 `doc/`；`doc/legacy/` 冻结不编辑；移动/改名 `doc/` 或子目录必须
     同步 `scripts/file-length-limits.json` 的 `scan` / `exclude` 与所有文档索引，否则行数门禁
     会漏扫。
@@ -1009,7 +1020,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 | `doc/使用/插件.md` | 入口栏/工作区、导入/启停/优先级、配置与全局日志、安全 |
 | `doc/使用/日志.md` | 录制、搜索/级别/时间、导出/清空、录制门控 |
 | `doc/使用/设置.md` | 5 组 19 页真实状态、用户/项目作用域、设置包导入导出 |
-| `doc/使用/CLI.md` | `dingdong-cli` 接入：开发默认开/生产默认关、远程 token、命令速览、AI 工作流、安全建议 |
+| `doc/使用/CLI.md` | `dingdong-cli` 接入：开发默认开/生产默认关、远程 token、命令速览、AI 工作流、安全建议；§8 移动端 `dingdong-mobile-cli` 与 App 控制服务 |
 | `doc/使用/数据与路径.md` | 数据/证书/config/logs 路径、环境变量、备份迁移 |
 | `doc/使用/常见问题.md` | CA、端口、日志为空、Go/插件编译、占位项 |
 | `doc/performance/` | 代理性能基线报告存档 |
