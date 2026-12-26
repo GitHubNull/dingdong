@@ -38,11 +38,11 @@ pub async fn finish_response(
     pending: Pending,
     response: Response<Body>,
 ) -> Response<Body> {
-    let plan = state
+    if let Some(plan) = state
         .network_bridge
-        .streaming_plan(&pending.request_view.url, response.headers());
-    if let Some(store) = plan {
-        return finish_streaming(state, pending, response, store).await;
+        .streaming_plan(&pending.request_view.url, response.headers())
+    {
+        return finish_streaming(state, pending, response, plan).await;
     }
     finish_buffered(state, pending, response).await
 }
@@ -186,12 +186,13 @@ async fn finish_streaming(
     state: Arc<CaptureState>,
     pending: Pending,
     response: Response<Body>,
-    store: bool,
+    plan: super::network_bridge::StreamingPlan,
 ) -> Response<Body> {
     let (mut parts, body) = response.into_parts();
     let status = parts.status;
     let headers = parts.headers.clone();
-    let idle = state.network_bridge.open_ended_timeout();
+    let store = plan.store;
+    let idle = plan.idle_timeout;
     let (sender, receiver) = oneshot::channel::<Vec<u8>>();
     let stream = BodyStream::new(body);
     let tapped = TeeStream {

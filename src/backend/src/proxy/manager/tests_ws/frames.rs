@@ -6,9 +6,9 @@ use hudsucker::futures::StreamExt;
 use hudsucker::tokio_tungstenite::tungstenite::Message;
 
 use super::harness::{
-    connect_via_proxy, frame_detail, next, seen_headers, send_binary, send_close, send_ping,
-    send_text, start_harness, wait_for_frames, wait_for_session, wait_for_session_counts,
-    wait_for_session_status, wait_for_sessions, wait_until,
+    connect_via_proxy, event_count, frame_detail, next, seen_headers, send_binary, send_close,
+    send_ping, send_text, start_harness, wait_for_frames, wait_for_session,
+    wait_for_session_counts, wait_for_session_status, wait_for_sessions, wait_until,
 };
 
 #[tokio::test]
@@ -123,6 +123,21 @@ async fn client_receives_close_handshake_reply() {
     );
     let session = wait_for_session_status(&harness.db, "closed", Duration::from_secs(5)).await;
     assert_eq!(session.close_code, Some(1000));
+    let frames = wait_for_frames(&harness.db, session.id, 2, Duration::from_secs(5)).await;
+    assert_eq!(
+        frames
+            .iter()
+            .filter(|frame| frame.frame_type == "close")
+            .count(),
+        2,
+        "both directions should capture the close handshake"
+    );
+    tokio::time::sleep(Duration::from_millis(150)).await;
+    assert_eq!(
+        event_count(&harness, "websocket:sessionClosed"),
+        1,
+        "clean close handshake must emit exactly one sessionClosed event"
+    );
 }
 
 #[tokio::test]

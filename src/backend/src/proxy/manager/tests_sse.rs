@@ -126,7 +126,8 @@ async fn sse_client_disconnect_persists_partial_stream() {
             )
             .await
             .unwrap();
-        let _ = tokio::time::timeout(Duration::from_secs(5), origin_gate.notified()).await;
+        // 客户端提前断开后 origin 仍长时间不结束：只能靠 TeeStream Drop 触发部分落库。
+        let _ = tokio::time::timeout(Duration::from_secs(20), origin_gate.notified()).await;
     });
     let manager = test_manager_with_settings(&temp, |settings| {
         settings.http.streaming.store_responses = true;
@@ -155,5 +156,69 @@ async fn sse_client_disconnect_persists_partial_stream() {
     gate.notify_one();
     wait_stored_body(&db, "/partial", "ZXZlbnQx").await;
 
+    manager.stop().await.unwrap();
+}
+
+#[tokio::test]
+async fn sse_without_rules_ignores_open_ended_idle_timeout() {
+    let temp = tempfile::tempdir().unwrap();
+    let db = Db::new(temp.path().join("data").join("dingdong.db")).unwrap();
+    let origin = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+    let origin_port = origin.local_addr().unwrap().port();
+    tokio::spawn(async move {
+        let (mut socket, _) = origin.accept().await.unwrap();
+        let mut buffer = [0u8; 4096];
+        let _ = socket.read(&mut buffer).await;
+        socket
+            .write_all(
+                b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\n\r\n6\r\nevent1\r\n",
+            )
+            .await
+            .unwrap();
+        // 块间空闲超过 Open-ended 超时（1s）：仅 SSE 自动命中时不应被截断。
+        tokio::time::sleep(Duration::from_millis(1500)).await;
+        let _ = socket.write_all(b"6\r\nevent2\r\n0\r\n\r\n").await;
+        let _ = socket.shutdown().await;
+    });
+    let manager = test_manager_with_settings(&temp, |settings| {
+        settings.http.streaming.store_responses = true;
+        settings.http.streaming.rules.clear();
+        settings.connections.timeouts.open_ended = 1;
+    });
+    let status = manager
+        .start_for_test(vec![ListenerConfig {
+            host: localhost(),
+            port: 0,
+        }])
+        .await
+        .unwrap();
+    let client = proxy_client(status.port);
+    let mut response = client
+        .get(format!("http://127.0.0.1:{origin_port}/slow-events"))
+        .send()
+        .await
+        .unwrap();
+    let first = tokio::time::timeout(Duration::from_secs(2), response.chunk())
+        .await
+        .expect("SSE first chunk must arrive")
+        .unwrap()
+        .expect("non-empty first chunk");
+    assert_eq!(&first[..], b"event1");
+    let mut rest = Vec::new();
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while Instant::now() < deadline {
+        match tokio::time::timeout(Duration::from_millis(500), response.chunk()).await {
+            Ok(Ok(Some(chunk))) => rest.extend_from_slice(&chunk),
+            Ok(_) => break,
+            Err(_) => continue,
+        }
+    }
+    assert!(
+        String::from_utf8_lossy(&rest).contains("event2"),
+        "auto-detected SSE must not be cut by open-ended idle timeout: {:?}",
+        String::from_utf8_lossy(&rest)
+    );
+    wait_stored_body(&db, "/slow-events", "ZXZlbnQx").await;
+    wait_stored_body(&db, "/slow-events", "ZXZlbnQy").await;
     manager.stop().await.unwrap();
 }

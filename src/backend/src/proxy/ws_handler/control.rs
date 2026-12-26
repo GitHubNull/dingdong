@@ -99,10 +99,12 @@ where
     let kind = if is_ping { "ping" } else { "pong" };
     capture_frame(state, session, direction, kind, payload, false).await;
     let dedup = &state.ws_sessions.ping_pong;
-    if is_ping {
-        dedup.note_ping(key, direction, payload);
-    } else if dedup.is_duplicate_pong(key, direction, payload) {
-        return FrameDisposition::Continue;
+    if !key.is_empty() {
+        if is_ping {
+            dedup.note_ping(key, direction, payload);
+        } else if dedup.is_duplicate_pong(key, direction, payload) {
+            return FrameDisposition::Continue;
+        }
     }
     match sink.send(message).await {
         Ok(()) => FrameDisposition::Continue,

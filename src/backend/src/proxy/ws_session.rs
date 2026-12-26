@@ -199,21 +199,14 @@ pub async fn finalize_session(
     error: bool,
 ) {
     let close_reason = close_reason.filter(|reason| !reason.is_empty());
-    let upgrade = {
+    let (first, upgrade) = {
         let mut runtime = session.runtime.lock().unwrap();
-        if runtime.finalized {
-            // 关闭码晚于错误终结到达（双向共享状态机的关闭竞争）：升级为干净关闭。
-            let upgrade = !runtime.closed_clean && close_code.is_some();
-            if upgrade {
-                runtime.closed_clean = true;
-            }
-            upgrade
-        } else {
-            runtime.finalized = true;
-            runtime.closed_clean = close_code.is_some();
-            state.ws_sessions.remove(key);
-            false
-        }
+        let first = !runtime.finalized;
+        // 关闭码晚于错误终结到达（双向共享状态机的关闭竞争）：升级为干净关闭。
+        let upgrade = !first && !runtime.closed_clean && close_code.is_some();
+        runtime.finalized |= first;
+        runtime.closed_clean |= upgrade || (first && close_code.is_some());
+        (first, upgrade)
     };
     if upgrade {
         if let (Some(code), true) = (close_code, session.db_id > 0) {
@@ -227,6 +220,11 @@ pub async fn finalize_session(
             }
             emit_session_closed(state, session, "closed", Some(code), close_reason);
         }
+        return;
+    }
+    state.ws_sessions.remove(key);
+    if !first {
+        // 双向 Close 的第二方向：已收尾且无需升级，幂等清理后忽略，避免重复落库/发事件。
         return;
     }
     if session.db_id > 0 {
