@@ -57,7 +57,7 @@
 | `src/frontend/src/router/`、`views/` | 单页入口与主视图 |
 | `src/frontend/src/types/` | 历史遗留类型定义，业务代码不再新增引用 |
 | `src/backend/` | Rust 后端、Tauri 配置、capabilities、图标 |
-| `src/cli/` | 独立 `dingdong-cli` 客户端 crate（clap 参数解析、运行时 bootstrap 自动发现/环境变量、`/invoke` `/events` `/capabilities`、`doctor/info/invoke/requests/proxy/intercept/replay/site/scope/pipeline/watch/commands/schema`），`make cli` 构建；发布流程按三平台产出 `Dingdong-<tag>-cli-{linux-amd64,windows-x64.exe,macos-universal}` |
+| `src/cli/` | 独立 crate 双二进制：`dingdong-cli` 客户端（clap 参数解析、运行时 bootstrap 自动发现/环境变量、`/invoke` `/events` `/capabilities`、`doctor/info/invoke/requests/proxy/intercept/replay/site/scope/pipeline/watch/commands/schema`）+ `dingdong-mcp`（MCP stdio server，协议 2025-06-18，`src/cli/src/mcp/`：把 217 条控制面命令按 `argsExample` 推导 inputSchema 暴露为工具，内置 `events_tail`，支持 `--category/--exclude/--max-result-bytes`），`make cli` / `make mcp` 构建；发布流程按三平台产出 `Dingdong-<tag>-cli-*` 与 `Dingdong-<tag>-mcp-*` |
 | `src/backend/src/commands/` | Tauri 命令（代理/请求/拦截/重放/证书/系统/文件/过滤/Scope/站点地图/日志/插件/流量日志/WebSocket/Mock/环境变量） |
 | `src/backend/src/proxy/` | hudsucker MITM、CA authority、捕获 handler、WS 握手/帧捕获与拦截仲裁（`ws_handler.rs`）、跳过规则、上游 TLS |
 | `src/backend/src/intercept/` | 内存队列、规则匹配、拦截 DTO |
@@ -128,6 +128,7 @@ make dev-frontend  # 仅前端 Vite dev server（无后端）
 # DINGDONG_WEB_DEBUG=1 仍兼容旧用法（浏览器调试桥共用同一服务）
 make build         # pnpm tauri build --bundles deb
 make cli           # cargo build --release --manifest-path src/cli/Cargo.toml（dingdong-cli）
+make mcp           # 同上构建 dingdong-mcp（MCP stdio server）
 make test          # cargo test（backend + cli）+ vitest run（无测试文件时通过）
 make lint          # cargo fmt --check + clippy -D warnings（backend + cli）+ eslint
 make fmt           # cargo fmt（写回格式）

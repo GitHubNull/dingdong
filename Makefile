@@ -1,4 +1,4 @@
-.PHONY: help dev dev-frontend build cli test clean install lint fmt type-check check-size verify bench bench-quick bench-shop bench-shop-quick ws-e2e-build ws-e2e
+.PHONY: help dev dev-frontend build cli mcp test clean install lint fmt type-check check-size verify bench bench-quick bench-shop bench-shop-quick ws-e2e-build ws-e2e
 
 # Default target
 help:
@@ -7,6 +7,7 @@ help:
 	@echo "  make dev-frontend - Start frontend dev server only"
 	@echo "  make build        - Build Linux .deb with Tauri"
 	@echo "  make cli          - Build dingdong-cli release binary"
+	@echo "  make mcp          - Build dingdong-mcp release binary (MCP stdio server)"
 	@echo "  make test         - Run Rust, CLI and frontend tests"
 	@echo "  make clean        - Clean build artifacts"
 	@echo "  make install      - Install dependencies"
@@ -44,6 +45,10 @@ build:
 cli:
 	@echo "Building dingdong-cli..."
 	cd src/cli && cargo build --release --bin dingdong-cli
+
+mcp:
+	@echo "Building dingdong-mcp..."
+	cd src/cli && cargo build --release --bin dingdong-mcp
 
 test:
 	@echo "Running tests..."
