@@ -195,7 +195,9 @@ remoteToken: ""          # 远程访问 token（>=16 字符；由设置页生成
 ## 8. 移动端 CLI（dingdong-mobile-cli）
 
 移动端的控制面**内嵌在 Android App 中**（Dart `HttpServer`，默认 TCP `17893`，不是桌面应用的 1421），
-宿主端命令行工具位于 `src/mobile/tools/cli/`（Go 标准库单二进制 `dingdong-mobile-cli`）。
+宿主端命令行工具位于 `src/mobile/tools/cli/`（Go 标准库单二进制 `dingdong-mobile-cli`），
+共 **51** 条命令（9 条 localOnly）。完整 UI↔CLI 对账与逐条真机验收记录见
+[`src/mobile/CLI能力对账.md`](../../src/mobile/CLI能力对账.md)。
 
 ### 开关与访问控制
 
@@ -207,9 +209,13 @@ remoteToken: ""          # 远程访问 token（>=16 字符；由设置页生成
   `0.0.0.0:17893` 后，远程调用必须携带 `Authorization: Bearer <token>`（≥16 字符，常量时间比较）。
   缺失 token 返回 401 `unauthorized`，错误 token/未开远程返回 403 `forbidden`，携带 `Origin`
   的请求一律 403 `origin_forbidden`。
-- **localOnly 命令**：`cli_settings_get`、`cli_settings_save`、`generate_cli_token`、
-  `get_cli_token` 仅回环可用，局域网远程调用返回 403 `local_only`（退出码 3）；远程调用方无法读取/轮换 token
-  或修改监听配置。
+- **localOnly 命令（9 条）**：`cli_settings_get`、`cli_settings_save`、`generate_cli_token`、
+  `get_cli_token`、`copy_cli_token`、`logs_export_device`、`logs_copy_entry`、`schemes_export_device`、
+  `ca_copy_fingerprint` 仅回环可用，局域网远程调用返回 403 `local_only`（退出码 3）；远程调用方无法读取/轮换 token
+  或修改监听配置，也不能触发手机剪贴板/下载目录/分享面板等设备侧副作用。
+- **设备侧动作等价**：相册识别二维码 → `qr_decode_image`（宿主 CLI `qr decode-image --file`）；
+  日志页复制单条/复制/保存下载/分享 → `logs_copy_entry`、`logs_export_device`；
+  分流方案设备侧下载/分享 → `schemes_export_device`；复制 CA 指纹/token → `ca_copy_fingerprint`/`copy_cli_token`。
 - **审计**：每次控制命令（成功与拒绝）写入 App 诊断日志，`source=cli`，记录来源、远程标记、耗时/错误码，
   可在设置页查看或 `dingdong-mobile-cli logs list --sources cli`。
 - **首次 VPN 授权与系统证书确认需手机端人工兜底**：`tunnel_connect` 在未授权时触发系统确认弹窗并返回
