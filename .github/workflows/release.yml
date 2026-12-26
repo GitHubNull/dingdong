@@ -92,8 +92,10 @@ jobs:
         env:
           TAURI_APP_PATH: '${{ github.workspace }}/src/backend'
         run: pnpm tauri build --bundles deb,appimage --config tauri.release.conf.json
-      - name: 构建 dingdong-cli
-        run: cargo build --manifest-path src/cli/Cargo.toml --release --bin dingdong-cli
+      - name: 构建 dingdong-cli / dingdong-mcp
+        run: |
+          cargo build --manifest-path src/cli/Cargo.toml --release --bin dingdong-cli
+          cargo build --manifest-path src/cli/Cargo.toml --release --bin dingdong-mcp
       - name: 收集产物
         env: { TAG: '${{ needs.guard.outputs.tag }}' }
         run: |
@@ -101,6 +103,7 @@ jobs:
           cp src/backend/target/release/bundle/deb/*.deb "dist/Dingdong-${TAG}-linux-amd64.deb"
           cp src/backend/target/release/bundle/appimage/*.AppImage "dist/Dingdong-${TAG}-linux-x86_64.AppImage"
           cp src/cli/target/release/dingdong-cli "dist/Dingdong-${TAG}-cli-linux-amd64"
+          cp src/cli/target/release/dingdong-mcp "dist/Dingdong-${TAG}-mcp-linux-amd64"
       - uses: actions/upload-artifact@v4
         with: { name: desktop-linux, path: dist/*, if-no-files-found: error }
 
@@ -126,9 +129,11 @@ jobs:
           pnpm install --frozen-lockfile
           printf '{"version":"%s"}\n' "$BASE_VERSION" > tauri.release.conf.json
           pnpm tauri build --bundles nsis --config tauri.release.conf.json
-      - name: 构建 dingdong-cli
+      - name: 构建 dingdong-cli / dingdong-mcp
         shell: bash
-        run: cargo build --manifest-path src/cli/Cargo.toml --release --bin dingdong-cli
+        run: |
+          cargo build --manifest-path src/cli/Cargo.toml --release --bin dingdong-cli
+          cargo build --manifest-path src/cli/Cargo.toml --release --bin dingdong-mcp
       - name: 收集产物
         shell: bash
         env: { TAG: '${{ needs.guard.outputs.tag }}' }
@@ -136,6 +141,7 @@ jobs:
           mkdir -p dist
           cp src/backend/target/release/bundle/nsis/*-setup.exe "dist/Dingdong-${TAG}-windows-x64-setup.exe"
           cp src/cli/target/release/dingdong-cli.exe "dist/Dingdong-${TAG}-cli-windows-x64.exe"
+          cp src/cli/target/release/dingdong-mcp.exe "dist/Dingdong-${TAG}-mcp-windows-x64.exe"
       - uses: actions/upload-artifact@v4
         with: { name: desktop-windows, path: dist/*, if-no-files-found: error }
 
@@ -160,20 +166,27 @@ jobs:
           pnpm install --frozen-lockfile
           printf '{"version":"%s"}\n' "$BASE_VERSION" > tauri.release.conf.json
           pnpm tauri build --target universal-apple-darwin --bundles dmg,app --config tauri.release.conf.json
-      - name: 构建 dingdong-cli（universal）
+      - name: 构建 dingdong-cli / dingdong-mcp（universal）
         run: |
-          cargo build --manifest-path src/cli/Cargo.toml --release --target aarch64-apple-darwin --bin dingdong-cli
-          cargo build --manifest-path src/cli/Cargo.toml --release --target x86_64-apple-darwin --bin dingdong-cli
+          for target in aarch64-apple-darwin x86_64-apple-darwin; do
+            cargo build --manifest-path src/cli/Cargo.toml --release --target "$target" --bin dingdong-cli
+            cargo build --manifest-path src/cli/Cargo.toml --release --target "$target" --bin dingdong-mcp
+          done
           lipo -create \
             src/cli/target/aarch64-apple-darwin/release/dingdong-cli \
             src/cli/target/x86_64-apple-darwin/release/dingdong-cli \
             -output src/cli/target/dingdong-cli-macos-universal
+          lipo -create \
+            src/cli/target/aarch64-apple-darwin/release/dingdong-mcp \
+            src/cli/target/x86_64-apple-darwin/release/dingdong-mcp \
+            -output src/cli/target/dingdong-mcp-macos-universal
       - name: 收集产物
         env: { TAG: '${{ needs.guard.outputs.tag }}' }
         run: |
           mkdir -p dist
           cp src/backend/target/universal-apple-darwin/release/bundle/dmg/*.dmg "dist/Dingdong-${TAG}-macos-universal.dmg"
           cp src/cli/target/dingdong-cli-macos-universal "dist/Dingdong-${TAG}-cli-macos-universal"
+          cp src/cli/target/dingdong-mcp-macos-universal "dist/Dingdong-${TAG}-mcp-macos-universal"
       - uses: actions/upload-artifact@v4
         with: { name: desktop-macos, path: dist/*, if-no-files-found: error }
 
@@ -332,7 +345,7 @@ jobs:
         with:
           go-version: '${{ env.GO_VERSION }}'
           cache: false
-      - name: 测试并构建 dingdong-mobile-cli（四平台）
+      - name: 测试并构建 dingdong-mobile-cli / dingdong-mobile-mcp（四平台）
         working-directory: src/mobile/tools/cli
         env: { TAG: '${{ needs.guard.outputs.tag }}' }
         run: |
@@ -341,11 +354,20 @@ jobs:
           go vet ./...
           go test -count=1 ./...
           bash build.sh linux/amd64 windows/amd64 darwin/amd64 darwin/arm64
+          cd "$GITHUB_WORKSPACE/src/mobile/tools/mcp"
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          go test -count=1 ./...
+          bash build.sh linux/amd64 windows/amd64 darwin/amd64 darwin/arm64
           mkdir -p "$GITHUB_WORKSPACE/dist"
-          cp tmp/build/linux-amd64/dingdong-mobile-cli "$GITHUB_WORKSPACE/dist/Dingdong-${TAG}-mobile-cli-linux-amd64"
-          cp tmp/build/windows-amd64/dingdong-mobile-cli.exe "$GITHUB_WORKSPACE/dist/Dingdong-${TAG}-mobile-cli-windows-x64.exe"
-          cp tmp/build/darwin-amd64/dingdong-mobile-cli "$GITHUB_WORKSPACE/dist/Dingdong-${TAG}-mobile-cli-macos-amd64"
-          cp tmp/build/darwin-arm64/dingdong-mobile-cli "$GITHUB_WORKSPACE/dist/Dingdong-${TAG}-mobile-cli-macos-arm64"
+          cp "$GITHUB_WORKSPACE/src/mobile/tools/cli/tmp/build/linux-amd64/dingdong-mobile-cli" "$GITHUB_WORKSPACE/dist/Dingdong-${TAG}-mobile-cli-linux-amd64"
+          cp "$GITHUB_WORKSPACE/src/mobile/tools/cli/tmp/build/windows-amd64/dingdong-mobile-cli.exe" "$GITHUB_WORKSPACE/dist/Dingdong-${TAG}-mobile-cli-windows-x64.exe"
+          cp "$GITHUB_WORKSPACE/src/mobile/tools/cli/tmp/build/darwin-amd64/dingdong-mobile-cli" "$GITHUB_WORKSPACE/dist/Dingdong-${TAG}-mobile-cli-macos-amd64"
+          cp "$GITHUB_WORKSPACE/src/mobile/tools/cli/tmp/build/darwin-arm64/dingdong-mobile-cli" "$GITHUB_WORKSPACE/dist/Dingdong-${TAG}-mobile-cli-macos-arm64"
+          cp tmp/build/linux-amd64/dingdong-mobile-mcp "$GITHUB_WORKSPACE/dist/Dingdong-${TAG}-mobile-mcp-linux-amd64"
+          cp tmp/build/windows-amd64/dingdong-mobile-mcp.exe "$GITHUB_WORKSPACE/dist/Dingdong-${TAG}-mobile-mcp-windows-x64.exe"
+          cp tmp/build/darwin-amd64/dingdong-mobile-mcp "$GITHUB_WORKSPACE/dist/Dingdong-${TAG}-mobile-mcp-macos-amd64"
+          cp tmp/build/darwin-arm64/dingdong-mobile-mcp "$GITHUB_WORKSPACE/dist/Dingdong-${TAG}-mobile-mcp-macos-arm64"
       - uses: actions/upload-artifact@v4
         with: { name: mobile-cli, path: dist/*, if-no-files-found: error }
 
@@ -600,6 +622,11 @@ jobs:
           - 移动端 `dingdong-mobile-cli`：`Dingdong-<tag>-mobile-cli-linux-amd64`、`Dingdong-<tag>-mobile-cli-windows-x64.exe`、`Dingdong-<tag>-mobile-cli-macos-amd64`、`Dingdong-<tag>-mobile-cli-macos-arm64`
           - 说明：桌面端 CLI 连接运行中的叮咚桌面端（开发默认开启，生产在 设置 → 工具 → CLI 接入 开启）；移动端 CLI 经 ADB 转发或局域网控制 Android App（`install`/`doctor`/`connect`/`routing`/`schemes`/`ca`/`logs` 等）；详见 `doc/使用/CLI.md`、`src/mobile/README.md` 与 `src/mobile/CLI能力对账.md`。
           - 靶场：`dingdong-perf-shop` 归档附带 `CLI.md` 与 `README-RUN.md` CLI 章节；`dingdong-pipeline-range` / `dingdong-mobile-range` 单二进制即 CLI 客户端。
+
+          ### 🔌 MCP 服务产物
+          - 桌面端 `dingdong-mcp`：`Dingdong-<tag>-mcp-linux-amd64`、`Dingdong-<tag>-mcp-windows-x64.exe`、`Dingdong-<tag>-mcp-macos-universal`
+          - 移动端 `dingdong-mobile-mcp`：`Dingdong-<tag>-mobile-mcp-linux-amd64`、`Dingdong-<tag>-mobile-mcp-windows-x64.exe`、`Dingdong-<tag>-mobile-mcp-macos-amd64`、`Dingdong-<tag>-mobile-mcp-macos-arm64`
+          - 说明：MCP stdio server（协议 2025-06-18），把桌面/移动端 CLI 控制面全部命令暴露为 MCP 工具（桌面端另含 `events_tail` 事件收集工具）；在 AI 客户端配置 `{"mcpServers":{"dingdong":{"command":"dingdong-mcp"}}}` 即可，连接发现规则与对应 CLI 一致（移动端缺省走 ADB 转发）。
           EOF
           cat release_notes.md
       - name: 发布 GitHub Release

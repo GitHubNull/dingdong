@@ -6,6 +6,7 @@ pub mod commands;
 pub mod discovery;
 pub mod error;
 pub mod input;
+pub mod mcp;
 pub mod output;
 mod pipeline_args;
 pub mod pipeline_cmd;
