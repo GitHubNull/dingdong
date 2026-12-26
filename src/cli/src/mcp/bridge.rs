@@ -102,24 +102,36 @@ impl Bridge for HttpBridge {
         let (mut socket, _) =
             match tokio::time::timeout(self.timeout, connect_async(url.as_str())).await {
                 Err(_) => {
+                    self.invalidate();
                     return Err(CliError::timeout(format!(
                         "websocket connection timed out after {} ms",
                         self.timeout.as_millis()
-                    )))
+                    )));
                 }
                 Ok(Ok(pair)) => pair,
                 Ok(Err(error)) => {
+                    self.invalidate();
                     return Err(CliError::connection_failed(format!(
                         "failed to connect websocket: {error}"
-                    )))
+                    )));
                 }
             };
-        socket
-            .send(Message::Text(auth_frame(discovery.token.as_deref()).into()))
-            .await
-            .map_err(|error| {
-                CliError::connection_failed(format!("failed to send websocket auth frame: {error}"))
-            })?;
+        let send = socket.send(Message::Text(auth_frame(discovery.token.as_deref()).into()));
+        match tokio::time::timeout(self.timeout, send).await {
+            Err(_) => {
+                self.invalidate();
+                return Err(CliError::timeout(format!(
+                    "websocket auth frame send timed out after {} ms",
+                    self.timeout.as_millis()
+                )));
+            }
+            Ok(Err(error)) => {
+                return Err(CliError::connection_failed(format!(
+                    "failed to send websocket auth frame: {error}"
+                )));
+            }
+            Ok(Ok(())) => {}
+        }
         let deadline = Instant::now() + Duration::from_secs(seconds);
         let mut events: Vec<Value> = Vec::new();
         loop {

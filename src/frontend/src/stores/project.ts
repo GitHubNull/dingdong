@@ -20,6 +20,16 @@ const error = ref('')
 const lastEventError = ref<string | null>(null)
 const operation = ref<ProjectOperationState | null>(null)
 const operationActive = computed(() => operation.value !== null)
+let operationDismissTimer: ReturnType<typeof setTimeout> | null = null
+
+// CLI/外部触发的工程操作没有 UI 侧 finishOperation 收尾：done 后短暂展示再自动收起。
+function scheduleOperationDismiss(): void {
+  if (operationDismissTimer) clearTimeout(operationDismissTimer)
+  operationDismissTimer = setTimeout(() => {
+    operationDismissTimer = null
+    if (operation.value?.stage === 'done') operation.value = null
+  }, 600)
+}
 
 const flushHandlers = new Set<FlushHandler>()
 let initialized = false
@@ -55,6 +65,9 @@ function registerListeners(): void {
         operation: payload.operation,
         stage: payload.stage ?? '',
         progress: Math.max(0, Math.min(100, Number(payload.progress ?? 0)))
+      }
+      if (payload.stage === 'done') {
+        scheduleOperationDismiss()
       }
     }
     if (!info.value) return

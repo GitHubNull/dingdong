@@ -95,6 +95,15 @@ pub fn build_tool(command: &Value) -> Option<ToolEntry> {
         description.push_str(example);
     }
     let tool_name = sanitize_tool_name(name);
+    let mut input_schema = derive_input_schema(example);
+    let required: Vec<&str> = object
+        .get("argsRequired")
+        .and_then(Value::as_array)
+        .map(|items| items.iter().filter_map(Value::as_str).collect())
+        .unwrap_or_default();
+    if !required.is_empty() {
+        input_schema["required"] = json!(required);
+    }
     Some(ToolEntry {
         tool_name: tool_name.clone(),
         command_name: name.to_string(),
@@ -102,7 +111,7 @@ pub fn build_tool(command: &Value) -> Option<ToolEntry> {
         definition: json!({
             "name": tool_name,
             "description": description,
-            "inputSchema": derive_input_schema(example),
+            "inputSchema": input_schema,
         }),
     })
 }
