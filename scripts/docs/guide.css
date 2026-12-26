@@ -182,9 +182,11 @@ th {
 
 .cover .subtitle {
   margin: 0 auto 24px;
-  max-width: 680px;
+  max-width: 560px;
   color: var(--muted);
   font-size: 16px;
+  line-height: 1.9;
+  text-wrap: balance;
 }
 
 .cover .meta {
@@ -284,8 +286,14 @@ th {
   }
 
   .cover {
-    padding-top: 100px;
     break-after: page;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    min-height: 230mm;
+    padding-top: 0;
+    padding-bottom: 0;
   }
 
   main > .chapter:first-child {
