@@ -121,10 +121,15 @@ dingdong-cli requests stats
 # 5. 拦截并转发/改包（按需）
 dingdong-cli intercept enable
 dingdong-cli intercept queue
+# 修改请求（headers 为完整替换映射；仅传 headers/body/content_type 等字段）
+dingdong-cli intercept modify --request-id <id> \
+  --modifications '{"headers":{"X-Demo":"cli","Content-Type":"application/json"},"body":"{\"demo\":true}","content_type":"application/json"}'
 dingdong-cli intercept forward --request-id <id> --body-decoded '{"demo":true}'
 
-# 6. 重放请求
-dingdong-cli replay request --data @request.json
+# 6. 重放请求（--data 直接传平铺请求对象：method/url/headers/body/timeout）
+dingdong-cli replay request --data '{"method":"POST","url":"http://127.0.0.1:18080/api/orders","headers":{"Content-Type":"application/json"},"body":"{\"product_id\":\"gaming-pad-pro\",\"quantity\":1}"}'
+# 注意：`dingdong-cli schema replay_request` 的 argsExample 是给 `invoke replay_request --args` 用的
+# （外层带 request_data 包装）；`replay request --data` 不需要该包装。
 
 # 7. 流水线试算 / 手动执行
 dingdong-cli pipeline validate --args @graph.json

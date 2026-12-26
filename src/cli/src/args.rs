@@ -241,7 +241,7 @@ pub enum InterceptCommand {
         /// Intercepted request id
         #[arg(long = "request-id", value_name = "ID")]
         request_id: String,
-        /// Modifications JSON (inline, @file, or -)
+        /// Modification object (inline, @file, or -): fields like headers/body/content_type; headers replaces the full header map
         #[arg(long, value_name = "JSON|@FILE|-")]
         modifications: String,
     },
@@ -259,7 +259,7 @@ pub struct ReplayArgs {
 pub enum ReplayCommand {
     /// Replay a request (replay_request)
     Request {
-        /// Request data JSON object (inline, @file, or -)
+        /// Flat request object (inline, @file, or -): method/url/headers/body/timeout (do NOT wrap in request_data)
         #[arg(long, value_name = "JSON|@FILE|-")]
         data: String,
     },
