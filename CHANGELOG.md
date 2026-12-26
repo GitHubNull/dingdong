@@ -3,7 +3,7 @@
 本项目的所有显著变更记录在此文件。格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [Unreleased]
+## [1.50.0] - 2026-12-26
 
 ### Added
 
@@ -15,6 +15,7 @@
   - **契约**：IPC 新增 `get_cli_settings` / `save_cli_settings` / `generate_cli_token` / `get_cli_token`（共 217 命令，仅本地 Tauri）；`web_debug` 移除 `#[cfg(debug_assertions)]` 变为 release 也编译的运行时受控服务，新增 `/capabilities`；`dingdong-cli` 输出 JSON + 退出码（0/1/2/3/4），全局 `--endpoint/-e`、`--token`、`--token-file`、`--pretty`、`--timeout-ms`、`--bootstrap`，提供 `doctor/info/invoke/commands/schema/watch/requests/proxy/intercept/replay/site/scope/pipeline` 等子命令。
   - 三个靶场仓库（dingdong-pipeline-range / dingdong-perf-shop / dingdong-mobile-range）同步接入统一 `/cli/v1/status|invoke` 控制面、`DINGDONG_CLI*` 配置与启动参数、dev 默认开/prod 默认关、回环免 token/远程 token 鉴权、调用审计与请求记录环；流水线靶场 `/mcp` 同策略保护，Web 控制台业务端点不受开关影响。
   - 新增 `doc/使用/CLI.md`；同步 `AGENTS.md`、`doc/ai/{IPC契约,CLI能力对账,后端模块,数据与配置,构建测试与门禁,前端模块,功能状态,项目概览}.md`、`doc/开发/快速开始.md`、`doc/使用/{设置,README,常见问题}.md` 等文档。
+- **移动端 CLI 控制服务与宿主端 `dingdong-mobile-cli`**：App 内嵌 HTTP 控制服务（默认端口 `17893`：`/cli/v1/status|invoke` + `/capabilities`，**51** 条命令含 9 条 `localOnly`：`cli_settings_get/save`、`generate_cli_token`、`get_cli_token`、`copy_cli_token`、`logs_export_device`、`logs_copy_entry`、`schemes_export_device`、`ca_copy_fingerprint`）；底部新增「设置」页面的 CLI 控制区（服务状态/开关/端口/局域网开关/token 生成·复制·重置/使用示例），debug/profile 构建默认开启（仅回环，ADB 转发免 token）、release 构建默认关闭并可在设置页显式开启；局域网远程需开启远程开关并配置 ≥16 字符 Bearer token（常量时间比较），拒绝带 `Origin` 请求，请求体上限 8 MiB，控制命令与拒绝写诊断日志 `source=cli`；新增 VPN 授权查询/请求通道（首次授权人工确认兜底）；新增二维码图片解码（等价相册识别）与设备侧日志导出/单条复制、分流方案下载/分享、CA 指纹/token 复制命令；宿主端 `src/mobile/tools/cli/` 纯 Go 标准库单二进制 `dingdong-mobile-cli`（ADB 转发/局域网 endpoint 双通道、`install` 装 APK+启动+控制面探活、`doctor --deep`、`connect/disconnect`、`routing/schemes/ca/logs/cli-settings`、`qr decode-image`、`invoke/commands/schema`）；Pixel 4 真机 **51/51** 命令逐条验收（含 VPN 真实流量、系统分享/证书安装界面、下载落盘、9 条 localOnly 远程 403、release 默认关闭与设置页开启），完整 UI↔CLI 对账见 `src/mobile/CLI能力对账.md`。
 
 ## [1.49.0] - 2026-12-26
 
