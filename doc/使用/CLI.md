@@ -11,7 +11,10 @@
 
 ## 1. 获取与构建
 
-发布包附带三平台 `dingdong-cli` 产物（Release Assets 中的 `Dingdong-<版本>-cli-*`）。源码构建：
+发布包附带三平台 `dingdong-cli` 产物（Release Assets 中的 `Dingdong-<版本>-cli-linux-amd64`、
+`Dingdong-<版本>-cli-windows-x64.exe`、`Dingdong-<版本>-cli-macos-universal`）；移动端宿主 CLI 随同一
+Release 附带四平台 `Dingdong-<版本>-mobile-cli-{linux-amd64,windows-x64.exe,macos-amd64,macos-arm64}`。
+源码构建：
 
 ```bash
 make cli          # 产物：src/cli/target/release/dingdong-cli
@@ -273,3 +276,6 @@ chmod 600 token
   `src/mobile/README.md` 与 `src/mobile/tools/cli/README.md`。
 - 安全提醒：局域网控制面是明文 HTTP（token 仅在 Bearer 头，无 TLS），仅建议在可信局域网临时开启；
   远程开关默认关闭，测试完执行 `cli-settings save --no-remote` 恢复仅回环监听。
+- 发布产物：GitHub Release 附带 `Dingdong-<版本>-mobile-cli-{linux-amd64,windows-x64.exe,macos-amd64,macos-arm64}`
+  （由 `.github/workflows/release.yml` 的 `mobile-cli` job 构建并测试），可直接下载使用，无需本地 Go 环境；
+  Release Notes 末尾附「CLI 客户端产物」说明。

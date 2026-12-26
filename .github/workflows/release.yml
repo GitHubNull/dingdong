@@ -311,6 +311,44 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: ios, path: dist/*, if-no-files-found: error }
 
+  mobile-cli:
+    needs: guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ needs.guard.outputs.tag }}' }
+      - name: 配置 deploy key 并拉取 dingdong-mobile 子模块（仅此一路径，不拉 perf-shop）
+        env: { MOBILE_DEPLOY_KEY: '${{ secrets.MOBILE_DEPLOY_KEY }}' }
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$MOBILE_DEPLOY_KEY" > ~/.ssh/dingdong_mobile_ed25519
+          chmod 600 ~/.ssh/dingdong_mobile_ed25519
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' >> ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/dingdong_mobile_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+          git submodule init
+          git config --local submodule.mobile/dingdong-mobile.url "git@github.com:GitHubNull/dingdong-mobile.git"
+          git submodule update --depth 1 src/mobile
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '${{ env.GO_VERSION }}'
+          cache: false
+      - name: 测试并构建 dingdong-mobile-cli（四平台）
+        working-directory: src/mobile/tools/cli
+        env: { TAG: '${{ needs.guard.outputs.tag }}' }
+        run: |
+          set -euo pipefail
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          go test -count=1 ./...
+          bash build.sh linux/amd64 windows/amd64 darwin/amd64 darwin/arm64
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          cp tmp/build/linux-amd64/dingdong-mobile-cli "$GITHUB_WORKSPACE/dist/Dingdong-${TAG}-mobile-cli-linux-amd64"
+          cp tmp/build/windows-amd64/dingdong-mobile-cli.exe "$GITHUB_WORKSPACE/dist/Dingdong-${TAG}-mobile-cli-windows-x64.exe"
+          cp tmp/build/darwin-amd64/dingdong-mobile-cli "$GITHUB_WORKSPACE/dist/Dingdong-${TAG}-mobile-cli-macos-amd64"
+          cp tmp/build/darwin-arm64/dingdong-mobile-cli "$GITHUB_WORKSPACE/dist/Dingdong-${TAG}-mobile-cli-macos-arm64"
+      - uses: actions/upload-artifact@v4
+        with: { name: mobile-cli, path: dist/*, if-no-files-found: error }
+
   range-linux:
     needs: guard
     runs-on: ubuntu-latest
@@ -342,6 +380,32 @@ jobs:
           pnpm build
       - name: 构建二进制（dingdong-perf-shop + ws-probe）
         run: cargo build --release --manifest-path tools/perf-shop/server/Cargo.toml --bin dingdong-perf-shop --bin ws-probe
+      - name: perf-shop CLI 冒烟（prod 默认关闭 + --cli on 可调用）
+        run: |
+          set -euo pipefail
+          BIN="$PWD/tools/perf-shop/server/target/release/dingdong-perf-shop"
+          TMPD="$(mktemp -d)"
+          cleanup() {
+            if [ -n "${PID:-}" ]; then kill "$PID" 2>/dev/null || true; wait "$PID" 2>/dev/null || true; fi
+            rm -rf "$TMPD"
+          }
+          trap cleanup EXIT
+          SHOP_ADDR=127.0.0.1:18181 SHOP_SCHEME=http SHOP_STATIC=0 SHOP_DB="$TMPD/shop.db" SHOP_RUNTIME="$TMPD/runtime" "$BIN" > "$TMPD/off.log" 2>&1 &
+          PID=$!
+          for _ in $(seq 1 40); do curl -fsS http://127.0.0.1:18181/api/health > /dev/null 2>&1 && break; sleep 0.5; done
+          CODE=$(curl -s -o "$TMPD/off.json" -w '%{http_code}' http://127.0.0.1:18181/cli/v1/status)
+          test "$CODE" = "403"
+          grep -q 'cli_disabled' "$TMPD/off.json"
+          kill "$PID"; wait "$PID" 2>/dev/null || true; PID=""
+          SHOP_ADDR=127.0.0.1:18181 SHOP_SCHEME=http SHOP_STATIC=0 SHOP_DB="$TMPD/shop.db" SHOP_RUNTIME="$TMPD/runtime" "$BIN" --cli on > "$TMPD/on.log" 2>&1 &
+          PID=$!
+          for _ in $(seq 1 40); do curl -fsS http://127.0.0.1:18181/api/health > /dev/null 2>&1 && break; sleep 0.5; done
+          CODE=$(curl -s -o "$TMPD/on.json" -w '%{http_code}' http://127.0.0.1:18181/cli/v1/status)
+          test "$CODE" = "200"
+          grep -q 'dingdong-perf-shop' "$TMPD/on.json"
+          "$BIN" status --endpoint http://127.0.0.1:18181 > "$TMPD/client.json"
+          grep -q '"cliEnabled":true' "$TMPD/client.json"
+          echo "PERFSHOP_CLI_SMOKE_OK"
       - name: 打包 tar.gz
         env: { TAG: '${{ needs.guard.outputs.tag }}' }
         run: |
@@ -352,6 +416,7 @@ jobs:
              tools/perf-shop/server/target/release/ws-probe "pkg/${PKG}/"
           cp -r tools/perf-shop/frontend/dist/. "pkg/${PKG}/frontend/dist/"
           cp tools/perf-shop/deploy/README-RUN.md "pkg/${PKG}/README-RUN.md"
+          cp tools/perf-shop/docs/CLI.md "pkg/${PKG}/CLI.md"
           tar -czf "dist/Dingdong-PerfShop-${TAG}-linux-x86_64.tar.gz" -C pkg "${PKG}"
           tar -tzf "dist/Dingdong-PerfShop-${TAG}-linux-x86_64.tar.gz" > /dev/null
       - uses: actions/upload-artifact@v4
@@ -401,6 +466,7 @@ jobs:
           Copy-Item tools/perf-shop/server/target/release/ws-probe.exe -Destination "pkg/$pkg/"
           Copy-Item -Recurse -Force "tools/perf-shop/frontend/dist/*" "pkg/$pkg/frontend/dist/"
           Copy-Item tools/perf-shop/deploy/README-RUN.md -Destination "pkg/$pkg/README-RUN.md"
+          Copy-Item tools/perf-shop/docs/CLI.md -Destination "pkg/$pkg/CLI.md"
           Compress-Archive -Path "pkg/$pkg" -DestinationPath "dist/Dingdong-PerfShop-$env:TAG-windows-x64.zip"
       - uses: actions/upload-artifact@v4
         with: { name: perf-shop-windows, path: dist/*, if-no-files-found: error }
@@ -500,7 +566,7 @@ jobs:
 
   release:
     needs: [guard, desktop-linux, desktop-windows, desktop-macos, android, ios,
-            range-linux, range-windows, range-docker]
+            mobile-cli, range-linux, range-windows, range-docker]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -513,6 +579,8 @@ jobs:
         with: { pattern: 'android', path: dist, merge-multiple: true }
       - uses: actions/download-artifact@v4
         with: { pattern: 'ios', path: dist, merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'mobile-cli', path: dist, merge-multiple: true }
       - name: 生成 docker-compose 资产（注入当前 tag）
         env: { TAG: '${{ needs.guard.outputs.tag }}' }
         run: |
@@ -525,6 +593,14 @@ jobs:
       - name: 生成 Release Notes
         run: |
           bash .github/scripts/gen-release-notes.sh "${{ needs.guard.outputs.tag }}" > release_notes.md
+          cat >> release_notes.md <<'EOF'
+
+          ### 📦 CLI 客户端产物
+          - 桌面端 `dingdong-cli`：`Dingdong-<tag>-cli-linux-amd64`、`Dingdong-<tag>-cli-windows-x64.exe`、`Dingdong-<tag>-cli-macos-universal`
+          - 移动端 `dingdong-mobile-cli`：`Dingdong-<tag>-mobile-cli-linux-amd64`、`Dingdong-<tag>-mobile-cli-windows-x64.exe`、`Dingdong-<tag>-mobile-cli-macos-amd64`、`Dingdong-<tag>-mobile-cli-macos-arm64`
+          - 说明：桌面端 CLI 连接运行中的叮咚桌面端（开发默认开启，生产在 设置 → 工具 → CLI 接入 开启）；移动端 CLI 经 ADB 转发或局域网控制 Android App（`install`/`doctor`/`connect`/`routing`/`schemes`/`ca`/`logs` 等）；详见 `doc/使用/CLI.md`、`src/mobile/README.md` 与 `src/mobile/CLI能力对账.md`。
+          - 靶场：`dingdong-perf-shop` 归档附带 `CLI.md` 与 `README-RUN.md` CLI 章节；`dingdong-pipeline-range` / `dingdong-mobile-range` 单二进制即 CLI 客户端。
+          EOF
           cat release_notes.md
       - name: 发布 GitHub Release
         uses: softprops/action-gh-release@v2

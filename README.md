@@ -186,12 +186,13 @@ dingdong-cli commands        # 全部 217 条能力命令（/capabilities，含 
 
 生产构建（release）默认关闭，可在「设置 → 工具 → CLI 接入」显式开启；远程调用必须开启远程访问并
 配置 ≥16 字符的远程访问 token（设置页生成/重置，或 `DINGDONG_CLI_TOKEN`），否则拒绝。
-详见 `doc/使用/CLI.md`。
+详见 `doc/使用/CLI.md`。GitHub Release 附带桌面端三平台 `Dingdong-<tag>-cli-{linux-amd64,windows-x64.exe,macos-universal}`。
 
 移动端同名能力由 `src/mobile/tools/cli/` 的 `dingdong-mobile-cli` 提供（App 内端口 `17893`，51 条命令；
 debug APK 默认开启、release 默认关闭，可在 App「设置 → CLI 控制」显式开启；ADB 转发回环免 token，
 局域网远程需开启远程开关并配置 ≥16 字符 Bearer token；首次 VPN 授权需手机人工确认一次；
-UI↔CLI 对账见 `src/mobile/CLI能力对账.md`）：
+UI↔CLI 对账见 `src/mobile/CLI能力对账.md`）；GitHub Release 附带四平台
+`Dingdong-<tag>-mobile-cli-{linux-amd64,windows-x64.exe,macos-amd64,macos-arm64}`：
 
 ```bash
 cd src/mobile/tools/cli && go build -o /tmp/dingdong-mobile-cli .

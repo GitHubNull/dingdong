@@ -17,6 +17,10 @@
   - 新增 `doc/使用/CLI.md`；同步 `AGENTS.md`、`doc/ai/{IPC契约,CLI能力对账,后端模块,数据与配置,构建测试与门禁,前端模块,功能状态,项目概览}.md`、`doc/开发/快速开始.md`、`doc/使用/{设置,README,常见问题}.md` 等文档。
 - **移动端 CLI 控制服务与宿主端 `dingdong-mobile-cli`**：App 内嵌 HTTP 控制服务（默认端口 `17893`：`/cli/v1/status|invoke` + `/capabilities`，**51** 条命令含 9 条 `localOnly`：`cli_settings_get/save`、`generate_cli_token`、`get_cli_token`、`copy_cli_token`、`logs_export_device`、`logs_copy_entry`、`schemes_export_device`、`ca_copy_fingerprint`）；底部新增「设置」页面的 CLI 控制区（服务状态/开关/端口/局域网开关/token 生成·复制·重置/使用示例），debug/profile 构建默认开启（仅回环，ADB 转发免 token）、release 构建默认关闭并可在设置页显式开启；局域网远程需开启远程开关并配置 ≥16 字符 Bearer token（常量时间比较），拒绝带 `Origin` 请求，请求体上限 8 MiB，控制命令与拒绝写诊断日志 `source=cli`；新增 VPN 授权查询/请求通道（首次授权人工确认兜底）；新增二维码图片解码（等价相册识别）与设备侧日志导出/单条复制、分流方案下载/分享、CA 指纹/token 复制命令；宿主端 `src/mobile/tools/cli/` 纯 Go 标准库单二进制 `dingdong-mobile-cli`（ADB 转发/局域网 endpoint 双通道、`install` 装 APK+启动+控制面探活、`doctor --deep`、`connect/disconnect`、`routing/schemes/ca/logs/cli-settings`、`qr decode-image`、`invoke/commands/schema`）；Pixel 4 真机 **51/51** 命令逐条验收（含 VPN 真实流量、系统分享/证书安装界面、下载落盘、9 条 localOnly 远程 403、release 默认关闭与设置页开启），完整 UI↔CLI 对账见 `src/mobile/CLI能力对账.md`。
 
+### Changed
+
+- **发布流程 CLI 补齐**：`.github/workflows/release.yml` 新增 `mobile-cli` job（`gofmt`/`go vet`/`go test` + 四平台交叉编译），Release 新增 `Dingdong-<tag>-mobile-cli-{linux-amd64,windows-x64.exe,macos-amd64,macos-arm64}` 资产，并与桌面端 `dingdong-cli` 三平台资产统一在 Release Notes「CLI 客户端产物」说明中列出；`src/mobile/tools/cli/build.sh` 默认构建四平台；`tools/perf-shop` 发布归档附带 `CLI.md`、`README-RUN.md` 新增 CLI 章节，主仓 `range-linux` 执行 perf-shop prod 二进制 CLI 冒烟（默认 `403 cli_disabled` → `--cli on` 后可用）；`dingdong-pipeline-range` / `dingdong-mobile-range` 发布流水线补充生产包 CLI 冒烟与 Release Notes CLI 说明（随各自预览版发布）。
+
 ## [1.49.0] - 2026-12-26
 
 ### Added

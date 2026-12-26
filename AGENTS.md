@@ -57,7 +57,7 @@
 | `src/frontend/src/router/`、`views/` | 单页入口与主视图 |
 | `src/frontend/src/types/` | 历史遗留类型定义，业务代码不再新增引用 |
 | `src/backend/` | Rust 后端、Tauri 配置、capabilities、图标 |
-| `src/cli/` | 独立 `dingdong-cli` 客户端 crate（clap 参数解析、运行时 bootstrap 自动发现/环境变量、`/invoke` `/events` `/capabilities`、`doctor/info/invoke/requests/proxy/intercept/replay/site/scope/pipeline/watch/commands/schema`），`make cli` 构建 |
+| `src/cli/` | 独立 `dingdong-cli` 客户端 crate（clap 参数解析、运行时 bootstrap 自动发现/环境变量、`/invoke` `/events` `/capabilities`、`doctor/info/invoke/requests/proxy/intercept/replay/site/scope/pipeline/watch/commands/schema`），`make cli` 构建；发布流程按三平台产出 `Dingdong-<tag>-cli-{linux-amd64,windows-x64.exe,macos-universal}` |
 | `src/backend/src/commands/` | Tauri 命令（代理/请求/拦截/重放/证书/系统/文件/过滤/Scope/站点地图/日志/插件/流量日志/WebSocket/Mock/环境变量） |
 | `src/backend/src/proxy/` | hudsucker MITM、CA authority、捕获 handler、WS 握手/帧捕获与拦截仲裁（`ws_handler.rs`）、跳过规则、上游 TLS |
 | `src/backend/src/intercept/` | 内存队列、规则匹配、拦截 DTO |
@@ -96,7 +96,7 @@
 | `doc/legacy/` | 迁移前历史资料，冻结，不作为实现依据 |
 | `doc/img/` | 历史截图/设计图，仅服务 legacy 文档；不参与扫描 |
 | `tools/perf-shop/` | 性能测试电商靶站（独立 git 子模块，0.3.0 含 WebSocket 场景/实验室/`ws-probe`） |
-| `src/mobile/` | 叮咚移动端 Flutter 客户端（独立 git 子模块，仓库 `GitHubNull/dingdong-mobile`）：扫码代理配置（扫码/相册/手输、扫码历史、CA 指纹级复用：已装跳过）、局域网自动发现配对（桌面端 UDP 17892 广播 6 位码 + POST /pair，手机自动发现输入配对码）、历史主机统一与一键复用（扫码/配对统一入历史、最近使用置顶、手动添加/编辑桌面与设为当前配置）、按 App 分流（全部/仅所选/排除所选，VpnService allow/disallow + 启动器应用列表）、断线自动重连（退避重试，通知栏断开不重连）与通知增强（host:port/时长/流量/断开动作）、证书缓存管理、诊断日志中心（应用事件 + 内核日志归档、搜索/级别/来源/时间过滤、AI 友好 Markdown 导出）、CA 下载/指纹校验/安装引导、VPN 隧道（已验收）、**CLI 控制服务**（App 内嵌 HTTP 服务默认端口 17893：`/cli/v1/status|invoke` + `/capabilities`，51 条命令含 9 条 localOnly；debug/profile 默认开、release 默认关可在底部「设置」页显式开；回环 ADB 转发免 token，局域网需 remoteEnabled + ≥16 字符 Bearer token 且拒绝 Origin，请求体上限 8 MiB，审计写诊断日志 `source=cli`；`tools/cli/` 宿主端 Go 标准库单二进制 `dingdong-mobile-cli`，支持 ADB 转发/局域网 endpoint、`install` 装 APK+启动+探活、`doctor --deep`、`connect/disconnect/routing/schemes/ca/logs/cli-settings`、`qr decode-image`、设备侧导出/复制与 `invoke/commands/schema`；首次 VPN 授权需手机人工确认一次；对账见 `src/mobile/CLI能力对账.md`）；墨夜金钟深色主题，业务逻辑在 `lib/core`（平台无关），平台适配在 `lib/platform`；隧道核心 mihomo 经 gomobile AAR（`tools/core-aar/`，产物 `android/app/libs/mobilecore.aar`）同进程嵌入，VpnService tun fd 直传 `sing_tun` gVisor 栈转发到桌面代理 |
+| `src/mobile/` | 叮咚移动端 Flutter 客户端（独立 git 子模块，仓库 `GitHubNull/dingdong-mobile`）：扫码代理配置（扫码/相册/手输、扫码历史、CA 指纹级复用：已装跳过）、局域网自动发现配对（桌面端 UDP 17892 广播 6 位码 + POST /pair，手机自动发现输入配对码）、历史主机统一与一键复用（扫码/配对统一入历史、最近使用置顶、手动添加/编辑桌面与设为当前配置）、按 App 分流（全部/仅所选/排除所选，VpnService allow/disallow + 启动器应用列表）、断线自动重连（退避重试，通知栏断开不重连）与通知增强（host:port/时长/流量/断开动作）、证书缓存管理、诊断日志中心（应用事件 + 内核日志归档、搜索/级别/来源/时间过滤、AI 友好 Markdown 导出）、CA 下载/指纹校验/安装引导、VPN 隧道（已验收）、**CLI 控制服务**（App 内嵌 HTTP 服务默认端口 17893：`/cli/v1/status|invoke` + `/capabilities`，51 条命令含 9 条 localOnly；debug/profile 默认开、release 默认关可在底部「设置」页显式开；回环 ADB 转发免 token，局域网需 remoteEnabled + ≥16 字符 Bearer token 且拒绝 Origin，请求体上限 8 MiB，审计写诊断日志 `source=cli`；`tools/cli/` 宿主端 Go 标准库单二进制 `dingdong-mobile-cli`，支持 ADB 转发/局域网 endpoint、`install` 装 APK+启动+探活、`doctor --deep`、`connect/disconnect/routing/schemes/ca/logs/cli-settings`、`qr decode-image`、设备侧导出/复制与 `invoke/commands/schema`；首次 VPN 授权需手机人工确认一次；对账见 `src/mobile/CLI能力对账.md`；主仓发布流程 `mobile-cli` job 以四平台资产发布 `Dingdong-<tag>-mobile-cli-*`）；墨夜金钟深色主题，业务逻辑在 `lib/core`（平台无关），平台适配在 `lib/platform`；隧道核心 mihomo 经 gomobile AAR（`tools/core-aar/`，产物 `android/app/libs/mobilecore.aar`）同进程嵌入，VpnService tun fd 直传 `sing_tun` gVisor 栈转发到桌面代理 |
 
 官方 SQLMap 插件 `sqlmapWebUIDDClient` 是**独立仓库**（`GitHubNull/sqlmapWebUIDDClient`，
 本地联调路径 `/home/wgh/dev/vue_dev/sqlmapWebUIDDClient`），不再作为本仓库子模块；
@@ -145,7 +145,8 @@ make clean         # 清理 target 与 dist
 
 GitHub 自动发版：推送语义化版本 tag（`v*`，支持 `-beta` 等 prerelease）触发
 `.github/workflows/release.yml`，自动构建桌面三平台 + Android/iOS + perf-shop 靶场
-（压缩包 + GHCR 镜像）并发 GitHub Release；tag 规则、Secrets、成本与已知限制见
+（压缩包 + GHCR 镜像）+ 桌面端 `dingdong-cli`（三平台）与移动端宿主 `dingdong-mobile-cli`（`mobile-cli` job，
+四平台）并发 GitHub Release（Release Notes 附 CLI 产物说明）；tag 规则、Secrets、成本与已知限制见
 [`doc/ai/构建测试与门禁.md`](doc/ai/构建测试与门禁.md) §8。
 
 底层等价命令：
