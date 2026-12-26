@@ -41,6 +41,14 @@ pub struct WsHarness {
 }
 
 pub async fn start_harness(ws_intercept_wait: Duration, intercept_enabled: bool) -> WsHarness {
+    start_harness_with_origin(ws_intercept_wait, intercept_enabled, None).await
+}
+
+pub(super) async fn start_harness_with_origin(
+    ws_intercept_wait: Duration,
+    intercept_enabled: bool,
+    origin_port_override: Option<u16>,
+) -> WsHarness {
     let temp = tempfile::tempdir().unwrap();
     let config_dir = temp.path().join("config");
     let db = Db::new(temp.path().join("data").join("dingdong.db")).unwrap();
@@ -53,7 +61,10 @@ pub async fn start_harness(ws_intercept_wait: Duration, intercept_enabled: bool)
 
     let seen_headers: SeenHeaders = Arc::new(Mutex::new(Vec::new()));
     let seen_frames: SeenFrames = Arc::new(Mutex::new(Vec::new()));
-    let origin_port = spawn_origin(Arc::clone(&seen_headers), Arc::clone(&seen_frames)).await;
+    let origin_port = match origin_port_override {
+        Some(port) => port,
+        None => spawn_origin(Arc::clone(&seen_headers), Arc::clone(&seen_frames)).await,
+    };
 
     let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
     let proxy_port = listener.local_addr().unwrap().port();

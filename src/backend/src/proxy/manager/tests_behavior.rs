@@ -26,7 +26,7 @@ fn test_plugins(temp: &TempDir) -> Arc<crate::plugin::PluginRuntime> {
     Arc::new(crate::plugin::PluginRuntime::new(&temp.path().join("config"), sink).unwrap())
 }
 
-fn test_manager_with_settings(
+pub(super) fn test_manager_with_settings(
     temp: &TempDir,
     mutate: impl FnOnce(&mut NetworkSettings),
 ) -> ProxyManager {

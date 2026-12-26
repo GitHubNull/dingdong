@@ -17,6 +17,7 @@ use super::meta::{headers_to_map, now, request_dto, request_meta, traffic_path};
 #[derive(Clone, Default)]
 pub struct WsSessionRegistry {
     sessions: Arc<Mutex<HashMap<String, Arc<WsSession>>>>,
+    pub ping_pong: super::ws_handler::PingPongDedup,
 }
 
 pub struct WsSession {
@@ -43,13 +44,12 @@ impl WsSessionRegistry {
     pub fn get(&self, key: &str) -> Option<Arc<WsSession>> {
         self.sessions.lock().unwrap().get(key).cloned()
     }
-
     pub fn register(&self, key: String, session: Arc<WsSession>) {
         self.sessions.lock().unwrap().insert(key, session);
     }
-
     pub fn remove(&self, key: &str) {
         self.sessions.lock().unwrap().remove(key);
+        self.ping_pong.remove_session(key);
     }
 }
 
