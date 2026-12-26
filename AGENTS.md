@@ -322,12 +322,17 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   设置 → 用户界面 → 显示与语言「显示会话管理入口」关闭（`config/ui.yaml`
   `showSessionEntry`，默认开），隐藏后快捷键进入自动降级到抓包页。
 - 代理启用 hudsucker `http2`，客户端与上游连接均可协商 HTTP/2；自定义 upstream connector
-  同时启用 HTTP/1.1 + HTTP/2。默认请求/响应全量缓冲；命中「HTTP → Streaming」规则的响应
-  改为 tee 流式直通（Open-ended 空闲超时终止；入库聚合上限 32 MiB，超出只截断存储不截断
-  转发），重放侧经 `replay:streamChunk/streamEnd` 实时回显。
+  同时启用 HTTP/1.1 + HTTP/2。默认请求/响应全量缓冲；命中「HTTP → Streaming」规则或
+  `Content-Type: text/event-stream`（SSE，不依赖规则表）的响应改为 tee 流式直通（规则/Scope
+  命中按 Open-ended 空闲超时终止，仅 SSE 自动命中不设空闲截断；入库聚合上限 32 MiB，超出只
+  截断存储不截断转发，客户端提前断开也会落库已流出部分），重放侧经
+  `replay:streamChunk/streamEnd` 实时回显。
 - WebSocket：握手（升级 GET + 合成 101 响应）入 HTTP 历史；全帧捕获入库
   `websocket_sessions` / `websocket_frames`（1 MiB 截断标记，列表不读 payload）；
-  Ping/Pong/Close 控制帧永不拦截、始终直通（挂起期间继续转发保活）；
+  Ping/Pong/Close 控制帧永不拦截、始终直通（挂起期间继续转发保活）；Ping 端到端转发并捕获，
+  与 tungstenite 本地自动 Pong 重复的对端 Pong 抑制二次转发（每 Ping 线上恰回 1 个 Pong）；
+  收到 Close 手动转发后须继续下一轮 `stream.next()` 驱动本地 Close 回执发出（不可立刻 break）；
+  会话收尾幂等（双向 Close 只落库/发一次 `websocket:sessionClosed`，否则活跃会话数重复扣减）；
   文本/二进制数据帧可进统一拦截队列做 Forward/Drop/Modify（30s 超时自动放行），
   修改经 `modified_frame`（text 明文 / payloadBase64）提交；WS 条目 `kind=websocket`。
   WS 上游与 HTTP 共用同一根证书配置，`DINGDONG_UPSTREAM_CA` 对 wss 生效。
@@ -454,11 +459,11 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 23 | 以为根 CA 每次安装/升级都会重新生成，或按 RSA 假设实现证书逻辑 | 1.42 起根 CA 内置固定（ECDSA P-256，私钥随包分发），启动只物化/迁移（旧 CA 备份为 `.bak` 后覆盖）；不要恢复本地生成逻辑 |
 | 24 | 认为调试桥会推送全部事件 | 只转发 21 个事件；插件/日志事件不到浏览器 |
 | 29 | 以为 WS 101 响应会经过 `handle_response` | hudsucker 分流 WS 后 101 不经过响应处理器，握手捕获时合成 101 入库 |
-| 30 | 想拦截 Ping/Pong/Close 控制帧 | 控制帧硬编码直通（保活设计）；只有文本/二进制数据帧进拦截队列 |
+| 30 | 想拦截 Ping/Pong/Close 控制帧 | 控制帧不进拦截队列（始终直通），但照常捕获入库；Ping 端到端转发并抑制与本地自动 Pong 重复的对端 Pong（每 Ping 线上恰回 1 个 Pong） |
 | 31 | 拦截挂起期间停止读流等待裁决 | 等待裁决时须继续读流：Ping 立即转发、数据帧进 backlog，否则自动 pong 不刷出、连接断开 |
 | 32 | 拦截队列快照里的 WS 帧 body 当明文 | WS binary 帧 body 是 Base64（`content_type=application/octet-stream`）；text 帧为明文 |
 | 33 | 让客户端与上游端到端协商 WS 扩展 | `capture_handshake` 剥掉 `Sec-WebSocket-Extensions`：中间 tungstenite 不支持 permessage-deflate，协商出压缩帧会报 `Reserved bits are non-zero` 断流（Burp 同款取舍） |
-| 34 | 把 `Sending after closing is not allowed` 当连接故障 | 双向共享 tungstenite 状态机，一方收到 Close 后另一方向的竞争写入会报此错；应视为良性跳过该帧继续读流，让收到 Close 的方向写入关闭码（晚到的关闭码会覆盖错误终结） |
+| 34 | 把 `Sending after closing is not allowed` 当连接故障 | 双向共享 tungstenite 状态机，一方收到 Close 后另一方向的竞争写入会报此错；应视为良性跳过该帧继续读流；收到 Close 后须继续 `stream.next()` 刷出本地 Close 回执，双向 Close 的第二次 `finalize_session` 须幂等忽略（不重复落库/发事件） |
 | 35 | 认为状态栏 WS 统计会自动跟库对齐 | 帧数由 `frameCaptured` 本地累加，会话总数/活跃数只在 `init`/刷新时取 DB 快照；会话事件须本地增减（`websocket.ts` 已处理） |
 | 25 | 认为设置页已全部接后端 | 5 组 18 页全部真实（证书/拦截/代理自动化/Mock/重放/目标域/流量日志/日志/工程备份/网络四页/代理监听/显示与语言/报文编辑器/快捷键/工程与临时文件）；双作用域页经 `get/save_scoped_settings` 写用户级或项目级；语言/字体/快捷键在 `config/ui.yaml`、`config/shortcuts.yaml` |
 | 26 | 认为 passive findings 有 UI | 后端/API 有，前端只存内存最近 200 条，无列表 |
@@ -509,6 +514,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 79 | 按 DisplayName 删除防火墙规则 | Windows 会为旧副本自动生成同名「Query User」规则；只按内部 Name=`Dingdong` 删除自己的规则，避免连带清除用户已授权的自动规则 |
 | 80 | 无边框窗口里调窗口 API 报权限错误 | 自绘标题栏依赖 capabilities 的 `core:window:allow-*`（minimize/toggle-maximize/close/is-maximized/start-dragging）；`data-tauri-drag-region` 必需 `allow-start-dragging`，且只挂空白/标题区、按钮区绝不挂（否则按钮点不动） |
 | 81 | 新增 UI 样式写死 hex/亮色颜色 | 主题经 CSS 变量调色板换肤（`tailwind.config.js` 全部色阶 var 支撑，亮/暗值在 `styles/theme.css`/`theme-dark.css`，`[data-theme="dark"]` 挂 documentElement）：样式一律用 Tailwind 色阶类或 `rgb(var(--c-族-阶))`，彩色徽章上文字用 `.text-on-accent`；品牌金/墨、用户标记色、截图与报告导出（恒亮色）保持常量；禁 `color-mix()`（WebKitGTK 不支持） |
+| 82 | 认为自动识别的 SSE 也套用 Open-ended 空闲超时 | 仅规则/高级 Scope 命中的流式响应按 Open-ended 截断；仅 `Content-Type: text/event-stream` 自动命中不设空闲截断（默认 10s 会静默截断心跳稀疏/首包慢的 SSE） |
 
 ## 9. 变更工作流
 
@@ -578,7 +584,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 
 ## 10. 现状与已知缺口
 
-- 版本 **1.48.0**（2026-12-22）。Rust 测试 **1263** 项（另 1 项 ignored）；前端 vitest **1426** 个有效用例（214 个 spec 文件）；靶站 cargo test **15** 项。
+- 版本 **1.49.0**（2026-12-26）。Rust 测试 **1294** 项（另 1 项 ignored）；前端 vitest **1378** 个有效用例（203 个 spec 文件）；靶站 cargo test **15** 项。
 - 已实现：项目工程文件（`.ddproj`，ZIP + YAML 配置/SQLite/Repeater 状态；新建/打开/保存/另存为、
   临时工程、目录与文件名模板、SHA-256/`.bak`/锁/崩溃恢复、项目/用户配置分层；打开/新建为
   进程内热切换 + 前端刷新，带阶段/百分比进度遮罩）、
@@ -773,7 +779,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
   切工程清空；「发送到并发测试」覆盖 HTTP 历史右键、流量日志分发目标、重放历史。
   已知限制：仅 HTTP/1.1（无 HTTP/2，与原版一致）；Go 宿主为受信任本地代码非沙箱；
   单次运行一个。
-- WebSocket 验证：12 项无头 E2E（握手/帧/截断/拦截/超时/backlog/扩展剥离/并发）纳入
+- WebSocket 验证：14 项无头 E2E（握手/帧/截断/拦截/超时/backlog/扩展剥离/并发/Close 回包/Ping-Pong 去重）纳入
   `cargo test`；`make ws-e2e` 真实靶站 42 项断言（含 wss、双向 Modify、扩展头和实时推送）。
   `tools/perf-shop` 0.3.0 的 WS 场景仅面向本机、无鉴权，不得公网暴露。
 - 设置：5 组 18 页（工具：代理/拦截规则/代理自动化/Mock/重放；项目：目标域/流量日志/日志设置/

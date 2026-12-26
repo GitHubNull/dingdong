@@ -349,6 +349,8 @@ mod tests_pipeline;
 mod tests_pipeline_receive;
 #[cfg(test)]
 mod tests_pipeline_request;
+#[cfg(test)]
+mod tests_sse;
 
 #[cfg(test)]
 mod tests_plugin;

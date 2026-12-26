@@ -46,9 +46,9 @@ pub(super) async fn spawn_origin(seen_headers: SeenHeaders, seen_frames: SeenFra
                                 break;
                             }
                         }
-                        Message::Close(frame) => {
-                            let _ = socket.send(Message::Close(frame)).await;
-                            break;
+                        Message::Close(_) => {
+                            // 与 hudsucker 默认循环一致：不手动回发 Close（tungstenite 已自动排队），
+                            // 继续下一轮 socket.next() 刷出回执直到流结束返回 None。
                         }
                         Message::Ping(_) | Message::Pong(_) | Message::Frame(_) => {}
                     }

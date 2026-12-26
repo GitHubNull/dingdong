@@ -2,12 +2,13 @@ use std::time::Duration;
 
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
+use hudsucker::futures::StreamExt;
 use hudsucker::tokio_tungstenite::tungstenite::Message;
 
 use super::harness::{
-    connect_via_proxy, frame_detail, next, seen_headers, send_binary, send_close, send_ping,
-    send_text, start_harness, wait_for_frames, wait_for_session, wait_for_session_counts,
-    wait_for_session_status, wait_for_sessions, wait_until,
+    connect_via_proxy, event_count, frame_detail, next, seen_headers, send_binary, send_close,
+    send_ping, send_text, start_harness, wait_for_frames, wait_for_session,
+    wait_for_session_counts, wait_for_session_status, wait_for_sessions, wait_until,
 };
 
 #[tokio::test]
@@ -97,6 +98,46 @@ async fn captures_ping_pong_and_close() {
     assert!(frames
         .iter()
         .any(|frame| frame.frame_type == "close" && frame.direction == "c2s"));
+}
+
+#[tokio::test]
+async fn client_receives_close_handshake_reply() {
+    let harness = start_harness(Duration::from_secs(30), false).await;
+    let mut client = connect_via_proxy(&harness, "/echo", None).await;
+    send_close(&mut client, 1000, "bye").await;
+
+    let received = tokio::time::timeout(Duration::from_secs(3), async {
+        loop {
+            match client.next().await {
+                Some(Ok(Message::Close(_))) => return true,
+                Some(Ok(_)) => continue,
+                Some(Err(_)) | None => return false,
+            }
+        }
+    })
+    .await
+    .unwrap_or(false);
+    assert!(
+        received,
+        "client must receive Close frame back instead of bare TCP EOF"
+    );
+    let session = wait_for_session_status(&harness.db, "closed", Duration::from_secs(5)).await;
+    assert_eq!(session.close_code, Some(1000));
+    let frames = wait_for_frames(&harness.db, session.id, 2, Duration::from_secs(5)).await;
+    assert_eq!(
+        frames
+            .iter()
+            .filter(|frame| frame.frame_type == "close")
+            .count(),
+        2,
+        "both directions should capture the close handshake"
+    );
+    tokio::time::sleep(Duration::from_millis(150)).await;
+    assert_eq!(
+        event_count(&harness, "websocket:sessionClosed"),
+        1,
+        "clean close handshake must emit exactly one sessionClosed event"
+    );
 }
 
 #[tokio::test]

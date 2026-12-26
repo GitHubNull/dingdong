@@ -42,19 +42,24 @@ impl NetworkBridge {
         crate::network::http_behavior::apply_status_100(&runtime.settings, headers);
     }
 
-    /// 流式（开放式）响应的空闲超时；None = 永不超时。
-    pub fn open_ended_timeout(&self) -> Option<std::time::Duration> {
-        self.network.snapshot().open_ended_timeout
-    }
-
-    /// 流式响应判定；Some(store) 表示命中流式，store 为是否存储响应正文。
-    pub fn streaming_plan(&self, url: &str) -> Option<bool> {
+    /// 流式响应判定（URL 规则 / 高级 Scope / SSE Content-Type）。
+    /// 规则/Scope 命中沿用 Open-ended 空闲超时；仅 SSE 自动命中时不设空闲截断
+    /// （默认 10s 会静默截断心跳稀疏或首包较慢的 SSE）。
+    pub fn streaming_plan(&self, url: &str, headers: &http::HeaderMap) -> Option<StreamingPlan> {
         let runtime = self.network.snapshot();
         let scope = self.scope.snapshot();
-        if !crate::network::http_behavior::is_streaming(&runtime.settings, &scope, url) {
+        let by_rule = crate::network::http_behavior::is_streaming(&runtime.settings, &scope, url);
+        if !by_rule && !is_event_stream(headers) {
             return None;
         }
-        Some(runtime.settings.http.streaming.store_responses)
+        Some(StreamingPlan {
+            store: runtime.settings.http.streaming.store_responses,
+            idle_timeout: if by_rule {
+                runtime.open_ended_timeout
+            } else {
+                None
+            },
+        })
     }
 
     #[cfg(test)]
@@ -253,4 +258,40 @@ async fn send_upstream(
         headers,
         body,
     })
+}
+
+/// 流式响应执行计划：store=是否 tee 聚合入库；idle_timeout=块间空闲截断（None=不截断）。
+pub struct StreamingPlan {
+    pub store: bool,
+    pub idle_timeout: Option<std::time::Duration>,
+}
+
+fn is_event_stream(headers: &http::HeaderMap) -> bool {
+    headers
+        .get(http::header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.split(';').next())
+        .map(|mime| mime.trim().eq_ignore_ascii_case("text/event-stream"))
+        .unwrap_or(false)
+}
+
+#[cfg(test)]
+mod sse_tests {
+    use super::is_event_stream;
+
+    #[test]
+    fn detects_event_stream_content_type() {
+        let mut headers = http::HeaderMap::new();
+        assert!(!is_event_stream(&headers));
+        headers.insert(
+            http::header::CONTENT_TYPE,
+            http::HeaderValue::from_static("Text/Event-Stream; charset=utf-8"),
+        );
+        assert!(is_event_stream(&headers));
+        headers.insert(
+            http::header::CONTENT_TYPE,
+            http::HeaderValue::from_static("text/plain"),
+        );
+        assert!(!is_event_stream(&headers));
+    }
 }

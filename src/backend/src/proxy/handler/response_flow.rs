@@ -38,11 +38,11 @@ pub async fn finish_response(
     pending: Pending,
     response: Response<Body>,
 ) -> Response<Body> {
-    if let Some(store) = state
+    if let Some(plan) = state
         .network_bridge
-        .streaming_plan(&pending.request_view.url)
+        .streaming_plan(&pending.request_view.url, response.headers())
     {
-        return finish_streaming(state, pending, response, store).await;
+        return finish_streaming(state, pending, response, plan).await;
     }
     finish_buffered(state, pending, response).await
 }
@@ -186,12 +186,13 @@ async fn finish_streaming(
     state: Arc<CaptureState>,
     pending: Pending,
     response: Response<Body>,
-    store: bool,
+    plan: super::network_bridge::StreamingPlan,
 ) -> Response<Body> {
     let (mut parts, body) = response.into_parts();
     let status = parts.status;
     let headers = parts.headers.clone();
-    let idle = state.network_bridge.open_ended_timeout();
+    let store = plan.store;
+    let idle = plan.idle_timeout;
     let (sender, receiver) = oneshot::channel::<Vec<u8>>();
     let stream = BodyStream::new(body);
     let tapped = TeeStream {
@@ -278,6 +279,15 @@ where
                 Poll::Ready(None)
             }
             Poll::Pending => Poll::Pending,
+        }
+    }
+}
+
+impl<S> Drop for TeeStream<S> {
+    fn drop(&mut self) {
+        // 客户端提前断开或下游流被丢弃时也要把已收到的片段交给后台入库。
+        if let Some(sender) = self.notify.take() {
+            let _ = sender.send(std::mem::take(&mut self.buffer));
         }
     }
 }

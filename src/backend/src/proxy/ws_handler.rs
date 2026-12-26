@@ -3,6 +3,10 @@ use std::sync::Arc;
 use std::time::Duration;
 
 mod auto_rules;
+mod control;
+
+use control::handle_ping_pong;
+pub(crate) use control::PingPongDedup;
 
 use hudsucker::futures::{Sink, SinkExt, Stream, StreamExt};
 use hudsucker::tokio_tungstenite::tungstenite::{error::ProtocolError, Error as WsError, Message};
@@ -126,24 +130,9 @@ impl WsCaptureHandler {
                     }
                     next = stream.next(), if backlog.len() < WS_BACKLOG_CAP => {
                         match next {
-                            Some(Ok(Message::Ping(p))) => {
-                                capture_frame(&self.state, session, direction, "ping", &p, false).await;
-                                match sink.send(Message::Ping(p)).await {
-                                    Ok(()) => {}
-                                    Err(error) if is_benign_close_error(&error) => {}
-                                    Err(_) => break WaitOutcome::Gone,
-                                }
-                            }
-                            Some(Ok(m @ Message::Pong(_))) => {
-                                let p = match &m {
-                                    Message::Pong(p) => p.clone(),
-                                    _ => unreachable!(),
-                                };
-                                capture_frame(&self.state, session, direction, "pong", &p, false).await;
-                                match sink.send(m).await {
-                                    Ok(()) => {}
-                                    Err(error) if is_benign_close_error(&error) => {}
-                                    Err(_) => break WaitOutcome::Gone,
+                            Some(Ok(m @ (Message::Ping(_) | Message::Pong(_)))) => {
+                                if matches!(handle_ping_pong(&self.state, session, key, direction, m, &mut *sink).await, FrameDisposition::ConnectionClosed) {
+                                    break WaitOutcome::Gone;
                                 }
                             }
                             Some(Ok(Message::Close(frame))) => {
@@ -298,27 +287,16 @@ impl WebSocketHandler for WsCaptureHandler {
             debug!(direction = ?direction, kind, "websocket message received");
 
             let disposition = match message {
-                Message::Ping(payload) => {
-                    capture_frame(&self.state, &session, direction, "ping", &payload, false).await;
-                    match sink.send(Message::Ping(payload)).await {
-                        Ok(()) => FrameDisposition::Continue,
-                        Err(error) if is_benign_close_error(&error) => FrameDisposition::Continue,
-                        Err(error) => {
-                            warn!(%error, direction = ?direction, "websocket ping send failed");
-                            FrameDisposition::ConnectionClosed
-                        }
-                    }
-                }
-                Message::Pong(payload) => {
-                    capture_frame(&self.state, &session, direction, "pong", &payload, false).await;
-                    match sink.send(Message::Pong(payload)).await {
-                        Ok(()) => FrameDisposition::Continue,
-                        Err(error) if is_benign_close_error(&error) => FrameDisposition::Continue,
-                        Err(error) => {
-                            warn!(%error, direction = ?direction, "websocket pong send failed");
-                            FrameDisposition::ConnectionClosed
-                        }
-                    }
+                Message::Ping(_) | Message::Pong(_) => {
+                    handle_ping_pong(
+                        &self.state,
+                        &session,
+                        key.as_deref().unwrap_or_default(),
+                        direction,
+                        message,
+                        &mut sink,
+                    )
+                    .await
                 }
                 Message::Close(frame) => {
                     let (code, reason) = close_frame_parts(frame.as_ref());
@@ -330,7 +308,9 @@ impl WebSocketHandler for WsCaptureHandler {
                             .await;
                     }
                     let _ = sink.send(Message::Close(frame)).await;
-                    FrameDisposition::ConnectionClosed
+                    // 收到 Close 后 tungstenite 已把自动回执排入本 socket 队列，必须继续读一次
+                    // stream.next() 让它 flush 回执并走到 None，不能立刻 break 丢弃未刷出的回执。
+                    FrameDisposition::Continue
                 }
                 Message::Text(text) => {
                     let frame = FrameCtx {

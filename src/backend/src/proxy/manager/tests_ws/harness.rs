@@ -28,6 +28,7 @@ use crate::proxy::authority::CaAuthority;
 pub type WsClient = WebSocketStream<TcpStream>;
 pub type SeenHeaders = Arc<Mutex<Vec<http::HeaderMap>>>;
 pub type SeenFrames = Arc<Mutex<Vec<String>>>;
+pub type WsEvents = Arc<Mutex<Vec<String>>>;
 
 pub struct WsHarness {
     _temp: TempDir,
@@ -37,10 +38,19 @@ pub struct WsHarness {
     pub origin_port: u16,
     pub seen_headers: SeenHeaders,
     pub seen_frames: SeenFrames,
+    pub events: WsEvents,
     _proxy_task: JoinHandle<()>,
 }
 
 pub async fn start_harness(ws_intercept_wait: Duration, intercept_enabled: bool) -> WsHarness {
+    start_harness_with_origin(ws_intercept_wait, intercept_enabled, None).await
+}
+
+pub(super) async fn start_harness_with_origin(
+    ws_intercept_wait: Duration,
+    intercept_enabled: bool,
+    origin_port_override: Option<u16>,
+) -> WsHarness {
     let temp = tempfile::tempdir().unwrap();
     let config_dir = temp.path().join("config");
     let db = Db::new(temp.path().join("data").join("dingdong.db")).unwrap();
@@ -48,12 +58,19 @@ pub async fn start_harness(ws_intercept_wait: Duration, intercept_enabled: bool)
     let authority = CaAuthority::new(cert.ca_pem(), cert.key_pem()).unwrap();
     let intercept = Arc::new(InterceptState::without_events());
     intercept.set_enabled(intercept_enabled);
-    let emit: EventSink = Arc::new(|_, _| {});
+    let events: WsEvents = Arc::new(Mutex::new(Vec::new()));
+    let event_sink = Arc::clone(&events);
+    let emit: EventSink = Arc::new(move |event, _| {
+        event_sink.lock().unwrap().push(event.to_string());
+    });
     let plugins = Arc::new(PluginRuntime::new(&config_dir, emit.clone()).unwrap());
 
     let seen_headers: SeenHeaders = Arc::new(Mutex::new(Vec::new()));
     let seen_frames: SeenFrames = Arc::new(Mutex::new(Vec::new()));
-    let origin_port = spawn_origin(Arc::clone(&seen_headers), Arc::clone(&seen_frames)).await;
+    let origin_port = match origin_port_override {
+        Some(port) => port,
+        None => spawn_origin(Arc::clone(&seen_headers), Arc::clone(&seen_frames)).await,
+    };
 
     let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
     let proxy_port = listener.local_addr().unwrap().port();
@@ -116,6 +133,7 @@ pub async fn start_harness(ws_intercept_wait: Duration, intercept_enabled: bool)
         origin_port,
         seen_headers,
         seen_frames,
+        events,
         _proxy_task: proxy_task,
     }
 }
@@ -348,4 +366,14 @@ pub fn seen_text(harness: &WsHarness, needle: &str) -> bool {
 
 pub fn seen_headers(harness: &WsHarness) -> Vec<http::HeaderMap> {
     harness.seen_headers.lock().unwrap().clone()
+}
+
+pub fn event_count(harness: &WsHarness, name: &str) -> usize {
+    harness
+        .events
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|event| *event == name)
+        .count()
 }
