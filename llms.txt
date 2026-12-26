@@ -1,0 +1,28 @@
+# 叮咚（Dingdong）
+
+> 跨平台 HTTP(S) 代理流量捕获、拦截与重放的安全测试桌面工具。Tauri v2 单进程：Rust 后端 + Vue 3 前端 + 系统 WebView。面向安全研究人员、渗透测试工程师与 Web 开发者，仅用于已获授权的测试目标。
+
+## 关键事实
+
+- 仓库：https://github.com/GitHubNull/dingdong
+- 核心能力：MITM 抓包（hudsucker，HTTP/1.1+HTTP/2+WebSocket）、拦截改包、重放、过滤与目标域（Scope）、攻击（Intruder）、并发测试、Mock、会话管理、环境变量、权限测试、报文变换流水线（Node-RED 式节点图）、插件（Go 子进程）、流量日志
+- 内置固定根 CA（rustls + rcgen，ECDSA P-256），SQLite（WAL）存储，工程文件 `.ddproj`（ZIP）
+- 移动端：Android 客户端（VPN 隧道抓包、扫码配对、按 App 分流），详见 `dingdong-mobile-llms.txt`
+- 配套靶场：dingdong-perf-shop（电商压测）、dingdong-pipeline-range（流水线加解密）、dingdong-mobile-range（移动端对抗），均有各自 llms.txt
+
+## AI 代理接入（CLI / MCP）
+
+- CLI 控制面：桌面端 `http://127.0.0.1:1421`（`POST /invoke` + `GET /capabilities` + WS `/events`，217 条命令、33 条 localOnly、30 个事件）；dev 构建默认开，release 在「设置 → 工具 → CLI 接入」开启；非回环需远程开关 + ≥16 字符 Bearer token
+- `dingdong-cli`：`doctor`/`info`/`invoke`/`requests`/`proxy`/`intercept`/`replay`/`site`/`scope`/`pipeline`/`watch`/`commands`/`schema`；发现链 `--endpoint` > `DINGDONG_CLI_ENDPOINT` > runtime bootstrap（`cli.runtime.json`）> 默认 1421
+- `dingdong-mcp`：MCP stdio server（协议 2025-06-18），把 217 条命令暴露为 MCP 工具 + 内置 `events_tail` 事件收集；连接参数与 CLI 一致；客户端配置 `{"mcpServers":{"dingdong":{"command":"dingdong-mcp"}}}`
+- 推荐工作流：`start_proxy` → 被测流量经代理（默认 0.0.0.0:8888）→ `get_requests`/`filter_requests` 查询 → `enable_intercept` 拦截改包 → `replay_request` 重放 → `events_tail` 取证 → `stop_proxy` 收尾
+- 注意：`generate_cli_token` 会旋转 token 使旧 token 立即失效；`open_file_dialog`/`pick_directory` 会弹系统对话框等待人工
+
+## 文档
+
+- 人类使用指南（Release 资产三格式）：`dingdong-guide-<version>.{md,html,pdf}`，源在 `doc/使用/`（21 章）+ `DISCLAIMER.md`
+- 仓库内文档分层：`doc/ai/`（AI 编码代理参考：架构/模块/IPC/数据/功能状态）、`doc/开发/`（人类开发者）、`doc/使用/`（使用者）、`AGENTS.md`（仓库权威说明）
+
+## 合规
+
+仅限已获授权的安全测试。`LICENSE`（AGPL-3.0-only）+ `DISCLAIMER.md` / `DISCLAIMER.en.md`。
