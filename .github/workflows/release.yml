@@ -92,12 +92,15 @@ jobs:
         env:
           TAURI_APP_PATH: '${{ github.workspace }}/src/backend'
         run: pnpm tauri build --bundles deb,appimage --config tauri.release.conf.json
+      - name: 构建 dingdong-cli
+        run: cargo build --manifest-path src/cli/Cargo.toml --release --bin dingdong-cli
       - name: 收集产物
         env: { TAG: '${{ needs.guard.outputs.tag }}' }
         run: |
           mkdir -p dist
           cp src/backend/target/release/bundle/deb/*.deb "dist/Dingdong-${TAG}-linux-amd64.deb"
           cp src/backend/target/release/bundle/appimage/*.AppImage "dist/Dingdong-${TAG}-linux-x86_64.AppImage"
+          cp src/cli/target/release/dingdong-cli "dist/Dingdong-${TAG}-cli-linux-amd64"
       - uses: actions/upload-artifact@v4
         with: { name: desktop-linux, path: dist/*, if-no-files-found: error }
 
@@ -123,12 +126,16 @@ jobs:
           pnpm install --frozen-lockfile
           printf '{"version":"%s"}\n' "$BASE_VERSION" > tauri.release.conf.json
           pnpm tauri build --bundles nsis --config tauri.release.conf.json
+      - name: 构建 dingdong-cli
+        shell: bash
+        run: cargo build --manifest-path src/cli/Cargo.toml --release --bin dingdong-cli
       - name: 收集产物
         shell: bash
         env: { TAG: '${{ needs.guard.outputs.tag }}' }
         run: |
           mkdir -p dist
           cp src/backend/target/release/bundle/nsis/*-setup.exe "dist/Dingdong-${TAG}-windows-x64-setup.exe"
+          cp src/cli/target/release/dingdong-cli.exe "dist/Dingdong-${TAG}-cli-windows-x64.exe"
       - uses: actions/upload-artifact@v4
         with: { name: desktop-windows, path: dist/*, if-no-files-found: error }
 
@@ -153,11 +160,20 @@ jobs:
           pnpm install --frozen-lockfile
           printf '{"version":"%s"}\n' "$BASE_VERSION" > tauri.release.conf.json
           pnpm tauri build --target universal-apple-darwin --bundles dmg,app --config tauri.release.conf.json
+      - name: 构建 dingdong-cli（universal）
+        run: |
+          cargo build --manifest-path src/cli/Cargo.toml --release --target aarch64-apple-darwin --bin dingdong-cli
+          cargo build --manifest-path src/cli/Cargo.toml --release --target x86_64-apple-darwin --bin dingdong-cli
+          lipo -create \
+            src/cli/target/aarch64-apple-darwin/release/dingdong-cli \
+            src/cli/target/x86_64-apple-darwin/release/dingdong-cli \
+            -output src/cli/target/dingdong-cli-macos-universal
       - name: 收集产物
         env: { TAG: '${{ needs.guard.outputs.tag }}' }
         run: |
           mkdir -p dist
           cp src/backend/target/universal-apple-darwin/release/bundle/dmg/*.dmg "dist/Dingdong-${TAG}-macos-universal.dmg"
+          cp src/cli/target/dingdong-cli-macos-universal "dist/Dingdong-${TAG}-cli-macos-universal"
       - uses: actions/upload-artifact@v4
         with: { name: desktop-macos, path: dist/*, if-no-files-found: error }
 

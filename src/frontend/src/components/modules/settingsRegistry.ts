@@ -1,6 +1,7 @@
 import type { Component } from 'vue'
 import { DdFontSize, DdGlobe, DdKeyboard, DdLink, DdLock, DdPalette, DdServer, DdSettings } from '@/components/ui/icon/ddCompatIcons'
 import CertificateSettings from '@/components/settings/CertificateSettings.vue'
+import CliSettings from '@/components/settings/CliSettings.vue'
 import DisplaySettings from '@/components/settings/DisplaySettings.vue'
 import InterceptSettings from '@/components/settings/InterceptSettings.vue'
 import LoggingSettings from '@/components/settings/LoggingSettings.vue'
@@ -62,6 +63,7 @@ const settingsComponents: Record<string, Component> = {
   NetworkTlsSettings,
   NetworkDnsSettings,
   CertificateSettings,
+  CliSettings,
   DisplaySettings,
   MessageEditorSettings,
   ShortcutSettings,

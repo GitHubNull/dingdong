@@ -1,14 +1,16 @@
-use std::{sync::Arc, time::Duration};
+use std::net::{IpAddr, SocketAddr};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use axum::{
     extract::{
         ws::{Message, WebSocket, WebSocketUpgrade},
-        State,
+        ConnectInfo, State,
     },
     http::{
         header::{
             ACCESS_CONTROL_ALLOW_HEADERS, ACCESS_CONTROL_ALLOW_METHODS,
-            ACCESS_CONTROL_ALLOW_ORIGIN, AUTHORIZATION, HOST, ORIGIN, VARY,
+            ACCESS_CONTROL_ALLOW_ORIGIN, VARY,
         },
         HeaderMap, HeaderValue, StatusCode,
     },
@@ -16,54 +18,34 @@ use axum::{
     routing::{get, post},
     Json, Router,
 };
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use serde_json::{json, Value};
-use tauri::{AppHandle, Listener};
-use tokio::{net::TcpListener, sync::broadcast, time::timeout};
+use tauri::AppHandle;
+use tokio::{
+    net::TcpListener,
+    sync::{broadcast, oneshot},
+    time::timeout,
+};
 
-use super::commands;
+use super::{
+    audit, capabilities, commands,
+    event_bridge::{register_event_bridge, DebugEvent, BROWSER_EVENT_NAMES},
+    policy::{self, PolicyInput, RequestMode},
+};
 use crate::events;
 
-pub(crate) const EVENT_NAMES: [&str; 21] = [
-    events::REQUEST_CAPTURED,
-    events::RESPONSE_CAPTURED,
-    events::PROXY_STATUS_CHANGED,
-    events::INTERCEPT_STATUS_CHANGED,
-    events::INTERCEPT_QUEUE_UPDATED,
-    events::WEBSOCKET_SESSION_CAPTURED,
-    events::WEBSOCKET_FRAME_CAPTURED,
-    events::WEBSOCKET_SESSION_CLOSED,
-    events::TRAFFIC_ENTRY_PROMOTED,
-    // 入侵器事件为只读转发；progress 高频且 payload 较大，浏览器端带宽与内存自担
-    events::INTRUDER_PROGRESS,
-    events::INTRUDER_FINISHED,
-    // 权限测试事件为只读转发
-    events::AUTHZ_PROGRESS,
-    events::AUTHZ_FINISHED,
-    events::AUTHZ_TARGETS_CHANGED,
-    // 高并发测试事件为只读转发；progress 高频且 payload 较大，浏览器端带宽与内存自担
-    events::HAMMER_STATUS_CHANGED,
-    events::HAMMER_PROGRESS,
-    events::HAMMER_LOG,
-    events::HAMMER_ISSUE,
-    events::HAMMER_FINISHED,
-    // 流水线实时调试（仅 listenLive 的 debug 节点）
-    events::PIPELINE_DEBUG,
-    // 流水线实时轨迹（pipeline_set_trace 开启后推送）
-    events::PIPELINE_TRACE,
-];
+#[derive(Clone)]
+pub(crate) struct ServerAuth {
+    pub bootstrap_token: String,
+    pub remote_enabled: bool,
+    pub remote_token: String,
+}
 
 struct DebugState {
     app: AppHandle,
-    token: String,
+    auth: ServerAuth,
     port: u16,
     events: broadcast::Sender<DebugEvent>,
-}
-
-#[derive(Clone, Serialize)]
-struct DebugEvent {
-    event: String,
-    payload: Value,
 }
 
 #[derive(Deserialize)]
@@ -80,7 +62,12 @@ struct AuthMessage {
     token: String,
 }
 
-pub async fn serve(app: AppHandle, listener: TcpListener, token: String) -> Result<(), String> {
+pub(crate) async fn serve(
+    app: AppHandle,
+    listener: TcpListener,
+    auth: ServerAuth,
+    shutdown: oneshot::Receiver<()>,
+) -> Result<(), String> {
     let port = listener
         .local_addr()
         .map_err(|error| error.to_string())?
@@ -89,38 +76,52 @@ pub async fn serve(app: AppHandle, listener: TcpListener, token: String) -> Resu
     register_event_bridge(&app, &events_tx);
     let state = Arc::new(DebugState {
         app,
-        token,
+        auth,
         port,
         events: events_tx,
     });
     let router = Router::new()
         .route("/invoke", post(invoke).options(preflight))
         .route("/events", get(events_handler))
+        .route("/capabilities", get(capabilities_handler))
         .with_state(state);
-    axum::serve(listener, router.into_make_service())
-        .await
-        .map_err(|error| error.to_string())
+    axum::serve(
+        listener,
+        router.into_make_service_with_connect_info::<SocketAddr>(),
+    )
+    .with_graceful_shutdown(async move {
+        let _ = shutdown.await;
+    })
+    .await
+    .map_err(|error| error.to_string())
 }
 
-fn register_event_bridge(app: &AppHandle, sender: &broadcast::Sender<DebugEvent>) {
-    for name in EVENT_NAMES {
-        let sender = sender.clone();
-        app.listen(name, move |event| {
-            let payload = serde_json::from_str(event.payload())
-                .unwrap_or_else(|_| Value::String(event.payload().to_string()));
-            let _ = sender.send(DebugEvent {
-                event: name.to_string(),
-                payload,
-            });
-        });
+fn policy_input<'a>(state: &'a DebugState, peer: SocketAddr) -> PolicyInput<'a> {
+    PolicyInput {
+        peer_is_loopback: peer.ip().is_loopback(),
+        port: state.port,
+        bootstrap_token: &state.auth.bootstrap_token,
+        remote_enabled: state.auth.remote_enabled,
+        remote_token: &state.auth.remote_token,
     }
 }
 
-async fn preflight(State(state): State<Arc<DebugState>>, headers: HeaderMap) -> Response {
-    let Some(origin) = allowed_origin(&headers) else {
-        return StatusCode::FORBIDDEN.into_response();
-    };
-    if !valid_host(&headers, state.port) {
+fn browser_origin<'a>(headers: &'a HeaderMap, input: &PolicyInput<'_>) -> Option<&'a str> {
+    if input.peer_is_loopback {
+        policy::allowed_origin(headers)
+    } else {
+        None
+    }
+}
+
+async fn preflight(
+    State(state): State<Arc<DebugState>>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+) -> Response {
+    let input = policy_input(&state, peer);
+    let origin = browser_origin(&headers, &input);
+    if origin.is_none() || !policy::valid_host(&headers, state.port) {
         return StatusCode::FORBIDDEN.into_response();
     }
     let mut response = api_response(StatusCode::NO_CONTENT, origin, Value::Null);
@@ -137,60 +138,177 @@ async fn preflight(State(state): State<Arc<DebugState>>, headers: HeaderMap) -> 
 
 async fn invoke(
     State(state): State<Arc<DebugState>>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
     headers: HeaderMap,
     Json(request): Json<InvokeRequest>,
 ) -> Response {
-    let Some(origin) = allowed_origin(&headers) else {
-        return StatusCode::FORBIDDEN.into_response();
+    let input = policy_input(&state, peer);
+    let origin = browser_origin(&headers, &input);
+    let mode = match policy::evaluate(&headers, &input) {
+        Ok(mode) => mode,
+        Err(deny) => {
+            audit::log_denied(
+                peer.ip(),
+                !input.peer_is_loopback,
+                Some(&request.name),
+                deny.code(),
+            );
+            return api_response(
+                StatusCode::from_u16(deny.status()).unwrap_or(StatusCode::FORBIDDEN),
+                origin,
+                json!({ "error": deny.message() }),
+            );
+        }
     };
-    if !valid_host(&headers, state.port) {
-        return StatusCode::FORBIDDEN.into_response();
-    }
-    if !authorized(&headers, &state.token) {
-        return api_response(
-            StatusCode::UNAUTHORIZED,
-            origin,
-            json!({ "error": "unauthorized" }),
-        );
-    }
-    if !commands::is_supported(&request.name) {
+    let supported = match mode {
+        RequestMode::BrowserLegacy => commands::is_supported(&request.name),
+        RequestMode::Cli => capabilities::is_allowed(&request.name),
+    };
+    if !supported {
         return api_response(
             StatusCode::NOT_FOUND,
             origin,
             json!({ "error": "unsupported command" }),
         );
     }
-    match commands::dispatch(state.app.clone(), &request.name, request.args).await {
-        Ok(result) => api_response(StatusCode::OK, origin, result),
-        Err(error) => api_response(
-            StatusCode::UNPROCESSABLE_ENTITY,
+    if mode == RequestMode::Cli
+        && !input.peer_is_loopback
+        && capabilities::is_local_only(&request.name)
+    {
+        audit::log_denied(peer.ip(), true, Some(&request.name), "local_only");
+        return api_response(
+            StatusCode::FORBIDDEN,
             origin,
-            json!({ "error": error }),
-        ),
+            json!({ "error": "command is local-only and cannot be called remotely" }),
+        );
     }
+    let started = Instant::now();
+    match commands::dispatch(state.app.clone(), &request.name, request.args).await {
+        Ok(result) => {
+            audit::log_invoke(
+                peer.ip(),
+                !input.peer_is_loopback,
+                &request.name,
+                true,
+                None,
+                started.elapsed(),
+            );
+            api_response(StatusCode::OK, origin, result)
+        }
+        Err(error) => {
+            audit::log_invoke(
+                peer.ip(),
+                !input.peer_is_loopback,
+                &request.name,
+                false,
+                Some("command_failed"),
+                started.elapsed(),
+            );
+            api_response(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                origin,
+                json!({ "error": error }),
+            )
+        }
+    }
+}
+
+async fn capabilities_handler(
+    State(state): State<Arc<DebugState>>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+) -> Response {
+    let input = policy_input(&state, peer);
+    let origin = browser_origin(&headers, &input);
+    if let Err(deny) = policy::evaluate(&headers, &input) {
+        audit::log_denied(
+            peer.ip(),
+            !input.peer_is_loopback,
+            Some("capabilities"),
+            deny.code(),
+        );
+        return api_response(
+            StatusCode::from_u16(deny.status()).unwrap_or(StatusCode::FORBIDDEN),
+            origin,
+            json!({ "error": deny.message() }),
+        );
+    }
+    audit::log_invoke(
+        peer.ip(),
+        !input.peer_is_loopback,
+        "capabilities",
+        true,
+        None,
+        Duration::ZERO,
+    );
+    api_response(StatusCode::OK, origin, capabilities::catalog())
 }
 
 async fn events_handler(
     State(state): State<Arc<DebugState>>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
     headers: HeaderMap,
     upgrade: WebSocketUpgrade,
 ) -> Response {
-    if allowed_origin(&headers).is_none() || !valid_host(&headers, state.port) {
-        return StatusCode::FORBIDDEN.into_response();
+    let input = policy_input(&state, peer);
+    if let Err(deny) = policy::evaluate_events(&headers, &input) {
+        audit::log_denied(
+            peer.ip(),
+            !input.peer_is_loopback,
+            Some("events"),
+            deny.code(),
+        );
+        return api_response(
+            StatusCode::from_u16(deny.status()).unwrap_or(StatusCode::FORBIDDEN),
+            browser_origin(&headers, &input),
+            json!({ "error": deny.message() }),
+        );
     }
+    let peer_ip = peer.ip();
+    let peer_is_loopback = input.peer_is_loopback;
+    let browser_only = headers
+        .get(axum::http::header::ORIGIN)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| !value.trim().is_empty());
     upgrade
-        .on_upgrade(move |socket| handle_socket(socket, state))
+        .on_upgrade(move |socket| {
+            handle_socket(socket, state, peer_ip, peer_is_loopback, browser_only)
+        })
         .into_response()
 }
 
-async fn handle_socket(mut socket: WebSocket, state: Arc<DebugState>) {
+async fn handle_socket(
+    mut socket: WebSocket,
+    state: Arc<DebugState>,
+    peer_ip: IpAddr,
+    peer_is_loopback: bool,
+    browser_only: bool,
+) {
     let authenticated = match timeout(Duration::from_secs(5), socket.recv()).await {
         Ok(Some(Ok(Message::Text(text)))) => serde_json::from_str::<AuthMessage>(text.as_str())
-            .map(|message| message.kind == "auth" && message.token == state.token)
+            .map(|message| {
+                if message.kind != "auth" {
+                    return false;
+                }
+                let input = PolicyInput {
+                    peer_is_loopback,
+                    port: state.port,
+                    bootstrap_token: &state.auth.bootstrap_token,
+                    remote_enabled: state.auth.remote_enabled,
+                    remote_token: &state.auth.remote_token,
+                };
+                policy::ws_auth_token_allowed(&message.token, peer_is_loopback, &input)
+            })
             .unwrap_or(false),
         _ => false,
     };
     if !authenticated {
+        audit::log_denied(
+            peer_ip,
+            !peer_is_loopback,
+            Some("events.auth"),
+            "unauthorized",
+        );
         let _ = socket.send(Message::Close(None)).await;
         return;
     }
@@ -211,6 +329,9 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<DebugState>) {
             received = receiver.recv() => {
                 match received {
                     Ok(event) => {
+                        if browser_only && !BROWSER_EVENT_NAMES.contains(&event.event.as_str()) {
+                            continue;
+                        }
                         if send_event(&mut socket, &event).await.is_err() {
                             break;
                         }
@@ -257,37 +378,17 @@ async fn send_event(socket: &mut WebSocket, event: &DebugEvent) -> Result<(), St
         .map_err(|error| error.to_string())
 }
 
-fn api_response(status: StatusCode, origin: &str, payload: Value) -> Response {
+fn api_response(status: StatusCode, origin: Option<&str>, payload: Value) -> Response {
     let mut response = (status, Json(payload)).into_response();
-    if let Ok(origin) = HeaderValue::from_str(origin) {
+    if let Some(origin) = origin.and_then(|origin| HeaderValue::from_str(origin).ok()) {
         response
             .headers_mut()
             .insert(ACCESS_CONTROL_ALLOW_ORIGIN, origin);
+        response
+            .headers_mut()
+            .insert(VARY, HeaderValue::from_static("origin"));
     }
     response
-        .headers_mut()
-        .insert(VARY, HeaderValue::from_static("origin"));
-    response
-}
-
-pub(crate) fn valid_host(headers: &HeaderMap, port: u16) -> bool {
-    let Some(host) = headers.get(HOST).and_then(|value| value.to_str().ok()) else {
-        return false;
-    };
-    host == format!("127.0.0.1:{port}") || host == format!("localhost:{port}")
-}
-
-pub(crate) fn allowed_origin(headers: &HeaderMap) -> Option<&str> {
-    let origin = headers.get(ORIGIN)?.to_str().ok()?;
-    matches!(origin, "http://localhost:1420" | "http://127.0.0.1:1420").then_some(origin)
-}
-
-pub(crate) fn authorized(headers: &HeaderMap, token: &str) -> bool {
-    headers
-        .get(AUTHORIZATION)
-        .and_then(|value| value.to_str().ok())
-        .map(|value| value == format!("Bearer {token}"))
-        .unwrap_or(false)
 }
 
 fn empty_args() -> Value {

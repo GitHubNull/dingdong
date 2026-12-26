@@ -57,6 +57,7 @@
 | `src/frontend/src/router/`、`views/` | 单页入口与主视图 |
 | `src/frontend/src/types/` | 历史遗留类型定义，业务代码不再新增引用 |
 | `src/backend/` | Rust 后端、Tauri 配置、capabilities、图标 |
+| `src/cli/` | 独立 `dingdong-cli` 客户端 crate（clap 参数解析、运行时 bootstrap 自动发现/环境变量、`/invoke` `/events` `/capabilities`、`doctor/info/invoke/requests/proxy/intercept/replay/site/scope/pipeline/watch/commands/schema`），`make cli` 构建 |
 | `src/backend/src/commands/` | Tauri 命令（代理/请求/拦截/重放/证书/系统/文件/过滤/Scope/站点地图/日志/插件/流量日志/WebSocket/Mock/环境变量） |
 | `src/backend/src/proxy/` | hudsucker MITM、CA authority、捕获 handler、WS 握手/帧捕获与拦截仲裁（`ws_handler.rs`）、跳过规则、上游 TLS |
 | `src/backend/src/intercept/` | 内存队列、规则匹配、拦截 DTO |
@@ -83,7 +84,7 @@
 | `src/backend/src/project/` | 工程文件格式（`.ddproj` ZIP）、manifest/校验和/锁/备份、工作目录与会话、临时工程、保存/另存为/打开/崩溃恢复、`state/repeater.yaml` |
 | `src/backend/src/cert/` | CA 加载/生成、信息、Linux/macOS/Windows 安装 |
 | `src/backend/src/dto/`、`utils/` | IPC 返回结构与内部工具 |
-| `src/backend/src/web_debug/` | 仅 debug 构建的本机浏览器调试桥 |
+| `src/backend/src/web_debug/` | CLI 接入 + 浏览器调试桥控制面（release 也编译，运行时按配置开关）：`config.rs` 有效配置解析、`policy.rs` 访问策略（回环/远程 token/Origin/Host/浏览器分流）、`runtime.rs` 启停与配置切换（写 `config/cli.runtime.json` + debug 旧镜像）、`audit.rs` 审计、`server.rs`（`/invoke` `/events` `/capabilities`）、`capabilities/`（217 条完整能力注册表+dispatch，含 33 条 `localOnly` 本地专属、远程 403 `local_only`）、`whitelist.rs`（旧浏览器 132 条只读白名单） |
 | `src/backend/src/events.rs`、`state.rs`、`error.rs` | 事件常量、共享状态、错误类型 |
 | `scripts/` | 行数门禁、性能基准与阈值 |
 | `design/app-icon/` | App 图标设计存档：A/B/C/D 成品（尺寸阶梯、桌面与移动端预览）与对比页 `preview/index.html`；当前选用 D「墨夜 · 金钟」 |
@@ -95,7 +96,7 @@
 | `doc/legacy/` | 迁移前历史资料，冻结，不作为实现依据 |
 | `doc/img/` | 历史截图/设计图，仅服务 legacy 文档；不参与扫描 |
 | `tools/perf-shop/` | 性能测试电商靶站（独立 git 子模块，0.3.0 含 WebSocket 场景/实验室/`ws-probe`） |
-| `src/mobile/` | 叮咚移动端 Flutter 客户端（独立 git 子模块，仓库 `GitHubNull/dingdong-mobile`）：扫码代理配置（扫码/相册/手输、扫码历史、CA 指纹级复用：已装跳过）、局域网自动发现配对（桌面端 UDP 17892 广播 6 位码 + POST /pair，手机自动发现输入配对码）、历史主机统一与一键复用（扫码/配对统一入历史、最近使用置顶、手动添加/编辑桌面与设为当前配置）、按 App 分流（全部/仅所选/排除所选，VpnService allow/disallow + 启动器应用列表）、断线自动重连（退避重试，通知栏断开不重连）与通知增强（host:port/时长/流量/断开动作）、证书缓存管理、诊断日志中心（应用事件 + 内核日志归档、搜索/级别/来源/时间过滤、AI 友好 Markdown 导出）、CA 下载/指纹校验/安装引导、VPN 隧道（已验收）；墨夜金钟深色主题，业务逻辑在 `lib/core`（平台无关），平台适配在 `lib/platform`；隧道核心 mihomo 经 gomobile AAR（`tools/core-aar/`，产物 `android/app/libs/mobilecore.aar`）同进程嵌入，VpnService tun fd 直传 `sing_tun` gVisor 栈转发到桌面代理 |
+| `src/mobile/` | 叮咚移动端 Flutter 客户端（独立 git 子模块，仓库 `GitHubNull/dingdong-mobile`）：扫码代理配置（扫码/相册/手输、扫码历史、CA 指纹级复用：已装跳过）、局域网自动发现配对（桌面端 UDP 17892 广播 6 位码 + POST /pair，手机自动发现输入配对码）、历史主机统一与一键复用（扫码/配对统一入历史、最近使用置顶、手动添加/编辑桌面与设为当前配置）、按 App 分流（全部/仅所选/排除所选，VpnService allow/disallow + 启动器应用列表）、断线自动重连（退避重试，通知栏断开不重连）与通知增强（host:port/时长/流量/断开动作）、证书缓存管理、诊断日志中心（应用事件 + 内核日志归档、搜索/级别/来源/时间过滤、AI 友好 Markdown 导出）、CA 下载/指纹校验/安装引导、VPN 隧道（已验收）、**CLI 控制服务**（App 内嵌 HTTP 服务默认端口 17893：`/cli/v1/status|invoke` + `/capabilities`，51 条命令含 9 条 localOnly；debug/profile 默认开、release 默认关可在底部「设置」页显式开；回环 ADB 转发免 token，局域网需 remoteEnabled + ≥16 字符 Bearer token 且拒绝 Origin，请求体上限 8 MiB，审计写诊断日志 `source=cli`；`tools/cli/` 宿主端 Go 标准库单二进制 `dingdong-mobile-cli`，支持 ADB 转发/局域网 endpoint、`install` 装 APK+启动+探活、`doctor --deep`、`connect/disconnect/routing/schemes/ca/logs/cli-settings`、`qr decode-image`、设备侧导出/复制与 `invoke/commands/schema`；首次 VPN 授权需手机人工确认一次；对账见 `src/mobile/CLI能力对账.md`）；墨夜金钟深色主题，业务逻辑在 `lib/core`（平台无关），平台适配在 `lib/platform`；隧道核心 mihomo 经 gomobile AAR（`tools/core-aar/`，产物 `android/app/libs/mobilecore.aar`）同进程嵌入，VpnService tun fd 直传 `sing_tun` gVisor 栈转发到桌面代理 |
 
 官方 SQLMap 插件 `sqlmapWebUIDDClient` 是**独立仓库**（`GitHubNull/sqlmapWebUIDDClient`，
 本地联调路径 `/home/wgh/dev/vue_dev/sqlmapWebUIDDClient`），不再作为本仓库子模块；
@@ -123,10 +124,12 @@ components ──▶ composables ──▶ services / stores                │
 make install       # pnpm install + cargo fetch
 make dev           # pnpm tauri dev（窗口 + Vite 热更新）
 make dev-frontend  # 仅前端 Vite dev server（无后端）
-# DINGDONG_WEB_DEBUG=1 make dev：额外启用本机浏览器完整调试桥（127.0.0.1:1421）
+# debug 构建默认开启 CLI 控制面（127.0.0.1:1421）：dingdong-cli 自动发现连接；
+# DINGDONG_WEB_DEBUG=1 仍兼容旧用法（浏览器调试桥共用同一服务）
 make build         # pnpm tauri build --bundles deb
-make test          # cargo test + vitest run（无测试文件时通过）
-make lint          # cargo fmt --check + clippy -D warnings + eslint
+make cli           # cargo build --release --manifest-path src/cli/Cargo.toml（dingdong-cli）
+make test          # cargo test（backend + cli）+ vitest run（无测试文件时通过）
+make lint          # cargo fmt --check + clippy -D warnings（backend + cli）+ eslint
 make fmt           # cargo fmt（写回格式）
 make type-check    # vue-tsc --noEmit
 make check-size    # 单文件行数门禁
@@ -170,6 +173,9 @@ cd src/backend && cargo test
 | SQLite | 当前工程工作目录 `data/dingdong.db` |
 | 根 CA | `app_data_dir()/certs/ca.crt`、`ca.key`（内置固定 CA 落盘副本；被替换的旧 CA 备份为 `ca.crt.bak`/`ca.key.bak`） |
 | 监听配置 | `app_data_dir()/config/proxy.yaml`（多条 `{host,port}`，桌面端与浏览器调试桥共享） |
+| CLI 接入设置 | `app_data_dir()/config/cli.yaml`（`enabled?`/`listenHost`/`listenPort`/`remoteEnabled`/`remoteToken`，0600；含远程访问 token，**不进入设置包**；设置 → 工具 → CLI 接入） |
+| CLI 运行时 bootstrap | `app_data_dir()/config/cli.runtime.json`（0600，`{version,host,port,token,pid,startedAt}`；服务启动写入、停止/退出清理；本地 `dingdong-cli` 自动发现） |
+| 调试桥镜像 bootstrap | （仅 debug 构建）`src/backend/target/dingdong-web-debug.json`（0600，`{token,port}`；`DINGDONG_WEB_DEBUG_CONFIG` 可覆盖；Vite 开发中间件与 ws-e2e 使用） |
 | 网络设置 | `app_data_dir()/config/network.yaml`（Burp Network 四页全部配置，含上游代理/SOCKS/TLS/客户端证书/DNS 覆盖，原子写回） |
 | 用户级目标域 | `app_data_dir()/config/scope.yaml`（影响历史过滤、脚本与插件 passive 的 `InScope`，以及拦截规则 URL `Is in target scope` 与 WS「仅拦截 Scope 内消息」；项目级覆盖在工程 `config/scope.yaml`） |
 | 用户级拦截配置 | `app_data_dir()/config/intercept.yaml`（项目级覆盖在工程 `config/intercept.yaml`） |
@@ -193,10 +199,11 @@ cd src/backend && cargo test
 `DINGDONG_AUTOSTART_PROXY=1` 用于无 UI 验收，配 `DINGDONG_PROXY_PORT=8899` 时临时只监听
 `0.0.0.0:8899`（不写配置文件），否则按 `config/proxy.yaml` 启动；
 `DINGDONG_AUTOSTART_INTERCEPT=1` 自动开启拦截。默认监听 `0.0.0.0:8888`，可配置多条监听地址。
-`DINGDONG_WEB_DEBUG=1` 仅在 debug 构建启用浏览器调试桥；`DINGDONG_WEB_DEBUG_PORT`
-覆盖默认 **1421**，服务只绑定 loopback，release 设置这些变量无效。
-`DINGDONG_WEB_DEBUG_CONFIG` 可覆盖 bootstrap token 文件路径（仅无 UI 的自动化验收使用，
-避免覆盖正在运行的 dev 实例 token）。
+`DINGDONG_CLI=1|0` 显式开关 CLI 控制面（debug 构建默认开、release 默认关）；`DINGDONG_CLI_HOST`
+/ `DINGDONG_CLI_PORT` / `DINGDONG_CLI_REMOTE` / `DINGDONG_CLI_TOKEN` 覆盖监听与远程访问配置
+（远程需 `remoteEnabled` + ≥16 字符 token，否则仅绑定 loopback）。旧 `DINGDONG_WEB_DEBUG=1`、
+`DINGDONG_WEB_DEBUG_PORT`、`DINGDONG_WEB_DEBUG_CONFIG` 保留为兼容别名（`DINGDONG_WEB_DEBUG_CONFIG`
+覆盖 debug 构建旧格式镜像 bootstrap 路径，仅无 UI 自动化验收使用，避免覆盖 dev 实例 token）。
 `DINGDONG_UPSTREAM_CA` 为代理上游 TLS 追加信任的 CA 文件（HTTP 与 wss 共用同一根证书配置），
 不影响 replay 的独立 `reqwest` 客户端；`RUST_LOG` 控制后端日志级别（默认 info）。
 
@@ -336,7 +343,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   文本/二进制数据帧可进统一拦截队列做 Forward/Drop/Modify（30s 超时自动放行），
   修改经 `modified_frame`（text 明文 / payloadBase64）提交；WS 条目 `kind=websocket`。
   WS 上游与 HTTP 共用同一根证书配置，`DINGDONG_UPSTREAM_CA` 对 wss 生效。
-- 设置：5 组 18 页（工具/项目/网络/用户界面/套件），目录按【全部】【用户】【项目】过滤，
+- 设置：5 组 19 页（工具/项目/网络/用户界面/套件），目录按【全部】【用户】【项目】过滤，
   分组可折叠、搜索时自动展开；双作用域页（拦截规则/代理自动化/Mock/目标域/流量日志）页内切换
   用户全局与当前项目，项目级覆盖用户级，清除项目覆盖后回退用户配置；语言/字体与快捷键分别持久化在
   `config/ui.yaml` / `config/shortcuts.yaml`；设置包 YAML（`format: dingdong-settings`）导出用户/
@@ -345,7 +352,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 - 测试靶标：`tools/perf-shop` 0.3.0 提供 `/api/ws/{echo,live,support,large,close,stats}`
   与「实时中心」「WS 实验室」页面；`ws-probe` 支持代理 CONNECT/ws/wss/自定义 CA。
   `make ws-e2e` 用真实靶站 + debug 叮咚 + 调试桥跑 42 项断言（不在 `make verify`）。
-- 当前 IPC 契约共 **208 个命令、32 个事件**；浏览器调试桥白名单 **132 个命令**（排除
+- 当前 IPC 契约共 **217 个命令、32 个事件**；CLI 完整能力注册表 **217 个命令**（`/capabilities`，覆盖全部 IPC；其中 **33 条 `localOnly`** 仅回环、远程拒绝 403 `local_only`）；浏览器调试桥只读白名单 **132 个命令**（排除
   `get_app_version`、`save_file_dialog`、`write_binary_file`、`delete_request`、
   `get_request_count`、`set_intercept_config`、日志写类命令 `save_log_settings`、
   `set_log_recording`、`clear_logs`，以及流量日志写类命令 `save_traffic_config`、
@@ -370,7 +377,30 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
   `startup:init-progress`/`startup:splash-finished` 两事件仅原生窗内监听，不转发浏览器）
   ——工程、日志、流量日志、网络、Mock、代理自动化、会话导入、权限测试写操作、设置、环境变量导入与防火墙写操作均不桥接，
   浏览器端只读；流水线 9 个专用命令（校验/试算/注入/编译/探测/YAML 导入导出/手动执行/实时轨迹）全部放行）。
-- 调试桥只转发 **21 个事件**：`request:captured`、`response:captured`、`proxy:statusChanged`、
+- **CLI 接入控制面**（同一 `web_debug` 服务）：开发构建默认开启（loopback `127.0.0.1:1421`），
+  生产构建默认关闭、可在 设置 → 工具 → CLI 接入 显式开启；`dingdong-cli`（`src/cli`）本地自动
+  发现 `config/cli.runtime.json`，远程需 `remoteEnabled` + ≥16 字符远程 token（`cli.yaml` 0600
+  不入设置包 / `DINGDONG_CLI_TOKEN`），常量时间比较；无 Origin 的 CLI 请求走 217 条完整能力
+  注册表（`web_debug/capabilities/`，全部 UI/抓包测试命令；33 条弹窗/系统副作用/工程生命周期/CLI 自身设置
+  标记 `localOnly` 仅回环可用，远程 403 `local_only`），带 Vite Origin 的
+  本机浏览器请求仍走旧 132 条只读白名单；远程请求禁止 Origin 且 Host 不限制；每次控制面调用写
+  `cli_audit` 审计（command/source/ok/error_code/duration_ms，不记参数与 token）；能力清单由
+  `GET /capabilities` 提供。三个靶场（pipeline-range/perf-shop/mobile-range）统一
+  `/cli/v1/status|invoke`、`DINGDONG_CLI*`、dev 默认开/prod 默认关与远程 token 规则（见各仓文档）。
+- **移动端 CLI 控制面**（`src/mobile` 子模块）：App 内 Dart `HttpServer` 默认 `17893`，同一 HTTP 契约
+  `/cli/v1/status`、`/cli/v1/invoke`、`/capabilities`（51 条命令；9 条 `localOnly`：`cli_settings_get/save`、
+  `generate_cli_token`、`get_cli_token`、`copy_cli_token`、`logs_export_device`、`logs_copy_entry`、
+  `schemes_export_device`、`ca_copy_fingerprint`，远程 403）；debug/profile 默认开仅监听 `127.0.0.1`
+  （ADB 转发回环免 token），release 默认关但可在底部「设置 → CLI 控制」显式开（已真机实测两者）；
+  局域网远程需 `remoteEnabled` + ≥16 字符 token（Bearer 常量时间比较、缺失 401、错误/未开 403、带 Origin 403），
+  请求体上限 8 MiB，审计写诊断日志 `source=cli`；宿主端 `src/mobile/tools/cli/`（Go 标准库
+  `dingdong-mobile-cli`）支持 ADB 转发/局域网 `--endpoint/--token-file`、`install`（APK 自动查找+启动+探活）、
+  `doctor --deep`、`connect/disconnect`、`routing/schemes/ca/logs/cli-settings`、`qr decode-image` 及
+  `invoke/commands/schema`；首次 VPN 授权与系统证书确认须手机人工操作，`ca_ensure` root 优先自动安装否则
+  返回 `needsUserAction`；`logs_list` 默认最新优先（`order=desc|asc`）；手动配置/连接允许省略 CA 指纹。
+  完整 UI↔CLI 对账见 `src/mobile/CLI能力对账.md`，另见 `src/mobile/README.md`、`src/mobile/tools/cli/README.md`、
+  `doc/使用/CLI.md` §8。
+- 旧浏览器调试桥只转发 **21 个事件**；CLI `watch` 转发全部 **30 个事件**（额外含插件 3 个、`request:updated`、`network:credentialsRequired`、`network:configChanged`、`replay:streamChunk/End`、`project:statusChanged`）：`request:captured`、`response:captured`、`proxy:statusChanged`、
   `intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、
   `websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、
   `intruder:progress`、`intruder:finished`、权限测试 3 个（`authz:progress`/`authz:finished`/
@@ -408,8 +438,13 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
     `make check-size` 警告、不阻断（`doc/legacy`、`doc/img` 不扫描）；
     `file-length-baseline.json` 必须为空。
 15. 修改后必须通过 `make verify`；打包变更还必须通过 `make build`。
-16. 浏览器调试桥只能放在 `#[cfg(debug_assertions)]` 的 `web_debug` 模块，绑定 loopback，
-    保留随机 token 与 Host/Origin 校验；不得把 8888 代理端口当作 UI 数据 API，release 不得监听。
+16. CLI 接入/浏览器调试桥在 `web_debug` 模块（release 也编译，运行时受 `config/cli.yaml`/环境
+    变量控制）：开发构建默认开启并仅绑定 loopback；生产构建默认关闭，仅可在设置页/环境变量显式
+    开启。远程访问必须显式开启（`remoteEnabled` 或非回环监听地址）并配置 ≥16 字符远程 token，
+    否则拒绝；33 条 `localOnly` 能力（弹窗/系统副作用/工程生命周期/CLI 自身设置）远程一律 403；控制面拒绝带浏览器 `Origin` 的请求（仅回环 + Vite 1420 的旧开发桥走只读白名单），
+    不下发通配 CORS、不依赖 cookie；bootstrap/设置文件必须 0600 且退出清理。不得把 8888 代理端口
+    当作 UI 数据 API。移动端 CLI 控制面同样遵守：debug/profile 默认开仅回环免 token，release 默认关可显式开，
+    局域网远程必须显式开启并配置 ≥16 字符 token，9 条 localOnly 仅回环，拒绝带 Origin 请求，控制请求写 `cli` 诊断审计。
 17. 现行文档统一放在根目录 `doc/`；`doc/legacy/` 冻结不编辑；移动/改名 `doc/` 或子目录必须
     同步 `scripts/file-length-limits.json` 的 `scan` / `exclude` 与所有文档索引，否则行数门禁
     会漏扫。
@@ -457,7 +492,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 21 | 认为日志始终入库 | 录制关闭期间日志被丢弃，不补写 |
 | 22 | 移动 `doc/` 后忘记门禁配置 | 同步 `scripts/file-length-limits.json` 与所有文档索引 |
 | 23 | 以为根 CA 每次安装/升级都会重新生成，或按 RSA 假设实现证书逻辑 | 1.42 起根 CA 内置固定（ECDSA P-256，私钥随包分发），启动只物化/迁移（旧 CA 备份为 `.bak` 后覆盖）；不要恢复本地生成逻辑 |
-| 24 | 认为调试桥会推送全部事件 | 只转发 21 个事件；插件/日志事件不到浏览器 |
+| 24 | 认为调试桥会推送全部事件 | 浏览器旧桥只转发 21 个事件；CLI `watch` 转发全部 30 个事件；插件事件仍不到浏览器 |
 | 29 | 以为 WS 101 响应会经过 `handle_response` | hudsucker 分流 WS 后 101 不经过响应处理器，握手捕获时合成 101 入库 |
 | 30 | 想拦截 Ping/Pong/Close 控制帧 | 控制帧不进拦截队列（始终直通），但照常捕获入库；Ping 端到端转发并抑制与本地自动 Pong 重复的对端 Pong（每 Ping 线上恰回 1 个 Pong） |
 | 31 | 拦截挂起期间停止读流等待裁决 | 等待裁决时须继续读流：Ping 立即转发、数据帧进 backlog，否则自动 pong 不刷出、连接断开 |
@@ -465,7 +500,7 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
 | 33 | 让客户端与上游端到端协商 WS 扩展 | `capture_handshake` 剥掉 `Sec-WebSocket-Extensions`：中间 tungstenite 不支持 permessage-deflate，协商出压缩帧会报 `Reserved bits are non-zero` 断流（Burp 同款取舍） |
 | 34 | 把 `Sending after closing is not allowed` 当连接故障 | 双向共享 tungstenite 状态机，一方收到 Close 后另一方向的竞争写入会报此错；应视为良性跳过该帧继续读流；收到 Close 后须继续 `stream.next()` 刷出本地 Close 回执，双向 Close 的第二次 `finalize_session` 须幂等忽略（不重复落库/发事件） |
 | 35 | 认为状态栏 WS 统计会自动跟库对齐 | 帧数由 `frameCaptured` 本地累加，会话总数/活跃数只在 `init`/刷新时取 DB 快照；会话事件须本地增减（`websocket.ts` 已处理） |
-| 25 | 认为设置页已全部接后端 | 5 组 18 页全部真实（证书/拦截/代理自动化/Mock/重放/目标域/流量日志/日志/工程备份/网络四页/代理监听/显示与语言/报文编辑器/快捷键/工程与临时文件）；双作用域页经 `get/save_scoped_settings` 写用户级或项目级；语言/字体/快捷键在 `config/ui.yaml`、`config/shortcuts.yaml` |
+| 25 | 认为设置页已全部接后端 | 5 组 19 页全部真实（证书/拦截/代理自动化/Mock/重放/CLI 接入/目标域/流量日志/日志/工程备份/网络四页/代理监听/显示与语言/报文编辑器/快捷键/工程与临时文件）；双作用域页经 `get/save_scoped_settings` 写用户级或项目级；语言/字体/快捷键在 `config/ui.yaml`、`config/shortcuts.yaml` |
 | 26 | 认为 passive findings 有 UI | 后端/API 有，前端只存内存最近 200 条，无列表 |
 | 28 | 认为上游只支持 HTTP/1.1 | hudsucker 启用 `http2`，客户端与上游均可协商 H2；未命中流式规则的响应全量缓冲 |
 | 36 | 以为 `DINGDONG_UPSTREAM_CA` 只影响 HTTP 上游 | 现同时用于 wss；新增/替换上游 connector 时必须同时挂 `.with_websocket_connector()` |
@@ -525,7 +560,8 @@ Client ──▶ MITM Proxy (:8888/自定义) ──▶ Target
    `filterTauriApi.ts` / `logTauriApi.ts` / `pluginTauriApi.ts` 先例：新建特性 API 文件 +
    基类链，只改三个 adapter 类的 extends 子句）。
 4. 在 `tauriAdapter.ts` / `ipcApiService.ts` 暴露方法；必要时更新 `CommunicationAdapter`。
-5. 如需调试桥，更新 `web_debug/commands.rs` 白名单与 `web_debug/tests.rs`。
+5. 如需浏览器调试桥，更新 `web_debug/whitelist.rs`；如需 CLI 完整能力，更新
+   `web_debug/capabilities/` 注册表与 dispatch；同步 `web_debug/tests.rs` 与 capabilities 测试。
 6. 更新 [`doc/ai/IPC契约.md`](doc/ai/IPC契约.md) 的命令表与计数、本文件计数；能力变化同步
    [`doc/ai/功能状态.md`](doc/ai/功能状态.md)。
 
@@ -782,7 +818,7 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 - WebSocket 验证：14 项无头 E2E（握手/帧/截断/拦截/超时/backlog/扩展剥离/并发/Close 回包/Ping-Pong 去重）纳入
   `cargo test`；`make ws-e2e` 真实靶站 42 项断言（含 wss、双向 Modify、扩展头和实时推送）。
   `tools/perf-shop` 0.3.0 的 WS 场景仅面向本机、无鉴权，不得公网暴露。
-- 设置：5 组 18 页（工具：代理/拦截规则/代理自动化/Mock/重放；项目：目标域/流量日志/日志设置/
+- 设置：5 组 19 页（工具：代理/拦截规则/代理自动化/Mock/重放/CLI 接入；项目：目标域/流量日志/日志设置/
   工程备份；网络：连接/HTTP/TLS/DNS/证书管理；用户界面：显示与语言/报文编辑器/快捷键；
   套件：工程与临时文件），全部接真实 IPC；侧栏【全部】【用户】【项目】标签过滤目录、分组可折叠、
   标签行右侧【全部展开】【全部收缩】，搜索与标签叠加过滤；双作用域页（拦截规则/代理自动化/
@@ -946,7 +982,8 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 | `doc/ai/前端模块.md` | 十四模块、stores、composables、adapter 链、占位组件 |
 | `doc/ai/图标体系.md` | DdIcon 图标体系（367 图标 / 10 组）、配色与尺寸约定、使用方式、新增流程 |
 | `doc/ai/图标缺口清单.md` | 迁移后残留 RemixIcon 缺口与动态兼容入口登记 |
-| `doc/ai/IPC契约.md` | 208 命令、32 事件、调试桥 132 白名单与 21 转发事件 |
+| `doc/ai/IPC契约.md` | 217 命令、32 事件、CLI 能力 217 注册表（33 localOnly）、调试桥 132 白名单与 21/30 转发事件 |
+| `doc/ai/CLI能力对账.md` | UI↔CLI 全量对账矩阵、217 条命令真实调用结果、localOnly 清单与事件对齐 |
 | `doc/ai/pipeline.md` | 流水线：节点图模型、双轨语义与挂点矩阵、内置算法/Go 节点、注入调试/帮助/YAML 导入导出 |
 | `doc/ai/数据与配置.md` | 15 表/索引、数据路径、config 文件（含 ui/shortcuts/设置包）、环境变量 |
 | `doc/ai/过滤与目标域.md` | 高级过滤、Scope/DNS、Go 脚本契约与限额 |
@@ -985,7 +1022,8 @@ cd src/frontend && TAURI_APP_PATH=../backend pnpm tauri build --bundles deb   # 
 | `doc/使用/过滤与目标域.md` | 快速/高级过滤、Go 脚本库、Scope 语义 |
 | `doc/使用/插件.md` | 入口栏/工作区、导入/启停/优先级、配置与全局日志、安全 |
 | `doc/使用/日志.md` | 录制、搜索/级别/时间、导出/清空、录制门控 |
-| `doc/使用/设置.md` | 5 组 18 页真实状态、用户/项目作用域、设置包导入导出 |
+| `doc/使用/设置.md` | 5 组 19 页真实状态、用户/项目作用域、设置包导入导出 |
+| `doc/使用/CLI.md` | `dingdong-cli` 接入：开发默认开/生产默认关、远程 token、命令速览、AI 工作流、安全建议；§8 移动端 `dingdong-mobile-cli` 与 App 控制服务 |
 | `doc/使用/数据与路径.md` | 数据/证书/config/logs 路径、环境变量、备份迁移 |
 | `doc/使用/常见问题.md` | CA、端口、日志为空、Go/插件编译、占位项 |
 | `doc/performance/` | 代理性能基线报告存档 |

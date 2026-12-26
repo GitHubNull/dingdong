@@ -9,6 +9,8 @@ import type {
   UiSettings
 } from './settingsTypes'
 import { settingsTauriApi } from './settingsTauriApi'
+import { cliTauriApi } from './cliTauriApi'
+import type { CliSettingsInput, CliSettingsView, GenerateCliTokenResult } from './cliTypes'
 import type { StartupCompletion, StartupInitProgress, StartupSnapshot } from './startupTypes'
 import { ProxyAutoAdapterBase } from './proxyAutoAdapterBase'
 
@@ -70,5 +72,21 @@ export class SettingsAdapterBase extends ProxyAutoAdapterBase {
 
   importSettings(path: string): Promise<SettingsImportResult> {
     return settingsTauriApi.importSettings(path)
+  }
+
+  getCliSettings(): Promise<CliSettingsView> {
+    return cliTauriApi.getCliSettings()
+  }
+
+  saveCliSettings(settings: CliSettingsInput): Promise<CliSettingsView> {
+    return cliTauriApi.saveCliSettings(settings)
+  }
+
+  generateCliToken(): Promise<GenerateCliTokenResult> {
+    return cliTauriApi.generateCliToken()
+  }
+
+  getCliToken(): Promise<string> {
+    return cliTauriApi.getCliToken()
   }
 }

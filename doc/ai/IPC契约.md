@@ -2,7 +2,7 @@
 
 本文件是 Tauri 命令、事件与浏览器调试桥白名单的**唯一完整表**。其他文档只引用计数。
 
-## 1. 命令（208 个）
+## 1. 命令（217 个）
 
 Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 camelCase 互转。
 注册位置：`src/backend/src/lib.rs` 的 `invoke_handler`。
@@ -25,13 +25,15 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
 | 日志（6） | `get_log_settings`、`save_log_settings`、`set_log_recording`、`get_log_recording_status`、`get_logs`、`clear_logs` |
 | 流量日志（6） | `get_traffic_config`、`save_traffic_config`、`set_traffic_recording`、`get_traffic_requests`、`remove_traffic_entries`、`clear_traffic` |
 | 证书（2） | `get_ca_certificate_info`、`install_ca_certificate` |
-| 移动端（5） | `get_lan_addresses`、`get_proxy_qr_payload`、`regenerate_mobile_nickname`、`get_ca_pem`、`mobile_adb_install_ca` |
+| 移动端（8） | `get_lan_addresses`、`get_proxy_qr_payload`、`regenerate_mobile_nickname`、`get_ca_pem`、`mobile_adb_install_ca`、`mobile_pairing_start`、`mobile_pairing_status`、`mobile_pairing_stop` |
 | 防火墙（2） | `get_firewall_status`、`ensure_firewall_rule` |
 | WebSocket（6） | `get_websocket_sessions`、`get_websocket_frames`、`list_websocket_frame_feed`、`get_websocket_frame`、`get_websocket_stats`、`clear_websocket_history` |
 | 网络设置（8） | `get_network_config`、`save_network_connections`、`save_network_http`、`save_network_tls`、`save_network_dns`、`respond_network_credentials`、`get_seen_server_certificates`、`get_seen_server_certificate` |
 | Mock（4） | `get_mock_config`、`save_mock_config`、`load_mock_script_file`、`test_mock_script` |
 | 并发测试（5） | `list_hammer_templates`、`validate_hammer_script`、`start_hammer`、`stop_hammer`、`hammer_status` |
 | 设置（9） | `get_ui_settings`、`save_ui_settings`、`get_shortcuts`、`save_shortcuts`、`get_scoped_settings`、`save_scoped_settings`、`clear_scoped_project`、`export_settings`、`import_settings` |
+| CLI 接入（4） | `get_cli_settings`、`save_cli_settings`、`generate_cli_token`、`get_cli_token`（仅本地 Tauri 命令，不进入 `/invoke` 能力表与旧白名单；`get_cli_settings` 返回掩码 token 与运行状态） |
+| 文本长图（2） | `render_text_shot_file`、`render_text_shot_clipboard` |
 | 启动窗（3） | `finish_startup_splash`、`get_startup_init_state`、`notify_startup_init_state` |
 | 会话管理（7） | `session_parse_message`、`session_diff_message`、`session_apply_to_request`、`session_export_yaml`、`session_import_yaml`、`session_export_tab_yaml`、`session_import_tab_yaml` |
 | 环境变量（3） | `environment_export_yaml`、`environment_import_yaml`、`environment_test_script` |
@@ -347,27 +349,39 @@ Rust 侧参数/字段为 `snake_case`，前端 `tauriApi` / mapper 负责与 cam
   内存上限 5000 条（超出丢最旧，游标独立可再加载）；切回页面时 `refresh()` 整页重拉最新 200 条。
 - 日志页无事件，500ms 轮询 `get_logs(after_id)`。
 
-## 3. 浏览器调试桥
+## 3. CLI 接入控制面与浏览器调试桥
 
-仅 debug 构建、仅 `DINGDONG_WEB_DEBUG=1` 时启动；release 不编译、不监听。
+`web_debug` 模块在 release 构建也编译，运行时按 `config/cli.yaml` + 环境变量决定是否监听：开发构建默认开启、生产构建默认关闭（`enabled` 省略按构建默认，`DINGDONG_CLI=1|0` 覆盖）。
 
 | 项 | 事实 |
 |---|---|
-| 监听 | `127.0.0.1:1421`（`DINGDONG_WEB_DEBUG_PORT` 可覆盖） |
-| HTTP | `POST /invoke`，body `{name,args}`；Bearer token |
-| WebSocket | `/events`，首帧 `{type:"auth",token}`，5s 内完成 |
-| token | 32 字节随机 URL-safe Base64，写入 gitignore 的 `src/backend/target/dingdong-web-debug.json`（0600）；`DINGDONG_WEB_DEBUG_CONFIG` 可覆盖路径（`make ws-e2e` 用于隔离，避免覆盖 dev 实例）；Vite dev server 经 `/__dingdong_debug__/config` 同源提供 |
-| 校验 | 严格校验 loopback Host 与 Vite Origin（`http://localhost:1420` / `http://127.0.0.1:1420`）；不使用通配 CORS 或 cookie |
+| 监听 | 默认 `127.0.0.1:1421`；仅 `remoteEnabled=true` 且 `remoteToken` 有效（≥16 字符）时按 `listenHost` 绑定（可非回环），否则强制 loopback；`DINGDONG_CLI_HOST`/`DINGDONG_CLI_PORT`（旧 `DINGDONG_WEB_DEBUG_PORT`）可覆盖 |
+| HTTP | `POST /invoke`（body `{name,args}`）、`GET /capabilities`（`{version:1,commands:[...]}`）；Bearer token |
+| WebSocket | `/events`，首帧 `{type:"auth",token}`（5s 内）；升级阶段校验回环/Origin/远程开关，远程升级后首帧仅接受远程 token |
+| 鉴权 | 回环：bootstrap token 或 remoteToken；非回环：必须 `remoteEnabled` + 有效 remoteToken（≥16 字符）且 `Authorization: Bearer` 常量时间比较（缺 401 / 错或未开远程 403）；控制面拒绝带 `Origin` 的请求（仅回环 + Vite 1420 Origin 保留旧浏览器开发桥）；回环 Host 仅允许 `127.0.0.1`/`localhost`/`[::1]` + 实际端口（防 DNS rebinding）；不下发通配 CORS、不使用 cookie |
+| 能力分流 | 带 Vite Origin 的回环请求 → 旧只读白名单（**132** 命令，浏览器开发调试）；无 Origin 的 CLI 请求 → 完整能力注册表（**217** 命令，`web_debug/capabilities/`，覆盖全部 IPC，含写操作；每条返回 `localOnly` 标记）；远程请求只能调用非 localOnly 的 184 条，33 条 localOnly 返回 403 `local_only` |
+| token | 每次启动生成 32B 随机 URL-safe Base64 bootstrap token，写 `config/cli.runtime.json`（0600）；debug 构建额外镜像旧 `src/backend/target/dingdong-web-debug.json`（`{token,port}`，`DINGDONG_WEB_DEBUG_CONFIG` 覆盖；Vite dev server 经 `/__dingdong_debug__/config` 同源提供）；停止/退出删除 |
+| 远程 token 管理 | 设置页「工具 → CLI 接入」生成/重置（旧 token 立即失效）/复制；存 `config/cli.yaml`（0600，不入设置包）；`DINGDONG_CLI_TOKEN` 可覆盖 |
+| 审计 | 每次控制面调用写 tracing target `cli_audit`：`command`、`source`（IP）、`remote`、`ok`、`error_code`、`duration_ms`；不记录参数/正文/token |
+| 运行期切换 | 保存设置立即重启监听；绑定失败回滚旧配置并返回错误；关闭时不监听并清理 bootstrap 文件 |
 | WS 首帧 | 鉴权成功后发送 `debug:ready` 与代理/拦截状态快照 |
-| 白名单 | **132** 个命令 |
-| 事件转发 | **仅 21 个**：`request:captured`、`response:captured`、`proxy:statusChanged`、`intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、`websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、`intruder:progress`、`intruder:finished`、权限测试 3 个（`authz:progress`/`authz:finished`/`authz:targetsChanged`）、并发测试 5 个（`hammer:statusChanged`/`hammer:progress`/`hammer:log`/`hammer:issue`/`hammer:finished`）与流水线 2 个（`pipeline:debug`、`pipeline:trace`） |
-| 前端 | `webDebugAdapter` 映射 25 个事件名，但桥只推送上述 21 个；断线重连后请求 store 重新加载历史，修改类命令不自动重试 |
+| 事件转发 | CLI `watch` 转发全部 **30 个**事件（`events.rs` 全部常量，另加 `network:credentialsRequired`、`network:configChanged`、插件 3 个、`request:updated`、`replay:streamChunk/End`、`project:statusChanged`）；带 Vite Origin 的旧浏览器桥在 WS 侧过滤为 **21 个**：`request:captured`、`response:captured`、`proxy:statusChanged`、`intercept:statusChanged`、`intercept:queueUpdated`、`websocket:sessionCaptured`、`websocket:frameCaptured`、`websocket:sessionClosed`、`traffic:entryPromoted`、`intruder:progress`、`intruder:finished`、权限测试 3 个（`authz:progress`/`authz:finished`/`authz:targetsChanged`）、并发测试 5 个（`hammer:statusChanged`/`hammer:progress`/`hammer:log`/`hammer:issue`/`hammer:finished`）与流水线 2 个（`pipeline:debug`、`pipeline:trace`） |
+| 前端 | `webDebugAdapter` 映射 25 个事件名，但浏览器桥只推送上述 21 个；CLI `watch` 可收到全部 30 个；断线重连后请求 store 重新加载历史，修改类命令不自动重试 |
 
-白名单排除的 74 个命令：
+CLI 能力注册表（**217** 命令，`/capabilities`，覆盖全部 IPC）：
+
+- **普通（184 条，本地+远程可用）**：requests/statistics、proxy、intercept、replay、sitemap、scope、filter、filter_script、traffic、websocket、mock、session、environment、pipeline（含 manual）、intruder、hammer、authz（含 ext）、proxy_auto、network、logs、plugins（含 send）、settings 分层配置读写与设置包导入导出、project 信息与状态读写、系统信息、cert/firewall/mobile 只读。
+- **localOnly（33 条，仅回环可用；远程 403 `local_only`）**：系统/文件（`open_url`、`read_clipboard_text`、`open_file_dialog`、`save_file_dialog`、`pick_directory`、`read_text_file`、`write_binary_file`、`stitch_png_chunks`）、长图（`render_text_shot_file`、`render_text_shot_clipboard`）、系统副作用（`install_ca_certificate`、`ensure_firewall_rule`、`mobile_adb_install_ca`、`mobile_pairing_start`、`mobile_pairing_stop`、`regenerate_mobile_nickname`）、启动窗（`finish_startup_splash`、`get_startup_init_state`、`notify_startup_init_state`）、设置/工程（`save_ui_settings`、`save_shortcuts`、`open_project`、`create_project`、`save_project`、`save_project_as`、`clear_recent_projects`、`preview_temp_project_name`、`peek_project_file`、`pin_project_configs`）、CLI 自身设置（`get_cli_settings`、`save_cli_settings`、`generate_cli_token`、`get_cli_token`）。
+- **发现**：`dingdong-cli commands/schema` 读取 `/capabilities`（每条含 `localOnly` 字段）；参数以 `args` JSON 对象传递（`snake_case` 键）；其余 184 条之外的 UI 级命令通过 `invoke` 调用。编解码/报文比较是零 IPC 的前端本地工具，不在控制面注册表内。
+- **CLI 客户端**：独立 crate `src/cli`（`dingdong-cli`）；全局 `--endpoint/-e`、`--token`、`--token-file`、`--pretty`、`--timeout-ms`、`--bootstrap`；本地自动发现 `config/cli.runtime.json`（`DINGDONG_CLI_ENDPOINT`/`DINGDONG_CLI_TOKEN`/`DINGDONG_CLI_TOKEN_FILE` 覆盖），显式非回环 `--endpoint` 不自动带本地 bootstrap token；输出 JSON + 退出码（0 成功/1 命令错误/2 参数或未知命令/3 鉴权拒绝/4 连接发现超时）。
+
+### 浏览器调试桥只读白名单（旧，仅本机 Vite Origin）
+
+白名单排除的 85 个命令：
 
 系统/文件：`get_app_version`、`save_file_dialog`、`pick_directory`、`write_binary_file`、
-`stitch_png_chunks`（≥写目标文件的长图拼接辅助；只读放行 `get_system_info`、`open_url`、
-`open_file_dialog`、`read_clipboard_text`、`read_text_file`）；
+`stitch_png_chunks`、`render_text_shot_file`、`render_text_shot_clipboard`（长图渲染/写目标文件；
+只读放行 `get_system_info`、`open_url`、`open_file_dialog`、`read_clipboard_text`、`read_text_file`）；
 请求：`delete_request`、`get_request_count`；
 工程：`save_project`、`save_project_as`、`open_project`、`create_project`、
 `save_project_settings`、`clear_recent_projects`、`pin_project_configs`、`save_repeater_state`、`save_highlights_state`、`save_bookmarks_state`；
@@ -380,7 +394,9 @@ Mock：`save_mock_config`、`test_mock_script`（只读放行 `get_mock_config`�
 网络设置：`save_network_connections`、`save_network_http`、`save_network_tls`、
 `save_network_dns`、`respond_network_credentials`（只读放行 `get_network_config`、
 `get_seen_server_certificates`、`get_seen_server_certificate`）；
-移动端：`mobile_adb_install_ca`（写设备副作用）、`regenerate_mobile_nickname`（写昵称）；
+移动端：`mobile_adb_install_ca`（写设备副作用）、`regenerate_mobile_nickname`（写昵称）、
+`mobile_pairing_start`、`mobile_pairing_stop`（配对控制写操作；只读放行 `mobile_pairing_status`）；
+CLI 接入：`get_cli_settings`、`save_cli_settings`、`generate_cli_token`、`get_cli_token`（进入 `/invoke` 能力表并标记 localOnly 仅回环；不进入旧浏览器白名单）；
 防火墙：`ensure_firewall_rule`（UAC 提权写操作；只读放行 `get_firewall_status`）；
 插件：`log_plugin_ui_message`（日志写类）；
 设置：`save_ui_settings`、`save_shortcuts`、`save_scoped_settings`、`clear_scoped_project`、
@@ -424,7 +440,7 @@ Mock：`save_mock_config`、`test_mock_script`（只读放行 `get_mock_config`�
 （只读转发，progress 高频且 payload 较大，浏览器端带宽与内存自担）。
 并发测试 5 个命令全量放行（`start_hammer`/`stop_hammer` 有运行副作用，但仅限本机
 调试会话），5 个 `hammer:*` 事件全部转发。
-调试桥只用于开发期浏览器 UI 调试，不得当作生产数据 API，也不得把 8888 代理端口当 UI API。
+旧浏览器调试桥只用于开发期浏览器 UI 调试，不得当作生产数据 API；生产 AI 接入使用 CLI 控制面（受开关/token/审计保护），也不得把 8888 代理端口当 UI API。
 
 ## 4. 契约变更流程
 
@@ -434,6 +450,6 @@ Mock：`save_mock_config`、`test_mock_script`（只读放行 `get_mock_config`�
 2. `dto/` 结构与前端类型。
 3. `tauriApi.ts`、adapter、`ipcApiService.ts`。
 4. 本文件的命令/事件表与计数、根 `AGENTS.md` 计数、`doc/ai/功能状态.md`（如涉及能力变化）。
-5. 调试桥白名单（如新命令需要桥接）与 `web_debug/tests.rs`。
+5. 调试桥白名单（`web_debug/whitelist.rs`，浏览器只读）与 CLI 能力注册表（`web_debug/capabilities/`）；同步 `web_debug/tests.rs` 与 capabilities 测试。
 
 详细步骤见[扩展工作流](扩展工作流.md)。

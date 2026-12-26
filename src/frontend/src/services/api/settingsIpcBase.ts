@@ -9,6 +9,7 @@ import type {
   UiSettings
 } from './settingsTypes'
 import { ProxyAutoIpcApiBase } from './proxyAutoIpcBase'
+import type { CliSettingsInput, CliSettingsView, GenerateCliTokenResult } from './cliTypes'
 import type { StartupCompletion, StartupInitProgress, StartupSnapshot } from './startupTypes'
 import { i18n } from '@/i18n'
 
@@ -70,6 +71,22 @@ export abstract class SettingsIpcApiBase extends ProxyAutoIpcApiBase {
 
   importSettings(path: string): Promise<SettingsImportResult> {
     return this.settingsCall('settings.import', 'importSettings', path)
+  }
+
+  getCliSettings(): Promise<CliSettingsView> {
+    return this.settingsCall('cli.getSettings', 'getCliSettings')
+  }
+
+  saveCliSettings(settings: CliSettingsInput): Promise<CliSettingsView> {
+    return this.settingsCall('cli.saveSettings', 'saveCliSettings', settings)
+  }
+
+  generateCliToken(): Promise<GenerateCliTokenResult> {
+    return this.settingsCall('cli.generateToken', 'generateCliToken')
+  }
+
+  getCliToken(): Promise<string> {
+    return this.settingsCall('cli.getToken', 'getCliToken')
   }
 
   private settingsCall<T>(operation: string, method: string, ...args: unknown[]): Promise<T> {

@@ -85,7 +85,9 @@
   使用——西文严格等宽且 `O/o/0/1/l/I` 区分明确，中文为思源黑体字形，离线可用；
   桌面端与移动端 App 同款
 - 移动端扫码代理配置：状态栏生成 `dingdong-proxy://` 二维码（含局域网地址与 CA 指纹），
-  配套 Android 客户端（`src/mobile` 子模块）扫码即连，支持 VPN 隧道全量转发
+  配套 Android 客户端（`src/mobile` 子模块）扫码即连，支持 VPN 隧道全量转发；
+  内置 CLI 控制服务（默认 `17893`）与宿主端 `dingdong-mobile-cli`（`src/mobile/tools/cli/`），
+  支持 AI 编程代理经 ADB 转发或局域网远程完成安装、配置、CA/VPN 启停、分流与诊断日志导出
 - 帮助与关于：内置 7 章图文使用教程（中英双语、真实截图）与软件信息弹窗；
   教程页脚可随时重看首次新手引导
 - 新手引导：首次启动（含升级后首次）自动播放 6 步交互式引导（欢迎 → 启动代理 → 证书
@@ -93,7 +95,7 @@
 - 启动提示音：主界面就绪后播放一次（Web Audio 实时合成，无音频资产；`moyeBell` /
   `clearDingdong` / `nightChime` 三预设均为 5.3–6.0 秒，设置 → 用户界面 → 显示与语言可关闭、换预设与试听）
 - 顶部状态栏控制代理启停与监听配置；左右侧栏、顶部状态栏均可完全收放
-- 设置：5 组 18 页（工具/项目/网络/用户界面/套件）全部真实；【全部/用户/项目】标签 +
+- 设置：5 组 19 页（工具/项目/网络/用户界面/套件）全部真实；【全部/用户/项目】标签 +
   【全部展开/全部收缩】；目标域、拦截规则、代理自动化、Mock、流量日志支持页内切换
   用户级/项目级（项目覆盖用户，可清除回退）；YAML 设置包导入导出（先整份校验、
   失败零改动、逆序回滚）
@@ -168,21 +170,47 @@
 - Go 1.20+（使用 Go 脚本过滤或 Go 插件时需要；只用标准库，构建与运行均禁止联网拉取依赖）
 
 ```bash
-make install                 # pnpm install + cargo fetch
+make install                 # pnpm install + cargo fetch（backend + cli）
 make dev                     # pnpm tauri dev（窗口 + Vite 热更新）
 make build                   # pnpm tauri build --bundles deb
+make cli                     # 构建 AI 接入客户端 dingdong-cli（src/cli）
 ```
 
-开发期可在本机浏览器完整调试前端（仅 debug 构建）：
+**CLI 接入（AI 代理 / 自动化）**：debug 构建默认开启 CLI 控制面（`127.0.0.1:1421`，本机自动发现 token）：
+
+```bash
+dingdong-cli doctor          # 自查端点/token/连通/鉴权
+dingdong-cli info            # 状态与工程信息
+dingdong-cli commands        # 全部 217 条能力命令（/capabilities，含 localOnly 标记）
+```
+
+生产构建（release）默认关闭，可在「设置 → 工具 → CLI 接入」显式开启；远程调用必须开启远程访问并
+配置 ≥16 字符的远程访问 token（设置页生成/重置，或 `DINGDONG_CLI_TOKEN`），否则拒绝。
+详见 `doc/使用/CLI.md`。
+
+移动端同名能力由 `src/mobile/tools/cli/` 的 `dingdong-mobile-cli` 提供（App 内端口 `17893`，51 条命令；
+debug APK 默认开启、release 默认关闭，可在 App「设置 → CLI 控制」显式开启；ADB 转发回环免 token，
+局域网远程需开启远程开关并配置 ≥16 字符 Bearer token；首次 VPN 授权需手机人工确认一次；
+UI↔CLI 对账见 `src/mobile/CLI能力对账.md`）：
+
+```bash
+cd src/mobile/tools/cli && go build -o /tmp/dingdong-mobile-cli .
+/tmp/dingdong-mobile-cli install --apk <app-debug.apk>   # 安装+启动+控制面探活（ADB 转发）
+/tmp/dingdong-mobile-cli doctor --deep
+/tmp/dingdong-mobile-cli connect                         # 开启 VPN；disconnect 断开
+```
+
+开发期仍可在本机浏览器完整调试前端（debug 构建默认已开启，`DINGDONG_WEB_DEBUG=1` 兼容旧用法）：
 
 ```bash
 DINGDONG_WEB_DEBUG=1 make dev
-# 浏览器打开 http://localhost:1420，调试桥监听 127.0.0.1:1421
-# DINGDONG_WEB_DEBUG_PORT 可覆盖调试桥端口；release 构建设置无效
+# 浏览器打开 http://localhost:1420；同一控制面监听 127.0.0.1:1421
+# DINGDONG_WEB_DEBUG_PORT 可覆盖端口
 ```
 
-调试桥命令白名单 100 个、只转发 16 个事件（抓包、响应、代理/拦截状态、拦截队列、WS 会话/帧、攻击进度/结束、
-并发测试 5 个、流量日志提升）。
+浏览器调试桥（带 Vite Origin）维持旧 132 条只读白名单、只转发 21 个事件；无 Origin 的 CLI 请求
+使用 217 条完整能力注册表（含 33 条 `localOnly` 本地专属：工程生命周期/UI 设置/弹窗/截图/证书安装/
+移动端配对等，远程调用返回 403 `local_only`），`watch` 接收全部 30 个事件，每次调用写 `cli_audit` 审计。
 
 产物：`src/backend/target/release/bundle/deb/Dingdong_*_amd64.deb`
 （文件名含版本号，以 `src/backend/tauri.conf.json` 为准）。
@@ -264,14 +292,18 @@ dpkg-deb -x src/backend/target/release/bundle/deb/Dingdong_*_amd64.deb /tmp/ding
 | `DINGDONG_AUTOSTART_PROXY=1` | 启动后自动开启代理（自动化验收用） |
 | `DINGDONG_PROXY_PORT=8899` | 自动开启时临时只监听 `0.0.0.0:8899`，不改写监听配置 |
 | `DINGDONG_AUTOSTART_INTERCEPT=1` | 启动后自动开启拦截 |
-| `DINGDONG_WEB_DEBUG=1` | 仅 debug 构建启用本机浏览器调试桥 |
-| `DINGDONG_WEB_DEBUG_PORT=1421` | 覆盖调试桥默认端口，仅绑定 loopback |
+| `DINGDONG_CLI=1\|0` | 显式开关 CLI 控制面（debug 默认开、release 默认关） |
+| `DINGDONG_CLI_HOST` / `DINGDONG_CLI_PORT` | 覆盖 CLI 监听地址/端口（默认 `127.0.0.1:1421`） |
+| `DINGDONG_CLI_REMOTE=1\|0` | 覆盖是否允许远程访问（仍需有效远程访问 token） |
+| `DINGDONG_CLI_TOKEN` | 远程访问 token（服务端）/ CLI 客户端调用凭据 |
+| `DINGDONG_WEB_DEBUG=1` | 兼容别名：启用旧浏览器调试桥（debug 默认已开启） |
+| `DINGDONG_WEB_DEBUG_PORT=1421` | 兼容别名：覆盖控制面端口，仅绑定 loopback |
 | `DINGDONG_UPSTREAM_CA` | 为代理上游 TLS 追加信任的 CA 文件（HTTP 与 wss 共用）；不影响重放使用的独立 `reqwest` 客户端 |
 | `RUST_LOG` | 调整后端日志级别（默认 info；DEBUG/TRACE 需下调才进入日志系统） |
 
 设置 → 顶部【导入设置】【导出设置】支持 YAML 设置包（`format: dingdong-settings`）：
 导出可选全部/仅用户/仅项目；导入先整份预校验，任一非法整体拒绝、零改动，运行期失败
-逆序回滚。设置包不含证书/私钥、抓包数据库与最近工程。设置页按 5 组 18 页组织，
+逆序回滚。设置包不含证书/私钥、抓包数据库与最近工程。设置页按 5 组 19 页组织，
 页内可切换用户级与项目级（项目覆盖用户，可一键清除回退）。
 
 ## 项目结构
@@ -287,6 +319,7 @@ src/
 │  ├─ src/utils/                # 报文格式化、导出/截图、过滤配置、监听校验
 │  ├─ src/router/ views/        # 单页入口与主视图
 │  └─ src/types/                # 历史遗留类型定义（业务类型从 @/services/api 导入）
+├─ cli/                        # 独立 dingdong-cli 客户端 crate
 ├─ backend/                     # Rust/Tauri 后端（Cargo.toml、tauri.conf.json、capabilities/、icons/）
 │  ├─ src/commands/             # Tauri 命令（代理/请求/拦截/重放/证书/系统/文件/过滤/Scope/站点地图/日志/插件）
 │  ├─ src/proxy/                # hudsucker MITM、CA authority、handler、上游 TLS
@@ -300,7 +333,7 @@ src/
 │  ├─ src/db/                   # schema、单写线程、queries/、布局、日志写入
 │  ├─ src/cert/                 # CA 加载/生成、证书信息、平台安装
 │  ├─ src/dto/ utils/           # IPC 返回结构与内部工具
-│  ├─ src/web_debug/            # 仅 debug 构建的本机浏览器调试桥
+│  ├─ src/web_debug/            # CLI 接入控制面 + 浏览器调试桥（能力注册表/策略/审计）
 │  ├─ src/events.rs state.rs error.rs lib.rs
 │  ├─ capabilities/default.json
 │  └─ tauri.conf.json
@@ -312,8 +345,8 @@ src/
 ```bash
 make fmt           # cargo fmt
 make type-check    # vue-tsc --noEmit
-make lint          # cargo fmt --check + clippy -D warnings + eslint
-make test          # cargo test + vitest
+make lint          # cargo fmt --check + clippy -D warnings（backend + cli）+ eslint
+make test          # cargo test（backend + cli）+ vitest
 make check-size    # 单文件行数门禁
 make verify        # type-check + lint + check-size + test
 ```
@@ -362,7 +395,7 @@ make bench-shop-quick ARGS="--display :2"  # 电商靶站冒烟
   正文），编辑持久化到当前工程 `state/repeater.yaml`；没有新建、导入请求的界面，
   批量重放/session 未实现。
 - 工程管理：`.ddproj` 新建/打开/保存/另存为、临时工程、目录与文件名模板、配置分层与
-  崩溃恢复已实现；HAR 导入导出未实现。设置按 5 组 18 页组织，全部接入真实 IPC；
+  崩溃恢复已实现；HAR 导入导出未实现。设置按 5 组 19 页组织，全部接入真实 IPC；
   代理页编辑真实监听配置（保存即重启监听），语言/字体写入 `config/ui.yaml`、快捷键写入
   `config/shortcuts.yaml`；拦截规则、代理自动化、Mock、目标域、流量日志页内可切用户级/项目级
   （项目覆盖用户，可清除回退）；设置包支持 YAML 导入导出。

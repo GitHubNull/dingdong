@@ -3,6 +3,20 @@
 本项目的所有显著变更记录在此文件。格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.50.0] - 2026-12-26
+
+### Added
+
+- **CLI 接入（AI 编程代理调试联调 + 生产抓包测试协助）**：新增独立二进制 `dingdong-cli`（独立 crate `src/cli`，`make cli` 构建，Release 附带三平台产物），通过扩展后的 `web_debug` 控制面操作运行中的叮咚，覆盖全部 UI/IPC 能力（代理/抓包/拦截/重放/流水线/会话/环境变量/Mock/Scope/日志/插件/网络设置/攻击/并发/权限测试/工程生命周期/UI 设置/证书安装/移动端配对/文件与长图截图等，共 **217** 条能力注册表，`GET /capabilities` 及 `dingdong-cli commands` / `schema <command>` 可发现）。
+  - **环境默认与开关**：开发构建默认开启并仅监听 `127.0.0.1:1421`（本地自动发现 `config/cli.runtime.json` 运行时 token）；生产构建默认关闭，可在「设置 → 工具 → CLI 接入」显式开启；环境变量 `DINGDONG_CLI=1|0` / `DINGDONG_CLI_HOST` / `DINGDONG_CLI_PORT` / `DINGDONG_CLI_REMOTE` / `DINGDONG_CLI_TOKEN` 覆盖，旧 `DINGDONG_WEB_DEBUG*` 保留兼容别名。
+  - **远程访问与安全**：远程调用必须显式开启远程访问并配置 ≥16 字符远程访问 token（设置页生成/复制/重置，重置后旧 token 立即失效；存 `config/cli.yaml` 0600，**不进入设置包**）；非回环请求常量时间校验 Bearer token（缺失 401 / 错误或未开启远程 403），控制面拒绝带 `Origin` 的请求、不下发通配 CORS、回环 Host 校验防 DNS rebinding；本地回环与 Vite 1420 旧浏览器调试桥保留 132 条只读白名单。
+  - **UI 级能力补齐与 localOnly 分级**：此前排除的 33 条 UI 能力（文件对话框/剪贴板/读写文件/长图渲染与拼接、证书安装/防火墙规则/移动端配对与 ADB 装 CA/改昵称、启动窗、UI 设置/快捷键保存、工程打开/新建/保存/另存/固定配置/最近工程/模板预览/peek、CLI 自身设置与 token）全部纳入能力表并标记 `localOnly: true`——本机回环完整可用，远程 token 调用一律 403 `local_only`（审计记录）；`save_cli_settings`/`generate_cli_token` 经控制面调用时异步重启监听避免自锁。`watch` 现转发全部 30 个应用事件（补齐 `network:credentialsRequired`、`network:configChanged`、插件 3 个、`request:updated`、`replay:streamChunk/End`、`project:statusChanged`），旧浏览器调试桥仍保持 21 个事件与 132 条只读白名单。修正能力示例（`upsert_filter_script` 的 `updatedAt`、`test_mock_script` 的 `MockRequest/MockResponse`、`session_export_tab_yaml` 示例页签）；新增 `doc/ai/CLI能力对账.md`（UI↔CLI 全量对账矩阵与 217 条实测记录，另含交互凭据、拦截改包、远程拒绝等端到端结果）。
+  - **审计与设置页**：每次控制面调用写 tracing target `cli_audit`（命令、来源 IP、本地/远程、成功/失败、错误码、耗时，不记录参数与 token）；设置页新增「CLI 接入」（运行状态/监听地址/端口/启用开关/远程开关/token 掩码·复制·生成重置/示例命令），保存立即重启监听、绑定失败回滚旧配置。
+  - **契约**：IPC 新增 `get_cli_settings` / `save_cli_settings` / `generate_cli_token` / `get_cli_token`（共 217 命令，仅本地 Tauri）；`web_debug` 移除 `#[cfg(debug_assertions)]` 变为 release 也编译的运行时受控服务，新增 `/capabilities`；`dingdong-cli` 输出 JSON + 退出码（0/1/2/3/4），全局 `--endpoint/-e`、`--token`、`--token-file`、`--pretty`、`--timeout-ms`、`--bootstrap`，提供 `doctor/info/invoke/commands/schema/watch/requests/proxy/intercept/replay/site/scope/pipeline` 等子命令。
+  - 三个靶场仓库（dingdong-pipeline-range / dingdong-perf-shop / dingdong-mobile-range）同步接入统一 `/cli/v1/status|invoke` 控制面、`DINGDONG_CLI*` 配置与启动参数、dev 默认开/prod 默认关、回环免 token/远程 token 鉴权、调用审计与请求记录环；流水线靶场 `/mcp` 同策略保护，Web 控制台业务端点不受开关影响。
+  - 新增 `doc/使用/CLI.md`；同步 `AGENTS.md`、`doc/ai/{IPC契约,CLI能力对账,后端模块,数据与配置,构建测试与门禁,前端模块,功能状态,项目概览}.md`、`doc/开发/快速开始.md`、`doc/使用/{设置,README,常见问题}.md` 等文档。
+- **移动端 CLI 控制服务与宿主端 `dingdong-mobile-cli`**：App 内嵌 HTTP 控制服务（默认端口 `17893`：`/cli/v1/status|invoke` + `/capabilities`，**51** 条命令含 9 条 `localOnly`：`cli_settings_get/save`、`generate_cli_token`、`get_cli_token`、`copy_cli_token`、`logs_export_device`、`logs_copy_entry`、`schemes_export_device`、`ca_copy_fingerprint`）；底部新增「设置」页面的 CLI 控制区（服务状态/开关/端口/局域网开关/token 生成·复制·重置/使用示例），debug/profile 构建默认开启（仅回环，ADB 转发免 token）、release 构建默认关闭并可在设置页显式开启；局域网远程需开启远程开关并配置 ≥16 字符 Bearer token（常量时间比较），拒绝带 `Origin` 请求，请求体上限 8 MiB，控制命令与拒绝写诊断日志 `source=cli`；新增 VPN 授权查询/请求通道（首次授权人工确认兜底）；新增二维码图片解码（等价相册识别）与设备侧日志导出/单条复制、分流方案下载/分享、CA 指纹/token 复制命令；宿主端 `src/mobile/tools/cli/` 纯 Go 标准库单二进制 `dingdong-mobile-cli`（ADB 转发/局域网 endpoint 双通道、`install` 装 APK+启动+控制面探活、`doctor --deep`、`connect/disconnect`、`routing/schemes/ca/logs/cli-settings`、`qr decode-image`、`invoke/commands/schema`）；Pixel 4 真机 **51/51** 命令逐条验收（含 VPN 真实流量、系统分享/证书安装界面、下载落盘、9 条 localOnly 远程 403、release 默认关闭与设置页开启），完整 UI↔CLI 对账见 `src/mobile/CLI能力对账.md`。
+
 ## [1.49.0] - 2026-12-26
 
 ### Added
